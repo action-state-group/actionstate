@@ -380,6 +380,36 @@ describe("the page", () => {
     );
   });
 
+  it("says 1/1, not All 1, for a lone unchecked check", () => {
+    const page = draw(
+      model({ groups: [group("g", { unchecked: 1 }), group("h", { met: 1 })] }),
+    );
+    expect(page.textContent).not.toContain("All 1");
+    const mixed = draw(
+      model({
+        groups: [
+          {
+            key: "g",
+            title: "T",
+            rules: [
+              {
+                id: "r",
+                label: "R",
+                tiers: [
+                  { tier: "recomputed", counts: counts({ unchecked: 1 }) },
+                  { tier: "judged", counts: counts({ met: 4 }) },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(mixed.querySelector('[data-rule="r"]')!.textContent).toContain(
+      "1/1Unchecked",
+    );
+  });
+
   it("cuts a long citation to its article and drops one that names none", () => {
     expect(
       shortCite(

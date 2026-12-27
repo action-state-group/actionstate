@@ -2,6 +2,7 @@
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import {
+  blindDaysOf,
   dotOf,
   renderMonthCalendar,
   type CalendarModel,
@@ -64,6 +65,24 @@ describe("a day's dot", () => {
     expect(dotOf([check("a", "met"), check("a", "out-of-scope")])).toBe(
       "limit",
     );
+  });
+});
+
+describe("the blind-check days", () => {
+  it("counts adjudication records by their own day", () => {
+    const at = (record_type: string, event_time_claim?: string) => ({
+      agent_input: { record_type, event_time_claim },
+    });
+    const days = blindDaysOf({
+      disclosures: {
+        a: at("adjudication", "2026-12-26T01:00:00Z"),
+        b: at("adjudication", "2026-12-26T02:00:00Z"),
+        c: at("case", "2026-12-26T02:00:00Z"),
+        d: at("adjudication"),
+        e: {},
+      },
+    });
+    expect([...days]).toEqual([["2026-12-26", 2]]);
   });
 });
 
@@ -245,6 +264,13 @@ describe("the calendar", () => {
     expect(only!.checks.map((c) => c.state)).toEqual(["later"]);
   });
 
+  it("explains the blind mark only where a tile carries it", () => {
+    const word = monthWord("month-calendar.legend.blind");
+    expect(draw(model()).textContent).not.toContain(word);
+    const marked = draw(model({ blind: new Map([["2026-12-03", 1]]) }));
+    expect(marked.textContent).toContain(word);
+  });
+
   it("counts the day's conversations and keeps the tiers apart", () => {
     const root = draw(model());
     expect(day(root, "02").querySelector("b")!.textContent).toBe("2");
@@ -264,6 +290,9 @@ describe("the calendar", () => {
     expect(
       [...root.querySelectorAll(".cv-month-tray li")].map((e) => e.textContent),
     ).toEqual(["c1 · 1 not met · 1 other", `c2 · ${monthWord("state.met")}`]);
+    root.querySelector<HTMLButtonElement>(".cv-month-tray li button")!.click();
+    expect(root.querySelector(".cv-month-case")).not.toBeNull();
+    root.querySelector<HTMLButtonElement>(".cv-month-case button")!.click();
     root.querySelector<HTMLButtonElement>(".cv-month-tray button")!.click();
     expect(root.querySelector(".cv-month-tray")!.childNodes.length).toBe(0);
     day(root, "03").click();

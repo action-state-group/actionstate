@@ -14,19 +14,20 @@ import {
   conversationsOf,
 } from "./month-report-rows.js";
 import { monthWord } from "./month-report-wording.js";
+import {
+  renderCasePanel,
+  type BlindPair,
+  type PanelCase,
+  type PanelCheck,
+} from "./month-report-checks.js";
 
 /** One rule checked in one conversation. */
-export interface DayCheck {
+export interface DayCheck extends PanelCheck {
   readonly group: string;
-  readonly rule: string;
-  readonly tier: string;
-  readonly state: State;
 }
 
-export interface DayCase {
+export interface DayCase extends PanelCase {
   readonly id: string;
-  readonly label: string;
-  readonly day: string;
   readonly checks: readonly DayCheck[];
 }
 
@@ -41,6 +42,8 @@ export interface CalendarModel {
   readonly notRun?: ReadonlySet<string>;
   /** Blind checks sealed for a day. */
   readonly blind?: ReadonlyMap<string, number>;
+  /** The re-grade pairs, shown in a conversation's panel. */
+  readonly pairs?: readonly BlindPair[];
 }
 
 export function casesOfObligations(model: ComplianceModel): readonly DayCase[] {
@@ -53,6 +56,7 @@ export function casesOfObligations(model: ComplianceModel): readonly DayCase[] {
     id: session.conversationId,
     label: session.conversationId,
     day: session.day,
+    transcript: session.transcript,
     checks: session.tests.flatMap((test) => {
       const found = rules.get(test.criterionId);
       const state = criterionState(test.verdict, test.tier);
@@ -64,6 +68,10 @@ export function casesOfObligations(model: ComplianceModel): readonly DayCase[] {
               rule: found.row.name,
               tier: test.tier,
               state,
+              ...(test.claim === undefined ? {} : { claimId: test.claim.id }),
+              ...(test.rationale === undefined
+                ? {}
+                : { rationale: test.rationale }),
             },
           ];
     }),
@@ -80,15 +88,52 @@ export function casesOfLines(model: OutcomeReportModel): readonly DayCase[] {
     id: conversation.conversationId,
     label: conversation.conversationId,
     day: conversation.day,
+    transcript: conversation.transcript,
     checks: conversation.criteria.flatMap((criterion) => {
       const tier = String(criterion.claim?.tier ?? "");
       const state = criterionState(criterion.verdict, tier);
       const label = labels.get(`${criterion.checkId}.${criterion.criterionId}`);
       return state === undefined || label === undefined
         ? []
-        : [{ group: criterion.checkId, rule: label, tier, state }];
+        : [
+            {
+              group: criterion.checkId,
+              rule: label,
+              tier,
+              state,
+              ...(criterion.claim === undefined
+                ? {}
+                : { claimId: criterion.claim.id }),
+              ...(criterion.rationale === undefined
+                ? {}
+                : { rationale: criterion.rationale }),
+            },
+          ];
     }),
   }));
+}
+
+/**
+ * The blind checks each day holds, from the adjudication records' own times.
+ * The Result carries no claim for them, so they are read from the bundle's
+ * disclosures, which the page's verification checks against the records.
+ */
+export function blindDaysOf(bundle: {
+  readonly disclosures?: unknown;
+}): ReadonlyMap<string, number> {
+  const days = new Map<string, number>();
+  for (const disclosed of Object.values(bundle.disclosures ?? {})) {
+    const record = (disclosed as { agent_input?: unknown }).agent_input as {
+      record_type?: unknown;
+      event_time_claim?: unknown;
+    } | null;
+    if (record?.record_type !== "adjudication") continue;
+    const at = record.event_time_claim;
+    if (typeof at !== "string" || !/^\d{4}-\d{2}-\d{2}/u.test(at)) continue;
+    const day = at.slice(0, 10);
+    days.set(day, (days.get(day) ?? 0) + 1);
+  }
+  return days;
 }
 
 /** What one dot says of a group's checks of one tier on one day. */
@@ -207,13 +252,31 @@ export function renderMonthCalendar(
                 : "month-calendar.no-check.rule",
             ),
           )
-        : make(
-            doc,
-            "ul",
-            "",
-            ...cases.map((c) => make(doc, "li", "", caseLine(c, group))),
-          ),
+        : make(doc, "ul", "", ...cases.map((c) => caseItem(c, group))),
     );
+  }
+
+  // A conversation's line opens its panel in place of the day's list.
+  function caseItem(entry: DayCase, group: string): HTMLElement {
+    const link = make(doc, "button", "cv-month-link", caseLine(entry, group));
+    link.type = "button";
+    link.addEventListener("click", () => {
+      const list = [...tray.childNodes];
+      tray.replaceChildren(
+        renderCasePanel(
+          doc,
+          entry,
+          model.pairs ?? [],
+          () => {
+            tray.replaceChildren(...list);
+            link.focus();
+          },
+          undefined,
+          (check) => group !== "" && (check as DayCheck).group === group,
+        ),
+      );
+    });
+    return make(doc, "li", "", link);
   }
 
   function tile(day: string, n: number): HTMLElement {
@@ -364,8 +427,6 @@ export function renderMonthCalendar(
         ? "rows.no-claim"
         : "rows",
       "colors",
-      "marks",
-      ...(grid.querySelector(".cv-month-day.off") === null ? [] : ["off"]),
     ].map((line) =>
       make(
         doc,
@@ -374,6 +435,28 @@ export function renderMonthCalendar(
         monthWord(`month-calendar.legend.${line}`),
       ),
     ),
+    // The blind mark is explained only where a tile carries it.
+    make(
+      doc,
+      "p",
+      "cv-month-legend",
+      [
+        ...(grid.querySelector(".cv-month-blind") === null
+          ? []
+          : [monthWord("month-calendar.legend.blind")]),
+        monthWord("month-calendar.legend.empty"),
+      ].join(" · "),
+    ),
+    ...(grid.querySelector(".cv-month-day.off") === null
+      ? []
+      : [
+          make(
+            doc,
+            "p",
+            "cv-month-legend",
+            monthWord("month-calendar.legend.off"),
+          ),
+        ]),
     grid,
     tray,
   );
