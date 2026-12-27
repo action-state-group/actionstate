@@ -44,14 +44,24 @@ func newBundleDealWith(t *testing.T, edit func(*ProposeBody)) bundleDeal {
 // intent record intent gives (newPaymentDealCiting).
 func newBundleDealCiting(t *testing.T, edit func(*ProposeBody), intent func(sellerKey string) Record) bundleDeal {
 	t.Helper()
+	return newBundleDealPaying(t, edit, intent, func(map[string]any) {})
+}
+
+// newBundleDealPaying is newBundleDealCiting with pays applied to the
+// settlement member of both legs.
+func newBundleDealPaying(t *testing.T, edit func(*ProposeBody), intent func(sellerKey string) Record, pays func(map[string]any)) bundleDeal {
+	t.Helper()
 	d := newPaymentDealCiting(t, func(o *ProposeBody) {
 		o.Witnesses = []Witness{}
 		if edit != nil {
 			edit(o)
 		}
 	}, true, intent)
-	payer := d.leg(t, true, payerBody(), d.payerMember("settled", "6000"))
-	payee := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: statements()}, d.payeeMember("settled", "6000"))
+	paid, got := d.payerMember("settled", "6000"), d.payeeMember("settled", "6000")
+	pays(paid)
+	pays(got)
+	payer := d.leg(t, true, payerBody(), paid)
+	payee := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: statements()}, got)
 	// A payee leg whose member names the payer's role: the check excludes
 	// it, so no row relies on it.
 	excluded := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: statements()}, d.payerMember("settled", "6000"))
