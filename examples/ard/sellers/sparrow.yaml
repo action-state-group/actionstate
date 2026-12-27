@@ -1,6 +1,6 @@
 # Scenario B (evidencebook#1818; ARD_SCENARIO=b): demo placeholders, as in alder.yaml. Its offer's title, price and
 # listed terms are in examples/ard/scenario_b/catalog.yaml; how far it goes from them is its owner's offer-terms file,
-# examples/ard/scenario_b/terms/sparrow.md.
+# examples/ard/scenario_b/terms/sparrow.md, which names its negotiation pack (packs/ard-demo-negotiation-sparrow).
 label: Sparrow Refurb
 offer:
   product: dock-usb4

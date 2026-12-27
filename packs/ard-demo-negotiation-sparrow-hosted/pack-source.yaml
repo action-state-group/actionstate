@@ -1,0 +1,23 @@
+# ard-demo-negotiation-sparrow-hosted -- the hosted Sparrow's negotiation rules (actionstate#2167):
+# examples/ard/hosted/terms/sparrow.md as a pack. No owner is at a window there, so it is a standing approval and
+# nothing else: inside the limits it agrees, outside them it declines. A DEMO pack: every number is a placeholder.
+pack_id: demo/ard_negotiation_sparrow_hosted/1.0.0
+pack_version: 1.0.0
+scope:
+  kind: negotiation
+source: "the ARD demo's hosted Sparrow Refurb; placeholder numbers, for this demo only"
+# Random, drawn for this pack: the buyer is shown the digest, which must not be searchable for the bounds.
+salt: "ed46e566e922a129bbb795fdaf8dee3454310c970b2d61e1dbc405f75fd2b184"
+seller: sparrow
+reads_from_buyer_card: [deals, bought, disputes_lost]
+per_buyer:
+  no_record: {return_days: 14, restocking_fee_pct: 10}
+  clean_record: {return_days: 30}
+  any_dispute_lost: {return_days: 14, restocking_fee_pct: 10}
+bounds:
+  laptop-x1-used: {price_msat: 8000, warranty_days: 90, battery_min_pct: 89}
+max_rounds: 3
+auto_agree: {bought_min: 0, disputes_lost_max: 0}
+confirm_with_owner: "never"
+beyond_bounds: decline
+never_changes: [currency, rail, adjudicator]

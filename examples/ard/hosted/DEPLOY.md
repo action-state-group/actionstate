@@ -155,6 +155,11 @@ a second home folder at the same time; stop in the middle of a deal, wait for th
 **Rolling out the shared book (DESIGN.md 3d) needs this for both sellers first:** the live bases were forked once already, so the witness has
 accepted checkpoints past them and a shared book restored from them would be refused (409) from its first tick.
 
+**The negotiation packs (actionstate#2167):** a scenario B seller (Sparrow or Tallbrook) seals its pack's digest, not its
+terms file's, so one seeded before this must be seeded again, and so must one whose pack changes; the server refuses it
+otherwise. The redeploy workflow does not choose these two sellers. The image's `capsule-engine` must have the
+`negotiation` command.
+
 A hosted seller's one shared book takes 100 guest deals; then it refuses new ones ("this demo seller has reached its limit ..."). A reset to the
 seed is not possible (the witness refuses checkpoints that do not continue its last one, HTTP 409), so a seller is replaced by a new identity.
 The same replacement recovers a seller whose stamps are refused with 409 (the `witness pending` log line). The known cause left is two instances
