@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,6 +23,8 @@ func TestOutsideWordRecords(t *testing.T) {
 		Record json.RawMessage `json:"record"`
 		Valid  bool            `json:"valid"`
 		Stage  string          `json:"stage,omitempty"`
+		// Decodes says the record reads into the types, checks aside.
+		Decodes bool `json:"decodes"`
 	}
 	hex := "0000000000000000000000000000000000000000000000000000000000000001"
 	record := func(mutate func(block, body map[string]any)) json.RawMessage {
@@ -57,8 +60,22 @@ func TestOutsideWordRecords(t *testing.T) {
 		{Name: "no commitment", Record: record(without("detail_commitment")), Stage: StageSchema},
 		{Name: "a matched value in tie", Record: record(with("tie", map[string]any{"how": "matched_by_number", "fields": []string{"R-81"}})), Stage: StageSchema},
 		{Name: "v0's email member", Record: record(with("merchant_email", map[string]any{})), Stage: StageSchema},
+		{Name: "a namespaced source", Record: record(with("source", "org.example.bank")), Valid: true},
+		{Name: "a source over 64", Record: record(with("source", strings.Repeat("a", 65))), Stage: StageSchema},
+		{Name: "a counterparty block", Record: record(func(b, _ map[string]any) {
+			b["counterparty"] = map[string]any{"fp_alg": "hmac-sha256-deal-key", "ids": map[string]any{"email": hex}}
+		}), Valid: true},
+		{Name: "a row that is no row id", Record: record(with("row", "Refund #1")), Stage: StageSchema},
+		{Name: "an empty row", Record: record(with("row", "")), Stage: StageSchema},
+		{Name: "null fields", Record: record(with("tie", map[string]any{"how": "not_matched", "fields": nil})), Stage: StageSchema},
+		{Name: "a null role", Record: record(with("role", nil)), Stage: StageSchema},
+		{Name: "a null tie", Record: record(with("tie", nil)), Stage: StageSchema},
+		{Name: "a number as basis", Record: record(with("basis", 1)), Stage: StageSchema},
+		{Name: "empty refs", Record: record(func(b, _ map[string]any) { b["refs"] = []any{} }), Stage: StageRecord},
 	}
-	for _, c := range cases {
+	for i, c := range cases {
+		_, decodeErr := Decode(c.Record)
+		cases[i].Decodes = decodeErr == nil
 		err := Check(c.Record)
 		if c.Valid {
 			assert.NoError(t, err, c.Name)
