@@ -26,3 +26,35 @@ func TestASellerConfirmsALowerFloor(t *testing.T) {
 	confirmed := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes, 70")
 	assert.NotEmpty(t, confirmed["capsule_id"])
 }
+
+// The list of what a seller's agent must tell the buyer is fixed once an
+// x-deal-v1 deal opens (actionstate#3546): another list is refused with why.
+func TestASellersListIsFixedOnceTheDealOpens(t *testing.T) {
+	seller, buyer := newV1Side(t), newV1Side(t)
+	file := filepath.Join(t.TempDir(), "offer.json")
+	id := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", file)["deal_id"].(string)
+	buyer.act(t)
+	seller.act(t)
+	dealRun(t, "receive", file)
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--opening", writeJSON(t, v1Opening), "--input",
+		writeJSON(t, `{"verbatim":"sell the lamp, say its condition","party_role":"seller","min_total_minor":2000,"ordered_representations":["condition"]}`))
+	for _, list := range []string{`["condition","warranty"]`, `[]`} {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"change it","ordered_representations":`+list+`}`))
+		require.Error(t, err, list)
+		assert.Contains(t, out, `"say":"The list of what your agent must tell the buyer is set when a deal opens and cannot change during it. You can approve this one statement for this deal, or change the list for your next deals."`, list)
+	}
+
+	// A change an earlier release noted and nobody has confirmed yet: the yes
+	// takes its new floor and leaves the list.
+	refusesListChange = false
+	t.Cleanup(func() { refusesListChange = true })
+	asked := dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"lower, and add warranty","min_total_minor":1000,"ordered_representations":["condition","warranty"]}`))
+	dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), id)
+		require.NoError(t, err)
+		state, err := foldDeal(events)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"condition"}, *state.limits().OrderedRepresentations)
+	})
+}

@@ -756,6 +756,11 @@ journal order. The journal is read in order and its `at` never decreases: a jour
 is its windows read in chain order, oldest first, and these rules apply across them: an intent or
 a confirmed proposal in an earlier window still sets the limits in force.
 
+The list of what a seller's agent must tell the buyer (`ordered_representations`, x-deal-v0 §6
+rule 12) is fixed once the deal opens: no `confirm_limits` changes it. A statement it does not
+name is authorized one at a time, by the person's approval of its own `represent` check, and a
+later deal may open with another list.
+
 `xdealv1.CheckAuthorizations(journal, acts)` checks them, refusing at the `authorization` stage,
 and returns per act the record digests the person signs. A settle's leg travels in its Capsule's
 `settlement` member, which the record does not carry, so rule 5's amount condition needs

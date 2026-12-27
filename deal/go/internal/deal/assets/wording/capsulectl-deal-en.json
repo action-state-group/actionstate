@@ -274,6 +274,7 @@
     "journey.user.raised": "Raised",
     "journey.user.switched": "Switched to {who}",
     "journey.user.switched.item": "Switched to {item}",
+    "ordered.refused.list_fixed": "The list of what your agent must tell the buyer is set when a deal opens and cannot change during it. You can approve this one statement for this deal, or change the list for your next deals.",
     "report.attach_failed": "I couldn't make the receipt page this time; the record itself is saved.",
     "report.both_halves_title": "Receipt: both halves",
     "report.order_checks_withheld": "The buyer's own checks of the merchant's order are not in this copy.",
