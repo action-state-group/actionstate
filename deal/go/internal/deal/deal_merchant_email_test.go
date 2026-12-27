@@ -283,7 +283,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	for _, body := range []string{mail["text"].(string), mail["html"].(string)} {
 		body = strings.ReplaceAll(body, "&#39;", "'")
 		for _, want := range []string{
-			dealScopeLine, emailScopeLine, "The merchant's own email",
+			dealScopeLine, emailScopeAnySender, "The merchant's own email",
 			"DKIM signature: " + row["merchant_says"].(string), "Our seal: " + ourSealWords,
 			"You approved (the amount checked against what you already allowed)", "$48.00",
 			"The merchant's email says (read from the email)", "$64.00", "2026-10-10",

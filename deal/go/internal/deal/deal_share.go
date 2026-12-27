@@ -1808,7 +1808,7 @@ func dealShareExtension(events []sealedEvent, report dealReport, audience string
 	ext := map[string]interface{}{
 		"deal_id": events[0].Event.DealID, "scope": dealScopeLine, "audience": audience, "withheld": withheld, "steps": steps,
 		"asked_step": report.AskedStep, "did": items(report.Did, false), "anomalies": anomalyList,
-		"merchant": merchant, "email_scope": emailScopeLine,
+		"merchant": merchant, "email_scope": emailScopeAnySender,
 		"told":      scrubTold(toldItems(toldShown(report.Told, hidden), false), p),
 		"lifecycle": shareLifecycle(buildDealLifecycle(events, cli.Clock())),
 	}
