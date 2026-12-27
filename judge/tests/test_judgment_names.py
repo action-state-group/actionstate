@@ -168,11 +168,26 @@ class RatingJudgments(WeeklyRun, Named):
             (parameters,) = [p for p in candidates if digest(p) == member["Value"]["judge_parameters_digest"]]
             self.check_member(request, "ExpertProtocolParameters", report["rubric"], parameters)
 
+    def test_a_sealed_rating_is_not_moved_to_another_packet(self):
+        packets = self.export()
+        ratings = [{"packet_id": k, "rating": "met"} for k in sorted(packets)]
+        self.resume("outcomes", ratings)
+        sealed = len(self.ratings())
+        # The same file again, naming the packet that was rated, seals nothing and is accepted.
+        self.resume("outcomes", [dict(r, packet_digest=digest(packets[r["packet_id"]])) for r in ratings])
+        refused = self.resume("outcomes", [dict(ratings[0], packet_digest="0" * 64), *ratings[1:]], code=2)
+        self.assertIn("rated on another packet", json.dumps(refused))
+        self.assertEqual(len(self.ratings()), sealed)
+
     def test_a_replaced_packet_is_refused(self):
         packets = self.export()
         key = sorted(packets)[0]
         (self.folder() / f"{key}.json").write_text(json.dumps(dict(packets[key], clause_claim="something else")))
         refused = self.resume("outcomes", [{"packet_id": k, "rating": "met"} for k in packets], code=2)
+        self.assertIn("differs from the one", json.dumps(refused))
+        # A null packet_digest names nothing, so the folder is still compared.
+        refused = self.resume("outcomes", [{"packet_id": k, "rating": "met", "packet_digest": None} for k in packets],
+                              code=2)
         self.assertIn("differs from the one", json.dumps(refused))
         self.assertEqual(self.ratings(), [])
 

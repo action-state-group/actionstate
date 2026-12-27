@@ -585,6 +585,14 @@ def delivered_packets(records, exported):
             for key, deliveries in out.items()}
 
 
+def sealed_packet(ctl, profile, rating_id, deliveries):
+    """The packet digest the sealed rating `rating_id` is of: that of the delivery it cites with judged_from; None
+    when it cites none of `deliveries`."""
+    capsule = run(ctl, "get", "--profile", profile, "--capsule-id", rating_id).get("capsule") or {}
+    cited = {r.get("digest") for r in capsule.get("references") or [] if r.get("citation_purpose") == "judged_from"}
+    return next((digest for _, (digest, delivery_id) in deliveries if delivery_id in cited), None)
+
+
 def appended_order(appended_at, what):
     """What orders two records' `appended_at`, to the nanosecond it is written to."""
     finer = re.search(r"\.\d{6}(\d+)", appended_at)
@@ -877,6 +885,11 @@ def main(argv):
                                          f"says {r['rating']!r} by {r['rater_ref']!r}"
                                          + (f" at {r['rated_at']}" if at is not None else "")
                                          + "; a sealed rating is not replaced")
+                    named = r.get("packet_digest")
+                    if named is not None and named != sealed_packet(ctl, profile, capsule_id,
+                                                                    delivered.get(r["packet_id"], [])):
+                        raise ValueError(f"packet {r['packet_id']!r} was sealed as rated on another packet than "
+                                         f"{named!r} (capsule {capsule_id}); a sealed rating is not replaced")
                     continue
                 if at is None:
                     raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} has no rated_at: give "
@@ -903,7 +916,7 @@ def main(argv):
                 packet_digest = delivery[0]
                 on_disk = packets / f"{r['packet_id']}.json"
                 # The folder holds the latest delivery; a rating that names an earlier one is not of it.
-                if ("packet_digest" not in r and on_disk.is_file()
+                if (r.get("packet_digest") is None and on_disk.is_file()
                         and json_digest(json.loads(on_disk.read_text())) != packet_digest):
                     raise ValueError(f"the packet {on_disk} differs from the one the blind-packets record sealed; "
                                      f"a rating is of the packet that was delivered")
