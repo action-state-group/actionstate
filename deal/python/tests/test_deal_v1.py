@@ -15,6 +15,7 @@ from actionstate_deal.v1 import (
     rows_digest, start, start_from_books,
 )
 from actionstate_deal.v1 import gotypes
+from actionstate_deal.v1.dispute_copy import verify_dispute_copy
 
 REPO = Path(__file__).resolve().parents[3]
 FIXTURES = REPO / "deal" / "go" / "dealprofile" / "x-deal-v1" / "fixtures"
@@ -638,3 +639,10 @@ def test_an_opening_text_that_is_not_text_is_refused(monkeypatch):
     monkeypatch.setattr(report_bundle, "commit_text", lambda nonce, text: Matches())
     with pytest.raises(ValueError, match="does not open"):
         report_bundle.verify_words(words, case["audience"], case["deal_id"], case["checkpoint_key"], case["intent"])
+
+
+def test_a_dispute_copy_with_a_case_book_record_is_refused():
+    """A dispute copy carries deal-book records only (Go ``TestDisputeCopyRefusesACaseBookRecord``)."""
+    bundle = (Path(__file__).parents[3] / "testdata/deal-v1/report-bundle/dispute-case-book.json").read_bytes()
+    with pytest.raises(Exception, match="is a case book record"):
+        verify_dispute_copy(bundle)

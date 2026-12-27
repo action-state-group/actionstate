@@ -1601,7 +1601,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
 
 ### The dispute copy (`dispute`; proposed, actionstate#3542)
 
-Nothing reads or writes this yet. The Go, Python and Rust readers ship before anything writes it.
+The Go, Python and Rust readers read it and nothing writes it yet: they ship before anything writes it. They do not read `book.attachments` yet.
 The rules of this subsection are numbered so that each can be checked. For the `dispute` audience they replace this section's report and bundle rules on which rows are listed, which records every row relies on, when the offer is carried and which payloads the bundle holds.
 
 *The audience and what it can carry*

@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use super::book::{verify_book, BookRead};
 use super::book_links::verify_relied_links;
+use super::case_book::CASE_LOG_PREFIX;
 use super::check::{check, check_text, record_digest, stage_err};
 use super::check::{same_agreed_deal, same_referees};
 use super::exact::{exact_object, Spec};
@@ -475,6 +476,13 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
             return Err(bad(format!(
                 "relied_on {id} is of deal {:?}, not the report's",
                 b.record.block.deal_id
+            )));
+        }
+        // A dispute copy carries deal-book records only (PROFILE §10, rule 2):
+        // an adjudicator's case book is not disclosed by a party's yes.
+        if dispute && b.log_id.starts_with(CASE_LOG_PREFIX) {
+            return Err(bad(format!(
+                "relied_on {id} is a case book record, which a dispute copy does not carry"
             )));
         }
         let Some(&side) = side_of.get(&b.key_id) else {

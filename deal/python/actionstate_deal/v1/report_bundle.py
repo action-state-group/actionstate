@@ -291,6 +291,10 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
             raise _bad(f"relied_on {rid} holds the record {b.record_id}")
         if b.record.block["deal_id"] != r["deal_id"]:
             raise _bad(f"relied_on {rid} is of deal {_go_quote(b.record.block['deal_id'])}, not the report's")
+        # A dispute copy carries deal-book records only (PROFILE §10, rule 2): an
+        # adjudicator's case book is not disclosed by a party's yes.
+        if dispute and b.log_id.startswith("case/"):
+            raise _bad(f"relied_on {rid} is a case book record, which a dispute copy does not carry")
         side = side_of.get(b.key_id)
         if side is None:
             raise _bad(f"relied_on {rid} is signed by no party of the agreement")

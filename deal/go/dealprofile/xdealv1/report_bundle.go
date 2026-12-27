@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -479,6 +480,11 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 		}
 		if b.Record.Block.DealID != r.DealID {
 			return bad("relied_on %s is of deal %q, not the report's", id, b.Record.Block.DealID)
+		}
+		// A dispute copy carries deal-book records only (PROFILE §10, rule 2):
+		// an adjudicator's case book is not disclosed by a party's yes.
+		if dispute && strings.HasPrefix(b.LogID, CaseLogPrefix) {
+			return bad("relied_on %s is a case book record, which a dispute copy does not carry", id)
 		}
 		side, ok := sideOf[b.KeyID]
 		if !ok {
