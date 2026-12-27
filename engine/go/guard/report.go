@@ -367,6 +367,9 @@ func (e *Engine) setDispositions(r *CheckReport, d Decision, measured []*Constra
 // the gate refuses the action. A gate that failed closed matched no selector,
 // so every rule on it refuses.
 func (e *Engine) failDisposition(c Constraint, d Decision) string {
+	if recordOnly[c.ID] {
+		return ""
+	}
 	asks := false
 	switch {
 	case !d.approver:
