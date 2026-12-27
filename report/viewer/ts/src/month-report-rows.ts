@@ -67,6 +67,16 @@ export function monthWitness(
     : status;
 }
 
+/** What the page says of the witness: "nobody else" only where none is in effect. */
+export function monthWitnessFacts(
+  witness: WitnessStatus,
+  alone: string | undefined,
+): { witness: WitnessStatus; alone?: string } {
+  return witness === "absent" && alone !== undefined
+    ? { witness, alone }
+    : { witness };
+}
+
 export const STATES = [
   "not-met",
   "unchecked",

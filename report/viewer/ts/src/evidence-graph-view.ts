@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { renderMonthPage } from "./month-report-page.js";
-import { monthPeriodOf, monthWitness } from "./month-report-rows.js";
+import {
+  monthPeriodOf,
+  monthWitness,
+  monthWitnessFacts,
+} from "./month-report-rows.js";
 import { paintCaseGlyphs } from "./report-levels.js";
 import { derivedText, expandMarksIn } from "./report-marks.js";
 import {

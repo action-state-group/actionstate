@@ -12,6 +12,7 @@ import {
   groupsOfLines,
   groupsOfObligations,
   isMonthSize,
+  monthWitnessFacts,
   monthWitness,
   noCounts,
   periodDays,
@@ -433,5 +434,18 @@ describe("the page", () => {
     expect(fold.open).toBe(false);
     expect(fold.querySelector("summary")!.textContent).toBe("Full record");
     expect(fold.textContent).toContain("as it was");
+  });
+});
+
+describe("the witness a month page states", () => {
+  it("says the holder stands alone only where no witness is in effect", () => {
+    expect(monthWitnessFacts("absent", "Only the holder.")).toEqual({
+      witness: "absent",
+      alone: "Only the holder.",
+    });
+    // A verified parent chain reads "verified" (monthWitness).
+    expect(monthWitnessFacts("verified", "Only the holder.")).toEqual({
+      witness: "verified",
+    });
   });
 });
