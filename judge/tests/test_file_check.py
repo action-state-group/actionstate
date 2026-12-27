@@ -50,6 +50,14 @@ class TheFileIsVerifiedBeforeItIsJudged(unittest.TestCase):
         self.assertEqual(got["unchecked"], ["witnesses", "x-deal-report/v0"])
         self.assertIn("INCOMPLETE. Not checked: witnesses, x-deal-report/v0.", file_check.words(got))
 
+    def test_a_part_that_passed_with_findings_is_named(self):
+        out = json.dumps({"verdict": "INCOMPLETE", "checkpoint": {"status": "pass", "findings": []},
+                          "extensions": [{"kind": "evidencebook/payloads", "status": "pass",
+                                          "findings": ["no record in this file names the contents"]}]})
+        self.assertEqual(self.check(out=out, code=3)["unchecked"], ["evidencebook/payloads"])
+        bare = self.check(out='{"verdict": "INCOMPLETE"}', code=3)
+        self.assertTrue(file_check.words(bare).endswith("INCOMPLETE. See capsulectl's output."))
+
     def test_anything_else_is_refused(self):
         for out, code in (("", 2), ("not json", 0), ('{"verdict": "MAYBE"}', 0)):
             with self.subTest(out=out, code=code), self.assertRaisesRegex(file_check.Refused, "could not check"):

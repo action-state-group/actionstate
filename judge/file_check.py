@@ -54,13 +54,15 @@ def _too_old(command):
 
 
 def _unchecked(result):
-    """What the verdict does not cover: each part of verify's answer that did not pass."""
-    # None of these failed: any failed claim makes verify's verdict INVALID (capsulectl cli/verify_bundle.go,
-    # claimsVerdict), which is refused before this.
+    """What the verdict does not cover: each part of verify's answer that did not pass, or passed with findings."""
+    # None of these failed: any failed claim makes verify's verdict INVALID (capsulectl
+    # internal/bundlecore/verify_bundle.go, claimsVerdict), which is refused before this. The same function
+    # reads a pass that has findings as INCOMPLETE.
     names = []
     for name, part in result.items():
         for entry in part if isinstance(part, list) else [part]:
-            if isinstance(entry, dict) and entry.get("status") not in (None, "pass", "disclosure_match"):
+            if isinstance(entry, dict) and (entry.get("status") not in (None, "pass", "disclosure_match")
+                                            or entry.get("findings")):
                 names.append(str(entry.get("kind") or name))
     return sorted(set(names))
 
@@ -112,4 +114,6 @@ def words(file_check):
     line = f"The file was checked with capsulectl before the model read it: {file_check['verdict']}."
     if file_check["verdict"] != "VALID" and file_check["unchecked"]:
         line += " Not checked: " + ", ".join(file_check["unchecked"]) + "."
+    elif file_check["verdict"] != "VALID":
+        line += " See capsulectl's output."
     return line
