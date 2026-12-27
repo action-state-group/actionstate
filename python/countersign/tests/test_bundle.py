@@ -15,8 +15,8 @@ import pathlib
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from capsule_countersign.bundle import Bundle, BundleRefused, accept_bundle, parse_bundle
-from capsule_countersign.issuers import IssuerAllowlist
+from actionstate_countersign.bundle import Bundle, BundleRefused, accept_bundle, parse_bundle
+from actionstate_countersign.issuers import IssuerAllowlist
 
 from .conftest import TEST_LEDGER_ID, sign_submission
 

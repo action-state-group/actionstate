@@ -1,4 +1,4 @@
-# capsule-countersign
+# actionstate-countersign
 
 The countersign extension for capsule-anchor. Given an evidence bundle with its content withheld, such as
 `capsulectl deal report --withheld` writes, the witness runs its own checks instead of relying on the submitter's
@@ -9,7 +9,7 @@ Its statements are signed with the witness's own key, so install it only on a wi
 ([capsule-anchor `docs/extensions.md`](https://github.com/action-state-group/capsule-anchor/blob/main/docs/extensions.md)).
 
 It is mounted on a capsule-anchor witness through the `capsule_anchor.extensions` entry-point group
-(`capsule_countersign.extension:mount`). It moved here from capsule-anchor (capsule-anchor#188); the protocol and
+(`actionstate_countersign.extension:mount`). It moved here from capsule-anchor (capsule-anchor#188); the protocol and
 its checks are described in [COUNTERSIGN.md](COUNTERSIGN.md), and a round trip in
 [COUNTERSIGN_ROUNDTRIP_2026-09-17.md](COUNTERSIGN_ROUNDTRIP_2026-09-17.md).
 

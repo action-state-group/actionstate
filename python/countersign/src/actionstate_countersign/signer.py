@@ -20,8 +20,8 @@ from typing import Protocol
 
 from agent_action_capsule.canonical import jcs
 
-from capsule_countersign.bundle import Bundle
-from capsule_countersign.statement import Statement
+from actionstate_countersign.bundle import Bundle
+from actionstate_countersign.statement import Statement
 
 
 class StatementRefused(ValueError):

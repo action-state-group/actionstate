@@ -26,7 +26,7 @@ from cll.checkpoint.store import MemoryNodeStore
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 
-from capsule_countersign.issuers import IssuerAllowlist
+from actionstate_countersign.issuers import IssuerAllowlist
 
 #: The ``requester.id`` every submission fixture in this file carries --
 #: shared so ``issuer_allowlist`` enrolls the SAME identity ``requester_key``

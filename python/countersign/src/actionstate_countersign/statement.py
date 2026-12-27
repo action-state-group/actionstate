@@ -11,7 +11,7 @@ from datetime import datetime
 from agent_action_capsule.canonical import jcs
 from pydantic import BaseModel
 
-from capsule_countersign.results import CheckResult
+from actionstate_countersign.results import CheckResult
 
 
 class Scope(BaseModel):

@@ -4,7 +4,7 @@ accident."""
 
 from __future__ import annotations
 
-from capsule_countersign.config import strict_countersign_active
+from actionstate_countersign.config import strict_countersign_active
 
 
 def test_inactive_by_default(monkeypatch):

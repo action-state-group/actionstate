@@ -9,10 +9,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from capsule_anchor.anchoring.service import AnchorerService
 from capsule_anchor.attestation.service import AttestorService
-from capsule_countersign.bundle import parse_bundle
-from capsule_countersign.policy import NullPolicyModule
-from capsule_countersign.recompute import recompute_statement
-from capsule_countersign.signer import (
+from actionstate_countersign.bundle import parse_bundle
+from actionstate_countersign.policy import NullPolicyModule
+from actionstate_countersign.recompute import recompute_statement
+from actionstate_countersign.signer import (
     COUNTERSIGN_ENTRY_TYPE,
     countersign_signing_input,
     sign_countersignature,
@@ -163,7 +163,7 @@ def test_entry_carries_a_real_receipt_from_the_instances_own_log(valid_bundle_ra
 
 
 def test_statement_with_a_lone_surrogate_is_refused_cleanly(valid_bundle_raw, requester_key):
-    from capsule_countersign.signer import StatementRefused
+    from actionstate_countersign.signer import StatementRefused
 
     bundle, statement = _statement(valid_bundle_raw)
     statement.scope.ledger_id = "ledger:\ud800"

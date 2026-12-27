@@ -49,8 +49,8 @@ from collections.abc import Iterable
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from capsule_countersign.bundle import Bundle, compute_bundle_digest
-from capsule_countersign.signer import COUNTERSIGN_ENTRY_TYPE, countersign_signing_input
+from actionstate_countersign.bundle import Bundle, compute_bundle_digest
+from actionstate_countersign.signer import COUNTERSIGN_ENTRY_TYPE, countersign_signing_input
 
 _KEY_HEX = re.compile(r"[0-9a-f]{64}")
 _SIGNATURE_HEX = re.compile(r"[0-9a-f]{128}")

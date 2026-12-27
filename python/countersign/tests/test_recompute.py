@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import copy
 
-from capsule_countersign.bundle import parse_bundle
-from capsule_countersign.policy import NullPolicyModule
-from capsule_countersign.recompute import recompute_statement
+from actionstate_countersign.bundle import parse_bundle
+from actionstate_countersign.policy import NullPolicyModule
+from actionstate_countersign.recompute import recompute_statement
 
 
 def test_recompute_runs_all_five_generic_checks_plus_module(valid_bundle_raw):
@@ -110,8 +110,8 @@ def test_module_mapping_results_keep_their_detail_and_default_it():
     """The signed statement's wire form omits ``detail``, so this reads the
     validated results directly: a mapping's ``detail`` is kept, and a mapping
     without one gets the model's default."""
-    from capsule_countersign.policy import module_results
-    from capsule_countersign.results import CheckResult
+    from actionstate_countersign.policy import module_results
+    from actionstate_countersign.results import CheckResult
 
     class _Dict(dict):
         pass
@@ -133,9 +133,9 @@ def test_profile_conformance_fallback_accepts_mapping_results_and_refuses_bad_wo
     a word outside the five raises ModuleResultInvalid."""
     import pytest
 
-    from capsule_countersign.checks import profile_conformance
-    from capsule_countersign.policy import ModuleResultInvalid
-    from capsule_countersign.recompute import ModuleResultInvalid as reexported
+    from actionstate_countersign.checks import profile_conformance
+    from actionstate_countersign.policy import ModuleResultInvalid
+    from actionstate_countersign.recompute import ModuleResultInvalid as reexported
 
     assert reexported is ModuleResultInvalid
     bundle = parse_bundle(copy.deepcopy(valid_bundle_raw))

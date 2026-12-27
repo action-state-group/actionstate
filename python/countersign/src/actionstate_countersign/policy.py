@@ -24,10 +24,10 @@ from typing import TYPE_CHECKING, Protocol
 
 from pydantic import ValidationError
 
-from capsule_countersign.results import RESULTS, CheckResult
+from actionstate_countersign.results import RESULTS, CheckResult
 
 if TYPE_CHECKING:
-    from capsule_countersign.bundle import Bundle
+    from actionstate_countersign.bundle import Bundle
 
 
 class DisclosureRefused(ValueError):
