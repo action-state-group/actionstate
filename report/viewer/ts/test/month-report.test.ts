@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+
+import {
+  monthHeadline,
+  renderMonthReport,
+  type MonthReportModel,
+} from "../src/month-report.js";
+import {
+  groupsOfLines,
+  groupsOfObligations,
+  isMonthSize,
+  noCounts,
+  periodDays,
+  total,
+  type Group,
+  type State,
+} from "../src/month-report-rows.js";
+import { monthWord } from "../src/month-report-wording.js";
+import type { ComplianceModel } from "../src/compliance.js";
+import type { OutcomeReportModel } from "@action-state-group/agent-action-capsule";
+
+const counts = (over: Partial<Record<State, number>>) => ({
+  ...noCounts(),
+  ...over,
+});
+
+const group = (
+  key: string,
+  over: Partial<Record<State, number>>,
+  cite?: string,
+  tier = "judged",
+): Group => ({
+  key,
+  ...(cite === undefined ? {} : { cite }),
+  title: `title ${key}`,
+  rules: [
+    { id: key, label: `rule ${key}`, tiers: [{ tier, counts: counts(over) }] },
+  ],
+});
+
+const model = (over: Partial<MonthReportModel> = {}): MonthReportModel => ({
+  title: "Report",
+  period: { from: "2026-12-01", to: "2026-12-27" },
+  kind: "rules",
+  cases: 12,
+  records: 40,
+  groups: [group("a", { met: 9, "not-met": 3 })],
+  ...over,
+});
+
+const draw = (m: MonthReportModel, full?: Node) =>
+  renderMonthReport(document, m, full);
+
+describe("which reports are month pages", () => {
+  const to = (day: string) => ({ from: "2026-12-01", to: day });
+
+  it("counts both ends of the period", () => {
+    expect(periodDays(to("2026-12-01"))).toBe(1);
+    expect(periodDays(to("2026-12-28"))).toBe(28);
+  });
+
+  it("needs 28 days and 10 cases", () => {
+    expect(isMonthSize(to("2026-12-28"), 10)).toBe(true);
+    expect(isMonthSize(to("2026-12-27"), 10)).toBe(false);
+    expect(isMonthSize(to("2026-12-28"), 9)).toBe(false);
+  });
+});
+
+describe("facts", () => {
+  const row = {
+    criterionId: "c",
+    name: "n",
+    byTier: [
+      {
+        tier: "judged",
+        sessions: 4,
+        met: 1,
+        notMet: 1,
+        notEvaluable: 2,
+        outOfScope: 0,
+        notYetInForce: 0,
+        unverified: 0,
+      },
+      {
+        tier: "recomputed",
+        sessions: 3,
+        met: 0,
+        notMet: 0,
+        notEvaluable: 3,
+        outOfScope: 0,
+        notYetInForce: 0,
+        unverified: 0,
+      },
+    ],
+  };
+
+  it("reads an undecided judged check as undecided and another as unchecked", () => {
+    const [g] = groupsOfObligations({
+      obligations: [
+        { key: "k", mapped: true, article: "Art 1", title: "T", rows: [row] },
+      ],
+    } as unknown as ComplianceModel);
+    const sum = total(g!.rules);
+    expect(g!.cite).toBe("Art 1");
+    expect([sum.undecided, sum.unchecked, sum.met]).toEqual([2, 3, 1]);
+  });
+
+  it("counts a lines model per criterion and leaves not-applicable out", () => {
+    const claim = { tier: "judged" };
+    const conversation = (verdict: string) => ({
+      criteria: [{ checkId: "p", criterionId: "c", verdict, claim }],
+    });
+    const [g] = groupsOfLines({
+      terms: {
+        checks: [
+          {
+            id: "p",
+            question: "Policy",
+            criteria: [{ id: "c", label: "Rule" }],
+          },
+        ],
+      },
+      conversations: [
+        conversation("met"),
+        conversation("not_met"),
+        conversation("failed"),
+        conversation("not_applicable"),
+      ],
+    } as unknown as OutcomeReportModel);
+    const sum = total(g!.rules);
+    expect([sum.met, sum["not-met"], sum.unverified]).toEqual([1, 1, 1]);
+    expect(Object.values(sum).reduce((a, b) => a + b, 0)).toBe(3);
+  });
+});
+
+describe("the page", () => {
+  it("states the period, the tiles, the limits and an absent deployer", () => {
+    const page = draw(model());
+    expect(page.textContent).toContain("2026-12-01 – 2026-12-27 UTC");
+    expect(page.textContent).toContain(monthWord("deployer.absent"));
+    expect(page.querySelector(".cv-month-tiles")!.textContent).toBe(
+      "12Conversations12Checks in force3Checks not met40Records",
+    );
+    expect(page.querySelector(".cv-month-limits")!.textContent).toBe(
+      monthWord("limits.unchanged"),
+    );
+    expect(page.querySelector(".cv-month-meta")!.textContent).toBe("");
+    expect(page.querySelector(".cv-month-check")).toBeNull();
+    expect(page.querySelector("details")).toBeNull();
+  });
+
+  it("names the failed and unrun report checks beside the count", () => {
+    const page = draw(
+      model({
+        checks: {
+          passed: 8,
+          failed: 1,
+          notChecked: 1,
+          failedNames: ["Seal"],
+          notRunNames: ["Witness"],
+        },
+      }),
+    );
+    expect(page.querySelector(".cv-month-check")!.textContent).toBe(
+      "8 of 10 report checks passedFailed: SealNot run: Witness",
+    );
+  });
+
+  it("says the short headline only with four or more states", () => {
+    expect(
+      monthHeadline(counts({ met: 1, "not-met": 1, undecided: 1 })),
+    ).toBeUndefined();
+    // Later is not a state of a check in force.
+    expect(
+      monthHeadline(counts({ met: 1, "not-met": 1, undecided: 1, later: 5 })),
+    ).toBeUndefined();
+    expect(
+      monthHeadline(
+        counts({ met: 26, "not-met": 24, undecided: 100, "out-of-scope": 40 }),
+      ),
+    ).toBe("Of 190 rule checks: 24 not met, 26 met, 140 with no verdict.");
+  });
+
+  it("adds the count line up to the checks in force", () => {
+    const page = draw(
+      model({
+        kind: "obligations",
+        groups: [
+          group("a", { met: 9, "not-met": 3 }, "Art 5"),
+          group("b", { unchecked: 12 }, "Art 4", "recomputed"),
+          group("c", { later: 12 }, "Art 26"),
+        ],
+      }),
+    );
+    expect(page.querySelector(".cv-month-counts")!.textContent).toBe(
+      "24 checks, 2 requirements, in force:9 Met3 Not met12 Unchecked12 more, not yet in force",
+    );
+  });
+
+  it("lists wholly unchecked and not-yet-in-force requirements by citation", () => {
+    const page = draw(
+      model({
+        groups: [
+          group("a", { met: 1 }, "Art 5"),
+          group("b", { unchecked: 2 }, "Art 4", "recomputed"),
+          group("c", { later: 2 }, "Art 26"),
+        ],
+      }),
+    );
+    const held = [...page.querySelectorAll("[data-held]")].map(
+      (n) => n.textContent,
+    );
+    expect(held).toEqual([
+      "Unchecked · 1 requirementsArt 4",
+      "Not yet in force · 1 requirementsArt 26",
+    ]);
+    expect(page.querySelector('[data-group="b"]')).toBeNull();
+  });
+
+  it("keeps a rule whose checks are all undecided on the page", () => {
+    const page = draw(model({ groups: [group("u", { undecided: 3 })] }));
+    expect(page.querySelector('[data-rule="u"]')!.textContent).toContain(
+      "3/3Undecided",
+    );
+  });
+
+  it("says All n for a rule wholly unchecked in one tier", () => {
+    const page = draw(
+      model({
+        groups: [
+          {
+            key: "g",
+            title: "T",
+            rules: [
+              {
+                id: "r",
+                label: "R",
+                tiers: [
+                  { tier: "recomputed", counts: counts({ unchecked: 4 }) },
+                  { tier: "judged", counts: counts({ met: 4 }) },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(page.querySelector('[data-rule="r"]')!.textContent).toContain(
+      "All 4Unchecked",
+    );
+  });
+
+  it("keeps the page as it was in a closed Full record fold", () => {
+    const old = document.createElement("p");
+    old.textContent = "as it was";
+    const fold = draw(model(), old).querySelector("details")!;
+    expect(fold.open).toBe(false);
+    expect(fold.querySelector("summary")!.textContent).toBe("Full record");
+    expect(fold.textContent).toContain("as it was");
+  });
+});
