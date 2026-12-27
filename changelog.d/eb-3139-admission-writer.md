@@ -1,0 +1,1 @@
+- An admission pack is compiled only by the Go command, `capsule-engine pack compile`: `compiler/pack_compile.py compile` refuses it and still validates it (#3139).

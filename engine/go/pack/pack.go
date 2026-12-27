@@ -696,7 +696,7 @@ func checkSourceFields(raw rawPack, source bool) error {
 		return nil
 	}
 	if raw.Scope == nil || raw.Scope.Kind != "live" {
-		return errors.New("a pack-source.yaml the engine loads declares scope: {kind: live} (an after_the_fact or admission pack source is compiled by evidencebook-skills' pack_compile.py)")
+		return errors.New("a pack-source.yaml the engine loads declares scope: {kind: live} (an admission pack source is compiled by `capsule-engine pack compile`, an after_the_fact one by `capsulectl book pack compile`)")
 	}
 	version := raw.PackID[strings.LastIndex(raw.PackID, "/")+1:]
 	if raw.PackVersion != version {

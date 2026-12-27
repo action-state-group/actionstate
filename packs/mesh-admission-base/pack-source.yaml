@@ -4,7 +4,7 @@
 # (Mesh-LLM/capsules-plugin, crates/evidence-plugin/src/admission/base.rs)
 # loads the compiled pack-definition.json pinned by its digest, so a change
 # to compiled/ is a new digest the plugin has to take. To recompile:
-#   python3 compiler/pack_compile.py compile packs/mesh-admission-base/pack-source.yaml --out packs/mesh-admission-base/compiled
+#   capsule-engine pack compile packs/mesh-admission-base/pack-source.yaml --out packs/mesh-admission-base/compiled
 #
 # It is base/1 (#55, #64) as a pack, decided by capsule-engine's admission
 # evaluator: the operator's lists decide NO, and the base rows (the five of #64

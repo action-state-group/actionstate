@@ -4,7 +4,6 @@ holds, and the Evidence Contract an admission pack compiles to. The fixtures'
 expected decisions are checked against the evaluator in capsule-engine#265's
 CI; here they are checked for shape and against the pack.
 """
-import hashlib
 import json
 import pathlib
 import re
@@ -348,21 +347,16 @@ class Baseline(unittest.TestCase):
         if jsonschema is not None:
             jsonschema.validate(contract, json.loads(SCHEMA.read_text()))
 
-    def test_compile_writes_the_contract_and_the_pinned_artifact(self):
-        # At the repository root (--out must be inside it): test_catalog scans examples/ and packs/ while other
-        # tests run (#2836).
+    def test_this_script_does_not_compile_an_admission_pack(self):
+        # actionstate#3139: the Go compiler writes it (test_compiled_bytes); this script only validates it.
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp:
             written = pathlib.Path(tmp) / "admission"
-            out = written.relative_to(REPO_ROOT)
             run = subprocess.run([sys.executable, "compiler/pack_compile.py", "compile",
-                                  str(BASELINE / "pack-source.yaml"), "--out", str(out)],
+                                  str(BASELINE / "pack-source.yaml"), "--out", str(written.relative_to(REPO_ROOT))],
                                  cwd=REPO_ROOT, capture_output=True, text=True)
-            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            answer = json.loads(run.stdout)
-            self.assertEqual(answer["scope"], "admission")
-            self.assertEqual(sorted(p.name for p in written.iterdir()), ["contract.json", "pack-definition.json"])
-            pinned = (written / "pack-definition.json").read_bytes()
-            self.assertEqual(hashlib.sha256(pinned).hexdigest(), answer["definition_digest"])
+            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+            self.assertIn("capsule-engine pack compile", json.loads(run.stdout)["issues"][0])
+            self.assertFalse(written.exists())
 
     def test_the_committed_artifact_is_the_compiled_source(self):
         # packs/admission-baseline/compiled/ is what a consumer pins and copies;

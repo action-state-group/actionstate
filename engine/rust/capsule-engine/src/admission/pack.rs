@@ -408,9 +408,9 @@ pub const COMPILED_FORMAT: &str = "admission-pack/v0";
 
 impl Pack {
     /// pack.go Load: an admission pack from its pack-definition.json bytes,
-    /// the pinned artifact evidencebook-skills' pack_compile.py writes from
-    /// a pack-source.yaml. The evaluator reads no YAML: two YAML readers read
-    /// one source two ways, so the compiler's is the only one. The bytes must
+    /// the pinned artifact `capsule-engine pack compile` writes from a
+    /// pack-source.yaml. The evaluator reads no YAML: two YAML readers read
+    /// one source two ways, so only the compilers read it. The bytes must
     /// be exactly the JCS (RFC 8785) encoding of their own parse, which
     /// refuses duplicate keys, other whitespace or key order and
     /// non-integer numbers; they are then decoded strictly. A pinned pack is

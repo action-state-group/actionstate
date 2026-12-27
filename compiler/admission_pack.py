@@ -44,8 +44,8 @@ ROW_KEYS = {"id", "statement", "source", "check", "params", "from", "on_fail", "
 LIFT_KEYS = {"tier", "unless_fail"}
 AMOUNT_LIFT_KEYS = {"tier", "max_decade"}
 
-# The plain scalar rule. The compiler's PyYAML is the one YAML reader an
-# admission pack has (the evaluator reads the compiled pack-definition.json),
+# The plain scalar rule. The evaluator reads the compiled pack-definition.json,
+# never the YAML, which the compilers read (the Go command writes the files),
 # and YAML readers disagree on which plain scalars are strings: PyYAML (YAML
 # 1.1) reads NO, 1:30 and 010 as a boolean and integers where an author, or a
 # YAML 1.2 reader, sees strings. So a value it would misread is refused before
@@ -236,7 +236,7 @@ def compile_pack(source):
     """A validated admission pack source -> pack-definition.json, the pinned
     artifact: its pack_id and the SHA-256 of these bytes are what a decision
     cites. The evaluator (capsule-engine#265, Go and Rust) reads only these
-    bytes, never the YAML, so PyYAML here is the one YAML reader there is.
+    bytes, never the YAML. The Go command writes them; these are the same bytes.
     Optional fields are written out (params {}, every trust_roots list of
     names), so the evaluator has no default to apply. trust_roots.rails and
     trust_roots.adjudicators are the exceptions: each is written only when the

@@ -1,7 +1,7 @@
 """Every compiled pack in packs/ is what a compiler writes from its pack-source.yaml, byte for byte (actionstate#2877).
 
-The compiler is a command. After-the-fact and deal packs are compiled by the Go compiler, the others by the Python one; admission packs by both until
-the Python writer is deleted (actionstate#3139), so the two are held to the same bytes and refusals:
+The compiler is a command. After-the-fact, deal and admission packs are compiled by the Go compiler, the others by the Python one, which still
+validates every source, so the two are held to the same refusals:
 
     PACK_COMPILER="path/to/compiler" PACK_COMPILER_PACKS="inference-deals,everyday-rules" \\
         python3 -m unittest discover -s compiler/tests -p 'test_compiled_bytes.py'
@@ -11,7 +11,7 @@ PACK_COMPILER is run as `$PACK_COMPILER compile <source> --out <dir>` in a copy 
 PACK_COMPILER_PACKS limits the packs to the ones a compiler already claims; unset, every pack with a source.
 
 With CAPSULE_ENGINE set (CI builds it from engine/go), the same tests also run the Go compiler,
-`$CAPSULE_ENGINE pack`, over the after-the-fact and deal packs.
+`$CAPSULE_ENGINE pack`, over the after-the-fact, deal, admission and negotiation packs.
 
 engine/go/pack/testdata/compile/refusals.json, refusals_deal.json and refusals_admission.json hold changes to a pack source (inference-deals when a case names no pack) and the issues
 `validate` reports for each: a compiler claiming that pack has `validate` too. The Go tests read the same file, so both compilers refuse with the same text.
@@ -121,7 +121,7 @@ class CompiledBytes(unittest.TestCase):
     def names(self):
         given = os.environ.get("PACK_COMPILER_PACKS")
         if not given:
-            return [n for n in SOURCES if n not in GO_PACKS or n in ADMISSION_PACKS]
+            return [n for n in SOURCES if n not in GO_PACKS]
         names = [n.strip() for n in given.split(",") if n.strip()]
         self.assertTrue(names, "PACK_COMPILER_PACKS names no pack")
         self.assertEqual([n for n in names if n not in SOURCES], [], "PACK_COMPILER_PACKS names no such pack")

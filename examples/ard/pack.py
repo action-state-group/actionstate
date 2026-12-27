@@ -3,8 +3,7 @@
 
 The pack is evidencebook-skills' ``packs/ard-demo-buyer`` (a demo pack derived from its ``admission-baseline``),
 in this repository, as the buyer skill names it (#169).
-Compiling is that repository's ``compiler/pack_compile.py`` (its ``--out`` must sit inside the
-checkout, so the work goes under ``<checkout>/demo-ard/``); deciding is ``capsule-engine admission
+Compiling is ``capsule-engine pack compile`` (the work goes under ``<checkout>/demo-ard/``); deciding is ``capsule-engine admission
 evaluate`` (:func:`party.decide`). Neither is reimplemented here."""
 from __future__ import annotations
 
@@ -14,7 +13,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -53,15 +51,15 @@ class PackError(RuntimeError):
 
 
 def skills_checkout() -> Path:
-    """This repository: the pack compiler (``compiler/pack_compile.py``) and the demo pack."""
+    """This repository: the demo pack and the folder its compiled copies go in."""
     import _paths
     return _paths.ROOT
 
 
 def engine() -> str:
-    exe = os.environ.get("CAPSULE_ENGINE")
+    exe = os.environ.get("CAPSULE_ENGINE") or shutil.which("capsule-engine")
     if not exe or not os.access(exe, os.X_OK):
-        raise PackError("set CAPSULE_ENGINE to a capsule-engine binary")
+        raise PackError("set CAPSULE_ENGINE to a capsule-engine binary, or put capsule-engine on PATH")
     return exe
 
 
@@ -89,7 +87,7 @@ atexit.register(_remove_own)
 
 
 def compile_source(text: str, version: str, work: Path | None = None) -> Pack:
-    """Compile ``text`` (a pack source) with the skills checkout's compiler. Returns the pack as the
+    """Compile ``text`` (a pack source) with ``capsule-engine pack compile``. Returns the pack as the
     compiler printed it (id and ``definition_digest``).
 
     Every call compiles into a folder of its own: a :class:`Pack` names its compiled file and the decision reads it each
@@ -99,6 +97,7 @@ def compile_source(text: str, version: str, work: Path | None = None) -> Pack:
     this process ends; one a killed process left stays under the gitignored ``demo-ard/``, as does the shared
     ``v<version>`` folder older checkouts made, which nothing reads any more."""
     root = skills_checkout()
+    compiler = os.path.abspath(engine())  # before a folder is made, so no engine leaves none
     # ARD_PACK_WORK names a subfolder of demo-ard/ to keep one process's folders apart from another's (the test workers).
     parent = work or root / "demo-ard" / os.environ.get("ARD_PACK_WORK", "")
     parent.mkdir(parents=True, exist_ok=True)
@@ -106,11 +105,11 @@ def compile_source(text: str, version: str, work: Path | None = None) -> Pack:
     _OWN.append((os.getpid(), out_dir))
     src = out_dir / "pack-source.yaml"
     src.write_text(text)
-    run = subprocess.run([sys.executable, "compiler/pack_compile.py", "compile", str(src), "--out", str(out_dir / "compiled")],
-                         cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+    run = subprocess.run([compiler, "pack", "compile", str(src), "--out", str(out_dir / "compiled")],
+                         cwd=out_dir.parent, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
     if run.returncode != 0:
         shutil.rmtree(out_dir, ignore_errors=True)
-        raise PackError(f"pack_compile refused the pack: {(run.stdout + run.stderr).strip()}")
+        raise PackError(f"capsule-engine refused the pack: {(run.stdout + run.stderr).strip()}")
     printed = json.loads(run.stdout)
     return Pack(printed["pack_id"], printed["pack_version"], printed["definition_digest"],
                 out_dir / "compiled" / "pack-definition.json", threshold(text), text)

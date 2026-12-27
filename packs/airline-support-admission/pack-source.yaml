@@ -3,7 +3,7 @@
 # operator's deny list. DEMO ONLY, not an admission policy.
 #
 # compiled/pack-definition.json is what a deployment pins:
-#   python3 compiler/pack_compile.py compile packs/airline-support-admission/pack-source.yaml \
+#   capsule-engine pack compile packs/airline-support-admission/pack-source.yaml \
 #     --out packs/airline-support-admission/compiled
 pack_id: "demo/airline_support_admission/0.1.0"
 pack_version: "0.1.0"

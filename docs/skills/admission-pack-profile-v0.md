@@ -11,9 +11,10 @@ the tier, the card's freshness, distinct-controller counts and denominators.
 The evaluator is capsule-engine#265, one implementation in Go (`go/admission`)
 and Rust (`rust/capsule-engine`), so every caller decides the same way. This
 repository validates a pack (`compiler/admission_pack.py`, through
-`compiler/pack_compile.py validate`) and compiles it to an Evidence Contract and
-to `pack-definition.json`, the artifact the evaluator reads (§1.1). It does not
-evaluate one.
+`compiler/pack_compile.py validate`, and `capsule-engine pack validate`) and
+compiles it with `capsule-engine pack compile` (engine/go) to an Evidence
+Contract and to `pack-definition.json`, the artifact the evaluator reads (§1.1).
+It does not evaluate one.
 
 Sources:
 
@@ -69,7 +70,7 @@ it is not the Mesh default while u137 stands.
 ### 1.1 The pinned artifact
 
 Authors and operators write and edit `pack-source.yaml`. The evaluator never
-reads YAML: `pack_compile.py compile` writes `pack-definition.json`, and that
+reads YAML: `capsule-engine pack compile` writes `pack-definition.json`, and that
 file is what a deployment pins and what a decision cites.
 
 - It is the source in JSON with `"format": "admission-pack/v0"` added, encoded
@@ -88,8 +89,9 @@ file is what a deployment pins and what a decision cites.
   and non-integer numbers. It then decodes them strictly: unknown fields, nulls
   and wrong types are refused. Its loader holds every rule the lint holds
   (below), so a pack refused here is refused there too.
-- PyYAML, in the compiler, is the only YAML reader. A pack therefore reads one
-  way, as this compiler reads it.
+- Only the compilers read YAML: the Go command writes the files (yaml.v3) and
+  the Python lint validates (PyYAML). Both refuse the YAML they could read
+  differently, anchors, tags and ambiguous plain scalars among them.
 
 The baseline's compiled files are committed beside it in
 `packs/admission-baseline/compiled/`, and a test keeps them equal to what the
