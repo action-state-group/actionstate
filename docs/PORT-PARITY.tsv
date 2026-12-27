@@ -181,6 +181,7 @@ dealprofile/xdealv1	func	DistinctAsks	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	Encode	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	EntryOf	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	func	GatherCase	x-deal-v1	frozen #875	frozen #876
+dealprofile/xdealv1	func	HeldChallenges	x-deal-v1	frozen #3651	frozen #3652
 dealprofile/xdealv1	func	HeldCounterpartyHalf	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	func	HeldCounterpartyHalfLog	x-deal-v1	frozen #2240	frozen #2240
 dealprofile/xdealv1	func	HeldCounterpartyHalfSeen	x-deal-v1	frozen #882	frozen #883
@@ -280,6 +281,7 @@ dealprofile/xdealv1	type	Gap	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	GapState	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	GatheredCase	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	HalfRead	x-deal-v1	frozen #882	frozen #883
+dealprofile/xdealv1	type	HeldChallenge	x-deal-v1	frozen #3651	frozen #3652
 dealprofile/xdealv1	type	IntentBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	JournalPin	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Messages	x-deal-v1	ported	not needed
