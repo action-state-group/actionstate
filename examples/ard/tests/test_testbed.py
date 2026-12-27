@@ -7,8 +7,8 @@ import importlib.util
 import json
 import os
 import re
-import secrets
 import shutil
+import tempfile
 import subprocess
 import sys
 import time
@@ -1147,11 +1147,21 @@ def test_the_root_copies_settings_again_on_up_and_not_on_reopen(ow, tmp_path):
     assert "other" in (folder / "config" / "config.yaml").read_text()
 
 
-@pytest.mark.skipif(not shutil.which("tmux"), reason="tmux is needed")
-def test_a_command_that_ends_at_once_leaves_its_window_and_its_output_on_a_real_tmux_server(monkeypatch):
-    """The window is made and kept by one tmux call, so a command that fails instantly cannot lose its output first."""
-    monkeypatch.setenv("ARD_TESTBED_TMUX", f"ard-test-{os.getpid()}-{secrets.token_hex(4)}")
+@pytest.fixture
+def own_tmux(monkeypatch):
+    """A tmux server of the test's own, its socket in a folder of its own that goes when the test ends: tmux leaves
+    socket files behind, and hundreds had piled up in /tmp/tmux-<uid>/. Under /tmp: a socket path has a short limit."""
+    folder = Path(tempfile.mkdtemp(prefix="ard-test-", dir="/tmp"))
+    monkeypatch.setenv("TMUX_TMPDIR", str(folder))
+    monkeypatch.setenv("ARD_TESTBED_TMUX", "ard-test")
     monkeypatch.delenv("TMUX", raising=False)
+    yield folder
+    shutil.rmtree(folder)
+
+
+@pytest.mark.skipif(not shutil.which("tmux"), reason="tmux is needed")
+def test_a_command_that_ends_at_once_leaves_its_window_and_its_output_on_a_real_tmux_server(monkeypatch, own_tmux):
+    """The window is made and kept by one tmux call, so a command that fails instantly cannot lose its output first."""
     try:
         for i in range(5):
             name = f"Fast {i} (agent)"
@@ -1168,30 +1178,17 @@ def test_a_command_that_ends_at_once_leaves_its_window_and_its_output_on_a_real_
             shown = testbed._tmux("capture-pane", "-p", "-S", "-", "-t", f"={testbed.TMUX_SESSION}:=Fast {i} (agent)").stdout
             assert f"boom-{i}" in shown
     finally:
-        _end_server()
-
-
-def _end_server() -> Path:
-    """Kill this test's own tmux server and remove its socket file, which tmux leaves behind (hundreds had piled up in
-    /tmp/tmux-<uid>/). The path is the server's own answer, taken before it ends."""
-    sock = Path(testbed._tmux("display-message", "-p", "#{socket_path}").stdout.strip())
-    testbed._tmux("kill-server")
-    if sock.name == testbed.tmux_socket():
-        sock.unlink(missing_ok=True)
-    return sock
+        testbed._tmux("kill-server")
 
 
 @pytest.mark.skipif(not shutil.which("tmux"), reason="tmux is needed")
-def test_the_real_tmux_test_leaves_no_socket_file(monkeypatch):
-    monkeypatch.setenv("ARD_TESTBED_TMUX", f"ard-test-{os.getpid()}-{secrets.token_hex(4)}")
-    monkeypatch.delenv("TMUX", raising=False)
+def test_the_real_tmux_test_leaves_no_socket_file(own_tmux):
     try:
         testbed._new_window("Sock (agent)", "sleep 30", "a test")
-        live = Path(testbed._tmux("display-message", "-p", "#{socket_path}").stdout.strip())
-        assert live.name == testbed.tmux_socket() and live.is_socket()
+        sock = Path(testbed._tmux("display-message", "-p", "#{socket_path}").stdout.strip())
+        assert sock.is_socket() and sock.resolve().is_relative_to(own_tmux.resolve())  # not in the shared folder
     finally:
-        sock = _end_server()
-    assert sock == live and not sock.exists()
+        testbed._tmux("kill-server")
 
 
 def _run_held(cmd):
