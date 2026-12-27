@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// A typed tracking number leaves for an adjudicator or an auditor only after
-// the person says yes; the other side, which was sent the record, is not asked.
+// A typed tracking number leaves for an adjudicator only after the person says
+// yes, and never in an audit copy; the other side, which was sent the record, is not asked.
 func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 	h, adj := adjudicatedDeal(t)
 	dir := t.TempDir()
@@ -69,7 +69,9 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 
 // A delivery's number leaves for an auditor only in the buyer's own copy,
 // with the buyer's yes; a page is never drawn from such a copy.
-func TestAnAuditCopyOfADeliveryNumberNeedsTheBuyersYes(t *testing.T) {
+// The seller's yes does not write it. The buyer's audit copy holds only the
+// buyer's records, so none of the seller's number.
+func TestAnAuditCopyNeverCarriesADeliveryNumber(t *testing.T) {
 	h, _ := adjudicatedDeal(t)
 	dir := t.TempDir()
 	h.seller.act(t)
@@ -105,6 +107,10 @@ func TestTheAuditGate(t *testing.T) {
 	assert.EqualError(t, gate(data, false), trackingNotAudited)
 	assert.EqualError(t, gate(data, true), trackingNotAudited+trackingFlagNotAudited)
 	assert.NoError(t, gate([]byte(`{}`), true))
+	// Whose record it is does not matter: the buyer's own return is refused
+	// with the flag too.
+	own := []byte(`{"body":{"act":"return_unused","tracking":"R2"},"x-deal-v1":{"record_type":"perform"}}`)
+	assert.EqualError(t, gate(own, true), trackingNotAudited+trackingFlagNotAudited)
 
 	assert.ErrorContains(t, v1GatePage(dealprofile.AudienceAudit, data), trackingNotPaged)
 	assert.NoError(t, v1GatePage(dealprofile.AudienceAdjudicator, data))
