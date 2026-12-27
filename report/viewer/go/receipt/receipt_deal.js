@@ -5435,7 +5435,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       var names = (model.developers || []).map(function (d) { return VS(d.name, d.src); });
       producedBy = names.length === 0 ? w("provenance.records_silent")
         : names.length === 1 ? w("provenance.records_name", { developer: names[0] })
-        : w("provenance.records_several", { developers: VLW(names, ", ") });
+        : w("provenance.records_several", { developers: VL(names, ", ") });
     }
     var prov = [this.note(producedBy, { "data-provenance": "true" })];
     if (model.report.instructions) prov.push(this.note(VS(model.report.instructions, model.report.sources && model.report.sources.instructions), { "data-sealed-text": "instructions" }));
