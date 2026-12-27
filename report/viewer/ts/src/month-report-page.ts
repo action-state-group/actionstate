@@ -11,6 +11,9 @@ import { complianceGiven } from "./compliance-view.js";
 import { outcomeModelOf } from "./outcome-report-view.js";
 import type { CompliancePresentation } from "./compliance-presentation.js";
 import { monthWord } from "./month-report-wording.js";
+import { readCaseDays, registerCaseDays } from "./case-day.js";
+import { markCaseTextWithheld } from "./case-text-withheld.js";
+import type { ContractReportGrouping } from "./contract-report-wording.js";
 import {
   blindDaysOf,
   casesOfLines,
@@ -27,6 +30,7 @@ import { MONTH_PAGE_CSS } from "./month-report-styles.js";
 import {
   groupsOfLines,
   groupsOfObligations,
+  monthPeriodOf,
   type Period,
 } from "./month-report-rows.js";
 
@@ -48,6 +52,26 @@ export interface MonthPageInput {
     | "alone"
     | "qualifier"
   > & { readonly failed: boolean };
+}
+
+/** The pack wordings whose report has a month page, and what its rows are. */
+const MONTH_KINDS: Partial<
+  Record<ContractReportGrouping, "obligations" | "rules">
+> = { groups: "obligations", lines: "rules" };
+
+/** The month page a report gets, or nothing: it keeps its other page. */
+export function monthLayoutOf(
+  words: ContractReportGrouping | undefined,
+  result: ResultRoot,
+  options: { readonly caseDays?: unknown },
+) {
+  const kind = words === undefined ? undefined : MONTH_KINDS[words];
+  if (kind === undefined) return undefined;
+  const dated = { ...result };
+  registerCaseDays(dated, readCaseDays(options.caseDays as never));
+  markCaseTextWithheld(dated);
+  const period = monthPeriodOf(dated);
+  return period === undefined ? undefined : { kind, result: dated, period };
 }
 
 function deployerOf(resultDocument: unknown): string | undefined {

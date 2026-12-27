@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { renderMonthPage } from "./month-report-page.js";
-import {
-  monthPeriodOf,
-  monthWitness,
-  monthWitnessFacts,
-} from "./month-report-rows.js";
+import { monthLayoutOf, renderMonthPage } from "./month-report-page.js";
+import { monthWitness, monthWitnessFacts } from "./month-report-rows.js";
 import { paintCaseGlyphs } from "./report-levels.js";
 import { derivedText, expandMarksIn } from "./report-marks.js";
 import {
@@ -1070,19 +1066,6 @@ function oneRuleOneCase(result: ResultRoot): boolean {
  * A month report under a layout the month page draws (actionstate#3655), with
  * the Result dated by the page's case days.
  */
-function monthLayoutOf(
-  words: ContractReportGrouping | undefined,
-  result: ResultRoot,
-  options: { readonly caseDays?: unknown },
-) {
-  if (words !== "groups" && words !== "lines") return undefined;
-  const dated = { ...result };
-  registerCaseDays(dated, readCaseDays(options.caseDays as never));
-  markCaseTextWithheld(dated);
-  const period = monthPeriodOf(dated);
-  return period === undefined ? undefined : { words, result: dated, period };
-}
-
 /** The trust rows counted beyond the listed checks (`withTrustRows`), by label. */
 function trustRowNames(
   root: HTMLElement,
@@ -10472,7 +10455,7 @@ async function drawVerifiedContext(
             period: month.period,
             bundle,
             resultDocument: resultDocument(context, strip.result),
-            ...(month.words === "groups" && plan?.drawn !== undefined
+            ...(month.kind === "obligations" && plan?.drawn !== undefined
               ? {
                   presentation: bodyInput(
                     plan.drawn,
