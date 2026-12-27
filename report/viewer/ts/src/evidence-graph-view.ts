@@ -8567,6 +8567,20 @@ async function renderVerifiedContext(
   }
 }
 
+/** Reserves the page's scrollbar until the returned call, leaving the page's own `style` as it was. */
+function holdGutter(doc: Document): () => void {
+  const page = doc.documentElement;
+  const before = page.getAttribute("style");
+  page.style.setProperty("scrollbar-gutter", "stable", "important");
+  return () => {
+    // Read once first: the browser writes a style property back into the
+    // attribute lazily, and would leave an empty one behind a removal.
+    page.getAttribute("style");
+    if (before === null) page.removeAttribute("style");
+    else page.setAttribute("style", before);
+  };
+}
+
 async function drawVerifiedContext(
   checkedContext: VerifiedBundleContext,
   root: HTMLElement,
@@ -9195,6 +9209,11 @@ async function drawVerifiedContext(
       };
     const had = root.classList.contains("cv-shell-chrome");
     root.classList.toggle("cv-shell-chrome", chromed);
+    // Both sides of the comparison are measured with the page's scrollbar
+    // already counted: a module's content that makes the page scroll would
+    // otherwise narrow it by a classic scrollbar, rewrap the banner and read
+    // as the module altering it (actionstate#3785).
+    const releaseGutter = holdGutter(root.ownerDocument);
     // The root's ancestors too, up to <html>: a transform, opacity, filter,
     // clip or offset on any of them scales, hides or moves the banner while
     // every value on the banner itself stays the same.
@@ -9384,6 +9403,7 @@ async function drawVerifiedContext(
             },
           ];
         });
+    releaseGutter();
     root.classList.toggle("cv-shell-chrome", had);
     return { look: seen, offsets, place, below, readable: words, clips };
   };

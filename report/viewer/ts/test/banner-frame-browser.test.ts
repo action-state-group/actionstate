@@ -298,6 +298,43 @@ for (const setting of SETTINGS)
       // such a pseudo's properties as "" after a relayout at some widths,
       // which once refused the EU case-set page at 393 px (capsule-viewer#976).
       // One with content is still compared (the content cases below).
+      // A reader's window where the banner's text wraps: a scrollbar the
+      // module's content brings in would wrap it again (actionstate#3785).
+      it.each([
+        [390, 844],
+        [756, 469],
+        [800, 600],
+        [1280, 720],
+      ])(
+        "one that makes a %ix%i page start to scroll renders, and one that also restyles the banner does not",
+        async (width, height) => {
+          await page.setViewportSize({ width, height });
+          try {
+            // The banner spans the window and its bar pushes a link to the
+            // far side with an auto margin, as a rule report's chrome does:
+            // any width the page loses changes that margin.
+            const full = "#app{max-width:none}";
+            const host =
+              "[data-verify]{display:block;margin-left:auto;width:8em}";
+            const tall = "[data-test-module]{height:3000px}";
+            expect(await kept(tall, full + host)).toBe(true);
+            expect(
+              await kept(
+                `${tall}[data-verify]{visibility:hidden}`,
+                full + host,
+              ),
+            ).toBe(false);
+            expect(
+              await page.evaluate(() =>
+                document.documentElement.getAttribute("style"),
+              ),
+            ).toBeNull();
+          } finally {
+            await page.setViewportSize({ width: 1280, height: 720 });
+          }
+        },
+      );
+
       it("one that styles a ::before or ::after that has no content renders", async () => {
         expect(
           await kept(
