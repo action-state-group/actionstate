@@ -79,6 +79,12 @@ def samples_gone(card: dict | None) -> bool:
     return pages._bundle_holds_samples(card or {}, SAMPLES_MADE_WITHIN) is False
 
 
+def new_thread(thread: str, ask: dict, product: str, record: "ot.BuyerRecord", months: int | None) -> "Thread":
+    """The negotiation one ask opens, with what its card shows of the buyer."""
+    return Thread(thread, ask["buyer"], ask["key_id"], product, asdict(record), months,
+                  samples_gone=samples_gone(ask.get("card")))
+
+
 def _returns_sample(th: "Thread", used: int) -> str:
     """The sample label of the used-returns sentence, where the count includes the seeded return."""
     if th.buyer not in cast.BACKFILL or not cast.BACKFILL_RETURNS or th.samples_gone:
@@ -384,8 +390,7 @@ class SellerB:
         if product not in catalog().get(self.p.name, {}):
             raise pt.Refused(f"{self.p.name} does not list {product!r}")
         record, months = self.read_buyer(ask.get("card"), ask["key_id"])
-        th = Thread(thread, ask["buyer"], ask["key_id"], product, asdict(record), months,
-                    samples_gone=samples_gone(ask.get("card")))
+        th = new_thread(thread, ask, product, record, months)
         base = listed(self.p.name, product)
         sealed = az.sealed_digest(self.p, self.t)
         mandate = self._mandate_ok(th, ask.get("mandate"), base["price_msat"])

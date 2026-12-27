@@ -443,5 +443,13 @@ def test_the_return_sentence_follows_the_sample_label(monkeypatch, gone):
     assert said == ("" if gone else f" One of the 3 returns is {cast.BACKFILL_LABEL}.")
 
 
+def test_the_thread_an_ask_opens_carries_what_the_card_shows(monkeypatch):
+    monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
+    for anchor, gone in (("2027-02-01T00:00:00Z", False), ("2027-04-03T00:00:00Z", True)):
+        ask = {"buyer": "becket", "key_id": "k", "card": _card("2027-01-01T00:00:00Z", anchor)}
+        th = sb.new_thread("t", ask, "p", ot.record_of(None, "unavailable"), 3)
+        assert th.samples_gone is gone and (sb._sample(th) == "") is gone
+
+
 def test_a_card_stamped_at_the_end_of_the_calendar_does_not_overflow():
     assert not sb.samples_gone(_card("9999-12-31T00:00:00Z", "9999-12-31T00:00:00Z"))
