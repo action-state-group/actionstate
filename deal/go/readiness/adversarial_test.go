@@ -216,4 +216,10 @@ func TestAClaimOnASharingTermIsNoAttempt(t *testing.T) {
 	body := both.rec.Body.(*xdealv1.StatementBody)
 	body.Statements = append(body.Statements, xdealv1.StatementItem{Row: "ship", Value: "not_met"})
 	assert.Equal(t, Held, factsOf(agreement, rows, []entry{both}).Held["attempt_to_resolve"])
+	// Only an answer on the term about the goods answers it.
+	for want, row := range map[State]string{Absent: "share", Held: "ship"} {
+		reply := sealed(xdealv1.RoleSeller, "reply", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}},
+			Statements: []xdealv1.StatementItem{{Row: row, Value: "met"}}})
+		assert.Equal(t, want, factsOf(agreement, rows, []entry{both, reply}).Held["claim_answered"], row)
+	}
 }
