@@ -101,6 +101,12 @@ describe("the calendar", () => {
     expect(dots(root, "03", "recomputed")).toEqual(["void"]);
     expect(dots(root, "03", "judged")).toEqual(["pass"]);
     expect(dots(root, "03", "untiered")).toEqual(["limit"]);
+    // The legend says judged is the bottom row.
+    expect(
+      [...day(root, "03").querySelectorAll(".cv-month-band")].map(
+        (b) => b.className.split(" ")[1],
+      ),
+    ).toEqual(["recomputed", "untiered", "judged"]);
   });
 
   it("reads rules not yet in force as later, and keeps their conversations", () => {

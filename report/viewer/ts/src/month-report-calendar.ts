@@ -223,7 +223,7 @@ export function renderMonthCalendar(
       // check with no tier (a rule with no claim) gets a row of its own: it is
       // neither tier's, and its group never reads as all met without it.
       const untiered = checks.some((c) => !TIERS.includes(c.tier));
-      for (const tier of untiered ? [...TIERS, ""] : TIERS) {
+      for (const tier of untiered ? ["recomputed", "", "judged"] : TIERS) {
         const of = checks.filter((c) =>
           tier === "" ? !TIERS.includes(c.tier) : c.tier === tier,
         );
