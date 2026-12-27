@@ -214,7 +214,7 @@ func (s *dealSession) sealTermsResult(ctx context.Context, dealID string, result
 		at := cli.Clock().UTC().Truncate(time.Second)
 		record, err := s.appendTo(ctx, book, at, cli.Request{
 			Version: "capsule-seal-request/v1",
-			Capsule: emit.Input{ActionID: dealTermsResultActionID, ActionType: emit.ActionTypeFYI, Operator: s.p.Name, Developer: "capsulectl-deal", Timestamp: at},
+			Capsule: emit.Input{ActionID: dealTermsResultActionID, ActionType: emit.ActionTypeFYI, Operator: s.operator(), Developer: "capsulectl-deal", Timestamp: at},
 			Payload: payload,
 		}, entry)
 		if err != nil {

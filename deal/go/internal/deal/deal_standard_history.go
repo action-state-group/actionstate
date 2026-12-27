@@ -741,7 +741,7 @@ func (x shelfDealIndex) sealedPayload(ctx context.Context, keys []ed25519.Public
 // disclosed, with the x-standard-history/v0 block a receiver holds beside
 // the card. The deal entries are in the holder's own copy only.
 func (s *dealSession) standardHistoryBundle(ctx context.Context, shared bool, derivation string) (_ map[string]interface{}, err error) {
-	if s.p.Checkpoint.Signing == (cli.Secret{}) {
+	if !s.hasCheckpointKey() {
 		return nil, cli.InputError("a History card needs the profile's checkpoint key (see `deal init`)")
 	}
 	var h standardHistoryCard
@@ -766,7 +766,7 @@ func (s *dealSession) standardHistoryBundle(ctx context.Context, shared bool, de
 	request := cli.Request{
 		Version: "capsule-seal-request/v1",
 		Capsule: emit.Input{
-			ActionID: shActionID, ActionType: emit.ActionTypeFYI, Operator: s.p.Name, Developer: "capsulectl-deal",
+			ActionID: shActionID, ActionType: emit.ActionTypeFYI, Operator: s.operator(), Developer: "capsulectl-deal",
 			Timestamp: cli.Clock().UTC().Truncate(time.Second),
 		},
 		Payload: h.Card,

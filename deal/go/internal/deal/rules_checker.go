@@ -1487,57 +1487,70 @@ func (r *v0Readers) close() error {
 // the same item. Like that one, it is for this device's own checker only: no
 // record carries it.
 func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dealRulesHistory, err error) {
-	// In the order the acts were indexed: the sort below is stable, so it
-	// keeps that order among acts of the same second.
-	indexed, err := s.index.steps(ctx, stepFilter{Kinds: []string{"act"}, Indexed: true})
+	stores, err := s.profileStores(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	// An earlier x-deal-v0 act is read from its own deal's log.
-	readers := &v0Readers{s: s}
-	defer func() { err = errors.Join(err, readers.close()) }()
+	// An earlier x-deal-v0 act is read from its own deal's log, in its store.
+	readers := map[*dealSession]*v0Readers{}
+	defer func() {
+		for _, r := range readers {
+			err = errors.Join(err, r.close())
+		}
+	}()
 	type act struct {
+		store    *dealSession
 		deal, id string
 		at       time.Time
 		v1       bool
 	}
 	var acts []act
 	// An act whose event or time cannot be read is missing from the history.
-	unread := false
+	unread, v1Incomplete := false, false
 	since := cli.Clock().Add(-cli.RulesHistoryDays * 24 * time.Hour)
-	for _, st := range indexed {
-		deal, id := st.DealID, st.CapsuleID
-		var ev dealEvent
-		if json.Unmarshal([]byte(st.Local), &ev) != nil {
-			unread = true
-			continue
+	for _, store := range stores {
+		readers[store] = &v0Readers{s: store}
+		// In the order the acts were indexed: the sort below is stable, so it
+		// keeps that order among acts of the same second.
+		indexed, err := store.index.steps(ctx, stepFilter{Kinds: []string{"act"}, Indexed: true})
+		if err != nil {
+			return nil, nil, err
 		}
-		if ev.Act == nil || ev.Act.AmountMinor == nil {
-			continue
+		for _, st := range indexed {
+			deal, id := st.DealID, st.CapsuleID
+			var ev dealEvent
+			if json.Unmarshal([]byte(st.Local), &ev) != nil {
+				unread = true
+				continue
+			}
+			if ev.Act == nil || ev.Act.AmountMinor == nil {
+				continue
+			}
+			at, e := time.Parse(time.RFC3339, ev.At)
+			if e != nil {
+				unread = true
+				continue
+			}
+			if at.Before(since) {
+				continue
+			}
+			acts = append(acts, act{store, deal, id, at, false})
 		}
-		at, e := time.Parse(time.RFC3339, ev.At)
-		if e != nil {
-			unread = true
-			continue
+		// An x-deal-v1 deal's acts are its local act events (xdealv1-write-path
+		// §13 item 9): every act that cites a check, a payment counted from its
+		// send, a perform or a failed payment with no amount. Each is read as the
+		// v0-shaped record of its own deal's events, never the current deal's.
+		v1Acts, incomplete, err := store.v1RulesActs(ctx)
+		if err != nil {
+			return nil, nil, err
 		}
-		if at.Before(since) {
-			continue
+		v1Incomplete = v1Incomplete || incomplete
+		for _, va := range v1Acts {
+			if va.at.Before(since) {
+				continue
+			}
+			acts = append(acts, act{store, va.deal, va.id, va.at, true})
 		}
-		acts = append(acts, act{deal, id, at, false})
-	}
-	// An x-deal-v1 deal's acts are its local act events (xdealv1-write-path
-	// §13 item 9): every act that cites a check, a payment counted from its
-	// send, a perform or a failed payment with no amount. Each is read as the
-	// v0-shaped record of its own deal's events, never the current deal's.
-	v1Acts, v1Incomplete, err := s.v1RulesActs(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	for _, va := range v1Acts {
-		if va.at.Before(since) {
-			continue
-		}
-		acts = append(acts, act{va.deal, va.id, va.at, true})
 	}
 	sort.SliceStable(acts, func(i, j int) bool { return acts[i].at.After(acts[j].at) })
 	scope := &dealRulesHistory{Days: cli.RulesHistoryDays, Complete: !v1Incomplete && !unread, Since: since}
@@ -1560,7 +1573,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 			if !ok {
 				// A deal whose events cannot be read is left out, as an
 				// unreadable record is: the history is then incomplete.
-				if evs, err = s.v1Events(ctx, a.deal); err != nil {
+				if evs, err = a.store.v1Events(ctx, a.deal); err != nil {
 					evs = nil
 				}
 				v1Events[a.deal] = evs
@@ -1569,7 +1582,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 				scope.Complete = false
 				continue
 			}
-			record, complete := s.v1HistoryAct(a.deal, a.id, evs)
+			record, complete := a.store.v1HistoryAct(a.deal, a.id, evs)
 			if !complete {
 				scope.Complete = false
 			}
@@ -1579,7 +1592,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 			keep(record, a)
 			continue
 		}
-		record, complete, err := s.v0HistoryAct(ctx, readers, a.id)
+		record, complete, err := a.store.v0HistoryAct(ctx, readers[a.store], a.id)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -1591,7 +1604,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 		}
 		item, ok := items[a.deal]
 		if !ok {
-			if item, err = s.dealItemRef(ctx, a.deal); err != nil {
+			if item, err = a.store.dealItemRef(ctx, a.deal); err != nil {
 				return nil, nil, err
 			}
 			items[a.deal] = item

@@ -220,28 +220,40 @@ func (m *dealCounterpartyMemory) heldOn(site string) string {
 // dealing, but its own earlier disclosures are earlier tellings.
 func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ *dealCounterpartyMemory, err error) {
 	kinds := []string{"open", "disclosure", "snapshot", "check", "intent", "agent_move", "approval", "act", "message", "evidence", "change"}
-	steps, err := s.index.steps(ctx, stepFilter{Kinds: kinds})
+	steps, err := s.profileSteps(ctx, stepFilter{Kinds: kinds})
 	if err != nil {
 		return nil, err
 	}
 	// x-deal-v1 deals keep their plain steps in their local event list
 	// (deal_v1_events.go): read them too, so an earlier v1 dealing or telling
 	// counts as a v0 one does (xdealv1-write-path §12 item 4).
-	v1, err := s.v1MemorySteps(ctx, kinds)
+	stores, err := s.profileStores(ctx)
 	if err != nil {
 		return nil, err
 	}
-	// Steps from v1From on are x-deal-v1 local events, cited by their local ids.
-	v1From := len(steps)
-	steps = append(steps, v1...)
+	var v1 []indexedStep
 	// A v1 offer its writer cancelled and declared never sent is not a
 	// dealing: nothing was sent and nothing paid (evidencebook#1331). Only
 	// its opening and leg steps are dropped from the dealings; a telling made
 	// in it still counts. A cancel without the declaration counts as before.
-	unsent, err := s.v1UnsentDeals(ctx)
-	if err != nil {
-		return nil, err
+	unsent := map[string]bool{}
+	for _, st := range stores {
+		steps, err := st.v1MemorySteps(ctx, kinds)
+		if err != nil {
+			return nil, err
+		}
+		v1 = append(v1, steps...)
+		dropped, err := st.v1UnsentDeals(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for id, is := range dropped {
+			unsent[id] = is
+		}
 	}
+	// Steps from v1From on are x-deal-v1 local events, cited by their local ids.
+	v1From := len(steps)
+	steps = append(steps, v1...)
 	m := &dealCounterpartyMemory{}
 	opened := map[string]*dealOpen{}
 	// Each deal's leg in force as its steps are read: a telling to the

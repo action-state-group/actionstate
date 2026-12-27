@@ -1011,7 +1011,7 @@ func composeCommand() *cobra.Command {
 func (s *dealSession) compose(c *cobra.Command, dealID string, members []composeMember, path string) error {
 	ctx := c.Context()
 	own := hex.EncodeToString(s.key.Public().(ed25519.PublicKey))
-	ownCheckpoint, err := cli.PrivateKey(s.p.Checkpoint.Signing)
+	ownCheckpoint, err := s.checkpointKey()
 	if err != nil {
 		return err
 	}
@@ -1324,7 +1324,7 @@ func (s *dealSession) sealComposition(ctx context.Context, dealID, digest string
 	request := cli.Request{
 		Version: "capsule-seal-request/v1",
 		Capsule: emit.Input{
-			ActionID: dealCompositionActionID, ActionType: emit.ActionTypeFYI, Operator: s.p.Name, Developer: "capsulectl-deal",
+			ActionID: dealCompositionActionID, ActionType: emit.ActionTypeFYI, Operator: s.operator(), Developer: "capsulectl-deal",
 			Timestamp: cli.Clock().UTC().Truncate(time.Second),
 		},
 		Payload: payload,

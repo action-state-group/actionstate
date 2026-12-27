@@ -428,7 +428,7 @@ func (s *dealSession) isFirstReceipt(ctx context.Context, dealID string, events 
 	if n != 1 {
 		return false
 	}
-	others, err := s.index.steps(ctx, stepFilter{Kinds: []string{"open", "act", "close"}, ExceptDeal: dealID})
+	others, err := s.profileSteps(ctx, stepFilter{Kinds: []string{"open", "act", "close"}, ExceptDeal: dealID})
 	if err != nil {
 		return false
 	}

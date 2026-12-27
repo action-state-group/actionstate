@@ -595,7 +595,7 @@ func (s *dealSession) stepInput(events []sealedEvent, ev dealEvent, record []byt
 	if err != nil {
 		return dealprofile.StepInput{}, cli.ErrConflict
 	}
-	in := dealprofile.StepInput{DealID: ev.DealID, Seq: ev.N, Operator: s.p.Name, Developer: "capsulectl-deal", At: at}
+	in := dealprofile.StepInput{DealID: ev.DealID, Seq: ev.N, Operator: s.operator(), Developer: "capsulectl-deal", At: at}
 	// Each step's Capsule follows the one before it (ordering only), so the
 	// deal is a citation chain any Evidence Bundle verifier can close. A
 	// record sealed after the close instead CONFIRMS the close (registered

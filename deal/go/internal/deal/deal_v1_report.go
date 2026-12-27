@@ -742,7 +742,7 @@ func (s *dealSession) sealV1Report(p cli.Profile, r xdealv1.Report, at time.Time
 	if err != nil {
 		return nil, "", err
 	}
-	capsule, err := dealprofile.ReportCapsule(p.Name, "capsulectl-deal", at)
+	capsule, err := dealprofile.ReportCapsule(s.operator(), "capsulectl-deal", at)
 	if err != nil {
 		return nil, "", err
 	}
