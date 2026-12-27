@@ -195,5 +195,49 @@ describe("the page over a file with a replaced payload (#3799)", () => {
     expect(
       host.querySelectorAll("[data-step-record-line]").length,
     ).toBeGreaterThan(1);
+    // The receipt comes before the technical details, as on any receipt.
+    const receipt = host.querySelector("[data-headline]")!;
+    const details = host.querySelector("[data-extensions]")!;
+    expect(receipt.compareDocumentPosition(details) & 4).toBe(4);
+  });
+});
+
+describe("two replaced payloads (#3799)", () => {
+  it("names both steps", async () => {
+    const bundle = JSON.parse(readFileSync(sample, "utf8"));
+    const payloads = bundle.extensions["evidencebook/payloads"];
+    const key = Object.keys(payloads).find((k) =>
+      Buffer.from(payloads[k], "base64url")
+        .toString()
+        .includes("update_reservation_passengers"),
+    )!;
+    payloads[key] = Buffer.from(
+      Buffer.from(payloads[key], "base64url")
+        .toString()
+        .replace("update_reservation_passengers", "cancel_reservation"),
+    ).toString("base64url");
+    for (const k of Object.keys(payloads))
+      if (k !== key) payloads[k] = Buffer.from("{}").toString("base64url");
+    const host = document.createElement("main");
+    document.body.replaceChildren(host);
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    await renderEvidenceGraph(bundle, host, undefined, {
+      depth: "L2",
+      registry,
+      // The sample's own check report, its file digest left out: the edit
+      // made another file.
+      // The sample's own check report, naming the edited file (anyone who
+      // edits the file can write it so, #3799).
+      verifierReport: {
+        ...JSON.parse(
+          readFileSync(join(sample, "..", "verify-keep.json"), "utf8"),
+        ),
+        bundle_digest: await sha256Hex(jcs(bundle)),
+      },
+    });
+    const text = host.textContent ?? "";
+    expect(text).toMatch(/Steps \d+(, \d+)+ hold contents that do not match/u);
+    expect(text).not.toContain("[object");
   });
 });

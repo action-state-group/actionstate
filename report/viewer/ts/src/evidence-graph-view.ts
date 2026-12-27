@@ -8723,8 +8723,12 @@ async function drawVerifiedContext(
     : [];
   // Whether a receipt module may draw the file. Carried contents that miss their hash (#3799) fail the page but
   // do not stop it: the receipt names the step and still shows the others.
-  const drawable = bundleDrawable(verification) && reportFailed.length === 0;
+  // Only a deal receipt, whose module names the step: every other page with such contents is refused as before.
   const altered = (await payloadsMismatched(bundle)).bad > 0;
+  const drawable =
+    bundleDrawable(verification) &&
+    reportFailed.length === 0 &&
+    (!altered || isDealReceipt(bundle));
   if (altered) reportFailed.push("payloads");
   const verified = drawable && !altered;
   const registry = options.registry ?? defaultRegistry;
@@ -8732,13 +8736,14 @@ async function drawVerifiedContext(
   let selected: { module: PresentationModule; model: unknown } | undefined;
   let resolution: PresentationResolution;
   try {
-    resolution = reportFailed.some((f) => f !== "payloads")
-      ? { kind: "refusal" }
-      : await registry.resolve(
-          moduleContext,
-          options.audience ?? DEFAULT_AUDIENCE,
-          options.format ?? DEFAULT_FORMAT,
-        );
+    resolution =
+      reportFailed.length > 0 && !(altered && drawable)
+        ? { kind: "refusal" }
+        : await registry.resolve(
+            moduleContext,
+            options.audience ?? DEFAULT_AUDIENCE,
+            options.format ?? DEFAULT_FORMAT,
+          );
   } catch (err) {
     if (!(err instanceof PresentationAmbiguityError)) throw err;
     resolution = { kind: "no-presentation", refused: [] };
@@ -9174,7 +9179,9 @@ async function drawVerifiedContext(
     l2Wrap = L2;
     // On a failed bundle L0 and L1 are not created (presentation contract
     // section 9.1, I1): no module renders, and a notice goes before L2.
-    if (verified) {
+    // A deal receipt with replaced contents keeps its regions under the failed
+    // banner (#3799).
+    if (drawable) {
       regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
       // A refused report draws no lines, so the card says nothing of them.
       stripNode =
@@ -9215,7 +9222,7 @@ async function drawVerifiedContext(
   };
   /** A page-level notice: first in L1, or before L2 on a failed bundle. */
   const notice = (note: HTMLElement): void => {
-    if (verified) regions.L1.append(note);
+    if (drawable) regions.L1.append(note);
     else root.insertBefore(note, regions.core.parentElement);
   };
   drawFrame();
