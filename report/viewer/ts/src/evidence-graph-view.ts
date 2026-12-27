@@ -108,7 +108,14 @@ import {
   JcsUnsafeIntegerError,
   jsonDigest,
 } from "@action-state-group/agent-action-capsule";
-import { chartDatasetOf, resultDocument } from "./chart-dataset.js";
+import {
+  chartDatasetOf,
+  readResultRoot,
+  resultDocument,
+  wordTier,
+  isUnreadable,
+  UNREADABLE_LINE,
+} from "./chart-dataset.js";
 import { markUnusableValues, unusableLine } from "./not-evaluable.js";
 import { claimReasons } from "./claim-reasons.js";
 import { ChartRefusal, checkChart, type ChartDataset } from "./chart-spec.js";
@@ -282,7 +289,6 @@ import {
   type ReportRows,
 } from "@action-state-group/agent-action-capsule";
 import {
-  buildResultRoot,
   isResultRoot,
   UNVERIFIED_KEY_LABEL,
   type CountField,
@@ -3089,6 +3095,9 @@ const OTHER_SIDE_SIGNATURES =
   "other-side-signatures" as VerificationCheckLists["page"][number];
 const OTHER_SIDE_LINE =
   "The producer signatures on the other side's records that this file carries.";
+/** The page's check that every claim's body can be read; its detail lines name each one that cannot. */
+const UNREADABLE_CHECK =
+  "unreadable-claims" as VerificationCheckLists["page"][number];
 const standaloneReportLine = (
   failure: PageReportFailure,
   verdict: string | undefined,
@@ -3115,6 +3124,7 @@ function renderCheckLists(
   labelHint = false,
   unanchored: ReadonlySet<string> = new Set(),
   receiptPage = false,
+  unreadable: readonly string[] = [],
 ): void {
   const groups = [
     ["page", CHECKED_ON_THIS_PAGE, lists.page as readonly string[]],
@@ -3179,15 +3189,23 @@ function renderCheckLists(
             )
           : id === OTHER_SIDE_SIGNATURES
             ? OTHER_SIDE_LINE
-            : verificationCheckWords(
-                id as VerificationCheckLists["page"][number],
-                which === "not-checked"
-                  ? "notChecked"
-                  : (which as "page" | "failed"),
-                lists,
-              ),
+            : id === UNREADABLE_CHECK
+              ? UNREADABLE_LINE
+              : verificationCheckWords(
+                  id as VerificationCheckLists["page"][number],
+                  which === "not-checked"
+                    ? "notChecked"
+                    : (which as "page" | "failed"),
+                  lists,
+                ),
       );
       item.dataset.check = id;
+      if (id === UNREADABLE_CHECK) {
+        const detail = element("details");
+        detail.append(element("summary", "Technical details"));
+        for (const line of unreadable) detail.append(element("p", line));
+        item.append(detail);
+      }
       if (which === "page" && unanchored.has(id))
         item.dataset.checkpoint = UNANCHORED;
       list.append(item);
@@ -3311,6 +3329,8 @@ async function renderVerificationPage(
   layoutPlan?: PagePlan,
   /** The other side's signatures where the page counted them; a failed one is `reportFailed`'s. */
   otherSide?: "passed" | "unchecked",
+  /** A detail line per claim the page cannot read (#3541): one failed check of the page's. */
+  unreadable: readonly string[] = [],
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -3381,12 +3401,22 @@ async function renderVerificationPage(
   });
   // At closure_depth 0 the closure walk follows no link: the page did not check it, so its lists say so too, beside the
   // ten checks' own row (evidencebook#2502).
-  const closed = closureNotFollowed(bundle)
+  const walked = closureNotFollowed(bundle)
     ? {
         ...builtModel,
         checkLists: moveClosureToNotChecked(builtModel.checkLists),
       }
     : builtModel;
+  const closed =
+    unreadable.length === 0
+      ? walked
+      : {
+          ...walked,
+          checkLists: {
+            ...walked.checkLists,
+            failed: [...walked.checkLists.failed, UNREADABLE_CHECK],
+          },
+        };
   // The other side's line stands in the list that says what became of it.
   const listed = otherSide === "passed" ? "page" : "notChecked";
   const model =
@@ -3765,11 +3795,39 @@ async function renderVerificationPage(
                       false,
                       explain ? unanchoredListIds(pageChecks) : new Set(),
                       true,
+                      unreadable,
                     ),
                   checkpointLines(model.checkLists, pageChecks),
                   // A host's hint is that route when it passes one.
                   !noticeNamesCommand && (verifierHint ?? "").trim() === "",
                 )
+              : {}),
+            // A report's tail lists no checks of its own: what it could not
+            // read, and why, is listed here (#3541).
+            ...(tail !== "page" && unreadable.length > 0
+              ? {
+                  unreadableNodes: ((host: HTMLElement) => {
+                    renderCheckLists(
+                      host,
+                      {
+                        ...model.checkLists,
+                        page: [],
+                        failed: [UNREADABLE_CHECK],
+                        notChecked: [],
+                      },
+                      // The command is said once, by the section's own line.
+                      undefined,
+                      [],
+                      undefined,
+                      [],
+                      false,
+                      new Set(),
+                      true,
+                      unreadable,
+                    );
+                    return [...host.childNodes];
+                  })(element("div")),
+                }
               : {}),
             ...(tail === "page" || reportFrame.closingNoteKey === undefined
               ? {}
@@ -3879,6 +3937,7 @@ async function renderVerificationPage(
               false,
               new Set(),
               true,
+              unreadable,
             ),
         },
       ),
@@ -3935,6 +3994,7 @@ async function renderVerificationPage(
       receipt === undefined,
       explain ? unanchoredListIds(pageChecks) : new Set(),
       receipt !== undefined,
+      unreadable,
     );
     const independentLine = element(
       "p",
@@ -5232,7 +5292,12 @@ function notEvaluableLabel(
 ): string {
   // A failed claim stays listed but is not counted, so it names nothing here.
   const tiers = new Set<string | undefined>(
-    ids.filter((id) => !byId.get(id)?.failed).map((id) => byId.get(id)?.tier),
+    ids
+      .filter((id) => !byId.get(id)?.failed)
+      .map((id) => {
+        const claim = byId.get(id);
+        return claim === undefined ? undefined : wordTier(claim);
+      }),
   );
   const [tier] = tiers;
   return tiers.size === 1 && (tier === "recomputed" || tier === "judged")
@@ -5247,8 +5312,8 @@ function appendVerdict(parent: HTMLElement, claim: ResultClaim): HTMLElement {
   const cell = element(
     parent.tagName === "TR" ? "td" : "dd",
     claim.later
-      ? `${claimWord("verdict", shown, claim.tier)} (readiness)`
-      : claimWord("verdict", shown, claim.tier),
+      ? `${claimWord("verdict", shown, wordTier(claim))} (readiness)`
+      : claimWord("verdict", shown, wordTier(claim)),
   );
   cell.dataset.verdict = shown;
   cell.dataset.support = claim.support;
@@ -5307,7 +5372,9 @@ function renderClaim(
   if (claim.failed) {
     const note = element(
       "p",
-      `failed: ${claim.failure ?? "verification failed"}; sufficiency and verdict withheld`,
+      isUnreadable(claim)
+        ? UNREADABLE_LINE
+        : `failed: ${claim.failure ?? "verification failed"}; sufficiency and verdict withheld`,
     );
     note.dataset.claimFailed = claim.failedOn ?? "close_state";
     host.append(note);
@@ -5528,7 +5595,7 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     // The sentence says "could not be checked" itself: it stands alone.
     if (reason.length > 0) {
       if (
-        claimWord("verdict", shownVerdict(claim), claim.tier) ===
+        claimWord("verdict", shownVerdict(claim), wordTier(claim)) ===
         "could not be checked"
       )
         verdictCell.textContent = "";
@@ -5825,7 +5892,7 @@ const reportRowsOf = memo(buildReportRows);
 // before the registry: a malformed Result is refused, never rendered as one.
 const resultRootOf = memoByKeys(async (context, keys) => {
   if (!(await isResultRoot(context))) return undefined;
-  const built = await buildResultRoot(context);
+  const built = await readResultRoot(context);
   // A case-set Result cites each case's `case_bundle`: its reports and
   // conversation are read from the nested bundle (case-nested.ts, #862).
   const root = markCaseTextWithheld(
@@ -8656,6 +8723,21 @@ async function drawVerifiedContext(
   // A failed one is already `reportFailed`'s.
   if (otherSideSigned === "unchecked")
     bannerModel = withOtherSide(bannerModel, otherSideSigned);
+  // A part of the report this page cannot read is a failed check of the page's
+  // (#3541): the page never reads as passed, or as only incomplete.
+  const unreadableLines = (
+    verified ? ((await resultRootOf(context))?.claims ?? []) : []
+  )
+    .filter(isUnreadable)
+    .map((c) => `${c.id}: ${c.failure ?? "verification failed"}`);
+  if (unreadableLines.length > 0 && bannerModel.state !== "failed")
+    bannerModel = {
+      ...bannerModel,
+      state: "failed",
+      verdict: "invalid",
+      line: VERIFICATION_BANNER_LINES.failed,
+      detail: UNREADABLE_LINE,
+    };
   const records = object(bundle).records;
   const coverage = {
     uncheckpointed: bannerModel.uncheckpointed,
@@ -9719,6 +9801,7 @@ async function drawVerifiedContext(
     dealWithNoReport,
     plan,
     otherSideSigned === "failed" ? undefined : otherSideSigned,
+    unreadableLines,
   );
   // The Result's id and judge pins, under Technical details (#1353).
   if (verified && identityNode !== undefined)
@@ -10005,6 +10088,7 @@ async function drawVerifiedContext(
       bundle,
       context,
       totals: checkTotals,
+      unreadable: strip.result.claims.some(isUnreadable),
       failed: bannerModel.state === "failed",
       seal: trust,
       witnessOnly: onlyWitnessMissing(bannerModel, coverage.uncheckpointed),

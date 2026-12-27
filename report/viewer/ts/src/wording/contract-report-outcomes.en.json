@@ -24,6 +24,7 @@
     "lines.rtier.totals.out-of-scope": " · {n} Out of scope",
     "lines.rtier.totals.unstated": " Rule checks this contract gives no tier, in neither count: {n}.",
     "lines.rtier.totals.failed": " Must-have rule checks that failed verification, still counted under their sealed verdict: {n}.",
+    "lines.rtier.totals.failed-unlisted": " {n} must-have rule checks are in records that failed this page's check. They are counted under no result.",
     "lines.rtier.all-terms": "These totals count every rule in force. No rule is marked must-have, so none is counted separately.",
     "lines.title": "Outcome report",
     "lines.title.month": "Outcome report: conversations of {month} {year}",

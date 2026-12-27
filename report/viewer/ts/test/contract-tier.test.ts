@@ -798,6 +798,7 @@ describe("mustHaveTotals", () => {
       informational: 2,
       unstated: 1,
       failed: 1,
+      failedUnlisted: 0,
     });
   });
 

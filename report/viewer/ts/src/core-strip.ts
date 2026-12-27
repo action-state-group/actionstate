@@ -15,6 +15,7 @@
  * one that puts anything before it, or changes it, is discarded for the
  * refusal like one that alters the banner (evidence-graph-view.ts).
  */
+import { wordTier } from "./chart-dataset.js";
 import { copyTime } from "./report-trust.js";
 import {
   utcDateOf,
@@ -691,7 +692,7 @@ function renderAggregate(
     // tiles add up to the sealed figure.
     const rows =
       verdict === "not_evaluable"
-        ? countedClaims(result)(ids).filter((c) => c.tier === "recomputed")
+        ? countedClaims(result)(ids).filter((c) => wordTier(c) === "recomputed")
         : [];
     const unchecked = rows.length;
     const split = unchecked > 0 && unchecked <= figure.drawn;

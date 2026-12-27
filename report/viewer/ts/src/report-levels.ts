@@ -1931,18 +1931,20 @@ export function assuranceRow(
   claim: ResultClaim,
   w: Words,
 ): [string, string, Record<string, string>] {
+  // A failed claim's sealed sufficiency is the producer's word, never drawn.
+  const sufficiency = claim.failed ? "failed" : claim.sufficiency;
   return [
     w.t("card.pf.assurance"),
     w.t("card.pf.assurance.line", {
       tier: w.enumWord("tier", claim.tier),
       grade: w.enumWord("grade", claim.grade),
-      sufficiency: w.enumWord("sufficiency", claim.sufficiency),
+      sufficiency: w.enumWord("sufficiency", sufficiency),
       status: w.enumWord("status", claim.presentation.status),
     }),
     {
       tier: claim.tier,
       grade: claim.grade,
-      sufficiency: claim.sufficiency,
+      sufficiency,
       status: claim.presentation.status,
     },
   ];

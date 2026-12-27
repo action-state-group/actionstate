@@ -65,7 +65,10 @@ export function otherJudgmentSentences(claim: ResultClaim): {
   readonly agreeing: readonly string[];
 } {
   const found = otherJudgmentsOf(claim);
-  if (found === undefined) return { differing: [], agreeing: [] };
+  // A claim the page cannot check has no result for a judgment to agree or
+  // differ with, and is in no count (#3541).
+  if (found === undefined || claim.failed || !claim.recognized)
+    return { differing: [], agreeing: [] };
   const { judge, others } = found;
   const each = (o: OtherJudgment): string =>
     `A judgment in these records says ${said(o.verdict)}: ${judgeName(o.judge)}${onDay(o.period)}.`;

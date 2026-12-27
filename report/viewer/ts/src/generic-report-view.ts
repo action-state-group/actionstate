@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { wordTier, isUnreadable, UNREADABLE_LINE } from "./chart-dataset.js";
 import type {
   ViewRegions,
   ViewRequirement,
@@ -127,7 +128,7 @@ function groupOf(requirementRef: string): string | undefined {
 
 /** An undecided claim a code check made: the page could not check it, and nobody decided anything (#2910). */
 const isUnchecked = (claim: ResultClaim): boolean =>
-  shownVerdict(claim) === "not_evaluable" && claim.tier === "recomputed";
+  shownVerdict(claim) === "not_evaluable" && wordTier(claim) === "recomputed";
 
 function verdictPill(
   verdict: string,
@@ -217,7 +218,10 @@ function claimProofs(claim: ResultClaim, w: Words): HTMLElement {
           }),
     ]);
   if (claim.failed && claim.failure !== undefined)
-    rows.push([w.t("generic.claim.failure"), claim.failure]);
+    rows.push([
+      w.t("generic.claim.failure"),
+      isUnreadable(claim) ? UNREADABLE_LINE : claim.failure,
+    ]);
   body.append(proofList(rows));
   const mark = withheldMark(claim, w);
   if (mark !== undefined) body.append(mark);

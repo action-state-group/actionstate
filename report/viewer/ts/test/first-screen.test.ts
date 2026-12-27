@@ -26,6 +26,20 @@ import {
   type FirstScreenModel,
 } from "../src/first-screen.js";
 
+// A receipt AAC fails refuses the whole page (report-witness-status.test.ts), so
+// no bundle reaches the first screen with a failed one: one test states it.
+const witness = vi.hoisted(() => ({
+  forced: undefined as "invalid" | undefined,
+}));
+vi.mock("../src/report-provenance.js", async (original) => {
+  const real = await original<typeof import("../src/report-provenance.js")>();
+  return {
+    ...real,
+    witnessStatus: (...args: Parameters<typeof real.witnessStatus>) =>
+      witness.forced ?? real.witnessStatus(...args),
+  };
+});
+
 const model: FirstScreenModel = {
   subject: "rules · v1",
   headline: "Of 2 rule checks: 1 not met, 1 met.",
@@ -184,6 +198,19 @@ describe("a rule report's page (actionstate#3307)", () => {
     });
     return root;
   }
+
+  it("says a failed outside-witness receipt as a failed limit", async () => {
+    witness.forced = "invalid";
+    try {
+      const root = await page();
+      const limit = root.querySelector('.cv-first [data-limit="failed"]')!;
+      expect(limit.textContent).toBe(
+        "Failed · Outside witness: its receipt failed this page's check",
+      );
+    } finally {
+      witness.forced = undefined;
+    }
+  });
 
   it("names the judge once: by its model, or else as a limit", async () => {
     const data = (name: string): Obj =>
