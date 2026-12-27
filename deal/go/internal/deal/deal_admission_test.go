@@ -1188,7 +1188,13 @@ type shopCard struct {
 // its History card.
 func servedShopCard(t *testing.T, derivation string) shopCard {
 	t.Helper()
-	h := bothAgreed(t)
+	return cardServedBy(t, bothAgreed(t), derivation)
+}
+
+// cardServedBy is the card h's seller serves; its signer is the seller's
+// record key.
+func cardServedBy(t *testing.T, h *handshakeV1, derivation string) shopCard {
+	t.Helper()
 	h.seller.act(t)
 	public, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
@@ -1270,31 +1276,47 @@ func (c shopCard) publishes(t *testing.T, signer string) *[]string {
 }
 
 // mldsaKeyEntry is a published ML-DSA-65 record key (AAC ucp-extension.md §3).
-func mldsaKeyEntry(t *testing.T) string {
+func mldsaKeyEntry(t *testing.T, public string) string {
 	t.Helper()
-	k, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	raw, err := hex.DecodeString(public)
 	require.NoError(t, err)
+	require.Len(t, raw, mldsa.MLDSA65PublicKeySize)
 	return `{"kid":"records-mldsa","kty":"AKP","alg":"ML-DSA-65","use":"sig","pub":"` +
-		base64.RawURLEncoding.EncodeToString(k.PublicKey().Bytes()) + `"}`
+		base64.RawURLEncoding.EncodeToString(raw) + `"}`
 }
 
-// withMLDSAKey is profile publishing an ML-DSA record key too, with
+// withMLDSAKey is profile publishing the ML-DSA record key public too, with
 // record_kids set to kids.
-func withMLDSAKey(t *testing.T, profile, kids string) string {
+func withMLDSAKey(t *testing.T, profile, public, kids string) string {
 	t.Helper()
-	out := strings.Replace(profile, `"keys":[`, `"keys":[`+mldsaKeyEntry(t)+`,`, 1)
+	out := strings.Replace(profile, `"keys":[`, `"keys":[`+mldsaKeyEntry(t, public)+`,`, 1)
 	out = strings.Replace(out, `"record_kids":["records-2026"]`, `"record_kids":[`+kids+`]`, 1)
 	require.Contains(t, out, `"record_kids":[`+kids+`]`)
 	require.Contains(t, out, `"kty":"AKP"`)
 	return out
 }
 
-// A shop whose records are signed with ML-DSA signs its card with its Ed25519
-// History signer: listing both ties the card (#3595).
+// A shop whose records are signed with ML-DSA signs its card with its profile's
+// Ed25519 key, trusted_keys' first: listing that beside the record key ties the
+// card (#3595).
 func TestAShopWithAnMLDSARecordKeyAndItsHistorySignerIsTied(t *testing.T) {
-	c := servedShopCard(t, standardhistory.Derivation5)
+	h := agreedMLDSA(t, false)
+	h.seller.act(t)
+	p, err := evidencecli.LoadProfile("deal")
+	require.NoError(t, err)
+	require.Len(t, p.TrustedCOSEKeys, 1, "the seller's records are signed with ML-DSA")
+	require.NotEmpty(t, p.TrustedKeys)
+	ed25519Key, recordKey := p.TrustedKeys[0], h.seller.party.signer
+
+	c := cardServedBy(t, h, standardhistory.Derivation5)
+	raw, err := os.ReadFile(c.answer)
+	require.NoError(t, err)
+	reply, err := evidencerequest.ParseReply(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+	require.NoError(t, err)
+	assert.Equal(t, ed25519Key, reply.Envelope.Responder)
+
 	c.buyerFor(t)
-	profile := withMLDSAKey(t, ucpProfile(t, c.signer), `"records-mldsa","records-2026"`)
+	profile := withMLDSAKey(t, ucpProfile(t, ed25519Key), recordKey, `"records-mldsa","records-2026"`)
 	shopWebsite(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(profile)) })
 	res, err := admitWithCard(t, packDeal(t, 4000, 5000, v1Opening), "--card", c.answer, "--card-anchor", c.anchor)
 	require.NoError(t, err, "%v", res)
@@ -1482,7 +1504,7 @@ func TestARetailCardThatCannotBeTiedLimitsThisOrderOnly(t *testing.T) {
 		"no record_kids":    {page(200, strings.Replace(named, "record_kids", "other", 1)), v1Opening, "publishes no record key"},
 		"not a signing key": {page(200, strings.Replace(named, `"use":"sig"`, `"use":"enc"`, 1)), v1Opening, "publishes no record key"},
 		// An ML-DSA record key alone ties no card, and is never "failed" (#3595).
-		"only an ML-DSA key": {page(200, withMLDSAKey(t, named, `"records-mldsa"`)), v1Opening, "publishes no record key"},
+		"only an ML-DSA key": {page(200, withMLDSAKey(t, named, strings.Repeat("ab", mldsa.MLDSA65PublicKeySize), `"records-mldsa"`)), v1Opening, "publishes no record key"},
 		"a marketplace":      {page(200, named), `{"type": "purchase", "who": {"name": "Kettle", "domain": "etsy.com", "profile_id": "etsy:kettle"}, "recourse": {"rail": "card", "refundable": true}}`, "names no website of the shop's own"},
 	} {
 		t.Run(name, func(t *testing.T) {
