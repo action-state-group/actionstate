@@ -2,9 +2,9 @@
 
 You run the two-merchant story yourself on your Mac. Claude Desktop sets it up; you type the 17 runs into Goose. No money moves: this is the simulated rail, and amounts are in msat (a token amount).
 
-**Version.** Commit `80714480ea3c83b1dac308ca853d6371f5819a6d` ([#3380](https://github.com/action-state-group/actionstate/pull/3380), with the fixed return in Run 16).
+**Version.** Commit `ca0376fe48ef6d8b7f4b65833c1c8db02d25bb93`.
 
-**What has been run by hand.** Nobody has run this page from start to end yet. The runs come from [RUNBOOK-B.md](RUNBOOK-B.md): a by-hand run of it on 2026-12-25, at the older commit `3ab29561`, passed Runs 2 to 15; its Run 16 returned the wrong item, which this version fixes. Run 16 and Run 17 have not been run by hand on this version. Set-up from the block below has not been run by hand.
+**What has been run by hand.** Set-up and Runs 1 to 17 passed by hand on 2026-12-26 at the older commit `80714480` (Run 16 returned the right item; the page layout in the desktop browser was not checked). Set-up in a new folder, Run 1 and Run 2 passed by hand on 2026-12-27 at the older commit `bbf13c26`. This version has not been run by hand. Still to run by hand, first: Runs 4 to 11, where the shops now decide from their negotiation packs.
 
 **If something differs** from an **Expect** line, stop there and write it in one place: a comment on [actionstate#3543](https://github.com/action-state-group/actionstate/issues/3543) with the run or step number, what you typed and what you saw (a screenshot is enough).
 
@@ -16,7 +16,7 @@ You need a Mac on Apple silicon, Claude Desktop, an internet connection, the Mac
 - Goose Desktop, in Applications, in the version the demo pins. **A different version already there is replaced.** A running Goose is quit.
 - The demo, in `~/ard-demo`. **If you already have that folder, its contents are moved to this version.** The demo's data goes in a folder of its own, `~/ard-solo-home`.
 - The demo's Goose windows use their own settings folder, `~/.config/ard-commerce-goose`, shared with any earlier ARD demo on this Mac: its model choice is reused, its other extensions are switched off, and a reset clears the demo's own recipe-trust entries (files in `~/Library/Application Support/Goose/recipe_hashes`, which your Goose shares; only the demo's are removed) (and removes the demo's old recipe file under `~/.config/goose/recipes`, if present). Opening the windows also puts the demo's folder at the top of Goose's list of recent folders.
-- `capsulectl` and its plugins, built from the commit, in `~/.local`. **They replace the ones you have there.** To get the published release back afterwards, open the Terminal app afresh (quit it first, so none of this page's settings are in it) and run [RUNBOOK.md step 1](RUNBOOK.md#1-set-up-once).
+- `capsulectl` and its plugins, in `~/.local`: the plugins built from the commit, `capsulectl` built from `capsule-evidence`'s `main` as it is on the day you install. **They replace the ones you have there.** To get the published release back afterwards, open the Terminal app afresh (quit it first, so none of this page's settings are in it) and run [RUNBOOK.md step 1](RUNBOOK.md#1-set-up-once).
 - If you choose a Claude Code subscription for the windows: Claude Code.
 - While the seller windows are open, they send a routine time-stamp to Action State's witness about once a minute.
 
@@ -45,12 +45,12 @@ Rules:
 - Never ask me for a password, key or token, and never open, print or copy a seed, key or credential file.
 - Type nothing into Goose and click nothing in it. Stop before the first run.
 - Every command starts with these two lines, because each command may run in a new shell:
-export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=80714480ea3c83b1dac308ca853d6371f5819a6d ARD_EVIDENCEBOOK_REF=80714480ea3c83b1dac308ca853d6371f5819a6d ARD_SCENARIO=b
+export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=ca0376fe48ef6d8b7f4b65833c1c8db02d25bb93 ARD_EVIDENCEBOOK_REF=ca0376fe48ef6d8b7f4b65833c1c8db02d25bb93 ARD_SCENARIO=b
 export ARD_EVIDENCEBOOK=$ARD_DEMO_DIR/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$ARD_DEMO_DIR/bin/capsule-engine CAPSULECTL_ACTIONSTATE=$ARD_DEMO_DIR/bin/capsulectl-actionstate ARD_MAIN_RESOLVED=1
 
 0. Tell me that set-up installs whatever is missing of Homebrew, git, jq, Go, Node.js, tmux, GNU tar and Python 3; replaces a Goose Desktop of another version; moves ~/ard-demo (if there is one) to this version and keeps the demo's data in ~/ard-solo-home; changes the demo's Goose settings in ~/.config/ard-commerce-goose; replaces capsulectl and its plugins in ~/.local; and may install Claude Code. Wait for my yes.
 If ~/ard-solo-home already exists and you did not make it earlier from this page, stop and ask me.
-1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/80714480ea3c83b1dac308ca853d6371f5819a6d/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
+1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/ca0376fe48ef6d8b7f4b65833c1c8db02d25bb93/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
    This takes a while; run it so it cannot time out. If it stops because it needs a person (this Mac's password, or choosing the model: "no answer was typed"), do not answer for me: show me one block with the two export lines and the command above to paste into the Terminal app, and wait until I say it is done. Then run the command again to confirm; it skips what is done.
 2. Quit Goose and reset: osascript -e 'quit app "Goose"'; (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 3. Make the sample history: (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
@@ -91,7 +91,7 @@ In each window, open Extensions (the icon under the chat box).
 
 ## The 17 runs
 
-You type every line. Each heading names the window (Cmd+\` moves between windows). When a window asks a question, it shows its words and the exact reply for each answer: type that reply as your next message, or pick it in the form if Goose draws one. Only your own answer counts, for the sellers' owners' questions too. Wait for each answer before you type again.
+Do the runs in order, starting at Run 1: each builds on the ones before. Run 2 needs Run 1, which finds the sellers (without it the window answers "I have no sellers to work from"). You type every line. Each heading names the window (Cmd+\` moves between windows). When a window asks a question, it shows its words and the exact reply for each answer: type that reply as your next message, or pick it in the form if Goose draws one. Only your own answer counts, for the sellers' owners' questions too. Wait for each answer before you type again.
 
 ### Run 1. Becket's window: his limit, and find sellers
 
