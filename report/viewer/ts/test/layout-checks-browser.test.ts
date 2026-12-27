@@ -1143,37 +1143,58 @@ describe.skipIf(executablePath === undefined)(
               const app = document.getElementById("app")!;
               const box = app.getBoundingClientRect();
               const pad = parseFloat(getComputedStyle(app).paddingLeft);
-              // A rule report's column is the design's card (#3307): its
-              // blocks span the card, and the shell bar keeps the gutter.
+              // A rule report's column is the design's card (#3307): the first
+              // screen and the folds span the card, and the opened record, the
+              // shell bar included, spans its own gutter inside it.
               const card = app.querySelector<HTMLElement>(".cv-first-card");
               const cardBox = card?.getBoundingClientRect();
-              const left = cardBox?.left ?? box.left + pad;
-              const right = cardBox?.right ?? box.right - pad;
+              const record =
+                card?.querySelector<HTMLElement>(".cv-first-body") ?? app;
+              const recordBox = record.getBoundingClientRect();
+              const inset = getComputedStyle(record);
+              const left = recordBox.left + parseFloat(inset.paddingLeft);
+              const right = recordBox.right - parseFloat(inset.paddingRight);
               const blocks = [
-                ...(card?.querySelectorAll(
-                  ":scope > :not(.cv-first-receipt)",
-                ) ?? app.children),
-                ...app.querySelectorAll(
+                ...record.children,
+                ...record.querySelectorAll(
                   ":scope > [data-region] > *, :scope > [data-region] > [data-region] > *",
                 ),
-                ...app.querySelectorAll(
+                ...record.querySelectorAll(
                   ":scope > [data-region] > section.oi > *, :scope > [data-region] > section.cc > *, :scope > [data-region] > section.gr > *",
                 ),
-              ].filter(
-                (e) =>
-                  e.getClientRects().length > 0 &&
-                  !e.hasAttribute("data-region") &&
-                  !(e as HTMLElement).hidden,
-              );
-              const off = blocks
-                .map((e) => {
-                  const r = e.getBoundingClientRect();
-                  return Math.abs(r.left - left) > 1 ||
-                    Math.abs(r.right - right) > 1
-                    ? `${e.tagName.toLowerCase()}.${(e as HTMLElement).className} ${Math.round(r.left)}..${Math.round(r.right)}`
-                    : "";
-                })
-                .filter((x) => x !== "");
+              ];
+              const shown = (e: Element): boolean =>
+                e.getClientRects().length > 0 &&
+                !e.hasAttribute("data-region") &&
+                !(e as HTMLElement).hidden &&
+                e.tagName !== "STYLE";
+              const outside = (
+                all: readonly Element[],
+                from: number,
+                to: number,
+              ): string[] =>
+                all
+                  .filter(shown)
+                  .map((e) => {
+                    const r = e.getBoundingClientRect();
+                    return Math.abs(r.left - from) > 1 ||
+                      Math.abs(r.right - to) > 1
+                      ? `${e.tagName.toLowerCase()}.${(e as HTMLElement).className} ${Math.round(r.left)}..${Math.round(r.right)}`
+                      : "";
+                  })
+                  .filter((x) => x !== "");
+              const off = [
+                ...outside(blocks, left, right),
+                ...outside(
+                  [
+                    ...(card?.querySelectorAll(
+                      ":scope > :not(.cv-first-receipt)",
+                    ) ?? []),
+                  ],
+                  cardBox?.left ?? 0,
+                  cardBox?.right ?? 0,
+                ),
+              ];
               const tiles = [
                 ...document.querySelectorAll<HTMLElement>(".agg-bucket"),
               ].map((t) => ({
