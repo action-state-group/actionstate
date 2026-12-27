@@ -757,14 +757,18 @@ describe("the lines under the tiles say what was decided and what could not be c
       s.querySelector<HTMLElement>(`[data-bucket="${bucket}"]`)!.dataset.count,
     );
   const UNCHECKED =
-    "Could not be checked: these rules are worked out by code from the records, and the code could not work them out from these records. No judge was asked, so nobody decided them.";
+    "Could not be checked: code works these rules out from the records, and could not from these records. No judge was asked.";
 
   it("counts Met and Not met over the sealed population, and explains the unchecked tile", async () => {
     const s = strip(await render(fixture("result-root-bundle.json")))!;
     const n = count(s, "met") + count(s, "not_met");
     expect(notes(s)).toContain(UNCHECKED);
+    const rest = 3 - n;
     expect(notes(s)).toContain(
-      `${n} of 3 rule checks have a result of Met or Not met.`,
+      `${n} of 3 rule checks have a result of Met or Not met.` +
+        (rest > 0
+          ? ` The other ${rest} are counted in the other tiles above.`
+          : ""),
     );
   });
 
@@ -778,7 +782,15 @@ describe("the lines under the tiles say what was decided and what could not be c
     const n = count(s, "met") + count(s, "not_met");
     const num = (v: number): string => v.toLocaleString("en-US");
     expect(notes(s)).toContain(
-      `${num(n)} of ${num(total)} rule checks have a result of Met or Not met. The other ${num(total - n)} are counted in the tiles beside it.`,
+      `${num(n)} of ${num(total)} rule checks have a result of Met or Not met. The other ${num(total - n)} are counted in the other tiles above.`,
+    );
+  });
+
+  it("says where the rest are when nothing is out of scope", async () => {
+    const s = strip(await render(fixture("outcome-report-bundle.json")))!;
+    expect(s.querySelector('[data-bucket="out_of_scope"]')).toBeNull();
+    expect(notes(s)).toContain(
+      "319 of 450 rule checks have a result of Met or Not met. The other 131 are counted in the other tiles above.",
     );
   });
 

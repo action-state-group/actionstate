@@ -848,8 +848,8 @@ function appendCountNotes(
     return;
   const n = met + notMet;
   const words = [w.t("front.agg.decided", { n: fmt(n), total: fmt(total) })];
-  // Out of scope is in the total, so say where the rest are (Sherlock, #2995).
-  if ((counts.get("out_of_scope") ?? 0) > 0)
+  // Whatever has no result of Met or Not met, say where it is (Sherlock, #2995).
+  if (total - n > 0)
     words.push(w.t("front.agg.decided.rest", { m: fmt(total - n) }));
   const note = el("p", "agg-note", words.join(" "));
   note.dataset.decided = String(n);
