@@ -49,6 +49,7 @@ const model = (over: Partial<MonthReportModel> = {}): MonthReportModel => ({
   cases: 12,
   records: 40,
   witness: "absent",
+  passed: true,
   groups: [group("a", { met: 9, "not-met": 3 })],
   ...over,
 });
@@ -130,11 +131,14 @@ describe("facts", () => {
         conversation("not_met"),
         conversation("failed"),
         conversation("not_applicable"),
+        conversation("no_claim"),
       ],
     } as unknown as OutcomeReportModel);
     const sum = total(g!.rules);
     expect([sum.met, sum["not-met"], sum.unverified]).toEqual([1, 1, 1]);
-    expect(Object.values(sum).reduce((a, b) => a + b, 0)).toBe(3);
+    // A gap is undecided, so nine met and one gap never read as all met.
+    expect(sum.undecided).toBe(1);
+    expect(Object.values(sum).reduce((a, b) => a + b, 0)).toBe(4);
   });
 });
 
@@ -147,7 +151,7 @@ describe("the page", () => {
       "12Conversations12Checks in force3Checks not met40Records",
     );
     expect(page.querySelector(".cv-month-limits")!.textContent).toBe(
-      `${monthWord("limits.unchanged")} · No outside witness.`,
+      `${monthWord("limits.unchanged")} · ${monthWord("limits.not-confirmed")} · No outside witness.`,
     );
     expect(page.querySelector(".cv-month-meta")!.textContent).toBe("");
     expect(page.querySelector(".cv-month-check")).toBeNull();
@@ -194,7 +198,9 @@ describe("the page", () => {
       receipts: [{ status: "pass", tsUrl: receipt.ts_url }],
     };
     expect(monthWitness(witnessed, run(passed))).toBe("verified");
-    expect(limits(witnessed, passed)).toBe(`${monthWord("limits.unchanged")}.`);
+    expect(limits(witnessed, passed)).toBe(
+      `${monthWord("limits.unchanged")} · ${monthWord("limits.not-confirmed")}.`,
+    );
     expect(limits({ checkpoint: { cose: "00" } }, null)).toContain(
       "No outside witness.",
     );
@@ -205,6 +211,58 @@ describe("the page", () => {
     expect(page.querySelector(".cv-month-limits")!.textContent).not.toContain(
       "No outside witness.",
     );
+  });
+
+  it("counts a parent log's verified chain as the outside witness", () => {
+    const none = {} as Parameters<typeof monthWitness>[1];
+    const bare = { checkpoint: { cose: "00" } };
+    const strict = { strict: { witnesses: null } } as unknown as typeof none;
+    expect(monthWitness(bare, strict)).toBe("absent");
+    expect(monthWitness(bare, strict, {})).toBe("verified");
+  });
+
+  it("does not say the records are unchanged when the page's check did not pass", () => {
+    const limits = draw(model({ passed: false })).querySelector(
+      ".cv-month-limits",
+    )!.textContent;
+    expect(limits).toBe("No outside witness.");
+    expect(
+      draw(model({ passed: false, witness: "verified" })).querySelector(
+        ".cv-month-limits",
+      ),
+    ).toBeNull();
+  });
+
+  it("draws each rule once, and names a lone rule that differs from its title", () => {
+    const mixed = group("a", { met: 1 });
+    const base = mixed.rules[0]!;
+    const page = draw(
+      model({
+        groups: [
+          {
+            ...mixed,
+            rules: [
+              base,
+              {
+                id: "u",
+                label: "held rule",
+                tiers: group("x", { unchecked: 4 }).rules[0]!.tiers,
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(page.querySelectorAll(".cv-month-card .cv-month-rule").length).toBe(
+      1,
+    );
+    expect(page.querySelector("[data-group]")!.textContent).not.toContain(
+      "held rule",
+    );
+    expect(page.querySelector("[data-group]")!.textContent).toContain(
+      base.label,
+    );
+    expect(page.querySelector("[data-held]")).not.toBeNull();
   });
 
   it("gives each short state its longer words once, only when present", () => {

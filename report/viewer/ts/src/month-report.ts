@@ -45,6 +45,8 @@ export interface MonthReportModel {
   readonly cases: number;
   readonly records: number;
   readonly checks?: ReportChecks;
+  /** The page's own check of this file passed (the seal's state): without it nothing here says the records are unchanged. */
+  readonly passed: boolean;
   /** The outside witness's receipt on this file, as the seal reads it (report-provenance.ts witnessStatus). */
   readonly witness: WitnessStatus;
   /** The sentence that nobody but the record holder stands behind the file (#3440), in the first screen's words. */
@@ -146,10 +148,15 @@ function limitsLine(model: MonthReportModel): string {
         : firstScreenWord(
             `limit.witness.${model.witness === "invalid" ? "failed" : "not-run"}`,
           );
-  const line = [monthWord("limits.unchanged"), witness]
+  const line = [
+    ...(model.passed
+      ? [monthWord("limits.unchanged"), monthWord("limits.not-confirmed")]
+      : []),
+    witness,
+  ]
     .filter((part) => part !== undefined)
     .join(" · ");
-  return line.endsWith(".") ? line : `${line}.`;
+  return line === "" || line.endsWith(".") ? line : `${line}.`;
 }
 
 /** The longer words for the short state names on the page, once, in sight. */
@@ -241,7 +248,8 @@ function decided(group: Group): boolean {
 }
 
 function groupCard(doc: Document, group: Group): HTMLElement {
-  const single = group.rules.length === 1;
+  const title =
+    group.title || (group.rules.length === 1 ? group.rules[0]!.label : "");
   const cite = shortCite(group.cite);
   const card = make(
     doc,
@@ -249,13 +257,8 @@ function groupCard(doc: Document, group: Group): HTMLElement {
     "cv-month-card",
     cite === undefined ? undefined : make(doc, "span", "cv-month-chip", cite),
     " ",
-    make(
-      doc,
-      "b",
-      "",
-      single && group.title === "" ? group.rules[0]!.label : group.title,
-    ),
-    ...group.rules.map((rule) => ruleRow(doc, rule, !single)),
+    make(doc, "b", "", title),
+    ...group.rules.map((rule) => ruleRow(doc, rule, rule.label !== title)),
   );
   card.dataset.group = group.key;
   return card;
@@ -369,7 +372,9 @@ export function renderMonthReport(
       meta,
     ),
     tiles,
-    make(doc, "p", "cv-month-limits", limitsLine(model)),
+    limitsLine(model) === ""
+      ? undefined
+      : make(doc, "p", "cv-month-limits", limitsLine(model)),
     model.alone === undefined
       ? undefined
       : make(doc, "p", "cv-month-check", model.alone),
@@ -380,21 +385,19 @@ export function renderMonthReport(
     make(doc, "h2", "", monthWord(`rows.title.${model.kind}`)),
     countLine(doc, model, counts),
     stateLegend(doc, counts),
-    ...model.groups
-      .filter((g) => g.rules.length > 0 && decided(g))
-      .map((g) => groupCard(doc, g)),
   );
-  // A group with no result of its own keeps a row for each rule that is
-  // neither wholly unchecked nor wholly later: none is dropped from the page.
-  for (const group of model.groups) {
-    if (decided(group)) continue;
-    const rest = group.rules.filter(
+  // Each rule is in exactly one place: a card, or the held list it wholly
+  // belongs to. None is dropped. Cards with a result come first.
+  for (const group of [...model.groups].sort(
+    (a, b) => Number(decided(b)) - Number(decided(a)),
+  )) {
+    const rules = group.rules.filter(
       (rule) =>
         !wholeUnchecked(rule) &&
         !wholeLater(rule) &&
         STATES.some((s) => ruleCounts(rule)[s] > 0),
     );
-    if (rest.length > 0) root.append(groupCard(doc, { ...group, rules: rest }));
+    if (rules.length > 0) root.append(groupCard(doc, { ...group, rules }));
   }
   for (const list of [
     heldList(doc, model.groups, "held.unchecked", wholeUnchecked),

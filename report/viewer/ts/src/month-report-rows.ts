@@ -48,12 +48,20 @@ export function monthPeriodOf(result: ResultRoot): Period | undefined {
   return isMonthSize(period, caseCount(result)) ? period : undefined;
 }
 
-/** The file's outside witness, from the same reading as the seal and the first screen. */
+/**
+ * The file's outside witness, from the same reading as the seal and the first
+ * screen. A parent log's chain the page verified witnesses this log too, as
+ * the witness row says (report-provenance.ts, #1471).
+ */
 export function monthWitness(
   bundle: unknown,
   verified: BundleVerificationResult,
+  parentWitness?: object,
 ): WitnessStatus {
-  return witnessStatus(bundle, verified);
+  const status = witnessStatus(bundle, verified);
+  return status === "absent" && parentWitness !== undefined
+    ? "verified"
+    : status;
 }
 
 export const STATES = [
@@ -166,6 +174,10 @@ function criterionState(verdict: string, tier: string): State | undefined {
       return "unverified";
     case "not_evaluable":
       return tier === "judged" ? "undecided" : "unchecked";
+    // A rule the Result holds no claim for: a gap, undecided as the lines view
+    // counts it (outcome-report-view.ts). Never dropped, never "did not apply".
+    case "no_claim":
+      return "undecided";
     default:
       return undefined;
   }
