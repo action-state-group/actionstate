@@ -51,6 +51,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 	if after := tree(t, home); len(after) != len(before) {
 		t.Errorf("the sample left %d files in the home folder", len(after)-len(before))
 	}
+	deals, payments := map[string]bool{}, map[string]bool{}
 	for _, ending := range []string{endingSilence, endingRefund} {
 		var bundle struct {
 			Extensions map[string]struct {
@@ -92,9 +93,32 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		if !found {
 			t.Errorf("%s: no delivery row", ending)
 		}
-		if _, err := os.Stat(filepath.Join(keep, arrivedClaim(ending))); err != nil {
-			t.Error(err)
+		// The statement to email is this ending's own, under its own agreement.
+		var claim struct {
+			Record struct {
+				Header struct {
+					Deal string `json:"subject_ref"`
+				} `json:"header"`
+				Payload struct {
+					Body struct {
+						Reached    string                        `json:"reached_by"`
+						Statements []struct{ Row, Value string } `json:"statements"`
+					} `json:"body"`
+				} `json:"payload"`
+			} `json:"record"`
 		}
+		sent, err := os.ReadFile(filepath.Join(keep, arrivedClaim(ending)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(sent, &claim); err != nil {
+			t.Fatal(err)
+		}
+		said := claim.Record.Payload.Body
+		if said.Reached != "email" || len(said.Statements) != 1 || said.Statements[0].Row != arrivedRow || said.Statements[0].Value != "not_met" {
+			t.Errorf("%s: the statement file says %+v", ending, said)
+		}
+		deals[claim.Record.Header.Deal] = true
 		// What line 6 says the copy holds, read from the copy itself.
 		var payloads map[string]string
 		if err := json.Unmarshal(raw.Extensions["evidencebook/payloads"], &payloads); err != nil {
@@ -136,6 +160,13 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		if legs != wantLegs || claims != 1 || paid == "" || (ending == endingRefund && reverses != paid) {
 			t.Errorf("%s: %d payment records, %d statements, paid %q, refund reverses %q", ending, legs, claims, paid, reverses)
 		}
+		if _, ok := payloads[paid]; !ok || payments[paid] {
+			t.Errorf("%s: the payment record %q is not this ending's own", ending, paid)
+		}
+		payments[paid] = true
+	}
+	if len(deals) != 2 {
+		t.Errorf("the two endings share a deal: %v", deals)
 	}
 }
 
