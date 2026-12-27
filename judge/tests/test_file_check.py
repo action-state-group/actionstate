@@ -12,8 +12,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "judge"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import fake_capsulectl  # noqa: E402
 import file_check  # noqa: E402
+import verify_stub  # noqa: E402
 
 PLAIN = {"bundle_kind": "evidence-bundle/v2", "extensions": {"evidencebook/payloads": {}}}
 DEAL = {"bundle_kind": "evidence-bundle/v2", "extensions": {"x-deal-v1": {}}}
@@ -21,10 +21,7 @@ DEAL = {"bundle_kind": "evidence-bundle/v2", "extensions": {"x-deal-v1": {}}}
 
 class TheFileIsVerifiedBeforeItIsJudged(unittest.TestCase):
     def setUp(self):
-        before = os.environ.get("CAPSULECTL")
-        self.addCleanup(lambda: os.environ.pop("CAPSULECTL", None) if before is None
-                        else os.environ.__setitem__("CAPSULECTL", before))
-        fake_capsulectl.install()
+        self.addCleanup(verify_stub.install())
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.log = pathlib.Path(scratch.name) / "log"
@@ -72,6 +69,13 @@ class TheFileIsVerifiedBeforeItIsJudged(unittest.TestCase):
             with self.assertRaisesRegex(file_check.Refused, "capsulectl is too old to check this file"):
                 self.check(DEAL, out='{"verdict": "INVALID"}', code=1)
             self.assertEqual(self.check(PLAIN)["verdict"], "VALID")
+        for version, old in (("v0.46.0-rc.1", True), ("v0.47.0", False), ("0.1.0-dev", False)):
+            said = {"FAKE_DEAL_VERSION": f"capsulectl-deal {version} (commit x)"}
+            with self.subTest(version=version), mock.patch.dict(os.environ, said):
+                if old:
+                    self.assertRaisesRegex(file_check.Refused, "too old", self.check, DEAL)
+                else:
+                    self.check(DEAL)
 
     def test_the_lines_a_reader_is_told(self):
         self.assertEqual(file_check.words(self.check()),
