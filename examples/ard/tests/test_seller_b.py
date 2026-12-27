@@ -382,3 +382,21 @@ def test_a_backfilled_buyers_label_says_how_many_purchases_are_sample_once_the_c
     assert sb._sample(th(8, "maya")) == ""
     assert sb._sample(th(8), rows=False) == " (7 of them sample history, backfilled by the demo operator)"
     assert sb._sample(th(7), rows=False) == " (sample history, backfilled by the demo operator)"
+
+
+@pytest.mark.parametrize("terms", [
+    {"price_msat": 8490, "delivery_days": 3, "warranty_days": 30, "battery_min_pct": 85, "return_days": 30},  # the offer
+    {"price_msat": 8490, "delivery_days": 3, "warranty_days": 90, "battery_min_pct": 88, "return_days": 30},  # the counter
+    {"price_msat": 1500, "delivery_days": 2, "return_days": 30},  # the agreement
+])
+def test_terms_read_in_one_order_as_runbook_b_says(terms):
+    # the engine answers with its terms sorted by key
+    said = sb.terms_words(dict(sorted(terms.items())))
+    assert said == sb.terms_words(terms) == sb.terms_words(dict(reversed(terms.items())))
+    page = (Path(__file__).resolve().parents[1] / "RUNBOOK-B.md").read_text()
+    assert re.search(rf'(offers|agreed): {re.escape(said)}\.', page), said
+
+
+def test_a_term_the_order_does_not_name_comes_after_the_named_ones_by_name():
+    got = [k for k, _ in sb.in_reading_order({"zeta": 1, "return_days": 2, "alpha": 3, "price_msat": 4})]
+    assert got == ["price_msat", "return_days", "alpha", "zeta"]
