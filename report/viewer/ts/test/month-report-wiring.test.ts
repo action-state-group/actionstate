@@ -52,6 +52,15 @@ describe("the month page in a report", () => {
     );
     expect(month.querySelectorAll(".cv-month-day").length).toBeGreaterThan(20);
     expect(root.querySelector('[data-first-fold="full"]')).not.toBeNull();
+    // Every check that is not passed is named, the trust rows' included.
+    const lines = [...month.querySelectorAll(".cv-month-check > div")].map(
+      (line) => line.textContent!,
+    );
+    const [, passed, all] = /(\d+) of (\d+) report checks/.exec(
+      lines.join("\n"),
+    )!;
+    expect(Number(all)).toBeGreaterThan(Number(passed));
+    expect(lines.join("\n")).toMatch(/^Not run: .*Witnessed by/mu);
     // Every sheet the page puts in is one the sealed page's policy lists.
     const sheets = [...month.querySelectorAll("style")].map(
       (s) => s.textContent!,

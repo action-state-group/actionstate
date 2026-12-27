@@ -1079,6 +1079,20 @@ function monthLayoutOf(
   return period === undefined ? undefined : { words, result: dated, period };
 }
 
+/** The trust rows counted beyond the listed checks (`withTrustRows`), by label. */
+function trustRowNames(
+  root: HTMLElement,
+  which: "failed" | "notChecked",
+): readonly string[] {
+  return [
+    ...root.querySelectorAll<HTMLElement>(
+      '[data-section="trust"] [data-trust-row]',
+    ),
+  ]
+    .filter((row) => beyondRung(root, row) === which)
+    .map((row) => row.querySelector(".trust-label")!.textContent!.trim());
+}
+
 /** The checks the page lists under one heading, in its own words. */
 function checkNames(root: HTMLElement, which: string): readonly string[] {
   return [...root.querySelectorAll(`ul[data-checks="${which}"] > li`)].map(
@@ -10462,8 +10476,14 @@ async function drawVerifiedContext(
               records: coverage.total,
               checks: {
                 ...checkTotals,
-                failedNames: checkNames(root, "failed"),
-                notRunNames: checkNames(root, "not-checked"),
+                failedNames: [
+                  ...checkNames(root, "failed"),
+                  ...trustRowNames(root, "failed"),
+                ],
+                notRunNames: [
+                  ...checkNames(root, "not-checked"),
+                  ...trustRowNames(root, "notChecked"),
+                ],
               },
               passed:
                 bannerModel.state !== "failed" && checkTotals.failed === 0,
