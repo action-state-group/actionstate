@@ -459,7 +459,7 @@ func resultOf(rep guard.CheckReport) Result {
 			continue
 		}
 		f := Finding{ID: rule.Rule, Check: rule.Check, Verdict: rule.Verdict, Disposition: rule.Disposition}
-		if rule.Verdict == guard.VerdictFail || rule.Verdict == guard.VerdictNotEvaluable || statesNo(rule.Reason) {
+		if rule.Verdict == guard.VerdictFail || rule.Verdict == guard.VerdictNotEvaluable || statesNo(rule.Reason) || rule.Reason == guard.EffortNotSent {
 			f.Reason = shortReason(rule.Reason)
 		}
 		r.Findings = append(r.Findings, f)

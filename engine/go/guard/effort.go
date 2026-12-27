@@ -21,7 +21,7 @@ const (
 	effortMethod = "recorded_notes_v0"
 	effortField  = "agent_effort"
 
-	effortNotSent    = "the tool sent no notes of what the agent did before this, so this version did not check it"
+	EffortNotSent    = "the tool sent no notes of what the agent did before this, so this version did not check it"
 	effortUnreadable = "the agent's notes could not be read, so it was not checked"
 )
 
@@ -53,7 +53,7 @@ func checkEffort(a Action, raw json.RawMessage, c classConfig) (out Constraint) 
 	rd = append(rd, effortField)
 	if isJSONNull(raw) {
 		out = outOfScope(effortCheck, effortMethod)
-		out.scopeNote = effortNotSent
+		out.scopeNote = EffortNotSent
 		return out
 	}
 	var e agentEffort
