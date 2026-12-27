@@ -2314,16 +2314,6 @@ function renderDealTechnicalDetails(
       receiptWord(`receipt_page.ladder.others.${side}`, { n }),
     )
     .join(receiptWord("receipt_page.ladder.others.join"));
-  // The command the re-check box gives for this very file.
-  const command =
-    recheck
-      .map((node) =>
-        node instanceof HTMLElement
-          ? node.querySelector('[data-verify-command="page"]')?.textContent
-          : undefined,
-      )
-      .find((text) => typeof text === "string") ??
-    "capsulectl deal verify --bundle <file>";
   // A file in the newer log format: every place that gives the command says which release reads it (#3754).
   const since =
     receipt.dealV1 === true && newerLogFormat(input.context.bundle)
@@ -2353,10 +2343,9 @@ function renderDealTechnicalDetails(
             others === 1
               ? "receipt_page.ladder.others.one"
               : "receipt_page.ladder.others",
-            { n: others, who: outsideBy, command },
+            { n: others, who: outsideBy },
           ),
         ]),
-    ...(since === undefined ? [] : [since]),
   ].join(" ");
   return renderTechnicalDetails(input, w, counted, {
     ladderHeading: w.t("technical.ladder.h"),

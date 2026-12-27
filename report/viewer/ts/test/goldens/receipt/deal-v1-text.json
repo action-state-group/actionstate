@@ -1349,7 +1349,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -2341,7 +2341,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -3634,7 +3634,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -4578,7 +4578,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5871,7 +5871,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -6815,7 +6815,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8347,7 +8347,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9665,7 +9665,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10987,7 +10987,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12011,7 +12011,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (buyer 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (buyer 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -12828,7 +12828,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13856,7 +13856,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (buyer 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (buyer 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -14673,7 +14673,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15701,7 +15701,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (buyer 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (buyer 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -16518,7 +16518,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18146,7 +18146,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19710,7 +19710,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21274,7 +21274,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22995,7 +22995,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24559,7 +24559,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26123,7 +26123,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27824,7 +27824,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29388,7 +29388,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30952,7 +30952,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32766,7 +32766,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34443,7 +34443,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36120,7 +36120,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -37327,7 +37327,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --page receipt.html. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -38158,7 +38158,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -39263,7 +39263,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --page receipt.html. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -40070,7 +40070,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41175,7 +41175,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --page receipt.html. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -41982,7 +41982,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43461,7 +43461,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44863,7 +44863,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46265,7 +46265,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47757,7 +47757,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49245,7 +49245,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50733,7 +50733,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51859,7 +51859,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -52678,7 +52678,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53783,7 +53783,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -54578,7 +54578,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55683,7 +55683,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -56478,7 +56478,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57685,7 +57685,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -58504,7 +58504,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59609,7 +59609,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -60404,7 +60404,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -61509,7 +61509,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -62304,7 +62304,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63511,7 +63511,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -64330,7 +64330,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -65435,7 +65435,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -66230,7 +66230,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67335,7 +67335,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -68130,7 +68130,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69405,7 +69405,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -70212,7 +70212,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -71350,7 +71350,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -72133,7 +72133,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73271,7 +73271,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -74054,7 +74054,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75329,7 +75329,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -76136,7 +76136,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77274,7 +77274,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -78057,7 +78057,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79195,7 +79195,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -79978,7 +79978,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -81193,7 +81193,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -82016,7 +82016,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83121,7 +83121,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -83920,7 +83920,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85025,7 +85025,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -85824,7 +85824,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86867,7 +86867,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -87523,7 +87523,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88505,7 +88505,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -89161,7 +89161,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90143,7 +90143,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -90799,7 +90799,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91765,7 +91765,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -92421,7 +92421,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -93387,7 +93387,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -94043,7 +94043,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95009,7 +95009,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (seller 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -95665,7 +95665,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96746,7 +96746,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -97441,7 +97441,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -98526,7 +98526,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -99221,7 +99221,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -100306,7 +100306,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for it, so it does not show whether that book holds other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 1 (adjudicator 1) was checked by capsulectl when this page was made, not by this page. To check it yourself, use the command under Check again. This file has no checkpoint for it, so it does not show whether that book holds other records."
    },
    {
     "at": ".td-rn",
@@ -101001,7 +101001,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -102326,7 +102326,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 2 (seller 1, adjudicator 1) were checked by capsulectl when this page was made, not by this page. To check them yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for them, so it does not show whether those books hold other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 2 (seller 1, adjudicator 1) were checked by capsulectl when this page was made, not by this page. To check them yourself, use the command under Check again. This file has no checkpoint for them, so it does not show whether those books hold other records."
    },
    {
     "at": ".td-rn",
@@ -103237,7 +103237,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104558,7 +104558,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 2 (seller 1, adjudicator 1) were checked by capsulectl when this page was made, not by this page. To check them yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for them, so it does not show whether those books hold other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 2 (seller 1, adjudicator 1) were checked by capsulectl when this page was made, not by this page. To check them yourself, use the command under Check again. This file has no checkpoint for them, so it does not show whether those books hold other records."
    },
    {
     "at": ".td-rn",
@@ -105469,7 +105469,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -106790,7 +106790,7 @@
    },
    {
     "at": ".l3-note",
-    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 2 (seller 1, adjudicator 1) were checked by capsulectl when this page was made, not by this page. To check them yourself, run capsulectl deal verify --bundle <file>. This file has no checkpoint for them, so it does not show whether those books hold other records."
+    "text": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The other 2 (seller 1, adjudicator 1) were checked by capsulectl when this page was made, not by this page. To check them yourself, use the command under Check again. This file has no checkpoint for them, so it does not show whether those books hold other records."
    },
    {
     "at": ".td-rn",
@@ -107701,7 +107701,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109400,7 +109400,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111023,7 +111023,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -112646,7 +112646,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 ebbf4e2b… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 a8de0cd7… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
