@@ -3,6 +3,7 @@ package deal
 import (
 	"encoding/base64"
 	"encoding/json"
+	"slices"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -32,33 +33,32 @@ func v1GateTracking(c *cobra.Command, data []byte) error {
 	return nil
 }
 
-// trackingNotAudited refuses an audit copy, which no yes of the holder
-// overrides for the side the number does not lead to (actionstate#3482).
-const trackingNotAudited = "This audit copy was not written: a record in it holds a tracking number, which can identify a person, and records travel whole. You can still write the signed report alone (--out without --bundle) or a copy for the adjudicator."
+// An audit copy that holds a tracking number is refused from either side, and
+// no flag overrides it: it carries only the holder's own records
+// (actionstate#3482).
+const (
+	trackingNotAudited     = "This audit copy was not written: a record in it holds a tracking number, which can lead to a person's address. You can still write the signed report alone (--out without --bundle) or a copy for the adjudicator (--share adjudicator)."
+	trackingFlagNotAudited = " --" + includeTrackingFlag + " does not apply to an audit copy."
+	trackingNotPaged       = "No page was written: this audit copy holds a tracking number, which can lead to a person's address. Make the page from a copy for the adjudicator."
+)
 
-const trackingNotPaged = "No page was written: this audit copy holds a tracking number, which can identify a person."
-
-// v1GateAuditTracking is v1GateTracking for an audit copy: a delivery's number
-// leaves only with the buyer's own yes, in the buyer's own copy, and a number
-// on a return or any other act refuses it. role is the holder's side on the agreement.
-func v1GateAuditTracking(c *cobra.Command, data []byte, role string) error {
+// v1GateAuditTracking is v1GateTracking for an audit copy.
+func v1GateAuditTracking(c *cobra.Command, data []byte) error {
 	var v any
 	if err := json.Unmarshal(data, &v); err != nil {
 		return err
 	}
-	delivery, other := trackingHeld(v)
-	switch {
-	case other, delivery && role != xdealv1.RoleBuyer:
-		return cli.InputError(trackingNotAudited)
-	case delivery:
-		return v1GateTracking(c, data)
+	if !holdsTracking(v) {
+		return nil
 	}
-	return nil
+	if with, _ := c.Flags().GetBool(includeTrackingFlag); with {
+		return cli.InputError(trackingNotAudited + trackingFlagNotAudited)
+	}
+	return cli.InputError(trackingNotAudited)
 }
 
-// v1GatePage refuses the page of an audit copy that holds a tracking number:
-// drawing a page reads the file alone, so no yes can be asked for it
-// (actionstate#3482).
+// v1GatePage refuses the page of an audit copy that holds a tracking number,
+// as one written before this gate may.
 func v1GatePage(audience string, bundle []byte) error {
 	if audience != dealprofile.AudienceAudit {
 		return nil
@@ -74,49 +74,32 @@ func v1GatePage(audience string, bundle []byte) error {
 }
 
 // holdsTracking is whether v holds a perform record that states a tracking
-// number.
+// number. A bundle carries its
+// records' payloads as base64url, so a string that decodes to JSON is read
+// too. A member of that name anywhere else is someone's own word.
 func holdsTracking(v any) bool {
-	delivery, other := trackingHeld(v)
-	return delivery || other
-}
-
-// trackingHeld is whether v holds a perform record that states a tracking
-// number, for a delivery and for any other act: an act is a word the writer
-// chooses, so only the ones that say delivery count as one. A bundle carries its records'
-// payloads as base64url, so a string that decodes to JSON is read too. A
-// member of that name anywhere else is someone's own word.
-func trackingHeld(v any) (delivery, other bool) {
-	each := func(x any) {
-		d, o := trackingHeld(x)
-		delivery, other = delivery || d, other || o
-	}
 	switch t := v.(type) {
 	case map[string]any:
 		// A record is known by its profile block, not by the names in it.
 		if block, ok := t[xdealv1.Profile].(map[string]any); ok && block["record_type"] == xdealv1.TypePerform {
 			body, _ := t["body"].(map[string]any)
 			if number, _ := body["tracking"].(string); number != "" {
-				switch body["act"] {
-				case "deliver", "redeliver", "ship":
-					delivery = true
-				default:
-					other = true
-				}
+				return true
 			}
 		}
 		for _, member := range t {
-			each(member)
+			if holdsTracking(member) {
+				return true
+			}
 		}
 	case []any:
-		for _, member := range t {
-			each(member)
-		}
+		return slices.ContainsFunc(t, holdsTracking)
 	case string:
 		raw, err := base64.RawURLEncoding.DecodeString(t)
 		var inner any
 		if err == nil && json.Unmarshal(raw, &inner) == nil {
-			each(inner)
+			return holdsTracking(inner)
 		}
 	}
-	return delivery, other
+	return false
 }

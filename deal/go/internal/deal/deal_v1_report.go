@@ -527,7 +527,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			switch share {
 			case dealprofile.AudienceCounterparty:
 			case dealprofile.AudienceAudit:
-				if err := v1GateAuditTracking(c, file, agreementRole(snap.Book.Agreement)); err != nil {
+				if err := v1GateAuditTracking(c, file); err != nil {
 					return err
 				}
 			default:
