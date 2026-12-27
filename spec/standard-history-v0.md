@@ -1892,16 +1892,25 @@ from all of them ties them together. `/10` is `/9` (§18) with what the card cov
 with a form over several stores. Everything §18 says of `/9` holds of `/10`, `/9`'s rules wherever
 they name a token, except where this section says otherwise. `/1` to `/9` are unchanged by it.
 
-The holder chooses which of the two forms answers. A holder that asks a person says, before
-anything is signed, that `all_stores` lets the party that receives the card connect the person with
-their other counterparties. An `all_stores` card is made only on the person's yes for that
-counterparty and that card. §3's rule that every requester gets the same bytes holds among the
-requests one store answers with the same `covers`; a holder never answers with an `all_stores` card
-it kept from an earlier yes. The answering store cuts a checkpoint of its own for each
-`all_stores` card (§19.2), so such a card never shares an anchor with a `this_store` card or with
-another `all_stores` card, and `caller_invariance` (§3, §13; IP §7.2), which compares cards of one
-responder, subject, token and anchor, is unchanged. A requester cannot name that anchor before it
-exists: a request that names an expected anchor is answered only with a `this_store` card.
+The holder chooses which of the two forms a party gets. Without a person's yes, the answer is
+always `this_store`: every request made under §3 is answered with a `this_store` card. An
+`all_stores` card is not an answer to such a request, which carries `expected_pin` and cannot name
+a checkpoint not yet cut (§19.2). The holder hands it over outside the request, and the reader is
+shown the card's time and decides itself whether that is recent enough. It is made only on the
+person's yes for that counterparty and that card; a holder never reuses one made on an earlier yes.
+The answering store cuts a checkpoint of its own for it, so it never shares an anchor with a
+`this_store` card or with another `all_stores` card, and `caller_invariance` (§3, §13; IP §7.2) is
+unchanged.
+
+A holder that asks a person puts it so, with the counterparty's name for `{seller}`:
+
+> Show {seller} your record with all your sellers, or only your record with {seller}?
+
+and, under the choice of all:
+
+> {seller} then gets a key for each of your other sellers and sees how many there are. If it
+> compares records with one of them, both can tell you are the same buyer. This cannot be taken
+> back.
 
 ### 19.1 The members
 
@@ -1944,7 +1953,8 @@ log that its deals are counted as of (64 lowercase hex) and that checkpoint's ti
 Each entry's `signature` is Ed25519, by the entry's key, over the bytes
 `standard_history/10 store` `0x0A`, then the answering store's signer key id (64 ASCII hex), then
 `0x0A`, then the JCS form of the card with every entry's `signature` member removed. So each
-store's key signs the same card for the same answering key: a key signs for the whole list and for
+store's key signs the same card for the same answering key (with its Ed25519 signer, also where it
+seals its records with ML-DSA): a key signs for the whole list and for
 the counts, an entry cannot be moved to another card, and another key cannot send the card on as
 its own. The card is then signed and
 anchored as any card is, by the answering store.
@@ -1969,8 +1979,15 @@ anchored as any card is, by the answering store.
   is `NOT_CHECKED`.
 - **That the list is every store is the holder's statement.** No verifier can show that a holder
   has no other store, so no property says it, and a page does not say it as checked.
-- A verifier or page shows, with any count, what it covers: that it counts only the deals of this
-  store, or that it counts the deals of the card's stores, `1 + len(stores)` of them.
+- A verifier or page shows the card's time, and with any count what it covers. Where the holder is
+  a buyer:
+
+  > Counts only this buyer's deals with you.
+
+  for `this_store`, and for `all_stores`, with `1 + len(stores)` for `{n}`:
+
+  > Counts this buyer's deals in {n} stores that the buyer listed. Nobody can check that the list
+  > is complete.
 - For an `all_stores` card, a verifier or page does not say that a dispute's answer or a ruling's
   state is as of the card's one time, as §16 and §17 have it for one store. It says that the counts
   join readings of the holder's stores taken up to an hour before the card's time, and that a state
@@ -1989,12 +2006,3 @@ anchored as any card is, by the answering store.
   holder has: it says what it covers, and a reader does not take it as the holder's whole record.
 - A holder can leave a store out of an `all_stores` card. The card does not protect a reader
   against that.
-
-### 19.6 Open points
-
-How a requester asks for an `all_stores` card is not settled: §3 has a request carry
-`expected_pin`, and §19 answers such a request only with `this_store`. A request by minimum
-freshness instead, and how it fits History Frame §4.2, is to be settled before any code.
-
-The words a person is asked, and a reader is shown, are product words and are not fixed here. A
-store that signs its records with ML-DSA still signs here with its Ed25519 signer.
