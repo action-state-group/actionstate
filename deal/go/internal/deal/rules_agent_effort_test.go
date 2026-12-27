@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/engine/go/pack"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -327,4 +328,53 @@ func TestTheLatestCheckOfAPurchaseStands(t *testing.T) {
 		assert.Equal(t, c.want, got[effortRuleID], name)
 		assert.True(t, strings.HasPrefix(got["r04-a"], "fail"), "%s: other rules keep the worst", name)
 	}
+}
+
+// embeddedEveryday is the embedded asg/everyday versions, oldest first.
+func embeddedEveryday(t *testing.T) []pack.Pack {
+	t.Helper()
+	var out []pack.Pack
+	for _, e := range pack.Embedded() {
+		p, err := e.Load()
+		require.NoError(t, err)
+		if strings.HasPrefix(p.ID, everydayRuleset) {
+			out = append(out, p)
+		}
+	}
+	require.NotEmpty(t, out)
+	return out
+}
+
+// A check by a pack from before the rule on recorded notes, then a purchase:
+// that pack has no such rule, so the list holds none and says nothing was
+// unchecked.
+func TestAnOlderPackHasNoRuleOnNotes(t *testing.T) {
+	var older pack.Pack
+	for _, p := range embeddedEveryday(t) {
+		if p.ID == everydayRuleset+"0.3.11" {
+			older = p
+		}
+	}
+	require.NotEmpty(t, older.ID)
+	check := ranRules("c", "pass", older.DefinitionDigest, answeredRule("r04-a", "pass"))
+	check.Event.Check.Rules.RulesetID, check.Event.Check.Action = older.ID, "pay"
+	got := v1CodeChecksOf([]sealedEvent{dealOpened("purchase"), check, allowedCheck("c"), actedOn("pay"), actedOn("pay")}, true)
+	require.NotEmpty(t, got.Rules)
+	for _, r := range got.Rules {
+		assert.NotEqual(t, effortRuleID, r.RuleID)
+		assert.NotEqual(t, notEvaluableUnchecked, r.NotEvaluableReason, r.RuleID)
+	}
+}
+
+// effortRuleID is rule 28 of the newest asg/everyday pack. An engine whose
+// newest is 0.3.11 predates the rule: this runs once the pin moves.
+func TestTheRuleOnNotesIsThePacks(t *testing.T) {
+	versions := embeddedEveryday(t)
+	newest := versions[len(versions)-1]
+	if newest.ID == everydayRuleset+"0.3.11" {
+		t.Skip("the pinned engine predates the rule on recorded notes")
+	}
+	assert.True(t, slices.ContainsFunc(newest.Rules, func(r pack.Rule) bool { return r.ID == effortRuleID }),
+		"%s has no %s", newest.ID, effortRuleID)
+	assert.Equal(t, "28", everydayRuleID.FindStringSubmatch(effortRuleID)[1])
 }
