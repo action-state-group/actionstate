@@ -11,6 +11,8 @@ import flow
 import party as pt
 import wire
 
+pytestmark = pytest.mark.usefixtures("schedule_due")  # real books (tests/conftest.py)
+
 
 @pytest.fixture
 def pair(tmp_path, monkeypatch):
@@ -124,7 +126,7 @@ def test_the_card_read_is_the_one_verified_even_if_the_wire_file_is_replaced(pai
 
 
 @pytest.mark.parametrize("ago, mark", [(timedelta(hours=1), "expired"), (-timedelta(hours=1), "rejected")])
-def test_a_request_is_not_kept_waiting_for_good_and_wakes_no_stamps(tmp_path, monkeypatch, ago, mark):
+def test_a_request_is_not_kept_waiting_for_good(tmp_path, monkeypatch, ago, mark):
     monkeypatch.setenv("ARD_WITNESS", "off")
     monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
     pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
@@ -133,10 +135,8 @@ def test_a_request_is_not_kept_waiting_for_good_and_wakes_no_stamps(tmp_path, mo
     sent = json.dumps(flow.card_request(datetime.now(timezone.utc) - ago), sort_keys=True, separators=(",", ":"))
     wire.send_json(tmp_path, "alder", "deal-0000000000000001", flow.CARD_REQUEST,
                    {"buyer": "maya", "key_id": "0" * 64, "request": sent})
-    agent.active = 0
     agent._card_requests()
     assert (agent.party.dir / "handled" / "deal-0000000000000001.cardrequest").read_text() == mark
-    assert agent.active == 0
 
 
 def test_over_mcp_the_reply_goes_into_the_sellers_outbox(tmp_path, monkeypatch):
@@ -166,7 +166,7 @@ def test_a_hosted_seller_takes_no_card_request_on_this_wire_kind(monkeypatch):
 
 @pytest.mark.parametrize("envelope", [{"buyer": None}, {"key_id": "nobody"}, {"request": "[" * 100000},
                                       {"request": "overflow"}])
-def test_a_malformed_file_is_dropped_once_and_wakes_no_stamps(tmp_path, monkeypatch, envelope):
+def test_a_malformed_file_is_dropped_once(tmp_path, monkeypatch, envelope):
     monkeypatch.setenv("ARD_WITNESS", "off")
     monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
     pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
@@ -178,10 +178,8 @@ def test_a_malformed_file_is_dropped_once_and_wakes_no_stamps(tmp_path, monkeypa
     sent = json.dumps(doc, sort_keys=True, separators=(",", ":"))
     wire.send_json(tmp_path, "alder", "deal-0000000000000001", flow.CARD_REQUEST,
                    {"buyer": "maya", "key_id": "0" * 64, "request": sent, **envelope})
-    agent.active = 0
     agent._card_requests()
     assert (agent.party.dir / "handled" / "deal-0000000000000001.cardrequest").read_text() == "rejected"
-    assert agent.active == 0
 
 
 def test_a_deeply_nested_file_is_dropped_once(tmp_path, monkeypatch):
@@ -190,7 +188,5 @@ def test_a_deeply_nested_file_is_dropped_once(tmp_path, monkeypatch):
     pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
     agent = flow.SellerAgent(tmp_path, "alder", start=False)
     wire.write_atomic(wire.path(tmp_path, "alder", "deal-0000000000000001", flow.CARD_REQUEST), b"[" * 100000)
-    agent.active = 0
     agent._card_requests()
     assert (agent.party.dir / "handled" / "deal-0000000000000001.cardrequest").read_text() == "rejected"
-    assert agent.active == 0

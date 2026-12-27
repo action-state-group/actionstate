@@ -37,6 +37,9 @@ REAL_RECORD_SEARCH = buyer.record_search
 class FakeMaya:
     name = "maya"
 
+    def wait_checkpoint(self, seconds=30, say=None, witness=True, until=None):
+        return self.stamp()
+
     def stamp(self):
         return {}  # Buy assesses again, from records taken to a checkpoint (#2819)
 

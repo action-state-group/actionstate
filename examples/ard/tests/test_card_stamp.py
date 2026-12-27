@@ -154,7 +154,7 @@ class OwnCard:
         self.tmp_path, self.out, self.entries = tmp_path, out, deals
         self.dir = tmp_path / "alder"  # its folder: no deal made in this run (flow.deals_made)
 
-    def wait_checkpoint(self, seconds=0, say=None):
+    def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
         pass
 
     def deals(self):
@@ -240,7 +240,7 @@ class Seller:
     def tick(self):
         self.calls.append("tick")
 
-    def wait_checkpoint(self, seconds, say=None):
+    def wait_checkpoint(self, seconds, say=None, witness=True, until=None):
         self.calls.append(("wait", seconds))
         if self.slow:
             raise pt.WitnessSlow("slow")
@@ -309,10 +309,9 @@ def test_a_due_republish_ticks_and_keeps_the_stamped_card(monkeypatch, tmp_path)
     assert agent.party.calls == ["tick"] and published(tmp_path)["n"] == 0
 
 
-def test_routine_ticks_end_after_their_bound_and_a_deal_step_starts_them_again(monkeypatch, tmp_path):
-    """evidencebook-skills#453: a window left open stops cutting routine checkpoints ROUTINE_TICKS_S after its last
-    deal step, says so once, and still publishes its card; a deal step later (any step marked done) starts them again,
-    so that deal reaches the card; an on-demand stamp goes either way."""
+def test_a_sellers_routine_ticks_do_not_stop_after_idle_hours(monkeypatch, tmp_path):
+    """evidencebook#2033: stamps follow the schedule for as long as the seller's loop runs, however long since its last
+    deal step."""
     monkeypatch.setenv("ARD_WITNESS", "public")
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
     agent.home, agent.party = tmp_path, Seller(tmp_path, stamped=False)
@@ -321,20 +320,11 @@ def test_routine_ticks_end_after_their_bound_and_a_deal_step_starts_them_again(m
     agent.failed = lambda what, exc: pytest.fail(f"{what}: {exc}")
     said = []
     agent.say = said.append
-    agent.active = time.monotonic()
+    now = time.monotonic()
     agent.republish()
-    assert agent.party.calls == ["tick"] and not said  # within the bound: a routine tick
-    agent.active = time.monotonic() - flow.ROUTINE_TICKS_S - 1
+    monkeypatch.setattr(flow.time, "monotonic", lambda: now + 3 * 3600)
     agent.republish()
-    agent.republish()
-    assert agent.party.calls == ["tick"]  # past it: no routine tick, the card still published each round
-    assert said == ["Routine time-stamps stopped after 2 hours with no deal activity. The next deal step starts them "
-                    "again."]
-    agent.republish(now=True)
-    assert agent.party.calls == ["tick", ("wait", flow.CARD_STAMP_WAIT_S)]  # an on-demand stamp still goes
-    agent._mark("deal-1", "offer")  # a buyer's offer taken
-    agent.republish()
-    assert agent.party.calls[-1] == "tick" and said[-1] == f"This deal step restarted your shop's regular time-stamps from {pt.WITNESS_NAME}."
+    assert agent.party.calls == ["tick", "tick"] and not said
 
 
 def fake_ctl(tmp_path, stdout: str, code: int):

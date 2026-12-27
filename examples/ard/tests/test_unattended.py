@@ -51,7 +51,7 @@ class FakeParty:
     def log(self, line: str) -> None:
         self.logged.append(line)
 
-    def wait_checkpoint(self, seconds):
+    def wait_checkpoint(self, seconds, witness=True, until=None):
         return {"state": "ticked"}
 
     def rulings(self) -> list[tuple]:
@@ -214,7 +214,7 @@ def test_the_stamp_is_taken_again_while_the_window_is_open(home, monkeypatch):
     tries = []
     gate = threading.Event()
 
-    def wait_checkpoint(seconds):
+    def wait_checkpoint(seconds, witness=True, until=None):
         tries.append(seconds)
         if len(tries) <= 2:
             raise pt.Refused("no checkpoint")

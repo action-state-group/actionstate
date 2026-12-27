@@ -20,6 +20,8 @@ import state
 
 T = TypeVar("T")
 LOCK_WAIT_S = 15  # under the buyer's 20 s call timeout, so a busy answer arrives instead of a timeout
+#: The deadline of the request whose thread is building an agent, for the agent's wait for a checkpoint.
+building = threading.local()
 REQUEST_S = 100  # one deadline for the whole request (lock, load, work, round, commit); the HTTP timeout is 120 s
 ROUND_JOIN_S = 100
 MAX_LOADED = 20
@@ -305,7 +307,10 @@ class BookProvider:
                 # The one that loses the write reloads without ever having stamped.
                 self._bounded(lambda: self._commit(book), deadline)
                 restored = fingerprint(book.home, book.rels)
-                e.agent = self._bounded(lambda: self.make_agent(book.home), deadline)
+                def build(home=book.home):
+                    building.deadline = deadline
+                    return self.make_agent(home)
+                e.agent = self._bounded(build, deadline)
                 # Building the agent stamps (the witness takes a checkpoint, and the chain moves on): that must be committed before the
                 # request can fail, or a refused request would put the book back behind the witness for good (409 for every guest)
                 # Under the whole limit: the stamp is already in the witness, so a refusal here would drop a stamp the witness accepted. The

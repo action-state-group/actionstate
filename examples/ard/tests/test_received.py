@@ -34,6 +34,9 @@ class FakeMaya:
     def log(self, line):
         pass
 
+    def wait_checkpoint(self, seconds=30, say=None, witness=True, until=None):
+        return self.stamp()
+
     def stamp(self):  # the checkpoint her statement's report rests on
         self.stamped = getattr(self, "stamped", 0) + 1
         return {}

@@ -165,7 +165,7 @@ class Answering:
         self.copy_refused = False
         self.steps: list[str] = []
 
-    def wait_checkpoint(self, seconds):
+    def wait_checkpoint(self, seconds, witness=True, until=None):
         return {"state": "ticked"}
 
     def tmp(self, name: str) -> str:

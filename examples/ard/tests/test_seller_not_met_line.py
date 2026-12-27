@@ -32,6 +32,9 @@ class Maya:
     def deals(self):
         return [{"deal_id": "deal-1", "version": "x-deal-v1", "counterparty_key": "k"}]
 
+    def wait_checkpoint(self, seconds=30, say=None, witness=True, until=None):
+        return self.stamp()
+
     def stamp(self):
         """A checkpoint now; a refused report is readable after it (a buyer's book, until one is cut)."""
         self.stamps += 1

@@ -299,7 +299,7 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
         def log(self, line):
             logged.append(line)
 
-        def wait_checkpoint(self, seconds=0, say=None):
+        def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
             return {}
 
         def card_bundle(self, shared):

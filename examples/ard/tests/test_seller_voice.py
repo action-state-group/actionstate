@@ -165,7 +165,7 @@ def test_every_line_a_party_says_about_its_books_speaks_to_it():
                     said.append(_said_text(node.value))
     text = "\n".join(s for s in said if s)
     assert "the adjudicator asked for your books" in text and "entered in your records" in text
-    assert "the reason is in agent.log" in text and "your checkpoint did not go through" in text
+    assert "the reason is in agent.log" in text and "your next scheduled checkpoint" in text
     assert not clean(text) and "this party" not in text, text
 
 
@@ -181,7 +181,7 @@ class _Agent(flow.SellerAgent):
         self.log, self._lock, self.label, self.name, self.home = [], threading.Lock(), "Kestrel Print", "kestrel", tmp_path
         self.party = type("P", (), {"log": lambda self, line: None, "notes": lambda self, kind: [],
                                     "card_bundle": lambda self, shared: "card.json", "dir": tmp_path / "kestrel",
-                                    "wait_checkpoint": lambda self, seconds=0, say=None: {}})()
+                                    "wait_checkpoint": lambda self, seconds=0, say=None, witness=True, until=None: {}})()
 
 
 @pytest.mark.parametrize("opened", [True, False])
