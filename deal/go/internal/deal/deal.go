@@ -1908,6 +1908,7 @@ func dealNoteCommand() *cobra.Command {
 				// its limits on a yes, never the list.
 				if l := ev.Approval.Limits; s.v1 && l != nil && !reflect.DeepEqual(l.New.OrderedRepresentations, l.Previous.OrderedRepresentations) {
 					l.New.OrderedRepresentations = l.Previous.OrderedRepresentations
+					l.listKept = true
 					if ev.Approval.Proceed && reflect.DeepEqual(l.New, l.Previous) {
 						return s.listFixed()
 					}

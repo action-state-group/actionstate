@@ -41,7 +41,7 @@ func TestASellersListIsFixedOnceTheDealOpens(t *testing.T) {
 	for _, list := range []string{`["condition","warranty"]`, `[]`} {
 		out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"change it","ordered_representations":`+list+`}`))
 		require.Error(t, err, list)
-		assert.Contains(t, out, `"say":"The list of what your agent must tell the buyer is set when a deal opens and cannot change during it. You can approve this one statement for this deal, or change the list for your next deals."`, list)
+		assert.Contains(t, out, `"say":"The list of what your agent must tell the buyer is set when a deal opens and cannot change during it. One more statement can be approved by itself for this deal; nothing can be taken off the list. A new list applies to deals you open later."`, list)
 	}
 
 	// A change an earlier release noted and nobody has confirmed yet: the yes
@@ -49,7 +49,9 @@ func TestASellersListIsFixedOnceTheDealOpens(t *testing.T) {
 	refusesListChange = false
 	t.Cleanup(func() { refusesListChange = true })
 	asked := dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"lower, and add warranty","min_total_minor":1000,"ordered_representations":["condition","warranty"]}`))
-	dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
+	answer := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
+	assert.Contains(t, answer["say"], "The list of what your agent must tell the buyer was not changed: it is set when a deal opens.")
+	assert.Contains(t, answer["say"], "$10")
 	withSession(t, func(s *dealSession) {
 		events, err := s.v1Events(t.Context(), id)
 		require.NoError(t, err)
