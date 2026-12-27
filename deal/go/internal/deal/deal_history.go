@@ -474,7 +474,7 @@ func (s *dealSession) dealHistoryV1Member(ctx context.Context, dealID, audience 
 // given) as its only entry, cuts its checkpoint and assembles its Evidence
 // Bundle around the record, disclosed.
 func (s *dealSession) historyBundle(ctx context.Context, audience, recipient string, selection []interface{}) (_ map[string]interface{}, _ string, err error) {
-	if s.p.Checkpoint.Signing == (cli.Secret{}) {
+	if !s.hasCheckpointKey() {
 		return nil, "", cli.InputError("a History needs the profile's checkpoint key (see `deal init`)")
 	}
 	nonce := make([]byte, 32)
@@ -503,7 +503,7 @@ func (s *dealSession) historyBundle(ctx context.Context, audience, recipient str
 	request := cli.Request{
 		Version: "capsule-seal-request/v1",
 		Capsule: emit.Input{
-			ActionID: HistoryActionID, ActionType: emit.ActionTypeFYI, Operator: s.p.Name, Developer: "capsulectl-deal",
+			ActionID: HistoryActionID, ActionType: emit.ActionTypeFYI, Operator: s.operator(), Developer: "capsulectl-deal",
 			Timestamp: cli.Clock().UTC().Truncate(time.Second),
 		},
 		Payload: payload,

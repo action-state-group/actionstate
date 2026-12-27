@@ -328,7 +328,7 @@ func (s *dealSession) rule(ctx context.Context, c *cobra.Command, f rulingFlags)
 		return err
 	}
 	me := hex.EncodeToString(s.key.Public().(ed25519.PublicKey))
-	ckey, err := cli.PrivateKey(s.p.Checkpoint.Signing)
+	ckey, err := s.checkpointKey()
 	if err != nil {
 		return err
 	}

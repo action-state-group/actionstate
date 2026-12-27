@@ -113,10 +113,7 @@ func errNoCheckpointKey(p cli.Profile) error {
 // openShelf opens the deal store's shelf, taking its writer lock (the same
 // lock file every released build takes), in place of lockDealStore.
 func (s *dealSession) openShelf(ctx context.Context, dbPath string, originals evidencebook.ArtifactStore) error {
-	if s.p.Checkpoint.Signing == (cli.Secret{}) {
-		return errNoCheckpointKey(s.p)
-	}
-	checkpointKey, err := cli.PrivateKey(s.p.Checkpoint.Signing)
+	checkpointKey, err := s.checkpointKey()
 	if err != nil {
 		return err
 	}
@@ -155,7 +152,7 @@ func (s *dealSession) openShelf(ctx context.Context, dbPath string, originals ev
 	}
 	shelf, err := evidencebook.OpenSQLiteShelf(ctx, evidencebook.ShelfConfig{
 		Path: dbPath, LockPath: dbPath + ".deal.lock", Receive: receive, Window: window,
-		Operator: s.p.Name, Developer: "capsulectl-deal",
+		Operator: s.operator(), Developer: "capsulectl-deal",
 		Signer: signer, RecordIdentity: identity, CheckpointKey: checkpointKey, Originals: originals,
 		// The deal clock (cli.Clock), or, while a book record is appended,
 		// the time it carries (appendBook, note §2.2).
@@ -239,7 +236,7 @@ func (s *dealSession) recordSigningIdentity() (emit.SigningIdentity, error) {
 	// A read session holds the public key only; a report it signs (--out)
 	// needs the seed, which is refused when missing.
 	if s.identity != nil && s.shared {
-		identity, err := recordkey.Identity(filepath.Dir(s.p.Connection.Database), false)
+		identity, err := recordkey.Identity(s.storeDir(), false)
 		if err != nil {
 			return emit.SigningIdentity{}, err
 		}
@@ -253,7 +250,7 @@ func (s *dealSession) recordSigningIdentity() (emit.SigningIdentity, error) {
 	}
 	// A read session did not check this when it opened.
 	if s.shared {
-		if err := s.requireUnmarked(context.Background(), filepath.Dir(s.p.Connection.Database)); err != nil {
+		if err := s.requireUnmarked(context.Background(), s.storeDir()); err != nil {
 			return emit.SigningIdentity{}, err
 		}
 	}

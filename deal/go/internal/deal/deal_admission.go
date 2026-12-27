@@ -543,37 +543,43 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 // receipt gives it a time: a shop on capsulectl v0.1.19 or earlier sends none
 // (Sherlock2, #1715). The shop is matched as the deny list is (shopMatches).
 func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, error) {
-	ids, err := s.v1DealIDs(ctx)
+	stores, err := s.profileStores(ctx)
 	if err != nil {
 		return false, err
 	}
 	var latest time.Time
 	failed := false
-	for _, id := range ids {
-		events, err := s.v1StoredEvents(ctx, id)
+	for _, st := range stores {
+		ids, err := st.v1DealIDs(ctx)
 		if err != nil {
-			return false, fmt.Errorf("the cards this shop showed before cannot be read (deal %s): %w", id, err)
+			return false, err
 		}
-		// The latest within the deal is its last; across deals, by the time
-		// the card was read. Of two at one instant the failure stands.
-		var at time.Time
-		bad := false
-		for _, e := range events {
-			ev := e.Event.Admission
-			if e.Event.Kind != "admission" || ev == nil || ev.Card == nil || ev.Card.State == servedCardUntied || !shopMatches(ev.Shop, shop) {
-				continue
-			}
-			timeless, others, err := cardRowsFailed(ev)
+		for _, id := range ids {
+			events, err := st.v1StoredEvents(ctx, id)
 			if err != nil {
-				return false, fmt.Errorf("the card this shop showed on deal %s cannot be read: %w", id, err)
+				return false, fmt.Errorf("the cards this shop showed before cannot be read (deal %s): %w", id, err)
 			}
-			if timeless && !others {
-				continue
+			// The latest within the deal is its last; across deals, by the time
+			// the card was read. Of two at one instant the failure stands.
+			var at time.Time
+			bad := false
+			for _, e := range events {
+				ev := e.Event.Admission
+				if e.Event.Kind != "admission" || ev == nil || ev.Card == nil || ev.Card.State == servedCardUntied || !shopMatches(ev.Shop, shop) {
+					continue
+				}
+				timeless, others, err := cardRowsFailed(ev)
+				if err != nil {
+					return false, fmt.Errorf("the card this shop showed on deal %s cannot be read: %w", id, err)
+				}
+				if timeless && !others {
+					continue
+				}
+				at, bad = ev.Card.ReadAt, others
 			}
-			at, bad = ev.Card.ReadAt, others
-		}
-		if at.After(latest) || (at.Equal(latest) && bad) {
-			latest, failed = at, bad
+			if at.After(latest) || (at.Equal(latest) && bad) {
+				latest, failed = at, bad
+			}
 		}
 	}
 	return failed, nil
@@ -751,35 +757,41 @@ func minorDecimal(v int64, scale int) string {
 // is an error: the book is then unknown, never empty.
 func (s *dealSession) ownHistory(ctx context.Context, dealID string, shop []string) (*retailOwn, error) {
 	own := &retailOwn{Verdicts: []retailVerdict{}}
-	ids, err := s.v1DealIDs(ctx)
+	stores, err := s.profileStores(ctx)
 	if err != nil {
 		return nil, err
 	}
-	for _, id := range ids {
-		if id == dealID {
-			continue
-		}
-		events, err := s.v1StoredEvents(ctx, id)
+	for _, st := range stores {
+		ids, err := st.v1DealIDs(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("your own records with this shop cannot be read (deal %s): %w", id, err)
+			return nil, err
 		}
-		if len(events) == 0 || events[0].Event.Kind != "open" || events[0].Event.Open == nil {
-			continue
-		}
-		o := events[0].Event.Open
-		if !shopMatches(counterpartyKeys(o.Who, o.Channel), shop) {
-			continue
-		}
-		d, err := s.v1DealOf(ctx, id)
-		if err != nil {
-			return nil, libErr(err)
-		}
-		if d == nil || d.OwnAgreementID == "" {
-			continue
-		}
-		own.Exchanges++
-		if err := s.countDeal(ctx, d, own); err != nil {
-			return nil, fmt.Errorf("your own records with this shop cannot be read (deal %s): %w", id, err)
+		for _, id := range ids {
+			if id == dealID {
+				continue
+			}
+			events, err := st.v1StoredEvents(ctx, id)
+			if err != nil {
+				return nil, fmt.Errorf("your own records with this shop cannot be read (deal %s): %w", id, err)
+			}
+			if len(events) == 0 || events[0].Event.Kind != "open" || events[0].Event.Open == nil {
+				continue
+			}
+			o := events[0].Event.Open
+			if !shopMatches(counterpartyKeys(o.Who, o.Channel), shop) {
+				continue
+			}
+			d, err := st.v1DealOf(ctx, id)
+			if err != nil {
+				return nil, libErr(err)
+			}
+			if d == nil || d.OwnAgreementID == "" {
+				continue
+			}
+			own.Exchanges++
+			if err := st.countDeal(ctx, d, own); err != nil {
+				return nil, fmt.Errorf("your own records with this shop cannot be read (deal %s): %w", id, err)
+			}
 		}
 	}
 	return own, nil

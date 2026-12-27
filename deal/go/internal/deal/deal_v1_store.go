@@ -45,10 +45,7 @@ func (s *dealSession) dealStore(ctx context.Context) (*dealapi.Store, error) {
 	if s.store != nil {
 		return s.store, nil
 	}
-	if s.p.Checkpoint.Signing == (cli.Secret{}) {
-		return nil, errNoCheckpointKey(s.p)
-	}
-	checkpoint, err := cli.PrivateKey(s.p.Checkpoint.Signing)
+	checkpoint, err := s.checkpointKey()
 	if err != nil {
 		return nil, err
 	}

@@ -36,7 +36,7 @@ func shortDigest(digest string) string {
 // previousSkill is the skill recorded by the deal opened most recently
 // before this one, or nil when there is none or it recorded none.
 func (s *dealSession) previousSkill(ctx context.Context, dealID, openedAt string) (*dealSkill, error) {
-	openings, err := s.index.steps(ctx, stepFilter{N: 1, ExceptDeal: dealID})
+	openings, err := s.profileSteps(ctx, stepFilter{N: 1, ExceptDeal: dealID})
 	if err != nil {
 		return nil, err
 	}

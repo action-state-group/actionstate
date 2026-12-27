@@ -73,7 +73,7 @@ func (s *dealSession) reportRequest(r dealprofile.Report, at time.Time) (cli.Req
 	if err != nil {
 		return cli.Request{}, err
 	}
-	capsule, err := dealprofile.ReportCapsule(s.p.Name, "capsulectl-deal", at)
+	capsule, err := dealprofile.ReportCapsule(s.operator(), "capsulectl-deal", at)
 	if err != nil {
 		return cli.Request{}, err
 	}
