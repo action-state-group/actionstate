@@ -31,7 +31,7 @@ from typing import Any
 from agent_action_capsule.canonical import jcs
 
 from ..check import StageError
-from ..names import AUDIENCE_AUDIT, REPORT_ACTION_ID, REPORT_TYPE
+from ..names import AUDIENCE_AUDIT, AUDIENCE_DISPUTE, REPORT_ACTION_ID, REPORT_TYPE
 from . import gotypes, rawjson
 from .check import _read_text, utc_second
 from .names import KIND_AGREEMENT, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_AGREE
@@ -92,6 +92,8 @@ def verify_report(report: bytes, first: bytes) -> ReportRead:
     if doc["type"] != REPORT_TYPE or doc["profile"] != PROFILE:
         raise _err(STAGE_REPORT, f"not a deal_report of {PROFILE}")
     _check_rulings(doc)
+    if ("readiness" in doc) != (doc["audience"] == AUDIENCE_DISPUTE):
+        raise _err(STAGE_REPORT, "a dispute report, and only it, has a readiness member")
     if doc["audience"] == AUDIENCE_AUDIT:
         _audit_withholds(doc)
     _check_conflict(doc)
