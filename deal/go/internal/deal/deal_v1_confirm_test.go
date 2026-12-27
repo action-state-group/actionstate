@@ -63,4 +63,8 @@ func TestASellersListIsFixedOnceTheDealOpens(t *testing.T) {
 	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "approval", "--check", only["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes, add it")
 	require.Error(t, err)
 	assert.Contains(t, out, "cannot change during it")
+
+	// A late yes to one a later note replaced is kept, and changes nothing.
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"never mind","min_total_minor":1500}`))
+	dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", only["capsule_id"].(string), "--choice", "confirm_limits", "--said", "oh, add it")
 }
