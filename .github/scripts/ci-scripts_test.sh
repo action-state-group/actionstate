@@ -87,6 +87,11 @@ expect "deal/go: go.mod races everything but internal/deal" "$deal_all" deal-go 
 expect "deal/go: the workflow races everything but internal/deal" "$deal_all" deal-go .github/workflows/capsulectl.yml
 expect_has "deal/go: a Go file in no known package is a change to the module's root package" . deal-go deal/go/internal/gone/gone.go
 expect_lacks "deal/go: internal/deal is never raced" ./internal/deal deal-go deal/go/go.mod
+expect "deal/go: x-deal-v1's Markdown alone selects nothing" "" deal-go deal/go/dealprofile/x-deal-v1/PROFILE.md
+expect "deal/go: the x-deal-v1 fixtures' README alone selects nothing" "" deal-go deal/go/dealprofile/x-deal-v1/fixtures/README.md
+expect_has "deal/go: another Markdown file among x-deal-v1's fixtures still selects its package" ./dealprofile/x-deal-v1 deal-go deal/go/dealprofile/x-deal-v1/fixtures/NOTES.md
+expect_has "deal/go: x-deal-v1's schema still selects its package" ./dealprofile/x-deal-v1 deal-go deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
+expect_has "deal/go: x-deal-v0's PROFILE.md, which a test reads, still selects dealprofile" ./dealprofile deal-go deal/go/dealprofile/x-deal-v0/PROFILE.md
 
 # report/go: the book plugin; its root package, the report builder, is report.yml's
 expect_has "report/go: a book change races book" ./internal/book report-go report/go/internal/book/book.go
@@ -135,6 +140,7 @@ touched() { # description, want (space-separated, "" for none), module, paths...
 touched "touched: a deal change is internal/deal" ./internal/deal deal-go deal/go/internal/deal/deal.go
 touched "touched: a placeappend change is placeappend alone, not the deal that imports it" ./internal/placeappend deal-go deal/go/internal/placeappend/placeappend.go
 touched "touched: deal testdata is internal/deal" ./internal/deal deal-go deal/go/internal/deal/testdata/x.json
+touched "touched: x-deal-v1's Markdown is no package" "" deal-go deal/go/dealprofile/x-deal-v1/PROFILE.md
 touched "touched: a deleted package is no package" "" deal-go deal/go/internal/gone/gone.go
 touched "touched: deal/go's go.mod is its root package, the shared test queue no package" . deal-go deal/go/go.mod .github/scripts/go-test-queue.sh
 touched "touched: a book change is internal/book" ./internal/book report-go report/go/internal/book/book.go
