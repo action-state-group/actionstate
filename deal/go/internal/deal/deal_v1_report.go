@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -492,7 +493,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			// have no journey event to carry it (evidencebook#787).
 			gated := file
 			if share == dealprofile.AudienceCounterparty {
-				gated = v1WithoutAgreedPlace(file, snap.Book)
+				gated = v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, legWho(events).Domain)
 			}
 			if err := v1GateScrubbed(gated, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
 				if share == dealprofile.AudienceAudit && strings.Contains(err.Error(), "would carry a private value") {
@@ -1087,22 +1088,75 @@ func v1OwnIDs(dealID string, book xdealv1.ReportBook) []string {
 // anywhere else, or in a longer address, are still read. The file written is
 // the copy as it is; data with no such member is returned as it is.
 func v1WithoutAgreedPlace(data []byte, book xdealv1.ReportBook) []byte {
-	read, err := xdealv1.VerifyBook(book.Agreement)
-	if err != nil {
-		return data
-	}
-	ag, ok := agreeOf(read.Record)
-	if !ok || ag.Kind != xdealv1.KindAgreement {
-		return data
-	}
-	offer, err := xdealv1.VerifySent(book.Offer, nil)
-	if err != nil || offer.Digest != ag.Offer.Digest {
-		return data
-	}
-	prop, ok := proposeOf(offer.Record)
+	prop, ok := v1AgreedOffer(book)
 	if !ok || prop.Terms.Place == "" {
 		return data
 	}
+	return v1EditOfferTerms(data, func(terms map[string]any) bool {
+		if place, _ := terms["place"].(string); place != prop.Terms.Place {
+			return false
+		}
+		terms["place"] = ""
+		return true
+	})
+}
+
+// v1WithoutOwnURL is the counterparty's copy as the share gate reads it
+// (actionstate#3731): the agreed offer's terms.conditions.refund_policy_url
+// on the counterparty's own https origin is a value they publish, so that
+// origin is cut out of that one member. The rest of the address is still
+// read, as is the domain anywhere else. The origin is compared parsed, so a
+// host that only holds the domain (as a prefix, a suffix or userinfo) is not
+// the counterparty's. The file written is the copy as it is.
+func v1WithoutOwnURL(data []byte, book xdealv1.ReportBook, domain string) []byte {
+	prop, ok := v1AgreedOffer(book)
+	if !ok || domain == "" {
+		return data
+	}
+	agreed := prop.Terms.Conditions[refundPolicyCondition]
+	u, err := url.Parse(agreed)
+	if err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Host, domain) {
+		return data
+	}
+	origin := "https://" + u.Host
+	if len(agreed) < len(origin) || !strings.EqualFold(agreed[:len(origin)], origin) {
+		return data
+	}
+	return v1EditOfferTerms(data, func(terms map[string]any) bool {
+		conditions, _ := terms["conditions"].(map[string]any)
+		if v, _ := conditions[refundPolicyCondition].(string); v != agreed {
+			return false
+		}
+		conditions[refundPolicyCondition] = agreed[len(origin):]
+		return true
+	})
+}
+
+// refundPolicyCondition is the terms condition that names the shop's refund
+// policy page.
+const refundPolicyCondition = "refund_policy_url"
+
+// v1AgreedOffer is the offer the copy's agreement names, read from the signed
+// records the copy holds.
+func v1AgreedOffer(book xdealv1.ReportBook) (*xdealv1.ProposeBody, bool) {
+	read, err := xdealv1.VerifyBook(book.Agreement)
+	if err != nil {
+		return nil, false
+	}
+	ag, ok := agreeOf(read.Record)
+	if !ok || ag.Kind != xdealv1.KindAgreement {
+		return nil, false
+	}
+	offer, err := xdealv1.VerifySent(book.Offer, nil)
+	if err != nil || offer.Digest != ag.Offer.Digest {
+		return nil, false
+	}
+	return proposeOf(offer.Record)
+}
+
+// v1EditOfferTerms is data with the terms of the offer it carries changed by
+// edit; data as it is when it carries none or edit changes nothing.
+func v1EditOfferTerms(data []byte, edit func(terms map[string]any) bool) []byte {
 	var doc map[string]any
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
@@ -1111,14 +1165,14 @@ func v1WithoutAgreedPlace(data []byte, book xdealv1.ReportBook) []byte {
 	}
 	terms := doc
 	for _, name := range []string{"extensions", "x-deal-v1", "book", "offer", "agent_input", "body", "terms"} {
+		var ok bool
 		if terms, ok = terms[name].(map[string]any); !ok {
 			return data
 		}
 	}
-	if place, _ := terms["place"].(string); place != prop.Terms.Place {
+	if !edit(terms) {
 		return data
 	}
-	terms["place"] = ""
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)
 	enc.SetEscapeHTML(false)

@@ -1,0 +1,1 @@
+- The counterparty's copy of a deal is no longer refused because the agreed offer's refund policy address is on the counterparty's own `https` origin. The rest of that address, their domain anywhere else, and every other audience are checked as before (#3731).
