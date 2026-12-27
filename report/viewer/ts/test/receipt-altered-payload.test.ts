@@ -191,6 +191,10 @@ describe("the page over a file with a replaced payload (#3799)", () => {
     expect(text).toContain(
       "Step 2 holds contents that do not match what the step sealed. The other steps passed their checks and are shown below.",
     );
+    expect(text).toContain(
+      "No. This page compared the contents in this copy with what each step sealed, and step 2 does not match.",
+    );
+    expect(text).not.toContain("it did not re-check by itself");
     // The replaced words are nowhere on the page.
     expect(text).not.toContain("cancel_reservation");
     // The other steps are still there.
@@ -304,5 +308,55 @@ describe("what the failed top says of the other steps (#3799)", () => {
     });
     expect(text).toContain("do not match what the step sealed.");
     expect(text).not.toContain(REST);
+  });
+});
+
+// actionstate#3799, run 3435's case: the contents and the digest the disclosed
+// header names, changed together.
+describe("contents and their disclosed digest changed together (#3799)", () => {
+  it("still fail on the page", async () => {
+    const bundle = JSON.parse(readFileSync(sample, "utf8"));
+    const payloads = bundle.extensions["evidencebook/payloads"];
+    const key = Object.keys(payloads).find((k) =>
+      Buffer.from(payloads[k], "base64url")
+        .toString()
+        .includes("update_reservation_passengers"),
+    )!;
+    const bytes = Buffer.from(
+      Buffer.from(payloads[key], "base64url")
+        .toString()
+        .replace("update_reservation_passengers", "cancel_reservation"),
+    );
+    const digest = await sha256Hex(bytes);
+    delete payloads[key];
+    payloads[digest] = bytes.toString("base64url");
+    let renamed = 0;
+    for (const disclosed of Object.values<any>(bundle.disclosures)) {
+      // eslint-disable-line @typescript-eslint/no-explicit-any
+      const named = disclosed.agent_input?.payload_commitments;
+      if (named?.[0] === key) {
+        named[0] = digest;
+        renamed += 1;
+      }
+    }
+    expect(renamed).toBe(1);
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const host = document.createElement("main");
+    document.body.replaceChildren(host);
+    await renderEvidenceGraph(bundle, host, undefined, {
+      depth: "L2",
+      registry,
+      verifierReport: {
+        ...JSON.parse(
+          readFileSync(join(sample, "..", "verify-keep.json"), "utf8"),
+        ),
+        bundle_digest: await sha256Hex(jcs(bundle)),
+      },
+    });
+    const text = host.textContent ?? "";
+    expect(text).toContain("did not verify");
+    expect(text).not.toContain("Checks passed");
+    expect(text).not.toContain("cancel_reservation");
   });
 });

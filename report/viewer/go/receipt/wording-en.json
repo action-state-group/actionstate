@@ -1395,6 +1395,8 @@
     "deal.else.half.checked": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it.",
     "deal.else.half.checked.seller": "This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.",
     "deal.else.half.checked.report": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it.",
+    "deal.proof.lede.altered": "No. This page compared the contents in this copy with what each step sealed, and step {n} does not match.",
+    "deal.proof.lede.altered.several": "No. This page compared the contents in this copy with what each step sealed, and steps {n} do not match.",
     "deal.proof.lede.answers.failed": "No. The verifier failed a test when this page was made. The page shows its answers; it did not re-check by itself.",
     "deal.hero.quantity": "Quantity: {quantity}",
     "deal.hero.price": "Total: {price}",
