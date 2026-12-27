@@ -16,7 +16,6 @@ import {
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { ladderWords } from "./helpers/ladder-pack.js";
 import type { ObligationModel, ObligationRowModel } from "../src/compliance.js";
-import { makeCaseSet } from "./helpers/case-set.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { renderContractReport } from "../src/contract-report.js";
 import {
@@ -1466,31 +1465,5 @@ it("words a test no session decided by why: the judge, failed verification, or b
     text({ notEvaluableCount: 1, unverifiedCount: 2, byTier: judged(1) }),
   ).toBe(
     "1 could not decide · 2 could not be verified (failed verification or evidence missing)",
-  );
-});
-
-it("says what the report is about before the counts, naming no deployer or period the Result does not state (#3749)", async () => {
-  const { bundle } = await sealedComplianceBundle();
-  const root = await render(bundle);
-  const line = root.querySelector<HTMLElement>("[data-title-line]")!;
-  expect(line.textContent).toBe(
-    "EU AI Act obligations report · Selection period: not stated",
-  );
-  // The one paragraph the frame allows before the banner holds it, first.
-  expect(line.parentElement!.firstElementChild).toBe(line);
-  expect(
-    line.parentElement!.querySelector('[data-headline="groups"]'),
-  ).not.toBeNull();
-});
-
-it("names the deployer and the selection period the Result states, as the producer's (#3749)", async () => {
-  const { bundle } = await sealedComplianceBundle((source) => {
-    makeCaseSet(source, { from: "2026-12-01", to: "2026-12-07" });
-    const result = (source.disclosures as Obj).result as Obj;
-    (result.agent_input as Obj)["x-deployment"] = { deployer: "Acme Air" };
-  });
-  const root = await render(bundle);
-  expect(root.querySelector("[data-title-line]")!.textContent).toBe(
-    "EU AI Act obligations report · Deployer: Acme Air, as the producer states · Selection period: 2026-12-01 – 2026-12-07",
   );
 });

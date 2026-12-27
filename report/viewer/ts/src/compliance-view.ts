@@ -640,35 +640,6 @@ function renderHeaderSub(
   );
 }
 
-/**
- * What the report is about, on one line before the counts (#3749): its name,
- * the deployer only where the producer states one, and the selection period,
- * "not stated" where the Result states none (the other date range is read from
- * the conversations, so it is not the report's period).
- */
-function titleLine(model: ComplianceModel, w: Words): HTMLElement {
-  const { statements: st, dating } = model;
-  const { from, to } = dating;
-  const parts = [w.t("groups.kicker")];
-  if (st.deployer !== undefined)
-    parts.push(
-      `${w.t("groups.eu.deployer")}: ${w.t("groups.eu.statement.stated", {
-        value: modelText(w, st, "deployer", st.deployer),
-      })}`,
-    );
-  parts.push(
-    `${w.t("groups.ran.period.selection")}: ${
-      dating.stated === true && from !== undefined && to !== undefined
-        ? `${modelText(w, dating, "from", from)} – ${modelText(w, dating, "to", to)}`
-        : w.t("card.not-stated")
-    }`,
-  );
-  // Small type, so the counts stay on a phone's first screen.
-  const line = el("small", "title-line", parts.join(" · "));
-  line.dataset.titleLine = "";
-  return line;
-}
-
 function renderHeadline(
   opening: HTMLElement,
   model: ComplianceModel,
@@ -682,17 +653,12 @@ function renderHeadline(
     plain !== "" && placeholder !== undefined
       ? `${w.t(`front.headline.${placeholder}`)} ${plain}`
       : plain;
-  // The frame allows the opening one paragraph, so the title line is in it.
-  const paragraph = el("p", "sub headline");
-  paragraph.append(titleLine(model, w));
   if (sentence !== "") {
-    // Inline: the opening line may hold no break or block (`openingIntact`).
-    const counts = el("span", "", sentence);
-    counts.dataset.headline = "groups";
-    paragraph.append(" — ", counts);
+    const headline = el("p", "sub headline", sentence);
+    headline.dataset.headline = "groups";
+    // The one line stating the Result comes before the banner (#769).
+    opening.append(headline);
   }
-  // The one line stating the Result comes before the banner (#769).
-  opening.append(paragraph);
 }
 
 // ---------------------------------------------------------------------------
