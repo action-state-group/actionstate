@@ -1945,6 +1945,13 @@ class CodeCheckAnswersFirst(CliRun):
         claim = next(c for c in document["claims"] if c["requirement_ref"] == rule28)
         self.assertEqual((claim["verdict"], claim["x-rationale"]),
                          ("not_evaluable", judge_bundle.CODE_PURCHASE_NOT_CHECKED))
+        # No other rule, and no second entry, goes without a ruleset.
+        entry = checks["rules"][0]
+        for rules in ([{**entry, "rule": 5, "rule_id": "r05-x"}], [entry, {**entry, "rule": 5, "rule_id": "r05-x"}]):
+            checks["rules"] = rules
+            with self.assertRaises(judge_bundle.BadInput):
+                judge_bundle.code_checks(bundle, "asg/everyday/")
+        checks["rules"] = [entry]
         # Any other entry still needs the ruleset that answered it.
         del checks["rules"][0]["not_evaluable_reason"]
         with self.assertRaises(judge_bundle.BadInput):
