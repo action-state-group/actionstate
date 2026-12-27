@@ -324,7 +324,9 @@ export function renderMonthCalendar(
     make(doc, "h2", "", monthWord("calendar.title")),
     picker,
     guide,
-    make(doc, "p", "cv-month-legend", monthWord("calendar.legend")),
+    ...(["rows", "colors", "marks"] as const).map((line) =>
+      make(doc, "p", "cv-month-legend", monthWord(`calendar.legend.${line}`)),
+    ),
     grid,
     tray,
   );
