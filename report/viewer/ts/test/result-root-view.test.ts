@@ -574,3 +574,51 @@ it.each([
     root.remove();
   },
 );
+
+// The generic Result page draws its tiles under the banner's line (#3665).
+it("on the generic Result page the unreadable line names the part the counts below leave out", async () => {
+  const root = await renderFirstClaimAs("reconcile", {});
+  expect(root.querySelector("[data-banner-detail]")!.textContent).toBe(
+    "The part of this report for claim-1 cannot be read. It is counted under no result below.",
+  );
+  // The tiles stay.
+  expect(
+    root.querySelector<HTMLElement>('[data-core-strip] [data-bucket="met"]')!
+      .dataset.count,
+  ).toBe("0");
+  // The check list and the claim's own note keep the ruled sentence.
+  expect(
+    root.querySelector('[data-check="unreadable-claims"]')!.firstChild!
+      .textContent,
+  ).toBe(UNREADABLE_LINE);
+});
+
+it("the generic Result page names each part it cannot read", async () => {
+  const source = fixture();
+  for (const claim of (doc(source).claims as Obj[]).slice(0, 2)) {
+    claim.type = "reconcile";
+    claim.reconcile = {};
+  }
+  const root = await render(source);
+  expect(root.querySelector("[data-banner-detail]")!.textContent).toBe(
+    "The parts of this report for claim-1, claim-2 cannot be read. They are counted under no result below.",
+  );
+});
+
+it("a report whose claims do not fit its layout names the part the counts leave out", async () => {
+  const source = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "test", "testdata", "compliance-bundle.json"),
+      "utf8",
+    ),
+  ) as Obj;
+  const claim = (doc(source).claims as Obj[])[0]!;
+  claim.type = "reconcile";
+  const { bundle } = await sealEvidenceBundle(source);
+  const root = document.body.appendChild(document.createElement("main"));
+  await renderEvidenceGraph(bundle, root);
+  expect(root.querySelector('[data-notice="card-unfit"]')).not.toBeNull();
+  expect(root.querySelector("[data-banner-detail]")!.textContent).toBe(
+    `The part of this report for ${claim.id as string} cannot be read. It is counted under no result below.`,
+  );
+});

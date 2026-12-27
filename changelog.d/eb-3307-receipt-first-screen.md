@@ -1,2 +1,4 @@
 - Receipt page: a deposit is headed as a deposit, with the price it leaves unrecorded, and its closing line never reads as the whole price settled; where the other side signed nothing, the headline says whose record the payment is (#3307).
 - A page whose checks all passed reads "Checks passed", with "Not checked here: an outside witness. This file carries no witness receipt.", where the file carries no witness receipt; a copy whose witness time your verifier checked reads "Sealed"; "Incomplete" is kept for a file that lacks something it should hold (#3418).
+- A rule report whose claims are listed on the generic Result page names the part it cannot read above the counts, and says that part is counted under no result below (#3665).
+- The count of must-have rule checks in failed records reads in the singular for one.

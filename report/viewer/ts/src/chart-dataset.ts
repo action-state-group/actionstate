@@ -135,6 +135,15 @@ const UNCHECKED = { verdict: "not_evaluable", sufficiency: "UNKNOWN" } as const;
 export const UNREADABLE_LINE =
   "This part of the report cannot be read, so its numbers are not shown.";
 
+/**
+ * The same, on a page whose counts stand under it (#3665): it names each part
+ * it means, and says that part is in none of the results counted below.
+ */
+export const unreadableCountedLine = (ids: readonly string[]): string =>
+  ids.length === 1
+    ? `The part of this report for ${ids[0]} cannot be read. It is counted under no result below.`
+    : `The parts of this report for ${ids.join(", ")} cannot be read. They are counted under no result below.`;
+
 // A member rather than a set of objects: a view that copies a claim keeps it.
 const UNREADABLE = Symbol("unreadable");
 

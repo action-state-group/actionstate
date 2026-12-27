@@ -116,6 +116,7 @@ import {
   wordTier,
   isUnreadable,
   UNREADABLE_LINE,
+  unreadableCountedLine,
 } from "./chart-dataset.js";
 import { markUnusableValues, unusableLine } from "./not-evaluable.js";
 import { claimReasons } from "./claim-reasons.js";
@@ -8777,11 +8778,13 @@ async function drawVerifiedContext(
     bannerModel = withOtherSide(bannerModel, otherSideSigned);
   // A part of the report this page cannot read is a failed check of the page's
   // (#3541): the page never reads as passed, or as only incomplete.
-  const unreadableLines = (
+  const unreadableClaims = (
     verified ? ((await resultRootOf(context))?.claims ?? []) : []
-  )
-    .filter(isUnreadable)
-    .map((c) => `${c.id}: ${c.failure ?? "verification failed"}`);
+  ).filter(isUnreadable);
+  const unreadableLines = unreadableClaims.map(
+    (c) => `${c.id}: ${c.failure ?? "verification failed"}`,
+  );
+  let countedLine: string | undefined;
   if (unreadableLines.length > 0 && bannerModel.state !== "failed")
     bannerModel = {
       ...bannerModel,
@@ -8818,6 +8821,16 @@ async function drawVerifiedContext(
         choice,
         isCaseSetWith(result, readCaseDays(options.caseDays)),
       );
+    // The generic Result page draws its tiles under the banner's line, so the
+    // line names what they leave out (#3665).
+    const generic =
+      selected?.module === resultModule ||
+      (selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
+        plan?.drawn === undefined);
+    if (generic && bannerModel.detail === UNREADABLE_LINE) {
+      countedLine = unreadableCountedLine(unreadableClaims.map((c) => c.id));
+      bannerModel = { ...bannerModel, detail: countedLine };
+    }
     const words =
       result === undefined && !charted
         ? undefined
@@ -9026,7 +9039,15 @@ async function drawVerifiedContext(
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
       strip === undefined && !receiptCountFree
         ? { ...said, line }
-        : { ...said, line, detail: plainBannerDetail(said.detail) },
+        : {
+            ...said,
+            line,
+            detail:
+              // The claims it names keep their ids as written (#3665).
+              said.detail === countedLine
+                ? said.detail
+                : plainBannerDetail(said.detail),
+          },
       coverage,
       // The banner's own line already names the missing witness: one
       // statement, not two (#1298, presentation contract 6.2).
