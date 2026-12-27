@@ -118,7 +118,7 @@ def message(command: str, rail: str = "fake", as_command: str | None = None) -> 
     if missing:
         lines.append(f"{command} needs these environment variables, which are not set: "
                      + ", ".join(v.name for v in missing) + ".")
-        lines += [f"  {v.name}: {v.what}" for v in missing]
+        lines += [f"  {v.name}: {folders.shown(v.what)}" for v in missing]
         lines.append("Set them (put your own paths in), then run again:")
         lines.append("  export " + " ".join(f"{v.name}={v.example}" for v in missing))
     lines += wrong
@@ -137,7 +137,7 @@ def help_text(commands: dict[str, str]) -> str:
             need = "needed by " + ", ".join(here)
         else:
             need = "not needed here; needed by " + ", ".join(ELSEWHERE[c] for c in var.needed_by)
-        out.append(f"  {var.name:<17} {var.what}; {need}")
+        out.append(f"  {var.name:<17} {folders.shown(var.what)}; {need}")
     # Every variable the table lists as needed, here or by another script, so one export line serves both scripts.
     core = [v for v in VARS if v.needed_by and "local" not in v.needed_by]
     local = [v for v in VARS if "local" in v.needed_by]

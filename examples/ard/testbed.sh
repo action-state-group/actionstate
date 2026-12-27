@@ -24,6 +24,8 @@ not_set_up() {
 }
 
 main() {
+  # a relative ARD_DEMO_DIR is made absolute before anything changes folder, for the set-up and every command after it
+  case "${ARD_DEMO_DIR:-}" in "" | /*) ;; *) export ARD_DEMO_DIR="$PWD/$ARD_DEMO_DIR" ;; esac
   local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
   local skills="$demo/evidencebook-skills"
   local args=("$@")

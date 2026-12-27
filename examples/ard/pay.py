@@ -17,6 +17,8 @@ import subprocess
 from dataclasses import dataclass
 from typing import Any
 
+import folders
+
 PROJECT, ZONE = "fluxxom", "us-east1-b"
 BIN = "/home/intangible/ml-b0a8538-cap81bdcc6/mesh-llm"
 MAX_FEE_MSAT = 1000
@@ -256,7 +258,7 @@ def from_env(name: str) -> Rail:
             from envhelp import LN_PAY_LOCAL_INSTALL
 
             raise RailError(f"the local rail needs the ln-pay-local program: install it at the pinned commit "
-                            f"({LN_PAY_LOCAL_INSTALL}), or set ARD_PAY_LOCAL")
+                            f"({folders.shown(LN_PAY_LOCAL_INSTALL)}), or set ARD_PAY_LOCAL")
         return LocalRail(program, wallets["ARD_WALLET_BUYER"], wallets["ARD_WALLET_SELLER"])  # type: ignore[arg-type]
     raise RailError(f"unknown rail {name!r}")
 
