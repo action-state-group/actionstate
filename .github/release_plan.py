@@ -1339,11 +1339,11 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
         problems += check_blocked(packages, names)
         problems += check_unreleased_pins(repo)
         if not names:  # a rehearsal reaches no crate (2.4), so a crates.io outage must not block it
-            problems += check_not_a_core_tag(version, regs)  # nor does it make a company release
             name_problems, name_lines = crate_name_problems(packages, regs, version, rc, datetime.date.today().isoformat())
             problems += name_problems
             if name_lines:
                 print("\n".join(name_lines))
+            problems += check_not_a_core_tag(version, regs)  # a rehearsal makes no company release either
         if args.release:
             problems += check_main(repo, commit, args.main)
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here

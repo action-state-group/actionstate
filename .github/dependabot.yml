@@ -74,9 +74,12 @@ updates:
   # The viewer in report/viewer (evidencebook#1629): its Go module, Python package and npm package, in the same group.
   - package-ecosystem: "gomod"
     directory: "/engine/go"
-    multi-ecosystem-group: "asg-libraries"
-    patterns:
-      - "github.com/action-state-group/*"
+    # Each update on its own, outside asg-libraries: a bump here changes shipped pack or page bytes and fails until its
+    # exception in .github/scripts/check-library-pins.py is removed with them, which must not hold other updates.
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
     cooldown:
       exclude:
         - "github.com/action-state-group/*"

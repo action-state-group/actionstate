@@ -832,7 +832,12 @@ def test_the_plan_runs_the_crate_name_check(mini, fake, capsys):
     fake.put("/api/v1/crates/a/owners", {"users": [{"login": "company-owner"}]})  # after the owner's first publish
     assert cli(mini, fake, "--version", "1.0.0") == 0
     assert "already ours" in capsys.readouterr().out
+    capsys.readouterr()
     assert cli(mini, FakeRegistryDown(), "--version", "1.0.0") == 1  # the default mode needs crates.io
+    assert "/api/v1/crates/" in capsys.readouterr().err
+    urls = [f"--{r}-url={fake.url}" for r in ("crates", "pypi", "npm")] + [f"--github-url={FakeRegistryDown.url}"]
+    assert rp.main(["--repo", str(mini), "plan", *urls, "--version", "1.0.0"]) == 1  # an unread tag is not an absent one
+    assert "git/ref/tags/capsulectl/v1.0.0" in capsys.readouterr().err
     packages["py"]["rehearsable"] = True
     path.write_text(json.dumps(packages))
     (mini / "py/pyproject.toml").write_text('[project]\nname = "b"\nversion = "1.0.0rc1"\n')
