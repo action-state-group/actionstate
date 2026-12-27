@@ -335,6 +335,89 @@ The backup is not the level of appeal for a challenge. A refusal notice is no de
 sealed in no book; a copy that carries a backup's ruling on a refusal carries the notice with it
 (the bundle extension `x-deal-notices/v0`).
 
+**The referee's statement and a backup referee (proposed, actionstate#668).** An offer and an
+agreement MAY carry the members below beside `adjudicator`. They apply to x-deal-v1 deals only; no
+rules pack changes. An offer or agreement without them stays valid and verifies as before, and a
+reader shows its referee as "no independence statement". x-deal-v1 records are closed, so a reader
+from before these members refuses a record that carries one: every reader ships before anything
+writes them.
+
+| Member | On | Value |
+|---|---|---|
+| `backup_adjudicator` | offer, agreement | the shape of `adjudicator`, or `null`; absent reads as `null` |
+| `adjudicator_statement` | offer, agreement | `{"operator", "ties", "fee_payer", "record_url"}` about `adjudicator` |
+| `backup_statement` | offer, agreement | the same shape, about `backup_adjudicator` |
+| `own_ties` | agreement | `{"adjudicator", "backup_adjudicator"}`: this side's own ties to each; `backup_adjudicator` is `null` with no backup |
+
+- `operator` names who runs the referee: an organization or a key. A writer MUST NOT put a private
+  person there. `ties` and each member of `own_ties` say the declared ties to either side, or the
+  one word `none`. `fee_payer` says who pays. `record_url` links to the referee's record; a reader
+  shows it as a link it has not checked. Every member of a statement is a non-empty string of at
+  most 500 characters.
+- A statement is sealed by the party that proposes the referee. A reader shows it as that party's
+  statement, never as the referee's own words. Ties are worked out for each deal (any part the
+  operator takes in it, such as running its witness or hosting a party's agent), never a fixed text.
+- `backup_adjudicator` is not `null` only when `adjudicator` is not, and its `key_id` differs from
+  the referee's. `backup_statement` is present exactly when `backup_adjudicator` is not `null`.
+- An offer that carries `backup_adjudicator` or a statement carries `adjudicator_statement`, and an
+  agreement to it carries `own_ties`, with `backup_adjudicator` in it `null` exactly when no backup
+  is named. An offer that carries none of these is an offer of the earlier shape, and its
+  agreements carry none.
+- The agreement's `backup_adjudicator`, `adjudicator_statement` and `backup_statement` are the
+  offer's (`xdealv1.CheckAgreement`), so both sides' agreements name the same referee and backup;
+  their `own_ties` may differ.
+- A referee's fee, its deadlines, the largest deal it takes and, for a paid referee, its model and
+  prompt fingerprints are in its rules document, so `rules_digest` fixes them.
+- With no backup named, a conforming holder tells its person so before it agrees. After a refusal
+  the parties may file again.
+- Before it agrees, a conforming holder looks for a shared operator between each of the two
+  referees and either side, on the grounds of `xdealv1.SharedOperator`, judged at its own clock
+  with the key bindings and revocations it holds. It is the holder's own finding; a reader makes
+  its own, as it does for a ruling.
+- A reader shows "declared independent" only when `ties` in that referee's statement and both
+  sides' `own_ties` for it are `none`, it could run the shared-operator check, and the check found
+  nothing. Where it could not run it, it shows "shared operator: not checked". It is never shown as
+  a check that passed. A declared tie is shown as the tie; a shared operator is shown as
+  "not independent (shared operator)".
+
+**When the backup steps in (proposed).** The backup rules on the same `dispute`, which still names
+the referee. With a backup named, every `ruling` of the deal carries `dispute`, the record digest
+of the dispute it rules, and the backup's also carries `stepped_in`, `refusal` or `deadline`. The
+backup's ruling and its `challenge_decision` on a challenge to it are the one exception to "the
+agreement names the adjudicator by one key": they are signed by `backup_adjudicator`'s key, sealed
+in that key's case book of the deal (`xdealv1.CaseLogID` with the backup's key id), read against
+the backup's `rules_digest`, and `xdealv1.CheckRuling`, the case checks and `deal receive` take
+them where they would take the referee's. A ruling with `stepped_in` signed by anyone else, or one
+the backup signed without it, is refused.
+
+**The times.** Every time below is a witness's: the earliest stamp, by a witness the agreement
+names, that covers a record. No party's or referee's own `at` or `refused_at` starts, ends or
+orders anything here. The **deadline** is the dispute's stamp time plus `ruling_due_seconds`, a
+positive integer that the referee's rules document states; with a backup named, that document MUST
+be a JSON object carrying it. A time **at or before** the deadline is in time.
+
+**The referee's ruling, with a backup named.** Where the deadline can be computed (the dispute has
+a stamp and the reader holds the rules document), a ruling of the referee counts only when its
+stamp is in time, whether or not the backup has ruled. Where it cannot, the reader shows "the
+referee's deadline: not checked" and reads the referee's ruling as before.
+
+**The backup's ruling** counts only when:
+
+- `stepped_in` is `refusal`: the reader holds the referee's refusal notice (`REFUSAL-NOTICE.md`) naming the
+  same dispute, verified against the agreement's `adjudicator`; or
+- `stepped_in` is `deadline`: the deadline can be computed, the backup's ruling has a stamp after it, and
+  the reader holds no ruling of the referee on that dispute that is in time. Otherwise the reader
+  shows "whether the backup could step in: not checked" or "the referee ruled in time".
+
+**One ruling per dispute.** Where the backup's ruling counts and a ruling of the referee on the
+same dispute also does, the referee's stands only if its stamp is earlier than the backup's; the
+backup's stands only if both have a stamp and the backup's is not later; where either has no stamp,
+the reader shows both as "which ruling came first: not checked" and counts neither. A refusal notice carries no stamp and orders nothing.
+
+The backup is not the level of appeal for a challenge. A refusal notice is no deal record and is
+sealed in no book; a copy that carries a backup's ruling on a refusal carries the notice with it
+(the bundle extension `x-deal-notices/v0`).
+
 **`sent_message`** (actionstate#3410). `conversation` (64 lowercase hex, drawn by the first
 sender; every later message carries it), `previous` (the record digest of this sender's previous
 message in the conversation, or `null`), `seen` (the record digest of the last message held from
