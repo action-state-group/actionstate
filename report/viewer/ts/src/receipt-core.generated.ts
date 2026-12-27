@@ -6788,19 +6788,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   };
   var REFUSAL_MEMBERS = ["ruling", "adjudicator", "case_log", "dispute", "row", "keys", "reason", "refused_at", "note"];
 
-  // The bytes the adjudicator signs: the domain line, then the notice without its signature, members in this order, as
-  // Go's encoding/json writes them.
+  // The bytes the adjudicator signs: the domain line, then the JCS form of the notice without its signature.
   function refusalText(notice) {
-    var ordered = {};
+    var unsigned = {};
     REFUSAL_MEMBERS.forEach(function (k) {
-      ordered[k] = k === "keys" ? { buyer: str(get(map(get(notice, k)), "buyer")), seller: str(get(map(get(notice, k)), "seller")) } : str(get(notice, k));
+      unsigned[k] = k === "keys" ? { buyer: str(get(map(get(notice, k)), "buyer")), seller: str(get(map(get(notice, k)), "seller")) } : str(get(notice, k));
     });
-    return REFUSAL_DOMAIN + JSON.stringify(ordered).replace(/[<>&\u2028\u2029]/g, function (c) {
-      return "\\u" + ("000" + c.charCodeAt(0).toString(16)).slice(-4);
-    });
+    return REFUSAL_DOMAIN + jcs(unsigned);
   }
 
-  // Resolves to whether signature is key's Ed25519 signature over text; false where this browser cannot say.
   function ed25519Verifies(key, signature, text) {
     var subtle = typeof globalThis !== "undefined" && globalThis.crypto ? globalThis.crypto.subtle : undefined;
     if (!subtle || !HEX64.test(key) || !/^[0-9a-f]{128}$/.test(signature)) return Promise.resolve(false);
@@ -9463,7 +9459,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "de60a1a0a0a1cac91561c47cad575a70c2409aa95aef255804b71bb4c07715e8",
+      "script_sha256": "546142e3c6b14920b32deec6f9f578f6c05a81adcef5940512ae85684d3c9bc4",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9510,7 +9506,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1f4cb7257eda75f81332cf5a41ad2e5c0d08ed156c8ecc9508437aa02e8af901",
+      "script_sha256": "0805b1393b0d04c6094f3b11a791930acb95a24d4649ca349fad2a702d4738ca",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9556,7 +9552,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "df57ad5aefb0bc7756c32850c2ef8aa4f55a97f629810f20a111612940fd3297",
+      "script_sha256": "a4fccfaa9e47ff924d1b75e577fe26a84d8ebb1a76e7ea847f01904d3216424f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9604,7 +9600,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c0e67d99383c3a238259c44691a2d868b486b0be79e28bf4e87a3b94a5757eb0",
+      "script_sha256": "6268625fe2528363a67c98e4eb67a10b81523303d43b036ae5b066d47faaf7b1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9646,7 +9642,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4f4a8f77f7814f97cf0c983b121bf7aa39416ebd0048047c89b8e53d37de767d",
+      "script_sha256": "d59082960857ec4d5b5b4ea34dbbb169112bda0764f081a8be6516542330bee8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

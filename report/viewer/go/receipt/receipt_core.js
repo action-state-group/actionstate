@@ -7012,19 +7012,15 @@
   };
   var REFUSAL_MEMBERS = ["ruling", "adjudicator", "case_log", "dispute", "row", "keys", "reason", "refused_at", "note"];
 
-  // The bytes the adjudicator signs: the domain line, then the notice without its signature, members in this order, as
-  // Go's encoding/json writes them.
+  // The bytes the adjudicator signs: the domain line, then the JCS form of the notice without its signature.
   function refusalText(notice) {
-    var ordered = {};
+    var unsigned = {};
     REFUSAL_MEMBERS.forEach(function (k) {
-      ordered[k] = k === "keys" ? { buyer: str(get(map(get(notice, k)), "buyer")), seller: str(get(map(get(notice, k)), "seller")) } : str(get(notice, k));
+      unsigned[k] = k === "keys" ? { buyer: str(get(map(get(notice, k)), "buyer")), seller: str(get(map(get(notice, k)), "seller")) } : str(get(notice, k));
     });
-    return REFUSAL_DOMAIN + JSON.stringify(ordered).replace(/[<>&\u2028\u2029]/g, function (c) {
-      return "\\u" + ("000" + c.charCodeAt(0).toString(16)).slice(-4);
-    });
+    return REFUSAL_DOMAIN + jcs(unsigned);
   }
 
-  // Resolves to whether signature is key's Ed25519 signature over text; false where this browser cannot say.
   function ed25519Verifies(key, signature, text) {
     var subtle = typeof globalThis !== "undefined" && globalThis.crypto ? globalThis.crypto.subtle : undefined;
     if (!subtle || !HEX64.test(key) || !/^[0-9a-f]{128}$/.test(signature)) return Promise.resolve(false);
