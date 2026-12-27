@@ -204,7 +204,7 @@ def pytest_sessionfinish(session):
 
 os.environ.setdefault("CAPSULE_WITNESS", "off")
 # Every agreement names Action State's hosted witness by default (party.WITNESS_URL); the unit tests never reach it, and
-# only tests/test_e2e.py turns it back on.
+# only tests/test_e2e.py and test_e2e_b.py turn it back on.
 os.environ.setdefault("ARD_WITNESS", "off")
 # pytest-xdist workers compile the pack at the same time: each compiles into a folder of its own (pack.compile_source),
 # and the servers a test starts inherit it.
