@@ -1,0 +1,1 @@
+- Tests: the headless-browser kit no longer leaves a Chromium or its profile behind when a run is cut off (#3708).
