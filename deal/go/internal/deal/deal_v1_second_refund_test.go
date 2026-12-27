@@ -120,9 +120,11 @@ func TestASecondRefundAfterAReplacedObservation(t *testing.T) {
 			"--received", "2000", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "r.json")}, extra...)
 	}
 	first := dealRun(t, refund("71")...)["digest"].(string)
-	replaced := dealRun(t, refund("71", "--supersedes", first)...)["digest"].(string)
+	latest := filepath.Join(t.TempDir(), "latest.json")
+	replaced := dealRun(t, refund("71", "--supersedes", first, "--out", latest)...)["digest"].(string)
 	require.NotEqual(t, first, replaced)
 	assert.Equal(t, []int64{2000}, credited(t, h), "one refund, observed twice")
+	assert.Contains(t, v1Err(t, refund("72")...), "observed "+settlementOf(t, latest)["observed_at"].(string)+".", "the latest observation's time")
 
 	dealRun(t, refund("72", "--second-refund-after", replaced)...)
 	assert.Contains(t, v1Err(t, refund("72", "--second-refund-after", first)...), "--second-refund-after")

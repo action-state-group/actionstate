@@ -913,7 +913,11 @@ func (s *Store) refundTaken(ctx context.Context, a *actDeal, standing []refundLe
 	if sum == nil {
 		sum = &amount{}
 	}
-	return coded(CodeSettleSecondRefund, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again. Another refund of it names "+last+" in SecondRefundAfter", target, last, sum.Value, sum.AssetCode, on.ObservedAt, side)
+	same := "a later observation of that refund names it in Supersedes"
+	if side == "payer" {
+		same = "that refund is already recorded, so do not send it again"
+	}
+	return coded(CodeSettleSecondRefund, "", "leg "+target+" is already refunded: "+same+", and a failed refund leaves the leg free to refund again. Another refund of it names "+last+" in SecondRefundAfter", target, last, sum.Value, sum.AssetCode, on.ObservedAt, side)
 }
 
 // payeeRefundTaken refuses a refund received of a leg that is already being
