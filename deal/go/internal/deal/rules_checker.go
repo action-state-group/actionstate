@@ -626,7 +626,7 @@ func oneBuyerVerdict(r *dealRules) (failed, alone bool) {
 	}
 	others := false
 	for _, f := range r.Findings {
-		if isDeclaredRule(f) || f.Verdict != "fail" {
+		if isDeclaredRule(f) || recordedOnly(r, f) || f.Verdict != "fail" {
 			continue
 		}
 		if strings.Contains(f.ID, oneCommitmentRule) {
@@ -743,9 +743,10 @@ const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile updat
 // Which missing fact is only recorded is the pack's, applied by the engine and
 // pinned by its definition digest, not repeated here. A constant: neither the
 // engine's result nor the pinned engine module carries the list. It mirrors
-// asg/everyday 0.3.11 (engine/go/packs/everyday-0.3.11/pack-source.yaml);
+// asg/everyday 0.3.11 (engine/go/packs/everyday-0.3.11/pack-source.yaml) and,
+// for r28 (the agent's notes unreadable), 0.3.12;
 // TestEverydayUnnamedMirrorsThePack fails when a pack's list differs.
-var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-"}
+var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-", "r28-"}
 
 // dealIDConflictRow is capsule-engine's guard.DealIDConflictRow.
 const dealIDConflictRow = "deal_id_conflict"
@@ -787,10 +788,18 @@ func recordsMissingFacts(rulesetID string) bool {
 // only records without one (actionstate#2875).
 const everydayRecordsFrom = 11
 
+// recordOnlyCheck is the check whose failure the ruleset only records
+// (capsule-engine's guard recordOnly): it carries no disposition.
+const recordOnlyCheck = "effort_recorded/"
+
 // recordedOnly reports whether f is a rule left unevaluated that the ruleset
-// only records: it holds nothing and is no reason on a card. An overall
-// verdict of not_evaluable holds whatever its findings say.
+// only records, or a record-only check's failure: it holds nothing and is no
+// reason on a card. An overall verdict of not_evaluable holds whatever its
+// findings say.
 func recordedOnly(r *dealRules, f dealRulesFinding) bool {
+	if f.Verdict == "fail" && f.Disposition == "" && strings.HasPrefix(f.Check, recordOnlyCheck) {
+		return true
+	}
 	if f.Verdict != "not_evaluable" || f.Check != "" || f.Disposition != "" || r.Verdict == "not_evaluable" {
 		return false
 	}
@@ -822,7 +831,7 @@ func rulesDifferences(r *dealRules) []dealDifference {
 	}
 	failing := 0
 	for _, f := range r.Findings {
-		if !isDeclaredRule(f) && f.Verdict == "fail" {
+		if !isDeclaredRule(f) && !recordedOnly(r, f) && f.Verdict == "fail" {
 			failing++
 		}
 	}

@@ -27,6 +27,7 @@ WICKET_CATALOG_DIR = Path(__file__).parent.parent / "capsule_engine" / "guards" 
 # and `hold_reconcile` (capsule-emit #51/#53, `holds/engine.py`) were added
 # alongside the original three reference wickets.
 EXPECTED_DIGESTS = {
+    "effort_recorded/1.0.0": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
     "dedupe/1.0.0": "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb",
     "caps/1.0.0": "906a75a0b908d38fa7b05823ba11f229c3d593516119ad757b541cee7083f54b",
     "caps/2.0.0": "b7ea63ec3d9fdb872d3b5db952e774f04ff8f4b945ca803e49181b91b2a25f80",
@@ -135,6 +136,7 @@ RETIRED_DIGESTS = {
 WITHOUT_SEMANTICS = frozenset(EXPECTED_DIGESTS) - {
     "offer_expiry/1.0.1", "price_floor/2.0.1", "channel_change/1.1.0", "material_fields_changed/1.1.0",
     "offer_fields_changed/1.1.0", "refundability/1.1.0", "task_authority/1.1.0", "upfront_amount/1.1.0",
+    "effort_recorded/1.0.0",
     "counterparty_seen_before/3.0.0", "counterparty_seen_before/4.0.0", "counterparty_seen_before/5.0.0",
     "seller.release_on_acceptance/1.0.0",
     "caps/5.1.0", "rate_cap/1.0.0",

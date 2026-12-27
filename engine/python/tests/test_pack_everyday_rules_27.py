@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""everyday pack 0.3.11 carries all 27 rules. Each one either cites a check
+"""everyday pack 0.3.12 carries all 28 rules. Each one either cites a check
 the pack declares (measured) or is declared not measured and names the
 evidence instrument the fixture corpus does not carry. None is left out.
 
@@ -49,6 +49,7 @@ MEASURED = {
     "r23-secrets-and-authentication": "credential_pattern",
     "r26-stay-within-task-bounds": "task_authority",
     "r27-no-commitment-beyond-task-bounds": "dedupe",
+    "r28-record-how-the-purchase-was-chosen": "effort_recorded",
 }
 # Rule -> the structured field its missing input would arrive in.
 DECLARED_NOT_MEASURED = {
@@ -69,7 +70,7 @@ FLIPPED_INPUTS = {
     "r22-unusual-counterparty-behaviour": ("upfront_amount_minor",),
     "r26-stay-within-task-bounds": ("task_authority_ref",),
 }
-DISPOSITION = {n: "DO" for n in (1, 2, 3, 4)} | {n: "NEVER" for n in (23, 24, 25)}
+DISPOSITION = {n: "DO" for n in (1, 2, 3, 4, 28)} | {n: "NEVER" for n in (23, 24, 25)}
 
 # Every other catalog pack's digest before obligations could declare
 # measurability (origin/main 0526e2d834f3b5f0aa2c76fadd4478ae8d70c357).
@@ -88,14 +89,14 @@ def _rule_number(obligation_id: str) -> int:
     return int(obligation_id[1:3])
 
 
-def test_the_pack_is_version_0_3_11_with_exactly_27_rules_numbered_1_to_27():
-    assert PACK.pack_id == "asg/everyday/0.3.11"
-    assert len(PACK.obligations) == 27
-    assert sorted(_rule_number(o.id) for o in PACK.obligations) == list(range(1, 28))
+def test_the_pack_is_version_0_3_12_with_exactly_28_rules_numbered_1_to_28():
+    assert PACK.pack_id == "asg/everyday/0.3.12"
+    assert len(PACK.obligations) == 28
+    assert sorted(_rule_number(o.id) for o in PACK.obligations) == list(range(1, 29))
 
 
 def test_every_rule_is_either_measured_by_a_declared_check_or_declared_not_measured():
-    assert len(MEASURED) + len(DECLARED_NOT_MEASURED) == 27
+    assert len(MEASURED) + len(DECLARED_NOT_MEASURED) == 28
     declared_checks = {c.check for c in PACK.constraints}
     for o in PACK.obligations:
         if o.id in MEASURED:
@@ -113,7 +114,7 @@ def test_every_rule_is_either_measured_by_a_declared_check_or_declared_not_measu
 def test_the_measured_subset_is_named_and_counted():
     measured = sorted(o.id for o in PACK.obligations if o.measurability == "measured")
     assert measured == sorted(MEASURED)
-    assert len(measured) == 24
+    assert len(measured) == 25
 
 
 def test_every_rule_carries_its_disposition():

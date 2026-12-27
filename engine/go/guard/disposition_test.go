@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/actionstate/engine/go/pack"
@@ -14,7 +15,7 @@ import (
 // the strictest of them. An escalation carries ask and no deny, and every
 // failing row on it asks; a deny row means the decision is deny; an allow
 // carries none; a pass or an unchecked limit never carries one, and a failing
-// row always does.
+// row always does, except a record-only check's, which carries none.
 func TestReportGoldenDispositionsAgreeWithTheDecision(t *testing.T) {
 	goldens := reportGoldenFile(t)
 	if len(goldens) == 0 {
@@ -32,7 +33,11 @@ func TestReportGoldenDispositionsAgreeWithTheDecision(t *testing.T) {
 				rows = append(rows, struct{ verdict, disposition string }{p.Verdict, p.Disposition})
 			}
 			for _, row := range rows {
+				check, _, _ := strings.Cut(r.Check, "/")
 				switch {
+				case recordOnly[check] && row.disposition != "":
+					t.Errorf("%s %s: a record-only row with disposition %s", name, r.Rule, row.disposition)
+				case recordOnly[check]:
 				case row.verdict == VerdictFail && row.disposition == "":
 					t.Errorf("%s %s: a failing row with no disposition", name, r.Rule)
 				case (row.verdict == VerdictPass || row.verdict == VerdictUnchecked) && row.disposition != "":

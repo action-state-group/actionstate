@@ -100,7 +100,7 @@ NOT_MEASURED_OPENING = re.compile(r"^Not measured yet\. ")
 def test_every_measured_statement_opens_with_a_permitted_verb():
     assert PERMITTED_OPENING.match("Prevents a payment.") is None  # control
     obligations = [o for o in load_pack_dir(PACK_DIR).obligations if o.measurability == "measured"]
-    assert len(obligations) == 24
+    assert len(obligations) == 25
     assert [o.id for o in obligations if PERMITTED_OPENING.match(o.statement)] == [o.id for o in obligations]
 
 

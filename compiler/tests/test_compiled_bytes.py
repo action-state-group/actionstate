@@ -239,13 +239,13 @@ class GoCompiledBytes(CompiledBytes):
         got = {name: hashlib.sha256(data).hexdigest() for name, data in files(self.tree / "variant" / "compiled").items()}
         got["stdout"] = hashlib.sha256(run.stdout.encode()).hexdigest()
         self.assertEqual(got, {
-            "stdout": "f9712d922743e1f569e401e54183f99b1e7e2877edb4e771790651fad4908dcd",
-            "axes.json": "7782052c8839de3bf54d48847d97e6b5f7ba6550519b73c4c2407aacd1db2f79",
-            "compiled.json": "47e696ab3d2c10dbd72375e49528f9fbb7f9ae79e03ae55aaa38411a2b5424e0",
-            "judge-prompt.md": "a6ec81d2ba47a842a8ba8aadedd73ef318141028f02364dec11caf390b27f1c1",
+            "stdout": "9c7e02b650bab0370711f78706f7b48d10612e80ead68ed1519a97e165f6fc0c",
+            "axes.json": "7570d98cf8afb70dc1a1077610eda9a53209a9e1a8ceb7cdbc918a5c05c7df66",
+            "compiled.json": "69416234ca7ab85b28b32431b0f5d01d8d0ed33dd8163520b189cc6394ebeda3",
+            "judge-prompt.md": "d79ce083f2cbe3f56ce906b131aab84def487cacd72964f46be0a2b3b5e54421",
             "presentation.json": "44bf2b8115665c0209f3518757f15a6a5c2ef25bc0b8daf6907ab8ed7669676e",
-            "wording.en.json": "7ec18facca0480355ec46bf39b8af238c37ca25775e0cafff8a1f35ddfdc0428",
-            "wording.en.sha256": "f3382c76692e315c10a3e6e39f2acc9834fb5ac75bfa6b7f038479d3cbcab594",
+            "wording.en.json": "eb6d439a181dd4241e623494190a7b180fc385d981cefaa9b1196adf313f839b",
+            "wording.en.sha256": "9a66b036ac0bb5ce8f3b010d16e9272b524171ae6aa7caaa294f16ac57a20ba4",
         })
 
     def test_a_judged_deal_pack_compiles_as_python_did(self):

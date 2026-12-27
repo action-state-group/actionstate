@@ -29,6 +29,13 @@
       "reason": "action cites no mandate capsule"
      },
      {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
       "id": "destination_rail",
       "result": "n/a",
       "method": "set_membership_v0",
@@ -156,6 +163,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the rule is not configured for this action class"
      },
      {
       "id": "destination_rail",
@@ -30517,6 +30531,13 @@
       "reason": "action cites no mandate capsule"
      },
      {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
       "id": "destination_rail",
       "result": "n/a",
       "method": "set_membership_v0",
@@ -30641,6 +30662,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",
@@ -30769,6 +30797,13 @@
       "reason": "action cites no mandate capsule"
      },
      {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
       "id": "destination_rail",
       "result": "n/a",
       "method": "set_membership_v0",
@@ -30893,6 +30928,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",
@@ -31021,6 +31063,13 @@
       "reason": "action cites no mandate capsule"
      },
      {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
       "id": "destination_rail",
       "result": "n/a",
       "method": "set_membership_v0",
@@ -31145,6 +31194,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",

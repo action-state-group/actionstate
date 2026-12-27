@@ -75,6 +75,7 @@ var portedDefinitions = map[string]string{
 	"refundability/1.1.0":                "1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811",
 	"upfront_amount/1.1.0":               "2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10",
 	"task_authority/1.1.0":               "5d4e54d3a243be2cde9e64c99c1ce351b0dc04e46ed80aaadc2ba147fa9960ab",
+	"effort_recorded/1.0.0":              "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
 	// asg/seller/0.1.0 (capsule-engine #122's merge, ba76a97) cites these
 	// beside the everyday definitions it shares. seller.recipient_role
 	// is recipient_role/1.0.0's check with the seller's closed set (buyer,
@@ -306,7 +307,7 @@ var implementedChecks = []string{"caps", "dedupe", "destination_rail", "counterp
 	"recurring_charge", "refundability", "upfront_amount", "recipient_role", "task_authority", "counterparty_seen_before",
 	"channel_change", "material_fields_changed", "offer_fields_changed", "recipient_seen_before", "action_class_gate",
 	"verify_before_dispatch", "offer_expiry", "price_floor", "single_commitment", "promise_never", "promise_requires_approval",
-	"required_disclosure", "release_on_acceptance", "counterparty_list", "rate_cap"}
+	"required_disclosure", "release_on_acceptance", "counterparty_list", "rate_cap", effortCheck}
 
 // NotYetRunRules are the rules of p whose check this port does not run, by
 // rule id: their result is not_evaluable, NotYetRun, and a listing must say
@@ -554,6 +555,7 @@ type Engine struct {
 	patterns     []compiledPattern
 	recurring    recurringConfig
 	refund       classConfig
+	effort       classConfig
 	upfront      upfrontConfig
 	role         roleConfig
 	authority    classConfig
@@ -749,6 +751,8 @@ func NewEngine(p pack.Pack) (*Engine, error) {
 					e.patterns = append(e.patterns, compiledPattern{id: pt.ID, re: re})
 				}
 			}
+		case effortCheck:
+			e.effort, err = decodeConfig[classConfig](w)
 		case "recurring_charge":
 			e.recurring, err = decodeConfig[recurringConfig](w)
 		case "refundability":
@@ -908,9 +912,9 @@ type Decision struct {
 	askChecks map[string]bool
 }
 
-// anyFailed is whether any constraint failed.
+// anyFailed is whether any constraint failed, a record-only one apart.
 func (d Decision) anyFailed() bool {
-	return slices.ContainsFunc(d.Constraints, func(c Constraint) bool { return c.Result == Fail })
+	return slices.ContainsFunc(d.Constraints, func(c Constraint) bool { return c.Result == Fail && !recordOnly[c.ID] })
 }
 
 // Constraint returns the named constraint.
@@ -961,7 +965,9 @@ func (e *Engine) CheckWithRecords(a Action, h History, taskAuthority, authorizat
 // cites (SaleBundle.Check), or nil; CommercialBoundsOpening is its
 // commercial_bounds_opening, read only by price_floor, or nil.
 type InputHistory struct {
-	Days                    int
+	Days int
+	// AgentEffort is the input's agent_effort, read by effort_recorded.
+	AgentEffort             json.RawMessage
 	Complete                bool
 	Acts                    []Record
 	TaskAuthorityRecord     json.RawMessage
@@ -1029,7 +1035,8 @@ func (h InputHistory) records() []Record {
 func (e *Engine) CheckWithHistory(a Action, h InputHistory) (Decision, error) {
 	coverage, moneyIn := e.windowCoverage(a, h)
 	return e.checkWith(a, MemoryHistory(h.records()), checkInputs{coverage: coverage, moneyInExcluded: moneyIn, history: true,
-		historyIncomplete: h.saleUnknown(), taskAuthority: h.TaskAuthorityRecord, opening: h.CommercialBoundsOpening, words: h.words()})
+		historyIncomplete: h.saleUnknown(), taskAuthority: h.TaskAuthorityRecord, opening: h.CommercialBoundsOpening,
+		agentEffort: h.AgentEffort, words: h.words()})
 }
 
 // CheckSale is Check for a check of a sale bundle's thread (SaleBundle.Check;
@@ -1151,6 +1158,7 @@ type checkInputs struct {
 	historyIncomplete bool
 	taskAuthority     json.RawMessage
 	opening           json.RawMessage
+	agentEffort       json.RawMessage
 	authorization     json.RawMessage
 	// words are the words beside a represent check, read by
 	// promise_never/1.1.0.
@@ -1302,6 +1310,8 @@ func (e *Engine) runCheck(check string, a Action, r *historyReader, in checkInpu
 		return checkDestinationRail(a, e.rail), nil
 	case "counterparty_identity_change":
 		return checkCounterpartyIdentityChange(a, r, e.counterparty), nil
+	case effortCheck:
+		return checkEffort(a, in.agentEffort, e.effort), nil
 	case "credential_pattern":
 		return checkCredentialPattern(a, e.patterns), nil
 	case "recurring_charge":
@@ -1438,7 +1448,7 @@ func decide(cs []Constraint, hasApprover, gateAsks bool, askChecks map[string]bo
 	fails := 0
 	allEscalatable := true
 	for _, c := range cs {
-		if c.Result == Fail {
+		if c.Result == Fail && !recordOnly[c.ID] {
 			fails++
 			allEscalatable = allEscalatable && (failureAsks(c, askChecks) || c.ID == "action_class_gate" && gateAsks)
 		}

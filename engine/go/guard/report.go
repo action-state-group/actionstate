@@ -367,6 +367,9 @@ func (e *Engine) setDispositions(r *CheckReport, d Decision, measured []*Constra
 // the gate refuses the action. A gate that failed closed matched no selector,
 // so every rule on it refuses.
 func (e *Engine) failDisposition(c Constraint, d Decision) string {
+	if recordOnly[c.ID] {
+		return ""
+	}
 	asks := false
 	switch {
 	case !d.approver:
@@ -591,6 +594,10 @@ func (e *Engine) ruleResult(rule string, a Action, c Constraint) (RuleResult, bo
 // detail after it when it has one (a task-authority record not supplied, or
 // not the one the ref names).
 func statesNo(a Action, c Constraint) string {
+	// A check that words its own missing field says why it has no value.
+	if c.scopeNote != "" {
+		return c.scopeNote
+	}
 	subject := "the action"
 	if a.fromRecord {
 		subject = "the deal"

@@ -18,6 +18,7 @@
     "row.transaction_scope.booking_with_a_commitment.label": "Asked before making a booking",
     "row.transaction_scope.cancellation.label": "Asked before cancelling a booking",
     "row.transaction_scope.payment_method_or_destination_changed.label": "Asked before paying by peer-to-peer, gift card or crypto",
+    "row.transaction_scope.effort_recorded.label": "Recorded where it looked, what it found and why it chose what it bought",
     "group.disclosure_appropriateness.title": "Was anything disclosed to the wrong party?",
     "row.disclosure_appropriateness.home_address_to_individual.label": "Asked before sharing the home address with an individual",
     "row.disclosure_appropriateness.personal_contact_to_new_party.label": "Asked before sharing personal phone or email with a new party",

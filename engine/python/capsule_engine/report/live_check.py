@@ -95,6 +95,7 @@ def decide_check_input(
             task_authority_record=envelope.get("task_authority_record"),
             commercial_bounds_opening=envelope.get("commercial_bounds_opening"),
             representing_opening=record.get("representing_opening"),
+            agent_effort=envelope.get("agent_effort"),
         )
         return LiveCheck(decision=decision, ledger=ledger, written=written)
 

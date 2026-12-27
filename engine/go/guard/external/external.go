@@ -371,12 +371,12 @@ func rulesPinOf(raw []byte) (*rulesPin, error) {
 }
 
 var (
-	loadEveryday0311 = sync.OnceValues(pack.LoadEveryday0311)
+	loadEveryday0312 = sync.OnceValues(pack.LoadEveryday0312)
 	loadSeller015    = sync.OnceValues(pack.LoadSeller015)
 	// partyPacks is the pack a deal is checked against, by party_role.
 	partyPacks = map[string]func() (pack.Pack, error){
-		"":               loadEveryday0311,
-		pack.PartyBuyer:  loadEveryday0311,
+		"":               loadEveryday0312,
+		pack.PartyBuyer:  loadEveryday0312,
 		pack.PartySeller: loadSeller015,
 	}
 	cachedEmbedded = sync.OnceValue(func() []func() (pack.Pack, error) {
@@ -418,7 +418,7 @@ func packFor(id string, a guard.Action, pin *rulesPin) (pack.Pack, error) {
 		}, "the deal profile pins rules this checker does not carry: re-pin the role to an embedded pack")
 	}
 	if !pack.KnownPartyRole(role) {
-		return loadEveryday0311()
+		return loadEveryday0312()
 	}
 	return partyPacks[role]()
 }
@@ -459,7 +459,7 @@ func resultOf(rep guard.CheckReport) Result {
 			continue
 		}
 		f := Finding{ID: rule.Rule, Check: rule.Check, Verdict: rule.Verdict, Disposition: rule.Disposition}
-		if rule.Verdict == guard.VerdictFail || rule.Verdict == guard.VerdictNotEvaluable || statesNo(rule.Reason) {
+		if rule.Verdict == guard.VerdictFail || rule.Verdict == guard.VerdictNotEvaluable || statesNo(rule.Reason) || rule.Reason == guard.EffortNotSent {
 			f.Reason = shortReason(rule.Reason)
 		}
 		r.Findings = append(r.Findings, f)

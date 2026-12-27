@@ -72,6 +72,7 @@ KNOWN_CHECKS = frozenset(
     {
         "dedupe",
         "caps",
+        "effort_recorded",
         "verify_before_dispatch",
         "hold_reconcile",
         "plan_containment",

@@ -11,7 +11,7 @@ of the history, ``AUTHORIZATION_CHECKS`` both the task-authority record and
 the approval record supplied with it, and ``COMMERCIAL_BOUNDS_CHECKS`` the
 task-authority record and the commercial-bounds opening supplied with it.
 ``RUNNABLE_CHECKS`` names all four."""
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from ..action import Action
 from ..history import History
@@ -29,6 +29,7 @@ from .counterparty_seen_before import (
 from .credential_pattern import check_credential_pattern
 from .dedupe import check_dedupe
 from .destination_rail import check_destination_rail
+from .effort_recorded import check_effort_recorded
 from .field_change_count import check_material_fields_changed, check_offer_fields_changed, fields_basis
 from .offer_expiry import check_offer_expiry
 from .plan_containment import check_plan_containment
@@ -166,6 +167,14 @@ CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = 
     ),
 }
 
+# Checks that read the account of the agent's notes passed beside the action
+# (external-check-input/v0 ``agent_effort``).
+EFFORT_CHECKS: dict[str, Callable[[Action, Mapping[str, object] | None, dict], CheckOutcome]] = {
+    "effort_recorded": lambda action, agent_effort, config: check_effort_recorded(
+        action, agent_effort, action_classes=config["action_classes"]
+    ),
+}
+
 TASK_AUTHORITY_CHECKS: dict[str, Callable[[Action, TaskAuthorityRecord | None, dict], CheckOutcome]] = {
     "task_authority": lambda action, record, config: check_task_authority(
         action, record, action_classes=config["action_classes"]
@@ -214,6 +223,7 @@ RUNNABLE_CHECKS = (
     | frozenset(AUTHORIZATION_CHECKS)
     | frozenset(COMMERCIAL_BOUNDS_CHECKS)
     | frozenset(STATEMENT_OPENING_CHECKS)
+    | frozenset(EFFORT_CHECKS)
 )
 
 __all__ = [
@@ -225,6 +235,7 @@ __all__ = [
     "AuthorizationBody",
     "AuthorizationRecord",
     "CONFIGURED_CHECKS",
+    "EFFORT_CHECKS",
     "RUNNABLE_CHECKS",
     "RepresentingOpening",
     "STATEMENT_OPENING_CHECKS",

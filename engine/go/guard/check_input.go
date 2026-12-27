@@ -44,6 +44,9 @@ func DecodeCheckInput(raw []byte) (Action, InputHistory, error) {
 		// The side of the deal the user is on (capsule-cli #171), which
 		// picks the pack.
 		PartyRole json.RawMessage `json:"party_role"`
+		// What the agent's own notes hold before a purchase
+		// (evidencebook#3628), read by effort_recorded.
+		AgentEffort json.RawMessage `json:"agent_effort"`
 	}
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return Action{}, InputHistory{}, fmt.Errorf("input: %w", err)
@@ -67,7 +70,7 @@ func DecodeCheckInput(raw []byte) (Action, InputHistory, error) {
 	a = WithPartyRole(a, in.PartyRole)
 	// live_history.py history_ledger: a history that is absent or null is
 	// never complete, whatever its scope declares; an empty list can be.
-	h := InputHistory{Days: in.HistoryScope.Days, Complete: in.HistoryScope.Complete && in.InputHistory != nil, TaskAuthorityRecord: in.TaskAuthorityRecord,
+	h := InputHistory{Days: in.HistoryScope.Days, Complete: in.HistoryScope.Complete && in.InputHistory != nil, TaskAuthorityRecord: in.TaskAuthorityRecord, AgentEffort: in.AgentEffort,
 		CommercialBoundsOpening: in.CommercialBoundsOpening, RepresentingOpening: objectOf(in.Record)[representingOpeningInput]}
 	for _, e := range in.InputHistory {
 		if err := h.AddEntry(e, a); err != nil {

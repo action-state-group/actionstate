@@ -333,7 +333,20 @@ def _scenarios() -> list[tuple[str, Action, str]]:
         ("new-class-to-a-merchant-told-before", _disclosure("new-class-told-before", 43, target="shop/florist-c",
          recipient_role="fulfilling_merchant", disclosed_classes=("phone",), repeat_disclosures=(),
          recipient_told_before=True), ESCALATE),
+        # Rule 28 records and no more: each purchase asks for its first-time
+        # merchant alone, the one whose recommended item was not bought too.
+        ("purchase-chosen-on-the-record", _purchase("effort-met", 44, "household-assistant-n@v1",
+         target="shop/stationer-n", amount_minor=900, refundable=True), ESCALATE),
+        ("purchase-other-than-recommended", _purchase("effort-not-met", 45, "household-assistant-o@v1",
+         target="shop/stationer-o", amount_minor=900, refundable=True), ESCALATE),
     ]
+
+
+# What the agent's notes covered before each of these purchases (agent_effort).
+EFFORT_ACCOUNTS = {
+    "purchase-chosen-on-the-record": {"searched": True, "options_listed": True, "recommended_bought": True},
+    "purchase-other-than-recommended": {"searched": True, "options_listed": True, "recommended_bought": False},
+}
 
 
 def _run_scenarios(ledger, *, project_dir):
@@ -351,7 +364,12 @@ def _run_scenarios(ledger, *, project_dir):
     )
     capsules: dict[str, dict] = {}
     for name, action, expected in _scenarios():
-        decision = engine.check(action, dry_run=name not in REAL_RUN, task_authority_record=TASK_RECORDS.get(name))
+        decision = engine.check(
+            action,
+            dry_run=name not in REAL_RUN,
+            task_authority_record=TASK_RECORDS.get(name),
+            agent_effort=EFFORT_ACCOUNTS.get(name),
+        )
         if decision.outcome != expected:
             raise AssertionError(f"scenario {name!r}: expected {expected!r}, got {decision.outcome!r} ({decision.reason})")
         capsules[name] = decision.capsule
@@ -391,7 +409,7 @@ def test_records_are_pack_attributed_and_observe_mode(run):
         assert capsule["asg_payload"]["manifest_digest"] == installed.resolved.manifest_digest, name
         assert capsule["asg_payload"]["checkpoint"].get("dry_run") is (True if name not in REAL_RUN else None), name
     assert activation["asg_payload"]["detail"]["packs"] == [
-        {"pack_id": "asg/everyday/0.3.11", "digest": installed.pack.definition_digest(), "mode": "observe"}
+        {"pack_id": "asg/everyday/0.3.12", "digest": installed.pack.definition_digest(), "mode": "observe"}
     ]
 
 

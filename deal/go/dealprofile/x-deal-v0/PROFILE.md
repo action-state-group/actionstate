@@ -1146,6 +1146,17 @@ At every check, after the `check` record is sealed:
   - `item_ref` (a sale's thread): the sale's item reference, 64 lowercase hex, the same on every
     thread of the sale (section 6, rule 10). Only this device's checker is given it; no record
     carries it. A rule that needs it and is given none reports `not_evaluable`, never a pass.
+  - `agent_effort` (a buyer's deal): what the agent's own notes hold at this check, as
+    `{searched, options_listed, recommended_bought, journal_unreadable}`, each a boolean: a note of where it looked, a
+    note of how many options it found, and a recommendation, with its reason, that names the item
+    being bought. It is the agent's own account of what it recorded, not proof of what it did or told
+    the person. The notes' words are not sent, and no record carries the member. A rule that reads it
+    does not apply (`not_applicable`) when the input has no `agent_effort`: the tool sends no
+    notes, and the finding's reason says so. A tool that sends the member sends it on every check
+    of a buyer's deal. It sets `journal_unreadable` when it could not read its notes, and the
+    rule reports `not_evaluable`, never a pass. Otherwise a value missing or `false` is a note
+    the agent did not record, and the rule is not met. A checker
+    whose input schema does not have the member refuses the input; it is then run again without it.
   - `received_cards` (only in the second run, when the host handed over cards at this check): the
     cards the host received about the deal's counterparty (a `history_card/1`, a selection, an
     operator list), each with its JSON values, numbers and key order as received. They are given

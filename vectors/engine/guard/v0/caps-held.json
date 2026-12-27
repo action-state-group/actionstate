@@ -4,7 +4,7 @@
   {
    "case": "incomplete-history-over-limit",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/incomplete-history-over-limit.json",
    "input_sha256": "145f203f6073c0120aab5ab03df2b635e49bac4c1a7ef94175543c2695df30d2",
    "expected": {
@@ -28,6 +28,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",
@@ -131,7 +138,7 @@
   {
    "case": "short-history-over-limit",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/short-history-over-limit.json",
    "input_sha256": "9c314d9767212351c693aa34d24a23100356f97ae5d41d9bd319c31dc1285a1e",
    "expected": {
@@ -155,6 +162,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",
@@ -258,7 +272,7 @@
   {
    "case": "unchecked-act-foreign-taxonomy",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/unchecked-act-foreign-taxonomy.json",
    "input_sha256": "8ec7ea9fe3fc113fd1c7d7df00e84b118ca4cac43e13a01ece89b1c7d4e9134d",
    "expected": {
@@ -283,6 +297,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",

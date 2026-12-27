@@ -1309,7 +1309,7 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 	for _, f := range rulesShown(w, r, state, snap, events).Findings {
 		switch {
 		case isDeclaredRule(f.dealRulesFinding):
-		case f.Verdict == "fail" && r.Verdict != "allow":
+		case f.Verdict == "fail" && r.Verdict != "allow" && !recordedOnly(r, f.dealRulesFinding):
 			if !slices.Contains(failing, f.Words) {
 				failing = append(failing, f.Words)
 			}
