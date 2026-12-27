@@ -593,7 +593,7 @@
          "$ref": "#/$defs/hex64"
         },
         "payment_ref": {
-         "$ref": "#/$defs/payment_ref"
+         "$ref": "#/$defs/payee_ref"
         },
         "status": {
          "enum": [
@@ -900,8 +900,7 @@
        ]
       },
       "value": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       }
      }
     },
@@ -918,12 +917,10 @@
        "const": "x402.transaction"
       },
       "value": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       },
       "network": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       }
      }
     },
@@ -940,12 +937,10 @@
        "const": "mpp.reference"
       },
       "value": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       },
       "method": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       }
      }
     },
@@ -962,12 +957,10 @@
        "const": "iso20022.end_to_end_id"
       },
       "value": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       },
       "debtor_agent": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       }
      }
     },
@@ -984,14 +977,19 @@
        "const": "x-deal-v1.merchant_order"
       },
       "value": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       },
       "origin": {
-       "type": "string",
-       "maxLength": 256
+       "type": "string"
       }
      }
+    }
+   ]
+  },
+  "payee_ref": {
+   "oneOf": [
+    {
+     "$ref": "#/$defs/payment_ref"
     },
     {
      "type": "object",
