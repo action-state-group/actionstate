@@ -153,6 +153,25 @@ async function committedPayload(
   }
 }
 
+/**
+ * Whether a bundle's `evidencebook/payloads` holds bytes that do not hash to the name they are carried under
+ * (actionstate#3799). Missing entries are not looked for here.
+ */
+export async function payloadsMismatched(bundle: unknown): Promise<boolean> {
+  const payloads = obj(obj(obj(bundle)["extensions"])["evidencebook/payloads"]);
+  for (const [commitment, encoded] of Object.entries(payloads)) {
+    let bytes: Uint8Array<ArrayBuffer>;
+    try {
+      const raw = atob(String(encoded).replace(/-/gu, "+").replace(/_/gu, "/"));
+      bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+    } catch {
+      return true;
+    }
+    if ((await sha256Hex(bytes)) !== commitment) return true;
+  }
+  return false;
+}
+
 /** Two authenticated agreements, as the holder's and the half's. */
 export interface HalfAgreement {
   readonly capsuleId: string;

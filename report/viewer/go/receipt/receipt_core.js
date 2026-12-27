@@ -3132,7 +3132,9 @@
           ? get(pair, "payload")
           : committedPayload(header, payloads);
       }
-      return { id: id, record: record, header: header, payload: payload, commitment: commitment, where: own(bundled, id) ? bundled[id].where : pairs[id].where, bundled: own(bundled, id) };
+      // Contents carried for this step that are not the ones it sealed: said as such, not as absent (#3799).
+      var altered = payload === null && commitment !== null && own(payloads, commitment) && committedPayload(header, payloads) === null;
+      return { id: id, record: record, header: header, payload: payload, commitment: commitment, altered: altered, where: own(bundled, id) ? bundled[id].where : pairs[id].where, bundled: own(bundled, id) };
     });
     var agreement = raw.find(function (r) { return r.id === agreementId; });
     var agreementBody = agreement && agreement.payload !== null ? map(get(agreement.payload, "body")) : {};
@@ -3166,6 +3168,7 @@
         leaf: sourced(int(get(coords, "leaf_index")), { checked: "memberships", path: "/" + id + "/log_coordinates/leaf_index" }),
         kind: sourced(kind, inRecord(id, "/payload/" + EXTENSION_V1 + "/record_type")),
         shown: shown,
+        altered: r.altered,
         role: shown ? sourced(str(get(body, "role")), inRecord(id, "/payload/body/role")) : null,
         leg: sourced(leg, inRecord(id, "/record/settlement")),
         rail: rail,
@@ -7182,7 +7185,7 @@
   // A record's own Capsule id, where the copy holds it.
   function idSrc(id) { return inRecord(id, "/record/capsule_id"); }
   P.stepTitle = function (model, step) {
-    if (!step.shown) return w("deal.step.withheld");
+    if (!step.shown) return w(step.altered ? "deal.step.altered" : "deal.step.withheld");
     var kind = vof(step.kind), leg = vof(step.leg), self = this;
     // A shop that signed nothing agreed to nothing (Sherlock, Buzz 093ddb09); nor has a shop whose half this copy does not carry.
     if (kind === "agree") return w(model.shop_unsigned || this.bothSides(model).state !== "filled" ? "deal.step.agree.recorded" : "deal.step.agree");

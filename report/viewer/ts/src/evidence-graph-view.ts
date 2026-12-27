@@ -24,7 +24,10 @@ import {
   withOtherSide,
   signedWith,
 } from "./reader-keys.js";
-import { checkCounterpartyHalfLines } from "./counterparty-half.js";
+import {
+  checkCounterpartyHalfLines,
+  payloadsMismatched,
+} from "./counterparty-half.js";
 import {
   checkCountersignedCopy,
   type CountersignedCopyInput,
@@ -3498,7 +3501,18 @@ async function renderVerificationPage(
   // its refusal rows over AAC's extension rows (the integrity words from
   // each row's own integrity) and adds a notice for each refused module
   // with no row (presentation contract section 3.2).
-  const extensions = presentationExtensionRows(model.extensions, refused);
+  const altered = await payloadsMismatched(bundle);
+  const extensions = presentationExtensionRows(model.extensions, refused).map(
+    (row): PresentationExtensionRow =>
+      altered && row.id === "evidencebook/payloads"
+        ? {
+            ...row,
+            integrity: "does not match",
+            semantics:
+              "Holds contents that do not match what their step sealed.",
+          }
+        : row,
+  );
   const summary = element("dl");
   // On a report page each identifier says what it identifies, without
   // JSON's quote marks (#756); a value that is not there says so plainly.

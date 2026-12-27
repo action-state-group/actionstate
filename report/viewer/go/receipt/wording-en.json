@@ -877,6 +877,7 @@
     "deal.trust.fold.reported": "◐ {n} reported, not checked here",
     "deal.proof.checked.own": "Checked by your {by} at {at}, not by this page",
     "deal.step.withheld": "A sealed step whose contents are not in this copy",
+    "deal.step.altered": "This copy holds contents for this step that do not match what the step sealed.",
     "deal.step.agree": "Deal agreed",
     "deal.step.agree.recorded": "Order terms recorded",
     "deal.step.settle.payer": "Payment recorded as settled: {amount}",
