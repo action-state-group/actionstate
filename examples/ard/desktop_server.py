@@ -2528,7 +2528,7 @@ def _approval_dialog(t) -> tuple[str, str]:
                       + (f" (this applies to that buyer in place of the {clean['return_days']}-day offer)"
                          if "return_days" in clean else ""))
     lost = "no disputes lost" if a["disputes_lost_max"] == 0 else f"at most {a['disputes_lost_max']} disputes lost"
-    record = f"the buyer has {a['bought_min']} or more deals as buyer on record and {lost}"
+    record = f"the buyer has {a['bought_min']} or more deals as buyer on record, paid or not, and {lost}"
     rounds = f"up to {t.max_rounds} counter{'s' if t.max_rounds != 1 else ''}"
     return ("Your offer-terms file",
             "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the "
