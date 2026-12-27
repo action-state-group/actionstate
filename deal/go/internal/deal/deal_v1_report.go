@@ -1294,7 +1294,12 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 	r := ck.Rules
 	evaluated := r != nil && r.Status == "evaluated"
 	reasons, ofRules := []string{}, []string{}
+	// The deal's own per-order cap, when the check found the order over it, is
+	// said by its own difference: a rule's failing per-order finding of that
+	// same cap is the same reason, and is not said again (actionstate#3680).
+	capSaid, sameCap := false, false
 	for _, d := range ck.Differences {
+		capSaid = capSaid || d.Rule == "over_limit"
 		// The rules' own differences are said from their findings below.
 		if evaluated && (d.Rule == "rules_deny" || d.Rule == "rules_escalate" || d.Rule == "rules_not_evaluable") {
 			ofRules = append(ofRules, d.Text)
@@ -1307,8 +1312,11 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 	}
 	var failing, unchecked []string
 	for _, f := range rulesShown(w, r, state, snap, events).Findings {
+		limit, _, kind, over := exceededLimit(f.dealRulesFinding)
 		switch {
 		case isDeclaredRule(f.dealRulesFinding):
+		case capSaid && over && kind == perOrderKind && state.intent.MaxTotalMinor != nil && limit == *state.intent.MaxTotalMinor:
+			sameCap = true
 		case f.Verdict == "fail" && r.Verdict != "allow" && !recordedOnly(r, f.dealRulesFinding):
 			if !slices.Contains(failing, f.Words) {
 				failing = append(failing, f.Words)
@@ -1319,7 +1327,7 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 	}
 	// A rules verdict that names no finding, and why a History-only deny is
 	// asked rather than refused, have no finding to say them.
-	if len(failing)+len(unchecked) == 0 {
+	if len(failing)+len(unchecked) == 0 && !sameCap {
 		reasons = append(reasons, ofRules...)
 	} else if slices.Contains(ofRules, historyAloneText) {
 		reasons = append(reasons, historyAloneText)
