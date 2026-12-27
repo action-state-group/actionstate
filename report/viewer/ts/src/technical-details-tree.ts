@@ -444,11 +444,15 @@ export const CHECKED_OVERVIEW_CSS = `
 /**
  * The stylesheet a report page carries: the section's own, then its dark values (capsule-viewer#1275). The History page
  * embeds TECHNICAL_DETAILS_CSS alone and keeps its own tokens. Inside @supports, so a browser without light-dark() keeps
- * the section's light colours; the light value of each pair is the colour the section already had. Scoped to a report page's own chrome, so a
- * receipt that embeds the section under a host's declared scheme keeps its light colours. A record page's
- * .cv-l3 declares its own --l3-* tokens and keeps them.
+ * the section's light colours; the light value of each pair is the colour the section already had. The --l3-* values are scoped to a report
+ * page's own chrome: a receipt takes them from its kit (actionstate#2306). The result block's own colours follow the scheme on every page.
+ * A record page's .cv-l3 declares its own --l3-* tokens and keeps them.
  */
 export const TECHNICAL_DETAILS_REPORT_CSS = `${TECHNICAL_DETAILS_CSS}${CHECKED_OVERVIEW_CSS}@supports (color: light-dark(#000, #fff)){
+.cv-over{--tone:light-dark(#225969,#8fc7d6);--wash:light-dark(#eef3f6,#1f3238);border-color:light-dark(#d3dfe4,#3d4954);border-top-color:var(--tone)}
+.cv-over:not([data-failed="0"]){--tone:light-dark(#9f321d,#ff9a92);--wash:light-dark(#fff1eb,#46271f)}
+.cv-over-scope,.cv-over-tile{border-top-color:light-dark(#d3dfe4,#3d4954)}
+.cv-over-group{border-bottom-color:light-dark(#d3dfe4,#3d4954)}
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td:not(.cv-l3 *){--l3-line:light-dark(#e8e8ed,#3d4954);--l3-muted:light-dark(#8e8e93,#c2cad1);--l3-sunken:light-dark(#f5f5f7,#2c353e);--l3-neutral-bg:light-dark(#f5f5f7,#2c353e);--l3-ok-bg:light-dark(#eef8f0,#243b2d);--l3-ok:light-dark(#1e7d3a,#7fd8a2);--l3-bad-bg:light-dark(#fdf1f0,#46271f);--l3-bad:light-dark(#c4271b,#ff9a92);--l3-caution-bg:light-dark(#fff7e8,#3a3122);--l3-caution:light-dark(#a05a00,#e8a33d);--td-foot:light-dark(#6e6e73,#c2cad1);--td-label:light-dark(#8e8e93,#c2cad1);--td-ink:light-dark(#1d1d1f,#dee3e7);--td-ink-fg:light-dark(#fff,#121212)}
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td h3.td-h{color:var(--td-label)}
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td-n{background:var(--td-ink);color:var(--td-ink-fg)}

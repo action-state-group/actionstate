@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type Page } from "playwright-core";
-import { hostPage, visualPages } from "./helpers/visual-pages.js";
+import { dealPage, hostPage, visualPages } from "./helpers/visual-pages.js";
 
 function browserPath(): string | undefined {
   return [
@@ -367,38 +367,114 @@ describe.skipIf(executablePath === undefined)(
           });
       }
 
-    for (const width of [393, 1280]) {
-      it(`with scripts off at ${width} px the page says a copy can be made, and Technical details opens on the command (#1888)`, async () => {
-        const file = join(directory, `noscript-${count++}.html`);
-        writeFileSync(file, await plain(PLAIN[0][1]));
-        const context = await browser.newContext({
-          javaScriptEnabled: false,
-          viewport: { width, height: 900 },
+    for (const width of [393, 1280])
+      for (const system of ["light", "dark"] as const) {
+        it(`with scripts off at ${width} px, system ${system}, the page says a copy can be made, and Technical details opens on the command (#1888)`, async () => {
+          const file = join(directory, `noscript-${count++}.html`);
+          writeFileSync(file, await plain(PLAIN[0][1]));
+          const context = await browser.newContext({
+            javaScriptEnabled: false,
+            viewport: { width, height: 900 },
+            colorScheme: system,
+          });
+          try {
+            await context.setOffline(true);
+            const tab = await context.newPage();
+            await tab.goto(`file://${file}`);
+            // CSS locators: Playwright's text locators skip <noscript>
+            const line = tab.locator("noscript > p");
+            expect(await line.isVisible()).toBe(true);
+            expect(await line.innerText()).toContain(
+              "A copy that needs no scripts can be made from the same file.",
+            );
+            const command = tab.locator("noscript details code");
+            expect(await command.isVisible(), "folded at first").toBe(false);
+            const summary = tab.locator("noscript summary");
+            expect(await summary.innerText()).toBe("Technical details");
+            await summary.click();
+            expect(await command.isVisible()).toBe(true);
+            expect(await command.innerText()).toBe(
+              "render-report --format static",
+            );
+          } finally {
+            await context.close();
+          }
         });
-        try {
-          await context.setOffline(true);
-          const tab = await context.newPage();
-          await tab.goto(`file://${file}`);
-          // CSS locators: Playwright's text locators skip <noscript>
-          const line = tab.locator("noscript > p");
-          expect(await line.isVisible()).toBe(true);
-          expect(await line.innerText()).toContain(
-            "A copy that needs no scripts can be made from the same file.",
-          );
-          const command = tab.locator("noscript details code");
-          expect(await command.isVisible(), "folded at first").toBe(false);
-          const summary = tab.locator("noscript summary");
-          expect(await summary.innerText()).toBe("Technical details");
-          await summary.click();
-          expect(await command.isVisible()).toBe(true);
-          expect(await command.innerText()).toBe(
-            "render-report --format static",
-          );
-        } finally {
-          await context.close();
-        }
-      });
-    }
+      }
+
+    const failed = (name: string) =>
+      JSON.parse(
+        readFileSync(
+          resolve(
+            process.cwd(),
+            "..",
+            "tests",
+            "testdata",
+            "deal-v1",
+            "failures",
+            name,
+          ),
+          "utf8",
+        ),
+      ) as Record<string, unknown>;
+    const RESULT_BOX = [
+      [
+        "a deal receipt",
+        () =>
+          visualPages()
+            .find((p) => p.id === "receipt-deal")!
+            .html("light"),
+        "rgb(238, 243, 246)",
+      ],
+      [
+        "a tampered receipt",
+        () =>
+          dealPage(
+            failed("tampered.bundle.json"),
+            failed("tampered.verify.json"),
+          ),
+        "rgb(255, 241, 235)",
+      ],
+    ] as const;
+    for (const [name, html, paper] of RESULT_BOX)
+      for (const width of [393, 1280]) {
+        it(`${name} at ${width} px: the Technical details result box follows the scheme, and stays as it was on light paper`, async () => {
+          const file = join(directory, `box-${count++}.html`);
+          writeFileSync(file, await html());
+          const context = await browser.newContext({
+            viewport: { width, height: 900 },
+            colorScheme: "dark",
+            locale: "en-US",
+            timezoneId: "America/Chicago",
+          });
+          try {
+            await context.setOffline(true);
+            const tab = await context.newPage();
+            await tab.goto(`file://${file}`);
+            await tab.evaluate(
+              () =>
+                (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,
+            );
+            const box = () =>
+              tab
+                .locator(".cv-over-result")
+                .first()
+                .evaluate((e) => getComputedStyle(e).backgroundColor);
+            const unread = async () =>
+              ((await tab.evaluate(measure)) as { fails: unknown[] }).fails;
+            expect(await unread(), "closed").toEqual([]);
+            await tab.evaluate(openAll);
+            expect(await unread(), "open").toEqual([]);
+            expect(luminance(await box())).toBeLessThan(0.1);
+            await tab.emulateMedia({ media: "print" });
+            expect(await box()).toBe(paper);
+            await tab.emulateMedia({ media: "screen", colorScheme: "light" });
+            expect(await box()).toBe(paper);
+          } finally {
+            await context.close();
+          }
+        });
+      }
 
     for (const width of [393, 1280]) {
       it(`a receipt at ${width} px: system dark paints a dark page with light text (#2306)`, async () => {
