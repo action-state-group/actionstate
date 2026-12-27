@@ -18,19 +18,25 @@ var deliveryName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 const maxQuantity = 1<<53 - 1
 
 // checkDeliveryRows refuses, before an offer is sealed, a delivery row whose
-// line, quantity or destination has the wrong shape. A row that states none
-// of them passes. It is the writer's rule only: no reader or verifier checks
+// line, quantity or destination has the wrong shape, and a row of another or
+// no kind that states a line, a unit or a destination. A row that states none
+// of them passes, and `quantity` alone is free on a row of another kind. It is the writer's rule only: no reader or verifier checks
 // it, and a destination class it does not know is accepted.
 func checkDeliveryRows(rows []xdealv1.Row) error {
 	for _, row := range rows {
-		if row.Kind != xdealv1.RowKindDelivery {
-			continue
-		}
 		var owed map[string]json.RawMessage
 		if json.Unmarshal(row.Owed, &owed) != nil {
 			continue // the record check refuses an owed that is no object
 		}
 		bad := func(reason string) error { return fieldError("terms_rows", " row "+row.ID+": "+reason) }
+		if row.Kind != xdealv1.RowKindDelivery {
+			for _, name := range []string{"line", "unit", "destination_class", "destination_ref"} {
+				if _, ok := owed[name]; ok {
+					return bad("owed." + name + ` belongs to a delivery row: state "kind": "delivery" on the row`)
+				}
+			}
+			continue
+		}
 		for _, name := range []string{"line", "unit", "destination_class", "destination_ref"} {
 			raw, ok := owed[name]
 			if !ok {

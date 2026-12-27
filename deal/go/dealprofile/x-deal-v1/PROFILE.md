@@ -192,12 +192,14 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
   row owes, not the line's total: a line delivered in parts has one row per part, each with the same
   `line` and its own id, quantity and `due`. A part of a unit is written in a smaller unit (1500 `g`,
   never 1.5 `kg`). The names cover one item delivered in parts; an order of several different items
-  is not defined. Where the quantities of a line's rows and the quantity the terms state differ, a
+  is not defined. `item`, where a row's `owed` also states it, is not one of these names: it is
+  free text, as the terms state the item. Where the quantities of a line's rows and the quantity the terms state differ, a
   reader shows both as stated and adds nothing up. `destination_class` is one of `home`,
   `business_premises`, `receiving_desk`, `pickup_point` or `other`, and a reader shows a class it
   does not know as written. `destination_ref` is a label the parties map to the address outside the
   record: it MUST NOT be an address, a name, or a digest of either. A conforming writer seals no
-  offer whose delivery row breaks these shapes. These names state what was agreed, not what
+  offer whose delivery row breaks these shapes, or whose row of another kind, or of none, states
+  `line`, `unit`, `destination_class` or `destination_ref`; `quantity` alone is free there. These names state what was agreed, not what
   arrived, and a verifier does not check them.
 - `forums` is the recourse clause: the forums the offerer accepts for a dispute. It is empty
   exactly when `adjudicator` is `null`, and such an offer allows no dispute.

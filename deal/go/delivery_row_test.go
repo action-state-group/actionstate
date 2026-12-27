@@ -42,10 +42,18 @@ func TestCheckDeliveryRows(t *testing.T) {
 	} {
 		assert.ErrorContains(t, checkDeliveryRows(deliveryRow(owed)), want, owed)
 	}
-	// Another kind of row, or one that states no kind, is not read.
-	rows := deliveryRow(`{"quantity":"many"}`)
-	rows[0].Kind = ""
-	assert.NoError(t, checkDeliveryRows(rows))
+	// On a row of another kind, or of none, quantity is free and the other
+	// names are refused with the fix.
+	for _, kind := range []string{"", xdealv1.RowKindCondition} {
+		rows := deliveryRow(`{"item":"lamp","quantity":"many"}`)
+		rows[0].Kind = kind
+		assert.NoError(t, checkDeliveryRows(rows))
+		for _, name := range []string{"line", "unit", "destination_class", "destination_ref"} {
+			rows = deliveryRow(`{"` + name + `":"a"}`)
+			rows[0].Kind = kind
+			assert.ErrorContains(t, checkDeliveryRows(rows), `owed.`+name+` belongs to a delivery row: state "kind": "delivery"`)
+		}
+	}
 }
 
 // An offer with a delivery row of a wrong shape seals nothing; an order in
