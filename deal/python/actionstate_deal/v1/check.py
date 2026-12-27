@@ -23,7 +23,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from ..check import StageError, _Float, _float, _go_quote, _go_v, _leaves, _refuse_constant
-from . import gotime, gotypes
+from . import gotime, gotypes, outside_word
 from ..re2 import go_patterns as _go_patterns
 from .gotypes import ABSENT, GoTypeError
 from .names import (
@@ -99,6 +99,8 @@ class Record:
     def value(self) -> Any:
         """The record's JSON as the types write it (Go ``Record.MarshalJSON``)."""
         t = gotypes.body_type(self.block["record_type"])
+        if self.block["record_type"] == TYPE_EVIDENCE and outside_word.names_a_role(self.body):
+            t = outside_word.BODY
         if t is None:
             raise ValueError(f"xdealv1: record type {_go_quote(self.block['record_type'])} is not an x-deal-v1 type")
         out = {PROFILE: gotypes.write(self.block, gotypes.block_type()), "body": gotypes.write(self.body, t)}
@@ -122,6 +124,8 @@ def _record_of(doc: Any) -> Record:
     except GoTypeError as exc:
         raise GoTypeError(f"xdealv1: the x-deal-v1 block: {exc}") from None
     t = gotypes.body_type(block["record_type"])
+    if block["record_type"] == TYPE_EVIDENCE and outside_word.names_a_role(doc["body"]):
+        t = outside_word.BODY
     if t is None:
         raise GoTypeError(f"xdealv1: record type {_go_quote(block['record_type'])} is not an x-deal-v1 type")
     try:
@@ -488,6 +492,10 @@ def _check_body(r: Record) -> None:
                                          "in counterparty_key")
             if body["side"] == SIDE_ACCEPTOR and not seen_null:
                 raise _err(STAGE_RECORD, "the acceptor's agreement comes first: its seen is null")
+    elif t == TYPE_EVIDENCE and outside_word.names_a_role(r.value["body"]):
+        why = outside_word.refusal(r.value["body"], r.value[PROFILE], ABSENT)
+        if why:
+            raise _err(STAGE_RECORD, why)
     elif t == TYPE_INTENT:
         _check_v0_body(r, ("seller",), "body_intent")
     elif t == TYPE_CHECK:

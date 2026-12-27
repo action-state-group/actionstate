@@ -20,6 +20,7 @@ use sha2::{Digest, Sha256};
 
 use super::gotime;
 use super::names::*;
+use super::outside_word::{BASIS_API, CHECKED_HOLDER_ALONE};
 use super::record::{decode_value, Body, Record};
 use super::types::*;
 use crate::{Error, Ref, StageError, STAGE_CANONICALIZATION, STAGE_SCHEMA};
@@ -519,6 +520,17 @@ fn check_body(r: &Record) -> Result<(), Error> {
                         "the acceptor's agreement comes first: its seen is null".into(),
                     ));
                 }
+            }
+            Ok(())
+        }
+        Body::OutsideWord(body) => {
+            if r.block.refs.is_some() {
+                return Err(bad("an outside party's word carries no refs: a ref would name a record the holder's yes may not list".into()));
+            }
+            if body.basis == BASIS_API && body.checked != CHECKED_HOLDER_ALONE {
+                return Err(bad(format!(
+                    "an API answer is checked as {CHECKED_HOLDER_ALONE} only"
+                )));
             }
             Ok(())
         }

@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use super::check::{check_text, stage_err};
 use super::names::*;
+use super::outside_word::OutsideWordBody;
 use super::types::*;
 use crate::{
     AgentMoveBody, Claim, CounterpartyProfileBody, DetailChangeBody, DisclosureBody, Error,
@@ -52,6 +53,8 @@ pub enum Body {
     SaleUnpost(SaleUnpostBody),
     CounterpartyProfile(CounterpartyProfileBody),
     SentMessage(SentMessageBody),
+    /// An evidence record whose body names a role (actionstate#3559).
+    OutsideWord(OutsideWordBody),
 }
 
 macro_rules! bodies {
@@ -59,10 +62,13 @@ macro_rules! bodies {
         impl Body {
             /// The record type the body is the body of.
             pub fn record_type(&self) -> &'static str {
-                match self { $(Body::$variant(_) => $ty),* }
+                match self { $(Body::$variant(_) => $ty,)* Body::OutsideWord(_) => TYPE_EVIDENCE }
             }
 
             fn from_value(record_type: &str, body: Value) -> Result<Body, serde_json::Error> {
+                if record_type == TYPE_EVIDENCE && body.get("role").is_some() {
+                    return Ok(Body::OutsideWord(serde_json::from_value(body)?));
+                }
                 Ok(match record_type {
                     $($ty => Body::$variant(serde_json::from_value(body)?),)*
                     other => {
@@ -76,7 +82,7 @@ macro_rules! bodies {
 
         impl Serialize for Body {
             fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-                match self { $(Body::$variant(b) => b.serialize(s)),* }
+                match self { $(Body::$variant(b) => b.serialize(s),)* Body::OutsideWord(b) => b.serialize(s) }
             }
         }
     };
