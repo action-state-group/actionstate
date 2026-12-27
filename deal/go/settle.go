@@ -873,12 +873,13 @@ func (s *Store) standingRefunds(ctx context.Context, a *actDeal, target, side st
 // stands for. Args: the leg's digest; that refund's latest observation,
 // which [SettleIn.SecondRefundAfter] names once the person says this is
 // another one; and, for telling the person which refund is recorded, its
-// amount in minor units, its currency and when it was observed.
+// amount in minor units, its currency and when it was observed; and the side
+// refused, "payee" for a refund received and "payer" for one paid back.
 const CodeSettleSecondRefund Code = "settle-second-refund"
 
 // refundTaken refuses a second refund of a leg unless after names the latest
 // refund of it that stands: the person's word that this is another one.
-func (s *Store) refundTaken(ctx context.Context, a *actDeal, standing []refundLeg, target, after string) error {
+func (s *Store) refundTaken(ctx context.Context, a *actDeal, standing []refundLeg, side, target, after string) error {
 	if len(standing) == 0 {
 		if after != "" {
 			return fieldError("second-refund-after", " names no refund of this leg that stands")
@@ -912,7 +913,7 @@ func (s *Store) refundTaken(ctx context.Context, a *actDeal, standing []refundLe
 	if sum == nil {
 		sum = &amount{}
 	}
-	return coded(CodeSettleSecondRefund, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again. Another refund of it names "+last+" in SecondRefundAfter", target, last, sum.Value, sum.AssetCode, on.ObservedAt)
+	return coded(CodeSettleSecondRefund, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again. Another refund of it names "+last+" in SecondRefundAfter", target, last, sum.Value, sum.AssetCode, on.ObservedAt, side)
 }
 
 // payeeRefundTaken refuses a refund received of a leg that is already being
@@ -923,7 +924,7 @@ func (s *Store) payeeRefundTaken(ctx context.Context, a *actDeal, target, after 
 	if err != nil {
 		return err
 	}
-	return s.refundTaken(ctx, a, standing, target, after)
+	return s.refundTaken(ctx, a, standing, "payee", target, after)
 }
 
 // refundRecordedAfter is the place of the refund an earlier call with the

@@ -817,9 +817,10 @@ func assertCodedRefund(t *testing.T, err error, leg, latest string) {
 	var in *InputError
 	require.ErrorAs(t, err, &in)
 	require.Equal(t, CodeSettleSecondRefund, in.Code)
-	require.Len(t, in.Args, 5)
+	require.Len(t, in.Args, 6)
 	assert.Equal(t, []string{leg, latest}, in.Args[:2])
-	assert.NotEmpty(t, in.Args[2])
-	assert.NotEmpty(t, in.Args[3])
-	assert.NotEmpty(t, in.Args[4])
+	assert.Equal(t, []string{"5900", "USD"}, in.Args[2:4])
+	_, perr := time.Parse(time.RFC3339Nano, in.Args[4])
+	assert.NoError(t, perr)
+	assert.Equal(t, "payee", in.Args[5])
 }
