@@ -268,6 +268,10 @@ on a new store can be minutes away. Run `deal tick` then, and ask for the card a
 `capsulectl deal standard-history card --out card.json`. The card page is
 `capsulectl presentation build --bundle card.json --out card.html`.
 
+`capsulectl deal standard-history show` says whether this profile is declared a
+person's or a node's, and whether `deal respond` answers a History card request;
+it changes nothing.
+
 ## Conduct packs
 
 A conduct pack is private to the book's owner. Any pack in `packs/*/pack-source.yaml` of the current
