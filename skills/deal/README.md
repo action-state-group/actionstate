@@ -610,8 +610,8 @@ contacts the witness.
 The page and the email both say, on their face, "This receipt covers this
 one exchange. It is not a record of everything the agent did." They also say
 that what was asked, proposed and approved is sealed where it happened, while
-what the agent did is the agent's own report: no independent source is
-attached.
+what the agent did is the agent's own report unless an independent
+source is attached, and today nothing a deal can seal counts as one.
 
 The page also has a **What this does not claim** block: it is
 tamper-evident, not non-repudiation; it records what the agent reported; it
@@ -879,12 +879,15 @@ payload, digest and Capsule; this plugin decides what each step says.
 ## Emails on a deal
 
 What the user asked, what was proposed and what the user approved are rightly
-recorded by the user's own agent: nobody else saw them. What was *done* needs
-more than the agent's word. An email is one such thing: the sending mail
-server signs it with a DKIM key published in the signing domain's DNS, and
-that signature survives being passed along by an agent nobody has to trust.
-It is the shop's word only when the shop's own domain signed it, and the shop
-is a party to the deal, so no email is an independent source.
+recorded by the user's own agent: nobody else saw them.
+
+What was *done* needs more than the agent's word. An email adds someone else's
+word: the sending mail server signs it with a DKIM key published in the signing
+domain's DNS, and that signature survives being passed along by an agent nobody
+has to trust. The signature shows which domain signed the email, not that what
+the email says is true. When the shop's own domain signed it, it is the shop's
+word, and the shop is a party to the deal. So no email is an independent source
+for what the agent did.
 
 So a sealed email carries two statements, and the report never
 merges them:
@@ -911,7 +914,7 @@ policy shown later comes from the sealed record. SPF is not evaluated: it
 depends on the connecting server, which a received message cannot prove.
 
 **Keys rotate and are revoked.** A signature that checks out today can be
-uncheckable next month, once the merchant has replaced its key. `deal note
+uncheckable next month, once the shop has replaced its key. `deal note
 --email` therefore reads the key record (`selector._domainkey.domain`) from
 DNS when the email is sealed, seals it alongside the message, and cuts a
 checkpoint at once. When a witness is configured, that checkpoint reaches it
@@ -977,7 +980,7 @@ implements no cryptography of its own here.
 
 **What is sealed where.** The raw message stays in the local store. The
 sealed record carries the message's SHA-256, the key records' SHA-256, where
-the key came from, the DKIM result, whether the merchant's own domain signed
+the key came from, the DKIM result, whether the shop's own domain signed
 it, and the amounts and dates read from the email (`parsed.method:
 heuristic`). The order number is committed, not written; the tracking
 number is not in the record at all. Addresses, names and the message text
@@ -998,7 +1001,7 @@ sent or charged. No email counts as an independent
 source for what the agent did, the shop's included: the shop is a party to
 the deal.
 
-**The mismatch.** The report sets each sealed merchant email beside what the
+**The mismatch.** The report sets each sealed shop email beside what the
 user approved (the amount at the check that went ahead, else the user's
 limit, else the agreed price) and what the agent reported paying. It flags:
 
