@@ -20,7 +20,7 @@ const core = RECEIPT_CORE as {
 const WHY =
   "Payment check: not run. It does not yet handle a deal with more than one payment.";
 
-async function draw(rows: number): Promise<string> {
+async function draw(rows: number, extra: Obj[] = []): Promise<string> {
   const bundle = JSON.parse(
     readFileSync(
       resolve(
@@ -41,6 +41,7 @@ async function draw(rows: number): Promise<string> {
   input.rows = [
     first,
     ...(rows > 1 ? [{ ...first, id: "cashback", owed_by: "seller" }] : []),
+    ...extra.map((e) => ({ ...first, ...e })),
   ];
   const module = core.createModule("deal", {
     localTime: true,
@@ -78,6 +79,18 @@ describe("the payment check over several payment rows (#3476)", () => {
   it("says why on each of two payment rows", async () => {
     const text = await draw(2);
     expect(text.split(WHY).length - 1).toBeGreaterThanOrEqual(2);
+  });
+
+  it("ignores a row that is not recomputed", async () => {
+    const text = await draw(2, [{ id: "deposit", check: "not_recomputed" }]);
+    expect(text.split(WHY).length - 1).toBeGreaterThanOrEqual(2);
+  });
+
+  it("does not count an owed with another member as a payment", async () => {
+    const text = await draw(1, [
+      { id: "other", owed: { amount_minor: 1, currency: "USD", note: "x" } },
+    ]);
+    expect(text).not.toContain(WHY);
   });
 
   it("leaves one payment row as it was", async () => {

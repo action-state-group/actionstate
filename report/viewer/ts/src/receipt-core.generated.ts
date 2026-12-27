@@ -2286,6 +2286,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return {
       id: id,
       owed_by: or(str(get(r, "owed_by")), ""),
+      // Whether this is a payment row (xdealv1 PaymentRows): recomputed, and owing exactly {amount_minor, currency}.
+      payment_row: get(r, "check") !== "not_recomputed" && Object.keys(map(get(r, "owed"))).sort().join() === "amount_minor,currency" && int(get(get(r, "owed"), "amount_minor")) >= 0 && str(get(get(r, "owed"), "currency")) !== null,
       // What the term owes, as the report states it ({amount_minor, currency}; both null for a term that owes no money).
       owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str(get(get(r, "owed"), "currency")) },
       due: rowDate(get(r, "due"), "due"),
@@ -4643,6 +4645,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return d.el("dd", { "data-fact": f.name, "data-token": f.value }, [say, " ", d.el("span", { class: "cv-mono cv-muted", "data-code": "true" }, [shown])]);
   };
   // `plain` (a mesh payment receipt) names each check by what it shows (Sherlock2, #1356).
+  var earlierFormSaid = function (result) { return result.earlier_form === true && seq(result.unchecked).indexOf("checkpoint") < 0; };
   P.checkedNote = function (result, plain) {
     var pill = result.earlier_form && result.outcome === "verified"
       ? this.d.el("span", { class: "cv-verification__outcome cv-pill cv-tone--positive", "data-outcome": result.outcome, "data-checkpoint": "earlier-form" }, [w("verify.earlier_form.pill")])
@@ -4707,7 +4710,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     }
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
     // In the open, inside the note so it moves with it: a phone never shows a title.
-    if (result.earlier_form) {
+    // Never beside "did not check the checkpoint signature": a copy may carry both (two sides).
+    if (earlierFormSaid(result)) {
       note.appendChild(this.d.doc.createTextNode(" "));
       note.appendChild(this.d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")]));
     }
@@ -5902,9 +5906,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   };
   // The payment check does not run where the terms have two or more payment rows (rows that owe an amount): say why (actionstate#3476).
   var severalPayments = function (model, row) {
-    var owes = function (r) { return r.owed.amount_minor !== null && r.owed.currency !== null; };
-    var payments = model.rows.filter(owes);
-    return owes(row) && payments.length > 1 && payments.every(function (r) { return r.check === "not_run"; });
+    var payments = model.rows.filter(function (r) { return r.payment_row; });
+    return row.payment_row && payments.length > 1 && payments.every(function (r) { return r.check === "not_run"; });
   };
   P.rowDetail = function (row, model) {
     var bits = [];
@@ -8743,6 +8746,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         d.el("div", { class: "cv-rcpt-block cv-rcpt-hero" }, [dr.topLine(model, verdict, warnings)]),
         dr.tiles(model, verdict),
         callout,
+        // This receipt draws no checked note: under an earlier-form checkpoint the sentence stands on the card (#3722).
+        earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")])]) : null,
       ].concat(notices, [
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict),
@@ -9866,7 +9871,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "83f14f5388205dd6b86a169da759ed47cc5610b949145f51b47391b15427a5e6",
+      "script_sha256": "482f1ccbd9afb9825fa3ceea31229c656af3dc5cc901bb3ae014fb556eba645e",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9913,7 +9918,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "60c8d6ea17416b636c220be8b3802af14c35615b1f92fa164596a517554a66ae",
+      "script_sha256": "b5515c14d4b8728c80fa755458ad7e0e79b380ce3c83bf3ba73e66baa96077f8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9959,7 +9964,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "551814d81a650b408fd319d84b1c58e42281e6f1c1a06398988559475be9c29b",
+      "script_sha256": "ba09e578e716309d1b411f522f100ad08a0d3387903debfd4da4b7bfb19d4f39",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10007,7 +10012,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a1fc1d270050d1dd08ce1a78c9c7fac16bf0a032d246bc0aa62da8ae9b6832e4",
+      "script_sha256": "55291e0be4644e6d2049a1b1731465da19552b1bc2ada27abfb8cfa8801369bc",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10049,7 +10054,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a3a88020d84654928d44477429eb765d81a1daa0db034d9a7092dc505d2dcc99",
+      "script_sha256": "8ac1b61c3346edb15652ed81aedd655fc3c5c55781c80fd9c2dbebd48b4539ac",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

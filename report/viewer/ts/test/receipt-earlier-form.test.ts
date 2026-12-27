@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import { describe, expect, it, vi } from "vitest";
 
-const earlier = vi.hoisted(() => ({ on: false }));
+const earlier = vi.hoisted(() => ({ on: false, unchecked: false }));
 
 vi.mock("@action-state-group/agent-action-capsule", async (original) => {
   const actual =
@@ -23,7 +23,11 @@ vi.mock("@action-state-group/agent-action-capsule", async (original) => {
       if (!earlier.on || context.strict === undefined) return context;
       const claims = context.strict.claims.map((c) =>
         c.name === "checkpoint"
-          ? { ...c, findings: ["checkpoint_earlier_form"] }
+          ? {
+              ...c,
+              findings: ["checkpoint_earlier_form"],
+              ...(earlier.unchecked ? { status: "withheld" as const } : {}),
+            }
           : c,
       );
       return { ...context, strict: { ...context.strict, claims } };
@@ -72,4 +76,36 @@ describe("a receipt under an earlier-form checkpoint (#3722)", () => {
       );
     },
   );
+});
+
+describe("an unchecked checkpoint beside an earlier form (#3722)", () => {
+  it("never says the signature was checked", async () => {
+    earlier.on = true;
+    earlier.unchecked = true;
+    const host = await draw("keep");
+    earlier.unchecked = false;
+    expect(
+      host.querySelector(".cv-verification__outcome")?.textContent,
+    ).not.toBe("Verified");
+    expect(host.querySelector("[data-earlier-form-why]")).toBeNull();
+  });
+});
+
+describe("a v1 deal receipt under an earlier-form checkpoint (#3722)", () => {
+  it("says why in the open, outside any closed section", async () => {
+    earlier.on = true;
+    const v1 = (name: string): Record<string, unknown> =>
+      JSON.parse(
+        readFileSync(join(dir, "..", "deal-v1", name), "utf8"),
+      ) as Record<string, unknown>;
+    const host = document.createElement("div");
+    await renderReceipt(v1("keep-copy.bundle.json"), host, {
+      verifierReport: v1("keep-copy.verify.json"),
+    });
+    const why = host.querySelector(
+      "[data-receipt-surface] [data-earlier-form-why]",
+    );
+    expect(why?.textContent).toBe(WHY);
+    expect(why?.closest("details")).toBeNull();
+  });
 });

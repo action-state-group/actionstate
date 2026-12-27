@@ -2229,6 +2229,8 @@
     return {
       id: id,
       owed_by: or(str(get(r, "owed_by")), ""),
+      // Whether this is a payment row (xdealv1 PaymentRows): recomputed, and owing exactly {amount_minor, currency}.
+      payment_row: get(r, "check") !== "not_recomputed" && Object.keys(map(get(r, "owed"))).sort().join() === "amount_minor,currency" && int(get(get(r, "owed"), "amount_minor")) >= 0 && str(get(get(r, "owed"), "currency")) !== null,
       // What the term owes, as the report states it ({amount_minor, currency}; both null for a term that owes no money).
       owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str(get(get(r, "owed"), "currency")) },
       due: rowDate(get(r, "due"), "due"),
@@ -4586,6 +4588,7 @@
     return d.el("dd", { "data-fact": f.name, "data-token": f.value }, [say, " ", d.el("span", { class: "cv-mono cv-muted", "data-code": "true" }, [shown])]);
   };
   // `plain` (a mesh payment receipt) names each check by what it shows (Sherlock2, #1356).
+  var earlierFormSaid = function (result) { return result.earlier_form === true && seq(result.unchecked).indexOf("checkpoint") < 0; };
   P.checkedNote = function (result, plain) {
     var pill = result.earlier_form && result.outcome === "verified"
       ? this.d.el("span", { class: "cv-verification__outcome cv-pill cv-tone--positive", "data-outcome": result.outcome, "data-checkpoint": "earlier-form" }, [w("verify.earlier_form.pill")])
@@ -4650,7 +4653,8 @@
     }
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
     // In the open, inside the note so it moves with it: a phone never shows a title.
-    if (result.earlier_form) {
+    // Never beside "did not check the checkpoint signature": a copy may carry both (two sides).
+    if (earlierFormSaid(result)) {
       note.appendChild(this.d.doc.createTextNode(" "));
       note.appendChild(this.d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")]));
     }
@@ -5845,9 +5849,8 @@
   };
   // The payment check does not run where the terms have two or more payment rows (rows that owe an amount): say why (actionstate#3476).
   var severalPayments = function (model, row) {
-    var owes = function (r) { return r.owed.amount_minor !== null && r.owed.currency !== null; };
-    var payments = model.rows.filter(owes);
-    return owes(row) && payments.length > 1 && payments.every(function (r) { return r.check === "not_run"; });
+    var payments = model.rows.filter(function (r) { return r.payment_row; });
+    return row.payment_row && payments.length > 1 && payments.every(function (r) { return r.check === "not_run"; });
   };
   P.rowDetail = function (row, model) {
     var bits = [];
@@ -8686,6 +8689,8 @@
         d.el("div", { class: "cv-rcpt-block cv-rcpt-hero" }, [dr.topLine(model, verdict, warnings)]),
         dr.tiles(model, verdict),
         callout,
+        // This receipt draws no checked note: under an earlier-form checkpoint the sentence stands on the card (#3722).
+        earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")])]) : null,
       ].concat(notices, [
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict),
