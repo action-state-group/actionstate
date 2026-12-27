@@ -13,6 +13,7 @@ import pytest
 
 import adjudicator as adj
 import authorize as az
+import cast
 import flow
 import offer_terms as ot
 import party as pt
@@ -402,7 +403,7 @@ def test_a_term_the_order_does_not_name_comes_after_the_named_ones_by_name():
     assert got == ["price_msat", "return_days", "alpha", "zeta"]
 
 
-def _card(first: str, anchor: str, months: int = 3) -> dict:
+def _anchored_card(first: str, anchor: str, months: int = 3) -> dict:
     card = {"window": {"months": months}, "since": first[:7]}
     return {"records": [{"capsule_id": "c"}], "disclosures": {"c": {"agent_input": card}},
             "extensions": {"x-standard-history/v0": {"as_of": {"first_checkpoint_time": first, "anchor_time": anchor}}}}
@@ -415,12 +416,12 @@ def _card(first: str, anchor: str, months: int = 3) -> dict:
 ])
 def test_the_sample_label_goes_once_the_card_window_has_passed_the_samples(monkeypatch, anchor, gone):
     monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
-    assert sb.samples_gone(_card("2027-01-01T00:00:00Z", anchor)) is gone
+    assert sb.samples_gone(_anchored_card("2027-01-01T00:00:00Z", anchor)) is gone
 
 
 def test_a_month_end_keeps_the_label_while_the_samples_may_be_in_the_window():
     # three months before May 30 and before May 29 are both Feb 28: taking a day off the anchor would lose the margin
-    assert not sb.samples_gone(_card("2027-02-28T00:00:00Z", "2027-05-29T12:00:00Z"))
+    assert not sb.samples_gone(_anchored_card("2027-02-28T00:00:00Z", "2027-05-29T12:00:00Z"))
 
 
 def test_a_card_that_cannot_show_it_keeps_the_label():
@@ -446,10 +447,10 @@ def test_the_return_sentence_follows_the_sample_label(monkeypatch, gone):
 def test_the_thread_an_ask_opens_carries_what_the_card_shows(monkeypatch):
     monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
     for anchor, gone in (("2027-02-01T00:00:00Z", False), ("2027-04-03T00:00:00Z", True)):
-        ask = {"buyer": "becket", "key_id": "k", "card": _card("2027-01-01T00:00:00Z", anchor)}
+        ask = {"buyer": "becket", "key_id": "k", "card": _anchored_card("2027-01-01T00:00:00Z", anchor)}
         th = sb.new_thread("t", ask, "p", ot.record_of(None, "unavailable"), 3)
         assert th.samples_gone is gone and (sb._sample(th) == "") is gone
 
 
 def test_a_card_stamped_at_the_end_of_the_calendar_does_not_overflow():
-    assert not sb.samples_gone(_card("9999-12-31T00:00:00Z", "9999-12-31T00:00:00Z"))
+    assert not sb.samples_gone(_anchored_card("9999-12-31T00:00:00Z", "9999-12-31T00:00:00Z"))
