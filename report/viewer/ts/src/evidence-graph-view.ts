@@ -325,6 +325,7 @@ import {
   withNestedCases,
 } from "./case-nested.js";
 import {
+  checkedValue,
   checkpointEarlierForm,
   markUncheckedCheckpoint,
   relabelBuilt,
@@ -856,7 +857,7 @@ function bannerWitnessNotice(
   // The receipt says the witness time capsulectl verified, and that this
   // file carries no receipt, in one line (#424).
   if (bookWitnessed) return undefined;
-  if (model.checkpoint !== "verified") return undefined;
+  if (!checkedValue(model.checkpoint)) return undefined;
   return witnessNotice(bundle, verification);
 }
 

@@ -13,6 +13,7 @@ vi.mock("@action-state-group/agent-action-capsule", () => ({
 }));
 
 import {
+  checkedValue,
   checkpointChecked,
   checkpointNotChecked,
   markUncheckedCheckpoint,
@@ -33,6 +34,18 @@ describe("a checkpoint checked in an earlier form (#3710)", () => {
   it("counts as checked, so no surface refuses the file or calls it unchecked", () => {
     expect(checkpointChecked(context)).toBe(true);
     expect(checkpointNotChecked(context)).toBe(false);
+  });
+
+  it("keeps the witness notice, as a verified checkpoint does", () => {
+    expect(["verified", "earlier-form"].map(checkedValue)).toEqual([
+      true,
+      true,
+    ]);
+    expect(["absent", "unverified", "invalid"].map(checkedValue)).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 
   it("says so on each row, never verified or not checked", () => {

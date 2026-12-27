@@ -21,12 +21,17 @@ const banneredCheckpoint = (context: VerifiedBundleContext): string =>
   verificationBanner(context, []).checkpoint;
 
 /**
- * The checkpoint's signature was checked: verified, or in an earlier form, which
- * a page never words as verified (markUncheckedCheckpoint).
+ * A banner's checkpoint value that says the signature was checked: verified, or
+ * in an earlier form, which a page never words as verified
+ * (markUncheckedCheckpoint). The witness notice is drawn under either.
  */
-export function checkpointChecked(context: VerifiedBundleContext): boolean {
-  const checkpoint = banneredCheckpoint(context);
+export function checkedValue(checkpoint: string): boolean {
   return checkpoint === "verified" || checkpoint === EARLIER_FORM;
+}
+
+/** The checkpoint's signature was checked (checkedValue). */
+export function checkpointChecked(context: VerifiedBundleContext): boolean {
+  return checkedValue(banneredCheckpoint(context));
 }
 
 /** The checkpoint was checked, in an earlier form. */
