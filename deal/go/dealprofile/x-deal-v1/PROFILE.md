@@ -1352,6 +1352,28 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   rows, nothing ties the pairs to rows. Rust has `deal::v1::verify_report_bundle` and Python
   `actionstate_deal.v1.verify_report_bundle` (evidencebook#598). The vectors
   are in `testdata/deal-v1/report-bundle/`.
+- **A replaced agreement** (actionstate#3809). A `keep` or `counterparty` report of the deal
+  whose agreement a later offer names in `replaces` MAY carry `replacement`: `{"state", "offer",
+  "by", "at", "agreements"}`, and its bundle then carries `book.replacement`: `{"offer",
+  "replaced", "agreements"}`, both or neither, and no other copy carries either. `offer` is the
+  new offer as its sent pair: a `propose` of another deal, signed by one of the two keys of this
+  agreement, addressed to the other, in the signer's role, with `replaces`. `replaces` names the
+  signer's own agreement of this deal: `book.agreement` for the holder's offer, and otherwise
+  `replaced`, the book pair of the other side's agreement to the same terms, carried exactly
+  then. `agreements`, the book pairs of both sides' agreements to the new offer, each at seq 1
+  of its book and signed by that side's key, is carried exactly when `state` is `replaced`
+  (each passes the agreement check of section 9, and the offerer's names the acceptor's in
+  `seen`), and `at` is the later of their two times. Without them `state` is `not_agreed`, this
+  deal's agreement stands, and `at` is the offer's time. `offer` in the member is the offer's
+  record digest, `by` the signer's role, and `agreements` the two record ids, rising. The old
+  agreement stands until both new ones are held. A holder's report states the one offer both
+  sides agreed to; with none agreed, the one offer not declined or cancelled, else the latest
+  such; two agreed, or two open, count neither. A reader checks the signatures, the link, the
+  two parties and the date from the records and refuses a member they do not show. It cannot
+  show that no other replacement exists, that the offer was not declined or cancelled, or that
+  the times are more than each signer's clock. The new records carry the new terms, so the
+  copies that carry them are the two sides' own. Nothing writes `replaces` yet, and no History
+  count follows from the member. The vectors are in `testdata/deal-v1/replaced/`.
 - **The holder's own words** (actionstate#3405). The holder's own copy (`keep`), and no other,
   may carry `book.words`: `{"checkpoints": [...], "lines": [...]}`, the text the holder said, for
   the records that keep only its commitment: the intent the agreement cites (`verbatim_commitment`)

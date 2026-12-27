@@ -2707,6 +2707,15 @@
      }
     },
     "omitempty": true
+   },
+   {
+    "name": "replacement",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.ReportReplacement"
+     }
+    },
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.ReportBooks": [
@@ -2920,6 +2929,31 @@
       "struct": "dealprofile/xdealv1.ReadinessRow"
      }
     }
+   }
+  ],
+  "dealprofile/xdealv1.ReportReplacement": [
+   {
+    "name": "state",
+    "type": "string"
+   },
+   {
+    "name": "offer",
+    "type": "string"
+   },
+   {
+    "name": "by",
+    "type": "string"
+   },
+   {
+    "name": "at",
+    "type": "string"
+   },
+   {
+    "name": "agreements",
+    "type": {
+     "slice": "string"
+    },
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.ReportRestsOn": [

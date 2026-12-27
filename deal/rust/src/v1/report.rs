@@ -194,6 +194,31 @@ pub struct Report {
     /// A dispute copy's rows, on that audience alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub readiness: Option<ReportReadiness>,
+    /// A later offer that names this deal's agreement as the one it replaces
+    /// (actionstate#3809), on a keep or counterparty copy alone; absent when
+    /// none is held. The bundle extension's `book.replacement` shows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replacement: Option<ReportReplacement>,
+}
+
+/// A replacement's `state`: both new agreements are held.
+pub const REPLACEMENT_REPLACED: &str = "replaced";
+/// A replacement's `state`: a change was proposed and not agreed.
+pub const REPLACEMENT_NOT_AGREED: &str = "not_agreed";
+
+/// A replacement offer (Go `ReportReplacement`): `offer` its record digest,
+/// `by` the side that proposed it, `at` the later of the two new agreements'
+/// times when replaced and the offer's own when not, and `agreements` their
+/// record ids, rising, when replaced.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportReplacement {
+    pub state: String,
+    pub offer: String,
+    pub by: String,
+    pub at: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub agreements: Vec<String>,
 }
 
 fn is_zero(v: &usize) -> bool {
@@ -436,6 +461,7 @@ pub(crate) fn build_report_rows(
         start: started.clone(),
         rows_state: String::new(),
         rows: Vec::new(),
+        replacement: None,
         disputes: Vec::new(),
         rulings_unnamed: 0,
         challenge_decisions_unnamed: 0,

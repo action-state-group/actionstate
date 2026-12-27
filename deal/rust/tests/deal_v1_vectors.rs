@@ -1037,6 +1037,29 @@ fn a_dispute_copy_with_a_case_book_record_is_refused() {
     }
 }
 
+/// replaced/vectors.json: a replacement of an agreement on the old deal's
+/// report (actionstate#3809). Accepted and refused as Go does, at Go's stage
+/// with Go's words.
+#[test]
+fn replaced_vectors() {
+    for c in vectors("replaced/vectors.json") {
+        let name = c["name"].as_str().unwrap();
+        let report = hex::decode(c["report"].as_str().unwrap()).unwrap();
+        let ext = serde_json::to_vec(&c["extension"]).unwrap();
+        let got = v1::verify_report_bundle(&report, &ext);
+        let want = &c["want"];
+        if let Some(key) = want.get("key_id").and_then(Value::as_str) {
+            let read = got.unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(read.key_id, key, "{name}");
+            continue;
+        }
+        let err = got.expect_err(name).to_string();
+        for part in [&want["stage"], &want["error"]] {
+            assert!(err.contains(part.as_str().unwrap()), "{name}: {err}");
+        }
+    }
+}
+
 /// report-verify/backup.json: VerifyReport on a deal whose agreement names a
 /// backup adjudicator, where no ruling is known to count (actionstate#4452).
 #[test]

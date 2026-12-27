@@ -30,6 +30,10 @@ type StatusProvider struct {
 	// Capsule (SealSent hands it to the host). Nil, or a nil pair, leaves a
 	// payment row's check not run.
 	OfferPair func(ctx context.Context, offerDigest string) ([]byte, error)
+	// Replacements returns the offers the host holds that name an agreement
+	// of the deal dealID in replaces (actionstate#3809), for its report. Nil
+	// gives none: no release writes such an offer yet.
+	Replacements func(ctx context.Context, dealID string) ([]HeldReplacement, error)
 }
 
 var (

@@ -13,14 +13,19 @@ use serde_json::Value;
 use super::book::{verify_book, BookRead};
 use super::book_links::verify_relied_links;
 use super::case_book::CASE_LOG_PREFIX;
-use super::check::{check, check_text, placement_of, record_digest, stage_err, Placement};
+use super::check::{
+    check, check_agreement, check_text, placement_of, record_digest, stage_err, Placement,
+};
 use super::check::{same_agreed_deal, same_referees};
 use super::exact::{exact_object, Spec};
 use super::gotime;
 use super::names::*;
 use super::payment::member_of;
 use super::record::{decode, Body};
-use super::report::{ReportRow, ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR};
+use super::report::{
+    ReportReplacement, ReportRow, REPLACEMENT_NOT_AGREED, REPLACEMENT_REPLACED, ROWS_LISTED,
+    ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR,
+};
 use super::report_verify::{verify_report, ReportRead, STAGE_REPORT};
 use super::sent::{verify_sent, SETTLEMENT_MEMBER};
 use super::start::STATE_STARTED;
@@ -71,6 +76,235 @@ pub struct ReportBook {
     /// The yes of a dispute copy (Go `ReportBook.Disclosure`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disclosure: Option<Value>,
+    /// The records that show the report's replacement, carried exactly when
+    /// the report has one (actionstate#3809).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replacement: Option<ReportReplacementBook>,
+}
+
+/// The signed records of a replacement (Go `ReportReplacementBook`): `offer`
+/// the new offer as its sent pair; `replaced`, only when the other side
+/// proposed it, the book pair of that side's agreement of this deal, the one
+/// `replaces` names; and `agreements`, only when replaced, the book pairs of
+/// both sides' agreements to the new offer.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportReplacementBook {
+    #[serde(default, deserialize_with = "keep_null")]
+    pub offer: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "keep_null",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub replaced: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agreements: Option<Vec<Value>>,
+}
+
+/// Checks the records of a replacement against the deal's agreement as the
+/// holder sealed it, and returns the member they show (Go `replacementRead`).
+/// Every party, link and time is read from a signed record.
+fn replacement_read(
+    first: &BookRead,
+    ag: &AgreeBody,
+    x: &ReportReplacementBook,
+) -> Result<ReportReplacement, String> {
+    let no = |m: String| format!("replacement: {m}");
+    let holder = first.key_id.as_str();
+    let Some(other) = ag.counterparty_key.value().map(String::as_str) else {
+        return Err(no(
+            "the agreement names no other key, so no offer replaces it".into(),
+        ));
+    };
+    if holder == other {
+        return Err(no("the agreement's two parties are one key".into()));
+    }
+    let other_role = if ag.role == ROLE_BUYER {
+        ROLE_SELLER
+    } else {
+        ROLE_BUYER
+    };
+    let pair = |v: &Value| serde_json::to_vec(v).map_err(|e| no(e.to_string()));
+    let offer = x.offer.as_ref().map_or(Ok(Vec::new()), pair)?;
+    let sent = verify_sent(&offer, None).map_err(|e| no(format!("the offer: {e}")))?;
+    let of = sent
+        .record
+        .propose()
+        .filter(|of| sent.record.block.record_type == TYPE_PROPOSE && of.replaces.is_some());
+    let Some(of) = of else {
+        return Err(no(
+            "the offer is not a propose that replaces an agreement".into()
+        ));
+    };
+    let replaces = of.replaces.as_ref().map_or("", |r| r.digest.as_str());
+    let (by, to) = if sent.key_id == holder {
+        (ag.role.as_str(), other)
+    } else if sent.key_id == other {
+        (other_role, holder)
+    } else {
+        return Err(no("the offer is signed by no party of the agreement".into()));
+    };
+    if sent.record.block.deal_id == first.record.block.deal_id {
+        return Err(no(
+            "the offer is of the deal it would replace, not a new one".into(),
+        ));
+    }
+    if of.to.value().map(String::as_str) != Some(to) {
+        return Err(no("the offer is not addressed to the other side".into()));
+    }
+    if of.role != by {
+        return Err(no("the offer's role is not the side of its signer".into()));
+    }
+    let target = match &x.replaced {
+        Some(_) if sent.key_id == holder => {
+            return Err(no(
+                "an offer of the holder's names the holder's own agreement, so replaced is not carried"
+                    .into(),
+            ));
+        }
+        None if sent.key_id == holder => first.digest.clone(),
+        None => {
+            return Err(no(
+                "the other side's offer is read against its agreement, which is not carried".into(),
+            ));
+        }
+        Some(replaced) => {
+            let t = verify_book(&pair(replaced)?).map_err(|e| no(format!("replaced: {e}")))?;
+            let theirs = t
+                .record
+                .agree()
+                .is_some_and(|a| a.kind == KIND_AGREEMENT && same_agreed_deal(a, ag));
+            if !theirs
+                || t.seq != 1
+                || t.key_id != other
+                || t.record.block.deal_id != first.record.block.deal_id
+            {
+                return Err(no(
+                    "replaced is not the other side's agreement of this deal".into(),
+                ));
+            }
+            t.digest
+        }
+    };
+    if replaces != target {
+        return Err(no(format!(
+            "the offer replaces {replaces}, not the proposer's agreement of this deal"
+        )));
+    }
+    let mut m = ReportReplacement {
+        state: REPLACEMENT_NOT_AGREED.into(),
+        offer: sent.digest.clone(),
+        by: by.into(),
+        at: sent.record.block.at.clone(),
+        agreements: Vec::new(),
+    };
+    let Some(pairs) = &x.agreements else {
+        return Ok(m);
+    };
+    if pairs.len() != 2 {
+        return Err(no(
+            "a replacement is agreed by both sides' agreements, or carries none".into(),
+        ));
+    }
+    let mut books = Vec::new();
+    let mut accepted = String::new(); // the acceptor's agreement, which the offerer's names
+    for p in pairs {
+        let b = verify_book(&pair(p)?).map_err(|e| no(format!("a new agreement: {e}")))?;
+        let Some(a) = b
+            .record
+            .agree()
+            .filter(|a| a.kind == KIND_AGREEMENT && b.seq == 1)
+        else {
+            return Err(no(format!(
+                "{} is not an agreement that opens a book",
+                b.record_id
+            )));
+        };
+        if a.side == SIDE_ACCEPTOR {
+            accepted = b.record_id.clone();
+        }
+        books.push(b);
+    }
+    let mut sides = BTreeSet::new();
+    for b in &books {
+        let side = b.record.agree().map_or("", |a| a.side.as_str());
+        check_agreement(&b.record, &sent.record, &accepted)
+            .map_err(|e| no(format!("{}: {e}", b.record_id)))?;
+        let signer = if side == SIDE_ACCEPTOR {
+            to
+        } else {
+            sent.key_id.as_str()
+        };
+        if b.key_id != signer {
+            return Err(no(format!(
+                "{} is not signed by the {side}'s party of this deal",
+                b.record_id
+            )));
+        }
+        sides.insert(side.to_string());
+        m.agreements.push(b.record_id.clone());
+        let at = &b.record.block.at;
+        if m.state != REPLACEMENT_REPLACED || gotime::parse(at).ok() > gotime::parse(&m.at).ok() {
+            m.state = REPLACEMENT_REPLACED.into();
+            m.at = at.clone();
+        }
+    }
+    if !sides.contains(SIDE_OFFERER) || !sides.contains(SIDE_ACCEPTOR) {
+        return Err(no(
+            "the two agreements are not the offerer's and the acceptor's".into(),
+        ));
+    }
+    m.agreements.sort();
+    Ok(m)
+}
+
+/// The replacement a report states, and its records (Go `replacementOf`): the
+/// one offer both sides agreed to; with none agreed, the one offer still
+/// open, else the latest of the closed ones. Two agreed, or two open, count
+/// neither. `held` is each replacement offer the holder holds, and whether it
+/// was declined or cancelled.
+pub(super) fn replacement_of(
+    first: &BookRead,
+    ag: &AgreeBody,
+    held: Vec<(ReportReplacementBook, bool)>,
+) -> Option<(ReportReplacement, ReportReplacementBook)> {
+    let (mut agreed, mut open, mut closed) = (Vec::new(), Vec::new(), Vec::new());
+    let mut seen = BTreeSet::new();
+    for (mut b, is_closed) in held {
+        if b.agreements.as_ref().is_some_and(|a| a.len() != 2) {
+            b.agreements = None;
+        }
+        let mut read = replacement_read(first, ag, &b);
+        if read.is_err() && b.agreements.is_some() {
+            b.agreements = None;
+            read = replacement_read(first, ag, &b);
+        }
+        let Ok(m) = read else { continue };
+        if !seen.insert(m.offer.clone()) {
+            continue;
+        }
+        if m.state == REPLACEMENT_REPLACED {
+            agreed.push((m, b));
+        } else if is_closed {
+            closed.push((m, b));
+        } else {
+            open.push((m, b));
+        }
+    }
+    if !agreed.is_empty() {
+        return if agreed.len() == 1 {
+            agreed.pop()
+        } else {
+            None
+        };
+    }
+    if !open.is_empty() {
+        return if open.len() == 1 { open.pop() } else { None };
+    }
+    closed
+        .into_iter()
+        .max_by(|a, b| (&a.0.at, &a.0.offer).cmp(&(&b.0.at, &b.0.offer)))
 }
 
 /// The member only a holder's stand-alone keep copy may carry (Go
@@ -227,6 +461,14 @@ const EXTENSION: Spec = Spec::Obj(&[
             ("words", Spec::Leaf),
             ("disclosure", Spec::Leaf),
             (
+                "replacement",
+                Spec::Obj(&[
+                    ("offer", Spec::Leaf),
+                    ("replaced", Spec::Leaf),
+                    ("agreements", Spec::Leaf),
+                ]),
+            ),
+            (
                 "opening",
                 Spec::Obj(&[
                     ("intent", Spec::Leaf),
@@ -302,7 +544,10 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
     // serde reads a list into a struct by field order; Go reads only an
     // object (or null) into a struct, the extension and its book both.
     let struct_like = |v: &Value| matches!(v, Value::Object(_) | Value::Null);
-    if !struct_like(&doc) || !doc.get("book").is_none_or(struct_like) {
+    if !struct_like(&doc)
+        || !doc.get("book").is_none_or(struct_like)
+        || !doc.pointer("/book/replacement").is_none_or(struct_like)
+    {
         return Err(bad(
             "json: cannot unmarshal a value that is not an object into a Go struct".into(),
         ));
@@ -403,6 +648,27 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
             &first.record.block.at,
         )
         .map_err(bad)?;
+    }
+    match (&book.replacement, &r.replacement) {
+        (None, None) => {}
+        (Some(rep), Some(want)) => {
+            if r.audience != AUDIENCE_KEEP && r.audience != AUDIENCE_COUNTERPARTY {
+                return Err(bad(format!(
+                    "only a keep or counterparty copy states a replacement, not a {} copy",
+                    r.audience
+                )));
+            }
+            if &replacement_read(&first, &ag, rep).map_err(bad)? != want {
+                return Err(bad(
+                    "the report's replacement is not what its records show".into()
+                ));
+            }
+        }
+        _ => {
+            return Err(bad(
+                "book.replacement is carried exactly when the report has a replacement".into(),
+            ));
+        }
     }
     // The terms' named records, None when the copy carries no offer.
     let mut term_names = None;

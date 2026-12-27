@@ -25,7 +25,7 @@ use super::report::{
     ReportCopy, ReportCounterpartLog, ReportFact, ReportLog, ReportOtherAgreement,
     CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED,
 };
-use super::report_bundle::ReportBook;
+use super::report_bundle::{replacement_of, ReportBook, ReportReplacementBook};
 use super::sent::{payment_rows, verify_sent, SETTLEMENT_MEMBER};
 use super::status_value::{build_status, PaymentResult, StatusBooks, StatusRecord, StatusTime};
 use super::types::*;
@@ -981,7 +981,13 @@ pub type OfferPair = Arc<dyn Fn(&str) -> Result<Option<Vec<u8>>, String> + Send 
 pub struct DealStatus {
     shelf: Mutex<Option<WeakShelf>>,
     offer_pair: Option<OfferPair>,
+    replacements: Option<Replacements>,
 }
+
+/// The replacement offers the host holds that name an agreement of a deal,
+/// by deal_id (Go `StatusProvider.Replacements`): each as the records of
+/// `book.replacement`, and whether it was declined or cancelled.
+type Replacements = Arc<dyn Fn(&str) -> Result<Vec<(Value, bool)>, String> + Send + Sync>;
 
 /// One snapshot of what a report rests on, with the book pair of each record
 /// read, by record id.
@@ -1012,7 +1018,18 @@ impl DealStatus {
         DealStatus {
             shelf: Mutex::new(None),
             offer_pair,
+            replacements: None,
         }
+    }
+
+    /// The status whose report states a replacement of the deal's agreement
+    /// from what `replacements` returns (actionstate#3809).
+    pub fn with_replacements<F>(mut self, replacements: F) -> Self
+    where
+        F: Fn(&str) -> Result<Vec<(Value, bool)>, String> + Send + Sync + 'static,
+    {
+        self.replacements = Some(Arc::new(replacements));
+        self
     }
 
     /// The shelf the status serves, set once it is open.
@@ -1409,7 +1426,17 @@ impl DealStatus {
                         }
                     }
                 }
-                return report_with_book(&rb, copy, &pairs, offer);
+                let mut held = Vec::new();
+                if let Some(replacements) = &self.replacements {
+                    let deal = &rb.books.own[0].record.block.deal_id;
+                    for (x, closed) in replacements(deal).map_err(ShelfError::Profile)? {
+                        let x = serde_json::from_value(x).map_err(|e| {
+                            invalid(format!("xdealv1: report: a replacement's records: {e}"))
+                        })?;
+                        held.push((x, closed));
+                    }
+                }
+                return report_with_book(&rb, copy, &pairs, offer, held);
             }
         }
         Err(ShelfError::Busy(format!(
@@ -1575,8 +1602,9 @@ fn report_with_book(
     copy: &ReportCopy,
     pairs: &BTreeMap<String, Vec<u8>>,
     offer: Option<Value>,
+    held: Vec<(ReportReplacementBook, bool)>,
 ) -> Result<(Report, ReportBook), ShelfError> {
-    let (r, rows) = build_report_rows(rb, copy).map_err(deal_err)?;
+    let (mut r, rows) = build_report_rows(rb, copy).map_err(deal_err)?;
     let pair = |id: &str| -> Result<Value, ShelfError> {
         let p = pairs.get(id).ok_or_else(|| {
             invalid(format!(
@@ -1593,7 +1621,21 @@ fn report_with_book(
             relied_on.insert(src.record.clone(), pair(&src.record)?);
         }
     }
+    // The new offer and agreements carry the new terms: only the two sides'
+    // own copies, which hold them already, carry them.
+    let mut replacement = None;
+    if !held.is_empty()
+        && (copy.audience == crate::AUDIENCE_KEEP || copy.audience == crate::AUDIENCE_COUNTERPARTY)
+    {
+        let first = verify_book(&pairs[&rb.books.own[0].record_id]).map_err(deal_err)?;
+        let ag = first.record.agree().cloned().unwrap_or_default();
+        if let Some((m, x)) = replacement_of(&first, &ag, held) {
+            r.replacement = Some(m);
+            replacement = Some(x);
+        }
+    }
     let book = ReportBook {
+        replacement,
         agreement: Some(agreement),
         relied_on: Some(relied_on),
         offer,

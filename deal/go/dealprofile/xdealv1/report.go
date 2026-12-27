@@ -121,6 +121,10 @@ type ReportBooks struct {
 	NotCounted []ReportNotCounted `json:",omitempty"`
 	// Refused is ReportRestsOn.CounterpartyRefused.
 	Refused string `json:",omitempty"`
+	// Replacements are the offers the holder holds that name an agreement of
+	// this deal in replaces (actionstate#3809). ReportWithBook states the one
+	// that counts; BuildReport alone, which carries no records, states none.
+	Replacements []HeldReplacement `json:"-"`
 }
 
 // ReportNotCounted is a received record the holder keeps and does not count,
@@ -179,6 +183,35 @@ type Report struct {
 	Text       map[string]any     `json:"report"`
 	// Readiness is a dispute copy's rows, on that audience alone.
 	Readiness *ReportReadiness `json:"readiness,omitempty"`
+	// Replacement is a later offer that names this deal's agreement as the
+	// one it replaces (actionstate#3809), on a keep or counterparty copy
+	// alone. Absent when none is held, so every other report is byte for
+	// byte what it was. The signed records that show it are in the bundle
+	// extension (book.replacement).
+	Replacement *ReportReplacement `json:"replacement,omitempty"`
+}
+
+// The states of a replacement.
+const (
+	// ReplacementReplaced: both new agreements are held, so the newer
+	// agreement stands in place of this deal's.
+	ReplacementReplaced = "replaced"
+	// ReplacementNotAgreed: a change was proposed and both new agreements
+	// are not held, so this deal's agreement stands.
+	ReplacementNotAgreed = "not_agreed"
+)
+
+// ReportReplacement names a replacement offer: Offer its record digest, By
+// the side that proposed it, At the later of the two new agreements' times
+// when replaced and the offer's own time when not agreed (each its signer's
+// clock), and Agreements the two new agreements' record ids, rising, when
+// replaced.
+type ReportReplacement struct {
+	State      string   `json:"state"`
+	Offer      string   `json:"offer"`
+	By         string   `json:"by"`
+	At         string   `json:"at"`
+	Agreements []string `json:"agreements,omitempty"`
 }
 
 // ReportRestsOn is what the whole report rests on (design §9). Counterparty
@@ -1041,6 +1074,11 @@ func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c Rep
 					return ReportSnapshot{}, err
 				}
 				if in.offer, err = p.OfferPair(ctx, od); err != nil {
+					return ReportSnapshot{}, err
+				}
+			}
+			if p.Replacements != nil {
+				if rb.Replacements, err = p.Replacements(ctx, rb.Books.Own[0].Record.Block.DealID); err != nil {
 					return ReportSnapshot{}, err
 				}
 			}
