@@ -407,13 +407,14 @@ named, that document MUST be a JSON object carrying it.
 
 **One ruling counts.** This is for two rulings of the same dispute, a referee's and a backup's, that
 could each count; a backup's ruling on `deadline` with no stamp could not, so the referee's is read.
-The one stamped first counts, and at the same stamp time the referee's. The order is the stamps',
-never the order a reader received the records in, and a ruling that counts is never replaced by one
-stamped later. So a referee's ruling after the deadline still stands while the backup has ruled
-nothing before it. Where only one of the two is in the reader's records, it is read: of the other,
-the reader says "no ruling of the referee in these records" (or "of the backup"), never that none
-was made. Where both could count and either has no stamp, the reader shows both as "which ruling
-came first: not checked" and counts neither. A refusal notice carries no stamp and orders nothing.
+Of two with a stamp, the one stamped first counts, and at the same stamp time the referee's. Where
+only one of the two has a stamp, it counts, and the reader says the other carries no time and was
+not compared. Where neither has a stamp, the reader shows both as "which ruling came first: not
+checked" and counts neither. The order is the stamps', never the order a reader received the records
+in, and a stamped ruling that counts is never replaced by one stamped later. So a referee's ruling
+after the deadline still stands while the backup has ruled nothing before it. Where only one of the
+two is in the reader's records, it is read: of the other, the reader says "no ruling of the referee
+in these records" (or "of the backup"), never that none was made. A refusal notice carries no stamp and orders nothing.
 
 The backup is not the level of appeal for a challenge. A refusal notice is no deal record and is
 sealed in no book; a copy that carries a backup's ruling on a refusal carries the notice with it
