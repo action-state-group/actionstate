@@ -7,6 +7,7 @@
 package studioreplay
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -87,16 +88,22 @@ func newReplay(t *testing.T) *replay {
 	return r
 }
 
-func (r *replay) run(args ...string) ([]byte, error) {
+func (r *replay) command(args ...string) *exec.Cmd {
 	cmd := exec.Command("bash", append([]string{r.script}, args...)...)
 	cmd.Env = r.env
-	return cmd.CombinedOutput()
+	return cmd
 }
+
+func (r *replay) run(args ...string) ([]byte, error) { return r.command(args...).CombinedOutput() }
 
 func (r *replay) stage(mode string, extra ...string) []byte {
 	r.t.Helper()
-	out, err := r.run(append([]string{mode, r.fixture, r.seller, r.buyer, r.ref}, extra...)...)
-	require.NoError(r.t, err, string(out))
+	// The result is stdout alone: capsulectl prints its notice about older readers on stderr.
+	cmd := r.command(append([]string{mode, r.fixture, r.seller, r.buyer, r.ref}, extra...)...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	require.NoError(r.t, err, "%s%s", out, &stderr)
 	return out
 }
 
