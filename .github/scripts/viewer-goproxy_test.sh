@@ -68,9 +68,16 @@ cat > "$t/bin/git" <<'STUB'
 #!/usr/bin/env bash
 if [[ " $* " == *" fetch "* && ! -e "$MARK" ]]; then
   : > "$MARK"
-  : > "$2/.git/shallow.lock"  # the script calls git -C <checkout> ...
-  if [ "$STUCK" = cleans ]; then trap 'rm -f "$2/.git/shallow.lock"; exit 143' TERM; else trap '' TERM; fi
-  sleep 60 &
+  lock=$2/.git/shallow.lock  # the script calls git -C <checkout> ...
+  # The handler is set before the lock exists, so a stop at any moment finds it.
+  if [ "$STUCK" = ignores ]; then trap '' TERM; else trap 'rm -f "$lock"; exit 143' TERM; fi
+  : > "$lock"
+  if [ "$STUCK" = orphans ]; then  # a helper that ignores SIGTERM and holds none of the pipes
+    (trap '' TERM; exec sleep 60) >/dev/null 2>&1 &
+  else
+    sleep 60 &
+  fi
+  echo $! > "$MARK.helper"
   wait $!
 fi
 exec "$REAL_GIT" "$@"
@@ -78,17 +85,26 @@ STUB
 chmod +x "$t/bin/git"
 REAL_GIT=$(command -v git)
 printf 'module app\nrequire %s %s\n' "$mod" "$version" > "$t/origin/app/go.mod"
-stuck() {  # stuck <cleans|ignores> <clone> <proxy>
+gone() {  # gone <clone>: the stand-in's helper is not running any more
+  local pid; pid=$(cat "$1.fetched.helper")
+  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.5; done
+  return 1
+}
+stuck() {  # stuck <cleans|orphans|ignores> <clone> <proxy>
   git clone -q --depth=1 "file://$t/origin" "$2"
   printf 'module app\nrequire %s %s\n' "$mod" "$version" > "$2/app/go.mod"
-  PATH="$t/bin:$PATH" REAL_GIT="$REAL_GIT" MARK="$2.fetched" STUCK="$1" VIEWER_GOPROXY_GIT_TIMEOUT=5 VIEWER_GOPROXY_GIT_GRACE=2 \
+  PATH="$t/bin:$PATH" REAL_GIT="$REAL_GIT" MARK="$2.fetched" STUCK="$1" VIEWER_GOPROXY_GIT_TIMEOUT=15 VIEWER_GOPROXY_GIT_GRACE=2 \
     bash "$2/.github/scripts/viewer-goproxy.sh" "$3" >/dev/null 2>"$t/log"
 }
 stuck cleans "$t/clone3" "$t/proxy3" || fail "the retry after a stopped fetch failed: $(cat "$t/log")"
 [ -e "$t/clone3.fetched" ] || fail "the stand-in git was never asked to fetch"
 [ -f "$t/proxy3/$mod/@v/$version.zip" ] || fail "no zip after the retry"
+gone "$t/clone3" || fail "the stopped fetch left its helper running"
+stuck orphans "$t/clone5" "$t/proxy5" || fail "the retry after an orphaned helper failed: $(cat "$t/log")"
+gone "$t/clone5" || fail "a helper that ignored SIGTERM was left running"
 if stuck ignores "$t/clone4" "$t/proxy4"; then fail "a left-over lock passed"; fi
-grep -q "attempt 1: git ran past 5 s and was stopped" "$t/log" || fail "first error not printed: $(cat "$t/log")"
+gone "$t/clone4" || fail "SIGKILL did not follow"
+grep -q "attempt 1: git ran past 15 s and was stopped" "$t/log" || fail "first error not printed: $(cat "$t/log")"
 grep -q "attempt 2: .*shallow.lock.*File exists" "$t/log" || fail "second error not printed: $(cat "$t/log")"
 grep -q "shallow.lock is still there; this script does not remove it" "$t/log" || fail "lock not reported: $(cat "$t/log")"
 [ -e "$t/clone4/.git/shallow.lock" ] || fail "the lock was removed"

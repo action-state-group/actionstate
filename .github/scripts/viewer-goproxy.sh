@@ -48,7 +48,10 @@ def git(*args, check=True):
             try:
                 stderr = proc.communicate(timeout=GRACE)[1]
             except subprocess.TimeoutExpired:
-                signal_group(proc, signal.SIGKILL)
+                stderr = None
+            # Even when git has gone: a helper that ignored SIGTERM and let go of the pipes would still be running.
+            signal_group(proc, signal.SIGKILL)
+            if stderr is None:
                 stderr = proc.communicate()[1]
             raise subprocess.TimeoutExpired(proc.args, TIME_LIMIT, stderr=stderr) from None
         except BaseException:
@@ -94,9 +97,12 @@ def commit_of(short):
             failures.append(f"attempt {attempt}: {what_failed(exc)}")
             if attempt == 1:
                 time.sleep(5)
-    lock = root / git("rev-parse", "--git-path", "shallow.lock").stdout.decode().strip()
-    if lock.exists():
-        failures.append(f"{lock} is still there; this script does not remove it")
+    try:
+        lock = root / git("rev-parse", "--git-path", "shallow.lock").stdout.decode().strip()
+        if lock.exists():
+            failures.append(f"{lock} is still there; this script does not remove it")
+    except (OSError, subprocess.SubprocessError) as exc:  # the two errors above must still be printed
+        failures.append(f"could not look for a left-over shallow.lock: {what_failed(exc)}")
     sys.exit(f"viewer-goproxy: cannot fetch the pinned commit {short} of {OWN}: {'; '.join(failures)}. "
              "Push that commit, or pin one that is pushed; the whole repository is not cloned in its place.")
 
