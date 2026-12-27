@@ -15,6 +15,8 @@ import wording
 from acp import demo as acp_demo
 from cast import SELLERS
 from hosted import server
+from _acp_world import World
+from test_acp_demo import _demo as acp_demo_at, _found as found
 from test_static_listing import ORIGIN, built, sellers, signed_commitment  # noqa: F401
 
 
@@ -46,6 +48,26 @@ def test_a_hosted_sellers_policy_is_at_the_address_as_written(tmp_path):
 def test_every_item_a_demo_seller_discloses_has_its_two_lines(name):
     for item in SELLERS[name]["discloses"]["subjects"] + SELLERS[name]["discloses"]["derivations"]:
         assert len(wording.COMMITMENT_ITEMS[item]) == 2
+
+
+#: The spec table's rows as written there (agent-action-capsule evidence-commitment-words-v0.md), so a changed word here fails.
+ROWS = {
+    "checkpoints": "You can ask for the seller's signed snapshots of its log, with any outside receipts for them. No records. The seller may refuse. An answer shows what the log committed to. It does not show what any record says, or that the seller recorded everything.",
+    "history_card/2": "You can ask for a sample of those snapshots, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse. Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything.",
+    "full_history": "You can ask for every record of one log, up to the snapshot the answer names. The seller may refuse. An answer shows what the seller recorded up to that snapshot. It does not show that a record is true, or that the seller recorded everything.",
+}
+
+
+def test_the_lines_are_the_spec_tables():
+    assert {k: " ".join(v) for k, v in wording.COMMITMENT_ITEMS.items()} == ROWS
+
+
+def test_the_signed_demo_terms_are_shown_with_the_words():
+    shown = []
+    w = World()
+    acp_demo_at(w, lambda text: shown.append(text) or True).buy(found(w), 1)
+    assert "Signed on " in shown[0] and wording.COMMITMENT_PROMISE in shown[0]
+    assert f"\n- history_card/2: {ROWS['history_card/2']}" in shown[0]
 
 
 def test_the_words_of_a_commitment(monkeypatch):
