@@ -355,6 +355,16 @@ describe("a period whose days all read the same (actionstate#2374)", () => {
   it("keeps the grid for a day that differs, did not run or holds a blind check", () => {
     for (const over of [
       { cases: [on("01"), on("02"), on("03", "not-met")] },
+      {
+        // Two rules of one group and tier swap their results.
+        cases: ["01", "02", "03"].map((d) => ({
+          ...on(d),
+          checks: [
+            { ...check("a", "met"), rule: d === "03" ? "S" : "R" },
+            { ...check("a", "not-met"), rule: d === "03" ? "R" : "S" },
+          ],
+        })),
+      },
       { cases: [on("01"), on("02")] },
       { cases: same, notRun: new Set(["2026-12-02"]) },
       { cases: same, blind: new Map([["2026-12-02", 1]]) },

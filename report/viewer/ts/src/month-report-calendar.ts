@@ -218,7 +218,7 @@ function everyDayTheSame(model: CalendarModel): boolean {
     if (cases.length === 0) return false;
     const checks = cases
       .flatMap((c) => c.checks)
-      .map((c) => JSON.stringify([c.group, c.tier, c.state]))
+      .map((c) => JSON.stringify([c.group, c.rule, c.tier, c.state]))
       .sort();
     seen.add(JSON.stringify([cases.length, checks]));
   }
