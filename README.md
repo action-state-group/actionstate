@@ -39,10 +39,9 @@ f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/a
 ```
 
 It installs the latest [release](https://github.com/action-state-group/actionstate/releases)
-(`capsulectl`, `capsule-engine` and nine `capsulectl` plugins) and
+(`capsulectl`, `capsule-engine` and ten `capsulectl` plugins) and
 clones this repository into `~/outcome-report/evidencebook-skills`. With `gh`
-2.68 or later it also checks the release's signature. The deal plugin is not
-part of this set: see [Install a release](plugin/go/README.md#install-a-release).
+2.68 or later it also checks the release's signature.
 
 Then, for a report over your own Claude Code session's tool calls:
 [A report over your own agent's log](examples/terms-pack-report/START.md).

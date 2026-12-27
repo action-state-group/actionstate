@@ -76,9 +76,10 @@ esac
 '''
 
 
-TAR = 'while [ $# -gt 0 ]; do [ "$1" != -C ] || mkdir -p "$2/standard-history-module"; shift; done\n'
+TAR = ('d=standard-history-module; case "$*" in *deal-view*) d=capsulectl-deal.d ;; esac\n'
+       'while [ $# -gt 0 ]; do [ "$1" != -C ] || mkdir -p "$2/$d"; shift; done\n')
 COMPANY, NEXT = "v0.2.0", "v0.2.1"
-NINE = ("book", "judge", "calibration", "contract", "discover", "map", "result", "settlement", "presentation")
+TEN = ("book", "judge", "calibration", "contract", "deal", "discover", "map", "result", "settlement", "presentation")
 # curl for a company release: a probe (-o /dev/null) answers 200 when $STUB/dl/<tag>/<file> exists, else 404; a download copies it
 STUB_CURL_COMPANY = r'''
 url=${!#}
@@ -138,11 +139,12 @@ class CompanyRelease(unittest.TestCase):
         dl.mkdir(parents=True, exist_ok=True)
         files = {f"capsulectl-{CORE}-{P}": ("core", "#!/bin/bash\n" + textwrap.dedent(
             STUB_CAPSULECTL.replace(EB, version)))}
-        for n in NINE:
+        for n in TEN:
             core = (core_version_of or {}).get(n, CORE)
             files[f"capsulectl-{n}-{version}-{P}"] = ("company", "#!/bin/bash\n" +
                 f"""[ "$1" != cli-plugin-metadata ] || echo '{{"name":"{n}","version":"{version}","core_version":"{core}"}}'\n""")
         files[f"standard-history-{version}.tar.gz"] = ("company", "history\n")
+        files[f"deal-view-{version}.tar.gz"] = ("company", "view\n")
         files[f"capsule-engine-{version}-{P}"] = ("company", "#!/bin/bash\n")
         for name, (_, body) in files.items():
             (dl / name).write_text(body)
@@ -173,7 +175,7 @@ class CompanyRelease(unittest.TestCase):
 
     def installed(self):
         d = self.home / ".local/lib/capsulectl/plugins"
-        return sorted(p.name for p in d.glob("capsulectl-*")) if d.is_dir() else []
+        return sorted(p.name for p in d.glob("capsulectl-*") if p.is_file()) if d.is_dir() else []
 
     def refused(self, why):
         run = self.run_install()
@@ -185,7 +187,7 @@ class CompanyRelease(unittest.TestCase):
     def test_installs_the_core_and_every_plugin_from_the_one_release(self):
         run = self.run_install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(self.installed(), sorted(f"capsulectl-{n}" for n in NINE))
+        self.assertEqual(self.installed(), sorted(f"capsulectl-{n}" for n in TEN))
         self.assertIn("signature checked", run.stdout)
         self.assertTrue(os.access(self.home / ".local/bin/capsule-engine", os.X_OK))
         log = (self.stub / "log").read_text()
@@ -304,6 +306,7 @@ class CompanyRelease(unittest.TestCase):
         plugins = self.home / ".local/lib/capsulectl/plugins"
         for name, breakit in (
                 ("the view", lambda: shutil.rmtree(plugins / "standard-history-module")),
+                ("the deal view", lambda: shutil.rmtree(plugins / "capsulectl-deal.d")),
                 ("the plugin", lambda: (plugins / "capsulectl-calibration").unlink()),
                 ("capsulectl", lambda: (self.home / ".local/bin/capsulectl").write_text("#!/bin/bash\necho other\n"))):
             with self.subTest(broken=name):
