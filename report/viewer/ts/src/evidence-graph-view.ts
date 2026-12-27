@@ -9420,6 +9420,15 @@ async function drawVerifiedContext(
       root.classList.toggle("cv-shell-chrome", had);
     }
   };
+  // What the reader sees now, with no scrollbar reserved: where the page does
+  // not scroll it is a scrollbar wider than what was measured, so a rule that
+  // applies only there must change no style and hide no word.
+  const shownAs = (parts: readonly Element[], was: FrameLook): boolean => {
+    const now = measureLooks(parts, root.classList.contains("cv-shell-chrome"));
+    return (
+      now.look === was.look && (now.readable !== "no" || was.readable === "no")
+    );
+  };
   // The core strip (core-strip.ts) is held to the same rules as the
   // banner: its words, structure and look are the core's, and it opens its
   // own region, right after the banner (#1282).
@@ -9583,6 +9592,12 @@ async function drawVerifiedContext(
       top.hidden ||
       !stripIntact(at.header) ||
       snapshot(at.held) !== at.words ||
+      !shownAs(
+        at.held,
+        root.classList.contains("cv-shell-chrome")
+          ? at.looks.chrome
+          : at.looks.plain,
+      ) ||
       !sameLook(
         looks(at.held, root.classList.contains("cv-shell-chrome")),
         root.classList.contains("cv-shell-chrome")
@@ -10290,30 +10305,35 @@ async function drawVerifiedContext(
   ];
   let culprits: Candidate[] = [];
   // The held parts' look with every sheet of `off` disabled, as it now is.
-  const lookWithout = (off: readonly Candidate[]): FrameLook => {
+  const without = <T>(off: readonly Candidate[], measure: () => T): T => {
     const sheets = off.flatMap((c) => c.sheet() ?? []);
     const was = sheets.map((sheet) => sheet.disabled);
     for (const sheet of sheets) sheet.disabled = true;
     try {
-      return looks(held, root.classList.contains("cv-shell-chrome"));
+      return measure();
     } finally {
       sheets.forEach((sheet, i) => {
         sheet.disabled = was[i]!;
       });
     }
   };
+  const lookWithout = (off: readonly Candidate[]): FrameLook =>
+    without(off, () => looks(held, root.classList.contains("cv-shell-chrome")));
+  // Without `off`, the frame looks as `bare`, measured and as the reader sees it.
+  const sameWithout = (off: readonly Candidate[], bare: FrameLook): boolean =>
+    sameLateLook(lookWithout(off), bare) &&
+    without(off, () => shownAs(held, bare));
   return {
     violated(): boolean {
-      const on = looks(held, root.classList.contains("cv-shell-chrome"));
       const bare = lookWithout(candidates);
-      if (sameLateLook(on, bare)) return false;
+      if (sameWithout([], bare)) return false;
       // The smallest set whose removal gives the page its look without any of the module's sheets: from all of them, put
       // each back that the frame does not need removed. Two sheets that each hide the report stay, one that only recolours
       // the module's own content goes back, and a style another script added while the module ran goes back too.
       culprits = [...candidates];
       for (const c of candidates) {
         const rest = culprits.filter((other) => other !== c);
-        if (sameLateLook(lookWithout(rest), bare)) culprits = rest;
+        if (sameWithout(rest, bare)) culprits = rest;
       }
       return true;
     },
