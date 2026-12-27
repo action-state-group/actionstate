@@ -133,6 +133,52 @@ describe("the calendar", () => {
     );
   });
 
+  it("says no claim only of the group with the gap, and only for a row drawn", () => {
+    const gap = (id: string, day: string): CalendarModel["cases"][number] => ({
+      id,
+      label: id,
+      day,
+      checks: [check("a", "met"), check("a", "undecided", "")],
+    });
+    const two = draw(
+      model({
+        cases: [
+          gap("c", "2026-12-03"),
+          {
+            id: "d",
+            label: "d",
+            day: "2026-12-03",
+            checks: [check("b", "not-met")],
+          },
+        ],
+      }),
+    );
+    expect(
+      [...day(two, "03").querySelectorAll(".untiered [role=img]")].map((e) =>
+        e.getAttribute("aria-label"),
+      ),
+    ).toEqual(["A · No claim · Undecided", "B · No check of this kind"]);
+    const undated = draw(
+      model({
+        cases: [
+          {
+            id: "d",
+            label: "d",
+            day: "2026-12-03",
+            checks: [check("a", "met")],
+          },
+          gap("c", "no day"),
+        ],
+      }),
+    );
+    expect(undated.textContent).toContain(
+      monthWord("month-calendar.legend.rows"),
+    );
+    expect(undated.textContent).not.toContain(
+      monthWord("month-calendar.legend.rows.no-claim"),
+    );
+  });
+
   it("counts out of scope and later as other, as the amber dot does", () => {
     const root = draw(
       model({

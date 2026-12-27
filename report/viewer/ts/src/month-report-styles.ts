@@ -37,7 +37,8 @@ export const MONTH_CALENDAR_CSS = `
 .cv-month-grid.weekly{grid-template-columns:repeat(8,minmax(0,1fr));}
 .cv-month-day{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:72px;padding:4px;border:1px solid rgba(107,114,128,.3);border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;}
 button.cv-month-day{cursor:pointer;}
-.cv-month-day.out,.cv-month-day.off{opacity:.55;}
+.cv-month-day.off{opacity:.55;}
+.cv-month-day.out{border-color:transparent;opacity:.4;}
 .cv-month-day>b{font-size:15px;}
 .cv-month-dots,.cv-month-band{display:flex;flex-direction:column;gap:3px;align-self:stretch;}
 .cv-month-band{flex-direction:row;flex-wrap:wrap;justify-content:center;border-radius:4px;padding:2px;background:rgba(37,99,235,.1);}

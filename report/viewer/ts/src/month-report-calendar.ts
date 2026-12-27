@@ -256,11 +256,15 @@ export function renderMonthCalendar(
             ...new Set(set.map((c) => monthWord(`state.${c.state}`))),
           ];
           mark.setAttribute("role", "img");
+          // "No claim" is said of a group that has the gap, never of the
+          // empty place beside it.
           mark.title = [
             g.name,
-            tier === ""
-              ? monthWord("month-calendar.no-claim")
-              : monthWord(`tier.${tier}`),
+            ...(tier !== ""
+              ? [monthWord(`tier.${tier}`)]
+              : set.length > 0
+                ? [monthWord("month-calendar.no-claim")]
+                : []),
             states.join(", ") || monthWord("month-calendar.no-row"),
           ].join(" · ");
           mark.setAttribute("aria-label", mark.title);
@@ -356,7 +360,7 @@ export function renderMonthCalendar(
     guide,
     // Each line names only what this calendar can draw.
     ...[
-      model.cases.some((c) => c.checks.some((k) => !TIERS.includes(k.tier)))
+      grid.querySelector(".cv-month-band.untiered") !== null
         ? "rows.no-claim"
         : "rows",
       "colors",
