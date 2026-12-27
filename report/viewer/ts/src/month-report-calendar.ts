@@ -94,10 +94,14 @@ export function casesOfLines(model: OutcomeReportModel): readonly DayCase[] {
 /** What one dot says of a group's checks of one tier on one day. */
 export type Dot = "void" | "miss" | "pass" | "limit";
 
+/** Neither met nor not met: what turns a dot amber, and what a day's line counts as "other". */
+const isOther = (c: DayCheck): boolean =>
+  c.state !== "met" && c.state !== "not-met";
+
 export function dotOf(checks: readonly DayCheck[]): Dot {
   if (checks.length === 0) return "void";
   if (checks.some((c) => c.state === "not-met")) return "miss";
-  return checks.every((c) => c.state === "met") ? "pass" : "limit";
+  return checks.some(isOther) ? "limit" : "pass";
 }
 
 const DAY = 86_400_000;
@@ -134,9 +138,7 @@ function caseLine(entry: DayCase, group: string): string {
   const notMet = checks.filter((c) => c.state === "not-met").length;
   // The checks neither met nor failed are counted too, so "0 not met" never
   // reads as clean.
-  const other = checks.filter((c) =>
-    ["undecided", "unchecked", "unverified"].includes(c.state),
-  ).length;
+  const other = checks.filter(isOther).length;
   const said =
     checks.length === 1
       ? monthWord(`state.${checks[0]!.state}`)

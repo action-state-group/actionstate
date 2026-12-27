@@ -133,6 +133,25 @@ describe("the calendar", () => {
     );
   });
 
+  it("counts out of scope and later as other, as the amber dot does", () => {
+    const root = draw(
+      model({
+        cases: [
+          {
+            id: "c",
+            label: "c",
+            day: "2026-12-03",
+            checks: [check("a", "out-of-scope"), check("a", "later")],
+          },
+        ],
+      }),
+    );
+    day(root, "03").click();
+    expect(root.querySelector(".cv-month-tray")!.textContent).toContain(
+      "c · 0 not met · 2 other",
+    );
+  });
+
   it("names the no-claim row and the day not run only where drawn", () => {
     const plain = draw(model()).textContent!;
     expect(plain).toContain(monthWord("month-calendar.legend.rows"));
