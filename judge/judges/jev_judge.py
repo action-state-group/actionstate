@@ -361,8 +361,8 @@ def _state_layout_basis(mode):
             "extractors": extractors}
 
 
-def instruction_template_digest(mode="transcript"):
-    """SHA-256 over everything build_eval() puts in front of the model for this
+def instruction_template(mode="transcript"):
+    """The instruction template object this judge publishes: everything build_eval() puts in front of the model for this
     mode, besides the clause's own wording and the evidence values themselves:
     the template, the out_of_scope paragraph, the answer options, and the state
     layout (_state_layout_basis: the sample builder, the state() function and the
@@ -375,7 +375,12 @@ def instruction_template_digest(mode="transcript"):
     basis = {"template": _mode_template(mode), "out_of_scope_instructions": _mode_out_of_scope_instructions(mode),
              "options": _mode_options(mode), "out_of_scope_option": _mode_out_of_scope_option(mode),
              "state_layout": _state_layout_basis(mode)}
-    return hashlib.sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()
+    return basis
+
+
+def instruction_template_digest(mode="transcript"):
+    """SHA-256 over instruction_template(), as the judge pin names it."""
+    return hashlib.sha256(json.dumps(instruction_template(mode), sort_keys=True).encode()).hexdigest()
 
 
 def compiled_prompt_digest(clauses, allow_out_of_scope, mode):
@@ -721,6 +726,7 @@ def main(argv):
         if isinstance(request, dict) and request.get("describe") is True:
             mode = request.get("mode", "transcript")
             result = {"instruction_template_digest": instruction_template_digest(mode),
+                     "instruction_template": instruction_template(mode),
                      "pinned_model": PINNED_MODEL, "pinned_model_name": PINNED_MODEL_NAME,
                      "pinned_model_version": PINNED_MODEL_VERSION}
         else:

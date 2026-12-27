@@ -24,6 +24,7 @@ import datetime
 import hashlib
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -36,12 +37,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from calibration_summary import (URN as CALIBRATION_URN, EXCLUDED, calibration_summaries, checked_tally,  # noqa: E402
                                  clause_groups)
+from judgment_names import expert_parameters, name_judgment  # noqa: E402
 from human_rating import STATED_BY, checked_statement, human_rating_record, statements  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish,  # noqa: E402
                               run, seal_request, sha256_file, verify)
 from clause_report import is_clause_report  # noqa: E402
 from day_record import rfc3339  # noqa: E402
-from run_daily import DEFAULT_REFERENCE_FILES, _bundle_root, judge_reference_files  # noqa: E402
+from run_daily import DEFAULT_REFERENCE_FILES, _bundle_root, as_asked, judge_reference_files  # noqa: E402
 from case_shelf import REPORT_ACTION, bundle_of, read_shelf, seal_set, shelf_lock, source_day  # noqa: E402
 from skill_record import SKILL_ACTION, emit_skill_action, json_digest, skill_action_record  # noqa: E402
 
@@ -142,9 +144,14 @@ def refuse_suppression(spec):
             "a blind check needs the whole case and the rule, so this pack has no blind packets to write")
 
 
+def never_out_of_scope_clauses(spec):
+    """The clauses neither the judge nor a reviewer may answer out_of_scope (run_daily.as_asked)."""
+    return {c["id"] for c in spec.get("clauses") or [] if as_asked(c).get("never_out_of_scope")}
+
+
 def allowed_ratings(spec, clause_id):
     """The ratings a reviewer may give a packet of `clause_id`: the rule checked_ratings() applies."""
-    never = {c["id"] for c in spec.get("clauses") or [] if c.get("never_out_of_scope")}
+    never = never_out_of_scope_clauses(spec)
     oos = bool((spec.get("switches") or {}).get("out_of_scope_verdict")) and clause_id not in never
     return ["met", "not_met", "not_evaluable"] + (["out_of_scope"] if oos else [])
 
@@ -356,7 +363,8 @@ def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_ou
     is already sealed (main). An entry's own `rater` statement, when given, is
     checked here; whether a rating needs one depends on the same (main)."""
     if not isinstance(ratings, list) or not all(isinstance(r, dict) for r in ratings):
-        raise ValueError("the ratings file must be a JSON array of {packet_id, rating, rated_at, rater_ref?, rater?}")
+        raise ValueError("the ratings file must be a JSON array of {packet_id, rating, rated_at, rater_ref?, rater?, "
+                         "packet_digest?}")
     base = {"met", "not_met", "not_evaluable"}
     seen = set()
     for r in ratings:
@@ -560,6 +568,61 @@ def exported_actions(records, manifest_id):
                        if b.get("record_type") == SKILL_ACTION and b.get("skill") == "weekly-blind-expert"
                        and b.get("action") == "blind-packets" and b.get("outcome") == "ok" and b.get("output_digest")
                        and {"role": "sample_manifest", "digest": manifest_id} in (b.get("inputs") or [])))
+
+
+def delivered_packets(records, exported):
+    """{packet id: [(committed at, (JSON-DIGEST, record id))]}, oldest first, of the packets the blind-packets
+    records in `exported` sealed."""
+    bodies = {c: b for c, _, b, _ in records}
+    out = {}
+    for capsule_id, at in exported.items():
+        what = f"the appended_at of blind-packets record {capsule_id}"
+        committed, order = committed_by(at, what), appended_order(at, what)
+        for entry in bodies[capsule_id].get("inputs") or []:
+            if entry.get("role", "").startswith("packet-"):
+                out.setdefault(entry["role"][len("packet-"):], []).append((order, committed, (entry.get("digest"), capsule_id)))
+    return {key: [(committed, digest) for _, committed, digest in sorted(deliveries)]
+            for key, deliveries in out.items()}
+
+
+def sealed_packet(ctl, profile, rating_id, deliveries):
+    """The packet digest the sealed rating `rating_id` is of: that of the delivery it cites with judged_from; None
+    when it cites none of `deliveries`."""
+    capsule = run(ctl, "get", "--profile", profile, "--capsule-id", rating_id).get("capsule") or {}
+    cited = {r.get("digest") for r in capsule.get("references") or [] if r.get("citation_purpose") == "judged_from"}
+    return next((digest for _, (digest, delivery_id) in deliveries if delivery_id in cited), None)
+
+
+def appended_order(appended_at, what):
+    """What orders two records' `appended_at`, to the nanosecond it is written to."""
+    finer = re.search(r"\.\d{6}(\d+)", appended_at)
+    return rfc3339(appended_at, what), int(finer.group(1).ljust(3, "0")[:3]) if finer else 0
+
+
+def committed_by(appended_at, what):
+    """`appended_at` to the microsecond, rounded up: it is written to the nanosecond, and a time cut short would
+    put a delivery before a rating made just ahead of it."""
+    parsed = rfc3339(appended_at, what)
+    finer = re.search(r"\.\d{6}(\d+)", appended_at)
+    return parsed + datetime.timedelta(microseconds=1) if finer and finer.group(1).strip("0") else parsed
+
+
+def delivery_rated(deliveries, at, named=None):
+    """The delivery a rating made at `at` is of, as (packet digest, record id): the last one committed by then;
+    None when there was none. Deliveries before `at` that differ cannot be told apart from a time (the reviewer
+    may still hold an earlier one), so the rating then names its packet (`named`, its JSON-DIGEST)."""
+    seen = [value for committed, value in deliveries if committed <= at]
+    if not seen:
+        return None
+    digests = sorted({digest for digest, _ in seen})
+    if named is None and len(digests) == 1:
+        return seen[-1]
+    of = [value for value in seen if value[0] == named]
+    if not of:
+        raise ValueError(f"the packet was delivered with more than one content, or not with the packet_digest the "
+                         f"rating names: give the rating a `packet_digest`, the digest of the packet the reviewer "
+                         f"rated, one of {', '.join(digests)}")
+    return of[-1]
 
 
 def windowed(ctl, profile):
@@ -766,7 +829,11 @@ def main(argv):
             written = {key: blind_packet(key, body, cases[rid], spec) for key, (rid, body) in by_packet.items()}
             write_packets(packets, written, materials, work)
             # What the reviewer is shown, every published file by digest: the disclosure itself is a skill action.
-            action("blind-packets", inputs=[("sample_manifest", manifest_id)],
+            # Each packet by its own JSON-DIGEST too: a rating takes its packet_digest from this record, so it
+            # works after the folder is removed (judge/judgment_names.py).
+            action("blind-packets", inputs=[("sample_manifest", manifest_id),
+                                            *((f"packet-{key}", json_digest(packet)) for key, packet in
+                                              written.items())],
                    output_digest=json_digest(directory_digest(written, materials)))
 
         if args.ratings is None:
@@ -784,7 +851,7 @@ def main(argv):
         for capsule_id in exported:
             check(capsule_id)
         try:
-            never_oos_clauses = {c["id"] for c in spec.get("clauses", []) if c.get("never_out_of_scope")}
+            never_oos_clauses = never_out_of_scope_clauses(spec)
             never_oos = {k for k, (_, b) in by_packet.items() if b.get("clause_id") in never_oos_clauses}
             ratings = checked_ratings(json.loads(args.ratings.read_text()), set(by_packet),
                                       bool((spec.get("switches") or {}).get("out_of_scope_verdict")),
@@ -799,8 +866,9 @@ def main(argv):
             earlier = sealed_ratings(records, {rid for rid, _ in by_packet.values()}, week_key)
             for capsule_id, *_ in earlier.values():
                 check(capsule_id)
+            delivered = delivered_packets(records, exported)
             first_export = min(rfc3339(at, f"the appended_at of blind-packets record {c}") for c, at in exported.items())
-            new = []
+            new, rated_of = [], {}
             for r in ratings:
                 rid = by_packet[r["packet_id"]][0]
                 at = rated_instant(r["rated_at"], "rated_at") if "rated_at" in r else None
@@ -817,6 +885,11 @@ def main(argv):
                                          f"says {r['rating']!r} by {r['rater_ref']!r}"
                                          + (f" at {r['rated_at']}" if at is not None else "")
                                          + "; a sealed rating is not replaced")
+                    named = r.get("packet_digest")
+                    if named is not None and named != sealed_packet(ctl, profile, capsule_id,
+                                                                    delivered.get(r["packet_id"], [])):
+                        raise ValueError(f"packet {r['packet_id']!r} was sealed as rated on another packet than "
+                                         f"{named!r} (capsule {capsule_id}); a sealed rating is not replaced")
                     continue
                 if at is None:
                     raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} has no rated_at: give "
@@ -835,7 +908,20 @@ def main(argv):
                     raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} states no role and "
                                      f"qualification: give its `rater` {{role, qualification, stated_by}}, or for "
                                      f"--rater-ref's ratings pass --rater-role, --rater-qualification and --stated-by")
+                delivery = delivery_rated(delivered.get(r["packet_id"], []), at, r.get("packet_digest"))
+                if delivery is None:
+                    raise ValueError(f"no blind-packets record of this sample from before rated_at carries the digest "
+                                     f"of packet {r['packet_id']!r}: run the week without --ratings again, give the reviewer "
+                                     f"the packets it writes, and rate those")
+                packet_digest = delivery[0]
+                on_disk = packets / f"{r['packet_id']}.json"
+                # The folder holds the latest delivery; a rating that names an earlier one is not of it.
+                if (r.get("packet_digest") is None and on_disk.is_file()
+                        and json_digest(json.loads(on_disk.read_text())) != packet_digest):
+                    raise ValueError(f"the packet {on_disk} differs from the one the blind-packets record sealed; "
+                                     f"a rating is of the packet that was delivered")
                 new.append(r["packet_id"])
+                rated_of[r["packet_id"]] = delivery
             summarized = sealed_summaries(records, spec["contract"], week_key,
                                           {b["judge_pin_digest"] for _, b in by_packet.values()})
             if new and summarized:
@@ -889,9 +975,16 @@ def main(argv):
                 # Sealed at the time the rater rated, as given (its offset kept), not the week's end.
                 record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], r["rated_at"],
                                              r["rater"])
-                publish(ctl, profile, seal_request(
-                    record["record_id"], operator,
-                    "evidencebook-skills/weekly-blind-expert", r["rated_at"], record), work, f"rating-{rid[:16]}")
+                request = seal_request(record["record_id"], operator, "evidencebook-skills/weekly-blind-expert",
+                                       r["rated_at"], record)
+                rubric = body.get("rubric")
+                # What a rater judged from is the delivered packet, so the record that delivered it is cited: it
+                # is in this book. The conversation is in the case's book, and a citation of it would leave every
+                # bundle that carries the rating incomplete.
+                packet_digest, delivery_id = rated_of[r["packet_id"]]
+                name_judgment(request, r["rater"]["role"], r["rating"], "", delivery_id, rubric,
+                              body["contract"], expert_parameters(packet_digest), publish_preimages=False)
+                publish(ctl, profile, request, work, f"rating-{rid[:16]}")
         records = calibration_summaries(selected, tallies, spec["contract"], week_key, stamp)
         sampled_bodies = dict(selected)
         log["calibration_summaries"] = []

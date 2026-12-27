@@ -119,7 +119,8 @@ def main(argv):
             for r in book:
                 if r["capsule_id"] == cid and "body" in r:
                     return out({"artifacts": [{"name": "payload", "content": r["body"]}],
-                                "capsule": {"action_id": r["action_id"], "provenance_mode": {"mode": "backfilled"}}})
+                                "capsule": {"action_id": r["action_id"], "provenance_mode": {"mode": "backfilled"},
+                                            "references": r.get("references", [])}})
                 if r["capsule_id"] == cid and r["kind"] == "capsule":  # a Capsule that carries no payload
                     return out({"artifacts": [], "capsule": {"action_id": r["action_id"]}})
         return refuse(f"no capsule {cid}")
@@ -129,8 +130,11 @@ def main(argv):
         request = json.loads(pathlib.Path(opts["--request"]).read_text())
         cid = h(json.dumps(request, sort_keys=True))
         book = st["books"][opts["--case"]] if argv[0] == "book" else st["profile_book"]
+        cited = [{"type": c["Type"], "digest_alg": c["DigestAlg"], "digest": c["Digest"],
+                  "citation_purpose": c["CitationPurpose"]} for c in request["capsule"].get("References") or []]
         if not any(r["capsule_id"] == cid for r in book):
             book.append({"capsule_id": cid, "action_id": request["capsule"]["ActionID"], "kind": "capsule",
+                         "references": cited,
                          "timestamp": request["capsule"]["Timestamp"], "committed_at": NOW, "body": request["payload"]})
         return out({"capsule_id": cid})
     if argv[:2] == ["cll", "list"]:

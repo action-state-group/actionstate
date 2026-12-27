@@ -107,7 +107,9 @@ and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case book
     week whose packets are out seals its ratings even when its packets could not be written again.
     It does need the successful `blind-packets` record of the sealed sample: a run stopped after the
     seal and before its packets has none, and its ratings are refused until a run without
-    `--ratings` writes them.
+    `--ratings` writes them. A `blind-packets` record written before ratings were sealed as judgments
+    carries no digest per packet, so that week's ratings are refused the same way: run it without
+    `--ratings` again, give the reviewer the packets it writes, and rate those.
 - Present the packet to the rater the user designates (who rates is the user's responsibility);
   record their rating (`met`, `not_met`,
   `not_evaluable`, or `out_of_scope` when the contract allows it) as `human-rating/v1`
@@ -115,8 +117,9 @@ and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case book
   human: when the user's designated rater is not a person, the record still says `human_report`, and
   the report that cites it states who or what rated; `blind: true`), whose `case` cites the
   `clause-report/v1` Capsule it audits (`citation_purpose: rated_case`, the report's
-  digest), via `publish`. The ratings file is `[{packet_id, rating, rated_at, rater_ref?, rater?}]`, one
-  entry per packet; a `packet_id` outside this sample is refused. `rated_at` is when the rater
+  digest), via `publish`. The ratings file is `[{packet_id, rating, rated_at, rater_ref?, rater?,
+  packet_digest?}]`, one entry per packet (`packet_digest` only when a packet was delivered with more
+  than one content before `rated_at`; the refusal lists them); a `packet_id` outside this sample is refused. `rated_at` is when the rater
   rated the packet, as an RFC 3339 timestamp with a UTC offset (such as
   `2026-11-03T14:05:00-06:00`, to the microsecond at most), and the rating is sealed with that
   time: the time the reviewer states, sealed as given and witnessed by no one. The run never fills
@@ -140,6 +143,13 @@ and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case book
   binding of each rater of that summary's pin, through the capsule's `References` by digest; the record bodies are
   unchanged. Re-running a week with a different bindings file seals different capsules, not the earlier ones again. A rater with
   no entry is cited for nothing, and a reader says that rater's book and controller are not in the bundle.
+
+  A sealed rating cites, with `judged_from`, the `blind-packets` record that delivered its packet: the
+  rater judged the packet as shown. That record holds one `packet-<packet_id>` input per packet, and the
+  rating does not publish which. To find it, compute for each input digest `d` the JSON-DIGEST of
+  `{"protocol": "evidencebook-skills/weekly-blind-expert/blind-v1", "packet_digest": d}`: the one equal to
+  the rating's `judge_parameters_digest` is its packet. The rating's `case` names the rated report, and
+  that report's own `judged_from` names the conversation.
 - `calibration summarize REPORTS_FILE RATINGS_FILE` — reduce the week's ratings against
   the sampled reports they audit into **agreement as k of n per judge pin**, nothing more.
   The verb returns per-pin totals only, and owns which pairs count (met or not_met on
