@@ -27,3 +27,27 @@ export const MONTH_REPORT_CSS = `
 @media screen and (max-width:600px){.cv-month{padding:10px;}.cv-month-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media print{.cv-month-full::details-content{content-visibility:visible;display:block;}}
 `;
+
+/** The calendar's rules, appended to the shell's sheet. */
+export const MONTH_CALENDAR_CSS = `
+.cv-month-cal select{font:inherit;font-size:13px;padding:6px;width:100%;}
+.cv-month-guide{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin:8px 0;align-items:baseline;}
+.cv-month-name{grid-column:1/-1}
+.cv-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;font-size:12px;}
+.cv-month-grid.weekly{grid-template-columns:repeat(8,minmax(0,1fr));}
+.cv-month-day{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:72px;padding:4px;border:1px solid rgba(107,114,128,.3);border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;}
+button.cv-month-day{cursor:pointer;}
+.cv-month-day.off{opacity:.55;}
+.cv-month-day.out{border-color:transparent;opacity:.4;}
+.cv-month-day>b{font-size:15px;}
+.cv-month-dots,.cv-month-band{display:flex;flex-direction:column;gap:3px;align-self:stretch;}
+.cv-month-band{flex-direction:row;flex-wrap:wrap;justify-content:center;border-radius:4px;padding:2px;background:rgba(37,99,235,.1);}
+.cv-month-band.judged{background:rgba(124,58,237,.1);}
+.cv-month-dot{width:7px;height:7px;border-radius:50%;background:rgba(107,114,128,.3);}
+.cv-month-dot.pass{background:#12805c;}
+.cv-month-dot.miss{background:#d92d20;}
+.cv-month-dot.limit{background:#b87817;}
+.cv-month-week{align-self:center;text-align:center;}
+.cv-month-tray li{margin:4px 0;overflow-wrap:anywhere;}
+@media print{.cv-month-tray{display:none;}}
+`;
