@@ -6022,7 +6022,10 @@
     if (ownOnly && !model.shop_unsigned) notes.push(d.el("p", { "data-else": "whose" }, [this.say(model, "deal.else.whose.text")]));
     // On a buyer's own copy only (#3567): one set of keys signs for every seller, so sellers can match the buyer.
     if (this.ownPage(model) && !drawShared && model.role === "buyer") notes.push(d.el("p", { "data-else": "same-keys" }, [w("deal.else.same_keys")]));
-    notes.push(this.dealHeadline(model));
+    // The terms section beside these notes says why no term is listed, so the headline does not say it again (#3754).
+    var head = this.dealHeadline(model), said = head.querySelector("[data-rows-state]");
+    if (said) head.removeChild(said);
+    notes.push(head);
     notes = notes.concat(this.copyNotes(model, false));
     if (model.pack_digest) notes.push(this.note(w("deal.pack_digest"), { "data-pack": "true" }), d.el("p", { class: "cv-mono" }, [this.val(model.pack_digest, S.pack_digest)]));
     var r = model.rests_on;
@@ -8625,9 +8628,19 @@
     if (half === "passed" && own(WORDS, key + ".both")) key += ".both";
     // A copy that holds an agreement whose signatures were not checked says so (#3754).
     else if (half === "not_checked" && model.agreement && own(WORDS, key + ".unchecked_sides")) key += ".unchecked_sides";
+    // Records the footer's claim covers that are not the file's own: capsulectl checked those, not this page (#3754).
+    var listed = {}, outside = {};
+    model.records.forEach(function (r) { if (r.src.bundle.indexOf("/records/") === 0) listed[str(get(r.value, "capsule_id"))] = at(r.src, "/capsule_id"); });
+    model.records.forEach(function (r) { var id = str(get(r.value, "capsule_id")); if (!own(listed, id)) outside[id] = at(r.src, "/capsule_id"); });
+    var others = Object.keys(outside), counts = null;
+    if (others.length > 0 && own(WORDS, key + ".split")) {
+      key += ".split";
+      var d = this.d, counted = function (by) { var ids = Object.keys(by); return derivedNode(d, "count", ids.length, ids.map(function (id) { return by[id]; })); };
+      counts = { n: counted(listed), others: counted(outside) };
+    }
     // The caveat on the seller's name and site, moved here from the seller block (#814 item 2), unchanged.
     var caveat = this.namedSeller(model) ? this.d.el("span", { "data-party-note": "" }, [" ", w("deal.party.card.note")]) : null;
-    return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model), caveat].filter(function (n) { return n; }));
+    return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [counts === null ? w(key) : w(key, counts), this.paymentNote(model), caveat].filter(function (n) { return n; }));
   };
 
   // One block of the shared page skeleton: a wrapper that takes the marker the description names (receipt.css gives it no box

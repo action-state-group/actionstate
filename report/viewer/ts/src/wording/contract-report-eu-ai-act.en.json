@@ -720,6 +720,7 @@
     "record.rung.8.check": "This page did not check who controls this key: it reads no controller record.",
     "record.rung.8.gap": "this page does not run it yet: it reads no controller binding record",
     "record.rung.9.title": "Records named by the records in this file",
+    "record.rung.9.none": "This record names no other record.",
     "record.rung.9.sub": "cited records",
     "record.rung.9.proves.own": "The cited records are in this bundle. Not: that they cite back, or the other book's consistency unless you hold its proof material.",
     "record.rung.9.proves.shared": "The cited records are in this bundle. Not: that they cite back, or the other book's consistency unless the reader holds its proof material.",

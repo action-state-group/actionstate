@@ -371,6 +371,7 @@ import {
   DEAL_FAILURE_WORDS,
   dealFailureCauses,
   dealHolderRole,
+  dealRecordsOutside,
   isDealReceipt,
 } from "./deal-failure-notice.js";
 
@@ -2285,13 +2286,60 @@ function renderDealTechnicalDetails(
     box.append(independent);
   }
   const total = core.members.reduce((n, m) => n + m.count, records.count);
-  return renderTechnicalDetails(input, w, ladderWords, {
+  // A deal shows steps from records that are not among this file's own, which capsulectl's check covers and the
+  // ladder does not (#3754): the rows say whose records they count, and one line says who checked the others.
+  const role =
+    receipt.dealV1 === true ? dealHolderRole(input.context.bundle) : null;
+  const outside =
+    role === null || core.members.length > 0
+      ? []
+      : dealRecordsOutside(input.context.bundle, input.context.recordIndex);
+  const others = outside.length;
+  const counted: PageLadderWords =
+    others === 0
+      ? ladderWords
+      : {
+          ...ladderWords,
+          count: (k, n) =>
+            receiptWord(
+              `receipt_page.ladder.count.${core.shared ? role! : "own"}`,
+              { k, n },
+            ),
+        };
+  const outsideBy = (["buyer", "seller", "adjudicator"] as const)
+    .map((side) => [side, outside.filter((s) => s === side).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([side, n]) =>
+      receiptWord(`receipt_page.ladder.others.${side}`, { n }),
+    )
+    .join(receiptWord("receipt_page.ladder.others.join"));
+  // The command the re-check box gives for this very file.
+  const command =
+    recheck
+      .map((node) =>
+        node instanceof HTMLElement
+          ? node.querySelector('[data-verify-command="page"]')?.textContent
+          : undefined,
+      )
+      .find((text) => typeof text === "string") ??
+    "capsulectl deal verify --bundle <file>";
+  return renderTechnicalDetails(input, w, counted, {
     ladderHeading: w.t("technical.ladder.h"),
     // The ladder reads this file; a copy it carries is verified apart, and its records are only listed (#693).
     ladderLede:
       core.members.length === 0
         ? w.t("technical.ladder.lede")
         : `${w.t("technical.ladder.lede")} ${receiptWord("receipt_page.ladder.outer_only")}`,
+    ...(others === 0
+      ? {}
+      : {
+          ladderLede: `${w.t("technical.ladder.lede")} ${receiptWord(
+            others === 1
+              ? "receipt_page.ladder.others.one"
+              : "receipt_page.ladder.others",
+            { n: others, who: outsideBy, command },
+          )}`,
+        }),
     recordsHeading: w.t("technical.records.h"),
     recordsLede: w.p("technical.records.lede", total, { n: total }),
     records: records.node,

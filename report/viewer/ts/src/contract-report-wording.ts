@@ -942,6 +942,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "record.rung.5.unanchored",
   "record.rung.7.note-unread",
   "record.rung.9.count",
+  "record.rung.9.none",
   ...["clear", "digest-only", "bodies-by-digest", "commitment"].map(
     (t) => `record.tag.${t}`,
   ),
@@ -1867,9 +1868,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "6dcec19d5ff09e5d6acb46976b9e3187bf9ab8e19ada1def838e8985490820ae",
-  groups: "db642bae962d08774dcf60330d6ca2e8420f3b4594b86b2434f14d70a8653f8a",
-  generic: "69ea9ff2941ee73827178a0d68d9ef5524fd5dfd6e3d388651c4f47838aa18df",
+  lines: "2faa574bfdf58382462bf589fca6557d2f621bdd938dfe35f91a407d0e29dc72",
+  groups: "42c84356a200bebbf468fb9f3a630a047ed8a578b7c65c7edc72c12430a2c3fe",
+  generic: "565f4b0f967dc09ce9140302b5e92ebe879ac671e14b482f64f6fb1355a87e51",
 });
 
 export interface Words {

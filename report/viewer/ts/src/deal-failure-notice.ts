@@ -37,6 +37,40 @@ export function dealHolderRole(bundle: unknown): "buyer" | "seller" | null {
   return role === "buyer" || role === "seller" ? role : null;
 }
 
+/**
+ * The records a deal's book carries that are not among the file's own
+ * `records`, each by whose key signed it: the holder's, the other side's,
+ * or an adjudicator's (neither of the two the agreement names).
+ */
+export function dealRecordsOutside(
+  bundle: unknown,
+  records: ReadonlyMap<string, unknown>,
+): ("buyer" | "seller" | "adjudicator")[] {
+  const role = dealHolderRole(bundle);
+  const book = obj(obj(obj(obj(bundle)["extensions"])["x-deal-v1"])["book"]);
+  const agreement = obj(book["agreement"]);
+  const holderKey = obj(agreement["record"])["key_id"];
+  const otherKey = obj(obj(agreement["payload"])["body"])["counterparty_key"];
+  if (role === null) return [];
+  const outside = new Map<string, "buyer" | "seller" | "adjudicator">();
+  for (const pair of [agreement, ...Object.values(obj(book["relied_on"]))]) {
+    const record = obj(obj(pair)["record"]);
+    const id = record["capsule_id"];
+    if (typeof id !== "string" || records.has(id)) continue;
+    outside.set(
+      id,
+      record["key_id"] === holderKey
+        ? role
+        : record["key_id"] === otherKey
+          ? role === "buyer"
+            ? "seller"
+            : "buyer"
+          : "adjudicator",
+    );
+  }
+  return [...outside.values()];
+}
+
 /** The sentence for a check this notice has no plain cause for: AAC's own words for it, so nothing fails silently. */
 function otherCheck(words: string): string {
   const w = words.replace(/\.$/, "");

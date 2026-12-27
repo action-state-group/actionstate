@@ -557,9 +557,11 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
         ? "PASS"
         : "NOT_CHECKED",
     // Where every named record is in this file there is nothing to say past the ids (#3754).
-    here === refs.length
-      ? undefined
-      : t("record.rung.9.count", { n: here, of: refs.length }),
+    refs.length === 0
+      ? t("record.rung.9.none")
+      : here === refs.length
+        ? undefined
+        : t("record.rung.9.count", { n: here, of: refs.length }),
     t("record.rung.9.sub"),
   );
 
