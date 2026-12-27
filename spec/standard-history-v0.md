@@ -1893,10 +1893,10 @@ with a form over several stores. Everything §18 says of `/9` holds of `/10`, `/
 they name a token, except where this section says otherwise. `/1` to `/9` are unchanged by it.
 
 The holder chooses which of the two forms a party gets. Without a person's yes, the answer is
-always `this_store`: every request made under §3 is answered with a `this_store` card. An
-`all_stores` card is not an answer to such a request, which carries `expected_pin` and cannot name
-a checkpoint not yet cut (§19.2). The holder hands it over outside the request, and the reader is
-shown the card's time and decides itself whether that is recent enough. It is made only on the
+always `this_store`: a request made under §3 is answered with a `this_store` card or refused, as
+§3 says. An `all_stores` card is not an answer to such a request, which carries `expected_pin` and
+cannot name a checkpoint not yet cut (§19.2). The holder hands it over outside the request (§19.4),
+and the reader is shown the card's time and decides itself whether that is recent enough. It is made only on the
 person's yes for that counterparty and that card; a holder never reuses one made on an earlier yes.
 The answering store cuts a checkpoint of its own for it, so it never shares an anchor with a
 `this_store` card or with another `all_stores` card, and `caller_invariance` (§3, §13; IP §7.2) is
@@ -1919,6 +1919,7 @@ A `/10` card has `/9`'s members and these:
 | Member | Value |
 |---|---|
 | `covers` | REQUIRED: `"this_store"` or `"all_stores"` |
+| `anchor_time` | REQUIRED with `all_stores`, absent with `this_store`: the time of the checkpoint `anchor` names, in the form of the entries' `anchor_time` |
 | `stores` | REQUIRED with `all_stores`, absent with `this_store`: an array of one entry for every other store counted, sorted by `key_id`, with no `key_id` twice and not the card's own. It may be empty |
 
 An entry of `stores` is `{"key_id", "shelf_log_id", "checkpoint_key", "anchor", "anchor_time",
@@ -1934,7 +1935,7 @@ log that its deals are counted as of (64 lowercase hex) and that checkpoint's ti
   had with the same counterparty in another store are not in them.
 - **`all_stores`**: the counts are over the deals of the answering store as of `anchor` and of
   each entry's store as of its `anchor`, together. Each listed store's checkpoint is cut for this
-  card, and the answering store's after all of them: the card's time `T` is the answering anchor's,
+  card, and the answering store's after all of them: the card's time `T` is its `anchor_time`,
   every entry's `anchor_time` is at or before `T` and no more than one hour before it, and a record
   that is not under its store's `anchor` is not counted. Each store's deal entries are formed as of
   that store's own anchor time, exactly as a card of that store alone would form them (§11.1 "One
@@ -1956,10 +1957,28 @@ Each entry's `signature` is Ed25519, by the entry's key, over the bytes
 store's key signs the same card for the same answering key (with its Ed25519 signer, also where it
 seals its records with ML-DSA): a key signs for the whole list and for
 the counts, an entry cannot be moved to another card, and another key cannot send the card on as
-its own. The card is then signed and
-anchored as any card is, by the answering store.
+its own. A `this_store` card is
+then signed and anchored as any card is, by the answering store, and an `all_stores` card is
+anchored so and handed over as §19.4 says.
 
-### 19.4 What a verifier reports and shows
+### 19.4 Handing over an `all_stores` card
+
+There is no request, so there is no IP envelope. The holder hands over:
+
+- the card's octets, the UTF-8 of its JCS form;
+- the answering store's signer key, and its Ed25519 signature over the bytes
+  `standard_history/10 card` `0x0A` followed by the card's octets;
+- the answering store's checkpoint that `anchor` names, its checkpoint public key and its shelf
+  log's id.
+
+How these travel is the host's. Where §1 to §18 read a card's envelope, a verifier reads for an
+`all_stores` card: the signer key as the `responder`, this signature as the envelope's signature,
+and the card's `anchor` as the envelope's `anchor.digest`. The envelope properties that compare a
+request (`request_binding`, `subject_binding`) are `NOT_CHECKED`. A verifier that cannot verify the
+signature does not show the card's counts as the holder's. An anchor's witness Receipts and a
+card statement (§13) travel beside it as beside any card.
+
+### 19.5 What a verifier reports and shows
 
 - `card_form` includes §19.1.
 - A new property, `stores_signed`, only for `all_stores`: every entry's signature verifies under
@@ -1967,9 +1986,10 @@ anchored as any card is, by the answering store.
   the card and its signer's key.
 - A new property, `stores_as_of`, only for `all_stores`: every entry's `anchor_time` is the time
   of the checkpoint `anchor` names, verified under the entry's `checkpoint_key` and `shelf_log_id`,
-  and lies within §19.2's hour. `NOT_CHECKED` without those checkpoints and the card's anchor time.
+  and lies within §19.2's hour of the card's `anchor_time`, which is the time of the answering
+  checkpoint handed over (§19.4). `NOT_CHECKED` without those checkpoints and the card's anchor time.
   A `FAIL` of either property means the card is not a standard card.
-- `as_of` (§6, §11.7) for an `all_stores` card: `anchor` equals the envelope's, and `since` and
+- `as_of` (§6, §11.7) for an `all_stores` card: `anchor` is the checkpoint handed over (§19.4), and `since` and
   `coverage_start` are the latest of the answering store's own and the entries', each checked for
   its store as §6 and §11.5 check it. It does not require them to equal the answering store's. It
   is `NOT_CHECKED` without every store's first checkpoint and coverage start.
@@ -1993,7 +2013,7 @@ anchored as any card is, by the answering store.
   join readings of the holder's stores taken up to an hour before the card's time, and that a state
   may have changed since. The card carries totals only, so no part is shown per store.
 
-### 19.5 Security and privacy considerations
+### 19.6 Security and privacy considerations
 
 - An `all_stores` card discloses every listed store's key and checkpoint. A party that later sees
   one of those keys, or is shown it by another counterparty, connects the two. This is the
