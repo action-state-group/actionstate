@@ -982,6 +982,14 @@ describe("what the holder chose, on their own receipt (#1438)", () => {
     });
     expect(shared.querySelector("[data-you-chose]")).toBeNull();
   });
+  it("never says on an explicitly shared copy that sellers can match the buyer (#3567)", async () => {
+    const own = await page("keep-copy", json("keep-copy.verify.json"), {});
+    expect(own.querySelector('[data-else="same-keys"]')).not.toBeNull();
+    const shared = await page("keep-copy", json("keep-copy.verify.json"), {
+      trust: { copy: "shared" },
+    });
+    expect(shared.textContent).not.toContain("Sellers you deal with");
+  });
 });
 
 // capsule-viewer#1466 (Sherlock2's ruling, 2026-12-13): the payer's mesh payment receipt carries the deal's own

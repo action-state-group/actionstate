@@ -1,0 +1,6 @@
+# The deal receipt's Checks list puts the lines not checked above the fold of what passed, which reads "Checks that passed",
+# and the due tile says "Payment due" (#3457). The deal receipt is the only page kind that changes.
+receipt-deal-1280-dark
+receipt-deal-1280-light
+receipt-deal-393-dark
+receipt-deal-393-light

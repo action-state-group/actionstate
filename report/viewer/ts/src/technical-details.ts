@@ -233,7 +233,8 @@ export function renderLadderRows(
           (key) => w.t(key),
           number,
           input.voice,
-          rungCheck(w, number),
+          // Nothing to ask for where every record that cites one found it (#3457).
+          number === 9 && !by.has("NOT_CHECKED") ? {} : rungCheck(w, number),
           by.size === 1 && by.has("PASS"),
         ),
       );

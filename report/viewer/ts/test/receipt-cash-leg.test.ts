@@ -94,7 +94,7 @@ describe("cash legs", () => {
     expect(shown(el)).toBe("payment_recorded");
     expect(el.querySelector("[data-term-cash-twice]")).toBeNull();
     expect(el.querySelector("[data-headline]")?.textContent).toBe(
-      "Your agent recorded $40.00 received in cash. You haven't said yet whether the other terms were met.",
+      "Your agent recorded $40.00 received in cash. The other terms are not due yet.",
     );
     expect(el.textContent).toContain("Recorded as received in cash");
     expect(el.querySelector('[data-surface="payment-note"]')?.textContent).toBe(
@@ -228,7 +228,7 @@ describe("cash legs", () => {
     },
   );
 
-  const HOLDER_SELLER = "The holder of this copy's records is the seller.";
+  const HOLDER_SELLER = "This copy was made from the seller's records.";
 
   it("the unsigned copy for the buyer says once that the holder is the seller", async () => {
     const el = await draw("cash", "cash-one-shared");
@@ -268,11 +268,11 @@ describe("cash legs", () => {
   });
 
   it.each([
-    ["refund-buyer", "You recorded", "your"],
-    ["refund-seller", "The buyer recorded", "their"],
+    ["refund-buyer", "You recorded", "your", "payment and its refund are"],
+    ["refund-seller", "The buyer recorded", "their", "payment is"],
   ])(
     "a cash refund, %s: the buyer's own statement, never cash the seller received",
-    async (name, who, whose) => {
+    async (name, who, whose, recorded) => {
       const el = await draw("cash", name);
       expect(el.textContent).toContain(
         `${who} a refund of $40.00 received in cash. This is ${whose} own statement: no payment reference confirms it.`,
@@ -284,7 +284,7 @@ describe("cash legs", () => {
       expect(
         el.querySelector('[data-surface="payment-note"]')?.textContent,
       ).toBe(
-        " The payment is recorded as settled; this page checks no payment proof.",
+        ` The ${recorded} recorded as settled; this page checks no payment proof.`,
       );
     },
   );
@@ -301,7 +301,9 @@ describe("cash legs", () => {
       );
       expect(el.querySelector('[data-tile="amount"]')).toBeNull();
       expect(el.textContent).not.toMatch(/seller('s agent)? recorded/iu);
-      expect(el.textContent).toContain(`${who} $5.00 received in cash.`);
+      expect(el.textContent).toContain(
+        `${who} receiving $5.00 in cash (cashback)`,
+      );
     },
   );
 

@@ -11,6 +11,10 @@ prints: it says to download the plugin file built for their capsulectl from
 the plugin's release and install it with `capsulectl plugin install <file>`.
 Installing it is the user's step: never run `plugin install` yourself.
 
+Tell the user this before you make the profile, in these words:
+
+> Sellers you deal with can tell, by comparing their records, that you are the same buyer. Your agent uses the same keys with all of them. To prevent this, use a separate profile for each seller.
+
 ```sh
 capsulectl --profile deal deal init --dir ~/.local/share/capsule-deal
 ```

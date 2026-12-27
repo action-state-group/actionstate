@@ -142,7 +142,7 @@ describe("a deal receipt whose shop signed nothing", () => {
       "Your agent's own record of what you're buying, made before you pay. The shop did not sign it.",
     );
     expect(t).toContain(
-      "Your agent recorded the payment. You haven't said yet whether the other terms were met.",
+      "Your agent recorded the payment. The other terms are not due yet.",
     );
     const shop = (await draw(unsigned("shop"))).textContent ?? "";
     expect(shop).toContain(

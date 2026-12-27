@@ -413,14 +413,15 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     }
   });
 
-  it("the rows that held come first and the not-checked ones last; what starts something sits under Next (#713 step 6)", async () => {
+  it("the not-checked rows come first, above what held; what starts something sits under Next (#713 step 6)", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const states = [...root.querySelectorAll("[data-trust-row]")].map((r) =>
       r.getAttribute("data-check-state"),
     );
-    const firstNot = states.indexOf("not_checked");
-    expect(firstNot).toBeGreaterThan(0);
-    expect(states.slice(firstNot).every((s) => s === "not_checked")).toBe(true);
+    // What was not checked is read before the fold of what passed (#3457).
+    const firstOther = states.findIndex((s) => s !== "not_checked");
+    expect(firstOther).toBeGreaterThan(0);
+    expect(states.slice(firstOther)).not.toContain("not_checked");
     const card = root.querySelector('[data-surface="trust"]')!;
     // The rows that start something sit under "Next", after the checks; the sealed records are in Technical details (#713 step 6).
     expect(card.querySelector('[data-surface="challenge"]')).toBeNull();
@@ -443,7 +444,7 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(root.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
     expect(root.querySelectorAll("[data-trust-fold]")).toHaveLength(1);
     expect(text(root.querySelector("[data-trust-fold] [data-pill]"))).toMatch(
-      /^✓ \d+ checks? passed$/u,
+      /^✓ Checks that passed$/u,
     );
     const lede = root.querySelector(".cv-rcpt-lede");
     expect(lede?.hasAttribute("hidden")).toBe(true);

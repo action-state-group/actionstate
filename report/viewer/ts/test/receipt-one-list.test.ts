@@ -25,7 +25,7 @@ describe("the middle as one list", () => {
   it("says the holder's own words are not in the file, above the list", async () => {
     const el = list(await page("cash", "cash-one"));
     expect(el.querySelector("[data-own-words]")?.textContent).toBe(
-      "The holder's own words are not in this file.",
+      "The seller's own words are not in this file.",
     );
     const words = el.querySelector("[data-own-words]")!;
     expect(
@@ -63,7 +63,7 @@ describe("whose account a line is", () => {
   it("marks the offer of a shop that signed nothing as the holder's record", async () => {
     const el = await page("shop-unsigned", "shop");
     expect(el.querySelector("[data-as-recorded]")?.textContent).toBe(
-      "As recorded by the holder",
+      "As recorded by the buyer",
     );
   });
 });

@@ -91,23 +91,22 @@ describe("the direction of money", () => {
   );
 
   // The buyer's record of receiving the money is shown as theirs: on their step and in their records.
-  it("the seller's copy says \"recorded as received\" only of the other side's records", async () => {
+  it("the seller's copy says money was received only of the other side's records", async () => {
     const el = await draw("owed-only-seller");
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let found = 0;
-    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
-      if (!/recorded as received/iu.test(n.textContent ?? "")) continue;
-      found++;
-      const row = n.parentElement!.closest("li")!;
-      if (row.hasAttribute("data-step-book")) {
-        // A step: from the other side's book, under the buyer's name.
-        expect(row.getAttribute("data-step-book")).toBe("other");
-        expect(row.querySelector(".cv-rcpt-step__who")!.textContent).toBe(
-          "The buyer",
-        );
-      } else expect(row.textContent).toMatch(/the other side.s book/u);
+    el.querySelectorAll("style,script").forEach((x) => x.remove());
+    expect(el.textContent).not.toMatch(
+      /You recorded receiving|recorded as received/iu,
+    );
+    const steps = [...el.querySelectorAll("li[data-step-book]")].filter((li) =>
+      /recorded receiving/iu.test(li.textContent ?? ""),
+    );
+    expect(steps.length).toBeGreaterThan(0);
+    for (const li of steps) {
+      expect(li.getAttribute("data-step-book")).toBe("other");
+      expect(li.querySelector(".cv-rcpt-step__who")!.textContent).toBe(
+        "The buyer",
+      );
     }
-    expect(found).toBeGreaterThan(0);
   });
 
   const note = (el: HTMLElement) =>

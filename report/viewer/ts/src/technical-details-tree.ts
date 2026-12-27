@@ -814,7 +814,7 @@ export function copyTile(
  * not checked. No value is dropped: each numbered part folds under its own
  * heading, and the re-check line moves up with its Copy button.
  */
-export function layoutLadderOverview(root: HTMLElement): void {
+export function layoutLadderOverview(root: HTMLElement, oneLine = false): void {
   const doc = root.ownerDocument;
   const make = (tag: string, className: string, text?: string): HTMLElement => {
     const node = doc.createElement(tag);
@@ -874,7 +874,34 @@ export function layoutLadderOverview(root: HTMLElement): void {
     part.append(make("strong", "", String(value)), make("span", "", label));
     totals.append(part);
   }
-  result.append(totals);
+  if (oneLine) {
+    // Each listed row is in exactly one class, so the classes add up to the rows; a class with none is left out (#3457).
+    const absent =
+      rows.length -
+      passed.length -
+      partial.length -
+      failed.length -
+      unchecked.length;
+    const classes = (
+      [
+        ["failed", failed.length],
+        ["partial", partial.length],
+        ["passed", passed.length],
+        ["not-checked", unchecked.length],
+        ["absent", absent],
+      ] as const
+    )
+      .filter(([, n]) => n > 0)
+      .map(([name, n]) => word(`tests.${name}`, { n }))
+      .join(", ");
+    const line = make(
+      "p",
+      "cv-over-tests",
+      word("tests", { total: rows.length, classes }),
+    );
+    line.dataset.testsLine = "";
+    result.append(line);
+  } else result.append(totals);
   // What the page's own lists say failed is above the folds too.
   if (failed.length === 0) lift(result, ownFailed);
   const reading = root.querySelector('ul[data-checks="capsulectl"]');
