@@ -4,9 +4,7 @@ package deal
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -655,7 +653,4 @@ func (s *dealSession) v1UnsentDeals(ctx context.Context) (map[string]bool, error
 }
 
 // digestBytesHex is the SHA-256 of b, hex.
-func digestBytesHex(b []byte) string {
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:])
-}
+func digestBytesHex(b []byte) string { return gateSHA256Hex(b) }
