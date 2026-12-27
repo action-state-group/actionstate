@@ -39,6 +39,8 @@ export interface MonthReportModel {
   readonly period: Period;
   /** Obligations cite articles and count requirements; rules do not. */
   readonly kind: "obligations" | "rules";
+  /** `x-deployment`'s deployer, the producer's own statement. */
+  readonly deployer?: string;
   readonly evaluation?: string;
   readonly frozenRules?: string;
   readonly judge?: string;
@@ -368,7 +370,14 @@ export function renderMonthReport(
           "div",
           "cv-month-period",
           make(doc, "b", "", `${model.period.from} – ${model.period.to} UTC`),
-          make(doc, "div", "", monthWord("deployer.absent")),
+          make(
+            doc,
+            "div",
+            "",
+            model.deployer === undefined
+              ? monthWord("deployer.absent")
+              : monthWord("deployer.stated", { name: model.deployer }),
+          ),
         ),
       ),
       meta,

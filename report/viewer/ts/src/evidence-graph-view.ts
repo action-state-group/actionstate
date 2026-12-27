@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { renderMonthPage } from "./month-report-page.js";
+import { monthPeriodOf, monthWitness } from "./month-report-rows.js";
 import { paintCaseGlyphs } from "./report-levels.js";
 import { derivedText, expandMarksIn } from "./report-marks.js";
 import {
@@ -1060,6 +1062,34 @@ function oneRuleOneCase(result: ResultRoot): boolean {
 }
 
 /** A rule report's first-screen model, from the Result and what the page's own checks said. */
+/**
+ * A month report under a layout the month page draws (actionstate#3655), with
+ * the Result dated by the page's case days.
+ */
+function monthLayoutOf(
+  words: ContractReportGrouping | undefined,
+  result: ResultRoot,
+  options: { readonly caseDays?: unknown },
+) {
+  if (words !== "groups" && words !== "lines") return undefined;
+  const dated = { ...result };
+  registerCaseDays(dated, readCaseDays(options.caseDays as never));
+  markCaseTextWithheld(dated);
+  const period = monthPeriodOf(dated);
+  return period === undefined ? undefined : { words, result: dated, period };
+}
+
+/** The checks the page lists under one heading, in its own words. */
+function checkNames(root: HTMLElement, which: string): readonly string[] {
+  return [...root.querySelectorAll(`ul[data-checks="${which}"] > li`)].map(
+    (item) => {
+      const own = item.cloneNode(true) as HTMLElement;
+      own.querySelector("details")?.remove();
+      return own.textContent!.trim();
+    },
+  );
+}
+
 async function ruleReportFirstScreen(
   root: HTMLElement,
   input: {
@@ -10157,7 +10187,9 @@ async function drawVerifiedContext(
       if (gap?.nodeType === 3 && gap.textContent === " ") gap.remove();
     } else summary.textContent = checked.line;
   }
-  let checkTotals: { passed: number; failed: number } | undefined;
+  let checkTotals:
+    | { passed: number; failed: number; notChecked: number }
+    | undefined;
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined) {
     const outcomePage =
@@ -10351,10 +10383,14 @@ async function drawVerifiedContext(
     verified &&
     refusal === undefined &&
     receipt === undefined &&
-    chrome === COMPLIANCE_CHROME &&
+    (chrome === COMPLIANCE_CHROME || chrome === OUTCOME_CHROME) &&
     selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
     strip !== undefined &&
-    checkTotals !== undefined
+    checkTotals !== undefined &&
+    // Outcomes has no first screen, so only its month report draws one.
+    (chrome === COMPLIANCE_CHROME ||
+      monthLayoutOf(plan?.drawn?.frame.words, strip.result, options) !==
+        undefined)
   ) {
     const model = await ruleReportFirstScreen(root, {
       result: strip.result,
@@ -10396,7 +10432,46 @@ async function drawVerifiedContext(
       ),
     });
     const own = bundleRecord(bundle, strip.result.capsuleId);
-    foldBehind(root, renderFirstScreen(root.ownerDocument, model), {
+    const month = monthLayoutOf(
+      plan?.drawn?.frame.words,
+      strip.result,
+      options,
+    );
+    const screen =
+      month === undefined
+        ? renderFirstScreen(root.ownerDocument, model)
+        : await renderMonthPage(root.ownerDocument, {
+            result: month.result,
+            period: month.period,
+            bundle,
+            resultDocument: resultDocument(context, strip.result),
+            ...(month.words === "groups" && plan?.drawn !== undefined
+              ? {
+                  presentation: bodyInput(
+                    plan.drawn,
+                    plan.dropHostPack ? undefined : choice,
+                    month.result,
+                    [],
+                  ).presentation,
+                }
+              : {}),
+            facts: {
+              title:
+                root.querySelector("h1")?.textContent ??
+                firstScreenWord("units.case"),
+              records: coverage.total,
+              checks: {
+                ...checkTotals,
+                failedNames: checkNames(root, "failed"),
+                notRunNames: checkNames(root, "not-checked"),
+              },
+              passed:
+                bannerModel.state !== "failed" && checkTotals.failed === 0,
+              witness: monthWitness(bundle, withStrict(context)),
+              ...(model.alone === undefined ? {} : { alone: model.alone }),
+            },
+          });
+    foldBehind(root, screen, {
       result: strip.result.capsuleId,
       ...(typeof own?.["key_id"] === "string" ? { signer: own["key_id"] } : {}),
     });
