@@ -45,6 +45,55 @@ type v1CodeCheck struct {
 	// Approval, on a fail only, says whether the person said yes to the action
 	// the rule failed on: "given", "missing" or "unknown".
 	Approval string `json:"approval,omitempty"`
+	// NotRunReason, on a not_run only, says why when it is not that no check
+	// measures the rule: notRunOlderTool.
+	NotRunReason string `json:"not_run_reason,omitempty"`
+}
+
+const (
+	// notRunOlderTool: the check ran from a tool that sends no agent_effort.
+	notRunOlderTool = "older_tool"
+	// notesNotSent starts the reason the engine gives that rule then
+	// (capsule-engine's guard effortNotSent).
+	notesNotSent = "the tool sent no notes of what the agent did before this"
+	// effortRuleID is the everyday rule on what was recorded before a
+	// purchase (asg/everyday 0.3.12).
+	effortRuleID = "r28-record-how-the-purchase-was-chosen"
+)
+
+// codeAnswerWeight orders two findings of one rule: codeAnswerRank's order,
+// with an older tool's not_run above a rule that does not apply and below any
+// answer.
+func codeAnswerWeight(answer, notRunReason string) int {
+	if notRunReason == notRunOlderTool {
+		return 2*codeAnswerRank["not_applicable"] + 1
+	}
+	return 2 * codeAnswerRank[answer]
+}
+
+// counted purchases are the classes the rule on recorded notes counts.
+var countedPurchases = []string{classMoneyPurchase, classBookingCreate}
+
+// purchases says whether the deal took a purchase at all, and whether it took
+// one that no check of that action preceded.
+func purchases(events []sealedEvent) (any, unchecked bool) {
+	if len(events) == 0 || events[0].Event.Open == nil {
+		return false, false
+	}
+	dealType, role := events[0].Event.Open.Type, dealRole(events)
+	checked := map[string]bool{}
+	for _, se := range events {
+		switch ev := se.Event; {
+		case ev.Kind == "check" && ev.Check != nil:
+			checked[ev.Check.Action] = true // until the next action of that kind
+		case ev.Kind == "act" && ev.Act != nil && ev.Act.Direction != "in" &&
+			slices.Contains(countedPurchases, dealRoleActionClass(role, dealType, ev.Act.Action, ev.Act.Direction)):
+			any = true
+			unchecked = unchecked || ev.Act.AuthorizedBy == "" && !checked[ev.Act.Action]
+			delete(checked, ev.Act.Action)
+		}
+	}
+	return any, unchecked
 }
 
 const everydayRuleset = "asg/everyday/"
@@ -179,21 +228,38 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 			if !ok {
 				continue
 			}
-			answer := f.Verdict
+			answer, why := f.Verdict, ""
 			if isDeclaredRule(f) {
 				answer = "not_run"
+			}
+			if answer == "not_applicable" && strings.HasPrefix(f.Reason, notesNotSent) {
+				answer, why = "not_run", notRunOlderTool
 			}
 			// "unchecked" and any word not ranked here answer nothing.
 			approval := ""
 			if answer == "fail" {
 				approval = approvals[se.CapsuleID]
 			}
-			if codeAnswerRank[answer] > codeAnswerRank[c.Answer] ||
-				answer == c.Answer && approvalRank[approval] > approvalRank[c.Approval] {
-				c.Answer, c.Verdict, c.Approval = answer, &verdict, approval
+			weight, held := codeAnswerWeight(answer, why), codeAnswerWeight(c.Answer, c.NotRunReason)
+			if weight > held || weight == held && approvalRank[approval] > approvalRank[c.Approval] {
+				c.Answer, c.Verdict, c.Approval, c.NotRunReason = answer, &verdict, approval, why
+				if why != "" {
+					c.Verdict = nil // a not_run cites no verdict
+				}
 			}
 			byID[ruleID] = c
 		}
+	}
+	// The rule on recorded notes reads the deal's purchases too: one never
+	// checked is not_evaluable, and a settled deal with no purchase is out of the rule's scope.
+	if c, ok := byID[effortRuleID]; ok {
+		switch bought, unchecked := purchases(events); {
+		case unchecked && c.Answer != "fail":
+			c.Answer, c.Verdict, c.NotRunReason = "not_evaluable", nil, ""
+		case !bought && settled && c.Answer == "not_run" && c.NotRunReason == "":
+			c.Answer = "not_applicable"
+		}
+		byID[effortRuleID] = c
 	}
 	for _, c := range byID {
 		out.Rules = append(out.Rules, c)

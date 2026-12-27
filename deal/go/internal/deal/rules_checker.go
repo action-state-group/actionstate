@@ -310,6 +310,22 @@ func runPinnedChecker(ctx context.Context, p cli.Profile, role string, input []b
 	if !asked {
 		stdout, stderr, timedOut, err = run(arguments)
 	}
+	// A checker from before agent_effort refuses the whole input, and would
+	// evaluate no rule: the pinned command runs once more without the member,
+	// and the input kept is the bytes that run read.
+	if err != nil && !timedOut && agentEffortRefused.MatchString(strings.TrimSpace(stderr.String())) {
+		if without, had := withoutAgentEffort(input); had {
+			input = without
+			if kept != nil {
+				kept.Input = input
+			}
+			args := arguments
+			if asked {
+				args = slices.Concat(arguments[:subcommand], []string{matchedFlag}, arguments[subcommand:])
+			}
+			stdout, stderr, timedOut, err = run(args)
+		}
+	}
 	switch {
 	case timedOut:
 		return notEvaluated("timeout", "the rules checker did not answer within "+timeout.String())
@@ -1077,8 +1093,77 @@ func (s *dealSession) rulesInput(ctx context.Context, capsuleID string, events [
 			return nil, nil, err
 		}
 	}
+	// agent_effort: on a buyer's deal, what the agent's notes held before this
+	// check (agentEffortOf). A seller's deal sends none.
+	if dealRole(events) == dealRoleBuyer {
+		input[agentEffortMember] = agentEffortOf(capsuleID, events)
+	}
 	raw, err := json.Marshal(input)
 	return raw, scope, err
+}
+
+// agentEffortMember is the checker input's account of the agent's own notes
+// (x-deal PROFILE §8).
+const agentEffortMember = "agent_effort"
+
+// agentEffort is that member: booleans alone, never the notes' words. The
+// tool never sets journal_unreadable: a deal whose steps cannot be read fails
+// the check before any input is built.
+type agentEffort struct {
+	Searched          bool `json:"searched"`
+	OptionsListed     bool `json:"options_listed"`
+	RecommendedBought bool `json:"recommended_bought"`
+}
+
+// agentEffortOf reads the agent's moves up to the check capsuleID:
+// recommended_bought is whether the latest recommendation names the item that
+// check is about.
+func agentEffortOf(capsuleID string, events []sealedEvent) agentEffort {
+	var out agentEffort
+	recommended, item := "", ""
+	for _, se := range events {
+		if m := se.Event.AgentMove; m != nil {
+			switch m.Move {
+			case moveSearched:
+				out.Searched = true
+			case moveOptions:
+				out.OptionsListed = true
+			case moveRecommended:
+				recommended = m.Item
+			}
+		}
+		if sn := se.Event.Snapshot; se.CapsuleID == capsuleID && sn != nil && sn.Terms != nil {
+			item = sn.Terms.Item
+		}
+	}
+	if item == "" {
+		// A check that states no item is about the one agreed.
+		if state, err := foldDeal(events); err == nil {
+			item = state.agreed.Item
+		}
+	}
+	out.RecommendedBought = recommended != "" && sameItemName(recommended, item)
+	return out
+}
+
+// agentEffortRefused is the whole refusal of a checker whose input schema does
+// not have agent_effort: one failure, an unknown member at the top. A checker
+// that has it and refuses its content fails below "/".
+var agentEffortRefused = regexp.MustCompile(`^([a-z-]+: )*external-check-input-v0\.schema\.json: does not validate: at '/': additionalProperties$`)
+
+// withoutAgentEffort is input with agent_effort left out, and whether it had
+// one.
+func withoutAgentEffort(input []byte) ([]byte, bool) {
+	var doc map[string]json.RawMessage
+	if json.Unmarshal(input, &doc) != nil || doc[agentEffortMember] == nil {
+		return input, false
+	}
+	delete(doc, agentEffortMember)
+	out, err := json.Marshal(doc)
+	if err != nil {
+		return input, false
+	}
+	return out, true
 }
 
 // withAgreedRecourse is events with the checked pay step's recourse read over

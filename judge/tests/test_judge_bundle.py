@@ -1918,6 +1918,20 @@ class CodeCheckAnswersFirst(CliRun):
             judge_bundle.run(compiled_pack(), bundle, ["2", "8"], None, "jev-1.13.0", GENERATED_AT,
                              backend=never_called_backend())
 
+    def test_an_older_tool_reads_not_checked_and_never_no_purchase(self):
+        pack = full_pack()
+        rule28 = next(c["id"] for c in pack["clauses"] if c["rule_id"] == "28")
+        for why, reason in (("older_tool", judge_bundle.REASON_OLDER_TOOL), (None, judge_bundle.REASON_CODE_NOT_RUN)):
+            with self.subTest(why=why):
+                bundle = {**checked_bundle(True, r28="not_run"), "root": CAPSULE_ID}
+                if why:
+                    bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["not_run_reason"] = why
+                document, _ = judge_bundle.run_judged(pack, bundle, None, None, "m", GENERATED_AT,
+                                                      backend=fixed_backend("met"))
+                RESULT_SCHEMA.validate(document)
+                claim = next(c for c in document["claims"] if c["requirement_ref"] == rule28)
+                self.assertEqual((claim["verdict"], claim["x-rationale"]), ("not_evaluable", reason))
+
     def test_an_open_deal_is_not_judged(self):
         sent, result = self._judged(checked_bundle(False, r2="pass", r8="not_evaluable"), "2,8")
         self.assertEqual(sent, "")
