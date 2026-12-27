@@ -186,16 +186,16 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 }
 
 func TestReadTakesALegsStatusFromItsCapsule(t *testing.T) {
-	status, reference, err := legStatus([]byte(`{"record":{"settlement":{"status":"pending","payment_ref":{"value":"you are eligible"}}}}`))
+	status, reference, _, err := legStatus([]byte(`{"record":{"settlement":{"status":"pending","payment_ref":{"value":"you are eligible"}}}}`))
 	assert.Equal(t, referenceNotShown, reference, "words are not printed as a reference")
 	for in, want := range map[string]string{"": "", "order-0001": "order-0001", "eligible-1": referenceNotShown, "win-2": referenceNotShown, "REFUNDABC": referenceNotShown} {
-		_, got, err := legStatus([]byte(`{"record":{"settlement":{"payment_ref":{"value":"` + in + `"}}}}`))
+		_, got, _, err := legStatus([]byte(`{"record":{"settlement":{"payment_ref":{"value":"` + in + `"}}}}`))
 		require.NoError(t, err)
 		assert.Equal(t, want, got, in)
 	}
 	require.NoError(t, err)
 	assert.Equal(t, "pending", status)
-	_, _, err = legStatus([]byte(`{`))
+	_, _, _, err = legStatus([]byte(`{`))
 	assert.Error(t, err)
 }
 
