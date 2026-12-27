@@ -93,15 +93,15 @@ pub use record::{decode, Body, Record};
 pub use report::{
     build_report, report_payload, settled, Report, ReportBooks, ReportCheckpoint, ReportConflict,
     ReportCopy, ReportCounterpartLog, ReportFact, ReportLate, ReportLateDispute,
-    ReportLateStatement, ReportLog, ReportNotCounted, ReportOtherAgreement, ReportRestsOn,
-    ReportRow, ReportRuling, ReportSource, CHECK_FAILED, CHECK_NOT_RECOMPUTED, CHECK_NOT_RUN,
-    CHECK_PASSED, CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED, NOT_SET, PROOF_HELD, PROOF_NOT_YET,
-    PROOF_NO_LAYER, REMEDY_NOT_COUNTED, ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD,
-    SIDE_ADJUDICATOR,
+    ReportLateStatement, ReportLog, ReportNotCounted, ReportOtherAgreement, ReportReplacement,
+    ReportRestsOn, ReportRow, ReportRuling, ReportSource, CHECK_FAILED, CHECK_NOT_RECOMPUTED,
+    CHECK_NOT_RUN, CHECK_PASSED, CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED, NOT_SET, PROOF_HELD,
+    PROOF_NOT_YET, PROOF_NO_LAYER, REMEDY_NOT_COUNTED, ROWS_LISTED, ROWS_NOT_STARTED,
+    ROWS_WITHHELD, SIDE_ADJUDICATOR,
 };
 pub use report_bundle::{
     verify_report_bundle, verify_words, verify_words_agreed, Opened, OpeningTexts, ReportBook,
-    ReportBundle, ReportOpening,
+    ReportBundle, ReportOpening, ReportReplacementBook,
 };
 pub use report_verify::{report_pair, verify_report, ReportRead, STAGE_REPORT};
 pub use sent::{

@@ -2036,3 +2036,143 @@ fn the_received_and_the_named_agreement_must_both_name_the_holder() {
         );
     }
 }
+
+/// From the host's replacement offers to the report, its book and the sealed
+/// bundle extension, on two shelves (actionstate#3809). One offer counts, open
+/// or agreed; two open or two agreed count neither.
+#[test]
+fn deal_status_report_states_a_replacement() {
+    let held: Arc<Mutex<Vec<(v1::ReportReplacementBook, bool)>>> = Arc::default();
+    let host = held.clone();
+    let status =
+        v1::DealStatus::new(None).with_replacements(move |_| Ok(host.lock().unwrap().clone()));
+    let name = "buyer";
+    let buyer = Party::build(
+        name,
+        &format!("{name} record key"),
+        Some(Arc::new(status)),
+        None,
+    );
+    let h = handshake_of(buyer, Party::new("seller"), |a| {
+        a["body"]["witnesses"] = json!([])
+    });
+    let mut ba = buyer_agreement(&h, true);
+    ba["body"]["witnesses"] = json!([]);
+    let buyer_log = log_of("buyer log");
+    let (_, mine) = h.buyer.seal(&buyer_log, &ba);
+    h.buyer.receive(Some(&h.agreement_pair), Some(&h.proof));
+    h.buyer.tick();
+    h.buyer.cadence.stamp(h.buyer.now()).unwrap();
+    let status = h.buyer.status.clone().unwrap();
+    let copy = v1::ReportCopy {
+        audience: "keep".into(),
+        nonce: "a".repeat(64),
+        referee: String::new(),
+        as_of: h.buyer.now().rfc3339(),
+        text: None,
+    };
+    let (plain, plain_book) = status.report_with_book(&buyer_log, &copy).unwrap();
+    assert_eq!((plain.replacement, plain_book.replacement), (None, None));
+
+    // The buyer's offer of a new deal `deal`, and both sides' agreements to it.
+    let replaces = v1::verify_book(&mine).unwrap().digest;
+    let propose = |deal: &str| {
+        let mut o = h.offer.clone();
+        o["x-deal-v1"]["deal_id"] = json!(deal);
+        o["body"]["replaces"] = rec_ref(&replaces);
+        let pair = h.buyer.send(&o);
+        let digest = v1::verify_sent(&pair, None).unwrap().digest;
+        let open = v1::ReportReplacementBook {
+            offer: Some(serde_json::from_slice(&pair).unwrap()),
+            replaced: None,
+            agreements: None,
+        };
+        (o, digest, open)
+    };
+    let agree = |o: &Value, digest: &str, open: &v1::ReportReplacementBook, n: u8| {
+        let terms = |source: &Value, seen: Option<&str>| {
+            let mut a = source.clone();
+            a["x-deal-v1"]["deal_id"] = o["x-deal-v1"]["deal_id"].clone();
+            a["x-deal-v1"]["seen"] = json!(seen);
+            a["body"]["offer"] = rec_ref(digest);
+            let body = a["body"].as_object_mut().unwrap();
+            for k in ["witnesses", "adjudicator", "forums"] {
+                body.remove(k);
+                if let Some(v) = o["body"].get(k) {
+                    body.insert(k.into(), v.clone());
+                }
+            }
+            a
+        };
+        let (theirs_id, theirs) = h
+            .seller
+            .seal(&log_of(&format!("seller {n}")), &terms(&h.agreement, None));
+        let (_, ours) = h.buyer.seal(
+            &log_of(&format!("buyer {n}")),
+            &terms(&ba, Some(&theirs_id)),
+        );
+        let mut agreed = open.clone();
+        agreed.agreements = Some(
+            [theirs, ours]
+                .iter()
+                .map(|p| serde_json::from_slice(p).unwrap())
+                .collect(),
+        );
+        agreed
+    };
+
+    let (offer, digest, open) = propose("deal-1111111111111111");
+    *held.lock().unwrap() = vec![(open.clone(), false)];
+    let r = status
+        .report(&buyer_log, &copy)
+        .unwrap()
+        .replacement
+        .unwrap();
+    assert_eq!((r.state.as_str(), &r.offer), ("not_agreed", &digest));
+    let agreed = agree(&offer, &digest, &open, 1);
+    *held.lock().unwrap() = vec![(agreed.clone(), false)];
+    let (report, book) = status.report_with_book(&buyer_log, &copy).unwrap();
+    let member: v1::ReportReplacement = report.replacement.clone().unwrap();
+    assert_eq!(
+        (member.state.as_str(), &member.offer, member.by.as_str()),
+        ("replaced", &digest, "buyer")
+    );
+    assert_eq!(member.agreements.len(), 2);
+    assert_eq!(book.replacement.as_ref(), Some(&agreed));
+
+    let payload = v1::report_payload(&report).unwrap();
+    h.buyer.tick();
+    let c = h
+        .buyer
+        .shelf
+        .seal_sent(
+            &BookEntry {
+                payloads: vec![payload],
+                ..BookEntry::new("deal_step", EpistemicType::ProducerClaim)
+            },
+            &BTreeMap::new(),
+            actionstate_deal::REPORT_ACTION_ID,
+        )
+        .unwrap()
+        .capsule;
+    let sealed = v1::report_pair(&c.capsule, &c.envelope, &c.payload).unwrap();
+    let capsule: Value = serde_json::from_slice(&c.capsule).unwrap();
+    let ext = serde_json::to_vec(&v1::ReportBundle {
+        sealed_report: capsule["capsule_id"].as_str().map(String::from),
+        book: Some(book),
+    })
+    .unwrap();
+    let read = v1::verify_report_bundle(&sealed, &ext).unwrap();
+    assert_eq!(read.report.replacement, Some(member));
+
+    // A second offer of the same agreement: two open, or two agreed, count
+    // neither.
+    let (other, other_digest, other_open) = propose("deal-3333333333333333");
+    *held.lock().unwrap() = vec![(open, false), (other_open.clone(), false)];
+    let (report, book) = status.report_with_book(&buyer_log, &copy).unwrap();
+    assert_eq!((report.replacement, book.replacement), (None, None));
+    let other_agreed = agree(&other, &other_digest, &other_open, 2);
+    *held.lock().unwrap() = vec![(agreed, false), (other_agreed, false)];
+    let (report, book) = status.report_with_book(&buyer_log, &copy).unwrap();
+    assert_eq!((report.replacement, book.replacement), (None, None));
+}

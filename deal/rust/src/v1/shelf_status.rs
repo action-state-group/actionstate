@@ -987,7 +987,8 @@ pub struct DealStatus {
 /// The replacement offers the host holds that name an agreement of a deal,
 /// by deal_id (Go `StatusProvider.Replacements`): each as the records of
 /// `book.replacement`, and whether it was declined or cancelled.
-type Replacements = Arc<dyn Fn(&str) -> Result<Vec<(Value, bool)>, String> + Send + Sync>;
+type Replacements =
+    Arc<dyn Fn(&str) -> Result<Vec<(ReportReplacementBook, bool)>, String> + Send + Sync>;
 
 /// One snapshot of what a report rests on, with the book pair of each record
 /// read, by record id.
@@ -1026,7 +1027,7 @@ impl DealStatus {
     /// from what `replacements` returns (actionstate#3809).
     pub fn with_replacements<F>(mut self, replacements: F) -> Self
     where
-        F: Fn(&str) -> Result<Vec<(Value, bool)>, String> + Send + Sync + 'static,
+        F: Fn(&str) -> Result<Vec<(ReportReplacementBook, bool)>, String> + Send + Sync + 'static,
     {
         self.replacements = Some(Arc::new(replacements));
         self
@@ -1426,16 +1427,12 @@ impl DealStatus {
                         }
                     }
                 }
-                let mut held = Vec::new();
-                if let Some(replacements) = &self.replacements {
-                    let deal = &rb.books.own[0].record.block.deal_id;
-                    for (x, closed) in replacements(deal).map_err(ShelfError::Profile)? {
-                        let x = serde_json::from_value(x).map_err(|e| {
-                            invalid(format!("xdealv1: report: a replacement's records: {e}"))
-                        })?;
-                        held.push((x, closed));
+                let held = match &self.replacements {
+                    Some(f) => {
+                        f(&rb.books.own[0].record.block.deal_id).map_err(ShelfError::Profile)?
                     }
-                }
+                    None => Vec::new(),
+                };
                 return report_with_book(&rb, copy, &pairs, offer, held);
             }
         }
