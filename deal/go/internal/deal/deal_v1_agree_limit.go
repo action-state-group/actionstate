@@ -78,42 +78,43 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	if role == xdealv1.RoleSeller {
 		limit = limits.MinTotalMinor
 	}
-	// The retail rules admitted the deal against the buyer's limit as it was
-	// then, and the pay check reads that one again: a yes since does not raise
-	// it, or the deal would be agreed and never paid.
-	admitted, err := s.retailAdmissionUnderWay(ctx, dealID)
-	if err != nil {
-		return err
-	}
-	for i, se := range events {
-		// The admission that admitted: a refused attempt before it set no limit.
-		if role == xdealv1.RoleSeller || admitted == nil || se.Event.Admission == nil || se.Event.Admission.AdmitDigest == "" {
-			continue
-		}
-		then, err := foldDeal(events[:i+1])
-		if err != nil {
-			return err
-		}
-		if m := then.limits().MaxTotalMinor; m != nil && (limit == nil || *m < *limit) {
-			limit = m
-		}
-		break
-	}
-	if limit == nil {
-		return nil
-	}
 	price, currency, mixed := agreedTotal(prop, role)
 	if price == nil {
 		return nil
 	}
-	limitCur := strings.ToUpper(cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency))
 	priceCur := strings.ToUpper(currency)
+	// The retail rules admitted the deal against the buyer's limit as it was
+	// then, and the pay check reads that one again: a yes since does not raise
+	// it, or the deal would be agreed and never paid.
+	if role != xdealv1.RoleSeller && !mixed {
+		admitted, err := s.retailAdmissionUnderWay(ctx, dealID)
+		if err != nil {
+			return err
+		}
+		for i, se := range events {
+			// The admission that admitted: a refused attempt before it set no limit.
+			if admitted == nil || se.Event.Admission == nil || se.Event.Admission.AdmitDigest == "" {
+				continue
+			}
+			then, err := foldDeal(events[:i+1])
+			if err != nil {
+				return err
+			}
+			m, cur := then.limits().MaxTotalMinor, strings.ToUpper(cli.FirstNonEmpty(then.limits().Currency, then.open.Terms.Currency, priceCur))
+			if m != nil && cur == priceCur && *price > *m {
+				return s.notAgreed("agree.refused.over_admitted", cli.V{"limit": formatMoney(*m, cur), "price": formatMoney(*price, priceCur)},
+					fmt.Sprintf("not agreed: the offer is %s, over %s the retail rules admitted this deal against, %s. Ask the person. A new limit does not change this deal: ask for an offer within it, on a new deal", formatMoney(*price, priceCur), bound, formatMoney(*m, cur)))
+			}
+			break
+		}
+	}
+	if limit == nil {
+		return nil
+	}
+	limitCur := strings.ToUpper(cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency))
 	limitCur, priceCur = cli.FirstNonEmpty(limitCur, priceCur), cli.FirstNonEmpty(priceCur, limitCur)
 	ask := ". Ask the person. Only if they say yes, note their new limit with " + note + " and confirm it with `deal note --deal " + dealID +
 		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; then agree again"
-	if admitted != nil && role != xdealv1.RoleSeller {
-		ask = ". Ask the person. The retail rules admitted this deal against their limit as it was then, so a new limit does not change it: ask for an offer within the limit, on a new deal"
-	}
 	// The person hears the amounts and what to answer; the agent reads the
 	// commands in the error.
 	said := cli.V{"limit": formatMoney(*limit, limitCur), "price": formatMoney(*price, priceCur)}
@@ -123,11 +124,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	case limitCur != priceCur:
 		return s.notAgreed("agree.refused.other_currency", said, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
-		key := "agree.refused.over"
-		if admitted != nil {
-			key = "agree.refused.over_admitted"
-		}
-		return s.notAgreed(key, said, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
+		return s.notAgreed("agree.refused.over", said, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	case role == xdealv1.RoleSeller && *price < *limit:
 		return s.notAgreed("agree.refused.below", said, fmt.Sprintf("not agreed: the offer is %s, below %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	}

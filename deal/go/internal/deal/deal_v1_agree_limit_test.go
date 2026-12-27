@@ -135,10 +135,13 @@ func TestAgreeKeepsTheLimitTheRetailRulesAdmittedAgainst(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"a lamp, at most 50","max_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
 	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
 	agree := []string{"agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json")}
-	assert.Contains(t, v1Err(t, agree...), "a new limit does not change it")
+	assert.Contains(t, v1Err(t, agree...), "A new limit does not change this deal")
 	asked := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"up to 60","max_total_minor":6000}`))
 	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
-	assert.Contains(t, v1Err(t, agree...), "over the most you will pay, $50.00")
+	assert.Contains(t, v1Err(t, agree...), "admitted this deal against, $50.00")
+	// A limit lowered since is the person's own, and a yes raises it again.
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"at most 40","max_total_minor":4000}`))
+	assert.Contains(t, v1Err(t, agree...), "admitted this deal against, $50.00", "over what was admitted, whatever was said since")
 }
 
 // What the person is told when an agreement is refused: why, and what to
