@@ -51,7 +51,7 @@ goldens and its geometry rules alike. A receipt follows the reader's
 scheme, or the one its host declares; its dark page is the emitted page with a
 host theme declaring `color-scheme: light dark` (the Mesh saved page does)
 (`LIGHT_DARK_HOST` in `ts/test/helpers/visual-pages.ts`); History follows the
-reader's scheme itself, and so does a report, drawn light and dark. Before
+reader's scheme itself; the reports declare none and are drawn light. Before
 each screenshot the suite checks that the page's module drew and, for a dark
 page, that the scheme really switched.
 
