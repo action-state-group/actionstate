@@ -44,3 +44,21 @@ func TestStartDoesNotCountAgreementsThatDifferInTheReferee(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, *in.SameOfferAndRows)
 }
+
+// A holder's agreement that drops the offer's statement starts nothing.
+func TestStartRefusesAHolderWhoDropsTheOfferStatement(t *testing.T) {
+	d := newBookDeal(t, []Witness{fxWitness}, true, "")
+	d.offer.Body.(*ProposeBody).AdjudicatorStatement = stated()
+	od, err := Digest(d.offer)
+	require.NoError(t, err)
+	d.seller[0].Record.Body.(*AgreeBody).Offer.Digest = od
+	_, _, err = StartFromBooks(StartBooks{At: "2026-11-01T12:00:00Z", Offer: d.offer, Own: d.seller, Counterpart: d.buyer})
+	assert.ErrorContains(t, err, "referee")
+}
+
+// A statement holds its adjudicator: another one under it is not the same.
+func TestAStatementHoldsItsAdjudicator(t *testing.T) {
+	a := &AgreeBody{AdjudicatorStatement: stated(), Adjudicator: Some(Adjudicator{KeyID: "one"})}
+	b := &AgreeBody{AdjudicatorStatement: stated(), Adjudicator: Some(Adjudicator{KeyID: "two"})}
+	assert.False(t, sameRefereeMembers(a, b))
+}
