@@ -5,7 +5,7 @@ export const MONTH_REPORT_CSS = `
 .cv-month>.cv-first-check{display:none;}
 .cv-month{box-sizing:border-box;max-width:1080px;margin:0 auto;padding:16px;color:var(--aac-fg,inherit);text-align:left;overflow-wrap:anywhere;}
 .cv-month *{box-sizing:border-box;}
-.cv-month h1{margin:0;font-size:20px;}
+.cv-month h1,.cv-month h2.cv-month-title{margin:0;font-size:20px;}
 .cv-month h2{margin:24px 0 10px;font-size:17px;}
 .cv-month-card{border:1px solid rgba(107,114,128,.3);border-radius:12px;padding:16px;margin:0 0 10px;}
 .cv-month-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;}

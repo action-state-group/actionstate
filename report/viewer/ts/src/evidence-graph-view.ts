@@ -10504,6 +10504,14 @@ async function drawVerifiedContext(
                   }),
             },
           });
+    // A case-set page's header already holds the page's one h1, folded with the
+    // rest (capsule-viewer#868): the month page's title is then an h2.
+    const heading = coreTitle ? screen.querySelector("h1") : null;
+    if (month !== undefined && heading !== null) {
+      const title = element("h2", heading.textContent ?? "");
+      title.className = "cv-month-title";
+      heading.replaceWith(title);
+    }
     foldBehind(root, screen, {
       result: strip.result.capsuleId,
       ...(typeof own?.["key_id"] === "string" ? { signer: own["key_id"] } : {}),
