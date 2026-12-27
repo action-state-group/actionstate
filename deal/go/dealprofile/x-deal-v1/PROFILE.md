@@ -1214,10 +1214,10 @@ The `disclosure_yes` record's block is a journal record's: it has `deal_id`, its
 | Member | Type and limit | Holds |
 |---|---|---|
 | `agreement` | digest ref | the agreement |
-| `reader` | object with `name` (1 to 256 characters), `key` (hex64, the reader's Ed25519 public key), or both | the reader of rule 7 |
+| `reader` | object with `name` (1 to 256 characters), `key` (hex64, the reader's Ed25519 public key), or both; with both, the writer matches the key and the name is a label | the reader of rule 7 |
 | `not_other_party` | `true` | the person's statement of rule 11 |
 | `reason` | string, 1 to 32 characters, a `reason` of the pack's rows | the dispute reason |
-| `side` | `cardholder` or `merchant` | the pack's side |
+| `side` | string, 1 to 32 characters, a `side` of the pack's rows | the dispute side |
 | `pack` | `{"pack_id", "pack_version", "definition_digest"}`: two strings of 1 to 128 characters and hex64; `pack_id`, `@` and `pack_version` together are the definition's `contract_ref` | the readiness pack |
 | `rulebook_edition` | string, 1 to 256 characters | the rule edition |
 | `checkpoints` | 1 to 16 checkpoints | the evidence checkpoints |
@@ -1232,7 +1232,7 @@ The sealed report of a `dispute` copy has one more member, `readiness`, present 
 |---|---|---|
 | `pack` | as the yes's `pack` | the readiness pack's digest, apart from `pack_digest` |
 | `rulebook_edition`, `reason`, `side` | as the yes's | the same values |
-| `rows` | 0 to 256 entries, no `id` twice | each dispute row once, in the pack's order |
+| `rows` | 0 to 256 entries, no `id` twice; empty when the definition has no row for the reason and side | each dispute row once, in the pack's order |
 
 A reader MUST refuse a `pack` (any of its three members), `rulebook_edition`, `reason` or `side` that differs from the yes's.
 
