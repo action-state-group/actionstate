@@ -2047,13 +2047,16 @@
     // own book's witness time (u219) and the countersign rung (line 9).
     // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
     if (payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; })) model.mesh_payment = true;
-    // The software a Mesh payment's records name themselves (their `developer` member), for where their content records
-    // no producer (#3798). Said only when every record names the same one, with a version.
+    // The software a Mesh payment's records name themselves (their `developer` member, with a version), for where their
+    // content records no producer (#3798): one only where every record names it, several where they name more than one.
     if (model.mesh_payment) {
-      var named = v.records.filter(function (cid) { return str(get(reader.headers.get(cid), "developer")) !== null; });
-      var developers = distinct(named.map(function (cid) { return str(get(reader.headers.get(cid), "developer")); }));
-      if (named.length === v.records.length && developers.length === 1 && developers[0].indexOf("/") > 0) {
-        Object.defineProperty(model, "developer", { value: { name: developers[0], src: inRecord(named[0], "/record/developer") } });
+      var developerOf = function (cid) { var name = str(get(reader.headers.get(cid), "developer")); return name !== null && name.indexOf("/") > 0 ? name : null; };
+      var named = v.records.filter(function (cid) { return developerOf(cid) !== null; });
+      var developers = distinct(named.map(developerOf));
+      if (developers.length > 1 || (developers.length === 1 && named.length === v.records.length)) {
+        Object.defineProperty(model, "developers", { value: developers.map(function (name) {
+          return { name: name, src: inRecord(named.find(function (cid) { return developerOf(cid) === name; }), "/record/developer") };
+        }) });
       }
     }
     var closing = model.mesh_payment ? steps.find(function (s) { return s.record_type === "close"; }) : undefined;
@@ -5376,7 +5379,10 @@
     var producers = VLW(model.producers.map(function (p) { return p !== null ? VS(p, producerSrc) : w("provenance.unrecorded"); }), w("provenance.then"));
     var producedBy = w("provenance.by", { producers: producers });
     if (model.mesh_payment && model.producers.every(function (p) { return p === null; })) {
-      producedBy = model.developer !== undefined ? w("provenance.records_name", { developer: VS(model.developer.name, model.developer.src) }) : w("provenance.records_silent");
+      var names = (model.developers || []).map(function (d) { return VS(d.name, d.src); });
+      producedBy = names.length === 0 ? w("provenance.records_silent")
+        : names.length === 1 ? w("provenance.records_name", { developer: names[0] })
+        : w("provenance.records_several", { developers: VLW(names, ", ") });
     }
     var prov = [this.note(producedBy, { "data-provenance": "true" })];
     if (model.report.instructions) prov.push(this.note(VS(model.report.instructions, model.report.sources && model.report.sources.instructions), { "data-sealed-text": "instructions" }));
