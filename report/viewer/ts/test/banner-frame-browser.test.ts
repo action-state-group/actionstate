@@ -327,6 +327,15 @@ for (const setting of SETTINGS)
         );
       });
 
+      it("one on a host whose padding follows the window's width keeps a short page", async () => {
+        expect(
+          await kept(
+            "[data-test-module]{color:red}",
+            "#host{padding-inline:5%}[data-verify]{margin-left:5%}",
+          ),
+        ).toBe(true);
+      });
+
       // A reader's window where the banner's text wraps: a scrollbar the
       // module's content brings in would wrap it again (actionstate#3785).
       it.each([
