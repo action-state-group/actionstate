@@ -4,6 +4,8 @@
   "locale": "en",
   "entries": {
     "subject.version": "version {version}",
+    "subject.deployer": "Deployer: {name}, as the producer states",
+    "subject.period": "{from} to {to}",
     "headline.of": "Of {total} rule checks:",
     "headline.part.not-met": "{n} not met",
     "headline.part.undecided": "{n} could not be decided",

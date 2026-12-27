@@ -315,6 +315,7 @@ import {
   readCaseDays,
   registerCaseDays,
   type CaseDays,
+  casePeriodOf,
 } from "./case-day.js";
 import { datingStatement, outcomeModelOf } from "./outcome-report-view.js";
 import {
@@ -1127,6 +1128,11 @@ async function ruleReportFirstScreen(
   // A pack's plain name reads as words; a namespaced reference stays as it is.
   const spoken = (id: string): string =>
     id.includes(":") ? id : id.replaceAll("-", " ");
+  // The producer's own statement, and the period the Result's case set states (#3749).
+  const deployer = object(
+    object(resultDocument(input.context, result))["x-deployment"],
+  )["deployer"];
+  const period = casePeriodOf(result);
   const subject = [
     ...packRefs(result.claims).map((ref) => {
       const at = ref.lastIndexOf("@");
@@ -1135,6 +1141,12 @@ async function ruleReportFirstScreen(
         : ref;
     }),
     ...(typeof operator === "string" && operator !== "" ? [operator] : []),
+    ...(typeof deployer === "string" && deployer.trim() !== ""
+      ? [firstScreenWord("subject.deployer", { name: deployer })]
+      : []),
+    ...(period === undefined
+      ? []
+      : [firstScreenWord("subject.period", period)]),
   ].join(" · ");
   const limits: FirstScreenLimit[] = [];
   const witness = witnessStatus(input.bundle, withStrict(input.context));
