@@ -49,6 +49,14 @@ logged() {
   fi
   return "$rc"
 }
+# deal_ok: capsulectl has every page module the deal launcher's handshake states. One missing or changed file beside it
+# leaves the plugin listed, with no refusal and no such module.
+deal_ok() {
+  local p="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" want
+  want=$("$p" cli-plugin-metadata | jq -c '[.presentations[]?.manifest.id]') || return 1
+  "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -e --arg path "$p" --argjson want "$want" \
+    '($want - [.plugins[] | select(.name == "deal" and .path == $path) | .presentations[]?.id]) == []' >/dev/null
+}
 # A plugin capsulectl refuses that is not one the install needs (the book plugin, judge, calibration) is named, not fatal.
 refused_note() {
   "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -r '.refused // [] | .[] | "note: capsulectl refuses another plugin: \(.)"' >&2 || true
@@ -108,12 +116,15 @@ install_set() {
   mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/capsulectl/plugins" \
     && rm -rf "$HOME/.local/lib/capsulectl/plugins/standard-history-module" \
     && cp -R "$D/standard-history-module" "$HOME/.local/lib/capsulectl/plugins/" \
+    && rm -rf "$HOME/.local/lib/capsulectl/plugins/capsulectl-deal.d" \
+    && cp -R "$D/capsulectl-deal.d" "$HOME/.local/lib/capsulectl/plugins/" \
     && install -m 755 "$D/bin/capsulectl" "$HOME/.local/bin/capsulectl" \
     && "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | version_check_line \
     && cli_plugins_install \
     && got=$("$HOME/.local/bin/capsulectl" --version) \
     && grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" <<<"$got" \
-    && book_ok
+    && book_ok \
+    && deal_ok
 }
 install_main() {
   local VIEWER_ALREADY_STAGED=1 dir=$1 eb ctl main_mod shared_dir shared_rep assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
@@ -190,6 +201,18 @@ install_main() {
       -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
       -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \
     || die "capsulectl-book did not build from evidencebook main ($eb) with its viewer and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
+  echo "  Building capsulectl-deal from evidencebook ${eb:0:7} with the same viewer and capsule-evidence ..."
+  local deal="$dir/evidencebook/deal/go" deal_rep=
+  if [ -f "$dir/evidencebook/internal/plugin/go.mod" ]; then
+    deal_rep=$(shared_replace "$deal/go.mod" "$dir/evidencebook/internal/plugin") || die "could not read the module path of $dir/evidencebook/internal/plugin/go.mod"
+  fi
+  logged viewer_modfile "$deal" "$VIEWER_BUILD" "$D/deal-mods" ${deal_rep:+"$deal_rep"} \
+    && (cd "$deal" && logged go build -modfile="$D/deal-mods/go.mod" -mod=mod -trimpath -buildvcs=false \
+      -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
+      -o "$D/bin/capsulectl-deal" ./cmd/capsulectl-deal) \
+    && mkdir "$D/capsulectl-deal.d" \
+    && (cd "$deal" && logged go run -modfile="$D/deal-mods/go.mod" -mod=mod ./scripts/dealviewfiles "$D/capsulectl-deal.d") \
+    || die "capsulectl-deal and its view files did not build from evidencebook main ($eb); the lines above say which"
   echo "  Building capsule-engine from evidencebook ${eb:0:7} ..."
   (cd "$dir/evidencebook/engine/go" && logged go build -trimpath -o "$D/bin/capsule-engine" ./cmd/capsule-engine) \
     || die "evidencebook main ($eb) did not build capsule-engine"
@@ -216,7 +239,7 @@ install_main() {
 # Who signs a company release. Written here, never read from pairing.json, which cannot say whom to trust.
 SIGNER_REPO=action-state-group/actionstate
 SIGNER_WORKFLOW=.github/workflows/release.yml
-COMPANY_PLUGINS=(judge calibration contract discover map result settlement presentation)
+COMPANY_PLUGINS=(judge calibration contract deal discover map result settlement presentation)
 
 sha_of() { local out; out=$(shasum -a 256 "$1") || return 1; printf '%s\n' "${out%% *}"; }
 # pairing_sha <name> <origin>: the sha256 pairing.json lists for that one asset; exactly one entry, or it stops
@@ -270,18 +293,22 @@ company_installed() {
     [ "$got" = "$want" ] || return 1
   done
   [ -d "$HOME/.local/lib/capsulectl/plugins/standard-history-module" ] || return 1
-  cli_plugins_listed "${COMPANY_PLUGINS[@]}" && book_ok
+  [ -d "$HOME/.local/lib/capsulectl/plugins/capsulectl-deal.d" ] || return 1
+  cli_plugins_listed "${COMPANY_PLUGINS[@]}" && book_ok && deal_ok
 }
 # company_put: the checked files in $D, into $HOME/.local, then load-checked
 company_put() {
   mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/capsulectl/plugins" \
     && rm -rf "$HOME/.local/lib/capsulectl/plugins/standard-history-module" \
     && tar -xzf "$D/dl/standard-history-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins" \
+    && rm -rf "$HOME/.local/lib/capsulectl/plugins/capsulectl-deal.d" \
+    && tar -xzf "$D/dl/deal-view-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins" \
     && install -m 755 "$D/bin/capsulectl" "$HOME/.local/bin/capsulectl" \
     && install -m 755 "$D/dl/capsule-engine-$V-$P" "$HOME/.local/bin/capsule-engine" \
     && "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | version_check_line \
     && cli_plugins_install \
-    && book_ok
+    && book_ok \
+    && deal_ok
 }
 scratch_load() {
   (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; company_put) >/dev/null
@@ -311,7 +338,7 @@ install_company() {
   CLI_PLUGIN_V=$V
   if company_installed; then
     refused_note
-    echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: already installed"
+    echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and ten plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: already installed"
     return 0
   fi
   fetch_asset "capsulectl-$CORE_V-$P" core
@@ -319,6 +346,7 @@ install_company() {
     fetch_asset "capsulectl-$n-$V-$P" company
   done
   fetch_asset "standard-history-$V.tar.gz" company
+  fetch_asset "deal-view-$V.tar.gz" company
   fetch_asset "capsule-engine-$V-$P" company
   install -m 755 "$D/dl/capsulectl-$CORE_V-$P" "$D/bin/capsulectl"
   seen=$("$D/bin/capsulectl" --version) || die "the core in $CAPSULECTL_TAG does not run; nothing was installed"
@@ -335,7 +363,7 @@ install_company() {
     || die "capsulectl does not load release $CAPSULECTL_TAG's plugins (the lines above say what it reported); $AGAIN"
   company_put || die "capsulectl does not load release $CAPSULECTL_TAG's plugins just installed (capsulectl plugin ls says why)"
   refused_note
-  echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: installed"
+  echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and ten plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: installed"
 }
 
 if [ "${1:-}" = --main ]; then
