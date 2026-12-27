@@ -43,6 +43,32 @@ func TestPinPackDuplicateHelpers(t *testing.T) {
 		if !reflect.DeepEqual(issues, wantIssues) {
 			t.Fatalf("precondition issues = %v, want %v", issues, wantIssues)
 		}
+
+		var findingClean issueList
+		validateFinding(newMap(
+			"id", "f-1",
+			"observed", "missing log",
+			"owner_due", "provide log",
+		), "checks[0].criteria[0]", &findingClean)
+		if len(findingClean) != 0 {
+			t.Fatalf("clean finding issues = %v, want empty", findingClean)
+		}
+
+		var findingIssues issueList
+		validateFinding(newMap(
+			"id", "f-1",
+			"observed", "missing log",
+			"owner_due", "provide log",
+			"zeta", "bad",
+			"alpha", "bad",
+		), "checks[0].criteria[0]", &findingIssues)
+		wantFindingIssues := issueList{
+			"checks[0].criteria[0].finding.alpha is not a finding member (allowed: id, observed, owner_due)",
+			"checks[0].criteria[0].finding.zeta is not a finding member (allowed: id, observed, owner_due)",
+		}
+		if !reflect.DeepEqual(findingIssues, wantFindingIssues) {
+			t.Fatalf("finding issues = %v, want %v", findingIssues, wantFindingIssues)
+		}
 	})
 
 	t.Run("digestHex matches admission Write definition_digest and Write emits expected files", func(t *testing.T) {

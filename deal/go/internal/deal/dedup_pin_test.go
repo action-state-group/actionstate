@@ -7,16 +7,22 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/spf13/cobra"
@@ -187,6 +193,18 @@ func TestPinInternalDealShareRoleAndReverseHelpers(t *testing.T) {
 		err = gateCheck([]byte("ordinary clean text"), []string{"café-topsecret"}, []string{"Grace"}, nil, nil, 0)
 		require.NoError(t, err)
 	})
+
+	t.Run("auditShortWords extracts short party names and fields using shared nameWord", func(t *testing.T) {
+		events := []sealedEvent{
+			{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Amy of the West Ltd"}}}},
+			{Event: dealEvent{Kind: "disclosure", Disclosure: &dealDisclosure{
+				Fields: []dealDisclosureField{{Class: "name", Value: "Al Éva 123"}},
+			}}},
+			{Event: dealEvent{Kind: "message", Message: &dealMessage{Who: &dealWho{Name: "Bo-Jo"}}}},
+		}
+		got := auditShortWords(events)
+		assert.Equal(t, []string{"al", "eva", "amy", "bo", "jo"}, got)
+	})
 }
 
 func TestPinInternalDealTickPendingAndNotYetWitnessed(t *testing.T) {
@@ -255,7 +273,329 @@ func TestPinInternalDealTickPendingAndNotYetWitnessed(t *testing.T) {
 		gotNotYet, err = s.notYetWitnessed(ctx, c, badProfile, service, dealID, dealCP)
 		assert.Nil(t, gotNotYet)
 		require.Error(t, err)
+
+		// 5. When Target.Close fails after GetWitness reads a receipt:
+		// tickPending returns the computed status (witnessUnverified / nil) alongside
+		// the close error; notYetWitnessed returns (nil, err) as accepted.
+		db, _, err := cli.SqliteConnection(p)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = db.Close() })
+		emptyMeta := []byte(`{"size":"0","indexedSeq":"0","nodes":[],"witnesses":[]}`)
+
+		readWitnessRow := func() (uint32, []byte) {
+			var attempts uint32
+			var witnessJSON []byte
+			require.NoError(t, db.QueryRowContext(ctx,
+				`SELECT attempts, witness FROM cll_witnesses WHERE log_id = ? AND witness_id = ? AND checkpoint_size = ?`,
+				p.LogID, service, fmt.Sprintf("%d", last.CheckpointSize),
+			).Scan(&attempts, &witnessJSON))
+			return attempts, witnessJSON
+		}
+
+		// 5a. Valid receipt + Close fails: tickPending returns (nil, err), notYetWitnessed returns (nil, err).
+		validAttempts, validWitness := readWitnessRow()
+		validPort, validGetWitnessCalls := startFakeMySQLCloseFailServer(t, emptyMeta, validAttempts, validWitness)
+		mysqlP := p
+		mysqlP.Type = "mysql"
+		mysqlP.Connection.Host = "127.0.0.1"
+		mysqlP.Connection.Port = validPort
+		mysqlP.Connection.Database = "cll"
+		mysqlP.Connection.TLS = "false"
+		mysqlP.Credentials.Username = "test"
+		mysqlP.Credentials.Password = cli.Secret{}
+
+		gotTick, err = s.tickPending(ctx, mysqlP, service, last.N, last.CheckpointSize)
+		require.Error(t, err, "tickPending must propagate Target.Close failure")
+		assert.Nil(t, gotTick)
+		assert.Equal(t, 1, validGetWitnessCalls(), "tickPending must complete GetWitness before Close fails")
+
+		gotNotYet, err = s.notYetWitnessed(ctx, c, mysqlP, service, dealID, dealCP)
+		require.Error(t, err, "notYetWitnessed must propagate Target.Close failure")
+		assert.Nil(t, gotNotYet)
+		assert.Equal(t, 2, validGetWitnessCalls(), "notYetWitnessed must complete GetWitness before Close fails")
+
+		// 5b. Bad/tampered receipt + Close fails: tickPending returns (witnessUnverified(), err),
+		// while notYetWitnessed returns (nil, err).
+		storeReceipt(t, p, last.CheckpointSize, wrongKey)
+		badAttempts, badWitness := readWitnessRow()
+		badPort, badGetWitnessCalls := startFakeMySQLCloseFailServer(t, emptyMeta, badAttempts, badWitness)
+		mysqlP.Connection.Port = badPort
+
+		gotTick, err = s.tickPending(ctx, mysqlP, service, last.N, last.CheckpointSize)
+		require.Error(t, err, "tickPending must propagate Target.Close failure on bad receipt")
+		assert.Equal(t, witnessUnverified(), gotTick)
+		assert.Equal(t, 1, badGetWitnessCalls(), "tickPending must complete GetWitness before Close fails")
+
+		gotNotYet, err = s.notYetWitnessed(ctx, c, mysqlP, service, dealID, dealCP)
+		require.Error(t, err, "notYetWitnessed must propagate Target.Close failure on bad receipt")
+		assert.Nil(t, gotNotYet)
+		assert.Equal(t, 2, badGetWitnessCalls(), "notYetWitnessed must complete GetWitness before Close fails")
 	})
+}
+
+// startFakeMySQLCloseFailServer serves the minimal MySQL v10 protocol subset
+// needed by cllmysql.Open and GetWitness. Once the client finishes reading the
+// GetWitness row and sends COM_STMT_CLOSE, the server resets the TCP socket so
+// Target.Close's COM_QUIT fails deterministically.
+func startFakeMySQLCloseFailServer(t *testing.T, emptyMeta []byte, attempts uint32, witnessJSON []byte) (int, func() int) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+
+	var getWitnessCount int64
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go serveFakeMySQLConn(conn, emptyMeta, attempts, witnessJSON, &getWitnessCount)
+		}
+	}()
+	return ln.Addr().(*net.TCPAddr).Port, func() int {
+		return int(atomic.LoadInt64(&getWitnessCount))
+	}
+}
+
+func serveFakeMySQLConn(conn net.Conn, emptyMeta []byte, attempts uint32, witnessJSON []byte, getWitnessCount *int64) {
+	defer conn.Close()
+	writePkt := func(seq byte, payload []byte) error {
+		hdr := [4]byte{byte(len(payload)), byte(len(payload) >> 8), byte(len(payload) >> 16), seq}
+		if _, err := conn.Write(hdr[:]); err != nil {
+			return err
+		}
+		_, err := conn.Write(payload)
+		return err
+	}
+	readPkt := func() (byte, []byte, error) {
+		var hdr [4]byte
+		if _, err := io.ReadFull(conn, hdr[:]); err != nil {
+			return 0, nil, err
+		}
+		n := int(hdr[0]) | int(hdr[1])<<8 | int(hdr[2])<<16
+		buf := make([]byte, n)
+		if _, err := io.ReadFull(conn, buf); err != nil {
+			return 0, nil, err
+		}
+		return hdr[3], buf, nil
+	}
+	lenEncStr := func(s string) []byte {
+		b := []byte(s)
+		var out []byte
+		switch {
+		case len(b) < 251:
+			out = append(out, byte(len(b)))
+		case len(b) < 1<<16:
+			out = append(out, 0xfc, byte(len(b)), byte(len(b)>>8))
+		default:
+			out = append(out, 0xfd, byte(len(b)), byte(len(b)>>8), byte(len(b)>>16))
+		}
+		return append(out, b...)
+	}
+	colDef := func(name string, fieldType byte) []byte {
+		var b []byte
+		b = append(b, lenEncStr("def")...)
+		b = append(b, lenEncStr("")...)
+		b = append(b, lenEncStr("")...)
+		b = append(b, lenEncStr("")...)
+		b = append(b, lenEncStr(name)...)
+		b = append(b, lenEncStr(name)...)
+		b = append(b, 0x0c)             // length of fixed fields
+		b = append(b, 0x2d, 0x00)       // charset utf8mb4
+		b = append(b, 0xff, 0, 0, 0)    // column length
+		b = append(b, fieldType)        // field type
+		b = append(b, 0x00, 0x00)       // flags
+		b = append(b, 0x00, 0x00, 0x00) // decimals + filler
+		return b
+	}
+	okPkt := []byte{0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}
+	eofPkt := []byte{0xfe, 0x00, 0x00, 0x02, 0x00}
+
+	// Initial Handshake v10.
+	var hs []byte
+	hs = append(hs, 0x0a)
+	hs = append(hs, []byte("8.0.0\x00")...)
+	hs = append(hs, 1, 0, 0, 0)            // connection id
+	hs = append(hs, []byte("12345678")...) // auth plugin data part 1
+	hs = append(hs, 0x00)                  // filler
+	hs = append(hs, 0x09, 0x82)            // cap_low: LONG_PASSWORD|CONNECT_WITH_DB|PROTOCOL_41|SECURE_CONNECTION
+	hs = append(hs, 0x2d)                  // charset utf8mb4
+	hs = append(hs, 0x02, 0x00)            // status flags
+	hs = append(hs, 0x08, 0x00)            // cap_high: PLUGIN_AUTH
+	hs = append(hs, 21)                    // auth plugin data len
+	hs = append(hs, make([]byte, 10)...)   // reserved
+	hs = append(hs, []byte("123456789012\x00")...)
+	hs = append(hs, []byte("mysql_native_password\x00")...)
+	if err := writePkt(0, hs); err != nil {
+		return
+	}
+	// HandshakeResponse41 -> OK.
+	if _, _, err := readPkt(); err != nil {
+		return
+	}
+	if err := writePkt(2, okPkt); err != nil {
+		return
+	}
+
+	type stmtInfo struct {
+		sql     string
+		cols    []byte
+		colName []string
+	}
+	stmts := map[uint32]stmtInfo{}
+	var nextStmt uint32 = 1
+	hasLogCalls := 0
+
+	const (
+		mysqlTypeLong   = 0x03
+		mysqlTypeString = 0xfe
+		mysqlTypeBlob   = 0xfc
+	)
+
+	appendPkt := func(dst []byte, seq byte, payload []byte) []byte {
+		dst = append(dst, byte(len(payload)), byte(len(payload)>>8), byte(len(payload)>>16), seq)
+		return append(dst, payload...)
+	}
+
+	for {
+		seq, payload, err := readPkt()
+		if err != nil || len(payload) == 0 {
+			return
+		}
+		cmd := payload[0]
+		switch cmd {
+		case 0x01: // COM_QUIT
+			return
+		case 0x0e, 0x03: // COM_PING, COM_QUERY (SET/START TRANSACTION/COMMIT/ROLLBACK)
+			if err := writePkt(seq+1, okPkt); err != nil {
+				return
+			}
+		case 0x19: // COM_STMT_CLOSE
+			// no response
+		case 0x16: // COM_STMT_PREPARE
+			query := string(payload[1:])
+			id := nextStmt
+			nextStmt++
+			numParams := uint16(strings.Count(query, "?"))
+			var cols []byte
+			var names []string
+			switch {
+			case strings.Contains(query, "table_name,engine"):
+				cols, names = []byte{mysqlTypeString, mysqlTypeString}, []string{"table_name", "engine"}
+			case strings.Contains(query, "OCTET_LENGTH"):
+				cols, names = []byte{mysqlTypeLong, mysqlTypeLong, mysqlTypeString}, []string{"seq", "w", "appended_at"}
+			case strings.Contains(query, "position,node"):
+				cols, names = []byte{mysqlTypeLong, mysqlTypeBlob}, []string{"position", "node"}
+			case strings.Contains(query, "SELECT witness_id,checkpoint_size,attempts,witness"):
+				cols = []byte{mysqlTypeString, mysqlTypeString, mysqlTypeLong, mysqlTypeBlob}
+				names = []string{"witness_id", "checkpoint_size", "attempts", "witness"}
+			case strings.Contains(query, "SELECT attempts,witness"):
+				cols, names = []byte{mysqlTypeLong, mysqlTypeBlob}, []string{"attempts", "witness"}
+			case strings.Contains(query, "SELECT 1 FROM"):
+				cols, names = []byte{mysqlTypeLong}, []string{"one"}
+			default:
+				cols, names = []byte{mysqlTypeBlob}, []string{"v"}
+			}
+			stmts[id] = stmtInfo{sql: query, cols: cols, colName: names}
+			resp := make([]byte, 12)
+			resp[0] = 0x00
+			binary.LittleEndian.PutUint32(resp[1:5], id)
+			binary.LittleEndian.PutUint16(resp[5:7], uint16(len(cols)))
+			binary.LittleEndian.PutUint16(resp[7:9], numParams)
+			s := seq + 1
+			if err := writePkt(s, resp); err != nil {
+				return
+			}
+			s++
+			if numParams > 0 {
+				for range numParams {
+					if err := writePkt(s, colDef("?", mysqlTypeString)); err != nil {
+						return
+					}
+					s++
+				}
+				if err := writePkt(s, eofPkt); err != nil {
+					return
+				}
+				s++
+			}
+			if len(cols) > 0 {
+				for i, ft := range cols {
+					if err := writePkt(s, colDef(names[i], ft)); err != nil {
+						return
+					}
+					s++
+				}
+				if err := writePkt(s, eofPkt); err != nil {
+					return
+				}
+			}
+		case 0x17: // COM_STMT_EXECUTE
+			if len(payload) < 5 {
+				return
+			}
+			id := binary.LittleEndian.Uint32(payload[1:5])
+			st := stmts[id]
+			s := seq + 1
+			var out []byte
+			out = appendPkt(out, s, []byte{byte(len(st.cols))})
+			s++
+			for i, ft := range st.cols {
+				out = appendPkt(out, s, colDef(st.colName[i], ft))
+				s++
+			}
+			out = appendPkt(out, s, eofPkt)
+			s++
+			appendBinRow := func(vals ...[]byte) {
+				nullBytes := (len(st.cols) + 7 + 2) / 8
+				row := make([]byte, 1+nullBytes)
+				for _, v := range vals {
+					row = append(row, v...)
+				}
+				out = appendPkt(out, s, row)
+				s++
+			}
+			closeAfter := false
+			switch {
+			case strings.Contains(st.sql, "table_name=?"):
+				hasLogCalls++
+				if hasLogCalls == 1 {
+					appendBinRow(lenEncStr("cll_meta"))
+				}
+			case strings.Contains(st.sql, "SELECT 1 FROM"):
+				var one [4]byte
+				binary.LittleEndian.PutUint32(one[:], 1)
+				appendBinRow(one[:])
+			case strings.Contains(st.sql, "table_name,engine"):
+				for _, tbl := range []string{"cll_meta", "cll_entries", "cll_nodes", "cll_witnesses"} {
+					appendBinRow(lenEncStr(tbl), lenEncStr("InnoDB"))
+				}
+			case strings.Contains(st.sql, "SELECT state FROM"):
+				appendBinRow(lenEncStr(string(emptyMeta)))
+			case strings.Contains(st.sql, "SELECT attempts,witness"):
+				var att [4]byte
+				binary.LittleEndian.PutUint32(att[:], attempts)
+				appendBinRow(att[:], lenEncStr(string(witnessJSON)))
+				atomic.AddInt64(getWitnessCount, 1)
+				closeAfter = true
+			}
+			out = appendPkt(out, s, eofPkt)
+			// Write the entire result set (header + rows + EOF) in one single
+			// write so go-sql-driver/mysql buffers the whole response in one
+			// read syscall before COM_STMT_CLOSE runs. On the GetWitness query,
+			// closing with FIN right after this single write guarantees the
+			// server recv buffer is empty (clean FIN, never RST during reads),
+			// then COM_STMT_CLOSE hits the closed peer socket and draws a RST
+			// before Target.Close writes COM_QUIT.
+			if _, err := conn.Write(out); err != nil {
+				return
+			}
+			if closeAfter {
+				return
+			}
+		}
+	}
 }
 
 func TestPinInternalDealReconcileResultReaders(t *testing.T) {
@@ -330,6 +670,35 @@ func TestPinInternalDealReconcileResultReaders(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("success and cannot_reproduce across checkTermsFiles and checkTermsResult", func(t *testing.T) {
+		a := adjudicate(t, received, received)
+		buyerFile := discloseTo(t, a.pair.id, "the seller")
+
+		// Success (termsCheckEqual) on both checkTermsFiles and checkTermsResult.
+		outF, errF := asAdjudicator(t, a.args()...)
+		require.NoError(t, errF, outF)
+		assert.Equal(t, termsCheckEqual, outF["check"])
+		assert.Contains(t, outF["detail"], "the Result is the recompute of ")
+
+		party(t, a.pair.buyer.config)
+		outR, errR := runTermsCheck(t, a.pair.id, a.pair.response, a.result, "--openings", a.pair.sellerFile)
+		require.NoError(t, errR, outR)
+		assert.Equal(t, termsCheckEqual, outR["check"])
+		assert.Contains(t, outR["detail"], "the Result is the recompute of ")
+
+		// Cannot reproduce (termsCheckCannotReproduce) on both checkTermsFiles and checkTermsResult.
+		outF, errF = asAdjudicator(t, "--check", a.result, "--copy", a.buyerFile, "--party-key", a.buyerKeys)
+		require.ErrorIs(t, errF, cli.ErrInput)
+		assert.Contains(t, errF.Error(), "cannot reproduce the Result's inputs: ")
+		assert.Equal(t, termsCheckCannotReproduce, outF["check"])
+
+		sellerResponse := recordedCopy(t, a.pair.seller, a.pair.buyer, a.pair.id)
+		outR, errR = runTermsCheck(t, a.pair.id, sellerResponse, a.result, "--openings", buyerFile)
+		require.ErrorIs(t, errR, cli.ErrInput)
+		assert.Contains(t, errR.Error(), "cannot reproduce the Result's inputs: ")
+		assert.Equal(t, termsCheckCannotReproduce, outR["check"])
+	})
 }
 
 func TestPinInternalDealProofFileWriters(t *testing.T) {
@@ -404,7 +773,14 @@ func TestPinInternalDealSHA256HelpersAndPackDigest(t *testing.T) {
 		}
 	})
 
-	t.Run("pack withdraw seals expected SHA-256 action digest", func(t *testing.T) {
+	t.Run("packActionDigest, pack withdraw, and pack deny seal exact SHA-256 digests", func(t *testing.T) {
+		req := map[string]any{"pack_id": "asg/admission_retail/1.0.0", "note": "café 🚀"}
+		gotDigest, body, err := packActionDigest(packActionApprove, req)
+		require.NoError(t, err)
+		bodySum := sha256.Sum256(body)
+		wantActionDigest := cli.CheckActionDigest(packActionApprove, "sha256:"+hex.EncodeToString(bodySum[:]), []string{packActionApprove}, "", "", body)
+		assert.Equal(t, wantActionDigest, gotDigest)
+
 		newV1Side(t)
 		keys := pinApprover(t)
 		out, err := approveRetail(t, keys, "allow")
@@ -415,7 +791,37 @@ func TestPinInternalDealSHA256HelpersAndPackDigest(t *testing.T) {
 
 		w := dealRun(t, "pack", "withdraw", "--pack", retailPackPath(t))
 		assert.Equal(t, id, w["withdrawn"])
-		assert.NotEmpty(t, w["withdrawal"])
+		withdrawalID := w["withdrawal"].(string)
+		require.NotEmpty(t, withdrawalID)
+
+		d := dealRun(t, "pack", "deny", "--domain", "pin-shop.example")
+		deniedID := d["denied"].(string)
+		require.NotEmpty(t, deniedID)
+
+		wantWithdrawSum := sha256.Sum256([]byte(packActionWithdraw + "\x00" + id))
+		wantWithdrawHex := hex.EncodeToString(wantWithdrawSum[:])
+		wantDenySum := sha256.Sum256([]byte(packActionDeny + "\x00domain:pin-shop.example"))
+		wantDenyHex := hex.EncodeToString(wantDenySum[:])
+
+		withSession(t, func(s *dealSession) {
+			ctx := t.Context()
+			checker, err := s.packChecker(ctx)
+			require.NoError(t, err)
+
+			wRec, err := checker.Log.Get(ctx, withdrawalID)
+			require.NoError(t, err)
+			wCap, err := emit.DecodePayload(wRec.Capsule)
+			require.NoError(t, err)
+			assert.True(t, strings.HasPrefix(wCap["action_id"].(string), "check-action-record/v0:"+wantWithdrawHex[:16]+":"),
+				"withdraw action_id = %q, want digest prefix %s", wCap["action_id"], wantWithdrawHex[:16])
+
+			dRec, err := checker.Log.Get(ctx, deniedID)
+			require.NoError(t, err)
+			dCap, err := emit.DecodePayload(dRec.Capsule)
+			require.NoError(t, err)
+			assert.True(t, strings.HasPrefix(dCap["action_id"].(string), "check-action-record/v0:"+wantDenyHex[:16]+":"),
+				"deny action_id = %q, want digest prefix %s", dCap["action_id"], wantDenyHex[:16])
+		})
 	})
 }
 
@@ -431,18 +837,20 @@ func TestPinInternalDealCadenceHexListDecoders(t *testing.T) {
 			"leaf_index":  json.Number("0"),
 			"witness":     []interface{}{validHex, upperHex},
 			"peaks_left":  []interface{}{},
-			"peaks_right": []interface{}{123}, // non-string element coerced to "" -> empty []byte{}
+			"peaks_right": []interface{}{123}, // non-string element coerced to "" -> non-nil empty []byte{}
 		})
 		require.NoError(t, err)
 		assert.Equal(t, "inclusion", p.Kind)
 		require.Len(t, p.Witness, 2)
 		assert.Equal(t, []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, p.Witness[0])
 		assert.Equal(t, []byte{0xaa, 0xbb, 0xcc, 0xdd}, p.Witness[1])
-		assert.Empty(t, p.PeaksLeft)
+		assert.NotNil(t, p.PeaksLeft)
+		assert.Equal(t, [][]byte{}, p.PeaksLeft)
 		require.Len(t, p.PeaksRight, 1)
-		assert.Empty(t, p.PeaksRight[0])
+		assert.NotNil(t, p.PeaksRight[0])
+		assert.Equal(t, []byte{}, p.PeaksRight[0])
 
-		// Missing / non-slice hash fields yield empty slices without error.
+		// Missing / non-slice hash fields yield non-nil empty slices without error.
 		p2, err := parseProofJSON(map[string]interface{}{
 			"kind":       "inclusion",
 			"v":          json.Number("1"),
@@ -451,7 +859,12 @@ func TestPinInternalDealCadenceHexListDecoders(t *testing.T) {
 			"witness":    "not-a-slice",
 		})
 		require.NoError(t, err)
-		assert.Empty(t, p2.Witness)
+		assert.NotNil(t, p2.Witness)
+		assert.Equal(t, [][]byte{}, p2.Witness)
+		assert.NotNil(t, p2.PeaksLeft)
+		assert.Equal(t, [][]byte{}, p2.PeaksLeft)
+		assert.NotNil(t, p2.PeaksRight)
+		assert.Equal(t, [][]byte{}, p2.PeaksRight)
 
 		// Odd-length or invalid hex fails with error.
 		_, err = parseProofJSON(map[string]interface{}{
@@ -482,16 +895,23 @@ func TestPinInternalDealCadenceHexListDecoders(t *testing.T) {
 		require.Len(t, p.Witness, 1)
 		require.Len(t, p.Witness[0], 2)
 		assert.Equal(t, []byte{0xaa, 0xbb, 0xcc, 0xdd}, p.Witness[0][1])
-		assert.Empty(t, p.OldPeaks)
+		assert.NotNil(t, p.OldPeaks)
+		assert.Equal(t, [][]byte{}, p.OldPeaks)
 		require.Len(t, p.NewPeaks, 1)
-		assert.Empty(t, p.NewPeaks[0])
+		assert.NotNil(t, p.NewPeaks[0])
+		assert.Equal(t, []byte{}, p.NewPeaks[0])
 
 		p2, err := parseConsistencyJSON(map[string]interface{}{
 			"v": json.Number("1"), "old_size": json.Number("1"), "new_size": json.Number("1"),
 			"witness": "not-a-slice",
 		})
 		require.NoError(t, err)
-		assert.Empty(t, p2.Witness)
+		assert.NotNil(t, p2.Witness)
+		assert.Equal(t, [][][]byte{}, p2.Witness)
+		assert.NotNil(t, p2.OldPeaks)
+		assert.Equal(t, [][]byte{}, p2.OldPeaks)
+		assert.NotNil(t, p2.NewPeaks)
+		assert.Equal(t, [][]byte{}, p2.NewPeaks)
 
 		_, err = parseConsistencyJSON(map[string]interface{}{
 			"v": json.Number("1"), "old_size": json.Number("1"), "new_size": json.Number("2"),

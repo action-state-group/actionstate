@@ -1,6 +1,7 @@
 package contractplugin
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -55,5 +56,30 @@ func TestPinContractAndMapSharedValidationErrors(t *testing.T) {
 		require.ErrorIs(t, errM, ErrSchemaInvalid)
 		assert.Equal(t, 1, cli.ExitCode(errC))
 		assert.Equal(t, 1, cli.ExitCode(errM))
+	})
+
+	t.Run("valid contract succeeds in both contract validate and map", func(t *testing.T) {
+		matchedDiscover := writeDiscoverEffects(t, []effectBoundary{
+			{Source: "ci/workflows/merge.yaml", Surface: "vcs-events", SurfaceType: "bus_topic", Classification: classificationObservation, Signal: "operation=consume"},
+		})
+		outC, errC := invoke(t, "", "contract", "validate", dogfoodChangeControlFixture, "--schema", testSchema, "--json")
+		require.NoError(t, errC)
+		var report map[string]any
+		require.NoError(t, json.Unmarshal([]byte(outC), &report))
+		assert.Equal(t, true, report["valid"])
+		assert.Empty(t, report["issues"])
+
+		outM, errM := invoke(t, "", "map", dogfoodChangeControlFixture, "--schema", testSchema, "--discover", matchedDiscover, "--format", "json")
+		require.NoError(t, errM)
+		var mapped struct {
+			Requirements []struct {
+				ID    string `json:"id"`
+				Found bool   `json:"found"`
+			} `json:"requirements"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(outM), &mapped))
+		require.Len(t, mapped.Requirements, 2)
+		assert.True(t, mapped.Requirements[0].Found)
+		assert.True(t, mapped.Requirements[1].Found)
 	})
 }

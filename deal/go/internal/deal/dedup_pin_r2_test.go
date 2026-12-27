@@ -9,6 +9,7 @@ import (
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -89,6 +90,39 @@ func TestPinInternalDealR2Duplicates(t *testing.T) {
 			assert.Nil(t, parts.Record)
 			assert.Equal(t, "2026-10-04T09:00:00Z", p.ev.At)
 			assert.Equal(t, "", p.ev.Journey)
+
+			// Non-open, non-counterparty_profile step runs the v1Record branch.
+			openStep, err := s.prepareV1(dealID, nil, dealEvent{
+				Kind: "open",
+				Open: &dealOpen{
+					Who: dealWho{Name: "Shop"},
+					Intent: dealIntent{
+						Verbatim: "buy a kettle under $50",
+						Allowed:  []string{"pay"},
+					},
+				},
+			}, true)
+			require.NoError(t, err)
+			openedEvents := []sealedEvent{openStep.se}
+			evIntent := dealEvent{
+				Kind:   "intent",
+				Intent: &dealIntent{Verbatim: "also allow sharing contact for this kettle", Allowed: []string{"pay", "share_contact"}},
+			}
+			pRec := s.v1Step(dealID, openedEvents, evIntent, false)
+			recParts, err := pRec.step.Build(dealapi.StepFacts{N: 2, Prev: openStep.se.Digest, At: "2026-10-04T09:05:00Z"})
+			require.NoError(t, err)
+			assert.NotEmpty(t, recParts.Local)
+			require.NotNil(t, recParts.Record)
+			assert.Equal(t, "intent", recParts.Record.RecordType)
+			assert.NotEmpty(t, recParts.Record.Body)
+			assert.Equal(t, "2026-10-04T09:05:00Z", pRec.ev.At)
+
+			// A step that fails v1Record validation propagates the error and leaves Record nil.
+			pBadRec := s.v1Step(dealID, openedEvents, dealEvent{Kind: "act", Act: &dealAct{Action: "pay"}}, false)
+			badParts, err := pBadRec.step.Build(dealapi.StepFacts{N: 2, Prev: openStep.se.Digest, At: "2026-10-04T09:06:00Z"})
+			require.ErrorIs(t, err, cli.ErrInput)
+			assert.Contains(t, err.Error(), "refusing to seal")
+			assert.Nil(t, badParts.Record)
 
 			// Mismatched N triggers stepsMovedError.
 			pMoved := s.v1Step(dealID, nil, ev, true)

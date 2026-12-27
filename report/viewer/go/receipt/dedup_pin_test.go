@@ -39,4 +39,39 @@ func TestPinReceiptModuleSlotBehavior(t *testing.T) {
 			assert.Len(t, styles, len(mod.StyleSHA256))
 		}
 	})
+
+	t.Run("empty script, nil script, and wrong-JSON-type manifest", func(t *testing.T) {
+		orig := byKind[Unilateral]
+		t.Cleanup(func() { byKind[Unilateral] = orig })
+
+		empty := orig
+		empty.Script = []byte{}
+		byKind[Unilateral] = empty
+		mod, err := Module(Unilateral)
+		require.NoError(t, err)
+		assert.NotNil(t, mod.Code)
+		assert.Equal(t, []byte{}, mod.Code)
+
+		nilScript := orig
+		nilScript.Script = nil
+		byKind[Unilateral] = nilScript
+		mod, err = Module(Unilateral)
+		require.NoError(t, err)
+		assert.NotNil(t, mod.Code)
+		assert.Equal(t, []byte{}, mod.Code)
+
+		wrongType := orig
+		wrongType.ManifestJSON = []byte(`[]`)
+		byKind[Unilateral] = wrongType
+		for _, call := range []func() error{
+			func() error { _, err := ID(Unilateral); return err },
+			func() error { _, err := Module(Unilateral); return err },
+			func() error { _, err := Styles(Unilateral); return err },
+		} {
+			err := call()
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "receipt: the unilateral manifest:")
+			assert.Contains(t, err.Error(), "of type moduleslot.manifest")
+		}
+	})
 }
