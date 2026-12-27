@@ -6,6 +6,23 @@
 
 - The store dependency is `capsule-evidence-store` 0.0.4, which no longer carries the `standard_history/1` derivation or a built-in staple card check (`Responder.standard_history` and `StapleCheck::card_form_checked` are gone, and the store's `check_staple` passes no `/1` or `/3` card without a checker). It takes `capsule-evidence-artifact` 0.0.7, `checkpointed-local-log` 0.9 and `agent-action-capsule` 0.18. `evidencebook-deal` remains the home of the derivation and of the card checks; the temporary comparison with the store's copy is dropped (evidencebook#1624).
 
+### Changed (breaking)
+
+- The Rust crates verify signed checkpoints in the current Checkpointed Local Log claims form
+  as well as draft -01
+  ([capsule-evidence#1356](https://github.com/action-state-group/capsule-evidence/issues/1356)):
+  `actionstate-deal` and `evidencebook` move to `checkpointed-local-log` 0.14.1,
+  `capsule-evidence-store` 0.0.7, `capsule-evidence-artifact` 0.0.9, `agent-action-capsule`
+  0.23.0 and `evidence-request` 0.13.0, which speak only `evidence-interop/3`
+  ([capsule-evidence#1167](https://github.com/action-state-group/capsule-evidence/issues/1167)).
+  A `history_card/2` is accepted with checkpoints in the current form only; one with draft -01
+  checkpoints is refused as `checkpoint_invalid`.
+- `evidencebook` re-exports the store, so its breaks are this crate's: the `history_card/1` and
+  `standard_history/1` staple builders are gone (staple with `staple_history_card_2`),
+  `ShelfConfig` gains `trusted_checkpoint_keys` and `Coverage` gains `checkpoint_keys`,
+  `Signer::sign` returns `Vec<u8>`, `AskError` and `OutcomeSeal` are non-exhaustive, and a shelf
+  keeps each of two checkpoints of one root and size. See the store's changelog, 0.0.5 to 0.0.7.
+
 ## 0.0.27 (2026-12-17)
 
 - The unpublished crates move `agent-action-capsule`: the interop crate to 0.17.0 (was 0.12.0) and `evidencebook-deal` to 0.20.0 (was 0.13.0). The `evidencebook` crate itself has no such dependency and needed no source change (evidencebook#1149).

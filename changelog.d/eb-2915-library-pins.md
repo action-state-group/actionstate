@@ -1,1 +1,0 @@
-- CI checks that the repository holds one version of each of our libraries, and that README.md and docs/GUIDE.md `go get` the store at the released one; the GUIDE moves from v0.11.0 to v0.13.1 (#2915).

@@ -1,1 +1,0 @@
-- examples/ard: RUNBOOK-B-SOLO.md, scenario B as a page one person follows alone: set-up pasted into Claude Desktop, the 17 runs typed by hand (#3543).

@@ -1,1 +1,0 @@
-- deal: on a Mac with Apple silicon or ARM Linux, `deal sample` now says the check is turned on by hand and where the steps are (#3516).

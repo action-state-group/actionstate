@@ -1,1 +1,0 @@
-- ARD demo: an order over the spending limit that the person approves with "Buy anyway" is agreed and paid again: the yes is noted as that order's limit before the agreement; the spending limit stays (#3686).

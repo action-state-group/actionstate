@@ -1,1 +1,0 @@
-- A report page now says where another judgment sealed in a case differs from the result: beside the result, on the opened case, and in a line under the counts that lists those cases. Counts and statuses are unchanged (#3585).
