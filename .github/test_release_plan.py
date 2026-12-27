@@ -550,6 +550,14 @@ def test_v_must_not_equal_the_core(tree):
     assert rp.check_not_core(tree, packages, "0.5.0") == []
 
 
+def test_v_must_not_be_any_core_releases_number(fake, regs):
+    assert rp.check_not_a_core_tag("0.47.0", regs) == []
+    ref = "refs/tags/capsulectl/v0.1.18"
+    fake.put("/repos/action-state-group/capsule-evidence/git/ref/tags/capsulectl/v0.1.18", {"ref": ref})
+    problems = rp.check_not_a_core_tag("0.1.18", regs)  # an older core than the one embedded
+    assert len(problems) == 1 and "capsulectl/v0.1.18" in problems[0]
+
+
 def test_go_replace_and_sibling_pins(tree, monkeypatch):
     monkeypatch.setattr(rp, "check_pseudo", lambda *a: [])
     packages = rp.load_packages(tree)
@@ -812,6 +820,11 @@ def test_the_plan_runs_the_crate_name_check(mini, fake, capsys):
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "owners"], cwd=mini, check=True)
     assert cli(mini, fake, "--version", "1.0.0") == 0
     assert "crate name a: free on crates.io" in capsys.readouterr().out
+    core_tag = "/repos/action-state-group/capsule-evidence/git/ref/tags/capsulectl/v1.0.0"
+    fake.put(core_tag, {"ref": "refs/tags/capsulectl/v1.0.0"})  # a core release has this number (#2534 F10)
+    assert cli(mini, fake, "--version", "1.0.0") == 1
+    assert "core release's number" in capsys.readouterr().err
+    del fake.routes[core_tag]
     fake.put("/api/v1/crates/a", {"crate": {}})  # taken by someone else
     fake.put("/api/v1/crates/a/owners", {"users": [{"login": "squatter"}]})
     assert cli(mini, fake, "--version", "1.0.0") == 1

@@ -203,8 +203,9 @@ jobs:
         id: pins
         # The core is capsule-evidence's capsulectl release at the module version
         # go.mod requires; every launcher is built from this repository (#1297).
-        # The release's own version is not the core's
-        # (Steven's ruling u1669), so only the pins are checked, not the tag.
+        # The release's own version is not the core's (Steven's ruling u1669):
+        # this step checks the pins; the plan refuses a version that is any
+        # core release's number (release_plan.check_not_a_core_tag).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

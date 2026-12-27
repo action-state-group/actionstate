@@ -256,6 +256,15 @@ def check_not_core(repo: Path, packages: dict, version: str) -> list[str]:
     return [f"V {version} equals the core's version {core}"] if core == version else []
 
 
+def check_not_a_core_tag(version: str, regs: Registries) -> list[str]:
+    """The company release never shares its version number with a core release, past ones included (actionstate#2534 F10):
+    V is refused when capsule-evidence has a capsulectl/vV tag, whichever core this release embeds."""
+    tag = f"capsulectl/v{version}"
+    if fetch_json(f"{regs.github}/repos/action-state-group/capsule-evidence/git/ref/tags/{tag}") is None:
+        return []
+    return [f"V {version} is a core release's number: capsule-evidence has the tag {tag}"]
+
+
 VIEWER_VERSION = re.compile(r'^(\s*viewerVersion: ")([^"]*)(",)$', re.M)
 
 
@@ -1330,6 +1339,7 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
         problems += check_blocked(packages, names)
         problems += check_unreleased_pins(repo)
         if not names:  # a rehearsal reaches no crate (2.4), so a crates.io outage must not block it
+            problems += check_not_a_core_tag(version, regs)  # nor does it make a company release
             name_problems, name_lines = crate_name_problems(packages, regs, version, rc, datetime.date.today().isoformat())
             problems += name_problems
             if name_lines:

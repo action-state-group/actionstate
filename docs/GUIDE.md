@@ -145,9 +145,9 @@ evaluation, it wraps one case: `agentact.EvaluatePack` runs capsule-engine's rul
 engine (`guard`) over the acts `agentact.RecordAct` sealed ("Start here" above).
 Everything else is outside this module:
 
-- **Packs and evaluation:** [capsule-engine](https://github.com/action-state-group/capsule-engine)
+- **Packs and evaluation:** [capsule-engine](../engine/README.md)
   implements them. Its public Go module is
-  `github.com/action-state-group/actionstate/engine/go` ([go/README.md](https://github.com/action-state-group/capsule-engine/blob/main/go/README.md)).
+  `github.com/action-state-group/actionstate/engine/go` ([go/README.md](../engine/go/README.md)).
   Its package `pack` loads a pack and its definitions at their digests, and
   its package `guard` runs a pack's checks and writes the per-rule report.
 - **Judges:** [`judge/judges/`](../judge/judges/) in this repository holds the judge
