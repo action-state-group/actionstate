@@ -31,8 +31,6 @@ EXCEPTIONS = {
     ("engine/go/go.mod", "agent-action-capsule", "0.28.0"): LAG,
     ("engine/go/go.mod", "capsule-evidence", "0.8.0"): LAG,
     ("engine/go/go.mod", "checkpointed-local-log", "0.6.0"): LAG,
-    ("report/viewer/go/go.mod", "agent-action-capsule", "0.34.0"): LAG,
-    ("report/viewer/go/go.mod", "checkpointed-local-log", "0.10.0"): LAG,
 }
 
 DOCS = ("README.md", "docs/GUIDE.md")
