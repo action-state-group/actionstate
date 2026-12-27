@@ -130,6 +130,24 @@ describe("a refusal and a received challenge on the receipt (#3640)", () => {
     expect(text).toContain("A new dispute may be filed.");
   });
 
+  it("says the rules are not published, and that the deal keeps the refusal", async () => {
+    const text = await refusal((n) =>
+      signed({
+        ...n,
+        reason: "rules_unavailable",
+        note: "refused; no ruling will be made on this dispute; the rules the agreement names are not published",
+      }),
+    );
+    expect(text).toContain(
+      "the rules your agreement names are no longer published",
+    );
+    expect(text).toContain(
+      "A new dispute under this agreement will be refused the same way",
+    );
+    expect(text).toContain("is kept with this deal");
+    expect(text).not.toContain("A new dispute may be filed.");
+  });
+
   it("draws nothing for a refusal that does not verify or is not this deal's", async () => {
     for (const change of [
       (n: Obj) => ({ ...n, signature: "0".repeat(128) }),
@@ -141,7 +159,8 @@ describe("a refusal and a received challenge on the receipt (#3640)", () => {
           ...n,
           keys: { buyer: "1".repeat(64), seller: "2".repeat(64) },
         }),
-      (n: Obj) => signed({ ...n, reason: "rules_unavailable" }),
+      (n: Obj) => signed({ ...n, reason: "rules_unavailable" }), // with the other reason's note
+      (n: Obj) => signed({ ...n, reason: "other" }),
     ])
       expect(await refusal(change)).toBe("");
   });

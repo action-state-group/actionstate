@@ -7005,7 +7005,11 @@
   // side's key signed for it and that it names a ruling in this copy. What does not pass is not drawn.
   var NOTICES_EXTENSION = "x-deal-notices/v0";
   var REFUSAL_DOMAIN = "x-deal-v1/adjudicator-refusal/v1\n";
-  var REFUSAL_NOTE = "refused; no ruling will be made on this dispute; a new dispute may be filed";
+  // Each reason code's signed note, the one sentence a notice of that reason carries.
+  var REFUSAL_NOTES = {
+    not_a_case: "refused; no ruling will be made on this dispute; a new dispute may be filed",
+    rules_unavailable: "refused; no ruling will be made on this dispute; the rules the agreement names are not published",
+  };
   var REFUSAL_MEMBERS = ["ruling", "adjudicator", "case_log", "dispute", "row", "keys", "reason", "refused_at", "note"];
 
   // The bytes the adjudicator signs: the domain line, then the notice without its signature, members in this order, as
@@ -7041,7 +7045,7 @@
     var terms = map(get(map(boundPayload(agreement)), "body"));
     var adjudicator = str(get(map(get(terms, "adjudicator")), "key_id"));
     var holder = str(get(get(agreement, "record"), "key_id")), other = str(get(terms, "counterparty_key"));
-    var out = { refused: false, challenged: false };
+    var out = { refused: [], challenged: false };
     if (adjudicator === null || holder === null || other === null) return Promise.resolve(out);
     var rulings = model.sealed_steps.filter(function (s) { return vof(s.ruling) !== null; }).map(function (s) { return s.payload_digest; })
       .concat((model.rows || []).map(function (r) { return r.ruling !== null ? r.ruling.digest : null; }))
@@ -7054,15 +7058,16 @@
     var refusals = seq(get(notices, "refusals")).filter(function (n) {
       var keys = map(get(n, "keys")), pair = [str(get(keys, "buyer")), str(get(keys, "seller"))];
       return isMap(n) && Object.keys(n).length === REFUSAL_MEMBERS.length + 1 && str(get(n, "ruling")) === "refused" &&
-        str(get(n, "note")) === REFUSAL_NOTE && str(get(n, "adjudicator")) === adjudicator &&
-        // The other reason code, rules_unavailable, has no words for a page yet.
-        str(get(n, "reason")) === "not_a_case" && pair.indexOf(holder) >= 0 && pair.indexOf(other) >= 0 &&
+        own(REFUSAL_NOTES, str(get(n, "reason"))) && str(get(n, "note")) === REFUSAL_NOTES[str(get(n, "reason"))] &&
+        str(get(n, "adjudicator")) === adjudicator && pair.indexOf(holder) >= 0 && pair.indexOf(other) >= 0 &&
         (model.rows || []).some(function (r) { return r.id === str(get(n, "row")); });
     });
     return Promise.all(refusals.map(function (n) {
       return ed25519Verifies(adjudicator, str(get(n, "signature")) || "", refusalText(n));
     })).then(function (verified) {
-      out.refused = verified.indexOf(true) >= 0;
+      out.refused = Object.keys(REFUSAL_NOTES).filter(function (reason) {
+        return refusals.some(function (n, i) { return verified[i] && str(get(n, "reason")) === reason; });
+      });
       return out;
     });
   }
@@ -8344,13 +8349,13 @@
   P.notices = function (model, verdict) {
     if (verdict.line === "failed" || !model.notices || !this.ownPage(model) || drawShared) return [];
     var d = this.d;
-    var box = function (which, line) {
-      return d.el("div", { class: "cv-rcpt-callout", "data-surface": "notice", "data-notice": which }, [d.el("p", { class: "cv-rcpt-callout__head" }, [line])]);
+    var box = function (which, line, more) {
+      return d.el("div", { class: "cv-rcpt-callout", "data-surface": "notice", "data-notice": which },
+        [d.el("p", { class: "cv-rcpt-callout__head" }, [line])].concat(more.map(function (text) { return d.el("p", {}, [text]); })));
     };
-    return [
-      model.notices.refused ? box("refused", w("deal.notice.refused.not_a_case")) : null,
-      model.notices.challenged ? box("challenged", w("deal.step.dispute.challenge.other")) : null,
-    ].filter(function (x) { return x !== null; });
+    return model.notices.refused.map(function (reason) {
+      return box("refused", w("deal.notice.refused." + reason), [w("deal.notice.refused.kept")]);
+    }).concat(model.notices.challenged ? [box("challenged", w("deal.step.dispute.challenge.other"), [])] : []);
   };
 
   // The adjudicator disclosure of the card: drawn only from the verifier's finding on the ruling (#691, evidencebook#1186).
