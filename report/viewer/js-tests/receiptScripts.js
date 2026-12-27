@@ -226,6 +226,39 @@ export function withoutDoubledAndEmptyLines(doc, html) {
   return t.innerHTML;
 }
 
+/** The twin's plain words to the ".report" words a copy made for someone else says, for the fixed lines. */
+export function otherSideWords(role) {
+  const frozen = JSON.parse(FROZEN_PACK.toString("utf8")).entries;
+  const current = JSON.parse(CURRENT_PACK.toString("utf8")).entries;
+  const said = new Map();
+  for (const [key, was] of Object.entries(frozen)) {
+    const now = current[`${key}.report.${role}`] ?? current[`${key}.report`];
+    if (now !== undefined && !was.includes("{")) said.set(was, now);
+  }
+  return said;
+}
+
+/**
+ * The Python page as a copy made for someone else reads (#3754): the viewer now words such a file in the third person
+ * however it is carried, so where the twin, whose file is not a report or a shared page, said a key's plain form, the
+ * page says its ".report" form (the ".report.<side>" form where the copy says its side). The owner's own copy is left
+ * as it is, and every other byte is compared.
+ */
+export function withOtherSideWords(doc, html, model) {
+  // As render decides it: only a model with its own report block (the seller module's sits under `receipt`, and its
+  // page keeps the twin's words).
+  const report = model?.report;
+  if (!report || report.audience === "keep") return html;
+  const said = otherSideWords(model.role);
+  const t = doc.createElement("template");
+  t.innerHTML = html;
+  const walker = doc.createTreeWalker(t.content, 4 /* text */);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (said.has(node.nodeValue)) node.nodeValue = said.get(node.nodeValue);
+  }
+  return t.innerHTML;
+}
+
 /**
  * The Python page without its Amount card: capsule-viewer#391 drops the card
  * when no signed field carries an amount (the model's headline amount is

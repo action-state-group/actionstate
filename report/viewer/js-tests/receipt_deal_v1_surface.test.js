@@ -1222,13 +1222,13 @@ describe("what happened, step by step", () => {
     ).toBe("2026-11-25T14:31:25Z");
   });
 
-  it("a shared copy says the holder's words, never 'your'", async () => {
+  it("a shared copy says the seller's words, never 'your'", async () => {
     const { host } = await draw(bundleOf(SELLER));
     expect(q(host.L0, '[data-step="4"] .cv-rcpt-step__title').textContent).toBe(
-      "The holder said delivery and payment as agreed were met",
+      "The seller said delivery and payment as agreed were met",
     );
     expect(q(host.L0, "[data-top-line]").textContent).toBe(
-      "Sale settled, as the holder's records show",
+      "Sale settled, as the seller's records show",
     );
     expect(host.L0.textContent).not.toMatch(
       /\byour\b/i.test(host.L0.textContent) ? /^$/ : /\byour\b/i,
@@ -1243,11 +1243,15 @@ describe("is this record intact, and check it yourself", () => {
     const checkers = q(host.L2, '[data-td-part="recheck"]');
     expect(checkers).toBeTruthy();
     const tool = checkers.textContent.indexOf(
-      "The verifier is capsulectl verify, the command that checks this file.",
+      "The verifier is capsulectl deal verify, the command that checks this file.",
     );
     expect(tool).toBeGreaterThanOrEqual(0);
     expect(
-      checkers.textContent.indexOf("capsulectl deal verify"),
+      // The sentence names the command itself (#3754), so the one a reader runs is the next after it.
+      checkers.textContent.indexOf(
+        "capsulectl deal verify",
+        checkers.textContent.indexOf("the command that checks this file.", tool),
+      ),
     ).toBeGreaterThan(tool);
     // A command a row gives (the v14 and v11 mocks, #691) is that row's own, closed: not a tool named above the fold.
     const l0 = host.L0.cloneNode(true);
@@ -1730,10 +1734,10 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       completeness: { memberships: {} },
     };
     const host = renderInto(lib, module, await module.buildModel(ctx), "L0");
-    // R7 is one chevron row in Checks (#814 item 6); it reads "not shown" and opens to the withheld words, never to "None reported." and never
+    // R7 is one chevron row in Checks (#814 item 6); it reads "left out of this copy" (#3754) and opens to the withheld words, never to "None reported." and never
     // with a count of 0 (#1488, Sherlock2).
     expect(q(host.L0, "[data-problems-row] summary").textContent).toBe(
-      "Problems spotted: not shown",
+      "Problems spotted: left out of this copy",
     );
     expect(
       q(host.L0, '[data-problems-row] [data-else="problems"]').textContent,
@@ -1848,7 +1852,7 @@ describe("the technical layer stays, under For checkers and Technical details", 
   it("L1 lists every sealed record once and the copy's own facts, then the terms; no row repeats where the deal stands", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
     // One disclosure, "Technical details" (the L2 slot's); the L1 slot is empty, and "For checkers" is a labelled section inside it.
-    expect(q(host.L2, "summary").textContent).toBe("Technical details");
+    expect(q(host.L2, "summary").textContent).toBe("Technical details: how to check these records yourself");
     expect(host.L1.textContent).toBe("");
     expect(host.L2.textContent).toContain("Every sealed record");
     const ids = [...host.L2.querySelectorAll("[data-inventory-record]")].map(
@@ -1891,7 +1895,7 @@ describe("the technical layer stays, under For checkers and Technical details", 
 
   it("L2 keeps the ladder of rungs, the records each term rests on and what the report rests on", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
-    expect(q(host.L2, "summary").textContent).toBe("Technical details");
+    expect(q(host.L2, "summary").textContent).toBe("Technical details: how to check these records yourself");
     expect(q(host.L2, '[data-rung="witness"]')).not.toBeNull();
     expect(q(host.L2, '[data-rung="countersign"]')).not.toBeNull();
     expect(q(host.L2, '[data-cv="verification-details"]')).not.toBeNull();
@@ -2190,14 +2194,14 @@ describe("#461: who and what, and capsulectl said once", () => {
         shared.host.L0,
         '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label',
       ).textContent,
-    ).toBe("The other side's half matches the holder's");
+    ).toBe("The buyer's half matches the seller's");
     const buyer = await draw(bundleOf(BUYER, asKeep));
     expect(
       q(
         buyer.host.L0,
         '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label',
       ).textContent,
-    ).toBe("The seller's half matches yours");
+    ).toBe("The seller's half of the agreement matches yours");
   });
 
   it("item 2: the other side's agreement is a trust row as capsulectl reported it, and a failed one makes the summary say no", async () => {
@@ -3171,7 +3175,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       (d) => d.parentElement.closest("details") === null,
     );
     expect(outer).toHaveLength(1);
-    expect(q(host.L2, "summary").textContent).toBe(label("layer.technical"));
+    expect(q(host.L2, "summary").textContent).toBe("Technical details: how to check these records yourself");
     expect(outer[0].open).toBe(false);
     expect(host.L2.textContent).toContain("Every sealed record");
   });
@@ -3339,7 +3343,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       "Your verifier checked that these records are unchanged since sealed and that each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key.",
     );
     expect(await closing(await draw(bundleOf(SELLER)))).toBe(
-      "The verifier reported these records unchanged since sealed and each signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact.",
+      "The verifier reported these records unchanged since sealed and each signed by a key the deal names. It does not cover whether the buyer signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact.",
     );
     const adj = await draw(
       JSON.parse(
@@ -3350,7 +3354,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       ),
     );
     expect(await closing(adj)).toBe(
-      "The verifier reported both books' records unchanged since sealed and each signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times.",
+      "The verifier reported these records unchanged since sealed and each signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times.",
     );
     // With no per-check answer at all the page claims nothing.
     const none = await draw(bundleOf(SELLER, asKeep), {
@@ -3371,7 +3375,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       ),
     );
     expect(q(adj.host.L0, "[data-top-line]").textContent).toBe(
-      "Outcomes are not shown in this copy.",
+      "This copy does not work out where each term stands. The steps show what the buyer recorded.",
     );
     expect(adj.host.L0.textContent).not.toMatch(/Terms:\s*(?:[A-Z]|$)/);
   });
@@ -4409,7 +4413,7 @@ describe("the guest run's not-met line and the delivery count", () => {
   it("keeps today's sentence on a copy that is not the buyer's own", async () => {
     expect(await page({ trust: { copy: "shared" } })).toBe(PLAIN);
     expect(await page({ carrier: "report" })).toBe(
-      "The other side said delivery was not met.",
+      "The seller said delivery was not met.",
     );
     expect(
       await page({

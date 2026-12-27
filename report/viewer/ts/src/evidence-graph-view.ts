@@ -2321,15 +2321,23 @@ function renderDealTechnicalDetails(
       : undefined;
   if (since !== undefined)
     for (const node of recheck) {
-      const given =
-        node instanceof HTMLElement
-          ? node.querySelector('[data-verify-command="page"]')?.parentElement
-          : null;
+      if (!(node instanceof HTMLElement)) continue;
+      const given = node.querySelector(
+        '[data-verify-command="page"]',
+      )?.parentElement;
       if (given === null || given === undefined) continue;
-      const line = element("p", since);
+      // Two commands (this page's file and the downloaded proof): the line stands once, above both.
+      const both =
+        node.querySelector('[data-verify-command="download"]') !== null;
+      const line = element(
+        "p",
+        both ? receiptWord("receipt_page.verify.since_both") : since,
+      );
       line.className = "cv-muted";
-      line.dataset.verifySince = "";
-      given.after(line);
+      line.dataset.verifySince = since;
+      const title = node.querySelector(".cv-rcpt-h4");
+      if (both && title !== null) title.after(line);
+      else given.after(line);
     }
   const lede = [
     w.t("technical.ladder.lede"),

@@ -32,14 +32,14 @@ describe("a pack's own term and a ruled copy without row outcomes", () => {
   it("says outcomes are not shown only where no ruling is", async () => {
     const { model, top } = await draw((m) => m.sealed_steps.forEach((s) => { s.ruling = null; }));
     expect(model.rows_state).toBe("withheld");
-    expect(top).toBe("Outcomes are not shown in this copy.");
+    expect(top).toBe("This copy does not work out where each term stands. The steps show what the buyer recorded.");
   });
 
   it("says the ruling is shown, and reads a term with no words with spaces", async () => {
     const ruled = structuredClone(await rulingStep());
     ruled.ruling.value.row = "warranty_battery";
     const { page, top } = await draw((m) => m.sealed_steps.push(ruled));
-    expect(top).toBe("This copy shows the ruling, but not the outcome of each term.");
+    expect(top).toBe("This copy shows the ruling. It does not work out where each term stands.");
     expect(page).toContain("warranty battery");
     expect(page).not.toContain("warranty_battery");
   });

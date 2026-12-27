@@ -185,8 +185,20 @@ export function renderLadderRows(
             else about.push(record.capsuleId);
           }
         }
+      const lines = [...notes.keys()];
       for (const [note, about] of notes) {
-        const said = el("p", "td-note", note === WITNESS_LINE ? "" : note);
+        // Row 9's counts differ by record and end the same way: the sentence after the count is said once (#3754).
+        const end = number === 9 ? note.indexOf(". ") + 1 : 0;
+        const again =
+          end > 0 &&
+          lines
+            .slice(lines.indexOf(note) + 1)
+            .some((later) => later.endsWith(note.slice(end)));
+        const said = el(
+          "p",
+          "td-note",
+          note === WITNESS_LINE ? "" : again ? note.slice(0, end) : note,
+        );
         // The witness's name is a mention the page names once (#607), so the line's own nodes stand here.
         if (note === WITNESS_LINE && input.witnessLine !== undefined) {
           said.append(...Array.from(input.witnessLine.node.childNodes));

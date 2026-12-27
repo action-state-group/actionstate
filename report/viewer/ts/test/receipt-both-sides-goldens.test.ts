@@ -97,7 +97,7 @@ describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () =>
       /cv-rcpt-circle--(\w+)/u.exec(e.className)?.[1],
     ]);
     expect(circles).toEqual([
-      ["Both sides signed", "passed"],
+      ["Both sides signed the agreement", "passed"],
       ["Witnessed", "passed"],
       ["Countersigned", "fact"],
     ]);

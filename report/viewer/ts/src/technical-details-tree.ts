@@ -950,8 +950,13 @@ export function layoutLadderOverview(root: HTMLElement, oneLine = false): void {
       : undefined);
   if (tile !== undefined) {
     // Which release reads the file stands with the command wherever it is given (#3754).
-    const since = root.querySelector("[data-verify-since]");
-    if (since !== null) tile.append(since.cloneNode(true));
+    const since = root.querySelector<HTMLElement>("[data-verify-since]");
+    if (since !== null) {
+      const line = doc.createElement("p");
+      line.className = "cv-muted";
+      line.textContent = since.dataset.verifySince ?? "";
+      tile.append(line);
+    }
     box.append(tile);
   }
 

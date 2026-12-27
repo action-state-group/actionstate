@@ -609,7 +609,8 @@ describe("the ladder once per page, in the receipt pack's words", () => {
       expect(record.querySelector('[data-l3="ladder"]')).toBeNull();
     const n = records.length;
     const rung1 = ladders[0]!.querySelector('[data-rung="1"]')!;
-    expect(rung1.textContent).toContain(`PASS ${n} of ${n} records`);
+    // The copy shows a step from a record that is not among its own, so the row says whose it counts (#3754).
+    expect(rung1.textContent).toContain(`PASS ${n} of your ${n}`);
   });
 
   it("keeps each rung's own note, with the records it is about", async () => {
