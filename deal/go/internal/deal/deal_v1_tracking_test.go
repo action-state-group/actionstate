@@ -112,6 +112,7 @@ func TestTheAuditGateBySideAndAct(t *testing.T) {
 	assert.ErrorContains(t, gate(delivery, xdealv1.RoleSeller, true), trackingNotAudited)
 	assert.ErrorContains(t, gate(delivery, "", true), trackingNotAudited)
 	assert.ErrorContains(t, gate(returned, xdealv1.RoleBuyer, true), trackingNotAudited)
+	assert.ErrorContains(t, gate(record("install"), xdealv1.RoleBuyer, true), trackingNotAudited, "an act that does not say delivery")
 	assert.NoError(t, gate([]byte(`{}`), xdealv1.RoleSeller, false))
 
 	assert.ErrorContains(t, v1GatePage(dealprofile.AudienceAudit, delivery), trackingNotPaged)
