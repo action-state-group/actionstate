@@ -117,7 +117,13 @@ func TestEverydayUnnamedMirrorsThePack(t *testing.T) {
 		}
 		_, obligations, _ := strings.Cut(text, "\nobligations:\n")
 		obligations, _, _ = strings.Cut(obligations, "\naction_semantics:")
-		var want []string
+		// A rule a later pack added is not expected of the packs before it.
+		var want, listed []string
+		for _, prefix := range everydayUnnamed {
+			if strings.Contains(obligations, "- id: "+prefix) {
+				listed = append(listed, prefix)
+			}
+		}
 		for _, o := range strings.Split("\n"+obligations, "\n  - id: ")[1:] {
 			if !strings.Contains(o, "\n    check: ") || strings.Contains(o+"\n", "\n    missing_fact: record\n") ||
 				strings.Contains(o, "\n    record_when_missing: ") {
@@ -125,8 +131,31 @@ func TestEverydayUnnamedMirrorsThePack(t *testing.T) {
 				want = append(want, number+"-")
 			}
 		}
-		assert.ElementsMatch(t, want, everydayUnnamed, source)
+		assert.ElementsMatch(t, want, listed, source)
 		checked++
 	}
 	require.NotZero(t, checked, "no pack from 0.3.11 was read")
+}
+
+// A record-only check's failure is no difference, no cause and not a second
+// refusing rule, whatever the verdict the other rules give.
+func TestRecordOnlyFailureIsNoReason(t *testing.T) {
+	effort := dealRulesFinding{ID: "r28-record-how-the-purchase-was-chosen", Check: "effort_recorded/1.0.0", Verdict: "fail", Reason: "no note"}
+	other := dealRulesFinding{ID: "r06-new-merchant", Check: "counterparty_seen_before/3.0.0", Verdict: "fail", Reason: "first time"}
+	rules := func(verdict string, findings ...dealRulesFinding) *dealRules {
+		return &dealRules{Status: "evaluated", RulesetID: "asg/everyday/0.3.12", Verdict: verdict, Findings: findings}
+	}
+	for _, verdict := range []string{"escalate", "deny"} {
+		r := rules(verdict, other, effort)
+		differences := rulesDifferences(r)
+		require.Len(t, differences, 1, verdict)
+		assert.NotContains(t, differences[0].Text, "r28-")
+		assert.Equal(t, rulesDifferences(rules(verdict, other)), differences)
+		assert.Equal(t, []string{"first time"}, ruleCauses(r))
+	}
+	assert.Empty(t, rulesDifferences(rules("allow", effort)))
+	sale := dealRulesFinding{ID: oneCommitmentRule, Verdict: "fail"}
+	failed, alone := oneBuyerVerdict(rules("deny", sale, effort))
+	assert.True(t, failed)
+	assert.True(t, alone)
 }
