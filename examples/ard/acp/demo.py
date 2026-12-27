@@ -62,7 +62,7 @@ def commitment_words(octets: bytes, label: str = "the seller") -> str:
         what = ", ".join(items) or "nothing"
         gated = "a person approves each answer" if doc.get("human_gated") else "no person approves its answers"
         return (f"{label} (signing key {doc['key_id'][:12]}...), whose signature checks out, answers evidence requests about "
-                f"{what} within {doc['answers_within']} ({wording.COMMITMENT_PROMISE}); {gated}. "
+                f"{what} within {wording.commitment_within(doc['answers_within'])} ({wording.COMMITMENT_PROMISE}); {gated}. "
                 f"{wording.commitment_signed(doc['issued_at'])}{wording.commitment_items(items)}")
     except Exception as exc:  # noqa: BLE001 - not JSON, not a commitment, or not signed by the key it names
         raise BadTerms(f"the seller's signed terms do not verify ({type(exc).__name__})") from None
