@@ -18,6 +18,7 @@ import { expect, it } from "vitest";
 import {
   readResultRoot,
   UNREADABLE_LINE,
+  unreadableCountedLine,
   wordTier,
 } from "../src/chart-dataset.js";
 import { mustHaveTotals } from "../src/contract-report.js";
@@ -579,7 +580,7 @@ it.each([
 it("on the generic Result page the unreadable line names the part the counts below leave out", async () => {
   const root = await renderFirstClaimAs("reconcile", {});
   expect(root.querySelector("[data-banner-detail]")!.textContent).toBe(
-    "The part of this report for claim-1 cannot be read. It is counted under no result below.",
+    'The part of this report for "claim-1" cannot be read. The result tiles below leave it out.',
   );
   // The tiles stay.
   expect(
@@ -601,7 +602,7 @@ it("the generic Result page names each part it cannot read", async () => {
   }
   const root = await render(source);
   expect(root.querySelector("[data-banner-detail]")!.textContent).toBe(
-    "The parts of this report for claim-1, claim-2 cannot be read. They are counted under no result below.",
+    'The parts of this report for "claim-1", "claim-2" cannot be read. The result tiles below leave them out.',
   );
 });
 
@@ -619,6 +620,42 @@ it("a report whose claims do not fit its layout names the part the counts leave 
   await renderEvidenceGraph(bundle, root);
   expect(root.querySelector('[data-notice="card-unfit"]')).not.toBeNull();
   expect(root.querySelector("[data-banner-detail]")!.textContent).toBe(
-    `The part of this report for ${claim.id as string} cannot be read. It is counted under no result below.`,
+    `The part of this report for "${claim.id as string}" cannot be read. The result tiles below leave it out.`,
   );
+});
+
+it("an id holding a comma or a quote still reads as one part", () => {
+  expect(unreadableCountedLine(["A, B", 'C"D'])).toBe(
+    'The parts of this report for "A, B", "C\\"D" cannot be read. The result tiles below leave them out.',
+  );
+});
+
+// The producer's figure above the tiles can still count the claim, so the line
+// speaks only of the tiles (#3665).
+it("the line stays true beside a producer's unknown-result figure", async () => {
+  const source = fixture();
+  const claim = (doc(source).claims as Obj[])[0]!;
+  claim.type = "reconcile";
+  claim.reconcile = {};
+  (
+    (source.disclosures as Obj).result as {
+      agent_input: { aggregate: { coverage: Obj } };
+    }
+  ).agent_input.aggregate.coverage.unknown_count = 1;
+  const root = await render(source);
+  expect(root.querySelector("[data-banner-detail]")!.textContent).toBe(
+    'The part of this report for "claim-1" cannot be read. The result tiles below leave it out.',
+  );
+  // The producer's figure stands above the tiles, marked as not borne out.
+  expect(root.querySelector("[data-core-strip]")!.textContent).toContain(
+    "1 rule check with an unknown result",
+  );
+  for (const tile of root.querySelectorAll<HTMLElement>(
+    "[data-core-strip] [data-bucket]",
+  ))
+    expect(
+      root.querySelector(
+        `[data-bucket-of="${tile.dataset.bucket!}"] [data-claim-ref="claim-1"]`,
+      ),
+    ).toBeNull();
 });

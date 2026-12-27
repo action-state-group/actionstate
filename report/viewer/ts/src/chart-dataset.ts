@@ -137,12 +137,16 @@ export const UNREADABLE_LINE =
 
 /**
  * The same, on a page whose counts stand under it (#3665): it names each part
- * it means, and says that part is in none of the results counted below.
+ * it means, and says the result tiles leave that part out. Only the tiles: the
+ * line above them still counts it among the rule checks, and may carry the
+ * producer's own figure. Each id is quoted, since an id may hold a comma.
  */
-export const unreadableCountedLine = (ids: readonly string[]): string =>
-  ids.length === 1
-    ? `The part of this report for ${ids[0]} cannot be read. It is counted under no result below.`
-    : `The parts of this report for ${ids.join(", ")} cannot be read. They are counted under no result below.`;
+export const unreadableCountedLine = (ids: readonly string[]): string => {
+  const named = ids.map((id) => JSON.stringify(id)).join(", ");
+  return ids.length === 1
+    ? `The part of this report for ${named} cannot be read. The result tiles below leave it out.`
+    : `The parts of this report for ${named} cannot be read. The result tiles below leave them out.`;
+};
 
 // A member rather than a set of objects: a view that copies a claim keeps it.
 const UNREADABLE = Symbol("unreadable");
