@@ -222,6 +222,13 @@ describe("a ruling the holder already challenged (#3640)", () => {
   const section = async (edit: Parameters<typeof drawn>[0]) =>
     (await drawn(edit)).root.querySelector('[data-surface="challenge"]');
 
+  it("is not taken for the holder's from a book that is unknown or the adjudicator's", async () => {
+    for (const book of [null, "adjudicator"]) {
+      const row = await section(challenged(book as string, "ruling"));
+      expect(row?.textContent).not.toContain("You recorded a challenge on ");
+    }
+  });
+
   it("says it was recorded, offers no command and claims no receipt", async () => {
     const row = await section(challenged("holder", "ruling"));
     expect(row?.textContent).toContain("You recorded a challenge on ");

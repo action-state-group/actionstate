@@ -57,8 +57,25 @@ describe("the other side's half as its own page (#708)", () => {
     });
   }
 
-  const halfLines = (root: HTMLElement) =>
-    [...root.querySelectorAll('[data-surface="halves"] > li.cv-rcpt-half')];
+  it("the half's back link returns to whichever link opened it", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    document.body.append(root);
+    const first = link(root)!;
+    const drawer = root.querySelector<HTMLAnchorElement>(
+      'a[id$="-drawer-link"]',
+    )!;
+    expect(drawer.getAttribute("href")).toBe(first.getAttribute("href"));
+    const back = page(root)!.querySelector(".cv-rcpt-halfback")!;
+    drawer.click();
+    expect(back.getAttribute("href")).toBe(`#${drawer.id}`);
+    first.click();
+    expect(back.getAttribute("href")).toBe(`#${first.id}`);
+    root.remove();
+  });
+
+  const halfLines = (root: HTMLElement) => [
+    ...root.querySelectorAll('[data-surface="halves"] > li.cv-rcpt-half'),
+  ];
 
   it("the agreement lists the other side's record beside the holder's (#3609)", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);

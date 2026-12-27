@@ -40,8 +40,21 @@ const signed = (notice: Obj): Obj => ({
   ),
 });
 
+const caseLog = (offer: string): string =>
+  "case/" +
+  createHash("sha256")
+    .update(`x-deal-v1/case-log\0${offer}\0${PUBLIC}\0`)
+    .digest("hex")
+    .slice(0, 32);
+
 /** The paid-short run with the agreement naming the test key as its adjudicator, its hashes redone. */
-function run(): { bundle: Obj; holder: string; other: string; row: string } {
+function run(): {
+  bundle: Obj;
+  holder: string;
+  other: string;
+  row: string;
+  caseLog: string;
+} {
   const f = ARD_RUN.find((x) => x.name === "ard-run/kestrel-paid-short")!;
   const bundle = f.bundle() as Obj;
   const pair = bundle["extensions"]["x-deal-v1"]["book"]["agreement"];
@@ -58,6 +71,7 @@ function run(): { bundle: Obj; holder: string; other: string; row: string } {
     holder: record["key_id"],
     other: pair["payload"]["body"]["counterparty_key"],
     row: "",
+    caseLog: caseLog(pair["payload"]["body"]["offer"]["digest"]),
   };
 }
 
@@ -101,7 +115,7 @@ async function refusal(change: (n: Obj) => Obj = (n) => n) {
   const notice = {
     ruling: "refused",
     adjudicator: PUBLIC,
-    case_log: "case/" + "0".repeat(32),
+    case_log: r.caseLog,
     dispute: "a".repeat(64),
     row,
     keys: { buyer: r.holder, seller: r.other },
@@ -154,6 +168,18 @@ describe("a refusal and a received challenge on the receipt (#3640)", () => {
       (n: Obj) => ({ ...n, refused_at: "2026-12-27T12:00:00Z" }),
       (n: Obj) => ({ ...n, extra: "member" }),
       (n: Obj) => signed({ ...n, row: "another" }),
+      // Another deal of the same parties and adjudicator: another case book.
+      (n: Obj) => signed({ ...n, case_log: caseLog("e".repeat(64)) }),
+      // The parties' keys under each other's side.
+      (n: Obj) =>
+        signed({
+          ...n,
+          keys: { buyer: n["keys"].seller, seller: n["keys"].buyer },
+        }),
+      // Members the signature does not cover.
+      (n: Obj) => ({ ...n, keys: { ...n["keys"], extra: "x" } }),
+      // No JCS form: a lone surrogate. The receipt is still drawn.
+      (n: Obj) => ({ ...n, refused_at: "\ud800" }),
       (n: Obj) =>
         signed({
           ...n,
@@ -165,6 +191,14 @@ describe("a refusal and a received challenge on the receipt (#3640)", () => {
       expect(await refusal(change)).toBe("");
   });
 
+  it("takes a signature in either case of hex", async () => {
+    const text = await refusal((n) => ({
+      ...n,
+      signature: n["signature"].toUpperCase(),
+    }));
+    expect(text).toContain(REFUSED);
+  });
+
   it("says the other side's challenge only for a ruling in the copy, signed with the other side's key", async () => {
     const f = ARD_RUN.find((x) => x.name === "ard-run/kestrel-ruled")!;
     const bundle = f.bundle() as Obj;
@@ -173,9 +207,15 @@ describe("a refusal and a received challenge on the receipt (#3640)", () => {
     const ruled = (await drawn(f.bundle() as Obj)).model["sealed_steps"].find(
       (s: Obj) => s["ruling"],
     )["payload_digest"];
-    const challenge = (ruling: string, key: string): Obj => {
-      const payload = {
+    const deal = agreement["payload"]["x-deal-v1"]["deal_id"];
+    const challenge = (
+      ruling: string,
+      key: string,
+      block: Obj = { record_type: "dispute", deal_id: deal },
+    ): Obj => {
+      const payload: Obj = {
         body: { kind: "challenge", ruling: { digest: ruling } },
+        "x-deal-v1": block,
       };
       const header = { payload_commitments: [digest(payload)] };
       const record = {
@@ -194,6 +234,11 @@ describe("a refusal and a received challenge on the receipt (#3640)", () => {
     expect(await shown(challenge(ruled, other))).toContain(CHALLENGED);
     expect(await shown(challenge("c".repeat(64), other))).toBe("");
     expect(await shown(challenge(ruled, "d".repeat(64)))).toBe("");
+    for (const block of [
+      { record_type: "statement", deal_id: deal },
+      { record_type: "dispute", deal_id: "deal-another" },
+    ])
+      expect(await shown(challenge(ruled, other, block))).toBe("");
     const altered = challenge(ruled, other);
     altered["payload"]["body"]["extra"] = 1;
     expect(await shown(altered)).toBe("");

@@ -6784,18 +6784,32 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   };
   var REFUSAL_MEMBERS = ["ruling", "adjudicator", "case_log", "dispute", "row", "keys", "reason", "refused_at", "note"];
 
-  // The bytes the adjudicator signs: the domain line, then the JCS form of the notice without its signature.
+  // The bytes the adjudicator signs: the domain line, then the JCS form of the notice without its signature; null when
+  // the notice has no JCS form.
   function refusalText(notice) {
     var unsigned = {};
-    REFUSAL_MEMBERS.forEach(function (k) {
-      unsigned[k] = k === "keys" ? { buyer: str(get(map(get(notice, k)), "buyer")), seller: str(get(map(get(notice, k)), "seller")) } : str(get(notice, k));
-    });
-    return REFUSAL_DOMAIN + jcs(unsigned);
+    Object.keys(notice).forEach(function (k) { if (k !== "signature") unsigned[k] = notice[k]; });
+    try {
+      return REFUSAL_DOMAIN + jcs(unsigned);
+    } catch (e) {
+      if (e instanceof NotCanonical) return null;
+      throw e;
+    }
+  }
+
+  // The members a notice and its keys hold, each and no other (the receiver's own rule).
+  function exactly(value, names) {
+    return isMap(value) && Object.keys(value).length === names.length && names.every(function (k) { return own(value, k); });
+  }
+
+  // The log id of the case book of one deal and adjudicator (xdealv1.CaseLogID).
+  function caseLogID(offerDigest, adjudicator) {
+    return "case/" + sha256Hex(utf8("x-deal-v1/case-log\u0000" + offerDigest + "\u0000" + adjudicator + "\u0000")).slice(0, 32);
   }
 
   function ed25519Verifies(key, signature, text) {
     var subtle = typeof globalThis !== "undefined" && globalThis.crypto ? globalThis.crypto.subtle : undefined;
-    if (!subtle || !HEX64.test(key) || !/^[0-9a-f]{128}$/.test(signature)) return Promise.resolve(false);
+    if (!subtle || text === null || !HEX64.test(key) || !/^[0-9a-fA-F]{128}$/.test(signature)) return Promise.resolve(false);
     return subtle.importKey("raw", hexBytes(key), { name: "Ed25519" }, false, ["verify"]).then(function (k) {
       return subtle.verify({ name: "Ed25519" }, k, hexBytes(signature), new TextEncoder().encode(text));
     }).then(function (ok) { return ok === true; }, function () { return false; });
@@ -6805,12 +6819,14 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   function boundPayload(pair) {
     var header = attestedHeader(get(pair, "record"), get(pair, "header")), payload = get(pair, "payload");
     if (header === null || !isMap(payload)) return null;
-    return recordDigest(payload) === str(seq(get(header, "payload_commitments"))[0]) ? payload : null;
+    var digest = recordDigest(payload);
+    return digest !== null && digest === str(seq(get(header, "payload_commitments"))[0]) ? payload : null;
   }
 
   function readNotices(context, model, notices) {
     var agreement = get(map(get(map(get(map(get(map(context).bundle, "extensions")), EXTENSION_V1)), "book")), "agreement");
-    var terms = map(get(map(boundPayload(agreement)), "body"));
+    var agreed = map(boundPayload(agreement)), terms = map(get(agreed, "body"));
+    var deal = str(get(map(get(agreed, EXTENSION_V1)), "deal_id")), offer = str(get(map(get(terms, "offer")), "digest"));
     var adjudicator = str(get(map(get(terms, "adjudicator")), "key_id"));
     var holder = str(get(get(agreement, "record"), "key_id")), other = str(get(terms, "counterparty_key"));
     var out = { refused: [], challenged: false };
@@ -6818,17 +6834,24 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var rulings = model.sealed_steps.filter(function (s) { return vof(s.ruling) !== null; }).map(function (s) { return s.payload_digest; })
       .concat((model.rows || []).map(function (r) { return r.ruling !== null ? r.ruling.digest : null; }))
       .filter(function (digest) { return typeof digest === "string"; });
-    out.challenged = seq(get(notices, "challenges")).some(function (pair) {
-      var body = map(get(map(boundPayload(pair)), "body"));
-      return str(get(body, "kind")) === "challenge" && str(get(get(pair, "record"), "key_id")) === other &&
+    out.challenged = deal !== null && seq(get(notices, "challenges")).some(function (pair) {
+      var payload = map(boundPayload(pair)), block = map(get(payload, EXTENSION_V1)), body = map(get(payload, "body"));
+      return str(get(block, "record_type")) === "dispute" && str(get(block, "deal_id")) === deal &&
+        str(get(body, "kind")) === "challenge" && str(get(get(pair, "record"), "key_id")) === other &&
         rulings.indexOf(str(get(map(get(body, "ruling")), "digest"))) >= 0;
     });
-    var refusals = seq(get(notices, "refusals")).filter(function (n) {
-      var keys = map(get(n, "keys")), pair = [str(get(keys, "buyer")), str(get(keys, "seller"))];
-      return isMap(n) && Object.keys(n).length === REFUSAL_MEMBERS.length + 1 && str(get(n, "ruling")) === "refused" &&
-        own(REFUSAL_NOTES, str(get(n, "reason"))) && str(get(n, "note")) === REFUSAL_NOTES[str(get(n, "reason"))] &&
-        str(get(n, "adjudicator")) === adjudicator && pair.indexOf(holder) >= 0 && pair.indexOf(other) >= 0 &&
-        (model.rows || []).some(function (r) { return r.id === str(get(n, "row")); });
+    // The keys by the side each party took.
+    var mine = model.role === "seller" ? "seller" : "buyer", theirs = mine === "seller" ? "buyer" : "seller";
+    var refusals = offer === null || model.role === null ? [] : seq(get(notices, "refusals")).filter(function (n) {
+      if (!exactly(n, REFUSAL_MEMBERS.concat("signature")) || !exactly(get(n, "keys"), ["buyer", "seller"])) return false;
+      var reason = str(get(n, "reason")), row = str(get(n, "row"));
+      // The dispute it names, where this copy holds it, is on the row it names.
+      var disputed = model.sealed_steps.filter(function (s) { return vof(s.dispute) !== null && s.payload_digest === str(get(n, "dispute")); });
+      return str(get(n, "ruling")) === "refused" && own(REFUSAL_NOTES, reason) && str(get(n, "note")) === REFUSAL_NOTES[reason] &&
+        str(get(n, "adjudicator")) === adjudicator && str(get(n, "case_log")) === caseLogID(offer, adjudicator) &&
+        str(get(get(n, "keys"), mine)) === holder && str(get(get(n, "keys"), theirs)) === other &&
+        (model.rows || []).some(function (r) { return r.id === row; }) &&
+        disputed.every(function (s) { return vof(s.dispute).row === row; });
     });
     return Promise.all(refusals.map(function (n) {
       return ed25519Verifies(adjudicator, str(get(n, "signature")) || "", refusalText(n));
@@ -7126,7 +7149,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var parts = [d.el("strong", {}, [this.whoOf(model, { book: { value: "other" } })]), w("deal.sep.dot")];
     if (rec === null || rec === undefined) parts.push(w("deal.drawer.words.absent"));
     else parts.push(d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")]));
-    if (page !== null) parts.push(w("deal.sep.dot"), d.el("a", { class: "cv-rcpt-halflink", href: page.link.getAttribute("href") }, [w("deal.half.open")]));
+    if (page !== null) {
+      var href = page.link.getAttribute("href"), id = href.slice(1) + "-drawer-link";
+      var link = d.el("a", { class: "cv-rcpt-halflink", id: id, href: href }, [w("deal.half.open")]);
+      backFrom(link, href, "#" + id);
+      parts.push(w("deal.sep.dot"), link);
+    }
     return d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, parts);
   };
   // The verifier's two checks of one half against the other, in the state this receipt holds for them (none where the copy
@@ -7390,6 +7418,13 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // (a half for another deal, a bad signature), and as the verifier reported otherwise. Only where the copy carries the
   // half among its steps, so a copy without one has no link; the id follows the half's own record, so receipts of
   // different halves never share one, and two of the same half are told apart as they are drawn (keepIdsOwn).
+  // The half's page has one back link: it returns to whichever of the two links opened the page.
+  function backFrom(link, page, here) {
+    link.addEventListener("click", function () {
+      var back = link.getRootNode().querySelector(page + " .cv-rcpt-halfback");
+      if (back !== null) back.setAttribute("href", here);
+    });
+  }
   P.halfPage = function (model) {
     var d = this.d, self = this;
     // The half is carried exactly when this page ran its own check on it (pass or fail); capsulectl's word alone is not
@@ -7420,6 +7455,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       model.counterparty_half_page === "checkpoint_not_checked" ? this.p(w("deal.row.counterparty_half.checkpoint_not_checked"), {}) : null,
       d.el("ul", { class: "cv-rcpt-halves", "data-surface": "half-agreement" }, [d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, line)].concat(this.halfChecks(model))),
     ])]);
+    backFrom(link, "#" + id, "#" + id + "-link");
     return { link: link, page: page };
   };
   // An audit copy's own lines (evidencebook#1058 items 2 and 3): that it is one, its parties by role and short key, what
@@ -8126,7 +8162,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.ruling !== null && r.ruling.record && (r.status === "ruled" || r.ruling.final === false); }) : [];
     // A ruling the holder's own book already challenges is not offered again (#3640).
     var ownChallenges = steps.filter(function (s) {
-      return vof(s.book) !== "other" && vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge";
+      return vof(s.book) === "holder" && vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge";
     });
     var challengeOf = function (r) {
       return ownChallenges.find(function (s) {
