@@ -1,0 +1,1 @@
+- A report page that counts rules as not applicable now names them under that line, closed until opened, and says the result gives no reason (actionstate#3679; the missing reason is actionstate#3706). It names them only when the Result lists its covered rules and the names are as many as the count.

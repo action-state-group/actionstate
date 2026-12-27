@@ -136,6 +136,7 @@ import {
   renderView,
   settleCaseLinks,
 } from "./report-view-render.js";
+import { otherContract } from "./contract-pack-text.js";
 import {
   citesOneContract,
   layoutOfInput,
@@ -8848,8 +8849,12 @@ async function drawVerifiedContext(
             wordsOf(),
             effectiveWording(),
             {
+              // A pack written for another contract names none of these
+              // rules, on the strip as in the report body.
               singleContract:
                 result !== undefined &&
+                (await otherContract(effectiveWording(), result)) ===
+                  undefined &&
                 citesOneContract(
                   result,
                   pairsCalibration(

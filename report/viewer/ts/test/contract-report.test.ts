@@ -2331,7 +2331,8 @@ it("a Result whose every requirement is not yet in force draws each as readiness
 
 // #1494, #1497: "did not apply" worded the not-applicable status and read as
 // the Out of scope card's "did not arise". Sherlock2 ruled "not applicable":
-// no pack entry says "did not apply".
+// no pack entry words the status so. One sentence keeps the verb, as Sherlock
+// worded it (actionstate#3679): it says no reason is given, and names no count.
 it("no pack words the not-applicable status as 'did not apply' (#1494, #1497)", () => {
   const dir = resolve(process.cwd(), "src", "wording");
   const files = readdirSync(dir).filter(
@@ -2349,7 +2350,8 @@ it("no pack words the not-applicable status as 'did not apply' (#1494, #1497)", 
   );
   for (const [name, entries] of packs)
     for (const [key, value] of Object.entries(entries))
-      expect(value, `${name} ${key}`).not.toMatch(/did not apply/iu);
+      if (key !== "front.agg.excluded.no_reason")
+        expect(value, `${name} ${key}`).not.toMatch(/did not apply/iu);
   for (const name of ["generic", "outcomes", "eu-ai-act"])
     expect(packs.get(name)?.["front.agg.excluded"]).toBe(
       "{excluded} not applicable, no verdict",
