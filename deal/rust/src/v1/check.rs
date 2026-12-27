@@ -18,6 +18,7 @@ use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+use super::dispute_copy::{repeated, MAX_DISCLOSURE_YES};
 use super::gotime;
 use super::names::*;
 use super::outside_word::checked_basis;
@@ -522,6 +523,29 @@ fn check_body(r: &Record) -> Result<(), Error> {
                 }
             }
             Ok(())
+        }
+        Body::DisclosureYes(body) => {
+            let k = &r.block;
+            if k.seq != 0
+                || k.seen.is_present()
+                || k.agreement_ref.is_some()
+                || k.refs.is_some()
+                || k.counterparty.is_some()
+            {
+                return Err(bad(
+                    "a disclosure_yes carries no seq, seen, agreement_ref, refs or counterparty"
+                        .into(),
+                ));
+            }
+            if jcs(&serde_json::to_value(r)?)?.len() > MAX_DISCLOSURE_YES {
+                return Err(bad(format!(
+                    "a disclosure_yes is at most {MAX_DISCLOSURE_YES} bytes"
+                )));
+            }
+            match repeated(&body.manifest) {
+                Some(d) => Err(bad(format!("the manifest names the record {d} twice"))),
+                None => Ok(()),
+            }
         }
         Body::OutsideWord(body) => {
             if r.block.counterparty.is_some() {

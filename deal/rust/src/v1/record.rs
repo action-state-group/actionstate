@@ -10,6 +10,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use super::check::{check_text, stage_err};
+use super::dispute_copy::{DisclosureYesBody, TYPE_DISCLOSURE_YES};
 use super::names::*;
 use super::outside_word::OutsideWordBody;
 use super::types::*;
@@ -53,6 +54,7 @@ pub enum Body {
     SaleUnpost(SaleUnpostBody),
     CounterpartyProfile(CounterpartyProfileBody),
     SentMessage(SentMessageBody),
+    DisclosureYes(DisclosureYesBody),
     /// An evidence record whose body names a role (actionstate#3559).
     OutsideWord(OutsideWordBody),
 }
@@ -117,6 +119,7 @@ bodies! {
     SaleUnpost => TYPE_SALE_UNPOST,
     CounterpartyProfile => TYPE_COUNTERPARTY_PROFILE,
     SentMessage => TYPE_SENT_MESSAGE,
+    DisclosureYes => TYPE_DISCLOSURE_YES,
 }
 
 /// The values of a record's `counterparty_class` (AAC standard-history §7).

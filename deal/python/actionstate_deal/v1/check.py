@@ -23,7 +23,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from ..check import StageError, _Float, _float, _go_quote, _go_v, _leaves, _refuse_constant
-from . import gotime, gotypes, outside_word
+from . import dispute_copy, gotime, gotypes, outside_word
 from ..re2 import go_patterns as _go_patterns
 from .gotypes import ABSENT, GoTypeError
 from .names import (
@@ -492,6 +492,10 @@ def _check_body(r: Record) -> None:
                                          "in counterparty_key")
             if body["side"] == SIDE_ACCEPTOR and not seen_null:
                 raise _err(STAGE_RECORD, "the acceptor's agreement comes first: its seen is null")
+    elif t == dispute_copy.TYPE_DISCLOSURE_YES:
+        why = dispute_copy.refusal(r.value["body"], r.block, len(jcs(r.value)), ABSENT)
+        if why:
+            raise _err(STAGE_RECORD, why)
     elif t == TYPE_EVIDENCE and outside_word.names_a_role(r.value["body"]):
         why = outside_word.refusal(r.value["body"], r.value[PROFILE], ABSENT)
         if why:
