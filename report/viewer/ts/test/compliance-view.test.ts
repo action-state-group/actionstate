@@ -16,6 +16,7 @@ import {
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { ladderWords } from "./helpers/ladder-pack.js";
 import type { ObligationModel, ObligationRowModel } from "../src/compliance.js";
+import { makeCaseSet } from "./helpers/case-set.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { renderContractReport } from "../src/contract-report.js";
 import {
@@ -773,10 +774,9 @@ it("opens with one sentence of whole-number session counts, and each obligation 
   const root = await render(bundle);
   const headline = root.querySelector<HTMLElement>('[data-headline="groups"]')!;
   expect(headline).not.toBeNull();
-  // Two sessions in the fixture, each with a not-met test, after the title line.
+  // Two sessions in the fixture, each with a not-met test.
   expect(headline.textContent).toBe(
-    "EU AI Act obligations report · Selection period: not stated" +
-      " — 0 of 2 conversations met every requirement that applied to them. 2 did not meet at least one.",
+    "0 of 2 conversations met every requirement that applied to them. 2 did not meet at least one.",
   );
   expect(headline.textContent).not.toMatch(/%|percent/u);
   const worst = [...root.querySelectorAll<HTMLElement>("[data-worst]")];
@@ -1478,5 +1478,19 @@ it("says what the report is about before the counts, naming no deployer or perio
   );
   // The one paragraph the frame allows before the banner holds it, first.
   expect(line.parentElement!.firstElementChild).toBe(line);
-  expect(line.parentElement!.dataset.headline).toBe("groups");
+  expect(
+    line.parentElement!.querySelector('[data-headline="groups"]'),
+  ).not.toBeNull();
+});
+
+it("names the deployer and the selection period the Result states, as the producer's (#3749)", async () => {
+  const { bundle } = await sealedComplianceBundle((source) => {
+    makeCaseSet(source, { from: "2026-12-01", to: "2026-12-07" });
+    const result = (source.disclosures as Obj).result as Obj;
+    (result.agent_input as Obj)["x-deployment"] = { deployer: "Acme Air" };
+  });
+  const root = await render(bundle);
+  expect(root.querySelector("[data-title-line]")!.textContent).toBe(
+    "EU AI Act obligations report · Deployer: Acme Air, as the producer states · Selection period: 2026-12-01 – 2026-12-07",
+  );
 });

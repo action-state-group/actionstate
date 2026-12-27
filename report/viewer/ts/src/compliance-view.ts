@@ -686,9 +686,10 @@ function renderHeadline(
   const paragraph = el("p", "sub headline");
   paragraph.append(titleLine(model, w));
   if (sentence !== "") {
-    paragraph.dataset.headline = "groups";
     // Inline: the opening line may hold no break or block (`openingIntact`).
-    paragraph.append(" — ", sentence);
+    const counts = el("span", "", sentence);
+    counts.dataset.headline = "groups";
+    paragraph.append(" — ", counts);
   }
   // The one line stating the Result comes before the banner (#769).
   opening.append(paragraph);
