@@ -112,7 +112,7 @@ func TestDealCancelByDateAndCancellationProof(t *testing.T) {
 	notProven := strings.Join(toStrings(c["not_proven"]), "\n")
 	assert.Contains(t, proven, "Your agent recorded a cancel at 2026-10-04T15:30:00Z")
 	assert.Contains(t, proven, "dated on or before the cancel-by date (2026-10-16)")
-	assert.Contains(t, proven, "The merchant's own signed email, dated 2026-10-04T16:02:11Z, says the cancellation went through (merchant-confirmed: ")
+	assert.Contains(t, proven, "The shop's email, dated 2026-10-04T16:02:11Z, says the cancellation went through (signature checked: ")
 	assert.Contains(t, notProven, "That you will not be charged again")
 	d := report["deadlines"].([]any)[0].(map[string]any)
 	assert.Equal(t, "cancelled", d["status"])
@@ -188,7 +188,7 @@ func TestDealCancellationWhatIsNotProven(t *testing.T) {
 	c = report["cancellations"].([]any)[0].(map[string]any)
 	assert.Equal(t, "not_confirmed", c["merchant"])
 	assert.Contains(t, strings.Join(toStrings(c["not_proven"]), "\n"), "not confirmed: fails DMARC alignment (domain policy p=reject)")
-	assert.NotContains(t, strings.Join(toStrings(c["proven"]), "\n"), "merchant's own signed email")
+	assert.NotContains(t, strings.Join(toStrings(c["proven"]), "\n"), "shop's email, dated")
 }
 
 func TestObligationInputIsChecked(t *testing.T) {

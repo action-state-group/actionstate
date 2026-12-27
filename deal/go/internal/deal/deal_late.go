@@ -86,7 +86,7 @@ func openDealListing(events []sealedEvent, now time.Time) *dealOpenListing {
 	// merchant's receipt; one that has it is waiting only to be closed.
 	l.Text = "Open: waiting for the merchant's confirmation."
 	if hasMerchantEmail(events) {
-		l.Text = "Open: the merchant's email is sealed; no close is sealed on this receipt yet."
+		l.Text = "Open: an email is sealed; no close is sealed on this receipt yet."
 	}
 	switch {
 	case o.ExpectCloseBy == "":
@@ -153,13 +153,19 @@ func lateReceiptLine(events []sealedEvent, i int) string {
 	if approved == nil || limit {
 		return ""
 	}
-	line := "The merchant's confirmation arrived. It matches what you approved."
+	shop := shopAt(events, events[i])
+	arrived := sentenceStart(emailNamed(m.DKIM, shop))
+	if signedByShop(m.DKIM, shop) {
+		arrived = "The shop's confirmation"
+	}
+	line := arrived + " arrived. It matches what you approved."
 	sameCurrency := totalCurrency == "" || currency == "" || strings.EqualFold(totalCurrency, currency)
 	if !sameCurrency || *total != *approved {
-		line = fmt.Sprintf("The merchant's confirmation arrived. It differs: you approved %s; their confirmation says %s.", formatMoney(*approved, currency), formatMoney(*total, totalCurrency))
-	}
-	if !(m.DKIM.Result == "pass" && m.DKIM.Merchant) {
-		line += " (This copy is not confirmed by the merchant's signature.)"
+		if signedByShop(m.DKIM, shop) {
+			line = fmt.Sprintf("%s arrived. It differs: you approved %s; their confirmation says %s.", arrived, formatMoney(*approved, currency), formatMoney(*total, totalCurrency))
+		} else {
+			line = fmt.Sprintf("%s gives %s. This deal says %s.", sentenceStart(emailNamed(m.DKIM, shop)), formatMoney(*total, totalCurrency), formatMoney(*approved, currency))
+		}
 	}
 	return line
 }

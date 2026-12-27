@@ -218,15 +218,15 @@ func dealDeadlines(events []sealedEvent, now time.Time, remindDays int) []dealDe
 		o := ev.Obligation
 		d := dealDeadline{
 			DealID: se.Event.DealID, Step: se.Event.N, CapsuleID: se.CapsuleID, Kind: o.Kind, CancelBy: o.CancelBy, DueBy: o.DueBy,
-			Text: o.sentence(currency), Source: ev.Source, Confirmed: ev.Email != nil && ev.Verified, Note: deadlineNotEnforced,
+			Text: o.sentence(currency), Source: ev.Source, Confirmed: ev.Email != nil && emailCountsAsShops(ev, shopAt(events, se)), Note: deadlineNotEnforced,
 			Carried: carried[se.CapsuleID], DealState: dealState, AsOf: asOf,
 		}
 		for _, later := range events[i+1:] {
 			if r := later.Event.Evidence; r != nil && r.Resolves == se.CapsuleID {
 				d.Status, d.ResolvedBy = "resolved", later.CapsuleID
 				how := "recorded by the agent"
-				if r.Email != nil && r.Verified {
-					how = "the merchant's own email, merchant-confirmed"
+				if r.Email != nil && emailCountsAsShops(r, shopAt(events, later)) {
+					how = emailNamedUnsigned(r.Email.DKIM, shopAt(events, later)) + ", signature checked"
 				}
 				d.Holds = fmt.Sprintf("Resolved: a record sealed at %s resolves it (%s).", later.Event.At, how)
 				break
@@ -384,9 +384,10 @@ func dealCancellations(events []sealedEvent) []dealCancellation {
 			if ev == nil || ev.Email == nil || ev.Email.Parsed.Kind != "cancellation" {
 				continue
 			}
-			if ev.Verified && confirmed == nil {
+			shops := emailCountsAsShops(ev, shopAt(events, events[j]))
+			if shops && confirmed == nil {
 				confirmed = &events[j]
-			} else if !ev.Verified && unconfirmed == nil {
+			} else if !shops && unconfirmed == nil {
 				unconfirmed = &events[j]
 			}
 		}
@@ -400,14 +401,14 @@ func dealCancellations(events []sealedEvent) []dealCancellation {
 			c.ConfirmedAt = at
 			c.Merchant = "confirmed"
 			c.Steps = append(c.Steps, confirmed.CapsuleID)
-			c.Proven = append(c.Proven, "The merchant's own signed email, dated "+at+", says the cancellation went through ("+emailVerdictWords(m.DKIM)+").")
+			c.Proven = append(c.Proven, sentenceStart(emailNamedUnsigned(m.DKIM, shopAt(events, *confirmed)))+", dated "+at+", says the cancellation went through ("+emailVerdictWordsFor(m.DKIM, shopAt(events, *confirmed))+").")
 			if c.CancelBy != "" && len(at) >= 10 && at[:10] > c.CancelBy {
-				c.NotProven = append(c.NotProven, "The merchant's email is dated after the cancel-by date; it does not show the merchant received the cancel in time.")
+				c.NotProven = append(c.NotProven, "The email is dated after the cancel-by date; it does not show the shop received the cancel in time.")
 			}
 		case unconfirmed != nil:
 			c.Merchant = "not_confirmed"
 			c.Steps = append(c.Steps, unconfirmed.CapsuleID)
-			c.NotProven = append(c.NotProven, "A cancellation email was sealed, but it is "+emailVerdictWords(unconfirmed.Event.Evidence.Email.DKIM)+".")
+			c.NotProven = append(c.NotProven, "A cancellation email was sealed, but it is "+emailVerdictWordsFor(unconfirmed.Event.Evidence.Email.DKIM, shopAt(events, *unconfirmed))+".")
 		default:
 			c.Merchant = "none"
 			c.NotProven = append(c.NotProven, "No cancellation email from the merchant has been sealed, so nothing independent shows the merchant received the cancel.")

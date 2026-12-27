@@ -36,14 +36,18 @@ confirmed or as sealed.
 The result has two separate statements. Report them separately, in their own
 words, and never as one combined badge:
 
-- `merchant_says`: "merchant-confirmed: …" when a DKIM signature on the email
-  checks out and its signing domain is the merchant's own (aligned with the
-  sender's domain), or "not confirmed: …" with the reason and the domain's
-  DMARC policy. This one is independent: it shows what the signing domain
+- `merchant_says`: "signature checked: <domain> signed this email, …" when a
+  DKIM signature on the email checks out and its signing domain is the
+  sender's own (aligned with the From domain); it adds "(the shop's domain)"
+  only when that domain is the shop's. A payment company's or carrier's email
+  is theirs, never the shop's. Otherwise "not confirmed: …" with the reason
+  and the domain's DMARC policy. When the signature is not the shop's, it says that this does not
+  show the shop sent the email. No email is an independent source: the shop is a
+  party, so its email is its own word. This one does not rest on the agent: it shows what the signing domain
   signed, whatever the agent says. Repeat it as written. A message that is not
   confirmed is still sealed; never drop it or soften the words.
 - `we_say`: what our own seal shows (this device held these exact bytes no
-  later than the seal time). It is our own record, not the merchant's.
+  later than the seal time). It is our own record, not the sender's.
 
 **When the user picks "Call the number I found"** on a card, seal that
 choice (`--choice verify_contact`; it does not proceed), then call the number

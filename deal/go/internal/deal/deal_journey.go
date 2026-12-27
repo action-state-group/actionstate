@@ -730,7 +730,7 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 			}
 		case e.Kind == "change":
 			add("other", "changed", "", se, nil)
-		case e.Kind == "evidence" && e.Evidence != nil && e.Evidence.Verified:
+		case e.Kind == "evidence" && e.Evidence != nil && evidenceIndependent(e.Evidence):
 			add("agent", "checked", "", se, nil)
 		case e.Kind == "check" && e.Check != nil && e.Check.Verdict != "pass":
 			add("agent", "paused", "", se, nil)

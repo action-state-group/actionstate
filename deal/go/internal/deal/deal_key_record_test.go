@@ -318,7 +318,7 @@ func TestADeferredEmailWhoseSignatureDoesNotCheckOutIsSealedNotVerified(t *testi
 		raw              []byte
 	}{
 		{"tampered body", "fail", "not confirmed: ", tampered},
-		{"signed by a relay, not the merchant", "pass", "signed by mailer.example, which is not the sender's own domain", relayed.Bytes()},
+		{"signed by a relay, not the merchant", "pass", "mailer.example signed this email. This deal names shop.example for the shop", relayed.Bytes()},
 		{"unsigned", "none", "not confirmed: ", []byte(merchantMessage("SE-104301", "Sat, 03 Oct 2026 21:21:00 +0000", "64.00"))},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -344,7 +344,7 @@ func TestADeferredEmailWhoseSignatureDoesNotCheckOutIsSealedNotVerified(t *testi
 			assert.Equal(t, tc.dkim, got["dkim"])
 			assert.Equal(t, false, got["merchant_signed"])
 			assert.Contains(t, got["merchant_says"], tc.says)
-			assert.NotContains(t, got["merchant_says"], "merchant-confirmed")
+			assert.NotContains(t, got["merchant_says"], "signature checked")
 
 			body := sealedEvidenceBody(t, id, got["capsule_id"].(string))
 			assert.Equal(t, false, body["verified"], "the sealed step is not verified")

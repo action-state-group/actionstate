@@ -217,7 +217,7 @@ func TestDealPurchaseLifecycleReadsHonestly(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(cal), "SUMMARY:Close exchange "+dealID+"? (open\\, expected to close by 2026-10-17)")
 	late := lifecycle()
-	assert.Equal(t, "Open: the merchant's email is sealed; no close is sealed on this receipt yet. It was expected to close by Oct 17, 2026, which has passed (as of Oct 24, 2026).", late["text"])
+	assert.Equal(t, "Open: an email is sealed; no close is sealed on this receipt yet. It was expected to close by Oct 17, 2026, which has passed (as of Oct 24, 2026).", late["text"])
 	assertStatesHoldingsOnly(t, late["text"].(string))
 
 	// Closed at delivery, the deal leaves the listing.
@@ -308,7 +308,7 @@ func TestDealCloseCarriesOpenObligations(t *testing.T) {
 	require.Len(t, all, 1)
 	assert.Equal(t, "resolved", all[0].(map[string]any)["status"])
 	assert.Equal(t, "RESOLVED", all[0].(map[string]any)["marking"])
-	assert.Contains(t, all[0].(map[string]any)["holds"], "the merchant's own email, merchant-confirmed")
+	assert.Contains(t, all[0].(map[string]any)["holds"], "the shop's email, signature checked")
 	_, export = exportRecords(t, dealID)
 	checkProfile(t, export)
 }

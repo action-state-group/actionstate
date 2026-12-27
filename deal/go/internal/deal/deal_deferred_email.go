@@ -37,6 +37,10 @@ var dealDeferredEmailSchema = `CREATE TABLE IF NOT EXISTS deal_deferred_emails (
 // resolves names a step of this deal that holds an obligation.
 func evidenceAgainst(events []sealedEvent, ev *dealEvent) error {
 	ev.Confirms = ""
+	// Sealed as verified only when the shop's domain signed it (evidencebook#3588).
+	if ev.Evidence.Email != nil {
+		ev.Evidence.Verified = emailCountsAsShops(ev.Evidence, dealShop(events))
+	}
 	if i := finalClose(events); i >= 0 {
 		if ev.Evidence.Obligation != nil {
 			return cli.InputError("this deal is closed; a new cancel-by date belongs on a new deal (`deal offer`)")
@@ -69,7 +73,7 @@ func evidenceOutput(out map[string]any, e dealEvidence, events []sealedEvent) {
 	}
 	if m := e.Email; m != nil {
 		out["dkim"] = m.DKIM.Result
-		out["merchant_signed"] = m.DKIM.Merchant
+		out["merchant_signed"] = signedByShop(m.DKIM, dealShop(events))
 		out["key_source"] = m.KeySource
 		if m.Resolver != "" {
 			out["key_resolver"], out["key_dnssec"] = m.Resolver, m.DNSSEC
@@ -81,8 +85,8 @@ func evidenceOutput(out map[string]any, e dealEvidence, events []sealedEvent) {
 			}
 		}
 		out["dmarc_policy"] = m.DKIM.Policy
-		out["scope"] = emailScopeLine
-		out["merchant_says"] = emailVerdictWords(m.DKIM)
+		out["scope"] = emailScopeFor(m.DKIM)
+		out["merchant_says"] = emailVerdictWordsFor(m.DKIM, dealShop(events))
 		out["we_say"] = ourSealWords
 		out["parsed"] = m.Parsed
 		if hint := obligationHint(m.Parsed); hint != nil && e.Obligation == nil {
@@ -232,7 +236,7 @@ func sealDeferredEmails(c *cobra.Command) (map[string]any, error) {
 		out["failed"] = failed
 	}
 	if len(refused) > 0 {
-		out["refused_note"] = "not sealed, and no tick will seal them: the deal would not take these emails (reason given). They are kept on this device; tell the user the merchant's email could not be added to the deal, and why"
+		out["refused_note"] = "not sealed, and no tick will seal them: the deal would not take these emails (reason given). They are kept on this device; tell the user the email could not be added to the deal, and why"
 	}
 	return out, nil
 }

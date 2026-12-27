@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/emersion/go-msgauth/dkim"
@@ -916,12 +917,12 @@ func (v merchantEmailVerdict) signer() string {
 // confirmed", says why, and shows the domain's DMARC policy, whatever it is.
 func emailVerdictWords(v merchantEmailVerdict) string {
 	if v.Result == "pass" && v.Merchant {
-		return "merchant-confirmed: the merchant's signature checks out: " + v.signer() + " sent this email, and it has not been changed since"
+		return "signature checked: " + v.signer() + " signed this email, and the signed parts have not been changed since"
 	}
 	var why string
 	switch v.Result {
 	case "pass":
-		why = "signed by " + v.signer() + ", which is not the sender's own domain (" + v.FromDomain + "): this shows who relayed it, not that the merchant sent it"
+		why = "signed by " + v.signer() + ", not by " + v.FromDomain + "'s own domain. This does not show that " + v.FromDomain + " sent it."
 	case "fail":
 		reasons := []string{}
 		for _, s := range v.Signatures {
@@ -934,6 +935,145 @@ func emailVerdictWords(v merchantEmailVerdict) string {
 		why = "the email carries no signature, so only our own seal stands behind it"
 	}
 	return "not confirmed: fails DMARC alignment (" + dmarcPolicyWords(v.Policy) + "); " + why
+}
+
+// emailVerdictWordsFor is the verdict on a deal whose shop is known: it says
+// when the signing domain is the shop's, and otherwise that the signature does
+// not show the shop sent the email.
+func emailVerdictWordsFor(v merchantEmailVerdict, shop dealWho) string {
+	switch {
+	case signedByShop(v, shop):
+		return "signature checked: " + v.signer() + " (the shop's domain) signed this email, and the signed parts have not been changed since"
+	case v.Result == "pass" && v.Merchant:
+		return "signature checked: " + notTheShopsWords(v.signer(), shop)
+	case v.Result == "pass" && v.signer() != "" && shopNamedDomain(shop) != "" && sameRegisteredDomain(v.FromDomain, shopNamedDomain(shop)):
+		// A mail service signing for the shop's address.
+		return "not confirmed: fails DMARC alignment (" + dmarcPolicyWords(v.Policy) + "); " + notTheShopsWords(v.signer(), shop)
+	}
+	return emailVerdictWords(v)
+}
+
+// signedByShop says whether a passing, aligned signature is the shop's own:
+// its registered domain is that of the domain the deal names for the shop. A
+// shop's email address is not read, since a shared mail provider's domain
+// would match anyone on it.
+func signedByShop(v merchantEmailVerdict, shop dealWho) bool {
+	d := shopNamedDomain(shop)
+	if v.Result != "pass" || !v.Merchant || d == "" {
+		return false
+	}
+	// Both sides in one form: a signature names an internationalized domain in
+	// its ASCII labels.
+	signer, err := dealprofile.Normalize("domain", v.signer())
+	return err == nil && orgDomain(signer) == orgDomain(d)
+}
+
+// emailCountsAsShops says whether an evidence step counts as the shop's on
+// this deal: verified, and, for a signed email, signed under the shop's own
+// registered domain (evidencebook#3588). A record sealed before that rule
+// keeps its verified member, so it is read here again rather than trusted.
+func emailCountsAsShops(e *dealEvidence, shop dealWho) bool {
+	return e.Verified && (e.Email == nil || signedByShop(e.Email.DKIM, shop))
+}
+
+// evidenceIndependent says whether an evidence step is an independent source.
+// A signed email never is: the shop's own is a party's word, and any other
+// domain's is nobody this deal named.
+func evidenceIndependent(e *dealEvidence) bool { return e.Verified && e.Email == nil }
+
+// shopNamedDomain is the domain the deal names for the shop, "" when it names none.
+func shopNamedDomain(shop dealWho) string {
+	if shop.Domain == "" {
+		return ""
+	}
+	d, err := dealprofile.Normalize("domain", shop.Domain)
+	if err != nil {
+		return ""
+	}
+	return d
+}
+
+// sameRegisteredDomain compares two domains in one form.
+func sameRegisteredDomain(a, b string) bool {
+	x, errA := dealprofile.Normalize("domain", a)
+	y, errB := dealprofile.Normalize("domain", b)
+	return errA == nil && errB == nil && orgDomain(x) == orgDomain(y)
+}
+
+// shopDomainAsNamed is the shop's domain as the deal wrote it, for a page.
+func shopDomainAsNamed(shop dealWho) string { return strings.ToLower(strings.TrimSpace(shop.Domain)) }
+
+// notTheShopsWords says, after what a signature shows, why it does not show
+// that the shop sent the email.
+func notTheShopsWords(signer string, shop dealWho) string {
+	if d := shopDomainAsNamed(shop); d != "" {
+		return signer + " signed this email. This deal names " + d + " for the shop, so this does not show that the shop sent it."
+	}
+	return signer + " signed this email. This deal names no domain for the shop, so this does not show that the shop sent it."
+}
+
+// shopDomainRule is the match the detail line states.
+func shopDomainRule(shop dealWho) string {
+	if d := shopDomainAsNamed(shop); d != "" {
+		return "; only a passing signature of the sender's own domain, under the same registered domain as " + d + ", which this deal names for the shop, counts as the shop's"
+	}
+	return "; this deal names no domain for the shop, so no signature counts as the shop's"
+}
+
+// emailNamed is how a sentence names an email: the shop's only when the shop's
+// domain signed it, a sender's only when the signature fits that sender, and
+// otherwise as no more than what the From line claims.
+func emailNamed(v merchantEmailVerdict, shop dealWho) string {
+	switch {
+	case signedByShop(v, shop):
+		return "the shop's email"
+	case v.FromDomain == "":
+		return "an email with no readable sender"
+	case v.Result == "pass" && v.Merchant:
+		return v.FromDomain + "'s email"
+	}
+	return "an email that names " + v.FromDomain + " as its sender"
+}
+
+// emailNamedUnsigned is emailNamed with no domain in it, for the sentences a
+// shared copy repeats: such a copy withholds the signing domain.
+func emailNamedUnsigned(v merchantEmailVerdict, shop dealWho) string {
+	switch {
+	case signedByShop(v, shop):
+		return "the shop's email"
+	case v.Result == "pass" && v.Merchant && shop.Domain != "":
+		return "another sender's signed email"
+	case v.Result == "pass" && v.Merchant:
+		// The deal holds no domain for the shop, so whose it is cannot be said.
+		return "a signed email"
+	}
+	return "an email whose sender is not confirmed"
+}
+
+// sentenceStart capitalizes a leading article; a domain name is left as written.
+func sentenceStart(s string) string {
+	for _, article := range []string{"the ", "an ", "a ", "another "} {
+		if strings.HasPrefix(s, article) {
+			return strings.ToUpper(s[:1]) + s[1:]
+		}
+	}
+	return s
+}
+
+// dealShop is the other side of the leg in force after events (legWho): the
+// opening's, or the shop the user last moved to. A change the agent reports
+// does not move it, which is how a swapped payee arrives.
+func dealShop(events []sealedEvent) dealWho { return legWho(events) }
+
+// shopAt is dealShop as it stood when se was sealed, so that an email is read
+// against the shop it arrived under.
+func shopAt(events []sealedEvent, se sealedEvent) dealWho {
+	for i := range events {
+		if events[i].CapsuleID == se.CapsuleID {
+			return dealShop(events[:i+1])
+		}
+	}
+	return dealShop(events)
 }
 
 func dmarcPolicyWords(policy string) string {
@@ -949,25 +1089,27 @@ func dmarcPolicyWords(policy string) string {
 
 // ourSealWords is what our own seal on a merchant email does and does not
 // show, said once, next to the merchant's attestation and never merged with it.
-const ourSealWords = "our seal shows this device held these exact bytes no later than this time; it is our own record, not the merchant's"
+const ourSealWords = "our seal shows this device held these exact bytes no later than this time; it is our own record, not the sender's"
 
 // An email result states its own scope on its face, as a receipt does
 // (dealScopeLine).
 const emailScopeLine = "This covers one email from the merchant about this exchange. It is not a record of everything the merchant sent or charged."
 
-// merchantDidSources names each sealed merchant email that is
-// merchant-confirmed (a passing, aligned signature verified by our own check)
-// as an independent source for what the agent did. A sealed email that is not
-// confirmed is not a source.
-func merchantDidSources(events []sealedEvent) []string {
-	var out []string
-	for _, se := range events {
-		if e := se.Event.Evidence; e != nil && e.Email != nil && e.Verified {
-			out = append(out, "the merchant's own email, its signature checked against the merchant's key sealed at "+se.Event.At)
-		}
+// emailScopeAnySender is the scope line where no one sender can be named.
+const emailScopeAnySender = "This covers one email about this exchange. It is not a record of everything sent or charged."
+
+// emailScopeFor names the sender in one email's scope line.
+func emailScopeFor(v merchantEmailVerdict) string {
+	if v.FromDomain == "" {
+		return emailScopeAnySender
 	}
-	return out
+	return "This covers one email from " + v.FromDomain + " about this exchange. It is not a record of everything sent or charged."
 }
+
+// merchantDidSources lists no email: a signed email is never an independent
+// source (evidenceIndependent), since the shop's own is a party's word and
+// any other domain's is nobody this deal named (evidencebook#3588).
+func merchantDidSources([]sealedEvent) []string { return nil }
 
 // attachEmail reads a raw merchant email and its key records into an evidence
 // step. The step counts as verified only when the merchant's own domain
@@ -1028,6 +1170,9 @@ func dealVerifyEmailCommand() *cobra.Command {
 			var results []map[string]any
 			signedBy, fromDomain := "", ""
 			ok := true
+			// shopName is the one shop whose own domain signed every email
+			// checked, "" once one is not such a shop's.
+			shops, shopName, shopKey := true, "", ""
 			for _, se := range events {
 				m := se.Event.Evidence
 				if se.Event.Kind != "evidence" || m == nil || m.Email == nil || (step != 0 && se.Event.N != step) {
@@ -1048,12 +1193,19 @@ func dealVerifyEmailCommand() *cobra.Command {
 					return err
 				}
 				r["dkim"] = v.Result
-				r["merchant_signed"] = v.Merchant
+				r["merchant_signed"] = signedByShop(v, shopAt(events, se))
 				r["signatures"] = v.Signatures
-				r["merchant_says"] = emailVerdictWords(v)
+				r["merchant_says"] = emailVerdictWordsFor(v, shopAt(events, se))
 				r["we_say"] = ourSealWords
 				r["network"] = "not used: checked against the key record sealed at " + se.Event.At
 				ok = ok && v.Result == "pass" && v.Merchant
+				shop := shopAt(events, se)
+				name := recipientName(shop)
+				// One shop is one name under one registered domain: two shops
+				// may share a name.
+				key := name + "|" + orgDomain(shopNamedDomain(shop))
+				shops = shops && signedByShop(v, shop) && (shopKey == "" || shopKey == key)
+				shopName, shopKey = name, key
 				if signedBy == "" && v.Result == "pass" && v.Merchant {
 					signedBy = v.signer()
 				}
@@ -1065,9 +1217,14 @@ func dealVerifyEmailCommand() *cobra.Command {
 			if len(results) == 0 {
 				return cli.InputError("no sealed merchant email in this deal (or at that step)")
 			}
-			out := map[string]any{"deal_id": dealID, "scope": emailScopeLine, "verified": ok, "emails": results}
+			out := map[string]any{"deal_id": dealID, "scope": emailScopeAnySender, "verified": ok, "emails": results}
 			cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
-				return verifyEmailLine(w, recipientName(legWho(events)), fromDomain, ok, signedBy)
+				// The shop is named only for emails its own domain signed.
+				sender := ""
+				if shops {
+					sender = shopName
+				}
+				return verifyEmailLine(w, sender, fromDomain, ok, signedBy)
 			})
 			if err := cli.Output(c, out); err != nil {
 				return err
@@ -1152,11 +1309,11 @@ func domainWords(signer, apex string) string {
 	case signer == "" && apex == "":
 		return ""
 	case signer == "":
-		return "no signature passed; the merchant's domain (apex) is " + apex
+		return "no signature passed; the sender's domain (apex) is " + apex
 	case orgDomain(signer) == apex:
-		return "signed by " + signer + ", the merchant's own domain (apex " + apex + ")"
+		return "signed by " + signer + ", the same organization as the sender (apex " + apex + ")"
 	default:
-		return "signed by " + signer + "; the merchant's domain (apex) is " + apex + ": not the same organization"
+		return "signed by " + signer + "; the sender's domain (apex) is " + apex + ": not the same organization"
 	}
 }
 
@@ -1254,6 +1411,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		order    string
 		digest   string
 		step     string
+		own      bool
 	}
 	var charges []charge
 	for _, se := range events {
@@ -1264,8 +1422,8 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		p := m.Parsed
 		p.TotalMinor, p.Currency = m.total(state.terms.Currency)
 		row := dealMerchantRow{
-			Steps: []string{se.CapsuleID}, OrderID: p.OrderID, Verified: m.DKIM.Result == "pass" && m.DKIM.Merchant,
-			MerchantSays: emailVerdictWords(m.DKIM), WeSay: ourSealWords, CancelBy: p.CancelBy, KeySource: m.KeySource,
+			Steps: []string{se.CapsuleID}, OrderID: p.OrderID, Verified: signedByShop(m.DKIM, shopAt(events, se)),
+			MerchantSays: emailVerdictWordsFor(m.DKIM, shopAt(events, se)), WeSay: ourSealWords, CancelBy: p.CancelBy, KeySource: m.KeySource,
 			SigningDomain: m.DKIM.signer(),
 		}
 		if m.DKIM.FromDomain != "" {
@@ -1273,10 +1431,13 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		}
 		row.KeySize = m.keySize(row.SigningDomain)
 		row.Domains = domainWords(row.SigningDomain, row.MerchantApex)
-		unconfirmed := ""
-		if !row.Verified {
-			unconfirmed = " (this copy is not confirmed by the merchant's signature)"
+		if row.Domains != "" {
+			row.Domains += shopDomainRule(shopAt(events, se))
 		}
+		// Only the shop's own signed email is stated as a conclusion; any other
+		// email is named and its numbers are set beside the deal's.
+		shop := shopAt(events, se)
+		own, named := signedByShop(m.DKIM, shop), emailNamedUnsigned(m.DKIM, shop)
 		if approved != nil {
 			row.Approved, row.ApprovedBasis = formatMoney(*approved, approvedCur), basis
 		}
@@ -1289,20 +1450,28 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			if len(p.SentAt) >= 10 {
 				row.ChargedOn = p.SentAt[:10]
 			}
-			charges = append(charges, charge{*p.TotalMinor, p.Currency, p.OrderID, emailDigest(m.Raw), se.CapsuleID})
+			charges = append(charges, charge{*p.TotalMinor, p.Currency, p.OrderID, emailDigest(m.Raw), se.CapsuleID, own})
 			sameCur := p.Currency == "" || approvedCur == "" || strings.EqualFold(p.Currency, approvedCur)
-			switch {
-			case approved == nil:
-			case !sameCur:
-				flag("charged_differs", fmt.Sprintf("Approved %s, but the merchant's email shows a charge in %s: %s%s", row.Approved, p.Currency, row.Charged, unconfirmed), append(approvedSteps, se.CapsuleID)...)
-			case limit && *p.TotalMinor > *approved:
-				flag("charged_differs", fmt.Sprintf("Your limit was %s; the merchant's email says %s%s", row.Approved, row.Charged, unconfirmed), append(approvedSteps, se.CapsuleID)...)
-			case !limit && *p.TotalMinor != *approved:
-				flag("charged_differs", fmt.Sprintf("Approved %s; the merchant's email says %s%s", row.Approved, row.Charged, unconfirmed), append(approvedSteps, se.CapsuleID)...)
+			differs := approved != nil && (!sameCur || (limit && *p.TotalMinor > *approved) || (!limit && *p.TotalMinor != *approved))
+			if differs {
+				was := "This deal says " + row.Approved + "."
+				if limit {
+					was = "Your limit was " + row.Approved + "."
+				}
+				text := sentenceStart(named) + " gives " + row.Charged + ". " + was
+				switch {
+				case own && !sameCur:
+					text = fmt.Sprintf("Approved %s, but the shop's email shows a charge in %s: %s", row.Approved, p.Currency, row.Charged)
+				case own && limit:
+					text = fmt.Sprintf("Your limit was %s; the shop's email says %s", row.Approved, row.Charged)
+				case own:
+					text = fmt.Sprintf("Approved %s; the shop's email says %s", row.Approved, row.Charged)
+				}
+				flag("charged_differs", text, append(approvedSteps, se.CapsuleID)...)
 			}
 		}
 		if p.ChargeAfterCancelBy && row.ChargedOn != "" && row.ChargedOn < p.CancelBy {
-			flag("charged_before_cancel_by", fmt.Sprintf("Charged on %s, but the merchant's own email says nothing is charged before %s%s", row.ChargedOn, p.CancelBy, unconfirmed), se.CapsuleID)
+			flag("charged_before_cancel_by", fmt.Sprintf("Charged on %s, but %s says nothing is charged before %s", row.ChargedOn, named, p.CancelBy), se.CapsuleID)
 		}
 		var qty int64
 		for _, it := range p.Items {
@@ -1310,7 +1479,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			qty += it.Quantity
 		}
 		if qty > 0 && state.agreed.Quantity > 0 && qty != state.agreed.Quantity {
-			flag("quantity_differs", fmt.Sprintf("Agreed quantity %d; the merchant's email lists %d%s", state.agreed.Quantity, qty, unconfirmed), events[0].CapsuleID, se.CapsuleID)
+			flag("quantity_differs", fmt.Sprintf("Agreed quantity %d; %s lists %d", state.agreed.Quantity, named, qty), events[0].CapsuleID, se.CapsuleID)
 		}
 		rows = append(rows, row)
 	}
@@ -1322,7 +1491,11 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			if a.total != b.total || !strings.EqualFold(a.currency, b.currency) || a.digest == b.digest || (a.order != "" && a.order == b.order) {
 				continue
 			}
-			text := fmt.Sprintf("Possible duplicate charge: the merchant's emails show %s twice", formatMoney(a.total, a.currency))
+			emails := "two emails"
+			if a.own && b.own {
+				emails = "the shop's emails"
+			}
+			text := fmt.Sprintf("Possible duplicate charge: %s show %s twice", emails, formatMoney(a.total, a.currency))
 			if a.order != "" && b.order != "" {
 				text += " (orders " + a.order + " and " + b.order + ")"
 			}
