@@ -4,8 +4,8 @@
 # (agent-action-capsule, capsule-*, checkpointed-local-log, evidencebook).
 # Dependabot opens one grouped pull request per run for the root module, Rust
 # and Python. In the launcher modules (/capsulectl, /deal/go, /report/go) one
-# pull request covers all three, and capsule-viewer/go and capsule-cli each get
-# their own, so a release can take one pin alone. Nothing else is watched, so a third-party bump stays a deliberate
+# pull request covers all three, and capsule-viewer/go gets
+# its own, so a release can take one pin alone. Nothing else is watched, so a third-party bump stays a deliberate
 # change.
 # The ASG libraries skip Dependabot's default cooldown: a release pins the
 # version it has just published, so the launcher modules check every weekday: a
@@ -157,12 +157,8 @@ updates:
       capsule-viewer:
         patterns:
           - "github.com/action-state-group/capsule-viewer/go"
-      capsule-cli:
-        patterns:
-          - "github.com/action-state-group/capsule-cli"
       asg-libraries:
         patterns:
           - "github.com/action-state-group/*"
         exclude-patterns:
           - "github.com/action-state-group/capsule-viewer/go"
-          - "github.com/action-state-group/capsule-cli"
