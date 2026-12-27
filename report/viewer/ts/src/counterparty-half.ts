@@ -154,29 +154,37 @@ async function committedPayload(
 }
 
 /**
- * Whether a bundle's `evidencebook/payloads` holds bytes that do not hash to the name they are carried under
- * (actionstate#3799). Missing entries are not looked for here.
+ * How many of the contents a bundle's `evidencebook/payloads` carries do not hash to the name they are carried
+ * under (actionstate#3799), of how many. Missing entries are not looked for here.
  */
-export async function payloadsMismatched(bundle: unknown): Promise<boolean> {
-  const payloads = obj(obj(obj(bundle)["extensions"])["evidencebook/payloads"]);
-  for (const [commitment, encoded] of Object.entries(payloads)) {
+export async function payloadsMismatched(
+  bundle: unknown,
+): Promise<{ readonly bad: number; readonly of: number }> {
+  const entries = Object.entries(
+    obj(obj(obj(bundle)["extensions"])["evidencebook/payloads"]),
+  );
+  let bad = 0;
+  for (const [commitment, encoded] of entries) {
     // The same strings the receipt script's own decoder accepts, and no others.
     if (
       typeof encoded !== "string" ||
       !/^[A-Za-z0-9_\-+/]*={0,2}$/u.test(encoded)
-    )
-      return true;
+    ) {
+      bad += 1;
+      continue;
+    }
     let bytes: Uint8Array<ArrayBuffer>;
     try {
       const clean = encoded.replace(/=+$/u, "");
       const raw = atob(clean.replace(/-/gu, "+").replace(/_/gu, "/"));
       bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
     } catch {
-      return true;
+      bad += 1;
+      continue;
     }
-    if ((await sha256Hex(bytes)) !== commitment) return true;
+    if ((await sha256Hex(bytes)) !== commitment) bad += 1;
   }
-  return false;
+  return { bad, of: entries.length };
 }
 
 /** Two authenticated agreements, as the holder's and the half's. */

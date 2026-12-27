@@ -3133,7 +3133,7 @@
           : committedPayload(header, payloads);
       }
       // Contents carried for this step that are not the ones it sealed: said as such, not as absent (#3799).
-      var carried = payload === null && commitment !== null && HEX64.test(commitment) && own(payloads, commitment) ? base64Bytes(payloads[commitment]) : undefined;
+      var carried = commitment !== null && HEX64.test(commitment) && own(payloads, commitment) ? base64Bytes(payloads[commitment]) : undefined;
       var altered = carried !== undefined && (carried === null || sha256Hex(carried) !== commitment);
       return { id: id, record: record, header: header, payload: payload, commitment: commitment, altered: altered, where: own(bundled, id) ? bundled[id].where : pairs[id].where, bundled: own(bundled, id) };
     });
@@ -6438,6 +6438,8 @@
     else if (failed("graph_closure") || failed("per_record_membership")) causes.push("unclear");
     if (model.counterparty_half === "failed") causes.push("half");
     if (model.book_witnessed !== null && model.book_witnessed.status === "failed") causes.push("witness");
+    // Carried contents that are not what a step sealed (#3799): deal verify calls such a file invalid.
+    if ((model.sealed_steps || []).some(function (s) { return s.altered; })) causes.push("altered");
     if (causes.length === 0 && model.verdict === "INVALID") causes.push("other");
     return causes;
   }
@@ -6615,6 +6617,15 @@
     var side = model.role === "buyer" ? "seller" : model.role === "seller" ? "buyer" : "other";
     var line = [d.el("h2", { class: "cv-rcpt-headline cv-rcpt-headline--against", "data-top-line": "failed", "data-headline": "" }, [w("deal.top.failed")])];
     verdict.causes.forEach(function (cause) {
+      if (cause === "altered") {
+        // The steps named (Sherlock, #3799), and that the rest passed only where nothing else failed.
+        var bad = model.sealed_steps.filter(function (s) { return s.altered; });
+        var numbers = bad.map(function (s) { return vof(s.seq) !== null ? self.val(vof(s.seq), s.seq.src) : self.dash(); });
+        var said = [numbers.length === 1 ? w("deal.failed.altered", { n: numbers[0] }) : w("deal.failed.altered.several", { n: VL(numbers, ", ") })];
+        if (verdict.causes.length === 1 && bad.length < model.sealed_steps.length) said.push(" ", w("deal.failed.altered.rest"));
+        line.push(self.p(said, { class: "cv-rcpt-lede", "data-failure-cause": cause }));
+        return;
+      }
       line.push(self.p(w(cause === "half" ? "deal.failed.half." + side : "deal.failed." + cause), { class: "cv-rcpt-lede", "data-failure-cause": cause }));
     });
     line.push(this.p(w("deal.failed.next"), { class: "cv-rcpt-lede", "data-failure-next": "" }));

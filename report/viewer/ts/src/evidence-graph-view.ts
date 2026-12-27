@@ -3114,6 +3114,7 @@ type PageReportFailure =
   | "deal"
   | "countersign"
   | "unbound"
+  | "payloads"
   | "other-side-signature";
 /** capsulectl's reading, not a check this page ran: never under "Failed on this page" (Sherlock2). */
 const REPORTED_BY_CAPSULECTL = "Reported by the verifier";
@@ -3154,6 +3155,9 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   // A carried check report naming another file (#1135).
   unbound:
     "Didn't verify: the check report this page carries does not match this file.",
+  // Carried payloads that miss their hash (#3799).
+  payloads:
+    "Didn't verify: this file holds contents that do not match what a step sealed.",
 };
 const STANDALONE_REPORT_CHECK = "deal-report-";
 /** The other side's signatures, checked or not (actionstate#2566). */
@@ -3501,15 +3505,17 @@ async function renderVerificationPage(
   // its refusal rows over AAC's extension rows (the integrity words from
   // each row's own integrity) and adds a notice for each refused module
   // with no row (presentation contract section 3.2).
-  const altered = await payloadsMismatched(bundle);
+  const { bad, of } = await payloadsMismatched(bundle);
   const extensions = presentationExtensionRows(model.extensions, refused).map(
     (row): PresentationExtensionRow =>
-      altered && row.id === "evidencebook/payloads"
+      bad > 0 && row.id === "evidencebook/payloads"
         ? {
             ...row,
             integrity: "does not match",
             semantics:
-              "Holds contents that do not match what their step sealed.",
+              bad === 1
+                ? `1 of ${of} contents here does not match what its step sealed.`
+                : `${bad} of ${of} contents here do not match what their steps sealed.`,
           }
         : row,
   );
@@ -8715,20 +8721,24 @@ async function drawVerifiedContext(
           : []),
       ]
     : [];
-  const verified = bundleDrawable(verification) && reportFailed.length === 0;
+  // Whether a receipt module may draw the file. Carried contents that miss their hash (#3799) fail the page but
+  // do not stop it: the receipt names the step and still shows the others.
+  const drawable = bundleDrawable(verification) && reportFailed.length === 0;
+  const altered = (await payloadsMismatched(bundle)).bad > 0;
+  if (altered) reportFailed.push("payloads");
+  const verified = drawable && !altered;
   const registry = options.registry ?? defaultRegistry;
   let refusal: keyof typeof PRESENTATION_REFUSALS | undefined;
   let selected: { module: PresentationModule; model: unknown } | undefined;
   let resolution: PresentationResolution;
   try {
-    resolution =
-      reportFailed.length > 0
-        ? { kind: "refusal" }
-        : await registry.resolve(
-            moduleContext,
-            options.audience ?? DEFAULT_AUDIENCE,
-            options.format ?? DEFAULT_FORMAT,
-          );
+    resolution = reportFailed.some((f) => f !== "payloads")
+      ? { kind: "refusal" }
+      : await registry.resolve(
+          moduleContext,
+          options.audience ?? DEFAULT_AUDIENCE,
+          options.format ?? DEFAULT_FORMAT,
+        );
   } catch (err) {
     if (!(err instanceof PresentationAmbiguityError)) throw err;
     resolution = { kind: "no-presentation", refused: [] };
@@ -8742,9 +8752,9 @@ async function drawVerifiedContext(
   const refused: PresentationRefusal[] =
     resolution.kind === "refusal" ? [] : [...resolution.refused];
 
-  if (resolution.kind === "refusal" && verified)
+  if (resolution.kind === "refusal" && drawable)
     throw new Error("resolver refused a bundle that verified");
-  if (resolution.kind === "module" && !verified)
+  if (resolution.kind === "module" && !drawable)
     throw new Error("resolver selected a module for an unverified bundle");
   // A module's model is built before the page is written, so a model that
   // cannot be built rejects with nothing drawn (as it always has).
@@ -8804,7 +8814,8 @@ async function drawVerifiedContext(
           line: VERIFICATION_BANNER_LINES.refused,
           verdict: "invalid" as const,
           detail: "",
-          refusal: UNVERIFIED_BUNDLE_REFUSAL,
+          // A file whose only failure is carried contents keeps its records on the page (#3799).
+          ...(drawable ? {} : { refusal: UNVERIFIED_BUNDLE_REFUSAL }),
         }
       : verificationBanner(context, stamps);
   // The checks ran and the records show, so the state is not `unable` (#1214);
@@ -9787,7 +9798,7 @@ async function drawVerifiedContext(
   }
   // A deal receipt that did not verify (#557): the page is AAC's refusal and
   // its checks, so the buyer gets the plain statement first, above the banner.
-  if (!verified && isDealReceipt(bundle)) {
+  if (!verified && selected === undefined && isDealReceipt(bundle)) {
     const checks = buildVerificationPageModel(
       bundle,
       context.verification,
