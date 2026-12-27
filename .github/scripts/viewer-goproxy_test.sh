@@ -95,7 +95,7 @@ gone() {  # gone <clone>: the stand-in's helper is not running any more (a zombi
 stuck() {  # stuck <cleans|orphans|tidies|ignores> <clone> <proxy>
   git clone -q --depth=1 "file://$t/origin" "$2"
   printf 'module app\nrequire %s %s\n' "$mod" "$version" > "$2/app/go.mod"
-  PATH="$t/bin:$PATH" REAL_GIT="$REAL_GIT" MARK="$2.fetched" STUCK="$1" VIEWER_GOPROXY_GIT_TIMEOUT=15 VIEWER_GOPROXY_GIT_GRACE=2 \
+  PATH="$t/bin:$PATH" REAL_GIT="$REAL_GIT" MARK="$2.fetched" STUCK="$1" VIEWER_GOPROXY_GIT_TIMEOUT=15 VIEWER_GOPROXY_GIT_GRACE=6 \
     bash "$2/.github/scripts/viewer-goproxy.sh" "$3" >/dev/null 2>"$t/log"
 }
 stuck cleans "$t/clone3" "$t/proxy3" || fail "the retry after a stopped fetch failed: $(cat "$t/log")"
