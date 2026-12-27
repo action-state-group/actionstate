@@ -1163,6 +1163,8 @@ def main(argv):
         bundle = load_bundle(args.bundle, raw)
         checked = file_check.skipped() if args.skip_verify else file_check.check(raw, bundle_as_sent(raw))
         print(file_check.words(checked), file=sys.stderr)
+        if checked["output"]:
+            print(checked["output"].rstrip(), file=sys.stderr)
         command = CommandJudge(args.judge_cmd, judge_model_id, args.judge_timeout) if args.judge_cmd is not None else None
         prefix = pack.get("code_check_ruleset") if isinstance(pack, dict) else None
         supplied = code_checks(bundle, prefix) if prefix else None

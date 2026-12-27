@@ -68,7 +68,7 @@ def _unchecked(result):
 
 
 def skipped():
-    return {"status": SKIPPED, "by": None, "verdict": None, "unchecked": []}
+    return {"status": SKIPPED, "by": None, "verdict": None, "unchecked": [], "output": ""}
 
 
 def check(raw, bundle):
@@ -98,7 +98,10 @@ def check(raw, bundle):
             if verdict not in ("VALID", "INCOMPLETE"):
                 why = (done.stderr.strip().splitlines() or [f"exit {done.returncode}"])[-1]
                 raise Refused(f"{name} could not check this file, so nothing was judged: {why}")
-            return {"status": CHECKED, "by": name, "verdict": verdict, "unchecked": _unchecked(result)}
+            unchecked = _unchecked(result)
+            # With nothing to name, the line sends the reader to capsulectl's own output: the run prints it.
+            output = done.stdout + done.stderr if verdict != "VALID" and not unchecked else ""
+            return {"status": CHECKED, "by": name, "verdict": verdict, "unchecked": unchecked, "output": output}
     if no_deal_part:
         raise Refused("capsulectl here cannot check a deal file, so nothing was judged. "
                       f"Install the deal part: {INSTALL}")

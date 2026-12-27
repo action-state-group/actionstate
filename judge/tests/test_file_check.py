@@ -57,6 +57,7 @@ class TheFileIsVerifiedBeforeItIsJudged(unittest.TestCase):
         self.assertEqual(self.check(out=out, code=3)["unchecked"], ["evidencebook/payloads"])
         bare = self.check(out='{"verdict": "INCOMPLETE"}', code=3)
         self.assertTrue(file_check.words(bare).endswith("INCOMPLETE. See capsulectl's output."))
+        self.assertEqual(bare["output"], '{"verdict": "INCOMPLETE"}')
 
     def test_anything_else_is_refused(self):
         for out, code in (("", 2), ("not json", 0), ('{"verdict": "MAYBE"}', 0)):
