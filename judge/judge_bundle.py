@@ -182,7 +182,7 @@ past). Never a guessed verdict; never a partial document on stdout.
     JEV_JUDGE_BACKEND=mock python3 judge/judge_bundle.py --bundle ... --pack ...
 """
 import pathlib as _pl, sys as _sys
-_sibling_dirs = ('../compiler', 'judges',)  # code folders this module imports from; one flat import namespace
+_sibling_dirs = ('../compiler', '../compiler/studio', 'judges',)  # code folders this module imports from; one flat import namespace
 for _rel in _sibling_dirs:
     _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
     if _p not in _sys.path:
@@ -201,6 +201,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from evidence_contract import grants_out_of_scope  # noqa: E402
+import deal_store  # noqa: E402
 import pack_compile  # noqa: E402
 import instrument_pin  # noqa: E402
 import jev_judge  # noqa: E402
@@ -251,9 +252,9 @@ class JudgeBackendFailure(Exception):
     """The judge backend itself failed (not a malformed request)."""
 
 
-def load_json(path, what):
+def load_json(path, what, **options):
     try:
-        return json.loads(pathlib.Path(path).read_text())
+        return json.loads(pathlib.Path(path).read_text(), **options)
     except OSError as e:
         raise BadInput(f"cannot read {what} {path!r}: {e}")
     except json.JSONDecodeError as e:
@@ -317,10 +318,26 @@ def select_clauses(pack, rule_ids):
 
 
 def load_bundle(path):
-    bundle = load_json(path, "bundle")
+    """The bundle at path, its carried payloads checked (actionstate#3799): one that does not hash to its name, or
+    a key given twice, is refused before anything reads it; one no record names is dropped, and said, so the judge
+    never reads it."""
+    try:
+        bundle = load_json(path, "bundle", object_pairs_hook=deal_store.no_duplicate_keys)
+    except json.JSONDecodeError:
+        raise
+    except ValueError as e:
+        raise BadInput(f"bundle {path!r}: {e}")
     if not isinstance(bundle, dict) or bundle.get("bundle_kind") != BUNDLE_KIND:
         raise BadInput(f"bundle {path!r} is not a {BUNDLE_KIND} bundle "
                        f"(bundle_kind={bundle.get('bundle_kind') if isinstance(bundle, dict) else None!r})")
+    try:
+        unnamed = deal_store.carried_payloads(bundle)[1]
+    except ValueError as e:
+        raise BadInput(f"bundle {path!r}: {e}")
+    for digest in unnamed:
+        del bundle["extensions"][deal_store.PAYLOADS_EXTENSION][digest]
+        print(f"note: no record in this bundle names the contents filed as {digest}; the judge is not given them",
+              file=sys.stderr)
     return bundle
 
 

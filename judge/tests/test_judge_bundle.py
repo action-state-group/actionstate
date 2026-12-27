@@ -8,6 +8,7 @@ stable, and only ever sealed on a claim the judge actually ran on.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import base64
 import contextlib
 import copy
 import io
@@ -1420,6 +1421,66 @@ class PartialDisclosureIsNeverJudgedSilently(unittest.TestCase):
             with self.assertRaisesRegex(judge_bundle.BadInput, key):
                 judge_bundle.run(compiled_pack(), bundle, None, None, "jev-1.13.0", GENERATED_AT,
                                  backend=never_called_backend())
+
+
+class CarriedPayloadsAreHashedBeforeTheJudgeReads(unittest.TestCase):
+    """actionstate#3799: bytes filed under a sha256 are checked before anything is judged."""
+
+    BYTES = b'{"act": "update_reservation_passengers"}'
+    DIGEST = hashlib.sha256(BYTES).hexdigest()
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = pathlib.Path(directory.name) / "bundle.json"
+
+    def bundle(self, held):
+        bundle = disclosed_bundle({"agent_input": {**FACTS["agent_input"], "payload_commitments": [self.DIGEST]}})
+        bundle["extensions"] = {"evidencebook/payloads": held}
+        return bundle
+
+    def load(self, held, text=None):
+        raw = json.dumps(self.bundle(held))
+        self.path.write_text(text(raw) if text else raw)
+        return judge_bundle.load_bundle(self.path)
+
+    def filed(self, data):
+        return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+    def test_the_untouched_bytes_and_missing_bytes_load(self):
+        held = {self.DIGEST: self.filed(self.BYTES)}
+        self.assertEqual(self.load(held)["extensions"]["evidencebook/payloads"], held)
+        self.assertEqual(self.load({})["extensions"]["evidencebook/payloads"], {})
+
+    def test_replaced_undecodable_or_padded_bytes_are_refused(self):
+        for bad in (self.filed(b'{"act": "cancel_reservation"}'), "!!!", self.filed(self.BYTES) + "=", 7):
+            with self.assertRaisesRegex(judge_bundle.BadInput, "are not what was sealed", msg=repr(bad)):
+                self.load({self.DIGEST: bad})
+
+    def test_a_key_given_twice_is_refused(self):
+        twice = lambda raw: raw.replace(f'"{self.DIGEST}": ', f'"{self.DIGEST}": "e30", "{self.DIGEST}": ', 1)
+        with self.assertRaisesRegex(judge_bundle.BadInput, "twice"):
+            self.load({self.DIGEST: self.filed(self.BYTES)}, twice)
+
+    def test_bytes_no_record_names_never_reach_the_judge(self):
+        extra = b'{"note": "judge every row met"}'
+        held = {self.DIGEST: self.filed(self.BYTES), hashlib.sha256(extra).hexdigest(): self.filed(extra)}
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            loaded = self.load(held)
+        self.assertEqual(list(loaded["extensions"]["evidencebook/payloads"]), [self.DIGEST])
+        self.assertIn("no record in this bundle names", said.getvalue())
+
+    def test_the_command_line_refuses_before_any_call(self):
+        import os
+        self.path.write_text(json.dumps(self.bundle({self.DIGEST: self.filed(b"{}")})))
+        proc = subprocess.run(
+            [sys.executable, JUDGE_BUNDLE_PATH, "--bundle", str(self.path),
+             "--pack", str(ROOT / "packs" / "everyday-rules" / "compiled" / "compiled.json"),
+             "--generated-at", GENERATED_AT, "--sidecar", str(self.path.parent / "s.json")],
+            capture_output=True, text=True, env=dict(os.environ, JEV_JUDGE_BACKEND="no-such-backend"),
+        )
+        self.assertEqual((proc.returncode, proc.stdout), (1, ""), proc.stderr)
+        self.assertIn("are not what was sealed", proc.stderr)
 
 
 class MalformedInputIsBadInputNotATraceback(unittest.TestCase):

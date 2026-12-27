@@ -1,0 +1,1 @@
+- `judge/judge_bundle.py` and `compiler/studio/deal_store.py` check every payload a bundle carries against the sha256 it is filed under, and refuse a mismatch, an entry that does not decode or a key given twice before anything reads it; an entry no record names is not given to the judge (#3799).
