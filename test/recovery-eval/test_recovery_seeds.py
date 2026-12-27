@@ -1109,9 +1109,10 @@ class FixtureLocks(unittest.TestCase):
 
     def reap(self, running):
         for p in running:
-            with contextlib.suppress(ProcessLookupError):
-                os.killpg(p.pid, signal.SIGKILL)  # its own session: the fixture and what it started
-            p.communicate()
+            if p.returncode is None:  # a waited pid may already name another process
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(p.pid, signal.SIGKILL)  # its own session: the fixture and what it started
+                p.communicate()
 
     def old_lock(self, name):
         self.cache.mkdir()
