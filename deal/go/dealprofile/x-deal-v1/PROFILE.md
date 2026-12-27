@@ -623,8 +623,8 @@ the digest could try each likely content against it.
   The rule on what was recorded before a purchase has rules of its own:
   - A `not_run` entry has `not_run_reason: "older_tool"` when the check came from a tool that sent
     no `agent_effort`, so what was recorded before a purchase was not looked at.
-  - A `pass`, `fail` or `not_evaluable` of that rule from another check stands over it; it stands
-    over `not_applicable`.
+  - A `pass`, `fail` or `not_evaluable` of that rule from another check stands over it; an older
+    tool's `not_run` stands over `not_applicable`.
   - That rule also reads the deal's purchases: an action of class `money.purchase` or
     `booking.create` that is neither money received (`direction: in`) nor a failed payment.
   - As an exception to `fail` standing over the other answers: of several counted checks of one
