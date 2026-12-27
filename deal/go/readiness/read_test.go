@@ -257,7 +257,8 @@ func TestOnlyTheLegsThePaymentCheckReadsAreThePayments(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &vectors))
 	seen := 0
 	for _, c := range vectors.Payment {
-		if c.Name != "other-terms-leg-superseding-short-payment-fails" && c.Name != "superseded-and-other-terms-passed-over" {
+		if !slices.Contains([]string{"other-terms-leg-superseding-short-payment-fails", "superseded-and-other-terms-passed-over",
+			"refund-cites-offer", "refund-under-its-own-terms"}, c.Name) {
 			continue
 		}
 		seen++
@@ -279,10 +280,12 @@ func TestOnlyTheLegsThePaymentCheckReadsAreThePayments(t *testing.T) {
 				unread++
 			}
 		}
-		assert.Positive(t, unread, c.Name)
+		if c.Name != "refund-cites-offer" {
+			assert.Positive(t, unread, c.Name)
+		}
 		assert.Less(t, unread, len(entries), c.Name)
 	}
-	assert.Equal(t, 2, seen)
+	assert.Equal(t, 4, seen)
 }
 
 // What the other side's other agreement book holds is read like any record.
