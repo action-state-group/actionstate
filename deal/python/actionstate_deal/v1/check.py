@@ -487,6 +487,16 @@ def _given(v: Any) -> Any:
     return None if v is ABSENT else v
 
 
+def same_referee_members(a: Any, b: Any) -> bool:
+    """Whether two records of one deal (an offer or an agreement) state the
+    same backup and referee statements; an absent backup is a null one. A
+    statement is about its adjudicator, so with one the adjudicator is the same."""
+    if (_given(a.get("adjudicator_statement", ABSENT)) or _given(b.get("adjudicator_statement", ABSENT))) \
+            and not _same_adjudicator(a.get("adjudicator", ABSENT), b.get("adjudicator", ABSENT)):
+        return False
+    return all(_given(a.get(k, ABSENT)) == _given(b.get(k, ABSENT)) for k in _REFEREE_MEMBERS)
+
+
 def _check_referees(body: Any) -> None:
     """Go ``checkReferees`` (actionstate#668)."""
     adj = _given(body.get("adjudicator", ABSENT))
@@ -920,7 +930,7 @@ def check_agreement(agreement: Any, offer: Any, held_acceptor_agreement: str) ->
         raise _err(STAGE_AGREEMENT, "the agreement's witnesses are not the offer's")
     if not _same_adjudicator(ag["adjudicator"], of["adjudicator"]):
         raise _err(STAGE_AGREEMENT, "the agreement's adjudicator is not the offer's")
-    if any(_given(ag.get(k, ABSENT)) != _given(of.get(k, ABSENT)) for k in _REFEREE_MEMBERS):
+    if not same_referee_members(ag, of):
         raise _err(STAGE_AGREEMENT, "the agreement's backup adjudicator and referee statements are not the offer's")
     if sorted(ag["forums"] or ()) != sorted(of["forums"] or ()):
         raise _err(STAGE_AGREEMENT, "the agreement's forums are not the offer's")

@@ -451,6 +451,9 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 			return bad("the offer is not signed by the deal's offerer")
 		}
 		if of, ok := asPropose(sent.Record.Body); ok {
+			if !sameReferees(&ag, &of) {
+				return bad("the agreement's backup adjudicator and referee statements are not the offer's")
+			}
 			termNames = of.TermsRows.Named
 			if termNames == nil {
 				termNames = map[string]Named{}

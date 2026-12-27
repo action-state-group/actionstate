@@ -294,6 +294,8 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 		return SealedRuling{}, err
 	}
 	switch {
+	case body.Dispute != nil || body.SteppedIn != "":
+		return SealedRuling{}, caseErr("a ruling's dispute and stepped_in are not written by this release")
 	case body.Row != c.Row:
 		return SealedRuling{}, caseErr("the ruling is on row %s, the case on row %s", body.Row, c.Row)
 	case body.Keys != c.Keys:

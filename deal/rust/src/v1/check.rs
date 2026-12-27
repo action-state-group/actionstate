@@ -760,9 +760,27 @@ fn check_own_ties(ag: &AgreeBody) -> Result<(), Error> {
     }
 }
 
+/// Whether an agreement's referee members are the offer's; an absent backup
+/// is a null one.
+pub(crate) fn same_referees(ag: &AgreeBody, of: &ProposeBody) -> bool {
+    if (ag.adjudicator_statement.is_some() || of.adjudicator_statement.is_some())
+        && ag.adjudicator != of.adjudicator
+    {
+        return false;
+    }
+    ag.backup_adjudicator.value() == of.backup_adjudicator.value()
+        && ag.adjudicator_statement == of.adjudicator_statement
+        && ag.backup_adjudicator_statement == of.backup_adjudicator_statement
+}
+
 /// Whether two agreements of one deal state the same backup and referee
 /// statements; own ties are each side's own.
 pub(crate) fn same_referee_members(a: &AgreeBody, b: &AgreeBody) -> bool {
+    if (a.adjudicator_statement.is_some() || b.adjudicator_statement.is_some())
+        && a.adjudicator != b.adjudicator
+    {
+        return false;
+    }
     a.backup_adjudicator.value() == b.backup_adjudicator.value()
         && a.adjudicator_statement == b.adjudicator_statement
         && a.backup_adjudicator_statement == b.backup_adjudicator_statement
@@ -1177,11 +1195,7 @@ pub fn check_agreement(
             "the agreement's adjudicator is not the offer's".into(),
         ));
     }
-    // An absent backup is a null one.
-    if ag.backup_adjudicator.value() != of.backup_adjudicator.value()
-        || ag.adjudicator_statement != of.adjudicator_statement
-        || ag.backup_adjudicator_statement != of.backup_adjudicator_statement
-    {
+    if !same_referees(ag, of) {
         return Err(bad_ag(
             "the agreement's backup adjudicator and referee statements are not the offer's".into(),
         ));

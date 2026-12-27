@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use super::book::{verify_book, BookRead};
 use super::book_links::verify_relied_links;
+use super::check::same_referees;
 use super::check::{check, check_text, record_digest, stage_err};
 use super::exact::{exact_object, Spec};
 use super::gotime;
@@ -439,6 +440,12 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
             )));
         }
         if let Body::Propose(offer) = &sent.record.body {
+            if !same_referees(&ag, offer) {
+                return Err(bad(
+                    "the agreement's backup adjudicator and referee statements are not the offer's"
+                        .into(),
+                ));
+            }
             term_names = Some(offer.terms_rows.named.clone());
         }
         if sent.key_id != offerer {

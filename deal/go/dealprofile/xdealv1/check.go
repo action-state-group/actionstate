@@ -694,10 +694,13 @@ func checkOwnTies(ag *AgreeBody) error {
 }
 
 // sameReferees is whether an agreement's referee members are the offer's; an
-// absent backup is a null one.
+// absent backup is a null one. A statement is about its adjudicator, so with
+// one the adjudicator is the offer's too.
 func sameReferees(ag *AgreeBody, of *ProposeBody) bool {
-	return sameAdjudicator(ag.Adjudicator, of.Adjudicator) &&
-		equalPtr(ag.BackupAdjudicator.V, of.BackupAdjudicator.V) &&
+	if (ag.AdjudicatorStatement != nil || of.AdjudicatorStatement != nil) && !sameAdjudicator(ag.Adjudicator, of.Adjudicator) {
+		return false
+	}
+	return equalPtr(ag.BackupAdjudicator.V, of.BackupAdjudicator.V) &&
 		equalPtr(ag.AdjudicatorStatement, of.AdjudicatorStatement) &&
 		equalPtr(ag.BackupAdjudicatorStatement, of.BackupAdjudicatorStatement)
 }
@@ -705,6 +708,9 @@ func sameReferees(ag *AgreeBody, of *ProposeBody) bool {
 // sameRefereeMembers is whether two agreements of one deal state the same
 // backup and referee statements; own_ties are each side's own.
 func sameRefereeMembers(a, b *AgreeBody) bool {
+	if (a.AdjudicatorStatement != nil || b.AdjudicatorStatement != nil) && !sameAdjudicator(a.Adjudicator, b.Adjudicator) {
+		return false
+	}
 	return equalPtr(a.BackupAdjudicator.V, b.BackupAdjudicator.V) &&
 		equalPtr(a.AdjudicatorStatement, b.AdjudicatorStatement) &&
 		equalPtr(a.BackupAdjudicatorStatement, b.BackupAdjudicatorStatement)

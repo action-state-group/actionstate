@@ -26,7 +26,8 @@ from cll.checkpoint.core import InclusionProof, verify_inclusion
 from ..check import StageError, _go_quote
 from . import exact, gotime, rawjson
 from .book_links import verify_relied_links
-from .check import check as _check_record, decode as _decode_record, digest as _record_digest, replaced
+from .check import (check as _check_record, decode as _decode_record, digest as _record_digest, replaced,
+                    same_referee_members)
 from ..keys import commit_text
 from ..names import (AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_DISPUTE,
                      AUDIENCE_KEEP)
@@ -270,6 +271,8 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
             raise _bad(f"the offer {sent.digest} is not the offer {ag['offer']['digest']} the agreement cites")
         if sent.key_id != offerer:
             raise _bad("the offer is not signed by the deal's offerer")
+        if not same_referee_members(ag, sent.record.body):
+            raise _bad("the agreement's backup adjudicator and referee statements are not the offer's")
         if sent.record.record_type == TYPE_PROPOSE:
             term_names = sent.record.body["terms_rows"].get("named") or {}
         # The offer travels whole, and an ask is a way to reach the offerer: an
