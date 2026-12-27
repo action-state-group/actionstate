@@ -16,8 +16,9 @@ Records of what an AI agent did, as
 ## Limits to tell the person
 
 - Follow the limits on <https://actionstate.ai/install.md>, which is the current copy: today the checkout (UCP and ACP)
-  works with test shops only, you can't raise a dispute on a purchase made through it, and the install that connects
-  the check to an agent is for Linux x86_64 only.
+  works with test shops only, you can't raise a dispute on a purchase made through it, and the one-step install that
+  connects the check to an agent is for Linux x86_64 only. A Mac with Apple silicon or ARM Linux turns it on by hand
+  (<https://actionstate.ai/install#mac>).
 - A check advises; it does not block. Calling it is up to the agent
   ([`skills/deal/SKILL.md`](skills/deal/SKILL.md#invocation-is-advisory)).
 

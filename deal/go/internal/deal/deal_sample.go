@@ -138,6 +138,8 @@ func sampleClosing(goos, goarch string, installed bool) string {
 		return ""
 	case goos == "linux" && goarch == "amd64":
 		return "This sample ran the check. Your agent's own payments are not checked until you run the install.\nInstall: " + sampleInstallURL
+	case goarch == "arm64" && (goos == "darwin" || goos == "linux"):
+		return "This sample ran the check. Your agent does not run this check on its own payments on this computer yet. You turn it on by hand.\nSteps: " + sampleInstallURL + "#mac"
 	}
 	return "This sample ran the check. Your agent does not run this check on its own payments on this computer yet: the install that makes it do so is for Linux x86_64 only today."
 }
