@@ -946,6 +946,23 @@ func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xde
 			return nil, err
 		}
 	}
+	if ownPage {
+		// The holder's own page alone carries what it was told beside the
+		// deal's records (deal_v1_notices.go).
+		d, err := s.v1DealOf(ctx, snap.Report.DealID)
+		if err != nil {
+			return nil, err
+		}
+		if d != nil {
+			notices, err := s.v1Notices(ctx, d)
+			if err != nil {
+				return nil, err
+			}
+			if notices != nil {
+				exts[v1NoticesExtension] = notices
+			}
+		}
+	}
 	if !ownPage {
 		has, err := s.hasOrderChecks(ctx, snap.Report.DealID)
 		if err != nil {

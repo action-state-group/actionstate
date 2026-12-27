@@ -1,0 +1,1 @@
+- `deal receive` takes an adjudicator's signed refusal of a dispute and keeps it beside the deal, not sealed in the book (the format is `deal/go/internal/deal/REFUSAL-NOTICE.md`, #3640).
