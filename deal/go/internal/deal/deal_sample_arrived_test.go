@@ -119,6 +119,17 @@ func TestDealSampleNeverArrived(t *testing.T) {
 			t.Errorf("%s: the statement file says %+v", ending, said)
 		}
 		deals[claim.Record.Header.Deal] = true
+		var copied struct {
+			Input struct {
+				Deal string `json:"deal_id"`
+			} `json:"agent_input"`
+		}
+		if err := json.Unmarshal(report, &copied); err != nil {
+			t.Fatal(err)
+		}
+		if copied.Input.Deal == "" || copied.Input.Deal != claim.Record.Header.Deal {
+			t.Errorf("%s: the statement is of deal %q, the copy of %q", ending, claim.Record.Header.Deal, copied.Input.Deal)
+		}
 		// What line 6 says the copy holds, read from the copy itself.
 		var payloads map[string]string
 		if err := json.Unmarshal(raw.Extensions["evidencebook/payloads"], &payloads); err != nil {
