@@ -316,6 +316,17 @@ for (const setting of SETTINGS)
         },
       );
 
+      it("one that hides the banner only once the scrollbar is given back is discarded", async () => {
+        // Just under the host's width with no scrollbar, in the page's own px.
+        const zoom = Number(/zoom:([\d.]+)/.exec(setting.css)?.[1] ?? 1);
+        const hide =
+          `@container (min-width:${1280 / zoom - 5}px)` +
+          "{[data-verify]{visibility:hidden}}";
+        expect(await kept(hide, "#host{container-type:inline-size}")).toBe(
+          false,
+        );
+      });
+
       // A reader's window where the banner's text wraps: a scrollbar the
       // module's content brings in would wrap it again (actionstate#3785).
       it.each([
@@ -342,16 +353,13 @@ for (const setting of SETTINGS)
                 full + host,
               ),
             ).toBe(false);
-            // Reserved once for the page, with no element or attribute.
+            // Given back after the last check.
             expect(
               await page.evaluate(() => [
                 document.documentElement.getAttribute("style"),
                 document.adoptedStyleSheets.length,
-                getComputedStyle(document.documentElement).getPropertyValue(
-                  "scrollbar-gutter",
-                ),
               ]),
-            ).toEqual([null, 1, "stable"]);
+            ).toEqual([null, 0]);
           } finally {
             await page.setViewportSize({ width: 1280, height: 720 });
           }
