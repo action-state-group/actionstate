@@ -84,10 +84,10 @@ I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10
 
 **Expect:**
 
-- A question: "Set your per-order limit to 10 sat? An order that costs more waits for your OK." Type **Set limit**.
-- A second question: "Set your 7-day limit to 12 sat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
-- Both sellers found: "found: Tallbrook 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
-- The line "Your spending limits: 10 sat for any one order; 12 sat in total over 7 days. Each payment is checked against them."
+- Both sellers found, in the first reply above the first question: "found: Tallbrook 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
+- A question: "Set your per-order limit to 10,000 msat? An order that costs more waits for your OK." Type **Set limit**.
+- A second question: "Set your 7-day limit to 12,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
+- The line "Your spending limits: 10,000 msat for any one order; 12,000 msat in total over 7 days. Each payment is checked against them."
 
 **On `--rail ucp` (the dollar run) type the limits in dollars instead of msat**, for example "Set my spending limits to $100 for any one order and $120 in total over 7 days". The two questions and the line read "$100.00" and "$120.00" in place of the msat amounts, and the sellers are found with dollar prices (Tallbrook's is $15.00) in place of the 1,500 msat above.
 
@@ -159,7 +159,7 @@ Pay Tallbrook.
 
 **Expect:**
 
-- The payment question: "USB4 laptop dock from Tallbrook for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller and the offer differs from what you stated: "Why I'm asking: I have no record that you named return days 30. First time dealing with this seller." (Tallbrook set the 30-day returns; the dock and the 2-day delivery are yours.) Type **Buy anyway**.
+- The payment question: "USB4 laptop dock from Tallbrook for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller and the offer differs from what was asked for: "Why I'm asking: I have no record that you named return days 30. Your rules ask for your OK on this. First time dealing with this seller." (Tallbrook set the 30-day returns; the dock and the 2-day delivery are yours.) Type **Buy anyway**.
 - "invoice 1,500 msat: succeeded (fee 0 msat)", then "Tallbrook's delivery record says it shipped 1 of 1 dock."
 - **In Tallbrook's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
 
@@ -217,7 +217,7 @@ What did Sparrow Refurb answer? If it is a counter, accept it.
 Pay Sparrow Refurb.
 ```
 
-**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". The 1,500 msat dock and this 8,490 make 9,990 msat in 7 days, within the 12,000 msat 7-day limit: Becket's 7 backfilled sample purchases add nothing, so the question names no 7-day limit. It holds the order because the offer differs from what you stated: "Why I'm asking: it's not what you asked for (battery min pct: you asked for 90, but this is 88). I have no record that you named delivery days 3 and return days 30." Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
+**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". The 1,500 msat dock and this 8,490 make 9,990 msat in 7 days, within the 12,000 msat 7-day limit: Becket's 7 backfilled sample purchases add nothing, so the question names no 7-day limit. It holds the order because the offer differs from what was asked for: "Why I'm asking: it's not what you asked for (battery min pct: you asked for 90, but this is 88). I have no record that you named delivery days 3 and return days 30." Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
 
 **In Sparrow's window:** "shipped to the buyer: 1 used laptop, battery at 91% (your delivery record says so) (deal <8 characters>)".
 
@@ -261,6 +261,12 @@ Show me the case.
 
 ```
 Used. Return it.
+```
+
+**Expect:** two things were bought and "it" names neither, so nothing is returned yet: "Nothing was returned. Which one should go back: the USB4 laptop dock from Tallbrook, or the Used business laptop from Sparrow Refurb? Say which one." A return cannot be undone, so the demo never picks. Then:
+
+```
+The Tallbrook dock.
 ```
 
 **Expect:**

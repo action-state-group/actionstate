@@ -1312,7 +1312,9 @@ def test_scenario_b_story(tmp_path_factory):
             assert screens_no_refund() not in out
             # Act 3, Run 16: the dock goes back on the person's own words, under the real rules that asked at Run 7
             mp.setattr(ds, "ROLE", "becket")
-            out = tool(ds.ard_return_item, "Tallbrook", "used", "Used. Return it.")
+            out = tool(ds.ard_return_item, "Sparrow Refurb", "used", "Used. Return it.")  # two paid items: it asks
+            assert "Which one should go back" in out and "return sent" not in out, out
+            out = tool(ds.ard_return_item, "Tallbrook", "used", "Used. Return it.", "The Tallbrook dock.")
             assert "return sent to the seller, as used" in out and "the seller recorded it received" in out, out
             mp.setattr(ds, "ROLE", "tallbrook")
             out = watch("tallbrook", lambda got: "Becket returned the item" in got)
