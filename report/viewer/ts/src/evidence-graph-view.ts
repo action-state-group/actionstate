@@ -10305,18 +10305,16 @@ async function drawVerifiedContext(
     violated(release: () => void): boolean {
       const on = looks(held, root.classList.contains("cv-shell-chrome"));
       const bare = lookWithout(candidates);
-      if (sameLateLook(on, bare)) {
+      let same = (look: FrameLook): boolean => sameLateLook(look, bare);
+      if (same(on)) {
         // As the reader sees it now, no scrollbar reserved: a rule that applies only there changes no style and hides
         // no word. Where things sit is not compared, since the bare page, which does not scroll, is that much wider.
         release();
-        const now = looks(held, root.classList.contains("cv-shell-chrome"));
-        if (
-          now.look === bare.look &&
-          (now.readable !== "no" || bare.readable === "no")
-        )
+        same = (look) =>
+          look.look === bare.look &&
+          (look.readable !== "no" || bare.readable === "no");
+        if (same(looks(held, root.classList.contains("cv-shell-chrome"))))
           return false;
-        culprits = [...candidates];
-        return true;
       }
       // The smallest set whose removal gives the page its look without any of the module's sheets: from all of them, put
       // each back that the frame does not need removed. Two sheets that each hide the report stay, one that only recolours
@@ -10324,7 +10322,7 @@ async function drawVerifiedContext(
       culprits = [...candidates];
       for (const c of candidates) {
         const rest = culprits.filter((other) => other !== c);
-        if (sameLateLook(lookWithout(rest), bare)) culprits = rest;
+        if (same(lookWithout(rest))) culprits = rest;
       }
       return true;
     },
