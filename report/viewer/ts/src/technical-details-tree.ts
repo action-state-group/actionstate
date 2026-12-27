@@ -938,19 +938,17 @@ export function layoutLadderOverview(root: HTMLElement, oneLine = false): void {
   const digest = liftDigest(root, "dl.td-foot > dd");
   if (digest !== undefined) box.append(digest);
   const recheck = liftCommand(root);
-  if (recheck !== undefined) box.append(recheck);
   // A deal's block of commands stays where it is; the command that checks this
   // file (the downloaded proof's where it names none) is also offered here.
   const block =
     root.querySelector('[data-verify-command="page"]') ??
     root.querySelector('[data-verify-command="download"]');
-  if (recheck === undefined && block?.textContent) {
-    const tile = copyTile(
-      doc,
-      word("check-again"),
-      block.textContent,
-      "command",
-    );
+  const tile =
+    recheck ??
+    (block?.textContent
+      ? copyTile(doc, word("check-again"), block.textContent, "command")
+      : undefined);
+  if (tile !== undefined) {
     // Which release reads the file stands with the command wherever it is given (#3754).
     const since = root.querySelector("[data-verify-since]");
     if (since !== null) tile.append(since.cloneNode(true));
