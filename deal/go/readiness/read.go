@@ -639,6 +639,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		if agreement.Role == xdealv1.RoleSeller {
 			f.Notes["cancellation_date"] = "a cancel request is in your file and nothing shows you got it"
 		}
+		f.Gets["cancellation_date"] = answerGet + ". " + keepSentGet
 	}
 	// A return tied to one term does not return what a claim names on another.
 	// With two returns, the details row needs each.
