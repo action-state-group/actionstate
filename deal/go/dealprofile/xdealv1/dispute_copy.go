@@ -217,6 +217,9 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 			return bad("the bundle has an extension %q", name)
 		}
 	}
+	if err := noFloats(doc, "$"); err != nil {
+		return DisputeRead{}, err
+	}
 	if err := disputeShape(bundle); err != nil {
 		return bad("%v", err)
 	}

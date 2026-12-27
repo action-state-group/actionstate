@@ -282,7 +282,7 @@ fn check_doc(doc: &Value) -> Result<(), Error> {
     check_record(&r)
 }
 
-fn no_floats(v: &Value, path: &str) -> Result<(), Error> {
+pub(super) fn no_floats(v: &Value, path: &str) -> Result<(), Error> {
     match v {
         Value::Number(n) if n.to_string().contains(['.', 'e', 'E']) => Err(stage_err(
             STAGE_CANONICALIZATION,

@@ -75,7 +75,7 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
     Evidence Bundle's own proofs are the bundle verifier's. Raises
     :class:`StageError` where Go refuses."""
     # Here, since check.py imports this module for the record rules.
-    from .check import _read_text, decode as decode_record
+    from .check import _no_floats, _read_text, decode as decode_record
     from .names import PROFILE
     from .report_bundle import _checkpoint, _journal_record, _verify_bundle
     from .report_verify import STAGE_REPORT
@@ -97,6 +97,7 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
             raise bad(f"the bundle has an extension {name!r}")
     if PROFILE not in exts or REPORT_EXTENSION not in exts:
         raise bad(f"the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension")
+    _no_floats(doc, "$")
     why = _shape(doc)
     if why:
         raise bad(why)
