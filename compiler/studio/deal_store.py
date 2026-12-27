@@ -191,7 +191,7 @@ def no_duplicate_keys(pairs):
 def carried_payloads(bundle):
     """(bytes by digest, digests no record names) of the payloads a bundle carries (actionstate#3799). Each is
     filed under the sha256 of its bytes as base64url without padding, and a disclosed record header's
-    payload_commitments names that digest. ValueError when bytes are present and do not hash to their name; a
+    payload_commitments names that digest (a disclosure of no record in the bundle names nothing). ValueError when bytes are present and do not hash to their name; a
     payload a record names and the bundle leaves out is withheld, which is not an error."""
     extensions = bundle.get("extensions") if isinstance(bundle.get("extensions"), dict) else {}
     if PAYLOADS_EXTENSION not in extensions:
@@ -201,7 +201,11 @@ def carried_payloads(bundle):
         raise ValueError("the file's carried contents are not readable. Ask whoever sent it for the file again.")
     committed = {}
     disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
+    held_records = bundle.get("records") if isinstance(bundle.get("records"), list) else []
+    ids = {r["capsule_id"] for r in held_records if isinstance(r, dict) and isinstance(r.get("capsule_id"), str)}
     for record, entry in sorted(disclosures.items()):
+        if record not in ids:
+            continue  # a disclosure of no record in the bundle commits to nothing
         header = entry.get("agent_input") if isinstance(entry, dict) else None
         commitments = header.get("payload_commitments") if isinstance(header, dict) else None
         for digest in commitments if isinstance(commitments, list) else ():

@@ -330,15 +330,20 @@ def load_bundle(path):
     if not isinstance(bundle, dict) or bundle.get("bundle_kind") != BUNDLE_KIND:
         raise BadInput(f"bundle {path!r} is not a {BUNDLE_KIND} bundle "
                        f"(bundle_kind={bundle.get('bundle_kind') if isinstance(bundle, dict) else None!r})")
+    drop_unnamed_payloads(bundle, f"bundle {path!r}: ")
+    return bundle
+
+
+def drop_unnamed_payloads(bundle, where=""):
+    """Refuse a carried payload that does not hash to its name, and take out of `bundle` any no record names."""
     try:
         unnamed = deal_store.carried_payloads(bundle)[1]
     except ValueError as e:
-        raise BadInput(f"bundle {path!r}: {e}")
+        raise BadInput(f"{where}{e}")
     for digest in unnamed:
         del bundle["extensions"][deal_store.PAYLOADS_EXTENSION][digest]
         print(f"note: no record in this bundle names the contents filed as {digest}; the judge is not given them",
               file=sys.stderr)
-    return bundle
 
 
 def completeness_of(bundle):
@@ -730,6 +735,7 @@ def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope
     list of record capsule_ids the facts actually came from (empty on every
     fail-closed abstention path -- no model was ever consulted, so no claim
     from this call may carry a judge_pin_digest -- see run())."""
+    drop_unnamed_payloads(bundle)  # here too: a caller may hand a bundle it did not load
     if is_withheld(bundle):
         return not_evaluable_answers(clauses, REASON_PAYLOAD_WITHHELD), [], False
 

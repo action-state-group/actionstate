@@ -1318,8 +1318,8 @@ def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, deli
         digest = hashlib.sha256(data).hexdigest()
         payloads[digest] = base64.urlsafe_b64encode(data).decode().rstrip("=")
         disclosures[name] = {"agent_input": {"payload_commitments": [digest]}}
-        if settlement is not None:
-            records.append({"capsule_id": name, "key_id": by, "settlement": settlement})
+        record = {"capsule_id": name, "key_id": by}
+        records.append(record if settlement is None else dict(record, settlement=settlement))
 
     def leg(**fields):
         return dict({"leg": "payee_observed", "terms_ref": "offer-capsule", "observed_at": "2026-12-06T19:30:21Z", "status": status,
@@ -1422,6 +1422,7 @@ class V1StoreRead(unittest.TestCase):
         (digest,) = extra["disclosures"]["deliver0"]["agent_input"]["payload_commitments"]
         bundle["extensions"]["evidencebook/payloads"][digest] = extra["extensions"]["evidencebook/payloads"][digest]
         bundle["disclosures"]["deliver9"] = extra["disclosures"]["deliver0"]
+        bundle["records"].append({"capsule_id": "deliver9"})
         self.assertNotIn("delivered_at", deal_store.sale_from_bundle("d", bundle))
         self.assertNotIn("delivered_at", deal_store.sale_from_bundle("d", v1_bundle(act="redeliver")))
 

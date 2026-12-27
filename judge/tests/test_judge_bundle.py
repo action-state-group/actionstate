@@ -1470,6 +1470,18 @@ class CarriedPayloadsAreHashedBeforeTheJudgeReads(unittest.TestCase):
         self.assertEqual(list(loaded["extensions"]["evidencebook/payloads"]), [self.DIGEST])
         self.assertIn("no record in this bundle names", said.getvalue())
 
+    def test_a_bundle_handed_over_unloaded_is_checked_too(self):
+        with self.assertRaisesRegex(judge_bundle.BadInput, "are not what was sealed"):
+            judge_bundle.run(compiled_pack(), self.bundle({self.DIGEST: self.filed(b"{}")}), None, None,
+                             "jev-1.13.0", GENERATED_AT, backend=never_called_backend())
+
+    def test_a_disclosure_of_no_record_names_nothing(self):
+        bundle = self.bundle({self.DIGEST: self.filed(self.BYTES)})
+        bundle["disclosures"]["ghost"] = bundle["disclosures"].pop(CAPSULE_ID)
+        with contextlib.redirect_stderr(io.StringIO()):
+            judge_bundle.drop_unnamed_payloads(bundle)
+        self.assertEqual(bundle["extensions"]["evidencebook/payloads"], {})
+
     def test_the_command_line_refuses_before_any_call(self):
         import os
         self.path.write_text(json.dumps(self.bundle({self.DIGEST: self.filed(b"{}")})))
