@@ -49,6 +49,14 @@ logged() {
   fi
   return "$rc"
 }
+# deal_ok: capsulectl has every page module the deal launcher's handshake states. One missing or changed file beside it
+# leaves the plugin listed, with no refusal and no such module.
+deal_ok() {
+  local p="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" want
+  want=$("$p" cli-plugin-metadata | jq -c '[.presentations[]?.manifest.id]') || return 1
+  "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -e --arg path "$p" --argjson want "$want" \
+    '($want - [.plugins[] | select(.name == "deal" and .path == $path) | .presentations[]?.id]) == []' >/dev/null
+}
 # A plugin capsulectl refuses that is not one the install needs (the book plugin, judge, calibration) is named, not fatal.
 refused_note() {
   "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -r '.refused // [] | .[] | "note: capsulectl refuses another plugin: \(.)"' >&2 || true
@@ -115,7 +123,8 @@ install_set() {
     && cli_plugins_install \
     && got=$("$HOME/.local/bin/capsulectl" --version) \
     && grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" <<<"$got" \
-    && book_ok
+    && book_ok \
+    && deal_ok
 }
 install_main() {
   local VIEWER_ALREADY_STAGED=1 dir=$1 eb ctl main_mod shared_dir shared_rep assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
@@ -285,7 +294,7 @@ company_installed() {
   done
   [ -d "$HOME/.local/lib/capsulectl/plugins/standard-history-module" ] || return 1
   [ -d "$HOME/.local/lib/capsulectl/plugins/capsulectl-deal.d" ] || return 1
-  cli_plugins_listed "${COMPANY_PLUGINS[@]}" && book_ok
+  cli_plugins_listed "${COMPANY_PLUGINS[@]}" && book_ok && deal_ok
 }
 # company_put: the checked files in $D, into $HOME/.local, then load-checked
 company_put() {
@@ -298,7 +307,8 @@ company_put() {
     && install -m 755 "$D/dl/capsule-engine-$V-$P" "$HOME/.local/bin/capsule-engine" \
     && "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | version_check_line \
     && cli_plugins_install \
-    && book_ok
+    && book_ok \
+    && deal_ok
 }
 scratch_load() {
   (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; company_put) >/dev/null

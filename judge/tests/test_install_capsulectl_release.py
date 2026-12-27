@@ -68,6 +68,7 @@ case "$1 ${{2:-}}" in
       n=${{f##*/capsulectl-}}; v=$("$f" cli-plugin-metadata 2>/dev/null | jq -r '.version // empty'); [ -n "$v" ] || v={EB}
       [ ! -f "$STUB/plugin-version-$n" ] || v=$(cat "$STUB/plugin-version-$n")
       view='[]'; [ "$n" != book ] || view='[{{"id":"capsuleviewer.standard-history/v0"}}]'
+      [ "$n" != deal ] || [ ! -f "$P/capsulectl-deal.d/receipt.js" ] || view='[{{"id":"stub.receipt/v0"}}]'
       [ "$n" != book ] || [ ! -x "$STUB/shadow" ] || f=$STUB/shadow
       out="$out{{\\"name\\":\\"$n\\",\\"path\\":\\"$f\\",\\"version\\":\\"$v\\",\\"presentations\\":$view}},"
     done
@@ -77,7 +78,7 @@ esac
 
 
 TAR = ('d=standard-history-module; case "$*" in *deal-view*) d=capsulectl-deal.d ;; esac\n'
-       'while [ $# -gt 0 ]; do [ "$1" != -C ] || mkdir -p "$2/$d"; shift; done\n')
+       'while [ $# -gt 0 ]; do [ "$1" != -C ] || { mkdir -p "$2/$d"; [ $d != capsulectl-deal.d ] || : >"$2/$d/receipt.js"; }; shift; done\n')
 COMPANY, NEXT = "v0.2.0", "v0.2.1"
 TEN = ("book", "judge", "calibration", "contract", "deal", "discover", "map", "result", "settlement", "presentation")
 # curl for a company release: a probe (-o /dev/null) answers 200 when $STUB/dl/<tag>/<file> exists, else 404; a download copies it
@@ -141,8 +142,9 @@ class CompanyRelease(unittest.TestCase):
             STUB_CAPSULECTL.replace(EB, version)))}
         for n in TEN:
             core = (core_version_of or {}).get(n, CORE)
+            pages = ',"presentations":[{"manifest":{"id":"stub.receipt/v0"}}]' if n == "deal" else ""
             files[f"capsulectl-{n}-{version}-{P}"] = ("company", "#!/bin/bash\n" +
-                f"""[ "$1" != cli-plugin-metadata ] || echo '{{"name":"{n}","version":"{version}","core_version":"{core}"}}'\n""")
+                f"""[ "$1" != cli-plugin-metadata ] || echo '{{"name":"{n}","version":"{version}","core_version":"{core}"{pages}}}'\n""")
         files[f"standard-history-{version}.tar.gz"] = ("company", "history\n")
         files[f"deal-view-{version}.tar.gz"] = ("company", "view\n")
         files[f"capsule-engine-{version}-{P}"] = ("company", "#!/bin/bash\n")
@@ -307,6 +309,7 @@ class CompanyRelease(unittest.TestCase):
         for name, breakit in (
                 ("the view", lambda: shutil.rmtree(plugins / "standard-history-module")),
                 ("the deal view", lambda: shutil.rmtree(plugins / "capsulectl-deal.d")),
+                ("one deal view file", lambda: (plugins / "capsulectl-deal.d/receipt.js").unlink()),
                 ("the plugin", lambda: (plugins / "capsulectl-calibration").unlink()),
                 ("capsulectl", lambda: (self.home / ".local/bin/capsulectl").write_text("#!/bin/bash\necho other\n"))):
             with self.subTest(broken=name):
