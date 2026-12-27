@@ -291,9 +291,16 @@ func runV1Report(c *cobra.Command) (err error) {
 		if err != nil {
 			return err
 		}
+		// What was bought, in the words of the offer's author, as deal list
+		// reads it (actionstate#3724): never a checked fact, and beside the
+		// report, not in the sealed payload.
+		result["asked"] = ""
 		if offer != nil {
 			if of, ok := proposeOf(offer.Record); ok {
 				termsPack, termsPackUnreadable = xdealv1.TermsPackForReport(of.TermsRows.Rows)
+				if item := strings.TrimSpace(of.Terms.Item); item != "" {
+					result["asked"], result["asked_by"] = item, of.Role
+				}
 			}
 		}
 	}
