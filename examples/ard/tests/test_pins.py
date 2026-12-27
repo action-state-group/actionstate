@@ -4,8 +4,11 @@ the set-up script (setup.sh, #364) and the code's own pins must agree with it; t
 none of ours and follow main instead, recording the commits (#513, #892)."""
 from __future__ import annotations
 
+import importlib.metadata
 import importlib.util
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import envhelp
@@ -161,3 +164,18 @@ def test_fast_ci_follows_the_siblings_main():
     assert re.search(r"repository: action-state-group/agent-action-capsule\n\s+ref: \$\{\{ env\.AAC_REF \}\}\n", fast) and ".github/aac-ref" in fast
     assert "action-state-group/capsule-cli" not in fast and "scripts/build-core-main.sh" in fast, "the core is built from capsule-evidence's main"
     assert "GITHUB_STEP_SUMMARY" in fast
+
+
+def test_setup_checks_the_versions_it_installs():
+    """The install and venv_ready read one list, VENV_PINS, so a moved pin cannot leave the check behind: a fresh
+    install would then fail after it worked, and an old environment would never be updated."""
+    assert 'pip install -q cryptography pyyaml rfc8785 "${VENV_PINS[@]}"' in SETUP
+    ready = SETUP[SETUP.index("venv_ready() {") : SETUP.index("engine_and_venv_step() {")]
+
+    def check(pin: str) -> int:
+        script = f'VPY="$1"; VENV_PINS=("$2")\n{ready}\nvenv_ready'
+        return subprocess.run(["bash", "-c", script, "bash", sys.executable, pin], check=False).returncode
+
+    assert check(f"pytest=={importlib.metadata.version('pytest')}") == 0
+    assert check("pytest==0") != 0
+    assert check("no-such-package==1") != 0

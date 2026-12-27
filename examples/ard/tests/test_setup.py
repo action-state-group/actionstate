@@ -318,7 +318,7 @@ esac
 if [ -f "$STUB_DIR/venv-cut" ]; then
   case "$1 ${{2:-}}" in
     "-m pip") echo "venv pip $3" >>"$STUB_LOG"; [ "$3" != --version ] || exit 1; rm -f "$STUB_DIR/venv-cut"; exit 0 ;;
-    "- ") exit 1 ;;
+    "- "*) exit 1 ;;
   esac
 fi
 exec {sys.executable} "$@"''')
