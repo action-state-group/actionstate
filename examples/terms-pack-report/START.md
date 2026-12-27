@@ -2,7 +2,8 @@
 
 In about five minutes: a page that shows whether what could be read of your own Claude Code session's tool-call log
 reached a book with no gap declared, and a bundle behind it that `capsulectl verify --bundle` checks. No model is called
-and no model API key is needed (the commands make their own signing keys).
+and no model API key is needed (the commands make their own signing keys). You need Python 3.10 or later:
+`python3 --version` shows yours.
 
 **You play both parts here.** A report like this is for two people: the one whose agent ran (the holder) and the one who
 asks them about it (the auditor), who does not take the holder's word for the verdict. Trying it alone, you are both, so
@@ -23,6 +24,13 @@ next step ([actionstate#3310, item 8](https://github.com/action-state-group/acti
 
 ## 1. Install
 
+Open a terminal, go to the folder you used Claude Code in, and run this there. Then stay in that terminal for the whole
+page.
+
+```bash
+PROJECT=$PWD
+```
+
 If you installed before, run it again: it brings the checkout up to date and skips what is already done.
 
 ```bash
@@ -39,14 +47,17 @@ export T=$PWD/examples/terms-pack-report P=$PWD/packs/goose-record-keeping W=$PW
 
 ## 2. Read your log
 
-Put your folder in the first line, in place of `~/my-project`. The reader takes the session last written for that
-folder, with its subagents' logs, from where Claude Code keeps them (`~/.claude/projects/`); it stops if that session
-used no tool. To take another session, name its file after the script: `claude_code_reader.py SESSION.jsonl --out ...`.
+The reader takes the session last written for the folder in `PROJECT`, with its subagents' logs, from where Claude Code
+keeps them (`~/.claude/projects/`); it stops if that session used no tool. To take another session, name its file after
+the script: `claude_code_reader.py SESSION.jsonl --out ...`.
 
 ```bash
-PROJECT=~/my-project
-RUN=$(date +%Y%m%d-%H%M%S) OUT=~/own-log-$RUN HOLDER=own-holder-$RUN AUDITOR=own-auditor-$RUN
-mkdir -p "$OUT/packs" && (cd "$PROJECT" && python3 "$T/claude_code_reader.py" --out "$OUT/rows.jsonl") && cd "$OUT"
+if [ -n "$PROJECT" ]; then
+  RUN=$(date +%Y%m%d-%H%M%S) OUT=~/own-log-$RUN HOLDER=own-holder-$RUN AUDITOR=own-auditor-$RUN
+  mkdir -p "$OUT/packs" && (cd "$PROJECT" && python3 "$T/claude_code_reader.py" --out "$OUT/rows.jsonl") && cd "$OUT"
+else
+  echo 'PROJECT is not set. Run this, then paste the block again: cd <your project folder> && PROJECT=$PWD'
+fi
 ```
 
 **Expect:** `N tool calls from .../<session>.jsonl -> .../rows.jsonl`. The file holds ids, times and tool names: no
@@ -104,7 +115,9 @@ capsulectl book report build --bundle bundle.json --card obligation \
 
 **Expect:** `{"outcome":"artifact","reason":null}`, `{"proven":true}`, `{"verdict":"VALID"}`, then
 `{"verdict":"VALID","claims":3,"page":"written"}`. Open `report.html` in that folder: each of the three terms reads Met,
-Missed or Could not decide, and the page names the pack and its version.
+Missed or Could not decide, and the page names the pack and its version. Its banner reads **Incomplete**,
+**No outside witness has vouched for this log**: expected here, since the bundle verifies but both books are yours and
+nobody outside them has seen them.
 
 ## What the report does not show
 
