@@ -33,12 +33,25 @@ func notWrittenYet(body xdealv1.Body) error {
 	case xdealv1.TypePropose:
 		var b xdealv1.ProposeBody
 		err = json.Unmarshal(raw, &b)
-		refused = b.Conversation != "" || b.Messages != nil || b.Replaces != nil || b.Sharing != nil ||
+		refused = offerHasUnwritten(b) || b.Conversation != "" || b.Messages != nil || b.Replaces != nil || b.Sharing != nil ||
 			slices.ContainsFunc(b.TermsRows.Rows, func(r xdealv1.Row) bool { return r.Kind == xdealv1.RowKindSharing })
 	case xdealv1.TypeAgree:
 		var b xdealv1.AgreeBody
 		err = json.Unmarshal(raw, &b)
-		refused = b.Messages != nil || b.JournalPin != nil
+		refused = b.Messages != nil || b.JournalPin != nil || b.BackupAdjudicator.Present ||
+			b.AdjudicatorStatement != nil || b.BackupAdjudicatorStatement != nil || b.OwnTies != nil
+	case xdealv1.TypePerform:
+		var b xdealv1.PerformBody
+		err = json.Unmarshal(raw, &b)
+		refused = b.Files != nil
+	case xdealv1.TypeSettle:
+		var b xdealv1.SettleBody
+		err = json.Unmarshal(raw, &b)
+		refused = b.Files != nil
+	case xdealv1.TypeRuling:
+		var b xdealv1.RulingBody
+		err = json.Unmarshal(raw, &b)
+		refused = b.Dispute != nil || b.SteppedIn != ""
 	case xdealv1.TypeAsk:
 		var b xdealv1.AskBody
 		err = json.Unmarshal(raw, &b)
@@ -50,9 +63,15 @@ func notWrittenYet(body xdealv1.Body) error {
 		return err
 	}
 	if refused {
-		return inputError("conversation, messages, replaces, journal_pin, sent_message, approval_notice and the sharing term are not written by this release")
+		return inputError("conversation, messages, replaces, journal_pin, sent_message, approval_notice, the sharing term, the referee members, a ruling's dispute and stepped_in, and files are not written by this release")
 	}
 	return nil
+}
+
+// offerHasUnwritten is whether an offer carries a referee member or a file
+// (actionstate#668, #3420): this release reads them and writes none.
+func offerHasUnwritten(b xdealv1.ProposeBody) bool {
+	return b.BackupAdjudicator.Present || b.AdjudicatorStatement != nil || b.BackupAdjudicatorStatement != nil || b.Files != nil
 }
 
 // Offer seals an offer, or a counter-offer when body.CounterTo is set, in the
@@ -403,6 +422,11 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 			return Agreement{}, err
 		}
 		return s.agreement(ctx, cad, d)
+	}
+	// An agreement to an offer with referee members carries them, which this
+	// release does not write: refused before anything is changed.
+	if prop.AdjudicatorStatement != nil || prop.BackupAdjudicator.Present {
+		return Agreement{}, inputError("this offer states a referee's ties or names a backup referee, which this release does not write: you cannot agree to it with this version")
 	}
 	admit, err := s.agreementAdmit(ctx, dealID, opts.Admit)
 	if err != nil {
