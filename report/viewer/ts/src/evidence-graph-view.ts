@@ -10387,6 +10387,11 @@ async function drawVerifiedContext(
       ...(owns ? { address: view, page: root } : {}),
     });
   }
+  // A file that failed draws no month page: its figures would read as checked.
+  const month =
+    strip !== undefined && reportFailed.length === 0
+      ? monthLayoutOf(plan?.drawn?.frame.words, strip.result, options)
+      : undefined;
   // A rule report opens on the first screen, the page behind a fold
   // (actionstate#3307). Every other page is as it was.
   if (
@@ -10397,12 +10402,8 @@ async function drawVerifiedContext(
     selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
     strip !== undefined &&
     checkTotals !== undefined &&
-    // Outcomes has no first screen, so only its month report draws one; a file
-    // that failed draws no month page (its figures would read as checked).
-    (chrome === COMPLIANCE_CHROME ||
-      (reportFailed.length === 0 &&
-        monthLayoutOf(plan?.drawn?.frame.words, strip.result, options) !==
-          undefined))
+    // Outcomes has no first screen, so only its month report draws one.
+    (chrome === COMPLIANCE_CHROME || month !== undefined)
   ) {
     const model = await ruleReportFirstScreen(root, {
       result: strip.result,
@@ -10444,10 +10445,6 @@ async function drawVerifiedContext(
       ),
     });
     const own = bundleRecord(bundle, strip.result.capsuleId);
-    const month =
-      reportFailed.length === 0
-        ? monthLayoutOf(plan?.drawn?.frame.words, strip.result, options)
-        : undefined;
     const screen =
       month === undefined
         ? renderFirstScreen(root.ownerDocument, model)
