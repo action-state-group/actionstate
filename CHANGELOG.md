@@ -2262,10 +2262,6 @@ What a `deal report` row says when the offer names no key of the shop's now says
 
 - The release set cut no longer refuses a release whose engine/go differs from the pinned tag only in the module's README.md.
 
-- The deal plugin builds its pages with the viewer of this release (`report/viewer/go` v0.49.0).
-
-The guide's install line for the report builder names `report/go@v0.47.0`: there is no `report/go@v0.49.0`.
-
 The plugins and the capsule-engine they ship are built with `engine/go` v0.50.1, which carries `asg/everyday/0.4.0`.
 Under `asg/everyday/0.4.0` a payment with no stated refund again says "I couldn't find out whether you can get your money back" on its card.
 
@@ -2274,8 +2270,6 @@ Under `asg/everyday/0.4.0` a payment with no stated refund again says "I couldn'
 - The release plan accepts a viewer or deal module tagged ahead of the release when the module is unchanged, in the registry state read too, so the dry run and the tag run no longer refuse it.
 
 The viewer's npm publisher runs its tests in five shards, the release follows a re-run of a publisher that failed or was cut off, and a re-run after a crate was published skips it instead of refusing (actionstate#3878).
-
-- The book plugin builds report pages with the viewer and deal packages of this release (`report/viewer/go` and `deal/go` v0.49.0).
 
 ### Fixed
 
@@ -2341,7 +2335,6 @@ so and makes them again, allowing 240 s, then 480 s (#3801).
 - The countersign extension holds a `payloads_mode: "none"` bundle to the same member and extension lists as a `selected` one, and its refusal names what broke them: a bundle carrying, for example, a `composed/v1` member bundle is no longer accepted (#3820). The opt-in `agent_input` overlay is unchanged, and nothing already countersigned is re-checked.
 
 - The README's install block now brings the retail purchase rules pack and prints what to tell the agent, so a first purchase no longer stops for lack of one (#3821).
-- The README's install block names v0.47.0 with capsulectl v0.1.27, the published release; the v0.49.0 it named has none, so the block failed on its first download. The release restamps it (#3821).
 
 - An x-deal-v1 deal's recorded shop confirmations can be said in report lines that tell none recorded, agreeing and differing apart (#3826).
 
