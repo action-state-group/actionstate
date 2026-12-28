@@ -999,6 +999,7 @@ def test_split_push_reads_each_form():
     offer = bytes.fromhex(case("proof-sender-both-sides")["steps"][2]["out"])
     for whole in (pair, offer, b'{"agent_input":{},"record":{}}'):
         assert v1.split_push(whole) == v1.Push(whole)
+    assert v1.split_push(b'{"record":{},"stamp_proof":null,"bindings":null}') == v1.Push(b"{}")
     got = v1.split_push(b'{"record": {"a": 1},"witness_receipts":[1],"bindings":[{}]}')
     assert got == v1.Push(b'{"a": 1}', None, b"[1]", b"[{}]")
     for bad, why in [
@@ -1007,6 +1008,12 @@ def test_split_push_reads_each_form():
         (b'{"stamp_proof":null}', "neither a record nor a stamp proof"),
         (b'{"record":{},"extra":1}', "the file"),
         (b'{"stamp_proof":{"surprise":1}}', "unknown member"),
+        (b'{"stamp_proof":{"inclusion":{"seq":1,"Seq":2}}}', "its inclusion has an unknown member"),
+        (b'{"stamp_proof":{"inclusion":{"seq":1,"seq":2}}}', "twice"),
+        (b'{"stamp_proof":{"status_opening":{"Salt":"a"}}}', "its status opening has an unknown member"),
+        (b'{"record":null,"stamp_proof":{}}', "record is null"),
+        (b'{"record":{},"bindings":false}', "bindings is an array"),
+        (b'{"record":{},"witness_receipts":{}}', "witness_receipts is an array"),
     ]:
         with pytest.raises((StageError, ValueError), match=why):
             v1.split_push(bad)

@@ -551,7 +551,13 @@ def split_push(raw: bytes) -> Push:
         parts = rawjson.strict_struct(text, {n: "raw" for n in _PUSH_MEMBERS})
     except rawjson.GoJSONError as exc:
         raise _err(STAGE_BOOK, f"not a {{record, stamp_proof}} file: {exc}") from None
+    # Go keeps a null record and then refuses it; it reads the other nulls as absent.
+    if parts["record"] == "null":
+        raise _err(STAGE_BOOK, "the file's record is null")
     given = {n: parts[n].encode("utf-8") for n in _PUSH_MEMBERS if parts[n] not in (None, "null")}
+    for name in ("witness_receipts", "bindings"):
+        if name in given and not given[name].startswith(b"["):
+            raise _err(STAGE_BOOK, f"the file's {name} is an array")
     proof = None
     if "stamp_proof" in given:
         proof = _stamp_proof(given["stamp_proof"])
@@ -561,13 +567,28 @@ def split_push(raw: bytes) -> Push:
 
 
 def _stamp_proof(raw: bytes) -> Any:
+    """The proof, with the member names of the proof and of its two objects
+    checked: ``StampProof`` ignores a name it does not know."""
     from capsule_evidence_store.shelf_stamp_proof import StampProof
 
     proof = StampProof.loads(raw)
-    unknown = sorted(set(json.loads(raw)) - set(_PROOF_MEMBERS))
-    if unknown:
-        raise _err(STAGE_BOOK, f"the stamp proof has an unknown member {_go_quote(unknown[0])}")
+    value = json.loads(raw, object_pairs_hook=_once)
+    for what, obj, names in (("the stamp proof", value, _PROOF_MEMBERS),
+                             ("its inclusion", value.get("inclusion"), ("kind", "seq", "proof")),
+                             ("its status opening", value.get("status_opening"), ("salt", "value"))):
+        unknown = sorted(set(obj or {}) - set(names))
+        if unknown:
+            raise _err(STAGE_BOOK, f"{what} has an unknown member {_go_quote(unknown[0])}")
     return proof
+
+
+def _once(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise _err(STAGE_BOOK, f"the stamp proof gives {_go_quote(key)} twice")
+        out[key] = value
+    return out
 
 
 def verify_book(raw: bytes) -> BookRead:
