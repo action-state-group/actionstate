@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -397,4 +398,273 @@ func TestAFullNumberAgainstAnAgreedEndingSaysItCannotTell(t *testing.T) {
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"GB29NWBK60161331926819"}}}`))
 	assert.Contains(t, out["card"], "\nSaying yes also agrees to a full bank account number ending 6819. The offer said only \"ending 6819\", so I cannot tell whether it is the same account.\n")
 	assert.NotContains(t, out["card"], "sha256-")
+}
+
+// actionstate#3827: your own page cannot cut a signed offer, so it says when
+// the full account number is in its file.
+func TestTheOwnPageSaysItHoldsTheFullAccount(t *testing.T) {
+	const line = "full number is in the offer record inside this file. Share this file only with someone who may see that number."
+	for account, full := range map[string]bool{"GB29NWBK60161331926819": true, "account ending 6819": false} {
+		h := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+account+`"}`))
+		file := filepath.Join(t.TempDir(), "report.html")
+		dealRun(t, "report", "--deal", h.dealID, "--html", file)
+		page, err := os.ReadFile(file)
+		require.NoError(t, err)
+		assert.Equal(t, full, strings.Contains(withoutViewerRuntime(page), line), account)
+	}
+}
+
+// The sentence comes from the file, so it is there before you have noted
+// anything on the deal.
+func TestTheOwnPageSaysSoBeforeYouNoteAnything(t *testing.T) {
+	usePluginVerify(t)
+	h := agreedBoth(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
+	h.buyer.act(t)
+	file := filepath.Join(t.TempDir(), "report.html")
+	dealRun(t, "report", "--deal", h.dealID, "--html", file)
+	page, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Contains(t, withoutViewerRuntime(page), "full number is in the offer record inside this file.")
+}
+
+// actionstate#3827: an account the request states is in no record and in no
+// file by its number, the holder's own included.
+func TestANotedAccountIsInNoFileByItsNumber(t *testing.T) {
+	const account = "482913"
+	usePluginVerify(t)
+	h := &handshakeV1{seller: newV1Side(t), buyer: newV1Side(t)}
+	dir := t.TempDir()
+	offerFile, agreement := filepath.Join(dir, "offer.json"), filepath.Join(dir, "agreement.json")
+	res := dealRun(t, "offer", "--input", writeJSON(t, oneForum(h.seller.party.signer)), "--out", offerFile)
+	h.dealID, h.offer = res["deal_id"].(string), res["offer"].(string)
+	h.seller.act(t)
+	dealRun(t, "receive", offerFile)
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", agreement)
+	h.buyer.act(t)
+	dealRun(t, "receive", agreement)
+	intent := strings.Replace(strings.Replace(v1BuyerIntent, "5000", "9000", 1), `{`, `{"asked":{"conditions":{"bank_account":"`+account+`"}},`, 1)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, intent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(dir, "buyer.json"))
+	dealRun(t, "tick", "--now")
+
+	withSession(t, func(s *dealSession) {
+		assert.ErrorContains(t, s.refuseAccounts(t.Context(), []string{h.dealID}, []byte(`{"value":"`+account+`"}`)), "bank account number")
+		journal, err := s.v1DealJournal(t.Context(), h.dealID)
+		require.NoError(t, err)
+		raw, err := json.Marshal(journal)
+		require.NoError(t, err)
+		assert.NotContains(t, string(raw), account, "the intent record")
+		assert.Contains(t, string(raw), "ending 2913 sha256-", "the intent record")
+	})
+	// A dispute seals a record, so it goes last: a report rests on a checkpoint.
+	for _, c := range []struct {
+		name string
+		args []string
+	}{
+		{"own bundle", []string{"report", "--deal", h.dealID, "--bundle"}},
+		{"own page", []string{"report", "--deal", h.dealID, "--html"}},
+		{"counterparty", []string{"report", "--deal", h.dealID, "--share", "counterparty", "--to", "the reader", "--bundle"}},
+		{"audit", []string{"report", "--deal", h.dealID, "--share", "audit", "--to", "the reader", "--bundle"}},
+		{"adjudicator", []string{"report", "--deal", h.dealID, "--share", "adjudicator", "--to", "the reader", "--bundle"}},
+		{"dispute", []string{"dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out"}},
+	} {
+		path := filepath.Join(dir, strings.ReplaceAll(c.name, " ", "-"))
+		dealRun(t, append(c.args, path)...)
+		assert.NotContains(t, string(mustRead(t, path)), account, c.name)
+	}
+}
+
+// The same on an x-deal-v0 deal, for the request and for a change, and a
+// value that cannot be recorded safely is refused without being repeated.
+func TestANotedAccountOnAV0Deal(t *testing.T) {
+	const account = "482913"
+	id := stickerDeal(t, "card", false)
+	note := func(kind, in string) []string {
+		return []string{"note", "--deal", id, "--kind", kind, "--input", writeJSON(t, in)}
+	}
+	dealRun(t, note("intent", `{"verbatim":"buy the sticker","asked":{"conditions":{"bank_account":"`+account+`"}}}`)...)
+	dealRun(t, note("change", `{"source":"the shop","terms":{"conditions":{"bank_account":"`+account+`"}}}`)...)
+	for _, kind := range [][2]string{
+		{"intent", `{"verbatim":"buy it","asked":{"conditions":{"bank_account":"12345:67890"}}}`},
+		{"change", `{"source":"the shop","terms":{"conditions":{"bank_account":"12345:67890"}}}`},
+	} {
+		refusal := v1Err(t, note(kind[0], kind[1])...)
+		assert.Contains(t, refusal, "terms.conditions.bank_account", kind[0])
+		assert.NotContains(t, refusal, "12345:67890", kind[0])
+	}
+	_, export := exportRecords(t, id)
+	assert.NotContains(t, string(mustRead(t, export)), account, "the records")
+	dir := t.TempDir()
+	for name, args := range map[string][]string{
+		"own bundle":   {"report", "--deal", id, "--bundle"},
+		"own page":     {"report", "--deal", id, "--html"},
+		"counterparty": {"report", "--deal", id, "--share", "counterparty", "--to", "the reader", "--html"},
+	} {
+		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "-"))
+		dealRun(t, append(args, path)...)
+		assert.NotContains(t, string(mustRead(t, path)), account, name)
+	}
+}
+
+// actionstate#3827: a copy for others that writes a noted account is refused,
+// though no step holds the number.
+func TestACopyWritingANotedAccountIsRefused(t *testing.T) {
+	const account = "482913"
+	usePluginVerify(t)
+	for item, refused := range map[string]bool{"lamp 482913": true, "lamp mk2": false} {
+		h := &handshakeV1{seller: newV1Side(t), buyer: newV1Side(t)}
+		dir := t.TempDir()
+		offerFile, agreement := filepath.Join(dir, "offer.json"), filepath.Join(dir, "agreement.json")
+		offer := strings.Replace(oneForum(h.seller.party.signer), `"item": "lamp"`, `"item": "`+item+`"`, 1)
+		require.Contains(t, offer, item)
+		res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", offerFile)
+		h.dealID, h.offer = res["deal_id"].(string), res["offer"].(string)
+		h.seller.act(t)
+		dealRun(t, "receive", offerFile)
+		dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", agreement)
+		h.buyer.act(t)
+		dealRun(t, "receive", agreement)
+		intent := strings.Replace(strings.Replace(v1BuyerIntent, "5000", "9000", 1), `{`, `{"asked":{"conditions":{"bank_account":"`+account+`"}},`, 1)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, intent), "--opening", writeJSON(t, v1Opening))
+		dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(dir, "buyer.json"))
+		dealRun(t, "tick", "--now")
+		args := []string{"report", "--deal", h.dealID, "--share", "counterparty", "--to", "the reader", "--bundle", filepath.Join(dir, "copy.json")}
+		if !refused {
+			dealRun(t, args...)
+			continue
+		}
+		refusal := v1Err(t, args...)
+		// The older gate may refuse it first, under its own reason.
+		assert.Contains(t, refusal, "refusing to write")
+		assert.NotContains(t, refusal, account)
+	}
+}
+
+// The recipient goes into a History after every deal's own copy is made: the
+// finished file is what is read.
+func TestAHistoryNamingTheAccountInItsRecipientIsNotWritten(t *testing.T) {
+	const account = "482913"
+	id := stickerDeal(t, "card", false)
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the sticker","asked":{"conditions":{"bank_account":"`+account+`"}}}`))
+	out := filepath.Join(t.TempDir(), "history.json")
+	refusal := v1Err(t, "history", "--deal", id, "--to", "Accounts "+account, "--out", out, "--with-payments")
+	assert.Contains(t, refusal, "bank account number")
+	assert.NotContains(t, refusal, account)
+	assert.NoFileExists(t, out)
+	dealRun(t, "history", "--deal", id, "--to", "Accounts", "--out", out, "--with-payments")
+}
+
+// A record to send that writes the account is refused before it is sealed.
+func TestARecordToSendNamingTheAccountIsNotSealed(t *testing.T) {
+	const account = "482913"
+	h, _ := adjudicatedDeal(t)
+	dir := t.TempDir()
+	h.seller.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, v1SellerCommit))
+	sent := filepath.Join(dir, "sent.json")
+	send := func(tracking string) []string {
+		return []string{"perform", "--deal", h.dealID, "--check", check["check_id"].(string), "--act", "deliver", "--observed", "carrier_scan",
+			"--carrier", "Post", "--tracking", tracking, "--confirm", "--out", sent}
+	}
+	refusal := v1Err(t, send(account)...)
+	assert.Contains(t, refusal, "bank account number")
+	assert.NotContains(t, refusal, account)
+	assert.NoFileExists(t, sent)
+	// A payment reference is sealed beside the leg's record: it is read first.
+	leg := filepath.Join(dir, "paid.json")
+	refusal = v1Err(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--status", "settled", "--payment-ref", account, "--out", leg)
+	assert.Contains(t, refusal, "bank account number")
+	assert.NoFileExists(t, leg)
+	// An amount is sealed too, so every typed value is read.
+	refusal = v1Err(t, "settle", "--deal", h.dealID, "--received", account, "--receive-fee", "0", "--payment-ref-type", "x-deal-v1.cash", "--status", "settled", "--out", leg)
+	assert.Contains(t, refusal, "bank account number")
+	assert.NotContains(t, refusal, account)
+	assert.NoFileExists(t, leg)
+	// Nothing was sealed, so the act is still to be done.
+	dealRun(t, send("771100")...)
+	// A record sealed before its number was noted as an account is not
+	// written again.
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"771100"}}}`))
+	// The writer reads the pair it is given, whenever it was sealed.
+	var push v1Push
+	require.NoError(t, json.Unmarshal(mustRead(t, sent), &push))
+	again := filepath.Join(dir, "again.json")
+	withSession(t, func(s *dealSession) {
+		err := s.writePush(t.Context(), testCommand(), h.dealID, push.Record, again, map[string]any{})
+		assert.ErrorContains(t, err, "bank account number")
+	})
+	assert.NoFileExists(t, again)
+}
+
+// actionstate#3827: within one deal a number always gives the same value;
+// values from different deals cannot be compared.
+func TestAnAccountsValueIsOfItsDeal(t *testing.T) {
+	const note = `{"source":"the shop","terms":{"conditions":{"bank_account":"%s"}}}`
+	first := stickerDeal(t, "card", false)
+	second := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","channel":"web",
+		"intent":{"verbatim":"buy another sticker","max_total_minor":500,"allowed":["pay"]},
+		"who":{"name":"Sticker Marketplace","domain":"stickers.example"},
+		"terms":{"item":"otter sticker","price_minor":454,"currency":"USD"},
+		"recourse":{"rail":"card","refundable":true}}`))["deal_id"].(string)
+	values := func(id string, accounts ...string) []string {
+		for _, account := range accounts {
+			dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, fmt.Sprintf(note, account)))
+		}
+		var out []string
+		withSession(t, func(s *dealSession) {
+			events, err := s.accountSteps(t.Context(), id)
+			require.NoError(t, err)
+			for _, se := range events {
+				for _, terms := range eventTerms(se.Event) {
+					if v := terms.Conditions[bankAccountCondition]; v != "" {
+						out = append(out, v)
+					}
+				}
+			}
+		})
+		require.Len(t, out, len(accounts))
+		return out
+	}
+	one := values(first, "GB29 NWBK 6016 1331 9268 19", "gb29nwbk60161331926819")
+	assert.Equal(t, one[0], one[1])
+	other := values(second, "GB29NWBK60161331926819")
+	assert.NotEqual(t, one[0], other[0])
+}
+
+// A payment reference the check gives, with none typed, is read before the
+// send and before a leg are sealed.
+func TestAReferenceFromTheCheckNamingTheAccountIsNotSealed(t *testing.T) {
+	const account = "771100"
+	dealID := noLayerAgreed(t)
+	dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+account+`"`)))
+	check := out["check_id"].(string)
+	if out["verdict"] != "pass" {
+		dealRun(t, "approve", "--deal", dealID, "--check", check, "--text", "yes")
+	}
+	sealed := func() (n int) {
+		withSession(t, func(s *dealSession) {
+			journal, err := s.v1DealJournal(t.Context(), dealID)
+			require.NoError(t, err)
+			for _, r := range journal {
+				if r.Block.RecordType == xdealv1.TypeSettle {
+					n++
+				}
+			}
+		})
+		return n
+	}
+	leg := filepath.Join(t.TempDir(), "paid.json")
+	for _, args := range [][]string{
+		{"--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", shop},
+		{"--status", "settled", "--out", leg},
+	} {
+		refusal := v1Err(t, append([]string{"settle", "--deal", dealID, "--check", check}, args...)...)
+		assert.NotContains(t, refusal, account)
+		t.Log(refusal)
+	}
+	assert.NoFileExists(t, leg)
+	assert.Zero(t, sealed(), "no leg is sealed")
 }

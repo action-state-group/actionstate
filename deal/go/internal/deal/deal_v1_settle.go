@@ -21,6 +21,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // `deal settle` on an x-deal-v1 deal (xdealv1-write-path §13 items 3, 4, 5
@@ -148,6 +149,9 @@ func settleOf(r xdealv1.Record) (*xdealv1.SettleBody, bool) {
 
 // settleIn is what `deal settle` reads from its flags.
 type settleIn struct {
+	// accounts reads a payment reference for the deal's account (nil: the
+	// deal recorded none).
+	accounts *accountGate
 	// history is the counterparty's History a pay check read, given again
 	// to --sent (readReceivedHistory), or nil.
 	history                                                                               *receivedHistory
@@ -397,6 +401,24 @@ func dealSettleCommand() *cobra.Command {
 }
 
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
+	// The reference is sealed beside the leg's record, so it is read for the
+	// deal's account before anything is sealed (actionstate#3827): every
+	// value typed, an amount included, and where the check or the send gives
+	// a reference.
+	accounts, err := s.accountGateOf(ctx, in.dealID)
+	if err != nil {
+		return err
+	}
+	in.accounts = accounts
+	var typed []string
+	c.Flags().Visit(func(f *pflag.Flag) { typed = append(typed, f.Value.String()) })
+	raw, err := json.Marshal(typed)
+	if err != nil {
+		return err
+	}
+	if err := accounts.check(raw); err != nil {
+		return err
+	}
 	if in.check == "" {
 		return s.settlePayee(ctx, c, in)
 	}
@@ -481,6 +503,29 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	if in.historyErr != nil {
 		return in.historyErr
 	}
+	before, err := s.sealCheck(ctx, in.dealID, func(cand xdealv1.Record, auth *xdealv1.ActAuthorization) error {
+		if err := refuseStaleApproval(events, auth); err != nil {
+			return err
+		}
+		if cb.Action == "pay" {
+			if err := s.recheckAtSend(ctx, in.dealID, events, in.check, in.history); err != nil {
+				return err
+			}
+			if err := s.retailAtSend(ctx, events, in.check, p.Type); err != nil {
+				return err
+			}
+		}
+		if s.contract != nil {
+			// The contract's gate runs last, after every business refusal.
+			var err error
+			gate, err = s.contractGate(ctx, c, in.dealID, events, in, cb, cand)
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
 	res, err := st.SendPayment(ctx, in.dealID, dealapi.SendIn{
 		Check: in.check, Row: in.row, Reverses: in.reverses, SecondRefundAfter: in.secondRefundAfter, Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow,
 		Producer: currentProducer(),
@@ -496,6 +541,9 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			if p, err = sendRef(in, check); err != nil {
 				return nil, err
 			}
+			if err := in.accounts.check([]byte(p.Value)); err != nil {
+				return nil, err
+			}
 			if err := refuseRealMoneyOnSimulated(events, in.check, p.Type); err != nil {
 				return nil, err
 			}
@@ -505,26 +553,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			}
 			return json.Marshal(m)
 		},
-		Before: func(cand xdealv1.Record, auth *xdealv1.ActAuthorization) error {
-			if err := refuseStaleApproval(events, auth); err != nil {
-				return err
-			}
-			if cb.Action == "pay" {
-				if err := s.recheckAtSend(ctx, in.dealID, events, in.check, in.history); err != nil {
-					return err
-				}
-				if err := s.retailAtSend(ctx, events, in.check, p.Type); err != nil {
-					return err
-				}
-			}
-			if s.contract != nil {
-				// The contract's gate runs last, after every business refusal.
-				var err error
-				gate, err = s.contractGate(ctx, c, in.dealID, events, in, cb, cand)
-				return err
-			}
-			return nil
-		},
+		Before: before,
 		// The local act event counts the amount from the send on; its record
 		// is the journal's "payment sent" evidence, whose detail commitment
 		// its "sent" nonce opens.
@@ -637,6 +666,10 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if in.hasRoutingFee {
 		routing = &in.routingFee
 	}
+	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) })
+	if err != nil {
+		return err
+	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Check: in.check, Row: in.row, Reverses: in.reverses, Status: in.status, RoutingFee: routing,
 		Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow, Rail: in.rail,
@@ -645,9 +678,13 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 			if err != nil {
 				return nil, err
 			}
-			return json.Marshal(ref)
+			raw, err := json.Marshal(ref)
+			if err != nil {
+				return nil, err
+			}
+			return raw, in.accounts.check(raw)
 		},
-		Before:    func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) },
+		Before:    before,
 		CloseStep: failedActStep,
 	})
 	if err != nil {
@@ -664,7 +701,7 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if !res.Again {
 		actResult(result, res.Gate, res.Authorization)
 	}
-	return writePush(c, res.Pair, in.out, result)
+	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
 }
 
 // failedActStep is a failed payment's act event: its approval stays used and
@@ -770,12 +807,16 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "payment received", Source: "lightning_wallet", ReceivedTo: in.receivedTo, Preimage: in.preimage}}
 		proof = &dealapi.PaymentProof{Preimage: in.preimage, Step: afterRecordStep(s.v1Step(in.dealID, events, ev, false).step.Build)}
 	}
+	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) })
+	if err != nil {
+		return err
+	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Proof: proof,
 		Row:   in.row, Reverses: in.reverses, Supersedes: in.supersedes, SecondAfter: in.secondAfter, SecondRefundAfter: in.secondRefundAfter, Status: in.status,
 		Received: in.received, ReceiveFee: in.receiveFee, PaymentRef: ref,
 		Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow, Rail: in.rail,
-		Before: func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) },
+		Before: before,
 	})
 	var refused *dealapi.InputError
 	if errors.As(err, &refused) {
@@ -830,7 +871,7 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 			cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line(key, cli.V{"amount": amount})) })
 		}
 	}
-	return writePush(c, res.Pair, in.out, result)
+	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
 }
 
 // legAmount is what a leg's settlement member seals: atomic units of the
@@ -940,7 +981,7 @@ func (s *dealSession) cashNotRecorded(ctx context.Context, c *cobra.Command, st 
 			return line(w.Line("say.cash_not_recorded.times", v))
 		})
 	}
-	return writePush(c, res.Pair, in.out, result)
+	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
 }
 
 // legReceived is what the leg at seq of the holder's book received: its

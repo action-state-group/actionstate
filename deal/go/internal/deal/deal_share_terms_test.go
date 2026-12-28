@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
@@ -445,4 +446,64 @@ func TestAnAccountChangeIsReadFromTheAccounts(t *testing.T) {
 		_, ok := normalizedAccount(v)
 		assert.False(t, ok, v)
 	}
+}
+
+// actionstate#3827: the own page's sentence names the offer record, so only
+// the offer's account calls for it.
+func TestOnlyTheOffersAccountCallsForThePageSentence(t *testing.T) {
+	in := func(path string) bool {
+		return carriesFullAccount([]byte(`{"extensions":{"x-deal-v1":{"book":{` + path + `}}}}`))
+	}
+	const full = `{"agent_input":{"body":{"terms":{"conditions":{"bank_account":"GB29NWBK60161331926819"}}}}}`
+	assert.True(t, in(`"offer":`+full))
+	assert.False(t, in(`"other":`+full))
+	assert.False(t, in(`"offer":`+strings.Replace(full, "GB29NWBK60161331926819", "ending 6819", 1)))
+}
+
+// actionstate#3827: the one read of a finished file holds no number, and
+// still finds one the file writes, in each kind of file that leaves.
+func TestTheShareGateFindsARecordedAccount(t *testing.T) {
+	key := make([]byte, 32)
+	g := &accountGate{key: key, forms: map[string]bool{}, endings: map[string]bool{}}
+	for _, n := range []string{"482913", "AB482913", "GB29NWBK60161331926819"} {
+		g.forms[accountForm(key, n)] = true
+		g.endings[lastFour(n)] = true
+	}
+	quoted := func(s string) string {
+		b, err := json.Marshal(s)
+		require.NoError(t, err)
+		return string(b)
+	}
+	b64 := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+	files := map[string]func(string) string{
+		"share bundle":    func(v string) string { return `{"records":[{"note":` + quoted(v) + `}]}` },
+		"report page":     func(v string) string { return `<html><body><p>` + v + `</p></body></html>` },
+		"history":         func(v string) string { return `{"selection":{"recipient":` + quoted(v) + `}}` },
+		"history payload": func(v string) string { return `{"payload":"` + b64(`{"recipient":`+quoted(v)+`}`) + `"}` },
+		"dispute file":    func(v string) string { return `{"record":"` + b64(`{"ref":`+quoted(v)+`}`) + `"}` + "\n" },
+		"a key":           func(v string) string { return `{` + quoted(v) + `:1}` },
+		"settle record":   func(v string) string { return `{"body":{"payment_ref":{"value":` + quoted(v) + `}}}` },
+		"perform record":  func(v string) string { return `{"body":{"tracking":` + quoted(v) + `}}` },
+	}
+	for _, way := range []string{
+		"482913", "ORDER482913", "482913X", "ORDERAB482913", "ORDERGB29NWBK60161331926819REF",
+		"INV%482913", "INV%2048%32913", "pay account 48 29-13 today", "gb29 nwbk 6016 1331 9268 19",
+		"Accounts 482913", "４８２９１３",
+		"482\t913", "482\n913", "482\r\n913", "482\u00a0913", "482\u2028913", "482\v913",
+	} {
+		for name, file := range files {
+			assert.ErrorContains(t, g.check([]byte(file(way))), "bank account number", "%s in %s", way, name)
+		}
+	}
+	for _, way := range []string{"order 592913", "4829,13", "ending 6819", accountForm(key, "482913"), "GB94BARC10201533336819"} {
+		for name, file := range files {
+			assert.NoError(t, g.check([]byte(file(way))), "%s in %s", way, name)
+		}
+	}
+	for _, bad := range [][]byte{nil, key[:16]} {
+		lost := &accountGate{key: bad, forms: g.forms, endings: g.endings}
+		assert.ErrorContains(t, lost.check([]byte("anything")), "no longer holds the deal's account key")
+	}
+	var none *accountGate
+	assert.NoError(t, none.check([]byte("482913")))
 }

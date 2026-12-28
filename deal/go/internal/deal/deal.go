@@ -1894,6 +1894,9 @@ func dealNoteCommand() *cobra.Command {
 			if err := sellersHandover(dealRole(events), false, noted...); err != nil {
 				return err
 			}
+			if err := s.notedAccounts(ctx, dealID, events, noted...); err != nil {
+				return err
+			}
 			if finalClose(events) >= 0 && kind != "evidence" {
 				// A closed deal takes later evidence only, linked to the close
 				// (it confirms the close); every other step needs a new deal.
@@ -3960,6 +3963,20 @@ func accountChanged(a, b, otherwise string) string {
 		return "Bank account changed since it was agreed: ending " + now + " (before: ending " + was + ")"
 	}
 	return otherwise
+}
+
+// notedAccounts records the accounts a note states as a check records its
+// own (actionstate#3827): never in full.
+func (s *dealSession) notedAccounts(ctx context.Context, dealID string, events []sealedEvent, noted ...*dealTerms) error {
+	for _, terms := range noted {
+		if err := checkAccountInput(terms); err != nil {
+			return err
+		}
+		if err := s.fingerprintAccount(ctx, dealID, events, terms); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // fingerprintState writes the accounts of the terms a check is compared with

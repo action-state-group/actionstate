@@ -474,12 +474,20 @@ func runV1Report(c *cobra.Command) (err error) {
 				// your book's place, checkpoint and payment legs, which no
 				// shared copy shows (--html refuses --share today).
 				var countersigned *v1PageCountersignedCopy
+				notes := approvalNotes
 				if share == dealprofile.AudienceKeep {
 					countersigned = v1CountersignedCopy(countersign)
 				}
 				guestRun, _ := c.Flags().GetBool("guest-run")
 				var pageOrderChecks *orderChecks
 				if ownPage {
+					// A signed offer cannot be cut, so your own page says what
+					// its file holds (actionstate#3827). Read from the file
+					// itself: no step of yours need be on record.
+					if carriesFullAccount(bundle) {
+						w, _ := cli.ActiveWording(s.p)
+						notes = append(slices.Clone(notes), w.Line("report.account_in_file", nil))
+					}
 					if pageOrderChecks, err = s.orderChecksOf(ctx, dealID); err != nil {
 						return err
 					}
@@ -488,7 +496,7 @@ func runV1Report(c *cobra.Command) (err error) {
 				if err != nil {
 					return err
 				}
-				page, err := v1ReportPageJudged(withPageKeys(ctx, s.p.TrustedCOSEKeys), judged, pageOrderChecks, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
+				page, err := v1ReportPageJudged(withPageKeys(ctx, s.p.TrustedCOSEKeys), judged, pageOrderChecks, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, notes)
 				if err != nil {
 					return err
 				}
@@ -896,6 +904,9 @@ var v1ShareGate = dealShareGate
 // so: it was written only because the person said yes (v1GateTracking).
 // It carries none of an x-deal-v0 copy's receipt-page fields.
 func (s *dealSession) recordV1Share(ctx context.Context, p cli.Profile, dealID, kind, audience, recipient, adjudicatorKey string, data []byte, book xdealv1.ReportBook) (map[string]any, error) {
+	if err := s.refuseAccounts(ctx, []string{dealID}, data, []byte(recipient)); err != nil {
+		return nil, err
+	}
 	nonce := make([]byte, 32)
 	if _, err := rand.Read(nonce); err != nil {
 		return nil, err
@@ -1608,4 +1619,31 @@ func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, repo
 		return "", "", nil, cli.InputError("this copy does not verify (verdict " + verified.Verdict + "), so nothing is written")
 	}
 	return audience, dealID, raw, nil
+}
+
+// carriesFullAccount reports whether the offer bundle carries states a
+// bank_account that gives more than an account's ending.
+func carriesFullAccount(bundle []byte) bool {
+	var b struct {
+		Extensions struct {
+			Deal struct {
+				Book struct {
+					Offer struct {
+						AgentInput struct {
+							Body struct {
+								Terms struct {
+									Conditions map[string]any `json:"conditions"`
+								} `json:"terms"`
+							} `json:"body"`
+						} `json:"agent_input"`
+					} `json:"offer"`
+				} `json:"book"`
+			} `json:"x-deal-v1"`
+		} `json:"extensions"`
+	}
+	if err := json.Unmarshal(bundle, &b); err != nil {
+		return false
+	}
+	a, ok := b.Extensions.Deal.Book.Offer.AgentInput.Body.Terms.Conditions[bankAccountCondition].(string)
+	return ok && !accountFingerprint.MatchString(a) && !accountEnding.MatchString(a) && numbersIn(a) >= 4
 }
