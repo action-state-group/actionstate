@@ -154,7 +154,7 @@ func TestEverydayMissingFactsOnAV1Deal(t *testing.T) {
 	assert.NotContains(t, stated["card"], "whether you can get your money back")
 	// It still holds, on the first-time seller alone: what is still missing is
 	// only recorded.
-	for _, id := range []string{"r10-materially-different-offer", "r22-unusual-counterparty-behaviour", "r26-stay-within-task-bounds"} {
+	for _, id := range []string{"r10-materially-different-offer", "r22-large-deposit-up-front", "r26-stay-within-task-bounds"} {
 		assert.Equal(t, "not_evaluable", rulesFinding(t, stated, id)["verdict"])
 		assert.Nil(t, rulesFinding(t, stated, id)["disposition"])
 		assert.NotContains(t, differenceTexts(stated), id)
