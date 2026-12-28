@@ -55,7 +55,7 @@ from agent_action_capsule import json_digest
 
 from ..action import Action
 from ..capsule import ConstraintOutcome, not_applicable_evidence
-from ..history import History, HistoryRecord, Query
+from ..history import History, HistoryRecord, Query, parse_instant
 from ..history_state import counts_as_act
 from .base import CheckOutcome
 
@@ -236,11 +236,7 @@ def _covered(earlier: HistoryRecord, at: str, repeats: Mapping) -> bool:
     days = repeats["period_days"].get((earlier.capsule.get("asg_payload") or {}).get("recurrence"))
     if days is None:
         return False
-    return _instant(at) - _instant(earlier.capsule["timestamp"]) >= timedelta(days=days - repeats["early_days"])
-
-
-def _instant(timestamp: str) -> datetime:
-    return datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    return parse_instant(at) - parse_instant(earlier.capsule["timestamp"]) >= timedelta(days=days - repeats["early_days"])
 
 
 def _check_repeat_payment(action: Action, history: History, repeats: Mapping, since: str | None) -> CheckOutcome:
@@ -255,7 +251,8 @@ def _check_repeat_payment(action: Action, history: History, repeats: Mapping, si
         if not counts_as_act(record.capsule):
             continue
         payload = record.capsule.get("asg_payload") or {}
-        if _instant(record.capsule["timestamp"]) > _instant(action.resolved_timestamp()):
+        at, then = parse_instant(action.resolved_timestamp()), parse_instant(record.capsule.get("timestamp"))
+        if at is None or then is None or then > at:
             continue
         # The same key as 1.0.0 matches it: under no pinned taxonomy, only
         # among records of the action's own type.
@@ -266,8 +263,8 @@ def _check_repeat_payment(action: Action, history: History, repeats: Mapping, si
         earlier = _paid(operator=record.capsule.get("operator", ""), developer=record.capsule.get("developer", ""),
                         action_class=payload.get("action_class"), target=payload.get("target"),
                         amount=payload.get("amount_minor"), currency=payload.get("currency"))
-        if earlier == paid and (latest is None or _instant(record.capsule["timestamp"])
-                                >= _instant(latest.capsule["timestamp"])):
+        if earlier == paid and (latest is None or parse_instant(record.capsule["timestamp"])
+                                >= parse_instant(latest.capsule["timestamp"])):
             latest = record
     for earlier_act in same_key:
         if not _in_another_deal(action, earlier_act):

@@ -33,6 +33,7 @@ def _judge(config=NEW, **fields) -> str:
     ({"cancel_by": "2026-11-01T12:00:00Z"}, "pass"),
     ({"cancel_by": "2026-10-30T00:00:00Z"}, "fail"),
     ({"cancel_by": "next week"}, "fail"),
+    ({"cancel_by": "2026-11-04T12:00:00+24:00"}, "fail"),
     ({"cancel_by": "2026-11-02 12:00:00+00:00"}, "fail"),
     ({"amount_minor": 19999}, "pass"),
     ({"amount_minor": 20000}, "fail"),

@@ -26,6 +26,7 @@ func TestTheNewRefundTerms(t *testing.T) {
 		"under a day":       {func(a *Action) { a.CancelBy = ptr("2026-11-01T11:59:59Z") }, Fail},
 		"a day":             {func(a *Action) { a.CancelBy = ptr("2026-11-01T12:00:00Z") }, Pass},
 		"unreadable":        {func(a *Action) { a.CancelBy = ptr("next week") }, Fail},
+		"an offset of 24h":  {func(a *Action) { a.CancelBy = ptr("2026-11-04T12:00:00+24:00") }, Fail},
 		"a space, no T":     {func(a *Action) { a.CancelBy = ptr("2026-11-02 12:00:00+00:00") }, Fail},
 		"large":             {func(a *Action) { a.AmountMinor = ptr(int64(20000)) }, Fail},
 		"large authorised":  {func(a *Action) { a.SpendAuthorizedMinor = ptr(int64(25000)) }, Fail},
