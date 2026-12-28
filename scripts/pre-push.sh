@@ -304,11 +304,11 @@ core_py=$(grep -E '^python/' "$changed" | grep -vE '^python/examples/goose/|\.md
 # The Standard History vector generators stay in python/scripts; their regeneration tests moved with the
 # derivation into deal/python/tests.
 deal_py=$(grep -E '^(deal/python/|python/scripts/generate_standard_history_(v0|reader)_vectors\.py$)' "$changed" | grep -vE '\.md$' || true)
+# the versions .github/workflows/ci.yml installs
+pins=" agent-action-capsule==0.28.0 checkpointed-local-log==0.23.0 capsule-evidence==0.28.0 capsule-evidence-store==0.0.13 cbor2==6.1.5"
 if [[ -n "$core_py" || -n "$deal_py" ]]; then
   installs=""
   tests=""
-  # the versions .github/workflows/ci.yml installs
-  pins=" agent-action-capsule==0.27.0 checkpointed-local-log==0.21.0 capsule-evidence==0.26.0 capsule-evidence-store==0.0.11 cbor2==6.1.5"
   if [[ -n "$core_py" ]]; then
     installs+=" -e './python[test]'"
     tests+=' && "$t/venv/bin/python" -m pytest -q python/tests --ignore-glob="*_vectors.py"'
@@ -318,6 +318,11 @@ if [[ -n "$core_py" || -n "$deal_py" ]]; then
     tests+=' && cd deal/python && "$t/venv/bin/python" -m pytest -q'
   fi
   step "python tests" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs$pins$tests"
+fi
+# The checkpoint reader comparison of ci.yml's Python job: the Python package, on the releases CI installs, against Go's
+# reader. It runs when either side, its library versions or the comparison changes.
+if [[ -n "$core_py" ]] || touches '^test/interop/(go\.(mod|sum)$|checkpoint-parity/|python-evidencebook/checkpoint_parity\.py$)'; then
+  step "checkpoint readers agree" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python$pins && p=test/interop/python-evidencebook/checkpoint_parity.py && \"\$t/venv/bin/python\" \$p cases \"\$t/cases.json\" && go -C test/interop run ./checkpoint-parity < \"\$t/cases.json\" > \"\$t/go.json\" && \"\$t/venv/bin/python\" \$p compare \"\$t/cases.json\" \"\$t/go.json\""
 fi
 # The engine's own light check, which reads the changed paths itself against the
 # same base.

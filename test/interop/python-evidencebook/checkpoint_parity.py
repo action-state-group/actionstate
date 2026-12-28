@@ -13,7 +13,9 @@ so the signature never decides it.
 
 The Python reader must agree with Go on every case, and the cases
 BOTH_REFUSE, BOTH_REFUSE_STARTS and BOTH_ACCEPT list must get that verdict:
-two readers that agree on the wrong one fail too.
+two readers that agree on the wrong one fail too. GO_STILL_REFUSES names the
+cases Go gets wrong with the library version its modules pin: Go must refuse
+exactly these, so the comparison fails once it accepts one, and the entry goes.
 """
 from __future__ import annotations
 
@@ -57,6 +59,11 @@ BOTH_REFUSE_STARTS: dict[str, str] = {"claims-consistency_proof-": _PROOF, "clai
 #: Cases both readers must accept.
 BOTH_ACCEPT: dict[str, str] = {
     "claims-prev-size-equal": "§4.4: a checkpoint of an unchanged log carries no consistency proof",
+    "protected-cwt-iss-not-identifier": "§4.6: a verifier refuses no checkpoint for the characters in iss and sub",
+}
+#: Cases of BOTH_ACCEPT that Go still refuses, with what ends it.
+GO_STILL_REFUSES: dict[str, str] = {
+    "protected-cwt-iss-not-identifier": "until the Go modules require checkpointed-local-log/go v0.17.0 (actionstate#3902)",
 }
 
 
@@ -326,7 +333,7 @@ def main() -> int:
         rows = json.load(open(sys.argv[2], encoding="utf-8"))
         go = json.load(open(sys.argv[3], encoding="utf-8"))
         bare = [row["name"].split("-", 1)[1] for row in rows]
-        unknown = [case for case in (*BOTH_REFUSE, *BOTH_ACCEPT) if case not in bare]
+        unknown = [case for case in (*BOTH_REFUSE, *BOTH_ACCEPT, *GO_STILL_REFUSES) if case not in bare]
         unknown += [start for start in BOTH_REFUSE_STARTS if not any(name.startswith(start) for name in bare)]
         if unknown:
             raise SystemExit(f"the harness does not make these listed cases: {unknown}")
@@ -336,10 +343,15 @@ def main() -> int:
             py_v, go_v = ("accept" if v == "accept" else "refuse" for v in (py, g))
             want = required(row["name"])
             ok = py_v == go_v and not py.startswith("UNEXPECTED") and (want is None or py_v == want[0])
+            still = GO_STILL_REFUSES.get(row["name"].split("-", 1)[1])
+            if still:
+                ok = py_v == "accept" and go_v == "refuse"
+                want = ("accept", f"{want[1]}; Go refuses it {still}")
             wrong += not ok
             print(f"{'ok  ' if ok else 'FAIL'} {row['name']}: go={go_v} python={py_v}"
                   + (f"  [both must {want[0]}; {want[1]}]" if want else "")
-                  + ("" if ok else f"\n     go: {g}\n     py: {py}"))
+                  + ("" if ok else f"\n     go: {g}\n     py: {py}")
+                  + ("\n     Go accepts it now: remove it from GO_STILL_REFUSES" if still and go_v == "accept" else ""))
         print(f"\n{len(rows)} cases: {len(rows) - wrong} as required, {wrong} not")
         return 1 if wrong else 0
     raise SystemExit("usage: checkpoint_parity.py cases OUT | compare CASES GO_VERDICTS")

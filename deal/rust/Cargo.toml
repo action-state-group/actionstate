@@ -23,10 +23,9 @@ path = "src/lib.rs"
 [dependencies]
 # The store (its feature `shelf` through this crate's own, below): capsule-evidence's
 # published crate, the one the old `evidencebook` crate re-exported.
-capsule-evidence-store = "0.0.7"
+capsule-evidence-store = "0.0.8"
 # Settlement checks for x-deal-v1 payments, and the envelope and Capsule
-# verifiers; ahead of the core crate's own AAC line, which waits on
-# capsule-evidence-artifact and -store.
+# verifiers.
 agent-action-capsule = { version = "0.23.0", default-features = false, features = ["strict", "settlement"] }
 # The profile's record checks read numbers as written, as Go's json.Number
 # does (agent-action-capsule 0.15.0 already enables `arbitrary_precision` on
@@ -68,7 +67,7 @@ agent-action-capsule = { version = "0.23.0", default-features = false, features 
 evidence-request = { version = "0.13.0", default-features = false, features = ["cll"] }
 # The holder tests' shelves (feature `shelf`): the artifact store and the
 # SQLite file they open directly.
-capsule-evidence-artifact = { version = "0.0.9", features = ["sqlite"] }
+capsule-evidence-artifact = { version = "0.0.10", features = ["sqlite"] }
 rusqlite = { version = "0.40", features = ["bundled"] }
 
 [package.metadata.docs.rs]
