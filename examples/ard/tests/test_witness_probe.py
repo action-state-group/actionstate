@@ -2,6 +2,8 @@
 """witness_probe's exit status (evidencebook-skills#378): 0 only when every profile took every stamp in time."""
 from __future__ import annotations
 
+import threading
+
 import party as pt
 import pytest
 import witness_probe
@@ -19,8 +21,9 @@ class FakeParty:
             raise pt.Refused("capsulectl-deal init refused")
         return self
 
-    def stamp(self):
+    def run_by(self, deadline, *args):
         """A checkpoint cut now, not yet taken: only a later poll can say it was."""
+        assert args == ("tick", "--now")
         self.cut = getattr(self, "cut", 0) + 1
         return {"state": "ticked", "checkpoint": self.cut, "delivered": []}
 
@@ -35,8 +38,12 @@ def fake(monkeypatch):
     monkeypatch.delenv("ARD_E2E_WITNESS_URL", raising=False)
     monkeypatch.delenv("ARD_E2E_WITNESS_KEY", raising=False)
     monkeypatch.setenv("ARD_WITNESS", "off")  # main sets it to public; monkeypatch restores it afterwards
-    clock = iter(range(0, 10**9, 7))  # each look is 7 s on: a stamp never taken runs out its wait without sleeping
-    monkeypatch.setattr(witness_probe.time, "monotonic", lambda: next(clock))
+    mine = threading.local()  # each profile's thread has its own clock, so another's looks never run out its wait
+
+    def monotonic():
+        mine.now = getattr(mine, "now", -7) + 7  # each look is 7 s on: a stamp never taken ends without sleeping
+        return mine.now
+    monkeypatch.setattr(witness_probe.time, "monotonic", monotonic)
     monkeypatch.setattr(witness_probe.time, "sleep", lambda s: None)
     monkeypatch.setattr(pt, "witnessed", lambda: True)
     return FakeParty
@@ -90,6 +97,20 @@ def test_a_poll_cut_off_by_the_end_of_the_wait_is_said_as_the_wait(fake, monkeyp
     party.tick = tick
     with pytest.raises(pt.WitnessWaiting):
         witness_probe.take(party, 10)
+
+
+def test_a_first_stamp_that_does_not_answer_is_bounded_by_the_wait(fake, monkeypatch):
+    party, now, asked = FakeParty(None, "probe-0"), [0.0], []
+    monkeypatch.setattr(witness_probe.time, "monotonic", lambda: now[0])
+
+    def run_by(deadline, *args):
+        asked.append(deadline)
+        now[0] = deadline
+        raise pt.Refused("capsulectl-deal tick did not finish in time")
+    party.run_by = run_by
+    with pytest.raises(pt.WitnessSlow):
+        witness_probe.take(party, 10)
+    assert asked == [10.0]
 
 
 def test_no_checkout_cannot_measure(monkeypatch, capsys):

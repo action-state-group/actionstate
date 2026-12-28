@@ -5,7 +5,7 @@
 
 K fresh profiles, each made as :meth:`party.Party.create` makes one (naming Action State's hosted witness, or the one
 ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` name), each take N stamps one after another, all K at once. Each
-stamp is taken on demand (:meth:`party.Party.stamp`) and polled for until the witness takes it (:func:`take`), for at
+stamp is taken on demand (``deal tick --now``) and polled for until the witness takes it (:func:`take`), for at
 most S seconds, by default ``receipt.PAGE_WAIT_S``, the wait the receipt page gives the witness. Not the demo's own
 ``wait_checkpoint``: that waits for the cadence, and these profiles seal nothing for it to stamp (#3772). It prints one line per stamp and a summary
 naming the witness, and exits 1 when a stamp was not taken within S seconds, 2 (:data:`CANNOT_MEASURE`) when a profile
@@ -37,7 +37,12 @@ def take(p, seconds: float) -> None:
     import party as pt
 
     end, wait, sent = time.monotonic() + seconds, pt.StampWait(), False
-    tick = p.stamp()
+    try:
+        tick = p.run_by(end, "tick", "--now")  # p.stamp(), bounded by the wait
+    except pt.Refused:
+        if time.monotonic() < end:
+            raise
+        raise pt.WitnessSlow(f"{pt.WITNESS_NAME} took no stamp within {int(seconds)} s") from None
     while True:
         taken = wait.add(tick)
         sent = sent or (wait.first is not None and not pt._on_backoff(tick))  # as wait_checkpoint tells the two apart
