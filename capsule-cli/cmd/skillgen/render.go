@@ -136,8 +136,9 @@ func taughtFiveVerbs(verbs []Verb) string {
 
 func fiveVerbsSection(spec Spec) string {
 	var b strings.Builder
-	b.WriteString("Agent work uses four verbs: **record** what was done, **ask** for evidence or\n" +
-		"answer a request, **verify** what you get, and **show** a record.\n")
+	b.WriteString("Agent work uses five verbs: **check** before you act, **record** what was done,\n" +
+		"**ask** for evidence or answer a request, **verify** what you get, and **show** a\n" +
+		"record. `check` comes with the actionstate plugin.\n")
 	fmt.Fprintf(&b, "This skill has commands for %s; the rows below map\neach to its command.\n\n", taughtFiveVerbs(spec.Verbs))
 	b.WriteString(fiveVerbTable(spec.Verbs))
 	if spec.FiveVerbsElsewhere != "" {
@@ -235,7 +236,7 @@ func body(spec Spec) string {
 	b.WriteString(boundaryPreamble)
 	b.WriteString("\n\n## Guardrails\n\n")
 	b.WriteString(guardrailsSection(spec))
-	b.WriteString("\n## The four verbs\n\n")
+	b.WriteString("\n## The five verbs\n\n")
 	b.WriteString(fiveVerbsSection(spec))
 	b.WriteString("\n## Capsule emission\n\n")
 	b.WriteString(emissionSection(spec))
@@ -257,15 +258,15 @@ func renderExpertMD(spec Spec) string {
 	var b strings.Builder
 	b.WriteString("# Expert verbs\n\n")
 	fmt.Fprintf(&b, `The %s skill ([SKILL.md](../SKILL.md); [AGENTS.md](../AGENTS.md) for
-Codex) teaches four verbs: record, ask, verify and show. The verbs here
-sit outside the four; their instructions are kept as they were taught before.
+Codex) teaches five verbs: check, record, ask, verify and show. The verbs here
+sit outside the five; their instructions are kept as they were taught before.
 The skill's guardrails bind them, and its approval points still stop you
 before the actions they name. This file is generated from `+"`spec.yaml`"+`
 (`+"`expert_verbs`"+`); never edit it by hand.
 
 `, spec.Skill.Name)
 	b.WriteString(expertTable(spec.ExpertVerbs))
-	b.WriteString("\n## Capsule emission\n\nThe skill's evidence policy applies here as it does to the four verbs:\n\n")
+	b.WriteString("\n## Capsule emission\n\nThe skill's evidence policy applies here as it does to the five verbs:\n\n")
 	b.WriteString(modeBullets(spec.ExpertVerbs))
 	b.WriteString(`
 [capsule-cli.md](capsule-cli.md) gives the full contract of the commands it

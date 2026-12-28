@@ -14,7 +14,7 @@ import (
 	// Linked only so that go test's cache, which does not see the sources a
 	// `go build` subprocess reads, reruns these tests when this plugin's
 	// commands change.
-	_ "github.com/action-state-group/actionstate/deal/go/internal/deal"
+	"github.com/action-state-group/actionstate/deal/go/internal/deal"
 )
 
 // helpSection is one heading of a `--help` and the commands listed under it,
@@ -38,7 +38,7 @@ func helpSections(t *testing.T, help string) []helpSection {
 	for _, line := range strings.Split(help, "\n") {
 		if m := helpHeading.FindStringSubmatch(line); m != nil {
 			switch m[1] {
-			case "Usage", "Aliases", "Examples", "Added to core commands":
+			case "Usage", "Aliases", "Examples", "Added to core commands", "Verbs": // Verbs is the first screen's summary
 				listing = false
 				continue
 			case "Flags", "Global Flags":
@@ -114,12 +114,22 @@ func checkOwnCommandsOnly(t *testing.T, bin, plugin string) {
 	t.Helper()
 	help := runHelp(t, bin)
 	assert.Contains(t, help, "The capsulectl "+plugin+" plugin. The commands listed here are the plugin's own.")
-	assert.Contains(t, help, "Core commands run here too; `capsulectl --help` lists them.")
+	assert.Contains(t, help, "Core commands run here too; `capsulectl help all` lists them.")
 }
 
 func TestDealHelpGroups(t *testing.T) {
 	bin := buildLauncher(t, t.TempDir(), "capsulectl-deal")
 	checkOwnCommandsOnly(t, bin, "deal")
+	// `capsulectl check` belongs to the actionstate plugin, not to this one.
+	assert.Empty(t, deal.DealMetadata.Verbs)
+	// The verbs come before anything about the core's commands (ruling B).
+	help := runHelp(t, bin)
+	require.Contains(t, help, "\nCheck:\n")
+	screen := strings.Split(help, "\n")[:10]
+	for _, verb := range []string{"check", "record", "ask", "verify", "show"} {
+		assert.Regexp(t, "(?m)^  "+verb+" .*first: capsulectl deal ", strings.Join(screen, "\n"), "the first screen names %s", verb)
+	}
+	assert.Less(t, strings.Index(help, "\nCheck:\n"), strings.Index(help, "Core commands run here too"))
 	checkHelp(t, bin, nil, []helpSection{
 		{"Check", []string{"admit", "check", "sample"}},
 		{"Record", []string{"agree", "close", "dispute", "note", "offer", "order-checks", "pack", "perform", "receive", "rules-result", "ruling", "settle", "statement", "terms-leg", "terms-result", "verifier-statement"}},
@@ -162,8 +172,12 @@ func TestDealHelpGroups(t *testing.T) {
 		"sample": {"never-arrived", "over-limit", "pay"},
 		"host":   {"init", "join"},
 		// `tick`'s group does not reach the cadence the core grafts here.
-		"cll checkpoint": {"cadence", "create", "publish", "status"},
 	} {
 		checkHelp(t, bin, strings.Fields(args), []helpSection{{"Available Commands", want}})
 	}
+	// The core groups its own checkpoint commands by verb (capsulectl 0.1.29).
+	checkHelp(t, bin, []string{"cll", "checkpoint"}, []helpSection{
+		{"Record", []string{"create"}},
+		{"Expert", []string{"cadence", "publish", "status"}},
+	})
 }

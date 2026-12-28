@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -129,4 +130,36 @@ func setHelpGroup(cmd *cobra.Command, parent string) {
 	for _, sub := range cmd.Commands() {
 		setHelpGroup(sub, path)
 	}
+}
+
+// dealVerbs is the first screen of `capsulectl deal --help`: the five verbs,
+// each with the command to run first.
+const dealVerbs = `Verbs:
+  check   before you act                     first: capsulectl deal check
+  record  what was done                      first: capsulectl deal note
+  ask     for evidence, or answer a request  first: capsulectl deal request
+  verify  what you get                       first: capsulectl deal verify --bundle FILE
+  show    a deal                             first: capsulectl deal report`
+
+// VerbsFirst makes `capsulectl deal --help` open with the verbs: one line
+// saying whose help it is, the five verbs, the command groups, and only then what the core's
+// plugin heading says about the core commands (actionstate#3840, ruling B).
+// Subcommands keep their help.
+func VerbsFirst(root *cobra.Command) *cobra.Command {
+	help := root.HelpFunc()
+	root.SetHelpFunc(func(c *cobra.Command, args []string) {
+		if c != root {
+			help(c, args)
+			return
+		}
+		long := c.Long
+		first, rest, _ := strings.Cut(long, "\n")
+		c.Long = first + "\n\n" + dealVerbs
+		defer func() { c.Long = long }()
+		help(c, args)
+		if rest != "" {
+			fmt.Fprintf(c.OutOrStdout(), "\n%s\n", rest)
+		}
+	})
+	return root
 }

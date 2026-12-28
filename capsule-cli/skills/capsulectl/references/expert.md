@@ -1,8 +1,8 @@
 # Expert verbs
 
 The capsulectl skill ([SKILL.md](../SKILL.md); [AGENTS.md](../AGENTS.md) for
-Codex) teaches four verbs: record, ask, verify and show. The verbs here
-sit outside the four; their instructions are kept as they were taught before.
+Codex) teaches five verbs: check, record, ask, verify and show. The verbs here
+sit outside the five; their instructions are kept as they were taught before.
 The skill's guardrails bind them, and its approval points still stop you
 before the actions they name. This file is generated from `spec.yaml`
 (`expert_verbs`); never edit it by hand.
@@ -13,7 +13,7 @@ before the actions they name. This file is generated from `spec.yaml`
 
 ## Capsule emission
 
-The skill's evidence policy applies here as it does to the four verbs:
+The skill's evidence policy applies here as it does to the five verbs:
 
 - **not consequential** — `plugin ls`: each runs, and that is the end of it —
   **no wrapper seal, no synthetic evidence record.**

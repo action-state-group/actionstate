@@ -193,7 +193,7 @@ func TestCapsulectlSkillTeachesOnlyTheFourVerbs(t *testing.T) {
 	assert.Equal(t, map[string]string{
 		"publish": "record", "cll append": "record", "cll checkpoint create": "record",
 		"record action": "record", "record answer": "record",
-		"commitment find": "ask", "mailbox ask": "ask", "mailbox poll": "ask",
+		"commitment find": "ask", "request": "ask", "respond": "ask", "mailbox ask": "ask", "mailbox poll": "ask",
 		"mailbox inbox": "ask", "mailbox reply": "ask", "countersign request": "ask",
 		"verify": "verify", "countersign verify": "verify",
 		"cll list": "show", "get": "show", "bundle": "show", "disclose": "show",
@@ -217,7 +217,7 @@ func TestCapsulectlSkillTeachesOnlyTheFourVerbs(t *testing.T) {
 	expertMD := readFile(t, skillDir+"/references/expert.md")
 	for _, file := range []string{"SKILL.md", "AGENTS.md"} {
 		text := readFile(t, skillDir+"/"+file)
-		section := between(t, text, "## The four verbs\n", "\n## Capsule emission")
+		section := between(t, text, "## The five verbs\n", "\n## Capsule emission")
 		var rows []string
 		for _, line := range strings.Split(section, "\n") {
 			if strings.HasPrefix(line, "| ") && !strings.HasPrefix(line, "| Verb ") {
@@ -310,7 +310,7 @@ func TestDiscoverGuardrailsMovedVerbatimToThePluginSkill(t *testing.T) {
 		assert.Contains(t, body, "- "+approval+"\n", file)
 		assert.Contains(t, body, "`capsulectl plugin install ./capsulectl-discover`", file)
 		assert.Contains(t, body, "installed by the operator, never by you", file)
-		assert.NotContains(t, body, "## The four verbs", file)
+		assert.NotContains(t, body, "## The five verbs", file)
 		assert.NotContains(t, body, "run-scripted-demo.sh", file)
 	}
 	for _, file := range []string{"../../skills/capsulectl/SKILL.md", "../../skills/capsulectl/AGENTS.md", "../../skills/capsulectl/references/expert.md"} {
