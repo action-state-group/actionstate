@@ -11,6 +11,7 @@ copy of the v1 report of a deal book from what the shelf holds now.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable
@@ -548,7 +549,11 @@ def other_terms_settles(offer_pair: bytes | None, legs: list[bytes],
     return sorted(out)
 
 
-def _states_leg_and_status(member: Any) -> bool:
-    """A settlement member states its leg and status, each as text (Go
-    ``statesLegAndStatus``)."""
+def _states_leg_and_status(raw: str | None) -> bool:
+    """A settlement member, as its record's text, states its leg and status,
+    each as text (Go ``statesLegAndStatus``)."""
+    try:
+        member = None if raw is None else json.loads(raw)
+    except (ValueError, RecursionError):
+        return False
     return isinstance(member, dict) and all(isinstance(member.get(k), str) for k in ("leg", "status"))

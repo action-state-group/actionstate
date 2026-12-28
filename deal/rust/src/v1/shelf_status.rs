@@ -1896,6 +1896,21 @@ mod tests {
         );
     }
 
+    /// With no payment row, a settle under other terms or stating no status
+    /// is left out, and every other is kept (actionstate#3852).
+    #[test]
+    fn unrecomputed_legs_left_out_are_those_of_the_vector() {
+        let v: Value = serde_json::from_str(include_str!(
+            "../../../../testdata/deal-v1/report/unrecomputed-legs.json"
+        ))
+        .unwrap();
+        let bytes = |s: &Value| hex::decode(s.as_str().unwrap()).unwrap();
+        let offer_pair = bytes(&v["offer"]);
+        let legs: Vec<Vec<u8>> = v["legs"].as_array().unwrap().iter().map(bytes).collect();
+        let left = other_terms_settles(Some(&offer_pair), &legs, true).unwrap();
+        assert_eq!(serde_json::to_value(left).unwrap(), v["other_terms"]);
+    }
+
     /// The status names the settles under other terms (Go
     /// `StatusBooks.OtherTerms`; actionstate#3473), on the shared vector.
     #[test]

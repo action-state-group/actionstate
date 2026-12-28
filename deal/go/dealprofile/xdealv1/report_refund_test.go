@@ -491,6 +491,19 @@ func TestACopyCarriesARefundOfARowThatIsNotRecomputed(t *testing.T) {
 	}
 	_, err := d.buyer.recStampTick()
 	require.NoError(t, err)
+	// The settles the other providers must leave out too: under other terms,
+	// or with no status. Rust and Python read this vector.
+	var hexes []string
+	for _, l := range [][]byte{payer, payee, sent, settled, elsewhere, unshown, ofUnshown} {
+		hexes = append(hexes, hex.EncodeToString(l))
+	}
+	left := []string{digestOfPair(t, elsewhere), digestOfPair(t, unshown)}
+	slices.Sort(left)
+	writeOrCompare(t, "../../../../testdata/deal-v1/report/unrecomputed-legs.json", map[string]any{
+		"description": "A deal whose offer has no payment row (actionstate#3852): its offer pair, its settles, and those a report reads as not under the offer's terms (StatusBooks.OtherTerms). Written by dealprofile/xdealv1's TestACopyCarriesARefundOfARowThatIsNotRecomputed (EB_WRITE_DEAL_V1_VECTORS=1).",
+		"offer":       hex.EncodeToString(d.offerPair), "legs": hexes, "other_terms": left,
+	})
+
 	bd := bundleDeal{paymentDeal: d, payer: payer, payee: payee, at: d.buyer.now.UTC().Truncate(time.Second).Format(time.RFC3339)}
 
 	// Without the offer's pair no leg's terms can be read, so no refund is

@@ -396,3 +396,13 @@ def test_report_does_not_apply_a_replacement(stamped, want):
     got = report.build_report(rbooks, dict(REPORTS[0]["copy"], as_of="2026-11-26T12:00:00Z"))
     row = next(r for r in got["rows"] if r["id"] == "as_described")
     assert row["ruling"]["value"] == want
+
+
+def test_unrecomputed_legs_left_out_are_those_of_the_vector():
+    """With no payment row, a settle under other terms or stating no status is
+    left out, and every other is kept (actionstate#3852)."""
+    from actionstate_deal.v1.status_provider import other_terms_settles
+
+    v = json.loads((VECTORS.parent.parent / "report" / "unrecomputed-legs.json").read_text())
+    legs = [bytes.fromhex(leg) for leg in v["legs"]]
+    assert other_terms_settles(bytes.fromhex(v["offer"]), legs, True) == v["other_terms"]
