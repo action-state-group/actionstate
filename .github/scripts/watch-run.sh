@@ -21,18 +21,24 @@ for ((i = 1; ; i++)); do
   sleep "$pause"
 done
 reruns=${WATCH_RUN_RERUN_TRIES:-30} rerun_pause=${WATCH_RUN_RERUN_PAUSE:-60}
-attempt=1
+waited=0 failed=0
 while :; do
   rc=0
   gh run watch "$run" --interval 30 --exit-status </dev/null || rc=$?
   ((rc)) || exit 0
-  echo "watch-run: run $run attempt $attempt did not succeed; waiting for a new attempt (gh run rerun $run --failed)" >&2
-  for ((i = 1; ; i++)); do
-    ((i <= reruns)) || exit "$rc"
+  # `gh run watch` also fails on a network or API error, so the run's own state says what happened
+  while :; do
     sleep "$rerun_pause"
-    # an unreadable answer is asked again: the run is known to exist
-    now=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .run_attempt 2>/dev/null </dev/null) || continue
-    [[ "$now" =~ ^[0-9]+$ ]] && ((now > attempt)) && break
+    state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '"\(.run_attempt) \(.status) \(.conclusion)"' 2>/dev/null </dev/null) || state=""
+    read -r attempt status conclusion <<<"$state" || true
+    if [[ "$attempt" =~ ^[0-9]+$ ]]; then
+      [[ "$status $conclusion" != "completed success" ]] || exit 0
+      [[ "$status" == completed ]] || break # still running, or a new attempt: watch it
+      if ((attempt > failed)); then
+        failed=$attempt waited=0
+        echo "watch-run: run $run attempt $attempt: $conclusion; waiting for a new attempt (gh run rerun $run --failed)" >&2
+      fi
+    fi
+    ((++waited < reruns)) || exit "$rc"
   done
-  attempt=$now
 done

@@ -329,7 +329,8 @@ capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed, and its 
 
 If a publish fails after the tag exists, [If a run stops](#if-a-run-stops) says what to re-run. While a company
 release waits on a publisher that failed or was cut off, `gh run rerun RUN --failed` on that run within 30 minutes
-is enough: the release follows the new attempt. A
+is enough: the release follows the new attempt. All publishers of a release share that job's time limit (360
+minutes), which can end the wait sooner; after it, re-run the release's failed job ([If a run stops](#if-a-run-stops)). A
 defect in the code or the workflow needs a new version: a re-run uses the tagged commit again.
 
 ### Module tags ahead of a release
