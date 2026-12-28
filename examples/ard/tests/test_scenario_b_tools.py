@@ -662,13 +662,26 @@ def test_a_card_that_cannot_be_read_asks_for_the_same_step_again(becket, monkeyp
     assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook")
 
 
-def test_a_seller_the_new_search_does_not_find_is_said(becket, monkeypatch):
+def test_what_did_the_seller_answer_shows_the_offer_after_a_reopen(becket):
+    s, _ = becket
+    offered = ds.ard_ask_offer("Sparrow")
+    _reopen(s)
+    out = ds.ard_counter_answer("Sparrow")  # "What did Sparrow Refurb answer?" (#3971's hand run)
+    assert out.splitlines()[0] == offered.splitlines()[0] and "Sparrow Refurb offers:" in out, out
+    assert "No counter is waiting" not in out
+
+
+def test_a_seller_whose_window_is_closed_is_said_and_the_next_try_searches_again(becket, monkeypatch):
     s, _ = becket
     ds.ard_ask_offer("Tallbrook")
     _reopen(s)
-    _new_window(s, monkeypatch, found=("sparrow",))
-    assert "find the sellers again" in ds.ard_accept("Tallbrook")
+    calls = _new_window(s, monkeypatch)
+    monkeypatch.setattr(ds, "_window_running", lambda e, **k: e["id"] != "tallbrook")
+    out = ds.ard_accept("Tallbrook")
+    assert "Tallbrook's window is not running" in out and "find the sellers" not in out
     assert ds._b_offers["tallbrook"][1].kind == "offer" and "tallbrook" in ds._b_restored
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook") and len(calls) == 2
 
 
 def test_an_unconfirmed_agreement_is_still_unconfirmed_after_a_reopen(becket):

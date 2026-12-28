@@ -2242,7 +2242,7 @@ def _b_resume(s, key: str) -> None:
     if ask is None:
         return
     with _search_run:
-        if not s.entries:
+        if not any(e["id"] == key for e in s.entries):
             seen = finder.find(_home(), s.maya)
             buyer.record_search(s.maya, seen.registry, stage.QUERY, seen.entries)
             seen.keep()
@@ -2251,8 +2251,9 @@ def _b_resume(s, key: str) -> None:
         before = s.evidence.get(key)
         gen, routes = _generation, link.links.get(getattr(s.maya, "name", BUYER))
         entry = next((e for e in s.entries if e["id"] == key), None)
-    if entry is None:
-        raise RuntimeError(screens.REOPENED)
+    if entry is None:  # quitting the app closes the sellers' windows too, and a closed seller cannot answer
+        raise RuntimeError(f"{SELLERS[key]['label']}'s window is not running, so nothing was sent or paid. Start it, then "
+                           "ask again.")
     if s.assessed.get(key) is None:
         ev = buyer.gather(s.home, s.maya, entry, buyer.agreed_deals(s.maya, s.deals), **({"routes": routes} if routes else {}))
         s.pack = s.pack or packs.starting()
@@ -2432,13 +2433,14 @@ _b_unconfirmed: set[str] = set()
 
 @_tool(*_B_BUYER)
 def ard_counter_answer(seller: str) -> None:
-    """The seller's answer to a counter it is asking its owner about. Prints it as ard_counter does."""
+    """What ``seller`` answered: call this when the person asks. The answer to a counter it is asking its owner about, else
+    its latest answer as it stands. Prints it as ard_counter does."""
     s = session()
     key = _seller_key(seller)
     thread, offer = _b_negotiation(key)
     held = _b_held.get(key)
-    if held is None:
-        raise RuntimeError(f"No counter is waiting for {SELLERS[key]['label']}'s owner.")
+    if held is None:  # nothing is waiting: what it last answered is still its answer (also after the window is reopened)
+        return _b_answer_lines(key, offer, unsigned=key in _b_unconfirmed)
     _b_resume(s, key)  # before the answer is read: an agreement is confirmed under an assessment
     answer = buyer_b.answer_to(s.home, s.maya, key, held.under, held.mine, seconds=30)
     if answer.kind != "held":
