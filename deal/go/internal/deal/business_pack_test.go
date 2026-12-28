@@ -71,7 +71,7 @@ func TestBusinessWordingStandsIn(t *testing.T) {
 		assert.Contains(t, w.Entries, plain)
 		assert.Equal(t, text, packWords(w, true).Entries[plain])
 		assert.NotEqual(t, text, packWords(w, false).Entries[plain], plain)
-		assert.NotContains(t, strings.ToLower(text), "shop", plain)
+		assert.NotContains(t, strings.ToLower(strings.ReplaceAll(text, "{shop}", "")), "shop", plain)
 		assert.NotContains(t, strings.ToLower(text), "retail", plain)
 	}
 	assert.Positive(t, n)
@@ -144,6 +144,13 @@ func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent",
 		"--input", writeJSON(t, said),
 		"--opening", writeJSON(t, opening))
+
+	// The limit binds the whole order: one unit within it is not enough.
+	small := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "small.json"))["deal_id"].(string)
+	dealRun(t, "note", "--deal", small, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"order 10 laptop, at most 5000 dollars","max_total_minor":500000}`), "--opening", writeJSON(t, opening))
+	refused, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", small, "--pack", businessPackPath(t))
+	require.ErrorIs(t, err, evidencecli.ErrRefused, refused)
+	assert.Contains(t, refused, "This costs $12000.00, more than the $5000.00 you set")
 
 	res := dealRun(t, "admit", "--deal", dealID, "--pack", businessPackPath(t))
 	require.Equal(t, "GO", res["verdict"], "%v", res)

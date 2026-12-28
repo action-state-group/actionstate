@@ -57,6 +57,14 @@ func admissionKey(ev *dealAdmission, key string) string {
 	return key
 }
 
+// rulesName names the rules in an error for the agent.
+func rulesName(business bool) string {
+	if business {
+		return "business"
+	}
+	return "retail"
+}
+
 // packWords is w as said under the business rules when business: each
 // "business." entry stands in for the entry it is named after.
 func packWords(w cli.Wording, business bool) cli.Wording {

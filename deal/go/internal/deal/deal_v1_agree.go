@@ -194,7 +194,7 @@ func (s *dealSession) retailAgreement(ctx context.Context, offerDigest, admit, i
 	if standing, err := s.standingApproval(ctx, checker, entries, p); err != nil {
 		return intent, err
 	} else if standing == "" || standing != ev.Approval {
-		return intent, cli.Hint(cli.ErrRefused, "the person withdrew the retail rules this deal was admitted under, so it is not agreed: stop and tell the person")
+		return intent, cli.Hint(cli.ErrRefused, "the person withdrew the "+rulesName(isBusinessPack(p))+" rules this deal was admitted under, so it is not agreed: stop and tell the person")
 	}
 	evaluated := ev.Intent
 	if evaluated == "" {

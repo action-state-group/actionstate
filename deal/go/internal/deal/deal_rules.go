@@ -2098,24 +2098,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// is never passed in silence: a payment asks, and any other check lists it
 	// as not compared (actionstate#3836).
 	if s.business {
-		var given map[string]string
-		if snap.Terms != nil {
-			given = snap.Terms.Conditions
-		}
-		for _, k := range slices.Sorted(maps.Keys(s.agreed.Conditions)) {
-			if strings.TrimSpace(s.agreed.Conditions[k]) == "" || strings.TrimSpace(given[k]) != "" {
-				continue
-			}
-			if snap.Action == "pay" {
+		if snap.Action == "pay" {
+			for _, k := range omittedConditions(s, snap) {
 				add("terms", ruleTermsNotCompared, "conditions."+k, fmt.Sprintf("%s was agreed and is not given at this payment: not compared", agreedWords(k)))
-			} else {
-				r.Unverified = append(r.Unverified, "the agreed "+agreedWords(k)+", not compared")
 			}
 		}
-		// An account first seen here has nothing agreed to be compared with.
-		if strings.TrimSpace(given[bankAccountCondition]) != "" && strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" {
-			r.Unverified = append(r.Unverified, "the "+agreedWords(bankAccountCondition)+", not compared: none was agreed")
-		}
+		r.Unverified = append(r.Unverified, notCompared(s, snap)...)
 	}
 
 	// Same way back? Any change of rail or refundability from what was
@@ -4025,6 +4013,37 @@ const bankAccountCondition = "bank_account"
 
 // agreedWords is a condition's name as the person reads it.
 func agreedWords(key string) string { return strings.ReplaceAll(key, "_", " ") }
+
+// omittedConditions are the agreed conditions snap does not give again.
+func omittedConditions(s dealState, snap dealSnapshot) []string {
+	var given map[string]string
+	if snap.Terms != nil {
+		given = snap.Terms.Conditions
+	}
+	var out []string
+	for _, k := range slices.Sorted(maps.Keys(s.agreed.Conditions)) {
+		if strings.TrimSpace(s.agreed.Conditions[k]) != "" && strings.TrimSpace(given[k]) == "" {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// notCompared is what a check that asks nothing about it could not compare:
+// off a payment, each agreed condition it does not give; on any check, a bank
+// account no one agreed.
+func notCompared(s dealState, snap dealSnapshot) []string {
+	var out []string
+	if snap.Action != "pay" {
+		for _, k := range omittedConditions(s, snap) {
+			out = append(out, "the agreed "+agreedWords(k)+", not compared")
+		}
+	}
+	if snap.Terms != nil && strings.TrimSpace(snap.Terms.Conditions[bankAccountCondition]) != "" && strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" {
+		out = append(out, "the "+agreedWords(bankAccountCondition)+", not compared: none was agreed")
+	}
+	return out
+}
 
 var dealBuiltinRules = []struct {
 	Question string

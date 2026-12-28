@@ -1061,6 +1061,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	terms := state.terms
 	if snap.Terms != nil {
 		terms = overlayTerms(terms, *snap.Terms)
+		// A price carried over from another currency is not this one's: no
+		// breakdown is claimed from it.
+		if t := snap.Terms; t.PriceMinor == nil && snap.AmountMinor != nil && t.Currency != "" && !strings.EqualFold(t.Currency, state.terms.Currency) {
+			terms.PriceMinor = nil
+		}
 	}
 	// The proposal's currency: the snapshot's, else the deal's, else the one
 	// the user asked in, as evaluateDeal reads it.
@@ -1842,7 +1847,12 @@ said:
 		}
 	}
 	if len(r.Unverified) > 0 {
-		return w.Line("card.good_to_know.unverified", cli.V{"claim": r.Unverified[0]})
+		claim := r.Unverified[0]
+		// Everything not compared is named, never only the first.
+		if skipped := slices.DeleteFunc(slices.Clone(r.Unverified), func(u string) bool { return !strings.Contains(u, ", not compared") }); len(skipped) > 0 {
+			claim = strings.Join(skipped, "; ")
+		}
+		return w.Line("card.good_to_know.unverified", cli.V{"claim": claim})
 	}
 	return ""
 }

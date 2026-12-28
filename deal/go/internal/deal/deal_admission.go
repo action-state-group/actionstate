@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -254,7 +255,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
-		return cli.Hint(cli.ErrRefused, "the retail rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
+		return cli.Hint(cli.ErrRefused, "the "+rulesName(isBusinessPack(p))+" rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
 	}
 	return s.sealAdmission(ctx, c, dealID, ev)
 }
@@ -682,7 +683,15 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		return f, cli.InputError("deal " + d.DealID + "'s offer is priced in " + strconv.Quote(prop.Terms.Currency) + ", a currency with no known scale: the retail rules cannot read its amount")
 	}
 	f.wire.Now = cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339)
-	f.wire.Amount, f.wire.Currency = minorDecimal(*prop.Terms.PriceMinor, scale), cur
+	amount := *prop.Terms.PriceMinor
+	// The business rules' limit binds the whole order, not one unit of it.
+	if q := prop.Terms.Quantity; business && q != nil && *q > 1 {
+		if amount > math.MaxInt64 / *q {
+			return f, cli.InputError("deal " + d.DealID + "'s offer totals more than any amount can hold: check its quantity and price_minor")
+		}
+		amount *= *q
+	}
+	f.wire.Amount, f.wire.Currency = minorDecimal(amount, scale), cur
 	if r := st.open.Recourse; r.Rail != "" {
 		rail := r.Rail
 		f.wire.Payment.Rail = &rail
@@ -874,7 +883,11 @@ const ruleAdmissionNotCovering = "admission_not_covering"
 // used, what the checkout changed that the rules do not admit (empty when
 // the checkout is covered) and the advice that fits its cause.
 type retailCoverage struct {
-	ev         *dealAdmission
+	ev *dealAdmission
+	// skipped is what the check could not compare; noPayment is set on a check
+	// that is not a payment, which says only that.
+	skipped    []string
+	noPayment  bool
 	rail       string
 	refundable *bool
 	limit      *retailLimit
@@ -934,14 +947,28 @@ func (s *dealSession) currentDenyList(ctx context.Context) denyReader {
 // payee (sameParty), and a checkout that names none is not shown to be it.
 func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, deny denyReader) *retailCoverage {
 	ev := admittingEvent(events)
-	if ev == nil || !isRetailDigest(ev.PackDigest) || snap.Action != "pay" {
+	if ev == nil || !isRetailDigest(ev.PackDigest) {
 		return nil
+	}
+	// What the business rules could not compare is said on a check that
+	// passes too, whatever it is about to do.
+	var skipped []string
+	if isBusinessDigest(ev.PackDigest) {
+		if st, err := foldDeal(events); err == nil {
+			skipped = notCompared(st, snap)
+		}
+	}
+	if snap.Action != "pay" {
+		if len(skipped) == 0 {
+			return nil
+		}
+		return &retailCoverage{ev: ev, skipped: skipped, noPayment: true}
 	}
 	channel := ""
 	if len(events) > 0 && events[0].Event.Open != nil {
 		channel = events[0].Event.Open.Channel
 	}
-	cov := &retailCoverage{ev: ev}
+	cov := &retailCoverage{ev: ev, skipped: skipped}
 	w = packWords(w, isBusinessDigest(ev.PackDigest))
 	var in retailWire
 	if err := json.Unmarshal(ev.Inputs, &in); err != nil {
@@ -1205,6 +1232,13 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 	if cov == nil || len(cov.changes) > 0 {
 		return nil
 	}
+	var said []string
+	for _, what := range cov.skipped {
+		said = append(said, capitalized(what)+".")
+	}
+	if cov.noPayment {
+		return said
+	}
 	w = packWords(w, cov.business())
 	refundable := w.Line("retail.pay.not_refundable", nil)
 	if cov.refundable != nil && *cov.refundable {
@@ -1217,7 +1251,7 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 	if line := admittedNoCard(w, cov.ev); line != "" {
 		lines = append(lines, line)
 	}
-	return lines
+	return append(lines, said...)
 }
 
 // admittedNoCard is the point 6 sentence for an admission (design section
