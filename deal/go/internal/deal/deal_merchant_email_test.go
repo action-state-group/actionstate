@@ -1150,3 +1150,33 @@ func TestADifferenceCitesEveryCardAnswer(t *testing.T) {
 	events := []sealedEvent{{CapsuleID: "open"}, card("first"), card("second")}
 	assert.Equal(t, []string{"open", "first", "second", "email"}, dealTermsSteps(events, sealedEvent{CapsuleID: "email"}))
 }
+
+// A cancelled order's total is not a charge (actionstate#3895): it is no
+// duplicate of the order that replaced it, and no different charge.
+func TestACancellationIsNotACharge(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker pack", "allowed": ["pay"]},
+		"who": {"name": "Shop Example", "domain": "shop.example"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 6400, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	raw, err := os.ReadFile(filepath.Join(merchantFixture, "confirmation.eml"))
+	require.NoError(t, err)
+	raw = bytes.ReplaceAll(bytes.ReplaceAll(raw, []byte("is confirmed"), []byte("was cancelled")), []byte("SE-104233"), []byte("SE-100001"))
+	cancelled := filepath.Join(t.TempDir(), "cancelled.eml")
+	require.NoError(t, os.WriteFile(cancelled, raw, 0o600))
+	first := dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", cancelled)
+	parsed, err := json.Marshal(first["parsed"])
+	require.NoError(t, err)
+	require.Contains(t, string(parsed), `"kind":"cancellation"`)
+
+	got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+	assert.Equal(t, "none_found", got["duplicate_charge"]["result"], "%v", got["duplicate_charge"])
+	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.NotContains(t, string(report), "duplicate_charge\",\"")
+	assert.NotContains(t, string(report), "Possible duplicate charge")
+}

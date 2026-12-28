@@ -1651,14 +1651,19 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			last := agentPaid[len(agentPaid)-1].Event.Act
 			row.AgentReported = actText(*last, actCur)
 		}
+		// A cancellation's total is what was cancelled, not a charge: it is
+		// shown, and counted and compared as none (actionstate#3895).
+		cancels := p.Kind == "cancellation"
 		if p.TotalMinor != nil {
 			row.Charged = formatMoney(*p.TotalMinor, p.Currency)
 			if len(p.SentAt) >= 10 {
 				row.ChargedOn = p.SentAt[:10]
 			}
-			charges = append(charges, charge{*p.TotalMinor, p.Currency, p.OrderID, emailDigest(m.Raw), se.CapsuleID, own})
+			if !cancels {
+				charges = append(charges, charge{*p.TotalMinor, p.Currency, p.OrderID, emailDigest(m.Raw), se.CapsuleID, own})
+			}
 			sameCur := sameCurrency(p.Currency, approvedCur)
-			differs := approved != nil && (!sameCur || (limit && *p.TotalMinor > *approved) || (!limit && *p.TotalMinor != *approved))
+			differs := !cancels && approved != nil && (!sameCur || (limit && *p.TotalMinor > *approved) || (!limit && *p.TotalMinor != *approved))
 			if differs {
 				was := "This deal says " + row.Approved + "."
 				if limit {
@@ -1679,7 +1684,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		}
 		// With nothing approved and no limit, the email's total is set
 		// beside the deal's own price: quantity times the one-item price.
-		if price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity); ok && price != nil && approved == nil && p.TotalMinor != nil &&
+		if price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity); ok && price != nil && !cancels && approved == nil && p.TotalMinor != nil &&
 			(!sameCurrency(p.Currency, state.agreed.Currency) || *p.TotalMinor != *price) {
 			said := "This deal says "
 			from := dealTermsSteps(events, se)
@@ -1693,7 +1698,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 				flag("charged_differs", sentenceStart(named)+" gives "+row.Charged+". "+said+formatMoney(*price, state.agreed.Currency)+".", from...)
 			}
 		}
-		if p.ChargeAfterCancelBy && row.ChargedOn != "" && row.ChargedOn < p.CancelBy {
+		if !cancels && p.ChargeAfterCancelBy && row.ChargedOn != "" && row.ChargedOn < p.CancelBy {
 			flag("charged_before_cancel_by", fmt.Sprintf("Charged on %s, but %s says nothing is charged before %s", row.ChargedOn, named, p.CancelBy), se.CapsuleID)
 		}
 		var qty int64

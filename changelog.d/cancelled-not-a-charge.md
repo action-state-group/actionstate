@@ -1,0 +1,1 @@
+- A shop's cancellation email is no longer counted as a charge: it raises no duplicate or different-charge finding (#3895).
