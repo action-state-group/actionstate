@@ -10,8 +10,8 @@ and `portedDefinitions` (`guard/engine.go`).
 Pack list: adds `everyday` 0.4.0 (`packs/everyday-0.4.0`). Definition list: adds `dedupe/1.1.0`, `destination_rail/1.1.0`, `counterparty_identity_change/1.2.0`, `recurring_charge/1.2.0`, `refundability/1.2.0`, `checkout_domain/1.0.0`, `task_authority/1.2.0`, `instruction_source/1.0.0`, `user_control_state/1.0.0`.
 
 - `asg/everyday/0.4.0`. `r07`, `r19` and `r20` also check purchases.
-- `r27` (`dedupe/1.1.0`) asks about a payment of the same amount to the same payee under any new key, in one task too; before, it was refused there. The same key sent again is still refused.
-- `r08` (`refundability/1.2.0`) reads the stated refund terms and asks about a purchase or booking of 200.00 USD or more.
+- `r27` (`dedupe/1.1.0`) asks about a payment of the same amount and currency to the same payee within 30 days, whatever key it carries, in one task too, unless the latest such payment declared a weekly or monthly repeat that is due. The same key sent again is judged as before: refused in the same task, asked about from another.
+- `r08` (`refundability/1.2.0`) reads the stated refund terms and asks when an applying term has a cost, ends within 24 hours, has passed or cannot be read; it also asks about a purchase or booking created for 200.00 USD or more.
 - `r26` (`task_authority/1.2.0`) also covers sending, publishing, deleting, cancelling, refunding and disclosing.
 - `r24` and `r25` are measured where the host supplies the source of an instruction and the user's control state (`instruction_source/1.0.0`, `user_control_state/1.0.0`). They refuse; a source or state that is there and cannot be read is asked about.
 - An unreadable host report says why it asks.
@@ -21,8 +21,6 @@ Pack list: adds `everyday` 0.4.0 (`packs/everyday-0.4.0`). Definition list: adds
 Pack list: adds `everyday` 0.3.13 (`packs/everyday-0.3.13`). Definition list: adds `credential_pattern/1.1.0`, `recipient_role/1.2.0`, `channel_change/1.2.0`, `counterparty_identity_change/1.1.0`, `recurring_charge/1.1.0`.
 
 - `everyday` 0.3.13 finds more written forms of a password, code, card security code or PIN, flags a declared repeating subscription, finds a changed account across kinds of action when the account is supplied, and keeps no unrecognised recipient role or channel in the record. `r22` and `r27` are renamed; rule sentences say only what each check does.
-- An admission pack can set a threshold on each outcome of the claims a History card's holder raised (`card.claims_raised_open`, `_for`, `_against`, `_split`, `_no_finding`, `_withdrawn`, each with `max`), in Go and Rust (actionstate#3586).
-- A `card` row of an admission pack can raise a tier's limit to a higher decade the pack names, when it and every card row up to that tier pass (`lift: {tier, max_decade}`); a pack without one decides as before (actionstate#3586).
 - An admission pack can require a payment by invoice with a stated term (`deal.invoice_with_term`, reading `payment.rail` and the new input member `payment.term`), in Go and Rust (actionstate#3836).
   An evaluator without it refuses an input that carries `payment.term`; in Rust, a struct literal of `Payment` now names `term`.
 - `admission.EvaluateJSON` is `capsule-engine admission evaluate` as a library call: the same bytes, for a command that links the engine (actionstate#3882).
