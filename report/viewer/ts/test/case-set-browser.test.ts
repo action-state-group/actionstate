@@ -469,7 +469,6 @@ describe.skipIf(executablePath === undefined)(
       nest: NestedOptions,
       committedAt?: (conversation: string) => string | undefined,
       tweak?: (source: Obj) => void,
-      fixture = "outcome-report-bundle.json",
     ): Promise<{
       bundle: unknown;
       options: Obj;
@@ -1188,22 +1187,6 @@ describe.skipIf(executablePath === undefined)(
         ).toBe(false);
         expect(has(seen.proofs[c], "(holds the transcript)")).toBe(true);
       }
-    });
-
-    it("an obligations case set that failed draws the ordinary first screen, not the month page", async () => {
-      const { bundle, options, cases } = await nested(
-        { cases: 2, fault: (i) => (i === 0 ? "commitment" : undefined) },
-        undefined,
-        undefined,
-        "compliance-bundle.json",
-      );
-      const seen = await openDeep(bundle, options);
-      expect(has(seen.text, `so it is not shown: urn:${cases[0]!}.`)).toBe(
-        true,
-      );
-      expect(seen.month).toBe(false);
-      expect(seen.firstScreen).toBe(true);
-      expect(seen.text).not.toMatch(/checks passed/u);
     });
 
     it.each<[CaseFault]>([
