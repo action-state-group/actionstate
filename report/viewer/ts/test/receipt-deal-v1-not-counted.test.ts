@@ -82,6 +82,16 @@ describe("reading not_counted from the sealed report", () => {
   });
 
   it.each([
+    "kept, but not counted: this record does not follow the record before it in the other side's book; keep the file, and if there is a dispute, show it to the referee",
+    "kept, but not counted: this record names a different agreement, not this deal's; keep the file, and if there is a dispute, show it to the referee",
+    "kept, but not counted: it follows a record in the other side's book that is itself not counted; keep the file, and if there is a dispute, show it to the referee",
+  ])("reads the reason %s", async (why) => {
+    expect((await read([{ record_id: A, why }]))["not_counted"]).toEqual([
+      { record_id: A, why },
+    ]);
+  });
+
+  it.each([
     ["an empty list", []],
     ["another member", [{ ...entry, extra: true }]],
     ["another reason", [{ record_id: A, why: "because" }]],
