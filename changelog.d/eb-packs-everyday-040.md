@@ -1,0 +1,6 @@
+- `asg/everyday/0.4.0`. `r07`, `r19` and `r20` also check purchases. `r19` still sees no changed account through the payment command or the agent plugin, which pass none.
+- `r27` (`dedupe/1.1.0`) asks about a payment of the same amount to the same payee under any new key, in one task too; before, it was refused there. The same key sent again is still refused.
+- `r08` (`refundability/1.2.0`) reads the stated refund terms and asks about a purchase or booking of 200.00 USD or more.
+- `r26` (`task_authority/1.2.0`) also covers sending, publishing, deleting, cancelling, refunding and disclosing.
+- `r24` and `r25` are measured where the host supplies the source of an instruction and the user's control state (`instruction_source/1.0.0`, `user_control_state/1.0.0`).
+- The ask on a first payment to another website is not in this version: the deal's check already names the website paid on, but the plugin does not hand it to the rules checker yet. A deal itself still holds a payment on a website other than the order's.
