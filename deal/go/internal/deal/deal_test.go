@@ -182,7 +182,7 @@ func TestDealAskedVsDidBooking(t *testing.T) {
 		"Saying yes also agrees to a price of $760 (was $380) and a check-out date of Oct 7, 2026 (was Oct 5, 2026).\n"+
 		"Why I'm asking: it's over your $400 per-order limit. It's not what you asked for (check out: you asked for Oct 5, 2026, but this is Oct 7, 2026).\n"+
 		"Good to know: free cancellation until October 1 (not checked).", check["card"])
-	assert.Equal(t, "Not what you asked: check_out 2026-10-05 → 2026-10-07\n"+
+	assert.Equal(t, "Not what you asked: check out 2026-10-05 → 2026-10-07\n"+
 		"Over your limit of $400.00 ($760.00)", differenceTexts(check))
 	assert.Equal(t, "dates 2026-10-03 · place Tokyo", attributeWords(check, "asked_attributes"))
 	assert.Equal(t, "item double room, 2 nights", attributeWords(check, "picked_by_agent"))
@@ -743,4 +743,18 @@ func TestDealPurchaseProcedureSealsThePickBeforeTheCheck(t *testing.T) {
 	intent, final := strings.Index(purchase, "the intent for the user's pick"), strings.Index(purchase, "**Final review:**")
 	require.GreaterOrEqual(t, intent, 0, "the x-deal-v1 Purchase seals the user's pick")
 	assert.Less(t, intent, final, "the pick is sealed before the check")
+}
+
+// A condition is named in words, never by its key, wherever a difference
+// says it: what was asked, what was agreed and what was delivered all take
+// their label from termFieldDiffs (actionstate#3968).
+func TestAConditionIsNamedInWords(t *testing.T) {
+	diffs := termFieldDiffs(dealTerms{Conditions: map[string]string{bankAccountCondition: "NatWest ending 6819", "payment_term": "30 days"}},
+		dealTerms{Conditions: map[string]string{bankAccountCondition: "NatWest ending 6820", "payment_term": "60 days"}})
+	require.Len(t, diffs, 2)
+	for i, want := range []string{"bank account", "payment term"} {
+		assert.Equal(t, want, diffs[i].label)
+		assert.NotContains(t, diffs[i].label, "_")
+	}
+	assert.Equal(t, "conditions."+bankAccountCondition, diffs[0].key, "the structured key is unchanged")
 }

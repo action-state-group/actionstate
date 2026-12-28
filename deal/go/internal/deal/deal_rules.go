@@ -1708,7 +1708,7 @@ func termFieldDiffs(ref, got dealTerms) []termField {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		add("conditions."+k, k, ref.Conditions[k], got.Conditions[k])
+		add("conditions."+k, agreedWords(k), ref.Conditions[k], got.Conditions[k])
 	}
 	// An account is said by its last four, never its digest.
 	for i, d := range out {

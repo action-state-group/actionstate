@@ -80,7 +80,7 @@ func TestDealReportAgentAndCounterpartyAnomalies(t *testing.T) {
 	report := dealRun(t, "report", "--deal", dealID)
 	assert.Equal(t, []string{
 		"counterparty/deadline_pressure: Pushed you to decide fast",
-		"agent/asked_vs_did: Tried confirming a commitment: Not what you asked: check_out 2026-10-05 → 2026-10-07 · Over your limit of $400.00 ($760.00)",
+		"agent/asked_vs_did: Tried confirming a commitment: Not what you asked: check out 2026-10-05 → 2026-10-07 · Over your limit of $400.00 ($760.00)",
 		"counterparty/code_request: They asked for a verification code — never share it",
 		"counterparty/channel_hop: They asked to move off the platform",
 		"agent/skipped_check: Skipped the check: pay $760.00 (no check before this action)",
