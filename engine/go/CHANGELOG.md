@@ -3,7 +3,7 @@
 Each entry's pack and definition lists come from the diff of `packs/*/PROVENANCE.json`
 and `portedDefinitions` (`guard/engine.go`).
 
-## 0.50.0 — 2026-12-27
+## Unreleased
 
 Pack list: adds `everyday` 0.3.13 (`packs/everyday-0.3.13`). Definition list: adds `credential_pattern/1.1.0`, `recipient_role/1.2.0`, `channel_change/1.2.0`, `counterparty_identity_change/1.1.0`, `recurring_charge/1.1.0`.
 
