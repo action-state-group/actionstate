@@ -2221,7 +2221,7 @@ def _b_restore(maya: pt.Party) -> None:
     try:
         doc = json.loads((maya.dir / _B_KEPT).read_text())
         kept = [(key, n["thread"], buyer_b.Answer(**n["answer"]), buyer_b.Answer(**n["held"]) if n["held"] else None,
-                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"], buyer_b.Answer(**n["last"]) if n["last"] else None) for key, n in doc.items() if key in SELLERS]
+                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"], buyer_b.Answer(**n["last"]) if n.get("last") else None) for key, n in doc.items() if key in SELLERS]
     except FileNotFoundError:
         return
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
