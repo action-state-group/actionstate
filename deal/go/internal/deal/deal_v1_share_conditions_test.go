@@ -273,3 +273,24 @@ func TestTheSendRecheckComparesTheSealedAccountForm(t *testing.T) {
 	})
 	dealRun(t, "settle", "--deal", h.dealID, "--check", digest, "--sent", "--payment-ref-type", "ln.payment_hash")
 }
+
+// actionstate#3827: a shared copy carries an account's last four digits, as a
+// business order gives them; other digits there, and under other names, stay
+// refused.
+func TestASharedCopyCarriesAnAccountsEnding(t *testing.T) {
+	seen := 0
+	refusal, _ := dealWithTerms(t, `{"payment_term": "30 days after the invoice", "bank_account": "account ending 4471"}`, func(audience, bundle string) {
+		seen++
+		assert.Contains(t, bundle, "account ending 4471", audience)
+	})
+	assert.Empty(t, refusal)
+	assert.Equal(t, 2, seen)
+	for _, conditions := range []string{
+		`{"bank_account": "31926819 ending 4471"}`,
+		`{"bank_account": "ending 931926819"}`,
+		`{"payout": "account ending 4471"}`,
+	} {
+		refusal, _ = dealWithTerms(t, conditions)
+		assert.NotEmpty(t, refusal, conditions)
+	}
+}
