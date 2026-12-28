@@ -72,10 +72,6 @@
 package main
 
 import (
-	"bytes"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -86,7 +82,6 @@ import (
 	"strings"
 
 	"github.com/action-state-group/actionstate/engine/go/admission"
-	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 const exitUnusable = 2
@@ -290,179 +285,29 @@ func evaluate(packs []*admission.Pack, inputPath, admitPath string, stdin io.Rea
 	if err != nil {
 		return err
 	}
-	in, err := admission.DecodeInputs(raw)
-	if err != nil {
-		return err
-	}
-	var refs *admission.AdmitRefs
+	var admit func() ([]byte, error)
 	if admitPath != "" {
-		if refs, err = readAdmitRefs(admitPath); err != nil {
-			return err
-		}
+		admit = func() ([]byte, error) { return os.ReadFile(admitPath) }
 	}
-	d, err := admission.Compose(packs, in)
+	out, d, err := admission.EvaluateJSON(packs, raw, admit)
 	if err != nil {
-		return err
-	}
-	out, err := encode(d, refs)
-	if err != nil {
-		return err
+		return asOwnStep(err)
 	}
 	warnPlaceholders(os.Stderr, packs, d)
 	_, err = stdout.Write(out)
 	return failed(err)
 }
 
-// output is the decision as printed: the decision's own members, the pack it
-// cites, and the admission_decision block (as JCS text) with its SHA-256,
-// which is what the shared vectors compare.
-type output struct {
-	Verdict string  `json:"verdict"`
-	Source  string  `json:"source"`
-	Tier    *string `json:"tier"`
-	Band    *band   `json:"band"`
-	Rows    []row   `json:"rows"`
-	Asks    []ask   `json:"asks"`
-	Pack    packRef `json:"pack"`
-	// Packs, ComposedPackDigest and TierPack are set only on a decision of
-	// two composed packs.
-	Packs              []packRef `json:"packs,omitempty"`
-	ComposedPackDigest string    `json:"composed_pack_digest,omitempty"`
-	TierPack           string    `json:"tier_pack,omitempty"`
-	Block              string    `json:"block"`
-	BlockSHA256        string    `json:"block_sha256"`
-	// Admit is the x-deal-v1 admit body, present only with --admit: null
-	// for a decision without a tier. AdmitsDeal, also only with --admit,
-	// says whether an agreement may cite it: GO, or LIMIT at a tier that
-	// holds the deal.
-	Admit      json.RawMessage `json:"admit,omitempty"`
-	AdmitsDeal *bool           `json:"admits_deal,omitempty"`
-	// CardReceived is the decision's card_received: whether a card was
-	// received, set only under a pack with an on_unread no_card row
-	// (evidencebook#1715).
-	CardReceived *bool `json:"card_received,omitempty"`
-}
-
-type band struct {
-	Currency string `json:"currency"`
-	Decade   int    `json:"decade"`
-}
-
-type row struct {
-	Row         string `json:"row"`
-	Result      string `json:"result"`
-	Effect      string `json:"effect"`
-	Count       *int64 `json:"count,omitempty"`
-	Denominator *int64 `json:"denominator,omitempty"`
-	// Reason is the block row's reason, such as no_dispute_tally on a
-	// card.disputes_against row whose verified card carries no tally.
-	Reason string `json:"reason,omitempty"`
-	// Pack is the pack the row result came from, on a composed decision.
-	Pack string `json:"pack,omitempty"`
-}
-
-type ask struct {
-	Row        string `json:"row"`
-	Derivation string `json:"derivation"`
-	DeadlineS  int64  `json:"deadline_s"`
-}
-
-type packRef struct {
-	ID     string `json:"id"`
-	Digest string `json:"digest"`
+// asOwnStep marks the evaluator's own failure as the engine's own step.
+func asOwnStep(err error) error {
+	var own admission.InternalError
+	if errors.As(err, &own) {
+		return failed(own.Err)
+	}
+	return err
 }
 
 func encode(d admission.Decision, refs *admission.AdmitRefs) ([]byte, error) {
-	jcs, err := canon.JCS(d.Block())
-	if err != nil {
-		return nil, failed(err)
-	}
-	sum := sha256.Sum256([]byte(jcs))
-	o := output{Verdict: d.Verdict, Source: d.Source, Rows: []row{}, Asks: []ask{},
-		Pack: packRef{ID: d.Pack.ID, Digest: d.Pack.Digest}, Block: jcs, BlockSHA256: hex.EncodeToString(sum[:])}
-	if d.Tier != "" {
-		o.Tier = &d.Tier
-	}
-	o.CardReceived = d.CardReceived
-	if d.Band != nil {
-		o.Band = &band{Currency: d.Band.Currency, Decade: d.Band.Decade}
-	}
-	for i, r := range d.Rows {
-		o.Rows = append(o.Rows, row{Row: r.Row, Result: r.Result, Effect: r.Effect, Count: r.Count, Denominator: r.Denominator, Reason: r.Reason})
-		if d.Composed != nil {
-			o.Rows[i].Pack = d.Composed.RowPacks[i]
-		}
-	}
-	if c := d.Composed; c != nil {
-		for _, p := range c.Packs {
-			o.Packs = append(o.Packs, packRef{ID: p.ID, Digest: p.Digest})
-		}
-		o.ComposedPackDigest, o.TierPack = c.Digest, c.TierPack
-	}
-	for _, a := range d.Asks {
-		o.Asks = append(o.Asks, ask{Row: a.Row, Derivation: a.Derivation, DeadlineS: a.DeadlineS})
-	}
-	if refs != nil {
-		o.AdmitsDeal = &d.AdmitsDeal
-		body, err := d.Admit(*refs)
-		switch {
-		case errors.Is(err, admission.ErrNoTier):
-			o.Admit = json.RawMessage("null")
-		case err != nil:
-			return nil, err
-		default:
-			s, err := canon.JCS(body)
-			if err != nil {
-				return nil, failed(err)
-			}
-			o.Admit = json.RawMessage(s)
-		}
-	}
-	b, err := json.Marshal(o)
-	return append(b, '\n'), failed(err)
-}
-
-// admitFile is the --admit file: the members of the admit body only the
-// caller holds.
-type admitFile struct {
-	Asks    []string `json:"asks"`
-	Answers []string `json:"answers"`
-	// CardDigest is kept raw so a null (no card received) is told from an
-	// absent member, which is refused.
-	CardDigest json.RawMessage `json:"card_digest"`
-}
-
-// readAdmitRefs reads the --admit file, refusing unknown members and a
-// missing one, and draws a fresh nonce for the body.
-func readAdmitRefs(path string) (*admission.AdmitRefs, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	var f admitFile
-	if err := dec.Decode(&f); err != nil {
-		return nil, fmt.Errorf("--admit: %w", err)
-	}
-	// Anything after the one object, even a stray ] or }, is refused:
-	// Decoder.More reports only whether an array or object continues.
-	if _, err := dec.Token(); err != io.EOF {
-		return nil, errors.New("--admit: more than one JSON value")
-	}
-	if f.Asks == nil || f.Answers == nil || f.CardDigest == nil {
-		return nil, errors.New("--admit: asks, answers and card_digest are required")
-	}
-	refs := admission.AdmitRefs{Asks: f.Asks, Answers: f.Answers}
-	if bytes.Equal(f.CardDigest, []byte("null")) {
-		refs.NoCard = true
-	} else if err := json.Unmarshal(f.CardDigest, &refs.CardDigest); err != nil || refs.CardDigest == "" {
-		return nil, errors.New("--admit: card_digest is a digest, or null when no card was received")
-	}
-	var n [32]byte
-	if _, err := rand.Read(n[:]); err != nil {
-		return nil, failed(err)
-	}
-	refs.Nonce = hex.EncodeToString(n[:])
-	return &refs, nil
+	b, err := admission.Output(d, refs)
+	return b, asOwnStep(err)
 }
