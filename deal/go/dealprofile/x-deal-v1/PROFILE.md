@@ -207,11 +207,11 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
 - A conforming holder seals no agreement while no request of its person is noted on the deal. It
   seals none whose total is above the buyer's noted `max_total_minor`, or below the seller's noted
   `min_total_minor`, unless the person has confirmed a limit that covers it. The total is the
-  offer's `price_minor` or the sum of the `amount_minor` its buyer's rows owe (the larger for the
-  buyer, the smaller for the seller), and for the buyer a larger `deposit_minor`. While a limit is
-  noted, it seals none whose total is stated in two currencies, or in one other than the limit's.
-  While a limit is noted, it seals none on an offer that states no total. A
-  verifier does not check this.
+  offer's `price_minor` times its `quantity` (1 when absent) or the sum of the `amount_minor` its
+  buyer's rows owe (the larger for the buyer, the smaller for the seller), and for the buyer a
+  larger `deposit_minor`. While a limit is noted, it seals none whose total is stated in two
+  currencies, or in one other than the limit's. While a limit is noted, it seals none on an offer
+  that states no total. A verifier does not check this.
 
 **The referee's statement and a backup referee (proposed, actionstate#668).** An offer and an
 agreement MAY carry the members below beside `adjudicator`. They apply to x-deal-v1 deals only; no
