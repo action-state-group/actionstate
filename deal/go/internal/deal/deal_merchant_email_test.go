@@ -1087,3 +1087,25 @@ func TestAnEarlierMerchantsApprovalIsNotTheNewOnes(t *testing.T) {
 	assert.NotContains(t, string(report), "Approved $48.00")
 	assert.NotContains(t, string(report), `"approved":"$48.00"`)
 }
+
+// The deal's own price is not an approval (actionstate#3893): with no check
+// and no limit nothing is called approved, and a difference is still said.
+func TestTheDealsPriceIsNotAnApproval(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker packs", "allowed": ["pay"]},
+		"who": {"name": "Shop Example", "domain": "shop.example"},
+		"terms": {"item": "sticker pack", "quantity": 2, "price_minor": 2400, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.Contains(t, string(report), "The deal's total was $48.00; the shop's email says $64.00")
+	assert.NotContains(t, string(report), "Approved $")
+	assert.NotContains(t, string(report), "You approved (")
+	assert.NotContains(t, string(report), `"approved":`)
+	assert.NotContains(t, string(report), "what you approved.")
+}

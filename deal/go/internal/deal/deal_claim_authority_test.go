@@ -289,7 +289,14 @@ func TestARule12CounterpartyCopyMerchantRowSaysNothingApproved(t *testing.T) {
 	dealFixture(t)
 	setDealClock(t, "2026-10-03T21:00:00Z")
 	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
-	id := sellerRepOpen(t, `["condition"]`)
+	// A limit of the user's own, so the owner's row has a basis to carry
+	// (the deal's price alone is not an approval, actionstate#3893).
+	id := openTyped(t, `{"type": "purchase", "demo": true, "channel": "web",
+ "intent": {"verbatim": "Sell my example bicycle; ask 1900, not under 1800", "party_role": "seller", "max_total_minor": 180000,
+            "asked": {"item": "example bicycle", "quantity": 1}, "allowed": ["offer", "commit"]},
+ "who": {"name": "Example Buyer", "domain": "buyer.example"},
+ "terms": {"item": "example bicycle", "quantity": 1, "price_minor": 190000, "currency": "USD"},
+ "recourse": {"rail": "card", "refundable": false}}`)
 	dealRun(t, "note", "--deal", id, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 
 	require.Contains(t, receiptText(t, id, false), "approved_basis", "the owner's own copy says it, so the check below is not vacuous")
