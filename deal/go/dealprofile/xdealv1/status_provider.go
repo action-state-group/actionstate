@@ -172,9 +172,10 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 	if b.Payments, err = p.payments(ctx, offer, ag, own, theirs); err != nil {
 		return fail(err)
 	}
-	// Only a report row with a payment check follows supersedes, so without
-	// one the offer's pair is not read again.
-	if len(b.Payments) > 0 {
+	// Only a report row with a payment check, or with refunds none runs on,
+	// reads settle legs, so without one the offer's pair is not read again.
+	of, _ := asPropose(offer.Body)
+	if len(b.Payments) > 0 || len(uncheckedRows(of)) > 0 {
 		if b.OtherTerms, err = p.otherTerms(ctx, offer, own, theirs); err != nil {
 			return fail(err)
 		}
@@ -747,24 +748,47 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 	return out, nil
 }
 
-// otherTerms are the record digests, sorted, of the settles held that do not
-// answer the offer's terms leg (StatusBooks.OtherTerms).
-func (p *StatusProvider) otherTerms(ctx context.Context, offer Record, own []ownRecord, theirs []heldBookRecord) ([]string, error) {
-	if p.OfferPair == nil {
-		return nil, nil
+// statesLegAndStatus says a book pair's settlement member states its leg and
+// status, each as text.
+func statesLegAndStatus(pair []byte) bool {
+	var p struct {
+		Record map[string]any `json:"record"`
 	}
+	if json.Unmarshal(pair, &p) != nil {
+		return false
+	}
+	member, _ := p.Record[SettlementMember].(map[string]any)
+	_, leg := member["leg"].(string)
+	_, status := member["status"].(string)
+	return leg && status
+}
+
+// otherTerms are the record digests, sorted, of the settles held that do not
+// answer the offer's terms leg (StatusBooks.OtherTerms). Without the offer's
+// pair no settle can be read as answering it, so all are. Without exactly one
+// payment row in the offer, so is a settle whose settlement member states no leg or
+// status, which a page cannot show as a leg.
+func (p *StatusProvider) otherTerms(ctx context.Context, offer Record, own []ownRecord, theirs []heldBookRecord) ([]string, error) {
 	od, err := Digest(offer)
 	if err != nil {
 		return nil, err
 	}
-	pair, err := p.OfferPair(ctx, od)
-	if err != nil || pair == nil {
-		return nil, err
+	var pair []byte
+	if p.OfferPair != nil {
+		if pair, err = p.OfferPair(ctx, od); err != nil {
+			return nil, err
+		}
 	}
-	sent, err := VerifySent(pair, nil)
-	if err != nil {
-		return nil, err
+	terms, held := "", pair != nil
+	if held {
+		sent, err := VerifySent(pair, nil)
+		if err != nil {
+			return nil, err
+		}
+		terms = sent.CapsuleID
 	}
+	of, _ := asPropose(offer.Body)
+	unchecked := len(PaymentRows(of.TermsRows)) != 1
 	var legs [][]byte
 	for _, o := range own {
 		legs = append(legs, o.pair)
@@ -778,7 +802,7 @@ func (p *StatusProvider) otherTerms(ctx context.Context, offer Record, own []own
 		if err != nil {
 			return nil, err
 		}
-		if body, ok := bodyOf[SettleBody](read.Record.Body); ok && body != nil && termsRefOf(raw) != sent.CapsuleID {
+		if body, ok := bodyOf[SettleBody](read.Record.Body); ok && body != nil && (!held || termsRefOf(raw) != terms || unchecked && !statesLegAndStatus(raw)) {
 			out = append(out, read.Digest)
 		}
 	}

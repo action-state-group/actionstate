@@ -491,7 +491,9 @@ func counterpartyProof(v StatusValue) string {
 // whose first entry is not the offer's digest, or that names a record the
 // books given do not hold: a report rests only on what the holder held.
 func paymentLegs(b StatusBooks, rb RowBooks) (map[string][]recRef, error) {
-	if len(b.Payments) == 0 {
+	of, _ := asPropose(b.Offer.Body)
+	unchecked := uncheckedRows(of)
+	if len(b.Payments) == 0 && len(unchecked) == 0 {
 		return nil, nil
 	}
 	od, err := Digest(b.Offer)
@@ -532,7 +534,97 @@ func paymentLegs(b StatusBooks, rb RowBooks) (map[string][]recRef, error) {
 		}
 		out[row] = append(out[row], more...)
 	}
+	for _, row := range unchecked {
+		legs, err := uncheckedLegs(b, rb, held, uncheckedResult(b, rb, od, row))
+		if err != nil {
+			return nil, fmt.Errorf("xdealv1: report: row %s: %w", row.ID, err)
+		}
+		if len(legs) > 0 {
+			out[row.ID] = append(out[row.ID], legs...)
+		}
+	}
 	return out, nil
+}
+
+// uncheckedRows are the rows with an amount owed of an offer that has no
+// payment row or several: no payment check reads a leg for them
+// (not_recomputed, several_payments), and they rely on the refunds and remedy
+// payments of the deal all the same (actionstate#3852). Nothing says which of
+// two rows a refund belongs to, so each row its payment's side owes lists it.
+func uncheckedRows(of ProposeBody) []Row {
+	if len(PaymentRows(of.TermsRows)) == 1 {
+		return nil
+	}
+	var out []Row
+	for _, row := range of.TermsRows.Rows {
+		if _, ok := owedAmount(row); ok {
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
+// uncheckedResult is what uncheckedLegs reads of a payment check, for a
+// row none runs on: every payment leg of either book under the offer's terms
+// leg, and as not checked every unsuperseded refund of a payment the row's
+// owing party made and every unsuperseded remedy payment.
+func uncheckedResult(b StatusBooks, rb RowBooks, od string, row Row) PaymentResult {
+	res := PaymentResult{CheckedOver: []string{od}}
+	own, _ := asAgree(b.Own[0].Record.Body)
+	for _, book := range []struct {
+		recs []TimedRecord
+		own  bool
+	}{{rb.Own, true}, {rb.Counterpart, false}} {
+		signer := own.Role
+		if !book.own {
+			signer = otherRole(own.Role)
+		}
+		type settle struct {
+			digest string
+			body   *SettleBody
+		}
+		var settles []settle
+		superseded := map[string]bool{}
+		legs := map[string]string{} // payment leg digest -> its leg
+		for _, r := range book.recs {
+			body, ok := bodyOf[SettleBody](r.Record.Body)
+			if !ok || body == nil {
+				continue
+			}
+			d, err := Digest(r.Record)
+			if err != nil || slices.Contains(b.OtherTerms, d) {
+				continue
+			}
+			settles = append(settles, settle{d, body})
+			if body.Reverses == nil && body.RemedyFor == nil {
+				legs[d] = body.Leg
+			}
+			if body.Supersedes != nil {
+				superseded[body.Supersedes.Digest] = true
+			}
+		}
+		for _, s := range settles {
+			switch {
+			case s.body.Reverses == nil && s.body.RemedyFor == nil:
+				res.CheckedOver = append(res.CheckedOver, s.digest)
+			case superseded[s.digest]:
+			case s.body.Reverses == nil:
+				res.NotChecked = append(res.NotChecked, s.digest)
+			default:
+				// Who paid is read from the reversed payment, never from
+				// the refund's own leg.
+				leg, ok := legs[s.body.Reverses.Digest]
+				payer := signer
+				if leg != LegPayer {
+					payer = otherRole(signer)
+				}
+				if ok && payer == row.OwedBy {
+					res.NotChecked = append(res.NotChecked, s.digest)
+				}
+			}
+		}
+	}
+	return res
 }
 
 // uncheckedLegs are the refunds and remedy payments a row's payment check

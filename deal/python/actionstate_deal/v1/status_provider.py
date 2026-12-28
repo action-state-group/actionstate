@@ -11,6 +11,7 @@ copy of the v1 report of a deal book from what the shelf holds now.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable
@@ -27,7 +28,7 @@ from .naming import (_named_by_adjudicator, agreement_record_id, choose_counterp
 from .payment import PaymentInput, _settlement_member, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
-from .sent import SENT_LOG_PREFIX, SETTLEMENT_MEMBER, _record_members, book_pair, payment_rows, verify_book, verify_sent
+from .sent import SENT_LOG_PREFIX, SETTLEMENT_MEMBER, _record_members, book_pair, payment_rows, unchecked_rows, verify_book, verify_sent
 from .status import _decisions_in, build_status
 
 __all__ = ["StatusProvider"]
@@ -222,12 +223,15 @@ class StatusProvider:
         offer's sent pair (Go ``payments``), and the settles held under other
         terms (Go ``otherTermsSettles``)."""
         rows = payment_rows(offer.body["terms_rows"])
-        if self.offer_pair is None or not rows:
+        unchecked = unchecked_rows(offer.body["terms_rows"])
+        if not (rows or unchecked):
             return {}, []
         od = digest(offer)
-        pair = self.offer_pair(od)
+        pair = None if self.offer_pair is None else self.offer_pair(od)
         if pair is None:
-            return {}, []
+            # No leg's terms can be read without the offer's pair.
+            legs = [o.pair for o in own] + [t.pair for t in theirs]
+            return {}, other_terms_settles(None, legs, True) if unchecked else []
         acceptor = ""
         if ag["side"] == _SIDE_OFFERER:
             if isinstance(ag["counterparty_key"], str):
@@ -247,8 +251,9 @@ class StatusProvider:
                     continue  # no acceptor key known yet: not run
                 raise
             out[row] = res
-        # Only a report row with a payment check follows supersedes (Go).
-        return out, other_terms_settles(pair, legs) if out else []
+        # Only a report row with a payment check, or with refunds none runs
+        # on, reads settle legs (Go).
+        return out, other_terms_settles(pair, legs, len(rows) != 1) if out or unchecked else []
 
     # -- the report ----------------------------------------------------------------------
 
@@ -523,16 +528,32 @@ def _go_value(v: Any) -> Any:
     return None if v is ABSENT else v
 
 
-def other_terms_settles(offer_pair: bytes, legs: list[bytes]) -> list[str]:
+def other_terms_settles(offer_pair: bytes | None, legs: list[bytes],
+                        unchecked: bool = False) -> list[str]:
     """The record digests, sorted, of the settles among legs that do not
-    answer the terms leg of offer_pair (Go ``otherTermsSettles``)."""
-    terms = verify_sent(offer_pair).capsule_id
+    answer the terms leg of offer_pair, all of them without one, and when
+    unchecked (no payment row, or several) those whose settlement member states no leg
+    or status (Go ``otherTerms``)."""
+    terms = None if offer_pair is None else verify_sent(offer_pair).capsule_id
     out = set()
     for raw in legs:
         read = verify_book(raw)
         if read.record.record_type != TYPE_SETTLE:
             continue
-        member = _settlement_member(_record_members(raw).get(SETTLEMENT_MEMBER))
-        if member is None or member["terms_ref"] != terms:
+        stated = _record_members(raw).get(SETTLEMENT_MEMBER)
+        member = _settlement_member(stated)
+        if unchecked and not _states_leg_and_status(stated):
+            out.add(read.digest)
+        if terms is None or member is None or member["terms_ref"] != terms:
             out.add(read.digest)
     return sorted(out)
+
+
+def _states_leg_and_status(raw: str | None) -> bool:
+    """A settlement member, as its record's text, states its leg and status,
+    each as text (Go ``statesLegAndStatus``)."""
+    try:
+        member = None if raw is None else json.loads(raw)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(member, dict) and all(isinstance(member.get(k), str) for k in ("leg", "status"))

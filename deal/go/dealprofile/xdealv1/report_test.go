@@ -651,6 +651,133 @@ func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, R
 
 	unread, unchecked := payments(heldAt(b, as), paid)
 	relied("appendix-a-refund-of-a-leg-not-read", unread, len(unchecked)-1)
+
+	// The same refunds with no row recomputed, so no check runs: the rows
+	// with an amount rely on them all the same (actionstate#3852).
+	plain := heldAt(b, as)
+	offer := *plain.Offer.Body.(*ProposeBody)
+	offer.TermsRows.Rows = slices.Clone(offer.TermsRows.Rows)
+	for i := range offer.TermsRows.Rows {
+		offer.TermsRows.Rows[i].Recomputed = false
+	}
+	plain.Offer.Body = &offer
+	od, err := Digest(plain.Offer)
+	require.NoError(t, err)
+	for _, book := range []*[]StatusRecord{&plain.Own, &plain.Counterpart} {
+		*book = slices.Clone(*book)
+		for i, r := range *book {
+			if agree, ok := r.Record.Body.(*AgreeBody); ok {
+				again := *agree
+				again.Offer = RefTo(od)
+				(*book)[i].Record.Body = &again
+			}
+		}
+	}
+	rb := reportBooks(t, plain)
+	add("appendix-a-refunds-not-recomputed", rb, keepCopy(as))
+	shared := keepCopy(as)
+	shared.Audience = dealprofile.AudienceCounterparty
+	add("appendix-a-refunds-not-recomputed-counterparty-copy", rb, shared)
+	// A role neither side has: each language reads the books by Go's role map,
+	// where the other side of any role but buyer is the buyer.
+	odd := plain
+	odd.Own = slices.Clone(plain.Own)
+	mine := *odd.Own[0].Record.Body.(*AgreeBody)
+	mine.Role = "lender"
+	odd.Own[0].Record.Body = &mine
+	add("appendix-a-refunds-not-recomputed-unknown-role", reportBooks(t, odd), keepCopy(as))
+	r, err := BuildReport(rb, keepCopy(as))
+	require.NoError(t, err)
+	listed := map[string]bool{}
+	for _, row := range r.Rows {
+		assert.NotEqual(t, CheckPassed, row.Check)
+		for _, src := range row.ReliedOn {
+			listed[src.Record] = true
+		}
+	}
+	refunds := 0
+	for _, book := range [][]StatusRecord{plain.Own, plain.Counterpart} {
+		for _, rec := range book {
+			if body, ok := bodyOf[SettleBody](rec.Record.Body); ok && body != nil && body.Reverses != nil {
+				refunds++
+				assert.True(t, listed[rec.RecordID], "refund %s", rec.RecordID)
+			}
+		}
+	}
+	assert.Positive(t, refunds)
+
+	// A second amount row the other side owes, and each refund stating the
+	// other leg: who paid is read from the reversed payment, so the rows rely
+	// on the same refunds.
+	two := plain
+	terms := offer
+	terms.TermsRows.Rows = append(slices.Clone(offer.TermsRows.Rows), offer.TermsRows.Rows[0])
+	extra := &terms.TermsRows.Rows[len(terms.TermsRows.Rows)-1]
+	extra.ID, extra.OwedBy = "seller_deposit", RoleSeller
+	two.Offer.Body = &terms
+	od, err = Digest(two.Offer)
+	require.NoError(t, err)
+	for _, book := range []*[]StatusRecord{&two.Own, &two.Counterpart} {
+		*book = slices.Clone(*book)
+		for i, rec := range *book {
+			switch body := rec.Record.Body.(type) {
+			case *AgreeBody:
+				again := *body
+				again.Offer = RefTo(od)
+				(*book)[i].Record.Body = &again
+			case *SettleBody:
+				if body.Reverses != nil {
+					again := *body
+					again.Leg = map[string]string{LegPayer: LegPayee, LegPayee: LegPayer}[body.Leg]
+					(*book)[i].Record.Body = &again
+				}
+			}
+		}
+	}
+	// Two payment rows: the check reads no leg (several_payments) and the
+	// rows rely on the refunds all the same.
+	several := two
+	both := terms
+	both.TermsRows.Rows = slices.Clone(terms.TermsRows.Rows)
+	for i := range both.TermsRows.Rows {
+		if r := &both.TermsRows.Rows[i]; r.ID == "paid_as_agreed" || r.ID == "seller_deposit" {
+			r.Recomputed = true
+		}
+	}
+	several.Offer.Body = &both
+	od, err = Digest(several.Offer)
+	require.NoError(t, err)
+	for _, book := range []*[]StatusRecord{&several.Own, &several.Counterpart} {
+		*book = slices.Clone(*book)
+		for i, rec := range *book {
+			if body, ok := rec.Record.Body.(*AgreeBody); ok {
+				again := *body
+				again.Offer = RefTo(od)
+				(*book)[i].Record.Body = &again
+			}
+		}
+	}
+	several.Payments = paymentsOver(t, several, "", ReasonSeveralPayments)
+	add("appendix-a-refunds-two-payment-rows", reportBooks(t, several), keepCopy(as))
+
+	rbTwo := reportBooks(t, two)
+	add("appendix-a-refunds-not-recomputed-two-amount-rows", rbTwo, keepCopy(as))
+	got, err := BuildReport(rbTwo, keepCopy(as))
+	require.NoError(t, err)
+	for _, row := range got.Rows {
+		if row.ID != "seller_deposit" {
+			continue
+		}
+		for _, src := range row.ReliedOn {
+			for _, book := range [][]StatusRecord{two.Own, two.Counterpart} {
+				for _, rec := range book {
+					body, ok := bodyOf[SettleBody](rec.Record.Body)
+					assert.False(t, ok && body != nil && body.Reverses != nil && rec.RecordID == src.Record,
+						"a refund of the buyer's payment is not on the seller's row: %s", src.Record)
+				}
+			}
+		}
+	}
 }
 
 // reportCopy is ReportCopy as a vector file holds it.

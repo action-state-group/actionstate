@@ -21,10 +21,11 @@ from ..report import normalize_referee
 from .check import digest, utc_second
 from . import golenient
 from .gotypes import NIL_RAW
-from .names import PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_CHALLENGE_DECISION, TYPE_SETTLE, VALUE_NOT_MET
+from .names import LEG_PAYER, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_CHALLENGE_DECISION, TYPE_SETTLE, VALUE_NOT_MET
+from .sent import unchecked_rows
 from .start import STATE_STARTED, FirstAct, StartInput, start
 from .status import (
-    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _row_inputs, _Sources, build_status,
+    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _other, _row_inputs, _Sources, build_status,
     resolve_time,
 )
 
@@ -237,7 +238,8 @@ def _payment_legs(b: _Books) -> dict[str, list[tuple[str, int]]]:
     digest and whose others are settle legs of the holder's or the
     counterparty's book. Refuses a result whose first entry is not the
     offer's digest, or that names a record the books given do not hold."""
-    if not b.payments:
+    unchecked = unchecked_rows(b.offer.body["terms_rows"])
+    if not b.payments and not unchecked:
         return {}
     od = digest(b.offer)
     held: dict[str, tuple[str, int]] = {}
@@ -255,7 +257,53 @@ def _payment_legs(b: _Books) -> dict[str, list[tuple[str, int]]]:
                 raise _bad(f"row {row}'s payment check read record {d}, which the books given do not hold")
             refs.append(held[d])
         out[row] = refs + _unchecked_legs(b, held, over, b.payments[row].get("not_checked") or [])
+    for row in unchecked:
+        over, not_checked = _unchecked_result(b, od, row)
+        refs = _unchecked_legs(b, held, over, not_checked)
+        if refs:
+            out[row["id"]] = out.get(row["id"], []) + refs
     return out
+
+
+def _unchecked_result(b: _Books, od: str, row: dict) -> tuple[list[str], list[str]]:
+    """What ``_unchecked_legs`` reads of a payment check, for a row none runs
+    on: every payment leg of either book under the offer's terms leg, and as
+    not checked every unsuperseded refund of a payment the row's owing party
+    made and every unsuperseded remedy payment (Go
+    ``uncheckedResult``)."""
+    over, not_checked = [od], []
+    own_role = b.own[0].record.body["role"]
+    for signer, recs in ((own_role, b.own), (_other(own_role), b.counterpart)):
+        settles = []
+        superseded = set()
+        legs = {}  # payment leg digest -> its leg
+        for r in recs:
+            if r.record.record_type != TYPE_SETTLE:
+                continue
+            d = digest(r.record)
+            if d in b.other_terms:
+                continue
+            body = r.record.body
+            if body["supersedes"] is not None:
+                superseded.add(body["supersedes"]["digest"])
+            if body["reverses"] is None and body["remedy_for"] is None:
+                legs[d] = body["leg"]
+            settles.append((d, body))
+        for d, body in settles:
+            if body["reverses"] is None and body["remedy_for"] is None:
+                over.append(d)
+            elif d in superseded:
+                continue
+            elif body["reverses"] is None:
+                not_checked.append(d)
+            else:
+                # Who paid is read from the reversed payment, never from the
+                # refund's own leg.
+                leg = legs.get(body["reverses"]["digest"])
+                payer = signer if leg == LEG_PAYER else _other(signer)
+                if leg is not None and payer == row["owed_by"]:
+                    not_checked.append(d)
+    return over, not_checked
 
 
 def _unchecked_legs(b: _Books, held: dict[str, tuple[str, int]], over: list[str],

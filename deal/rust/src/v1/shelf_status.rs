@@ -20,9 +20,9 @@ use super::names::*;
 use super::payment::{member_of, payment_check, PaymentInput};
 use super::record::{Body, Record};
 use super::report::{
-    build_report_rows, Report, ReportBooks, ReportCheckpoint, ReportConflict, ReportCopy,
-    ReportCounterpartLog, ReportFact, ReportLog, ReportOtherAgreement, CONFLICT_FIRST_RECEIVED,
-    CONFLICT_NAMED,
+    build_report_rows, unchecked_rows, Report, ReportBooks, ReportCheckpoint, ReportConflict,
+    ReportCopy, ReportCounterpartLog, ReportFact, ReportLog, ReportOtherAgreement,
+    CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED,
 };
 use super::report_bundle::ReportBook;
 use super::sent::{payment_rows, verify_sent, SETTLEMENT_MEMBER};
@@ -1141,15 +1141,27 @@ impl DealStatus {
             return Ok(none);
         };
         let rows = payment_rows(&of.terms_rows);
-        let Some(offer_pair) = &self.offer_pair else {
-            return Ok(none);
-        };
-        if rows.is_empty() {
+        let unchecked = !unchecked_rows(of).is_empty();
+        if rows.is_empty() && !unchecked {
             return Ok(none);
         }
         let od = record_digest(offer).map_err(deal_err)?;
-        let Some(pair) = offer_pair(&od).map_err(ShelfError::Profile)? else {
-            return Ok(none);
+        let pair = match &self.offer_pair {
+            Some(offer_pair) => offer_pair(&od).map_err(ShelfError::Profile)?,
+            None => None,
+        };
+        let legs: Vec<Vec<u8>> = own
+            .iter()
+            .map(|o| o.pair.clone())
+            .chain(theirs.iter().map(|t| t.pair.clone()))
+            .collect();
+        let Some(pair) = pair else {
+            // No leg's terms can be read without the offer's pair.
+            if !unchecked {
+                return Ok(none);
+            }
+            let other = other_terms_settles(None, &legs, true).map_err(deal_err)?;
+            return Ok((BTreeMap::new(), other));
         };
         let acceptor = if ag.side == SIDE_OFFERER {
             ag.counterparty_key.value().cloned().unwrap_or_default()
@@ -1158,11 +1170,7 @@ impl DealStatus {
                 .map(|b| b.key_id)
                 .unwrap_or_default()
         };
-        let legs: Vec<Vec<u8>> = own
-            .iter()
-            .map(|o| o.pair.clone())
-            .chain(theirs.iter().map(|t| t.pair.clone()))
-            .collect();
+        let not_one = rows.len() != 1;
         for row in rows {
             let res = payment_check(&PaymentInput {
                 offer: pair.clone(),
@@ -1180,11 +1188,12 @@ impl DealStatus {
                 Err(e) => return Err(deal_err(e)),
             }
         }
-        // Only a report row with a payment check follows supersedes (Go).
-        let other = if out.is_empty() {
+        // Only a report row with a payment check, or with refunds none runs
+        // on, reads settle legs (Go).
+        let other = if out.is_empty() && !unchecked {
             Vec::new()
         } else {
-            other_terms_settles(&pair, &legs).map_err(deal_err)?
+            other_terms_settles(Some(&pair), &legs, not_one).map_err(deal_err)?
         };
         Ok((out, other))
     }
@@ -1420,19 +1429,39 @@ fn report_with_book(
 }
 
 /// The record digests, sorted, of the settles among `legs` that do not answer
-/// the terms leg of `offer_pair` (Go `otherTermsSettles`).
-fn other_terms_settles(offer_pair: &[u8], legs: &[Vec<u8>]) -> Result<Vec<String>, Error> {
-    let sent = verify_sent(offer_pair, None)?;
+/// the terms leg of `offer_pair`, all of them without one, and when
+/// `unchecked` (no payment row, or several) those whose settlement member states no
+/// leg or status (Go `otherTerms`).
+fn other_terms_settles(
+    offer_pair: Option<&[u8]>,
+    legs: &[Vec<u8>],
+    unchecked: bool,
+) -> Result<Vec<String>, Error> {
+    let terms = match offer_pair {
+        Some(pair) => Some(verify_sent(pair, None)?.capsule_id),
+        None => None,
+    };
     let mut out = std::collections::BTreeSet::new();
     for raw in legs {
         let read = verify_book(raw)?;
         if !matches!(read.record.body, Body::Settle(_)) {
             continue;
         }
-        let member = serde_json::from_slice::<Value>(raw)
-            .ok()
-            .and_then(|pair| member_of(pair.get("record")?.get(SETTLEMENT_MEMBER)?));
-        if member.is_none_or(|m| m.terms_ref != sent.capsule_id) {
+        let value = serde_json::from_slice::<Value>(raw).ok();
+        let stated = value
+            .as_ref()
+            .and_then(|pair| pair.get("record")?.get(SETTLEMENT_MEMBER));
+        let shown = stated.is_some_and(|m| {
+            ["leg", "status"]
+                .iter()
+                .all(|k| m.get(k).is_some_and(Value::is_string))
+        });
+        let member = stated.and_then(member_of);
+        if (unchecked && !shown)
+            || terms
+                .as_ref()
+                .is_none_or(|t| member.is_none_or(|m| m.terms_ref != *t))
+        {
             out.insert(read.digest);
         }
     }
@@ -1865,6 +1894,21 @@ mod tests {
             counterparty_agreement_log(&[], &key_id, &[]),
             (None, vec![])
         );
+    }
+
+    /// With no payment row, a settle under other terms or stating no status
+    /// is left out, and every other is kept (actionstate#3852).
+    #[test]
+    fn unchecked_legs_left_out_are_those_of_the_vector() {
+        let v: Value = serde_json::from_str(include_str!(
+            "../../../../testdata/deal-v1/report/unrecomputed-legs.json"
+        ))
+        .unwrap();
+        let bytes = |s: &Value| hex::decode(s.as_str().unwrap()).unwrap();
+        let offer_pair = bytes(&v["offer"]);
+        let legs: Vec<Vec<u8>> = v["legs"].as_array().unwrap().iter().map(bytes).collect();
+        let left = other_terms_settles(Some(&offer_pair), &legs, true).unwrap();
+        assert_eq!(serde_json::to_value(left).unwrap(), v["other_terms"]);
     }
 
     /// The status names the settles under other terms (Go
