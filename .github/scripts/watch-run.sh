@@ -3,6 +3,10 @@
 # GitHub can answer 404 for a run it has just created, which `gh run watch` takes as a failure (actionstate/v0.44.0,
 # deal/python's publisher). So the run is asked for first, for up to two minutes while it answers 404; any other error, or
 # a 404 that lasts, stops with that message.
+#
+# A publisher that failed or was cut off can be re-run (`gh run rerun RUN --failed`), which keeps the run's id: the run is
+# then watched again (actionstate#3878). A new attempt is waited for up to WATCH_RUN_RERUN_TRIES times
+# WATCH_RUN_RERUN_PAUSE seconds (30 minutes); with none, the failure is the result.
 set -euo pipefail
 (($# == 1)) || { echo "usage: $0 RUN" >&2; exit 2; }
 run=$1
@@ -16,4 +20,19 @@ for ((i = 1; ; i++)); do
   fi
   sleep "$pause"
 done
-exec gh run watch "$run" --interval 30 --exit-status </dev/null
+reruns=${WATCH_RUN_RERUN_TRIES:-30} rerun_pause=${WATCH_RUN_RERUN_PAUSE:-60}
+attempt=1
+while :; do
+  rc=0
+  gh run watch "$run" --interval 30 --exit-status </dev/null || rc=$?
+  ((rc)) || exit 0
+  echo "watch-run: run $run attempt $attempt did not succeed; waiting for a new attempt (gh run rerun $run --failed)" >&2
+  for ((i = 1; ; i++)); do
+    ((i <= reruns)) || exit "$rc"
+    sleep "$rerun_pause"
+    # an unreadable answer is asked again: the run is known to exist
+    now=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .run_attempt 2>/dev/null </dev/null) || continue
+    [[ "$now" =~ ^[0-9]+$ ]] && ((now > attempt)) && break
+  done
+  attempt=$now
+done

@@ -327,7 +327,9 @@ capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed, and its 
    same runtime bytes, and it refuses a `ts/` tree the record was not built from. The Go module is a tag: the company release pushes it in phase 5 and
    fetches it through the proxy.
 
-If a publish fails after the tag exists, [If a run stops](#if-a-run-stops) says what to re-run. A
+If a publish fails after the tag exists, [If a run stops](#if-a-run-stops) says what to re-run. While a company
+release waits on a publisher that failed or was cut off, `gh run rerun RUN --failed` on that run within 30 minutes
+is enough: the release follows the new attempt. A
 defect in the code or the workflow needs a new version: a re-run uses the tagged commit again.
 
 ### Module tags ahead of a release

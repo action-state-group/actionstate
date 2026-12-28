@@ -348,7 +348,7 @@ jobs:
   registries:
     needs: [plan, approve]
     runs-on: ubuntu-latest
-    timeout-minutes: 360 # a viewer publish runs its full check, which has taken up to 29 minutes
+    timeout-minutes: 360 # a viewer publish runs its full check in shards; a failed publisher is waited on for a rerun (watch-run.sh)
     permissions:
       contents: write # the per-package tags
       actions: write # dispatch the publishers

@@ -56,18 +56,78 @@ jobs:
           path: report/viewer/ts/test/visual/out/
           if-no-files-found: ignore
 
-  # Install, build, test and compare with npm run here, without the OIDC token: a dependency's install script
-  # (esbuild's, for one) never runs while the job can publish. The upload job below checks out the same commit,
-  # takes the built `dist` from this job and runs no install.
-  build:
-    needs: [visual]
+
+  # The whole vitest suite, on the tagged commit, in the five shards of test/shards.json as viewer.yml runs it: in one
+  # job it outran the publish's 60 minutes (actionstate#3878). build needs every shard.
+  test:
     if: >-
       (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'report/viewer/ts/v')) ||
       (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/report/viewer/ts/v'))
     runs-on: ubuntu-latest
-    # The same `npm run check` as ts-full.yml, which has taken up to 29 minutes
-    # (#1069). A timeout here leaves a tag that never reaches npm.
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    name: test (shard ${{ matrix.shard }}/5)
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+    defaults:
+      run:
+        working-directory: report/viewer/ts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The tag is the entry's prefix plus package.json's version and the commit is on main.
+      - name: Validate TypeScript release identity and source
+        working-directory: .
+        run: python3 .github/release_plan.py entry "$RELEASE_TAG"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci
+      # The tag's committed go/pageruntime runtime lags ts/ until its refresh
+      # merges (#623), so the tests that read it get one built from this
+      # checkout, as in ci.yml (#1263). npm does not pack the go/pageruntime
+      # copy, and the build rebuilds ts/dist after it.
+      - run: ../scripts/pageruntime.sh --stage
+      # The browser tests skip without a Chrome; its absence is a failure here.
+      - run: test -x /usr/bin/google-chrome
+      # The release flow states the release: `entry` above checked that the tag is this package's prefix plus
+      # package.json's version, so the built page script names that version as released. Without it the script reads
+      # "unreleased" (the tag lookup in built-commit.mjs only knows the old ts/v<version> tags).
+      # The release flow refreshed the page runtime once (scripts/pageruntime.sh --write) and its record names the commit
+      # it was built at. The npm bundle is built stating that same commit, so its dist/evidence-graph.iife.js is the
+      # bytes of the Go module's runtime; --print-pin refuses a ts/ tree the record was not built from.
+      - name: The page runtime's recorded commit
+        id: pin
+        working-directory: report/viewer
+        run: |
+          commit="$(scripts/go-release-check.sh --print-pin)"
+          printf '%s\n' "$commit" | grep -Eqx '[0-9a-f]{40}' || { echo "the recorded page runtime commit is not a 40-hex sha: '$commit'"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Test the package
+        env:
+          CAPSULE_VIEWER_PIN_COMMIT: ${{ steps.pin.outputs.commit }}
+        run: CAPSULE_VIEWER_RELEASE="$(node -p "require('./package.json').version")" npm test -- --shard=${{ matrix.shard }}/5
+
+  # Install, build, test and compare with npm run here, without the OIDC token: a dependency's install script
+  # (esbuild's, for one) never runs while the job can publish. The upload job below checks out the same commit,
+  # takes the built `dist` from this job and runs no install.
+  build:
+    needs: [visual, test]
+    if: >-
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'report/viewer/ts/v')) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/report/viewer/ts/v'))
+    runs-on: ubuntu-latest
+    # `npm run check` without its tests, which the test job runs. A timeout here leaves a tag that never reaches npm.
+    timeout-minutes: 20
     permissions:
       contents: read
     defaults:
@@ -95,7 +155,7 @@ jobs:
       # The tag's committed go/pageruntime runtime lags ts/ until its refresh
       # merges (#623), so the tests that read it get one built from this
       # checkout, as in ci.yml (#1263). npm does not pack the go/pageruntime
-      # copy, and `npm run check` rebuilds ts/dist after it.
+      # copy, and the build rebuilds ts/dist after it.
       - run: ../scripts/pageruntime.sh --stage
       # The browser tests skip without a Chrome; its absence is a failure here.
       - run: test -x /usr/bin/google-chrome
@@ -115,7 +175,9 @@ jobs:
       - name: Check the package
         env:
           CAPSULE_VIEWER_PIN_COMMIT: ${{ steps.pin.outputs.commit }}
-        run: CAPSULE_VIEWER_RELEASE="$(node -p "require('./package.json').version")" npm run check
+        run: |
+          export CAPSULE_VIEWER_RELEASE="$(node -p "require('./package.json').version")"
+          npm run format:check && npm run typecheck && npm run build && npm run check:package
       - name: Confirm the built bundle names this release's commit
         # The "Verified by" line is only as good as this check: a bundle
         # that doesn't name the tagged commit would ship reading "commit

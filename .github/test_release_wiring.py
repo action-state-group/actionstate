@@ -104,6 +104,22 @@ def test_ts_publisher_is_a_root_workflow_on_the_company_tag() -> None:
     assert pkg["url"].endswith("/action-state-group/actionstate.git") and pkg["directory"] == "report/viewer/ts"  # npm's trusted publisher checks it
 
 
+def test_ts_publisher_runs_every_part_of_the_package_check_before_it_publishes() -> None:
+    """actionstate#3878: the suite is sharded out of `npm run check`; a part added to that script must be run here too."""
+    text = (GITHUB / "workflows" / "publish-ts.yml").read_text()
+    scripts = json.loads((GITHUB.parent / "report/viewer/ts/package.json").read_text())["scripts"]
+    assert scripts["check"] == "npm run format:check && npm run typecheck && npm test && npm run build && npm run check:package"
+    test = text.split("\n  test:\n")[1].split("\n  build:\n")[0]
+    build = text.split("\n  build:\n")[1].split("\n  publish:\n")[0]
+    shards = json.loads((GITHUB.parent / "report/viewer/ts/test/shards.json").read_text())
+    assert f"shard: [{', '.join(shards)}]" in test and f"npm test -- --shard=${{{{ matrix.shard }}}}/{len(shards)}" in test
+    for job in (test, build):
+        assert "CAPSULE_VIEWER_PIN_COMMIT" in job and "CAPSULE_VIEWER_RELEASE=" in job and "pageruntime.sh --stage" in job
+        assert "RELEASE_TAG: ${{" in job and "id-token" not in job
+    assert "npm run format:check && npm run typecheck && npm run build && npm run check:package" in build
+    assert "needs: [visual, test]" in build
+
+
 def test_prepare_release_has_a_company_choice_that_releases_nothing_by_itself() -> None:
     text = (GITHUB / "workflows" / "prepare-release.yml").read_text()
     assert "options: [company, crates/evidencebook, python]" in text
@@ -259,7 +275,9 @@ def test_ts_publisher_states_the_release_to_the_build() -> None:
     text = (GITHUB / "workflows" / "publish-ts.yml").read_text()
     step = text[text.index("- name: Check the package"):]
     step = step[:step.index("\n      - name: Confirm the built bundle")]
-    assert 'CAPSULE_VIEWER_RELEASE="$(node -p "require(\'./package.json\').version")" npm run check' in step
+    release = 'CAPSULE_VIEWER_RELEASE="$(node -p "require(\'./package.json\').version")"'
+    assert f"export {release}\n" in step and step.index("export ") < step.index("npm run build")
+    assert f"run: {release} npm test -- --shard=" in text  # the tests build the page script too
 
 def test_prepare_redraws_the_goldens_that_quote_the_viewers_version() -> None:
     # prepare moves viewerVersion; the receipt goldens quote it, so the same step redraws them (no hand edits).
