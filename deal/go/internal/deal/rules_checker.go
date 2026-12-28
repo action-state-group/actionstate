@@ -627,6 +627,11 @@ func acceptanceRuleVerdict(r *dealRules) string {
 		if isDeclaredRule(f) || (f.Verdict != "fail" && f.Verdict != "not_evaluable") {
 			continue
 		}
+		// Under a deny, a rule that only asks is not why it stopped
+		// (actionstate#3937).
+		if r.Verdict == "deny" && f.Verdict == "fail" && f.Disposition == "ask" {
+			continue
+		}
 		name, _, _ := strings.Cut(f.Check, "/")
 		if name == "release_on_acceptance" || strings.HasSuffix(name, ".release_on_acceptance") {
 			if f.Verdict == "fail" {
@@ -653,9 +658,13 @@ func oneBuyerVerdict(r *dealRules) (failed, alone bool) {
 		if isDeclaredRule(f) || recordedOnly(r, f) || f.Verdict != "fail" {
 			continue
 		}
-		if strings.Contains(f.ID, oneCommitmentRule) {
+		// One that only asks is neither why it stopped nor a second reason
+		// (actionstate#3937).
+		switch {
+		case f.Disposition == "ask":
+		case strings.Contains(f.ID, oneCommitmentRule):
 			failed = true
-		} else if f.Disposition != "ask" {
+		default:
 			others = true
 		}
 	}

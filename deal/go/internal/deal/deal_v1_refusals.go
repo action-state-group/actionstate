@@ -113,7 +113,12 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 		if a[4] == "" {
 			ref = a[3] + ", the order number to come with --status"
 		}
-		return "a payment on check " + a[0] + " is in flight (" + a[1] + " " + a[2] + ", " + ref + "): when the rail answers, run " + statusHint(a[5], a[0], a[6], a[3])
+		// The args carry minor units; a person reads the amount (actionstate#3946).
+		amount := ""
+		if minor, err := strconv.ParseInt(a[1], 10, 64); err == nil {
+			amount = shownMoney(minor, a[2]) + ", "
+		}
+		return "a payment on check " + a[0] + " is in flight (" + amount + ref + "): when the rail answers, run " + statusHint(a[5], a[0], a[6], a[3])
 	}},
 	dealapi.CodeInFlight: {5, func(a []string) string {
 		// Args: deal id, check, reverses, ref type, record type.

@@ -97,4 +97,8 @@ func TestADenyingPackRowWithoutWordsIsNamedByID(t *testing.T) {
 	card = packCard(t, "deal", "deny", failedRow+","+bare)
 	assert.Contains(t, card, "rule r9-no-words")
 	assert.NotContains(t, card, "did not hold")
+	// Nor beside a refusal that has words.
+	card = packCard(t, "deal", "deny", failedRow+`,{"id":"r9-words","check":"c","verdict":"fail","disposition":"deny","reason":"never to this buyer"}`)
+	assert.Contains(t, card, "never to this buyer")
+	assert.NotContains(t, card, "did not hold")
 }

@@ -776,7 +776,7 @@ func settledAmountMatches(member json.RawMessage, leg string, cb *CheckBody) err
 		checked.Mul(checked, pow10(scale-checkScale))
 	}
 	if sum.Cmp(checked) != 0 {
-		return fmt.Errorf("the settled amount differs from the checked %d %s: a new check is needed", *checkedMinor, parts[0].AssetCode)
+		return fmt.Errorf("the settled amount differs from the checked amount in %s: a new check is needed", parts[0].AssetCode)
 	}
 	return nil
 }

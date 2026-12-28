@@ -274,7 +274,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	} else if prev != nil && prev.Leg != "" {
 		return PaymentSent{}, coded(CodeCheckUsed, "", "check "+in.Check+" is used: its payment was sealed as leg "+prev.Leg+", and a check authorizes one payment", in.Check, prev.Leg)
 	} else if prev != nil {
-		return PaymentSent{}, coded(CodeSendInFlight, "", "a payment on check "+in.Check+" is in flight ("+strconv.FormatInt(prev.AmountMinor, 10)+" "+prev.Currency+", "+prev.RefType+" "+prev.Ref+"): when the rail answers, seal its leg with Store.Settle",
+		return PaymentSent{}, coded(CodeSendInFlight, "", "a payment on check "+in.Check+" is in flight ("+prev.RefType+" "+prev.Ref+"): when the rail answers, seal its leg with Store.Settle",
 			in.Check, strconv.FormatInt(prev.AmountMinor, 10), prev.Currency, prev.RefType, prev.Ref, dealID, prev.Reverses)
 	}
 	if in.SecondRefundAfter != "" && in.Reverses == "" {
@@ -519,7 +519,7 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 		return Acted{}, coded(CodeSentOtherwise, "", "the payment on check "+in.Check+" was sent reversing "+strconv.Quote(send.Reverses)+": the leg reverses what its send did", in.Check, send.Reverses)
 	}
 	if send.AmountMinor != p.amount || send.Currency != p.currency {
-		return Acted{}, conflictf("the payment was sent as %d %s, and check %s records %d %s", send.AmountMinor, send.Currency, in.Check, p.amount, p.currency)
+		return Acted{}, conflictf("the payment was sent with a different amount or currency than check %s records", in.Check)
 	}
 	rawRef := in.PaymentRef
 	if in.LegRef != nil {
