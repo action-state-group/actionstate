@@ -400,3 +400,17 @@ def test_a_valid_overlay_does_not_admit_what_else_the_bundle_carries(where, valu
         raw[where] = value
     with pytest.raises(BundleRefused, match=named):
         _accept(raw, issuer_allowlist, requester_key)
+
+
+def test_a_pinned_key_the_capsule_library_refuses(valid_bundle_raw):
+    key = b"\x01" + bytes(31)
+    issuers = IssuerAllowlist.from_list([{"ledger_id": TEST_LEDGER_ID, "pubkey_hex": key.hex()}])
+    with pytest.raises(BundleRefused, match="does not verify"):
+        accept_bundle(
+            valid_bundle_raw,
+            issuers,
+            requester_id=TEST_LEDGER_ID,
+            requester_key_hex=key.hex(),
+            requester_signature_hex=(key + bytes(32)).hex(),
+            disclosable_kinds=DC,
+        )

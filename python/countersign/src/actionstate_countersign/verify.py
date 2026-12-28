@@ -46,8 +46,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from agent_action_capsule._ed25519_strict import verify_strict
 
 from actionstate_countersign.bundle import Bundle, compute_bundle_digest
 from actionstate_countersign.signer import COUNTERSIGN_ENTRY_TYPE, countersign_signing_input
@@ -83,10 +82,9 @@ def _signature_valid(entry: dict, digest: str) -> bool:
         message = countersign_signing_input(
             entry["over"], signer, entry["statement"], entry.get("type") or COUNTERSIGN_ENTRY_TYPE
         )
-        Ed25519PublicKey.from_public_bytes(bytes.fromhex(key_id)).verify(bytes.fromhex(signature), message)
-    except (InvalidSignature, TypeError, ValueError):
+        return verify_strict(bytes.fromhex(key_id), message, bytes.fromhex(signature))
+    except (TypeError, ValueError):
         return False
-    return True
 
 
 def verify_entry(

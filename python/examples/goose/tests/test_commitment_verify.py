@@ -86,3 +86,13 @@ def test_a_later_tick_gives_a_commitment_with_the_later_checkpoint(nodes):
     after, _ = cm.build(node)
     assert after["checkpoint"] != before["checkpoint"]
     assert base64.b64decode(after["checkpoint"]["bytes"]).hex() == card_history(after)[-1]["checkpoint"]
+
+
+def test_a_commitment_under_a_key_the_capsule_library_refuses():
+    key = b"\x01" + bytes(31)
+    doc = {"profile": cm.PROFILE, "key_id": key.hex(), "spki": base64.b64encode(cm.ED25519_SPKI + key).decode(),
+           "ask": {"endpoint": "book:x"}, "answers_within": "PT1H", "history_cards": [],
+           "sig": {"alg": "Ed25519", "canon": "jcs",
+                   "value": base64.urlsafe_b64encode(key + bytes(32)).decode().rstrip("=")}}
+    with pytest.raises(gn.Refused, match="does not verify"):
+        cm.verify(doc)

@@ -28,8 +28,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from agent_action_capsule._ed25519_strict import verify_strict
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 import goose_node as gn
 
@@ -121,7 +121,8 @@ def verify(doc: Any) -> None:
         if spki != ED25519_SPKI + key or sig["alg"] != "Ed25519" or sig["canon"] != "jcs":
             raise gn.Refused("the commitment's key_id is not the key its spki names")
         raw = base64.urlsafe_b64decode(sig["value"] + "=" * (-len(sig["value"]) % 4))
-        Ed25519PublicKey.from_public_bytes(key).verify(raw, jcs({k: v for k, v in doc.items() if k != "sig"}))
+        if not verify_strict(key, jcs({k: v for k, v in doc.items() if k != "sig"}), raw):
+            raise InvalidSignature
         doc["ask"]["endpoint"], doc["answers_within"], doc["history_cards"]
     except gn.Refused:
         raise

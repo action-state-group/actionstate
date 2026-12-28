@@ -230,3 +230,11 @@ def test_empty_type_does_not_verify_a_signature_over_an_empty_type(bundle):
         countersign_signing_input(entry["over"], entry["signer"], entry["statement"], "")
     ).hex()
     assert verify_entry(bundle, entry, producer_key_ids=[], directory={key_id: {}}) == "invalid"
+
+
+def test_an_entry_under_a_key_the_capsule_library_refuses_is_invalid(bundle):
+    key = b"\x01" + bytes(31)
+    private, _ = _key()
+    entry = _entry(bundle, private, key.hex(), signature=(key + bytes(32)).hex())
+    state = resolve_entry_state(bundle, [entry], producer_key_ids=[], directory={key.hex(): {"name": "Example"}})
+    assert state == "invalid"
