@@ -1,1 +1,0 @@
-- New set-ups and `deal sample` use the rules `asg/everyday/0.4.0` (the seller's stay `asg/seller/0.1.6`). Nothing changes for a set-up that pins `0.3.8` until its pin is changed.

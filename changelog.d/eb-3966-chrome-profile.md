@@ -1,1 +1,0 @@
-- Viewer test kit: a signal that arrives while the headless browser is being started now ends it and removes its profile, instead of ending the test process with the profile left behind (actionstate#3966).

@@ -1,1 +1,0 @@
-- A receipt page with a model's judgments says beside them what was checked (this copy's records), that the result does not say which file the model read, and where it holds that the result names the same deal book ([#3799](https://github.com/action-state-group/actionstate/issues/3799)).
