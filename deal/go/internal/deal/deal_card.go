@@ -1525,9 +1525,13 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		parts = append(parts, w.Line("card.facts.over", limitValues(broken)))
 	}
 	for _, d := range r.Differences {
-		// Not twice: the listed total is already said beside the limit.
-		if d.Field == offerOwesField && !listedSaid {
-			parts = append(parts, d.Text)
+		if d.Field == offerOwesField {
+			text := d.Text
+			// Not twice: the listed total is already said beside the limit.
+			if _, owes, ok := strings.Cut(text, offerFactsSep); ok && listedSaid {
+				text = owes
+			}
+			parts = append(parts, text)
 		}
 	}
 	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), " · ")

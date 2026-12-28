@@ -249,6 +249,9 @@ func rowsUnderListed(prop *xdealv1.ProposeBody) (total, owed *int64, currency st
 // rows owe less than its listed total: its text is what the card says.
 const offerOwesField = "offer_owes"
 
+// offerFactsSep separates the card's facts.
+const offerFactsSep = " · "
+
 // offerUnderListed is what the card of a payment on a v1 deal says the offer
 // has the buyer pay, when that is less than the listed total; "" otherwise.
 func (s *dealSession) offerUnderListed(ctx context.Context, dealID, action string) (string, error) {
@@ -273,7 +276,9 @@ func (s *dealSession) offerUnderListed(ctx context.Context, dealID, action strin
 	}
 	w, _ := cli.ActiveWording(s.p)
 	// Both figures, written as the card writes money.
-	return w.Line("card.facts.offer_owes", cli.V{"total": markedMoney(*total, currency), "owed": markedMoney(*owed, currency)}), nil
+	// Two facts, so the card can drop the listed total when it has said it.
+	return w.Line("card.facts.offer_listed", cli.V{"total": markedMoney(*total, currency)}) + offerFactsSep +
+		w.Line("card.facts.offer_owes", cli.V{"owed": markedMoney(*owed, currency)}), nil
 }
 
 // sayOfferOwes puts the offer's figure on the difference that paused for it.
