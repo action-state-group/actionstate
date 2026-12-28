@@ -447,7 +447,7 @@ func TestDealShareMerchantEmail(t *testing.T) {
 	row := rows[0].(map[string]any)
 	assert.Equal(t, "SE-104233", row["order_id"], "a merchant-confirmed order number is shared with the counterparty")
 	assert.Equal(t, true, row["verified"])
-	assert.Equal(t, "$64.00", row["charged"])
+	assert.Equal(t, "$64", row["charged"])
 	assert.NotContains(t, row, "items")
 	assert.NotContains(t, row, "domains")
 	out, err := invoke(t, "", "verify", "--bundle", page)

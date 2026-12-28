@@ -148,7 +148,7 @@ func TestAChargeAtTheLimitIsShared(t *testing.T) {
 	dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":4800,"authorized_max_minor":4800}`))
 	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 	_, raw := sharedCopy(t, dealID, dealprofile.AudienceCounterparty, "x")
-	assert.Contains(t, raw, `"charged":"$64.00"`, "the merchant's total at the limit travels")
+	assert.Contains(t, raw, `"charged":"$64"`, "the merchant's total at the limit travels")
 	assert.NotContains(t, raw, "max_total_minor")
 }
 

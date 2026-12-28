@@ -267,9 +267,9 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	rows := report["merchant"].([]any)
 	require.Len(t, rows, 2)
 	row := rows[0].(map[string]any)
-	assert.Equal(t, "$48.00", row["approved"])
+	assert.Equal(t, "$48", row["approved"])
 	assert.Equal(t, "the amount checked against what you already allowed", row["approved_basis"])
-	assert.Equal(t, "$64.00", row["charged"])
+	assert.Equal(t, "$64", row["charged"])
 	assert.Equal(t, "2026-10-03", row["charged_on"])
 	assert.Equal(t, "2026-10-10", row["cancel_by"])
 	assert.Equal(t, true, row["verified"])
@@ -308,7 +308,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 		a := a.(map[string]any)
 		kinds[a["kind"].(string)] = a["text"].(string)
 	}
-	assert.Equal(t, "Approved $48.00; the shop's email says $64.00", kinds["charged_differs"])
+	assert.Equal(t, "Approved $48; the shop's email says $64", kinds["charged_differs"])
 	assert.Equal(t, "Possible duplicate charge: the shop's emails show $64.00 twice (orders SE-104233 and SE-104251)", kinds["duplicate_charge"])
 	assert.NotContains(t, kinds, "charged_before_cancel_by", "a retail cancel window is not a trial: charging at order time is expected")
 
@@ -772,8 +772,8 @@ func TestAnotherSendersAmountIsShownWithoutAConclusion(t *testing.T) {
 				text = f.Text
 			}
 		}
-		assert.Equal(t, "Another sender's signed email gives $64.00. This deal says $48.00.", text)
-		assert.Equal(t, "shop.example's email gives $64.00. This deal says $48.00.", lateReceiptLine(events, last))
+		assert.Equal(t, "Another sender's signed email gives $64. This deal says $48.", text)
+		assert.Equal(t, "shop.example's email gives $64. This deal says $48.", lateReceiptLine(events, last))
 	})
 }
 
@@ -1201,5 +1201,5 @@ func TestAnotherSendersDifferenceFromTheDealsPrice(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
 	require.NoError(t, err)
-	assert.Contains(t, string(report), "Another sender's signed email gives $64.00. This deal says $48.00.")
+	assert.Contains(t, string(report), "Another sender's signed email gives $64. This deal says $48.")
 }
