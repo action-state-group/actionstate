@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Inputs is what was received about a counterparty, as the caller verified
@@ -918,7 +919,26 @@ func invoiceWithTerm(p Payment) (invoice, read bool) {
 	if p.Rail == nil {
 		return false, false
 	}
-	return *p.Rail == RailInvoice && p.Term != nil && strings.TrimSpace(*p.Term) != "", true
+	return *p.Rail == RailInvoice && p.Term != nil && stated(*p.Term), true
+}
+
+// stated reports whether a payment term says something: it holds a character
+// that is not white space, a control or default-ignorable (Unicode's
+// Default_Ignorable_Code_Point, listed so both languages read one list).
+func stated(term string) bool {
+	return strings.ContainsFunc(term, func(r rune) bool {
+		return !unicode.IsSpace(r) && !unicode.IsControl(r) && !unicode.Is(defaultIgnorable, r)
+	})
+}
+
+var defaultIgnorable = &unicode.RangeTable{
+	R16: []unicode.Range16{
+		{0x00AD, 0x00AD, 1}, {0x034F, 0x034F, 1}, {0x061C, 0x061C, 1}, {0x115F, 0x1160, 1},
+		{0x17B4, 0x17B5, 1}, {0x180B, 0x180F, 1}, {0x200B, 0x200F, 1}, {0x202A, 0x202E, 1},
+		{0x2060, 0x206F, 1}, {0x3164, 0x3164, 1}, {0xFE00, 0xFE0F, 1}, {0xFEFF, 0xFEFF, 1},
+		{0xFFA0, 0xFFA0, 1}, {0xFFF0, 0xFFF8, 1},
+	},
+	R32: []unicode.Range32{{0x1BCA0, 0x1BCA3, 1}, {0x1D173, 0x1D17A, 1}, {0xE0000, 0xE0FFF, 1}},
 }
 
 // bandDecadeMax bounds a card band's decade; a band outside it is not

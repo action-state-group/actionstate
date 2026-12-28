@@ -368,7 +368,24 @@ fn refundable_card(input: &Inputs) -> Option<bool> {
 fn invoice_with_term(input: &Inputs) -> Option<bool> {
     let pay = &input.payment;
     let rail = pay.rail.as_deref()?;
-    Some(rail == RAIL_INVOICE && pay.term.as_deref().is_some_and(|t| !t.trim().is_empty()))
+    Some(rail == RAIL_INVOICE && pay.term.as_deref().is_some_and(stated))
+}
+
+/// evaluate.go stated: whether a payment term says something: it holds a
+/// character that is not white space, a control or default-ignorable
+/// (Unicode's Default_Ignorable_Code_Point, listed so both languages read one
+/// list).
+fn stated(term: &str) -> bool {
+    term.chars().any(|c| {
+        !c.is_whitespace()
+            && !c.is_control()
+            && !matches!(c,
+                '\u{AD}' | '\u{34F}' | '\u{61C}' | '\u{115F}'..='\u{1160}' | '\u{17B4}'..='\u{17B5}'
+                | '\u{180B}'..='\u{180F}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
+                | '\u{2060}'..='\u{206F}' | '\u{3164}' | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}' | '\u{FFA0}'
+                | '\u{FFF0}'..='\u{FFF8}' | '\u{1BCA0}'..='\u{1BCA3}' | '\u{1D173}'..='\u{1D17A}'
+                | '\u{E0000}'..='\u{E0FFF}')
+    })
 }
 
 /// evaluate.go bandDecadeMax: a card band outside it is not counted.

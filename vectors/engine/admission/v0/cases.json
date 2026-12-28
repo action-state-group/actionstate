@@ -8108,6 +8108,138 @@
     "tier": "T0",
     "block_sha256": "aca9fcaf30b114959b57b9696b80bd962a04e9eb31aa069f4728e5e2086de4af"
    }
+  },
+  {
+   "case": "it-invoice-null-term-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "invoice",
+     "term": null
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-invoice-empty-term-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "invoice",
+     "term": ""
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-invoice-unicode-blank-term-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "invoice",
+     "term": "\u00a0\u3000\u2003"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-invoice-zero-width-term-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "invoice",
+     "term": "\u200b"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-invoice-bom-term-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "invoice",
+     "term": "\ufeff"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-null-rail-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": null,
+     "term": "30 days after invoice"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "aca9fcaf30b114959b57b9696b80bd962a04e9eb31aa069f4728e5e2086de4af"
+   }
   }
  ]
 }

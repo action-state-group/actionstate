@@ -194,7 +194,7 @@ records its count, and its denominator where one exists.
 | `card.witness_receipts` | card | `min` | witness receipts the verifier counted on the card's checkpoints ≥ `min` (§3.5) | card not verified, or the verifier counted none | receipts / checkpoints |
 | `deal.within_buyer_limit` | deal | | the deal's amount is at most the buyer's limit for the purchase, in the same currency, compared exactly (§3); a limit in another currency fails, never converted | no limit stated, or the limit's or the deal's amount does not read | |
 | `deal.refundable_card` | deal | | the rail is `card` and the payment is recorded as refundable; fails when the rail is recorded as another (the token is compared exactly) or the payment as not refundable | the rail or the refundability is not recorded, and what is recorded could still be a refundable card payment | |
-| `deal.invoice_with_term` | deal | | the rail is `invoice` and the payment term is stated (not blank); fails for another rail (the token is compared exactly) or for no or a blank term. It does not read the term's text, a due date or an invoice (actionstate#3836) | no rail is recorded | |
+| `deal.invoice_with_term` | deal | | the rail is `invoice` and the payment term is stated (not blank, §2); fails for another rail (the token is compared exactly) or for no or a blank term. It does not read the term's text, a due date or an invoice (actionstate#3836) | no rail is recorded | |
 | `judged` | judged | | the judge met the row | not judged, or judged by a judge outside `trust_roots.judges` (reported, not counted) | |
 
 **A missing input versus nothing to read.** `not_read` has two causes. The
@@ -611,7 +611,10 @@ The evaluator's input is the deal and what was received:
   when the holder recorded none (`rail` a token such as `card`, `invoice` or
   `lightning`, `refundable` true or false, `term` the payment term the offer
   states, actionstate#3836; an evaluator without it refuses an input that
-  carries it, so a caller sends it only to one that has it); and `buyer_limit`,
+  carries it, so a caller sends it only to one that has it). For `term`, absent
+  or null means the offer states none, not that a fact is missing. A term is
+  blank when it holds only white space, controls and default-ignorable code
+  points (such as U+200B or U+FEFF); and `buyer_limit`,
   `{amount, currency}` in the deal's amount form, absent or null when the
   buyer stated none.
 - **Asks:** the asks already made (by derivation, with their state) and the
