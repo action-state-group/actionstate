@@ -129,6 +129,7 @@ type wireInputs struct {
 	Payment struct {
 		Rail       *string `json:"rail"`
 		Refundable *bool   `json:"refundable"`
+		Term       *string `json:"term"`
 	} `json:"payment"`
 	BuyerLimit *struct {
 		Amount   string `json:"amount"`
@@ -207,7 +208,7 @@ func DecodeInputs(raw []byte) (Inputs, error) {
 	if v.Streams != nil {
 		in.Streams = &Streams{Pinned: v.Streams.Pinned, Dropped: v.Streams.Dropped}
 	}
-	in.Payment = Payment{Rail: v.Payment.Rail, Refundable: v.Payment.Refundable}
+	in.Payment = Payment{Rail: v.Payment.Rail, Refundable: v.Payment.Refundable, Term: v.Payment.Term}
 	if v.BuyerLimit != nil {
 		in.BuyerLimit = &BuyerLimit{Amount: v.BuyerLimit.Amount, Currency: v.BuyerLimit.Currency}
 	}

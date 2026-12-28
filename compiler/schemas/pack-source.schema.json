@@ -535,6 +535,7 @@
                   "card.witness_receipts",
                   "deal.within_buyer_limit",
                   "deal.refundable_card",
+                  "deal.invoice_with_term",
                   "judged"
                 ]
               },

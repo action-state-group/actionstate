@@ -188,17 +188,21 @@ pub struct Inputs {
 }
 
 /// How a deal is paid, as the holder recorded it (evaluate.go Payment): the
-/// rail token and whether the payment is refundable, each None when not
-/// recorded. Only the rail `card` recorded refundable is a refundable card
+/// rail token, whether the payment is refundable and the payment term the
+/// offer states, each None when not recorded. Only the rail `card` recorded refundable is a refundable card
 /// payment; a rail token is never read as a refund promise by itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Payment {
     pub rail: Option<String>,
     pub refundable: Option<bool>,
+    pub term: Option<String>,
 }
 
 /// The rail token of a card payment (evaluate.go RailCard).
 pub const RAIL_CARD: &str = "card";
+
+/// The rail token of a payment by invoice (evaluate.go RailInvoice).
+pub const RAIL_INVOICE: &str = "invoice";
 
 /// The limit a buyer stated for a purchase (evaluate.go BuyerLimit): a plain
 /// decimal in its currency, the form of the deal's amount. It is never
