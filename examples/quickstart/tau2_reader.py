@@ -81,11 +81,15 @@ def normalize_timestamp(value: object, simulation_id: object) -> str:
 
 def source_time(value: str) -> str:
     """The source's own time for ``occurred_at``: as given. Only a stated zone in a spelling the page does not read
-    (a space for ``T``, ``+0200``) is respelled, same clock time and offset, so it is never shown as not stated."""
-    parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None or re.fullmatch(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d(:\d\d(\.\d+)?)?([Zz]|[+-]\d\d:\d\d)", value):
+    (a space for ``T``, ``+0200``, ``+02``) is respelled, in the text itself so no digit is lost; one that cannot be
+    respelled that way is refused, never shown as not stated."""
+    if dt.datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is None:
         return value
-    return parsed.isoformat()
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)[Tt ](\d\d:\d\d(?::\d\d(?:[.,]\d+)?)?) ?([Zz]|([+-]\d\d)(?::?(\d\d))?)", value)
+    if m is None:
+        raise SystemExit(f"{value!r}: this zone cannot be written as Z or +HH:MM without changing the time")
+    date, clock, zone, hours, minutes = m.groups()
+    return f"{date}T{clock.replace(',', '.')}{f'{hours}:{minutes or chr(48) * 2}' if hours else zone}"
 
 
 def trim_message(message: dict) -> dict:

@@ -175,13 +175,21 @@ class ProvenanceBuilderTest(unittest.TestCase):
                                  ("2026-03-01 10:11:12", "2026-03-01 10:11:12", "2026-03-01T10:11:12Z"),
                                  (zoned, zoned, "2026-03-01T08:11:12Z"),
                                  ("2026-03-01 10:11:12+02:00", zoned, "2026-03-01T08:11:12Z"),
-                                 ("2026-03-01T10:11:12+0200", zoned, "2026-03-01T08:11:12Z")):
+                                 ("2026-03-01T10:11:12+0200", zoned, "2026-03-01T08:11:12Z"),
+                                 ("2026-03-01 10:11:12.123456789+02", "2026-03-01T10:11:12.123456789+02:00",
+                                  "2026-03-01T08:11:12Z")):
             row = {"external_id": "x-1", "asserted_at": given}
             event = mapper(SourceRecord(position=1, raw=row))
             request = build_backfill_request(event, import_batch="b", imported_at="2026-09-22T00:00:00Z", duplicate_of=None)
             self.assertEqual(request["capsule"]["Extensions"], [{"Name": "occurred_at", "Value": kept}])
             self.assertEqual(request["capsule"]["Timestamp"], utc)
             self.assertEqual(request["provenance_mode"]["source_asserted_at"], utc)
+
+    def test_a_zone_that_cannot_be_written_for_the_page_is_refused(self):
+        mapper = default_mapper(source_type=SOURCE_TYPE)
+        row = {"external_id": "x-1", "asserted_at": "2026-03-01T10:11:12+02:00:30"}
+        with self.assertRaisesRegex(SystemExit, "cannot be written"):
+            mapper(SourceRecord(position=1, raw=row))
 
     def test_compute_source_ref_is_deterministic_and_identity_sensitive(self):
         a = compute_source_ref(SOURCE_TYPE, "oo-evt-00001")
