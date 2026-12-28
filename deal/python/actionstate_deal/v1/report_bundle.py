@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import dataclasses
 import json
 import re
 from dataclasses import dataclass, field
@@ -24,6 +25,7 @@ from cll.checkpoint.core import InclusionProof, verify_inclusion
 
 from ..check import StageError, _go_quote
 from . import exact, gotime, rawjson
+from .book_links import verify_relied_links
 from .check import check as _check_record, decode as _decode_record, digest as _record_digest
 from ..keys import commit_text
 from ..names import AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP
@@ -281,6 +283,11 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
             counterpart_log = b.log_id
         sides[rid] = side
         carried[b.digest] = b
+    try:
+        unchecked = verify_relied_links(list(carried.values()), side_of, ag["role"], first.digest)
+    except ValueError as exc:
+        raise _bad(str(exc)) from None
+    read = dataclasses.replace(read, agreement_unchecked=tuple(unchecked))
     if listed:
         _verify_unchecked_legs(relied_on, carried, r["rows"], side_of, term_names)
     if not listed:

@@ -454,12 +454,15 @@ func (s *dealSession) conflictWords(ctx context.Context, info *receivedInfo, o *
 		return "", nil
 	}
 	d, err := s.v1DealOf(ctx, info.dealID)
-	if err != nil || d == nil || d.CounterpartyLogID == "" || d.CounterpartyKey != info.book.KeyID {
+	if err != nil || d == nil || d.CounterpartyKey != info.book.KeyID {
 		return "", err
 	}
 	held, err := s.shelf.HeldByDeal(ctx, info.dealID)
 	if err != nil {
 		return "", err
+	}
+	if words := notCountedWords(held, info.book); words != "" || d.CounterpartyLogID == "" {
+		return words, nil
 	}
 	// The log the holder's report reads: the same selection the report makes,
 	// from the holder's whole book, so a message never says counted what the
@@ -500,7 +503,32 @@ func (s *dealSession) conflictWords(ctx context.Context, info *receivedInfo, o *
 	return "", nil
 }
 
+// notCountedWords is why the received record b is kept and not counted for
+// what it, or an earlier record of its book, names; "" when neither does.
+func notCountedWords(held []evidencebook.HeldRecord, b *xdealv1.BookRead) string {
+	why := map[string]string{}
+	for _, n := range xdealv1.NotCountedRecords(held, []string{b.KeyID}) {
+		why[n.RecordID] = n.Why
+	}
+	if w := why[b.RecordID]; w != "" {
+		return w
+	}
+	before := map[string]string{}
+	for _, h := range held {
+		if r, err := xdealv1.VerifyBook(h.Record); err == nil && r.KeyID == b.KeyID && r.LogID == b.LogID {
+			before[r.RecordID] = r.Prev
+		}
+	}
+	for id, seen := b.Prev, 0; id != "" && seen <= len(before); id, seen = before[id], seen+1 {
+		if why[id] != "" {
+			return afterNotCountedKept
+		}
+	}
+	return ""
+}
+
 const (
+	afterNotCountedKept   = "kept, but not counted: an earlier record in the other side's book does not fit it; keep the file, and if there is a dispute, show it to the referee"
 	secondAgreementKept   = "kept, but not counted: the other side has signed a second agreement for this offer, and your report keeps reading the agreement it already counts; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"
 	afterConflictKept     = "kept, but not counted: the other side signed two different records for place %d in their book, and nothing after it is counted; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"
 	conflictingRecordKept = "kept, but not counted: the other side has signed two different records for this place in their book; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"

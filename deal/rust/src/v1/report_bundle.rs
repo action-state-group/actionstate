@@ -11,6 +11,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use super::book::{verify_book, BookRead};
+use super::book_links::verify_relied_links;
 use super::check::{check, check_text, record_digest, stage_err};
 use super::exact::{exact_object, Spec};
 use super::gotime;
@@ -484,6 +485,16 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
             .unwrap_or_default();
         carried.insert(b.digest.clone(), (b, terms_ref));
     }
+    let agreement_unchecked = verify_relied_links(
+        carried.values().map(|(b, _)| b),
+        |key| side_of.get(key).is_some_and(|&s| s == ag.role),
+        &first.digest,
+    )
+    .map_err(bad)?;
+    let read = ReportRead {
+        agreement_unchecked,
+        ..read.clone()
+    };
     if listed {
         verify_unchecked_legs(&carried, &r.rows, &side_of, term_names.as_ref())?;
     }

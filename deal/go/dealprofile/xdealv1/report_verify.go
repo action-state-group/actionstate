@@ -35,6 +35,10 @@ type ReportRead struct {
 	Report    Report
 	CapsuleID string
 	KeyID     string
+	// AgreementUnchecked are the ids, rising, of the records a bundle
+	// carries whose book's agreement it does not carry: their agreement_ref
+	// was not checked.
+	AgreementUnchecked []string
 }
 
 // VerifyReport checks a sealed v1 report (design §9, "Verifying a report")
@@ -190,6 +194,14 @@ func reportNulls(r Report) error {
 		return fmt.Errorf("rulings_unnamed is negative")
 	case r.ChallengeDecisionsUnnamed < 0:
 		return fmt.Errorf("challenge_decisions_unnamed is negative")
+	}
+	for i, n := range r.NotCounted {
+		if !isRecordID(n.RecordID) || i > 0 && n.RecordID <= r.NotCounted[i-1].RecordID {
+			return fmt.Errorf("not_counted is not record ids in rising order")
+		}
+		if n.Why != NotCountedPrev && n.Why != NotCountedAgreement {
+			return fmt.Errorf("not_counted[%d].why is not one of the two reasons", i)
+		}
 	}
 	for _, row := range r.Rows {
 		switch {

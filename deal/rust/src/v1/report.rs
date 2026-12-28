@@ -128,6 +128,18 @@ pub struct ReportBooks {
     pub checkpoint: ReportCheckpoint,
     #[serde(rename = "Fact", default)]
     pub fact: Option<ReportFact>,
+    /// [`Report::not_counted`].
+    #[serde(rename = "NotCounted", default, skip_serializing_if = "Vec::is_empty")]
+    pub not_counted: Vec<ReportNotCounted>,
+}
+
+/// A received record the holder keeps and does not count, and why (Go
+/// `ReportNotCounted`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportNotCounted {
+    pub record_id: String,
+    pub why: String,
 }
 
 /// What one copy names: its audience, a fresh nonce, the referee an
@@ -165,6 +177,10 @@ pub struct Report {
     pub rulings_unnamed: usize,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub challenge_decisions_unnamed: usize,
+    /// Rising by record id, the received records the holder keeps and does
+    /// not count.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub not_counted: Vec<ReportNotCounted>,
     pub rests_on: ReportRestsOn,
     pub status_fact: Option<ReportFact>,
     #[serde(rename = "report")]
@@ -410,6 +426,7 @@ pub(crate) fn build_report_rows(
         disputes: Vec::new(),
         rulings_unnamed: 0,
         challenge_decisions_unnamed: 0,
+        not_counted: b.not_counted.clone(),
         rests_on: ReportRestsOn {
             own: b.own.clone(),
             counterparty: None,

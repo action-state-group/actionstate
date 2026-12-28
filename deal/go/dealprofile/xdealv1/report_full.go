@@ -168,7 +168,9 @@ func verifyFullCopy(x ReportBundle, r Report, first BookRead, ag AgreeBody) (Ful
 				_, inOther := o.Received[*s.V]
 				ok = ok || inOther
 			}
-			if !ok {
+			// A seen may name a record the report lists as not counted,
+			// which the copy does not carry.
+			if !ok && !slices.ContainsFunc(r.NotCounted, func(n ReportNotCounted) bool { return n.RecordID == *s.V }) {
 				return bad("records' %s has seen %s, which received does not carry", b.RecordID, *s.V)
 			}
 		}
@@ -270,7 +272,7 @@ func chain(pairs map[string]json.RawMessage, deal string) ([]BookRead, error) {
 	}
 	for i := 1; i < len(out); i++ {
 		p, b := out[i-1], out[i]
-		if b.LogID != p.LogID || b.Prev != p.RecordID || b.Record.Block.Prev == nil || b.Record.Block.Prev.Digest != p.Digest {
+		if b.LogID != p.LogID || !follows(p, b) {
 			return bad("%s at seq %d does not cite %s before it", b.RecordID, b.Seq, p.RecordID)
 		}
 	}
@@ -345,6 +347,7 @@ func receivedOf(key, logID string, held []evidencebook.HeldRecord, proofs []evid
 			reads[b.RecordID], raw[b.RecordID] = b, h.Record
 		}
 	}
+	dropUnlinked(reads)
 	kept := map[string]BookRead{}
 	for id, b := range reads {
 		if branchTo(reads, id) != nil {
@@ -402,7 +405,7 @@ func verifyReceivedBook(rc *ReportReceived, dealID string, ag AgreeBody, holderK
 			continue
 		}
 		p, ok := received[b.Prev]
-		if !ok || p.Seq != b.Seq-1 || b.Record.Block.Prev == nil || b.Record.Block.Prev.Digest != p.Digest {
+		if !ok || p.Seq != b.Seq-1 || !follows(p, b) {
 			_, err := bad("received %s at seq %d does not cite a received record before it", id, b.Seq)
 			return nil, nil, err
 		}

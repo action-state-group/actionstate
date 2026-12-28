@@ -2410,6 +2410,15 @@
     "omitempty": true
    },
    {
+    "name": "not_counted",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.ReportNotCounted"
+     }
+    },
+    "omitempty": true
+   },
+   {
     "name": "rests_on",
     "type": {
      "struct": "dealprofile/xdealv1.ReportRestsOn"
@@ -2471,6 +2480,15 @@
       "struct": "dealprofile/xdealv1.ReportFact"
      }
     }
+   },
+   {
+    "name": "NotCounted",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.ReportNotCounted"
+     }
+    },
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.ReportConflict": [
@@ -2578,6 +2596,16 @@
    },
    {
     "name": "last",
+    "type": "string"
+   }
+  ],
+  "dealprofile/xdealv1.ReportNotCounted": [
+   {
+    "name": "record_id",
+    "type": "string"
+   },
+   {
+    "name": "why",
     "type": "string"
    }
   ],

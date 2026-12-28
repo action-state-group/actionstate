@@ -194,6 +194,13 @@ func HeldStatement(ctx context.Context, shelf *evidencebook.Shelf, dealID, diges
 		if got, err := Digest(b.Record); err != nil || got != digest {
 			continue
 		}
+		if genesis, err := heldGenesis(ctx, shelf, h.LogID, h.SenderKey); err != nil {
+			return StatementBody{}, false, err
+		} else if genesis != nil {
+			if ad, err := Digest(*genesis); err != nil || !namesAgreement(b, ad) {
+				continue
+			}
+		}
 		if st, ok := bodyOf[StatementBody](b.Record.Body); ok {
 			return *st, true, nil
 		}

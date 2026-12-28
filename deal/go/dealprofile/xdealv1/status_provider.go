@@ -475,6 +475,7 @@ func namedBranch(held []evidencebook.HeldRecord, sender, logID string, own []own
 			reads[b.RecordID], pairs[b.RecordID] = b, h.Record
 		}
 	}
+	dropUnlinked(reads)
 	chained := map[string]BookRead{}
 	for id, b := range reads {
 		if branchTo(reads, id) != nil {
@@ -515,6 +516,7 @@ func countedWith(ctx context.Context, shelf *evidencebook.Shelf, held []evidence
 		}
 	}
 	var out []heldBookRecord
+	var last BookRead
 	prev := ""
 	for pos := uint64(1); pos <= limit; pos++ {
 		cands := next[prev]
@@ -523,9 +525,10 @@ func countedWith(ctx context.Context, shelf *evidencebook.Shelf, held []evidence
 		}
 		h := cands[0]
 		b, err := VerifyBook(h.Record)
-		if err != nil {
+		if err != nil || pos > 1 && !follows(last, b) {
 			break
 		}
+		last = b
 		out = append(out, heldBookRecord{rec: StatusRecord{Record: b.Record, RecordID: h.Digest}, pair: h.Record})
 		prev = h.Digest
 	}
@@ -676,6 +679,7 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 	type node struct {
 		prev   string
 		ruling *RulingBody
+		read   BookRead
 	}
 	nodes := map[string]node{}
 	followed := map[string]bool{}
@@ -688,7 +692,7 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 			continue
 		}
 		rb, _ := bodyOf[RulingBody](b.Record.Body)
-		nodes[h.Digest] = node{prev: h.Prev, ruling: rb}
+		nodes[h.Digest] = node{prev: h.Prev, ruling: rb, read: b}
 		followed[h.Prev] = true
 	}
 	decision := func(rb *RulingBody) string {
@@ -712,6 +716,9 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 				break // a gap: this chain does not reach position 1
 			}
 			chain = append(chain, n)
+			if p, ok := nodes[n.prev]; ok && !follows(p.read, n.read) {
+				break // not the record after the one it cites
+			}
 			if n.prev == "" {
 				whole = true
 				break
