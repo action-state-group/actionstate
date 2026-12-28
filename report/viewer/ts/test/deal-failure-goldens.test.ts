@@ -33,6 +33,7 @@ import {
   createPresentationRegistry,
   renderEvidenceGraph,
 } from "../src/evidence-graph-view.js";
+import { dealAlteredSteps } from "../src/deal-failure-notice.js";
 import { receiptModules } from "../src/receipt.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
@@ -59,7 +60,7 @@ const PAGES = [
   {
     name: "tampered",
     fixture: "tampered",
-    cause: "A step was changed after it was sealed.",
+    cause: "The contents of step 2 do not match what was sealed.",
   },
   {
     name: "missing-step",
@@ -126,7 +127,14 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       expect(causes(root)).toEqual([page.cause]);
       expect(
         notice.querySelector("[data-deal-failure-next]")?.textContent,
-      ).toBe("Ask for the file again and open it here.");
+      ).toBe(
+        "Get a new copy of this file and open it here. If someone sent it to you, ask them to send it again. If you made it from your own records, make it again.",
+      );
+      expect(
+        notice.querySelector("[data-deal-failure-bought]")?.textContent,
+      ).toBe(
+        "What was bought is not shown: this file did not verify, so nothing in it can be relied on.",
+      );
       expect(root.querySelector("[data-receipt-surface]")).toBeNull();
       expect(text(root)).toContain("did not verify: do not rely on it");
       // No settled word, no Yes, no Done seal, no verified stamp anywhere on the page.
@@ -152,6 +160,113 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       expect(notice.textContent).not.toMatch(/capsulectl|agent-action-capsule/);
     });
   }
+
+  it("a witness failure beside another failed check keeps the plain failed headline (#3927)", async () => {
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("div");
+    document.body.append(root);
+    const dir = join(ROOT, "tests", "testdata", "deal-v1", "buyer-paid");
+    const report = json(join(dir, "keep-copy.verify.json"));
+    for (const e of report["extensions"] as Obj[])
+      if (e["kind"] === "x-deal-v1") {
+        e["witnessed"] = {
+          status: "failed",
+          witness: "Action State's witness",
+        };
+      }
+    report["producer_signatures"] = { status: "fail", findings: [] };
+    await renderEvidenceGraph(
+      json(join(dir, "keep-copy.bundle.json")),
+      root,
+      undefined,
+      { depth: "L0", registry, verifierReport: report, dealOffer: OFFER },
+    );
+    expect(
+      root.querySelector('[data-top-line="failed"]')?.textContent,
+    ).not.toBe("The time of these records is not confirmed");
+    expect(root.textContent).not.toContain(
+      "The witness time-stamp failed its check, so no outside party",
+    );
+  });
+
+  it("names no step when the failed record's own step number could mislead (#3924)", async () => {
+    const bundle = json(join(FAILURES, "tampered.bundle.json"));
+    const records = (bundle["records"] as Obj[]).map((r) => r["capsule_id"]);
+    const verified = {
+      intervalCoverage: { status: "pass" },
+      disclosures: records.map((capsuleId) => ({
+        capsuleId: capsuleId as string,
+        member: "agent_input",
+        status: "disclosure_match",
+      })),
+    };
+    const strict = records.map((capsuleId, i) => ({
+      capsuleId: capsuleId as string,
+      identityOk: i !== 1,
+      signature: "authored",
+    }));
+    expect(dealAlteredSteps(bundle, verified, strict)).toEqual([2]);
+    // The failed record claims another step's number: the answer does not move.
+    const lied = structuredClone(bundle);
+    (
+      (lied["disclosures"] as Record<string, Obj>)[records[1] as string]![
+        "agent_input"
+      ] as Obj
+    )["seq"] = 3;
+    expect(dealAlteredSteps(lied, verified, strict)).toEqual([2]);
+    expect(
+      dealAlteredSteps(
+        bundle,
+        { ...verified, intervalCoverage: { status: "fail" } },
+        strict,
+      ),
+    ).toBeNull();
+    expect(
+      dealAlteredSteps(bundle, { ...verified, disclosures: [] }, strict),
+    ).toBeNull();
+    // A record whose signature does not hold settles nothing.
+    expect(
+      dealAlteredSteps(
+        bundle,
+        verified,
+        strict.map((r, i) => (i === 0 ? { ...r, signature: "invalid" } : r)),
+      ),
+    ).toBeNull();
+  });
+
+  it("a refused page never says the word proof (#3927)", async () => {
+    for (const page of PAGES) {
+      const { root } = await draw(page.fixture);
+      const shown = root.cloneNode(true) as HTMLElement;
+      for (const e of shown.querySelectorAll("style,script")) e.remove();
+      expect(shown.textContent).not.toMatch(/\bproof\b/i);
+    }
+  });
+
+  it("the banner says the finding codes in plain words and the codes move under the checks (#3923)", async () => {
+    const { root } = await draw("missing-step");
+    const banner = root.querySelector("#app > :not([data-deal-failure])");
+    expect(banner).not.toBeNull();
+    expect(text(root)).toContain(
+      "A step points to another step that is not in this file. This file cannot show that it holds every step.",
+    );
+    const codes = root.querySelector("[data-deal-failure-codes]");
+    expect(codes?.textContent).toContain("range_proof_invalid");
+    expect(codes?.closest("#cv-checked, details, section")).not.toBeNull();
+    expect(
+      root.querySelector("[data-deal-failure]")?.contains(codes ?? null),
+    ).toBe(false);
+  });
+
+  it("a failed countersignature is said above the ten checks, so they do not read as all passed (#3924)", async () => {
+    const { root } = await draw("failed-countersign");
+    expect(root.querySelector("[data-check-one-more]")?.textContent).toBe(
+      "One more check failed: the other side's signed agreement does not verify.",
+    );
+  });
 
   it("the other side's agreement failing is said the same way in the notice and in the verifier's list: the deal report is not blamed", async () => {
     const { root } = await draw("failed-countersign");
@@ -197,6 +312,43 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     expect(root.querySelector("[data-approval-note]")).toBeNull();
     expect(root.querySelector("[data-deal-failure]")).toBeNull();
     expect(root.querySelector("[data-receipt-surface]")).not.toBeNull();
+    expect(root.querySelector('[data-top-line="failed"]')?.textContent).toBe(
+      "The time of these records is not confirmed",
+    );
+    expect(
+      root.querySelector('[data-surface="closing"]')?.textContent,
+    ).toContain(
+      "The signatures and the order of these records passed. The witness time-stamp failed its check, so no outside party confirms when they were sealed.",
+    );
+    // #3927: the top does not say there is no witness receipt, and the page offers to save a file, not proof.
+    expect(text(root)).not.toContain("No witness receipt covers");
+    expect(text(root)).toContain(
+      "The witness's signature did not verify, so this page cannot say when these records existed.",
+    );
+    expect(text(root)).toContain("Save this file");
+    // A failed time stamp is not an absent one, and nothing on the page takes a passing look (Sherlock2's conditions).
+    expect(text(root)).not.toContain("carries no witness time-stamp");
+    expect(text(root)).toContain(
+      "Witness time-stamp from Action State's witness: didn't verify",
+    );
+    expect(
+      root
+        .querySelector("[data-trust-glyph]")
+        ?.getAttribute("data-trust-glyph"),
+    ).not.toMatch(/sealed|checked/);
+    expect(root.querySelector("[data-trust-word]")?.textContent).not.toBe(
+      "Checks passed",
+    );
+    expect(root.querySelector('[data-surface="top"]')?.textContent).not.toMatch(
+      /\bVALID\b/,
+    );
+    expect(text(root)).not.toMatch(
+      /proof of (the )?time|proves (the )?time|time is proven/i,
+    );
+    for (const part of ["top", "action"])
+      expect(
+        root.querySelector(`[data-surface="${part}"]`)?.textContent,
+      ).not.toMatch(/\bproof\b/i);
     expect(
       root.querySelector("[data-top-line]")?.getAttribute("data-top-line"),
     ).toBe("failed");
@@ -204,7 +356,9 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       [...root.querySelectorAll("[data-failure-cause]")].map(
         (e) => e.textContent,
       ),
-    ).toEqual(["The witness time-stamp didn't verify."]);
+    ).toEqual([
+      "The witness's signature did not verify, so this page cannot say when these records existed.",
+    ]);
   });
 
   it("a deal receipt does not carry a notice another kind of bundle would: a verified copy has none", async () => {

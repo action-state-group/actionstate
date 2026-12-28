@@ -2384,6 +2384,7 @@
       // stand-alone keep copy. Read by sellerOf, which draws a name only once this page has checked it; a member that is
       // not an object is no opening, so the page says the seller is not named instead of refusing the copy.
       opening: own(book, "opening") && isMap(get(book, "opening")) ? get(book, "opening") : null,
+      words: words !== null,
       records: own(book, "records") ? bookPairs(get(book, "records"), "records") : null,
       received: null,
     };
@@ -2644,6 +2645,8 @@
       // Whether the copy carries the signed offer (book.offer). An audit copy leaves it out when the offer names a
       // contact address (PROFILE section 10; Sherlock2's ruling on evidencebook#1058).
       offer_carried: book.offer !== null,
+      // The copy carries the holder's own words (#3405), so the page does not say they are missing (#3928).
+      words_carried: book.words === true,
       // The seller's name as the buyer sealed it, drawn only on a keep copy that carries its opening and only once
       // this page recomputed the opening to the commitment the cited intent seals; null otherwise.
       seller: seller,
@@ -6498,6 +6501,17 @@
     if ((model.sealed_steps || []).some(function (s) { return s.altered; })) causes.push("altered");
     return causes;
   }
+  // The witness's time stamp alone failed, and the signatures and order affirmatively passed: the page says the time is not
+  // confirmed, never that the records can't be trusted (Sherlock2's condition on #3927).
+  function witnessOnlyFailure(model) {
+    var causes = dealFailure(model);
+    return causes.length === 1 && causes[0] === "witness" && model.checks !== null && model.counterparty_half_page !== "fail" &&
+      ["producer_signatures", "checkpoint", "interval_coverage", "per_record_membership", "graph_closure"].every(function (name) {
+        return own(model.checks, name) && model.checks[name].status === "pass";
+      });
+  }
+  // A deal copy that failed; the other receipt kinds share these controls and carry no deal checks.
+  function failedCopy(model) { return Array.isArray(model.sealed_steps) && model.book_witnessed !== undefined && dealFailure(model).length > 0; }
   function dealVerdictBase(model) {
     var failure = dealFailure(model);
     if (failure.length > 0) return { mood: null, line: "failed", causes: failure };
@@ -6648,7 +6662,8 @@
   P.proofDownload = function (model, cls, word) {
     var d = this.d;
     var name = proofName(model);
-    var link = d.el("a", { class: cls, href: "#", download: name, "data-proof-download": name }, [w(word || "deal.surface.download")]);
+    var said = failedCopy(model) ? "deal.surface.save.failed" : word || "deal.surface.download";
+    var link = d.el("a", { class: cls, href: "#", download: name, "data-proof-download": name }, [w(said)]);
     var text = model.proof_file;
     link.addEventListener("click", function () {
       var view = link.ownerDocument.defaultView;
@@ -6670,7 +6685,7 @@
   P.failedTopLine = function (model, verdict) {
     var d = this.d, self = this;
     var side = model.role === "buyer" ? "seller" : model.role === "seller" ? "buyer" : "other";
-    var line = [d.el("h2", { class: "cv-rcpt-headline cv-rcpt-headline--against", "data-top-line": "failed", "data-headline": "" }, [w("deal.top.failed")])];
+    var line = [d.el("h2", { class: "cv-rcpt-headline cv-rcpt-headline--against", "data-top-line": "failed", "data-headline": "" }, [w(witnessOnlyFailure(model) ? "deal.top.failed.witness" : "deal.top.failed")])];
     verdict.causes.forEach(function (cause) {
       if (cause === "altered") {
         // The steps named (Sherlock, #3799), and that the rest passed only where nothing else failed.
@@ -7741,7 +7756,7 @@
       var found = lines[pair[0]];
       var state = found === "pass" ? "passed" : found === "fail" ? "failed" : model.counterparty_half_page === "fail" ? "failed" : overall === "not_checked" ? null : overall === "failed" ? "failed" : "reported";
       if (state === null) return null;
-      return d.el("li", { class: "cv-rcpt-halfcheck", "data-check-state": state, "data-half-check": pair[0] }, [d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + state, "aria-hidden": "true" }, [w("deal.mark." + state)]), srWord(self.stateKey({ by: "page" }, state)), w(pair[1])]);
+      return d.el("li", { class: "cv-rcpt-halfcheck", "data-check-state": state, "data-half-check": pair[0] }, [d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + state, "aria-hidden": "true" }, [w("deal.mark." + state)]), srWord(self.stateKey({ by: "page" }, state)), w(pair[1])].concat(state === "reported" ? [w("deal.sep.dot"), w("deal.stamp.reported")] : []));
     }).filter(function (x) { return x !== null; });
   };
   // The steps, in two parts of Technical details (#448): Content (every step but a payment) and Payment steps (the
@@ -7834,7 +7849,7 @@
     head.push(this.note(notes.length ? d.el("span", {}, [sealed, " · ", w(notes.length === 1 ? "deal.steps.notes.one" : "deal.steps.notes", { count: derivedNode(d, "length", notes.length, notes.map(function (h) { return h.at.src; })) })]) : sealed, { "data-step-count": "" }));
     // The place of the person's own words, at the top of the list, though no file carries them yet (#3401).
     // An adjudicator holds neither side's words, so nothing is said to be missing from them.
-    if (model.audience !== "adjudicator") head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
+    if (model.audience !== "adjudicator" && !model.words_carried) head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
     // A file that holds one side's records says so once, at the top of the list (#3401).
     if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) head.push(this.note(w("deal.happened.one_book"), { "data-one-book": "" }));
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
@@ -8844,6 +8859,7 @@
     var mode = this.mode(model);
     var sub = mode === "audit" ? "deal.action.sub.audit" : mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
     if (this.noDispute(model) && own(WORDS, sub + ".nodispute")) sub += ".nodispute";
+    if (failedCopy(model)) sub = "deal.action.sub.failed";
     return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary", "deal.surface.save"), this.note(w(sub))]);
   };
 
@@ -8916,7 +8932,7 @@
     return key;
   };
   P.closing = function (model, list, verdict) {
-    var key = this.closingKey(model, list, verdict);
+    var key = witnessOnlyFailure(model) ? "deal.closing.failed.witness" : this.closingKey(model, list, verdict);
     // The caveat on the seller's name and site, moved here from the seller block (#814 item 2), unchanged.
     var caveat = this.namedSeller(model) ? this.d.el("span", { "data-party-note": "" }, [" ", w("deal.party.card.note")]) : null;
     return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model), caveat].filter(function (n) { return n; }));
