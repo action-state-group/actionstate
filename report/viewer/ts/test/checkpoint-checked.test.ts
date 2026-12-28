@@ -55,7 +55,7 @@ describe("a checkpoint checked in an earlier form (#3710)", () => {
     expect(row.textContent).toBe("checkpointed, earlier form");
     expect(row.dataset.seal).toBe("earlier_form");
     const why =
-      "The checkpoint's signature was checked. It is written in the format of an earlier draft, so this page does not call it verified.";
+      "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
     expect(row.title).toBe(why);
     expect(
       host.querySelector<HTMLElement>("[data-coverage-status]")!.title,
