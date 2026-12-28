@@ -58,6 +58,20 @@ def test_shown_commands_name_the_demo_dir(monkeypatch, tmp_path):
     assert folders.shown(command) == f"cd '{tmp_path}/a b'/x && ls '{tmp_path}/a b'/y"
 
 
+def test_a_command_typed_again_states_a_relative_demo_dir_as_absolute(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ARD_DEMO_DIR", "demo")
+    assert folders.retype("(cd ~/ard-demo && x)").startswith(f"export ARD_DEMO_DIR={tmp_path.resolve() / 'demo'}; (cd ")
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
+    assert folders.retype("(cd ~/ard-demo && x)") == f"(cd {tmp_path / 'demo'} && x)"
+
+
+def test_the_help_names_the_moved_demo_home_as_the_default(monkeypatch, tmp_path):
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path))
+    assert folders.shown("the demo home (default ~/.config/ard-commerce-demo)") == \
+        f"the demo home (default {tmp_path / 'ard-commerce-demo'})"
+
+
 def test_no_other_file_states_a_default_folder():
     literal = re.compile(r"""["']~/(\.config/ard-commerce-(demo|goose)|ard-demo(/(acp|testbed|capsule-anchor))?)["']""")
     allowed = {("goose/open-windows.py", "ACP_PREFIX_DEFAULT"), ("testbed.py", "default = Path("),

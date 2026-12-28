@@ -179,7 +179,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
                          "If this machine was busy with other work, stop that work, then start over with the RUNBOOK's "
                          "step 3, then step 4:")
             raise SystemExit("seed stopped: " + "; ".join(errors) + f"\n{again}\n  "
-                             + folders.shown(RESET_COMMAND) + "\n  " + folders.shown(seed_command(os.environ.get("ARD_RAIL", "ucp"))))
+                             + folders.retype(RESET_COMMAND) + "\n  " + folders.retype(seed_command(os.environ.get("ARD_RAIL", "ucp"))))
         say(f"the sample deals did not finish within {window_s} s on this machine: making them again, allowing "
             f"{2 * window_s} s")
         for p in ps.values():

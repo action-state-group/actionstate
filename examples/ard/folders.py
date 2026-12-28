@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Where the demo keeps its own folders, stated once (actionstate#3804): a folder's own variable wins; else, with
 ``ARD_DEMO_DIR`` set, it is inside that folder, so a run leaves nothing of its own in the home folder; else the usual place.
-capsulectl and its plugins are the exception: capsulectl loads plugins from the person's own ``~/.local`` only."""
+The exceptions are not the demo's to place: capsulectl loads plugins from the person's own ``~/.local`` only, and Goose
+keeps its saved recipes and last-used folders where it keeps them (the demo writes its Maya recipe and work folder there)."""
 from __future__ import annotations
 
 import hashlib
@@ -63,7 +64,18 @@ def shown(command: str) -> str:
     if not _moved():
         return command
     folder = shlex.quote(_moved())
+    for default, name in ((HOME_DEFAULT, "ard-commerce-demo"), (GOOSE_ROOT_DEFAULT, "ard-commerce-goose")):
+        command = command.replace(default, shlex.quote(os.path.join(_moved(), name)))
     return command.replace("$HOME/ard-demo", folder).replace(DEMO_DIR_DEFAULT, folder)
+
+
+def retype(command: str) -> str:
+    """:func:`shown` for a command the person types again: it changes folder, so a relative ``ARD_DEMO_DIR`` in their
+    shell would then name another one, and the command states the absolute one itself."""
+    value = os.environ.get("ARD_DEMO_DIR", "")
+    if not value or os.path.isabs(os.path.expanduser(value)):
+        return shown(command)
+    return f"export ARD_DEMO_DIR={shlex.quote(_moved())}; {shown(command)}"
 
 
 #: What setup.sh puts outside the demo folder (install_release), under the person's ``~/.local``.
