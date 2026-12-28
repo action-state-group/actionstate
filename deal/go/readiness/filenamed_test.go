@@ -28,12 +28,17 @@ func TestAFileTheSellerNamesNeverMeetsARow(t *testing.T) {
 
 	f.Files["delivery_proof"] = NamedFile{Kind: "receipt_proof", CommittedBy: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)}
 	a = Evaluate(p, f, "13.1", sideMerchant)
-	assert.Equal(t, SayFileNamed+"; committed before 2026-12-01T10:00:00Z", a.Rows[0].Say)
+	assert.Equal(t, SayFileNamed+"; a witness confirms it was committed before 2026-12-01T10:00:00Z", a.Rows[0].Say)
+
+	f.Files["delivery_proof"] = NamedFile{Kind: "receipt_proof", SignedAt: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC), AfterDispute: true}
+	a = Evaluate(p, f, "13.1", sideMerchant)
+	assert.Equal(t, SayFileNamed+"; signed 2026-12-01T09:00:00Z by the seller's clock; time not confirmed by anyone else; named after the dispute was opened", a.Rows[0].Say)
+	assert.Equal(t, ReadyIfFiles, a.State, "said, and still never met")
 
 	// The time is not cut short: "before" stays true under a second.
 	f.Files["delivery_proof"] = NamedFile{Kind: "receipt_proof", CommittedBy: time.Date(2026, 12, 1, 10, 0, 0, 900_000_000, time.UTC)}
 	a = Evaluate(p, f, "13.1", sideMerchant)
-	assert.Equal(t, SayFileNamed+"; committed before 2026-12-01T10:00:00.9Z", a.Rows[0].Say)
+	assert.Equal(t, SayFileNamed+"; a witness confirms it was committed before 2026-12-01T10:00:00.9Z", a.Rows[0].Say)
 
 	// A row the file holds stays met; the named file adds nothing.
 	f.Held["delivery_proof"] = Held
@@ -55,7 +60,7 @@ func TestANamedFileBesideOtherRows(t *testing.T) {
 	assert.Equal(t, NotEvaluable, Evaluate(rows, held(Unseen), "13.1", sideMerchant).State)
 
 	policy := Evaluate(filePack(merchantRow("policy", checkLimitedPolicy, "")), held(Absent), "13.1", sideMerchant)
-	assert.Contains(t, policy.Rows[0].Say, "does not show the buyer saw it")
+	assert.Contains(t, policy.Rows[0].Say, "the seller's own note and does not show the buyer saw the policy")
 }
 
 func TestOneAnswerWithNamedFiles(t *testing.T) {

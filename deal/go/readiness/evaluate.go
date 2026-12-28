@@ -117,9 +117,15 @@ const (
 type NamedFile struct {
 	// Kind is the record's word for the file.
 	Kind string
+	// SignedAt is when the naming record says it was signed, by the seller's
+	// own clock; zero when it says no time.
+	SignedAt time.Time
 	// CommittedBy is the time of a witnessed checkpoint covering the record;
-	// zero when only the seller's own clock says when it was sealed.
+	// zero when nobody else confirms when it was sealed.
 	CommittedBy time.Time
+	// AfterDispute is that the record naming the file was sealed after the
+	// dispute was opened.
+	AfterDispute bool
 }
 
 // The answers for one reason and side, and the row verdicts.
@@ -379,14 +385,23 @@ func (a *Answer) listFiles(files, answers map[string]string) {
 	a.Say = SayReadyIfFiles + strings.Join(a.Files, ", ")
 }
 
-// fileNamedSay is a file_named row's words.
+// fileNamedSay is a file_named row's words: when the naming record was signed,
+// whether a witness confirms it, and what naming it does not show.
 func fileNamedSay(check string, file NamedFile) string {
-	say := SayFileNamed + "; time not confirmed by anyone else"
-	if !file.CommittedBy.IsZero() {
-		say = SayFileNamed + "; committed before " + file.CommittedBy.UTC().Format(time.RFC3339Nano)
+	say := SayFileNamed
+	if !file.SignedAt.IsZero() {
+		say += "; signed " + file.SignedAt.UTC().Format(time.RFC3339Nano) + " by the seller's clock"
+	}
+	if file.CommittedBy.IsZero() {
+		say += "; time not confirmed by anyone else"
+	} else {
+		say += "; a witness confirms it was committed before " + file.CommittedBy.UTC().Format(time.RFC3339Nano)
+	}
+	if file.AfterDispute {
+		say += "; named after the dispute was opened"
 	}
 	if check == checkLimitedPolicy {
-		say = join(say, "the offer named this file; it does not show the buyer saw it")
+		say += "; it is the seller's own note and does not show the buyer saw the policy"
 	}
 	return say
 }
