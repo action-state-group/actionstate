@@ -857,6 +857,24 @@ func (c refundConfig) termReasons(a Action) []string {
 	return reasons
 }
 
+// termsReads is what termReasons read, whether or not it gave a reason: the
+// stated terms, and for the size of a purchase the currency, the amount from
+// the field this action carries it in, and a declared authorised maximum.
+func (c refundConfig) termsReads(a Action) []string {
+	var rd []string
+	if c.MinCancelHours != nil && statesTerms(a.RefundTerms) {
+		rd = append(rd, "refund_terms")
+	}
+	if c.Large != nil && slices.Contains(c.Large.ActionClasses, a.class()) {
+		_, amountFields := a.engineAmount()
+		rd = append(append(rd, "currency"), amountFields...)
+		if a.SpendAuthorizedMinor != nil {
+			rd = append(rd, "spend_authorized_minor")
+		}
+	}
+	return rd
+}
+
 type refundTerm struct {
 	until time.Time
 	text  string
@@ -989,23 +1007,14 @@ func checkRefundability(a Action, c refundConfig) (out Constraint) {
 		return outOfScope(id, method)
 	}
 	if reasons := c.termReasons(a); len(reasons) > 0 {
-		rd = append(rd, "refundable", "refund_terms", "currency", "amount_minor")
+		rd = append(append(rd, "refundable"), c.termsReads(a)...)
 		evidence := canon.Obj(append([]canon.Member{canon.M("refundable", boolOrNull(a.Refundable)),
 			canon.M("rail", strOrNull(a.Rail)), canon.M("reasons", canon.Strs(reasons))}, c.termsMember(a)...)...)
 		c := decided(id, method, Fail, evidence)
 		c.failNote = "the refund terms or the size of the purchase need a yes"
 		return c
 	}
-	rd = append(rd, "refundable")
-	// The stated terms and, for the size of a purchase, the amount were read
-	// and gave no reason to ask.
-	if c.MinCancelHours != nil && statesTerms(a.RefundTerms) {
-		rd = append(rd, "refund_terms")
-	}
-	if c.Large != nil && slices.Contains(c.Large.ActionClasses, a.class()) {
-		_, amountFields := a.engineAmount()
-		rd = append(append(rd, "currency"), amountFields...)
-	}
+	rd = append(append(rd, "refundable"), c.termsReads(a)...)
 	if a.Refundable == nil {
 		return missingField(id, method, "refundable")
 	}
