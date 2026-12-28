@@ -159,7 +159,7 @@ func TestDealHelpGroups(t *testing.T) {
 	for args, want := range map[string][]string{
 		"offer":  {"cancel", "decline"},
 		"canary": {"run", "watch"},
-		"sample": {"over-limit", "pay"},
+		"sample": {"never-arrived", "over-limit", "pay"},
 		"host":   {"init", "join"},
 		// `tick`'s group does not reach the cadence the core grafts here.
 		"cll checkpoint": {"cadence", "create", "publish", "status"},
