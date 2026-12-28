@@ -110,13 +110,13 @@ for (const { card, file } of CARDS) {
     expectNotice(notices, banner, "not-witnessed");
   });
 
-  it(`${card} card: NOT_CHECKED: a receipt AAC could not check keeps "stated by the bundle, not checked here"`, async () => {
+  it(`${card} card: NOT_CHECKED: a receipt AAC could not check keeps "stated by the file, not checked here"`, async () => {
     const { banner, witness, brief, notices } = await page(file, [RECEIPT]);
     expect(banner.dataset.verify).not.toBe("failed");
     expect(witness.dataset.witness).toBe("not-checked");
     expectNotice(notices, banner, "not-witnessed");
     expect(witness.textContent).toMatch(
-      /^"https:\/\/witness\.example\/log" \(tree size 1,234\): stated by the bundle, not checked here\./u,
+      /^"https:\/\/witness\.example\/log" \(tree size 1,234\): stated by the file, not checked here\./u,
     );
     expect(witness.textContent).not.toContain("verifies");
     expect(brief).toContain("◐ reported, not checked here");

@@ -243,7 +243,7 @@ or verdict moves, and nothing is re-judged.
   relabelled clean. `layout.grouping` is fixed. A bidi or other invisible
   character anywhere in a pack's text, or in its `id`, is refused outright,
   never merely stripped for a check. The lines that say what the page
-  checked or didn't ("stated by the bundle, not checked here", "which this
+  checked or didn't ("stated by the file, not checked here", "which this
   page does not check", the withheld-report and "not stated" notices, the
   producer's-text and "not evidence" labels; the list is `LOCKED_ENTRIES` in
   `ts/src/contract-report-wording.ts`) are fixed, because they are the page's

@@ -262,7 +262,7 @@ it("a supplied pack's id carrying a bidi or other invisible format character is 
   expect(() => readWordingPack(pack("test/‮bad‬@1"))).toThrow(WordingPackError);
 });
 
-it("the front says witnessed by as stated by the bundle, not checked here (SEAMS ruling 12)", () => {
+it("the front says witnessed by as stated by the file, not checked here (SEAMS ruling 12)", () => {
   expect(DEFAULT_PACKS.lines.entries["prov.witness.label"]).toBe(
     "Witnessed by",
   );
