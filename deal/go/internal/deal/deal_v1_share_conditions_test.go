@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -644,6 +645,8 @@ func TestAReferenceNamingTheAccountIsRecordedAndNotPassedOn(t *testing.T) {
 	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--out", leg)
 	assert.Equal(t, account, legRef(t, leg)["value"])
 	dealRun(t, "tick", "--now")
+	// The holder's own copy is theirs: it carries the reference.
+	dealRun(t, "report", "--deal", dealID, "--bundle", filepath.Join(t.TempDir(), "own.json"))
 	copyFile := filepath.Join(t.TempDir(), "copy.json")
 	refusal := v1Err(t, "report", "--deal", dealID, "--share", "audit", "--to", "the reader", "--bundle", copyFile)
 	assert.Contains(t, refusal, "refusing to write")
@@ -664,6 +667,10 @@ func TestAnotherFieldNamingTheAccountIsNotRecorded(t *testing.T) {
 	assert.NotContains(t, refusal, account)
 	dealRun(t, note(`{"bank_account":"`+account+`"}`)...)
 	assert.Contains(t, v1Err(t, note(`{"pay_to":"account `+account+`"}`)...), `"pay to"`)
+	// Any other member of the terms, a change's source, and a member that
+	// borrows what the offer states elsewhere.
+	assert.Contains(t, v1Err(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"bank","terms":{"place":"desk `+account+`"}}`)), `"place"`)
+	assert.Contains(t, v1Err(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"desk `+account+`","terms":{"item":"sticker"}}`)), `"source"`)
 	_, export := exportRecords(t, id)
 	assert.NotContains(t, string(mustRead(t, export)), account)
 
@@ -708,4 +715,22 @@ func TestALabelOrAHeldObjectNamingTheAccountIsRefused(t *testing.T) {
 	_, err = approvalSaying(t, check, "proceed", "yes", `{"hold":"Hold","proceed":"Pay `+account+`"}`)
 	require.ErrorContains(t, err, `"the proceed option"`)
 	assert.NotContains(t, err.Error(), account)
+}
+
+// A send reads past a payment reference's value and nothing else.
+func TestASendReadsPastOnlyThePaymentReference(t *testing.T) {
+	key := make([]byte, 32)
+	g := &accountGate{key: key, pastRefs: true, forms: map[string]bool{accountForm(key, "771100"): true}, endings: map[string]bool{"1100": true}}
+	b64 := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+	for _, passes := range []string{
+		`{"payment_ref":"771100"}`, `{"settlement":{"payment_ref":{"value":"771100"}}}`, `{"record":"` + b64(`{"body":{"payment_ref":"771100"}}`) + `"}`,
+	} {
+		assert.NoError(t, g.check([]byte(passes)), passes)
+	}
+	for _, refused := range []string{
+		`{"payment_ref":"771100","rail":"wire_771100"}`, `{"payment_ref":{"value":"771100","origin":"https://shop771100.example"}}`,
+		`{"record":"` + b64(`{"body":{"payment_ref":"771100","note":"771100"}}`) + `"}`, `{"tracking":771100}`,
+	} {
+		assert.ErrorContains(t, g.check([]byte(refused)), "bank account number", refused)
+	}
 }

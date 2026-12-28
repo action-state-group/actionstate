@@ -555,7 +555,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			}
 		}
 		// Read before anything is staged beside the file.
-		if share != "" {
+		if share != "" && share != dealprofile.AudienceKeep {
 			if err := s.refuseAccounts(ctx, []string{dealID}, file); err != nil {
 				return err
 			}

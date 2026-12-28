@@ -63,8 +63,8 @@ func (s *dealSession) bookPairAt(ctx context.Context, d *v1Deal, seq int) ([]byt
 // The pair is read for the deal's account as it is written: a record sealed
 // by an earlier run, or one whose payment reference is its own member, is
 // read too (actionstate#3827).
-func (s *dealSession) writePush(ctx context.Context, c *cobra.Command, dealID string, pair []byte, out string, result map[string]any, refs ...string) error {
-	g, err := s.sendGate(ctx, dealID, refs...)
+func (s *dealSession) writePush(ctx context.Context, c *cobra.Command, dealID string, pair []byte, out string, result map[string]any) error {
+	g, err := s.sendGate(ctx, dealID)
 	if err != nil {
 		return err
 	}

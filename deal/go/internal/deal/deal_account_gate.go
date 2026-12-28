@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -39,8 +40,8 @@ func (s *dealSession) refuseAccounts(ctx context.Context, dealIDs []string, file
 // sealCheck is next with the account read ahead of it: a record to send that
 // writes the deal's account is refused before it is sealed. The deal's
 // digests are read here, not inside the store's write.
-func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi.BeforeSeal, refs ...string) (dealapi.BeforeSeal, error) {
-	g, err := s.sendGate(ctx, dealID, refs...)
+func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi.BeforeSeal) (dealapi.BeforeSeal, error) {
+	g, err := s.sendGate(ctx, dealID)
 	if err != nil {
 		return nil, err
 	}
@@ -56,42 +57,47 @@ func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi
 	}, nil
 }
 
-// sendGate is accountGateOf for what goes to the other side: it reads past the
-// deal's payment references and refs, the one of this command.
-func (s *dealSession) sendGate(ctx context.Context, dealID string, refs ...string) (*accountGate, error) {
+// sendGate is accountGateOf for what goes to the other side.
+func (s *dealSession) sendGate(ctx context.Context, dealID string) (*accountGate, error) {
 	g, err := s.accountGateOf(ctx, dealID)
-	if err != nil || g == nil {
-		return g, err
+	if g != nil {
+		g.pastRefs = true
 	}
-	g.passes = slices.DeleteFunc(append(slices.Clone(g.refs), refs...), func(v string) bool { return v == "" })
-	return g, nil
+	return g, err
 }
 
 // refuseInStep refuses a step before it is sealed when a field other than the
-// bank account writes the deal's account (actionstate#3954): another of its
-// conditions, or an approval's own option label. The person's own words, the
-// other side's messages and a payment reference are recorded as given, and so
-// is a condition the offer itself states.
+// bank account writes the deal's account (actionstate#3954): another member
+// of its terms, a change's source, or an approval's own option label. The
+// person's own words, the other side's messages and a payment reference are
+// recorded as given, and so is what the offer itself states in that member.
 func (s *dealSession) refuseInStep(ctx context.Context, dealID string, events []sealedEvent, ev dealEvent) error {
 	g, err := s.accountGateFrom(ctx, dealID, append(slices.Clone(events), sealedEvent{Event: ev}))
 	if err != nil || g == nil {
 		return err
 	}
-	offered := map[string]bool{}
+	offered := map[string]string{}
 	for _, se := range events {
 		if o := se.Event.Open; o != nil {
-			for _, v := range o.Terms.Conditions {
-				offered[v] = true
+			if err := termFields(o.Terms, offered); err != nil {
+				return err
 			}
 		}
 	}
 	fields := map[string]string{}
 	for _, t := range eventTerms(ev) {
-		for name, v := range t.Conditions {
-			if name != bankAccountCondition && !offered[v] {
-				fields[agreedWords(printableTerm(name))] = v
+		given := map[string]string{}
+		if err := termFields(*t, given); err != nil {
+			return err
+		}
+		for name, v := range given {
+			if offered[name] != v {
+				fields[name] = v
 			}
 		}
+	}
+	if c := ev.Change; c != nil && c.Source != "" {
+		fields["source"] = c.Source
 	}
 	if a := ev.Approval; a != nil {
 		for name, label := range a.ShownOptions {
@@ -110,27 +116,75 @@ func (s *dealSession) refuseInStep(ctx context.Context, dealID string, events []
 	return nil
 }
 
+// checkMember reads a leg's payment_ref before it is sealed: every member of
+// it but its value.
+func (g *accountGate) checkMember(ref []byte) error {
+	if g == nil {
+		return nil
+	}
+	wrapped, err := json.Marshal(map[string]json.RawMessage{"payment_ref": ref})
+	if err != nil {
+		return err
+	}
+	return g.check(wrapped)
+}
+
 // named says the refusal came from a payment reference, when the file passes
 // once the deal's references are read past.
 func (g *accountGate) named(file []byte, refused error) error {
+	if g == nil {
+		return refused
+	}
 	past := *g
-	past.passes = g.refs
-	if len(g.refs) == 0 || past.check(file) != nil {
+	past.pastRefs = true
+	if past.check(file) != nil {
 		return refused
 	}
 	return cli.InputError(refused.Error() + " (payment_ref)")
+}
+
+// termFields writes each text member of t, by the name the person sees, into
+// fields; the bank account itself is left out.
+func termFields(t dealTerms, fields map[string]string) error {
+	conditions := t.Conditions
+	t.Conditions = nil
+	for name, v := range conditions {
+		if name != bankAccountCondition {
+			fields[agreedWords(printableTerm(name))] = v
+		}
+	}
+	raw, err := json.Marshal(t)
+	if err != nil {
+		return err
+	}
+	var members map[string]any
+	if err := json.Unmarshal(raw, &members); err != nil {
+		return err
+	}
+	for name, v := range members {
+		switch v := v.(type) {
+		case string:
+			fields[agreedWords(name)] = v
+		case map[string]any, []any:
+			// A nested member is read whole, its keys and strings.
+			nested, err := json.Marshal(v)
+			if err != nil {
+				return err
+			}
+			fields[agreedWords(name)] = string(nested)
+		}
+	}
+	return nil
 }
 
 type accountGate struct {
 	key     []byte // not 32 bytes: the store no longer holds it
 	forms   map[string]bool
 	endings map[string]bool
-	// refs are the deal's payment references, as recorded.
-	refs []string
-	// passes are the values a send gate reads past: a payment reference is
-	// the bank's own fact, recorded as given and sent to the other side
-	// (actionstate#3954). A copy for anyone else passes nothing.
-	passes []string
+	// pastRefs reads past the payment_ref members, and nothing else: a
+	// payment reference is the bank's own fact, recorded as given and sent to
+	// the other side (actionstate#3954). A copy for anyone else reads them.
+	pastRefs bool
 }
 
 // accountSteps reads a deal's local steps as stored, writing nothing.
@@ -186,12 +240,6 @@ func (s *dealSession) accountGateFrom(ctx context.Context, dealID string, events
 		for _, t := range eventTerms(se.Event) {
 			add(t.Conditions[bankAccountCondition])
 		}
-		if sn := se.Event.Snapshot; sn != nil && sn.PaymentRef != "" {
-			g.refs = append(g.refs, sn.PaymentRef)
-		}
-		if act := se.Event.Act; act != nil && act.Reference != "" {
-			g.refs = append(g.refs, act.Reference)
-		}
 		if sn := se.Event.Snapshot; sn != nil && sn.ComparedAccounts != nil {
 			add(sn.ComparedAccounts.Asked)
 			add(sn.ComparedAccounts.Agreed)
@@ -229,6 +277,14 @@ func (g *accountGate) check(data []byte) error {
 	if len(g.key) != 32 {
 		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
 	}
+	if g.pastRefs {
+		var v any
+		dec := json.NewDecoder(bytes.NewReader(data))
+		dec.UseNumber()
+		if dec.Decode(&v) == nil {
+			return g.readPastRefs(v, 0)
+		}
+	}
 	if err := g.read(string(data), 0); err != nil {
 		return err
 	}
@@ -264,6 +320,55 @@ func (g *accountGate) check(data []byte) error {
 	return walk(v)
 }
 
+// readPastRefs reads every key and value of v but a payment_ref's value,
+// opening what is encoded so that a reference inside it is known by its name.
+func (g *accountGate) readPastRefs(v any, depth int) error {
+	switch t := v.(type) {
+	case map[string]any:
+		for k, m := range t {
+			if err := g.read(k, depth); err != nil {
+				return err
+			}
+			if k == "payment_ref" {
+				ref, ok := m.(map[string]any)
+				if !ok {
+					continue
+				}
+				ref = maps.Clone(ref)
+				delete(ref, "value")
+				m = ref
+			}
+			if err := g.readPastRefs(m, depth); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for _, m := range t {
+			if err := g.readPastRefs(m, depth); err != nil {
+				return err
+			}
+		}
+	case json.Number:
+		return g.read(t.String(), depth)
+	case string:
+		if depth < 2 {
+			for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawURLEncoding} {
+				raw, err := enc.DecodeString(t)
+				var inner any
+				if err == nil {
+					dec := json.NewDecoder(bytes.NewReader(raw))
+					dec.UseNumber()
+					if dec.Decode(&inner) == nil {
+						return g.readPastRefs(inner, depth+1)
+					}
+				}
+			}
+		}
+		return g.read(t, depth)
+	}
+	return nil
+}
+
 // read reads s as written and with its escapes (URL, HTML, JSON) decoded,
 // each folded the same way, and what its encoded runs hold.
 func (g *accountGate) read(s string, depth int) error {
@@ -273,7 +378,6 @@ func (g *accountGate) read(s string, depth int) error {
 		texts = append(texts, decoded)
 	}
 	for _, text := range texts {
-		text = string(removeAllowed([]byte(text), g.passes))
 		if depth < 2 {
 			for _, run := range gateEncoded.FindAllString(text, -1) {
 				if inner, ok := gateDecode(run); ok {
