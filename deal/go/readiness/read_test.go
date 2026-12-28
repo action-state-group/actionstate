@@ -42,9 +42,10 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 		sealed(seller, "accept", answer(xdealv1.StatementNames{CancelRequest: &xdealv1.Ref{Digest: "cancel"}}, "accepted")),
 	})
 	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_made", "return_details", "date_received",
-		"expected_date_or_address", "claim_answered", "credit_issued", "credit_due"} {
+		"expected_date_or_address", "claim_answered", "credit_due"} {
 		assert.Equal(t, Held, f.Held[fact], fact)
 	}
+	assert.Equal(t, Absent, f.Held["credit_issued"], "a refund off the card")
 	assert.Equal(t, []string{"card"}, f.Rails, "a refund leg's rail is not the payment's")
 	assert.True(t, f.CancelReached, "the seller answered the cancel request")
 	assert.Equal(t, Unseen, f.Held["delivery_proof"])
@@ -137,7 +138,7 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 }
 
 func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
-	buyer, seller, refund := xdealv1.RoleBuyer, xdealv1.RoleSeller, &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}}
+	buyer, seller, refund := xdealv1.RoleBuyer, xdealv1.RoleSeller, &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{}}
 	read := func(entries ...entry) Facts { return factsOf(&xdealv1.AgreeBody{}, nil, entries) }
 	for _, status := range []string{"pending", "failed", ""} {
 		leg := sealed(seller, "refund", refund)
@@ -146,7 +147,7 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 		assert.Equal(t, Held, f.Held["credit_due"], status)
 		assert.Equal(t, Absent, f.Held["credit_issued"], status)
 	}
-	later := sealed(seller, "later", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}, Supersedes: &xdealv1.Ref{Digest: "refund"}})
+	later := sealed(seller, "later", &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{}, Supersedes: &xdealv1.Ref{Digest: "refund"}})
 	later.status, later.rec.Block.Seq = "failed", 2
 	assert.Equal(t, Absent, read(sealed(seller, "refund", refund), later).Held["credit_issued"], "a superseded leg")
 	other := later
@@ -167,7 +168,7 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 		&xdealv1.PerformBody{Act: "return_unused", Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}})})
 	assert.Equal(t, Held, returned.Held["return_made"])
 	assert.Equal(t, Held, returned.Held["date_received"])
-	remedy := read(sealed(seller, "remedy", &xdealv1.SettleBody{Leg: "payer", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}))
+	remedy := read(sealed(seller, "remedy", &xdealv1.SettleBody{Leg: "payer", Rail: "card", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}))
 	assert.Equal(t, Held, remedy.Held["credit_issued"])
 	assert.Empty(t, remedy.Rails, "a remedy's rail is not the payment's")
 	// What states no money owed back: a seller's receipt of a return, a perform remedy, an answer.
@@ -322,7 +323,7 @@ func TestTheOtherSidesSecondBookIsRead(t *testing.T) {
 func TestASettledRefundNeedsItsReference(t *testing.T) {
 	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
 	leg := func(digest, reference string) entry {
-		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}})
+		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{}})
 		e.reference = reference
 		return e
 	}
@@ -343,6 +344,46 @@ func TestASettledRefundNeedsItsReference(t *testing.T) {
 		assert.Empty(t, f.Gets)
 		assert.Contains(t, f.Notes["credit_issued"], "(reference: r1)")
 	}
+}
+
+// A refund on the simulated rail moved no money: the credit is owed, not
+// shown as paid, whatever its reference. A refund on a real rail beside it
+// holds, in either order.
+func TestASimulatedRefundIsNoCredit(t *testing.T) {
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
+	leg := func(digest, rail string) entry {
+		return sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{}})
+	}
+	only := factsOf(agreement, nil, []entry{leg("a", xdealv1.RailSimulated)})
+	assert.Equal(t, Held, only.Held["credit_due"])
+	assert.Equal(t, Absent, only.Held["credit_issued"])
+	assert.Equal(t, "your own record says it settled on the simulated rail, not card, so nothing shows a refund to the card; if you refunded another way, keep that proof outside the record", only.Notes["credit_issued"])
+	for _, entries := range [][]entry{{leg("a", xdealv1.RailSimulated), leg("b", "card")}, {leg("b", "card"), leg("a", xdealv1.RailSimulated)}} {
+		f := factsOf(agreement, nil, entries)
+		assert.Equal(t, Held, f.Held["credit_issued"])
+		assert.Contains(t, f.Notes["credit_issued"], "record that it settled")
+	}
+}
+
+// A real refund with no reference says so, whatever a simulated one beside
+// it says; a simulated payment sets no payment time.
+func TestASimulatedLegHidesNothingAndPaysNothing(t *testing.T) {
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
+	leg := func(digest, rail, reference string) entry {
+		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{}})
+		e.reference = reference
+		return e
+	}
+	real, simulated := leg("a", "card", ""), leg("b", xdealv1.RailSimulated, "r1")
+	for _, entries := range [][]entry{{real, simulated}, {simulated, real}} {
+		f := factsOf(agreement, nil, entries)
+		assert.Equal(t, referenceGet, f.Gets["credit_issued"])
+		assert.Contains(t, f.Notes["credit_issued"], "no payment reference")
+	}
+	paid := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil,
+		[]entry{sealed(xdealv1.RoleBuyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: xdealv1.RailSimulated})})
+	assert.True(t, paid.PaidAt.IsZero())
+	assert.Equal(t, []string{xdealv1.RailSimulated}, paid.Rails)
 }
 
 // 13.7 takes either day: the one it arrived, or the one the offer says it was
@@ -384,7 +425,7 @@ func TestAnAnsweredClaimAndAReturnWithoutItsCarrier(t *testing.T) {
 	notMet := []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}
 	f := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, nil, []entry{
 		sealed(xdealv1.RoleBuyer, "claim", &xdealv1.StatementBody{Statements: notMet}),
-		sealed(xdealv1.RoleSeller, "answer", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}}),
+		sealed(xdealv1.RoleSeller, "answer", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}, Statements: notMet}),
 	})
 	assert.Equal(t, Held, f.Held["claim_answered"])
 	assert.Equal(t, Held, f.Held["attempt_to_resolve"], "the seller's answer is a sign they got it")

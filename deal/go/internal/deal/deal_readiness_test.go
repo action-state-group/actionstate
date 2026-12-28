@@ -51,7 +51,7 @@ func TestDisputeReadinessMissingThenReady(t *testing.T) {
 	missing := readinessRun(t, "--deal", h.dealID, "--dispute-readiness", "13.6")
 	assert.True(t, strings.HasPrefix(missing, "Rules: Visa "), missing)
 	for _, want := range []string{"13.6 (the buyer says a refund they are owed was not paid), you are the seller (the rules say merchant): missing",
-		readinessNote, "rule 11.11.7.6, the refund was paid: missing (not in this file). Get: if the refund was paid, record it as settled with its reference (`capsulectl deal settle` with your cancel check and --reverses LEG: --sent before paying, then --status settled, or failed if it did not go through); if it was paid without --sent, keep the rail's proof outside the record; if it was never paid or sent, there is no record to add"} {
+		readinessNote, "rule 11.11.7.6, the refund was paid: missing (not in this file). Get: if the refund was paid, record it as settled with its reference (`capsulectl deal settle` with your cancel check and --reverses LEG: --sent before paying, then --status settled --rail card, or failed if it did not go through); if it was paid without --sent, keep the rail's proof outside the record; if it was never paid or sent, there is no record to add"} {
 		assert.Contains(t, missing, want)
 	}
 	assert.NotContains(t, missing, readinessReadyNote)
@@ -71,7 +71,7 @@ func TestDisputeReadinessMissingThenReady(t *testing.T) {
 	require.Equal(t, "pass", out["verdict"], "%v", out)
 	refund := []string{"settle", "--deal", h.dealID, "--check", out["check_id"].(string), "--reverses", received["digest"].(string)}
 	dealRun(t, append(refund, "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat("71", 32))...)
-	dealRun(t, append(refund, "--status", "settled", "--out", filepath.Join(t.TempDir(), "refund.json"))...)
+	dealRun(t, append(refund, "--status", "settled", "--rail", "card", "--out", filepath.Join(t.TempDir(), "refund.json"))...)
 
 	// Records past the last checkpoint: the report's own wait, and no answer.
 	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--dispute-readiness", "13.6"), "the next scheduled checkpoint covers it")
