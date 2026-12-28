@@ -1315,6 +1315,19 @@ func domainWords(signer, apex string) string {
 	}
 }
 
+// agentCardAt is the first card the agent went ahead on with no words of the
+// user's, or -1. The terms it adopted are not the user's agreement.
+func agentCardAt(events []sealedEvent) int {
+	return slices.IndexFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Approval
+		return a != nil && a.Proceed && a.Reason == "" && a.Approver == "agent_card"
+	})
+}
+
+// dealBasisAgreedPrice is approvedAmount's basis when only the agreed price is
+// known.
+const dealBasisAgreedPrice = "the agreed price"
+
 // approvedAmount is what the user approved, from our own sealed steps: the
 // amount on the last check that went ahead, else the user's limit, else the
 // agreed price. limit is true when only a ceiling is known. An answer with no
@@ -1328,10 +1341,7 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 		byID[se.CapsuleID] = se
 	}
 	currency = state.agreed.Currency
-	cardAt := slices.IndexFunc(events, func(se sealedEvent) bool {
-		a := se.Event.Approval
-		return a != nil && a.Proceed && a.Reason == "" && a.Approver == "agent_card"
-	})
+	cardAt := agentCardAt(events)
 	for i := len(events) - 1; i >= 0; i-- {
 		a := events[i].Event.Approval
 		// In typed records a check that needed no approval authorizes the
@@ -1375,9 +1385,192 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 		return state.intent.MaxTotalMinor, state.boundCurrency(), dealBasisYourLimit, []string{events[0].CapsuleID}, true
 	}
 	if state.agreed.PriceMinor != nil && cardAt < 0 {
-		return state.agreed.PriceMinor, currency, "the agreed price", []string{events[0].CapsuleID}, false
+		return state.agreed.PriceMinor, currency, dealBasisAgreedPrice, []string{events[0].CapsuleID}, false
 	}
 	return nil, currency, "", nil, false
+}
+
+// comparedValue is one of the values a confirmation is compared on, as the
+// answer to recording it says it: against what the deal records, never what
+// the user agreed or approved, which a later step of the deal can have moved.
+// Result is "match", "differs", "within_limit" (the deal records no price,
+// only the person's limit), "none_found" (no likely duplicate, no early
+// charge) or "not_compared", which is never a match.
+type comparedValue struct {
+	What      string `json:"what"`
+	Result    string `json:"result"`
+	Recorded  string `json:"recorded,omitempty"`
+	Confirmed string `json:"confirmed,omitempty"`
+	Basis     string `json:"basis,omitempty"`
+	Detail    string `json:"detail,omitempty"`
+}
+
+// confirmationCompared sets the merchant email just sealed on a deal beside
+// what the deal records: total, quantity, a charge before the email's
+// cancel-by date and a likely duplicate charge. before are the deal's steps
+// without this one. Only the shop's own signed email can match: another
+// sender's is named where it differs and is not compared where it does not.
+// nil when the deal's state cannot be read.
+func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue {
+	// Only an email that confirms has comparisons: a quote, a cancellation or
+	// one that says neither confirms nothing.
+	if e.Email == nil || e.Email.Parsed.Kind != "confirmation" {
+		return nil
+	}
+	const this = "this step"
+	se := sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &e}, CapsuleID: this}
+	events := append(slices.Clone(before), se)
+	state, err := foldDeal(events)
+	if err != nil {
+		return nil
+	}
+	_, anomalies := merchantReport(events, state)
+	differs := map[string]string{}
+	for _, a := range anomalies {
+		if slices.Contains(a.Steps, this) {
+			// One line per kind, every finding of it: a third charge of the
+			// same amount is a duplicate of both earlier ones.
+			if differs[a.Kind] != "" {
+				differs[a.Kind] += "; "
+			}
+			differs[a.Kind] += a.Text
+		}
+	}
+	p := e.Email.Parsed
+	p.TotalMinor, p.Currency = e.Email.total(state.terms.Currency)
+	own := signedByShop(e.Email.DKIM, shopAt(events, se))
+	says := emailSays(own, e.Email.DKIM, shopAt(events, se))
+	value := func(what, kind, same string, comparable bool) comparedValue {
+		v := comparedValue{What: what, Result: "not_compared"}
+		if text, ok := differs[kind]; ok {
+			v.Result, v.Detail = "differs", text
+		} else if own && comparable {
+			v.Result = same
+		}
+		return v
+	}
+	total := comparedTotal(events, state, p, own, says)
+	quantity := comparedValue{What: "quantity", Result: "not_compared"}
+	var qty int64
+	for _, it := range p.Items {
+		qty += it.Quantity
+	}
+	if qty > 0 {
+		quantity.Confirmed = strconv.FormatInt(qty, 10)
+	}
+	if want := state.agreed.Quantity; want > 0 {
+		quantity.Recorded = strconv.FormatInt(want, 10)
+		switch {
+		case qty > 0 && qty != want:
+			quantity.Result = "differs"
+			quantity.Detail = fmt.Sprintf("The deal's quantity was %d; %s%d", want, says, qty)
+		case qty > 0 && own:
+			quantity.Result = "match"
+		}
+	}
+	// A duplicate between other steps (the agent's own two payments) is not
+	// this email's finding, and "none found" would not be true either.
+	duplicate := value("duplicate_charge", "duplicate_charge", "none_found", p.TotalMinor != nil)
+	if duplicate.Result == "none_found" && slices.ContainsFunc(anomalies, func(a dealReportItem) bool { return a.Kind == "duplicate_charge" }) {
+		duplicate.Result = "not_compared"
+	}
+	chargedOn := ""
+	if p.TotalMinor != nil && len(p.SentAt) >= 10 {
+		chargedOn = p.SentAt[:10]
+	}
+	return []comparedValue{
+		total,
+		quantity,
+		// Both dates are the email's own, so a charge that is not early is
+		// nothing found, never something recorded.
+		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && chargedOn != ""),
+		duplicate,
+	}
+}
+
+// comparedTotal compares a confirmation's total with the deal's recorded
+// price, then with what a check of the deal went ahead on, then with the
+// person's limit. It claims no approval: the checked amount can be an earlier
+// merchant's.
+func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed, own bool, says string) comparedValue {
+	v := comparedValue{What: "total", Result: "not_compared"}
+	// price_minor is one item's: the email's total is compared with the order's.
+	// Without a usable quantity nothing is compared, and that is said: a
+	// silent line would read as if the two agree.
+	price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity)
+	if !ok {
+		v.Detail = "The quantity on this deal could not be read, so the total was not compared"
+		return v
+	}
+	named := "price"
+	if state.agreed.Quantity > 1 {
+		named = "total"
+	}
+	approved, approvedCur, basis, _, limit := approvedAmount(events, state)
+	var checked *int64
+	if !limit && basis != dealBasisAgreedPrice {
+		checked = approved
+	}
+	bound := state.intent.MaxTotalMinor
+	boundCur := state.boundCurrency()
+	switch {
+	case price != nil:
+		v.Recorded, v.Basis = formatMoney(*price, state.agreed.Currency), "the deal's "+named
+	case checked != nil:
+		v.Recorded, v.Basis = formatMoney(*checked, approvedCur), "an earlier check"
+	case bound != nil:
+		v.Basis = dealBasisYourLimit
+	}
+	if p.TotalMinor == nil {
+		return v
+	}
+	// An email that names no currency is in the deal's.
+	cur := cli.FirstNonEmpty(p.Currency, state.terms.Currency)
+	v.Confirmed = formatMoney(*p.TotalMinor, cur)
+	within := ""
+	over := bound != nil && (!sameCurrency(cur, boundCur) || *p.TotalMinor > *bound)
+	if bound != nil && sameCurrency(cur, boundCur) {
+		where := "within"
+		if over {
+			where = "over"
+		}
+		within = ", " + where + " your limit of " + formatMoney(*bound, boundCur)
+	}
+	other := func(amount int64, in string) bool { return !sameCurrency(cur, in) || *p.TotalMinor != amount }
+	switch {
+	case price != nil && other(*price, state.agreed.Currency):
+		was := v.Recorded
+		if q := state.agreed.Quantity; q > 1 {
+			was += " (" + strconv.FormatInt(q, 10) + " at " + formatMoney(*state.agreed.PriceMinor, state.agreed.Currency) + " each)"
+		}
+		v.Result, v.Detail = "differs", "The deal's "+named+" was "+was+"; "+says+v.Confirmed+within
+	case checked != nil && other(*checked, approvedCur):
+		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; an earlier check on this deal was for "+formatMoney(*checked, approvedCur)
+	case over:
+		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; your limit is "+formatMoney(*bound, boundCur)
+	case !own:
+	case price != nil:
+		// "total" is said to match only against a price the deal records.
+		v.Result = "match"
+	case bound != nil:
+		v.Result = "within_limit"
+	}
+	return v
+}
+
+// emailSays opens what an email gives: the shop's own is stated as the shop's,
+// another is named for what it is.
+func emailSays(own bool, v merchantEmailVerdict, shop dealWho) string {
+	if own {
+		return "the shop's email says "
+	}
+	return emailNamedUnsigned(v, shop) + " gives "
+}
+
+// sameCurrency is whether two amounts are in one currency: one that names none
+// is in the other's.
+func sameCurrency(a, b string) bool {
+	return a == "" || b == "" || strings.EqualFold(a, b)
 }
 
 // merchantReport sets every sealed merchant email beside what was approved,
@@ -1449,7 +1642,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 				row.ChargedOn = p.SentAt[:10]
 			}
 			charges = append(charges, charge{*p.TotalMinor, p.Currency, p.OrderID, emailDigest(m.Raw), se.CapsuleID, own})
-			sameCur := p.Currency == "" || approvedCur == "" || strings.EqualFold(p.Currency, approvedCur)
+			sameCur := sameCurrency(p.Currency, approvedCur)
 			differs := approved != nil && (!sameCur || (limit && *p.TotalMinor > *approved) || (!limit && *p.TotalMinor != *approved))
 			if differs {
 				was := "This deal says " + row.Approved + "."

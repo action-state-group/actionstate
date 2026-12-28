@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"os/exec"
@@ -894,4 +895,171 @@ func TestTheShopIsTheLegsShopWhenTheEmailArrived(t *testing.T) {
 	assert.Equal(t, old, shopAt(events, events[1]))
 	assert.Equal(t, next, shopAt(events, events[3]))
 	assert.Equal(t, next, dealShop(events))
+}
+
+// comparedOf is a recorded confirmation's comparisons, by what they compare.
+func comparedOf(t *testing.T, out map[string]any) map[string]map[string]any {
+	t.Helper()
+	got := map[string]map[string]any{}
+	list, _ := out["compared"].([]any)
+	require.Len(t, list, 4, "%v", out)
+	for _, v := range list {
+		m := v.(map[string]any)
+		got[m["what"].(string)] = m
+	}
+	return got
+}
+
+// Recording the shop's confirmation answers with the four comparisons the
+// report makes (actionstate#3816), and names the basis of the total: what was
+// approved, else the person's limit, else the agreed price, else nothing.
+func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
+	for _, tc := range []struct {
+		name, limit, price, currency string
+		approve                      int
+		total, basis                 string
+	}{
+		{name: "approved amount differs", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", approve: 4800, total: "differs", basis: "the deal's price"},
+		{name: "approved amount matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", approve: 6400, total: "match", basis: "the deal's price"},
+		{name: "only a limit", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", total: "differs", basis: "the deal's price"},
+		{name: "a limit and the agreed price matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the deal's price"},
+		{name: "a limit in another currency", limit: `"max_total_minor": 9000,`, currency: "EUR", total: "differs", basis: dealBasisYourLimit},
+		{name: "only a limit, no agreed price", limit: `"max_total_minor": 9000,`, currency: "USD", total: "within_limit", basis: dealBasisYourLimit},
+		{name: "no price, another amount checked", limit: `"max_total_minor": 9000,`, currency: "USD", approve: 4800, total: "differs", basis: "an earlier check"},
+		{name: "no price, the checked amount", limit: `"max_total_minor": 9000,`, currency: "USD", approve: 6400, total: "within_limit", basis: "an earlier check"},
+		{name: "over the limit", limit: `"max_total_minor": 5000,`, currency: "USD", total: "differs", basis: dealBasisYourLimit},
+		{name: "the agreed price", price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the deal's price"},
+		{name: "nothing to compare with", currency: "USD", total: "not_compared"},
+		{name: "another currency", price: `"price_minor": 6400,`, currency: "EUR", total: "differs", basis: "the deal's price"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dealFixture(t)
+			stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+			dealID := dealRun(t, "open", "--input", writeJSON(t, fmt.Sprintf(`{
+				"type": "purchase", "channel": "web",
+				"intent": {"verbatim": "Buy the sticker pack from Shop Example", %s "allowed": ["pay"]},
+				"who": {"name": "Shop Example", "domain": "shop.example"},
+				"terms": {"item": "sticker pack", "quantity": 1, %s "currency": %q},
+				"recourse": {"rail": "card", "refundable": true}
+			}`, tc.limit, tc.price, tc.currency)))["deal_id"].(string)
+			if tc.approve > 0 {
+				check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":%d,"authorized_max_minor":%d,"description":"pay"}`, tc.approve, tc.approve)))
+				require.Equal(t, "pass", check["verdict"], check["card"])
+			}
+			got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+			assert.Equal(t, tc.total, got["total"]["result"], "%v", got["total"])
+			basis, _ := got["total"]["basis"].(string)
+			assert.Equal(t, tc.basis, basis)
+			if basis == dealBasisYourLimit {
+				assert.Nil(t, got["total"]["recorded"], "a limit is not a recorded total")
+				detail, _ := got["total"]["detail"].(string)
+				assert.NotContains(t, detail, "Approved")
+			}
+			assert.Equal(t, "match", got["quantity"]["result"])
+			assert.Equal(t, "not_compared", got["charged_before_cancel_by"]["result"], "the email does not say nothing is charged before")
+			assert.Equal(t, "none_found", got["duplicate_charge"]["result"])
+
+			// A second order for the same amount.
+			again := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation-2.eml")))
+			assert.Equal(t, "differs", again["duplicate_charge"]["result"])
+
+			// A third such order: the one line names both earlier ones.
+			third := filepath.Join(t.TempDir(), "third.eml")
+			signed, err := os.ReadFile(filepath.Join(merchantFixture, "confirmation.eml"))
+			require.NoError(t, err)
+			// Another order number: its signature no longer passes, and a
+			// duplicate is still a duplicate.
+			raw := bytes.ReplaceAll(signed, []byte("SE-104233"), []byte("SE-104299"))
+			require.NoError(t, os.WriteFile(third, raw, 0o600))
+			line := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", third))["duplicate_charge"]
+			assert.Equal(t, 2, strings.Count(line["detail"].(string), "Possible duplicate charge"), "%v", line["detail"])
+		})
+	}
+}
+
+// On an x-deal-v1 deal too; and an email that is not the shop's own never
+// matches.
+func TestAnotherSendersConfirmationIsNotAMatch(t *testing.T) {
+	h := everydayBuyer(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	got := comparedOf(t, dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+	// Its total is named where it differs from the agreed price, as that
+	// sender's and not as the shop's; nothing of it matches.
+	detail, _ := got["total"]["detail"].(string)
+	assert.Equal(t, "differs", got["total"]["result"])
+	assert.NotContains(t, detail, "the shop's email")
+	t.Log(detail)
+	for _, what := range []string{"quantity", "charged_before_cancel_by", "duplicate_charge"} {
+		assert.Equal(t, "not_compared", got[what]["result"], what)
+	}
+}
+
+// A price the agent accepted alone (agent_card) is the deal's record: the line
+// says the deal, never that the user agreed.
+func TestAPriceTheAgentAcceptedAloneIsSaidAsTheDeals(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker pack from Shop Example", "max_total_minor": 9000, "allowed": ["pay"]},
+		"who": {"name": "Shop Example", "domain": "shop.example"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 4800, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":6400,"authorized_max_minor":6400,"description":"pay","terms":{"price_minor":6400,"currency":"USD"}}`))
+	require.Equal(t, "pause", check["verdict"], check["card"])
+	_, err := answer(t, dealID, check["check_id"].(string), "", shownCard(t, check["card"].(string)))
+	require.NoError(t, err)
+	got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+	assert.Equal(t, "match", got["total"]["result"], "%v", got["total"])
+	assert.Equal(t, "the deal's price", got["total"]["basis"])
+}
+
+// Only an email that confirms is compared: not a cancellation, nor a quote
+// that says neither.
+func TestOnlyAConfirmationIsCompared(t *testing.T) {
+	for _, kind := range []string{"cancellation", ""} {
+		assert.Nil(t, confirmationCompared(nil, dealEvidence{Email: &merchantEmail{Parsed: merchantEmailParsed{Kind: kind}}}), kind)
+	}
+}
+
+// price_minor is one item's: a confirmation's total is compared with quantity
+// times it, and the sentence says so.
+func TestAConfirmationIsComparedWithTheOrderTotal(t *testing.T) {
+	for _, tc := range []struct {
+		name, limit, terms, total, detail string
+	}{
+		{name: "two that match", terms: `"quantity":2,"price_minor":3200,`, total: "match"},
+		{name: "two that differ", terms: `"quantity":2,"price_minor":6400,`, total: "differs", detail: "The deal's total was $128.00 (2 at $64.00 each); the shop's email says $64.00"},
+		{name: "two that differ within the limit", limit: `"max_total_minor":20000,`, terms: `"quantity":2,"price_minor":6000,`, total: "differs", detail: "The deal's total was $120.00 (2 at $60.00 each); the shop's email says $64.00, within your limit of $200.00"},
+		{name: "two, only a limit", limit: `"max_total_minor":9000,`, terms: `"quantity":2,`, total: "within_limit"},
+		{name: "no quantity stated", terms: `"price_minor":6400,`, total: "match"},
+		{name: "one, differing", terms: `"quantity":1,"price_minor":4800,`, total: "differs", detail: "The deal's price was $48.00; the shop's email says $64.00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dealFixture(t)
+			stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+			dealID := dealRun(t, "open", "--input", writeJSON(t, fmt.Sprintf(`{
+				"type": "purchase", "channel": "web",
+				"intent": {"verbatim": "Buy the sticker packs", %s "allowed": ["pay"]},
+				"who": {"name": "Shop Example", "domain": "shop.example"},
+				"terms": {"item": "sticker pack", %s "currency": "USD"},
+				"recourse": {"rail": "card", "refundable": true}
+			}`, tc.limit, tc.terms)))["deal_id"].(string)
+			got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+			assert.Equal(t, tc.total, got["total"]["result"], "%v", got["total"])
+			detail, _ := got["total"]["detail"].(string)
+			assert.Equal(t, tc.detail, detail)
+		})
+	}
+}
+
+// A quantity that cannot be used compares nothing, and the line says so.
+func TestAnUnusableQuantityIsSaid(t *testing.T) {
+	price := int64(6000)
+	total := comparedTotal(nil, dealState{agreed: dealTerms{PriceMinor: &price, Quantity: -1}}, merchantEmailParsed{}, true, "")
+	assert.Equal(t, "not_compared", total.Result)
+	dealFixture(t)
+	w, _ := cli.ActiveWording(dealProfile(t))
+	assert.Equal(t, []string{"The quantity on this deal could not be read, so the total was not compared."}, comparedLines(w, []comparedValue{total}))
 }

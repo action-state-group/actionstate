@@ -2257,7 +2257,9 @@ func dealNoteCommand() *cobra.Command {
 					})
 				case ev.Evidence.Email != nil:
 					if state, err := foldDeal(all); err == nil {
-						s.stepReport(ctx, out, all, htmlPath, cli.VoiceLine, func(w cli.Wording) []string { return emailLines(w, ev.Evidence.Email, state) })
+						s.stepReport(ctx, out, all, htmlPath, cli.VoiceLine, func(w cli.Wording) []string {
+							return emailLines(w, ev.Evidence.Email, state, confirmationCompared(events, *ev.Evidence))
+						})
 					}
 				}
 			}

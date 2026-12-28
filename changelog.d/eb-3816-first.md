@@ -1,0 +1,1 @@
+- `deal note` answers a merchant email with `compared`: the total, the quantity, a charge before the cancel-by date and a likely duplicate, each as it matched, differs or was not compared (#3816).
