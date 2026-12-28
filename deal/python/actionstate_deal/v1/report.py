@@ -25,7 +25,7 @@ from .names import LEG_PAYER, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_CHALLENGE_D
 from .sent import unchecked_rows
 from .start import STATE_STARTED, FirstAct, StartInput, start
 from .status import (
-    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _row_inputs, _Sources, build_status,
+    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _other, _row_inputs, _Sources, build_status,
     resolve_time,
 )
 
@@ -273,8 +273,7 @@ def _unchecked_result(b: _Books, od: str, row: dict) -> tuple[list[str], list[st
     ``uncheckedResult``)."""
     over, not_checked = [od], []
     own_role = b.own[0].record.body["role"]
-    other = {ROLE_BUYER: ROLE_SELLER, ROLE_SELLER: ROLE_BUYER}
-    for signer, recs in ((own_role, b.own), (other[own_role], b.counterpart)):
+    for signer, recs in ((own_role, b.own), (_other(own_role), b.counterpart)):
         settles = []
         superseded = set()
         legs = {}  # payment leg digest -> its leg
@@ -301,7 +300,7 @@ def _unchecked_result(b: _Books, od: str, row: dict) -> tuple[list[str], list[st
                 # Who paid is read from the reversed payment, never from the
                 # refund's own leg.
                 leg = legs.get(body["reverses"]["digest"])
-                payer = signer if leg == LEG_PAYER else other[signer]
+                payer = signer if leg == LEG_PAYER else _other(signer)
                 if leg is not None and payer == row["owed_by"]:
                     not_checked.append(d)
     return over, not_checked

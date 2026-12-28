@@ -678,6 +678,14 @@ func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, R
 	shared := keepCopy(as)
 	shared.Audience = dealprofile.AudienceCounterparty
 	add("appendix-a-refunds-not-recomputed-counterparty-copy", rb, shared)
+	// A role neither side has: each language reads the books by Go's role map,
+	// where the other side of any role but buyer is the buyer.
+	odd := plain
+	odd.Own = slices.Clone(plain.Own)
+	mine := *odd.Own[0].Record.Body.(*AgreeBody)
+	mine.Role = "lender"
+	odd.Own[0].Record.Body = &mine
+	add("appendix-a-refunds-not-recomputed-unknown-role", reportBooks(t, odd), keepCopy(as))
 	r, err := BuildReport(rb, keepCopy(as))
 	require.NoError(t, err)
 	listed := map[string]bool{}
