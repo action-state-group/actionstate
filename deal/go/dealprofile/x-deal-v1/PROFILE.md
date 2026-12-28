@@ -303,6 +303,9 @@ the ruling that counts under "One ruling counts". A ruling not known to count st
 `provisional` in a report, whatever its `final` mark and `challenge_by`. A History card does not count
 it as final, and a page shows it as "a ruling in these records". Its `final` mark, its `challenge_by`
 and the time to challenge it are unchanged.
+With a backup named, a ruling not known to count changes neither the row's status nor its remedy: the
+row reads as it would with no ruling (for a dispute in time and not withdrawn, `in_dispute`), and the
+report still shows the ruling, with its `final` mark.
 
 With a backup named, a refusal notice's `note` is the referee's word about itself: "no ruling will
 be made on this dispute" does not speak for the backup, and a page does not show it as if it did.
@@ -1087,7 +1090,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   and not ruled and whose case book holds no final ruling and no conflicting final rulings, the
   latest ruling in case-book order that is not marked final, with `final` false: a provisional
   ruling, which a page labels provisional and never shows as decided. A provisional ruling leaves
-  the row's `status` and `remedy` as rowstatus gives them, since it is not applied. `digest` is the
+  the row's `status` and `remedy` as rowstatus gives them, since it is not applied. The one exception to
+  "a ruled row with `final` true" is a ruling not known to count with a backup named (above): the report
+  shows it with `final` true on a row that is not `ruled`. `digest` is the
   ruling's record digest (section 2, "Digest"), the one a challenge names and the same on both
   parties' receipts; `record` stays its record id. A report writes `digest` on every ruling; one
   built before it (evidencebook#2550) carries none on a final ruling, and a reader never shows
