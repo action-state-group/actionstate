@@ -2347,8 +2347,11 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     if product != SELLERS[key]["product"] and not said.strip():  # the search's words are about another item (Codex on #1920)
         raise RuntimeError("Pass the person's words that asked for this item as said. Nothing was sent.")
     listed = seller_b.listed(key, product)
-    ask = getattr(s, "ask", "")  # read before the wait for the answer: a search made meanwhile is another negotiation's
-    thread, a = buyer_b.ask_offer(s.home, s.maya, key, s.keys[key], product, listed["price_msat"])
+    with _state_lock:  # one search's ask and key, read before the wait: a search made meanwhile is another negotiation's
+        ask, seller_key = getattr(s, "ask", ""), s.keys.get(key)
+    if seller_key is None:
+        raise RuntimeError("Find sellers first. Nothing was sent.")
+    thread, a = buyer_b.ask_offer(s.home, s.maya, key, seller_key, product, listed["price_msat"])
     _b_offers[key], _b_products[key] = (thread, a), product
     _b_held.pop(key, None)
     _b_asked[key] = {}  # a new negotiation: only what the person asks in it
