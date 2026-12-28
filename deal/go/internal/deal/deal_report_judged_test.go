@@ -65,11 +65,15 @@ func TestTheJudgedSectionIsOnYourOwnPageOnly(t *testing.T) {
 	dealRun(t, "report", "--deal", h.dealID, "--bundle", file)
 	bundle, err := os.ReadFile(file)
 	require.NoError(t, err)
-	judged := map[string]interface{}{"model": "claude-cli:m", "rows": []interface{}{}}
+	judged := map[string]interface{}{"model": "claude-cli:m", "rows": []interface{}{}, "same_book": true}
 	for own, want := range map[bool]bool{true: true, false: false} {
 		page, err := v1ReportPageJudged(t.Context(), judged, nil, bundle, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, own, nil, false, nil)
 		require.NoError(t, err)
 		assert.Equal(t, want, strings.Contains(string(page), `"judged":{`), "own %v", own)
+		// What the page's own check answered goes with it, and the book answer as given.
+		for _, said := range []string{`"records":"valid"`, `"same_book":true`} {
+			assert.Equal(t, want, strings.Contains(string(page), said), "own %v %s", own, said)
+		}
 	}
 }
 

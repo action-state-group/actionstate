@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { drawJudged } from "../src/evidence-graph-view.js";
 
-const RECEIPT = { dealV1: true, ownPage: true, shared: false } as never;
+const RECEIPT = {
+  dealV1: true,
+  ownPage: true,
+  shared: false,
+  reading: {},
+} as never;
 const JUDGED = {
   model: "claude-cli:m",
   rows: [
@@ -93,5 +98,13 @@ describe("the judged rows of a receipt page (#2876)", () => {
       [],
     );
     expect(said(JUDGED)).toEqual([]);
+    // Page data that says valid where the bound reading did not pass says nothing.
+    const root = page();
+    drawJudged(
+      root,
+      { dealV1: true, ownPage: true, shared: false, reading: null } as never,
+      { ...JUDGED, records: "valid", same_book: true },
+    );
+    expect(root.querySelector("[data-judged-scope]")).toBeNull();
   });
 });
