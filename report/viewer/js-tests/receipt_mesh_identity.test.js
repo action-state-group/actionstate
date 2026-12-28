@@ -71,7 +71,7 @@ describe("a Mesh payer's receipt (#3667)", () => {
   it("says the other side is confirmed, and names their record", async () => {
     expect(side(await draw({ member: CONFIRMED }))).toEqual([
       "Their side",
-      "Confirmed. Your node checked their signed record, and it matches this request and answer. Their record is not in this file.",
+      "Confirmed. Your node checked their signed record, and it matches this request and answer. This page did not check that. Their record is not in this file.",
       `Their record's id: ${THEIRS}`,
     ]);
   });
@@ -83,6 +83,22 @@ describe("a Mesh payer's receipt (#3667)", () => {
     ["no record id", { ...CONFIRMED, their_record_id: "x" }],
   ])("keeps No record with %s", async (_, member) => {
     expect(side(await draw({ member }))).toEqual(["Their side", "No record. Nothing from their side is in this receipt."]);
+  });
+
+  it("keeps No record where the id named is a record this file carries", async () => {
+    const theirs = read(`${NAME}.bundle.json`).records[0].capsule_id;
+    expect(side(await draw({ member: { ...CONFIRMED, their_record_id: theirs } }))).toEqual(["Their side", "No record. Nothing from their side is in this receipt."]);
+  });
+
+  it("says it on the provider's receipt too", async () => {
+    const bundle = structuredClone(readBundle("mesh-provider-selected"));
+    bundle.extensions = { ...bundle.extensions, "x-mesh-other-side-v1": { ...CONFIRMED, role: "provider" } };
+    const context = standInContext(bundle, { verify: JSON.parse(readFileSync(join(ROOT, "tests", "testdata", "receipt", "mesh-provider-selected.verify.json"), "utf8")) });
+    const lib = loadScript("provider");
+    const module = lib.registered[0];
+    expect(await module.canRender(context)).toBe(true);
+    const { wrap } = drawInto(lib, module, await module.buildModel(context));
+    expect(wrap.textContent).toContain(`This page did not check that. Their record is not in this file.Their record's id: ${THEIRS}`);
   });
 });
 
@@ -99,5 +115,17 @@ describe("a copy made to send says UTC (#3689)", () => {
       const utc = times.filter((t) => t.textContent.endsWith(" UTC")).length;
       expect([carrier, utc]).toEqual([carrier, carrier === null ? 0 : times.length]);
     }
+  });
+
+  it("a shared copy opened with nothing around it", async () => {
+    const c = receiptGolden().cases.find((x) => x.name === "counterparty");
+    expect(c).toBeDefined();
+    const lib = loadScript("unilateral");
+    const { context, env } = caseInputs({ ...c, bundle: structuredClone(readBundle(c.name)) }, null);
+    const module = lib.api.createModule("unilateral", { ...env, localTime: true });
+    const { wrap } = drawInto(lib, module, await module.buildModel(context));
+    const times = [...wrap.querySelectorAll("[data-time]")].map((t) => t.textContent);
+    expect(times.length).toBeGreaterThan(0);
+    expect(times.filter((t) => !t.endsWith(" UTC"))).toEqual([]);
   });
 });

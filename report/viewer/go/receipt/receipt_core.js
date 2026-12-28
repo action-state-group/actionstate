@@ -1765,6 +1765,8 @@
   function otherSide(v, role) {
     var named = map(map(map(v.bundle).extensions))["x-mesh-other-side-v1"];
     if (!isMap(named) || named.statement !== "confirmed" || named.role !== role || typeof named.their_record_id !== "string" || !/^[0-9a-f]{64}$/.test(named.their_record_id)) return null;
+    // The page says their record is not in this file, so a member naming one that is draws nothing.
+    if (v.records.indexOf(named.their_record_id) >= 0) return null;
     return { their_record_id: named.their_record_id, source: { bundle: "/extensions/x-mesh-other-side-v1/their_record_id" } };
   }
   Reader.prototype.log = function (cid) {
@@ -9675,7 +9677,7 @@
       sharedCarrier(drawCarrier) ? null : d.el("h2", {}, [WW(served ? "provider.title" : "provider.title_asked", {}, by)]),
       d.el("div", { class: "cv-provider-receipt", "data-module": moduleId("provider") }, [
         d.el("p", { "data-provider": "own-half" }, [w("provider.own_half")]),
-        model.other_side === undefined ? null : dr.confirmedHalf(model.other_side, !sharedCarrier(drawCarrier) && !drawShared),
+        model.other_side === undefined ? null : new Drawer(doc, "L0", false).confirmedHalf(model.other_side, !sharedCarrier(drawCarrier) && !drawShared),
         status === null ? null : d.el("p", { "data-provider": "status", "data-effect": model.effect }, [status]),
         d.el("p", { "data-provider": "no-content" }, [WW("provider.no_content" + tail, {}, by)]),
         kit.metricGrid(metrics),
@@ -9977,8 +9979,10 @@
           drawCore = null;
           drawGuestRun = false;
         }
-        // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone.
-        var inReadersZone = e.localTime && !drawShared && !sharedCarrier(mark);
+        // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone. The copy's
+        // own audience says which it is, also when it is opened with nothing around it (#3689).
+        var cut = model && ((model.receipt || model).report || {}).audience;
+        var inReadersZone = e.localTime && !drawShared && !sharedCarrier(mark) && (!cut || cut === "keep");
         drawShared = false;
         // One text node per run of text, as the Python twin's HTML parses: the
         // browser shapes each text node on its own, so a run built from several
