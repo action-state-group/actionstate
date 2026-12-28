@@ -95,17 +95,22 @@ def stated_for_other_wording(stated):
     return stated if stated["status"] == SKIPPED else {"status": NOT_APPROVED}
 
 
-def annotate(claims, stated, spec, bodies):
+def annotate(claims, stated, spec, bodies, report_of=None):
     """`stated` (status()'s answer for `spec`) on each of a Result's claims. A claim resting on a report that was
     asked other wording than the spec's (a verdict reused from another compile) reads not_approved: the yes was
-    not to what its judge was asked. `bodies` is (record id, body) of the reports the claims cite."""
+    not to what its judge was asked. `bodies` is (record id, body) of the reports. A claim's report is the one its
+    evidence cites, or `report_of[claim id]` where the claim cites something else (a case-set claim cites the case
+    bundle and the set)."""
     from run_daily import effective_claim  # noqa: PLC0415 (run_daily is heavy)
 
     switches = spec.get("switches") or {}
     wording = {c["id"]: effective_claim(c, switches) for c in spec["clauses"]}
     reports = {record_id: body for record_id, body in bodies if isinstance(body, dict) and is_clause_report(body)}
     for claim in claims:
-        cited = [reports[e["digest"]] for e in claim.get("evidence") or [] if e.get("digest") in reports]
+        ids = [e.get("digest") for e in claim.get("evidence") or []]
+        if report_of is not None:
+            ids = [report_of.get(claim["id"])]
+        cited = [reports[i] for i in ids if i in reports]
         other = any(r.get("clause_claim") != wording.get(r.get("clause_id")) for r in cited)
         claim[MEMBER] = dict(stated_for_other_wording(stated) if other else stated)
 

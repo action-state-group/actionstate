@@ -146,6 +146,10 @@ class Approval(unittest.TestCase):
         claims = [{"id": "a", "evidence": [{"digest": "r1"}]}, {"id": "b", "evidence": [{"digest": "r2"}]}]
         pack_approval.annotate(claims, {"status": "approved"}, spec, bodies)
         self.assertEqual([c["x-spec-approval"]["status"] for c in claims], ["approved", "not_approved"])
+        # A case-set claim cites its case bundle, not its report.
+        claims = [{"id": "b", "evidence": [{"digest": "bundle"}]}]
+        pack_approval.annotate(claims, {"status": "approved"}, spec, bodies, {"b": "r2"})
+        self.assertEqual(claims[0]["x-spec-approval"]["status"], "not_approved")
 
 
 if __name__ == "__main__":

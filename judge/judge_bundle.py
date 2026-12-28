@@ -1191,9 +1191,10 @@ def main(argv):
 
     try:
         pack_raw = args.pack.read_bytes()
-        pack = load_pack(args.pack)
-        if args.pack.read_bytes() != pack_raw:
-            raise BadInput("the pack file changed while it was read")
+        try:
+            pack = check_pack(json.loads(pack_raw), args.pack)  # read once: approval is of the bytes judged
+        except ValueError as e:
+            raise BadInput(f"pack {str(args.pack)!r} is not JSON: {e}") from e
         # Read once: the bytes verified are the bytes judged.
         raw = args.bundle.read_bytes()
         bundle = load_bundle(args.bundle, raw)
