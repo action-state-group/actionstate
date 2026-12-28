@@ -209,7 +209,8 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
   `min_total_minor`, unless the person has confirmed a limit that covers it. The total is the
   offer's `price_minor` or the sum of the `amount_minor` its buyer's rows owe (the larger for the
   buyer, the smaller for the seller), and for the buyer a larger `deposit_minor`. While a limit is
-  noted, it seals none whose total is stated in two currencies, or in one other than the limit's. A
+  noted, it seals none whose total is stated in two currencies, or in one other than the limit's.
+  While a limit is noted, it seals none on an offer that states no total. A
   verifier does not check this.
 
 **`sent_message`** (actionstate#3410). `conversation` (64 lowercase hex, drawn by the first

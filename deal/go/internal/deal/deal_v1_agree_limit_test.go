@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -177,4 +179,80 @@ func TestAnAgreeRefusalSaysWhyToThePerson(t *testing.T) {
 	assert.Equal(t, "I haven't agreed yet: I don't have what you asked for noted. Tell me the most you will pay, or that there's no limit.", said())
 	note(v1BuyerIntent, "--opening", writeJSON(t, v1Opening))
 	assert.Equal(t, "I haven't agreed: the offer is $60.00, over the most you will pay, $50.00. If you'll pay more, tell me the most you will pay now.", said())
+}
+
+// unpricedOfferTo is offerTo with every amount taken out.
+func unpricedOfferTo(t *testing.T) func(key string) string {
+	return func(key string) string {
+		var offer map[string]any
+		require.NoError(t, json.Unmarshal([]byte(offerTo(key)), &offer))
+		delete(offer["terms"].(map[string]any), "price_minor")
+		delete(offer["terms"].(map[string]any), "deposit_minor")
+		for _, r := range offer["terms_rows"].(map[string]any)["rows"].([]any) {
+			if owed, ok := r.(map[string]any)["owed"].(map[string]any); ok {
+				delete(owed, "amount_minor")
+				delete(owed, "currency")
+			}
+		}
+		b, err := json.Marshal(offer)
+		require.NoError(t, err)
+		return string(b)
+	}
+}
+
+// While a limit is noted, an offer with no total is not agreed, on either
+// side, and no later note takes the limit away (actionstate#3650).
+func TestAgreeRefusesAnOfferWithNoTotalUnderALimit(t *testing.T) {
+	unpriced := unpricedOfferTo(t)
+	for _, c := range []struct{ role, limit, said string }{
+		{"buyer", `"max_total_minor":5000`, "$50.00"},
+		{"seller", `"min_total_minor":7000`, "$70.00"},
+	} {
+		t.Run(c.role, func(t *testing.T) {
+			requireNotedRequest = false
+			t.Cleanup(func() { requireNotedRequest = false })
+			seller, buyer := newV1Side(t), newV1Side(t)
+			file := filepath.Join(t.TempDir(), "offer.json")
+			sent := dealRun(t, "offer", "--input", writeJSON(t, unpriced(seller.party.signer)), "--out", file)
+			offer, dealID := sent["offer"].(string), sent["deal_id"].(string)
+			if c.role == "seller" {
+				seller.act(t)
+				dealRun(t, "receive", file)
+			} else {
+				buyer.act(t)
+			}
+			requireNotedRequest = true
+			dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--opening", writeJSON(t, v1Opening),
+				"--input", writeJSON(t, `{"verbatim":"mind my limit",`+c.limit+`}`))
+			args := []string{"agree", offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")}
+			out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
+			require.ErrorIs(t, err, cli.ErrRefused)
+			assert.Contains(t, out, "the offer states no total price, so I can't check it against your limit of "+c.said)
+
+			// A note cannot say there is no limit: one that leaves it out changes
+			// nothing, and the most a yes can do is move it.
+			assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"there is no limit"}`)),
+				"changes nothing the user asked")
+			moved := `"max_total_minor":100000000`
+			if c.role == "seller" {
+				moved = `"min_total_minor":0`
+			}
+			asked := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"any price",`+moved+`}`))
+			dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
+			assert.Contains(t, v1Err(t, args...), "the offer states no total")
+		})
+	}
+}
+
+// With no limit noted, an offer with no total is agreed as before (#3650).
+func TestAgreeTakesAnOfferWithNoTotalWhereNoLimitIsNoted(t *testing.T) {
+	requireNotedRequest = false
+	h := newHandshakeV1With(t, unpricedOfferTo(t))
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	h.buyer.act(t)
+	dealRun(t, "receive", h.sellerAgree)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--opening", writeJSON(t, v1Opening),
+		"--input", writeJSON(t, `{"verbatim":"buy the lamp, there is no limit"}`))
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
 }

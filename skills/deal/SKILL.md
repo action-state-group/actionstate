@@ -484,7 +484,8 @@ The readiness check counts the attempt only once the file shows the seller got i
 user agrees. It cancels and refunds nothing by itself. A tracking number can
 identify a person: it is sealed in the record and goes wherever that record goes.
 A copy for anyone but the other side is refused while it would carry one: tell
-the user, and add `--include-tracking-numbers` only after they agree.
+the user, and add `--include-tracking-numbers` only after they agree. An audit copy that holds one is never written; the flag does not
+change that.
 
 ## When the delivered row reads `not_met`
 
