@@ -1,0 +1,1 @@
+- The README's install block now brings the retail purchase rules pack and prints what to tell the agent, so a first purchase no longer stops for lack of one (#3821).

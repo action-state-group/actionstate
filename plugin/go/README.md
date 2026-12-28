@@ -49,7 +49,7 @@ esac
 REL=https://github.com/action-state-group/actionstate/releases/download/actionstate/$V
 cd "$(mktemp -d)"
 PLUGINS="capsulectl-book-$V-$P capsulectl-deal-$V-$P capsulectl-result-$V-$P capsulectl-presentation-$V-$P capsulectl-actionstate-$V-$P"
-ARCHIVES="standard-history-$V.tar.gz deal-view-$V.tar.gz actionstate-view-$V.tar.gz"
+ARCHIVES="standard-history-$V.tar.gz deal-view-$V.tar.gz actionstate-view-$V.tar.gz admission-packs-$V.tar.gz"
 for f in "capsulectl-$C-$P" $PLUGINS $ARCHIVES SHA256SUMS; do curl -fsSLO "$REL/$f"; done
 
 # checksums: every downloaded file must be listed and must match
@@ -89,9 +89,20 @@ tar -xzf "deal-view-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins"
 chmod +x "capsulectl-actionstate-$V-$P"; "$CTL" plugin install "./capsulectl-actionstate-$V-$P"
 tar -xzf "actionstate-view-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins"
 
+# The retail purchase rules pack your agent needs before it agrees to a purchase. A pack already there is kept.
+PACK="$HOME/.local/share/capsule-deal/admission-retail.json"
+if [ -e "$PACK" ]; then
+  echo "kept the rules pack already at $PACK"
+else
+  tar -xzOf "admission-packs-$V.tar.gz" admission-packs/admission-retail/pack-definition.json > admission-retail.json
+  mkdir -p "${PACK%/*}"
+  cp admission-retail.json "$PACK"
+fi
+
 "$CTL" --version
 "$CTL" plugin ls
 echo "v0.49.0 installed."
+echo "Tell your agent: My purchase rules pack is $PACK"
 } </dev/null
 INSTALL
 ```
