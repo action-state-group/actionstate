@@ -610,7 +610,8 @@ The evaluator's input is the deal and what was received:
 - **The deal source** (#1715): `payment`, `{rail, refundable, term}`, each absent
   when the holder recorded none (`rail` a token such as `card`, `invoice` or
   `lightning`, `refundable` true or false, `term` the payment term the offer
-  states, actionstate#3836); and `buyer_limit`,
+  states, actionstate#3836; an evaluator without it refuses an input that
+  carries it, so a caller sends it only to one that has it); and `buyer_limit`,
   `{amount, currency}` in the deal's amount form, absent or null when the
   buyer stated none.
 - **Asks:** the asks already made (by derivation, with their state) and the
@@ -727,9 +728,10 @@ Added after the first v0 compile (#79, #87, capsule-engine#273):
 - **The own-settled lift** (§4.1), the row field `lift` (evidencebook-skills#154).
 - **Disputes decided against the counterparty** (§3.3), `card.disputes_against`,
   and the row field `on_unread` (§4, step 4) (#280).
+- **The invoice check** (§2), `deal.invoice_with_term` with the input
+  `payment.term` (actionstate#3836); the retail pack does not use it.
 - **The deal source** (§2), `deal.within_buyer_limit` and
-  `deal.refundable_card` with the inputs `payment` and `buyer_limit`, and
-  `deal.invoice_with_term` (actionstate#3836);
+  `deal.refundable_card` with the inputs `payment` and `buyer_limit`;
   `on_unread: "no_card"` on card rows and the decision's `card_received`
   (§4, step 4; §5); and a tier that names no unit (§3). The retail pack
   `asg/admission_retail/1.0.0` uses them (#1715).
