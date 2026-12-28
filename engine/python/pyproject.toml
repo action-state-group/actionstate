@@ -60,6 +60,8 @@ mcp = ["mcp>=1.0,<2.0"]
 trace = ["agentrust-trace>=0.10.0"]
 
 [project.scripts]
+# The Python program. `capsule-engine` is the Go program's name; this one drops it no sooner than 0.54.0 (#3886).
+capsule-engine-py = "capsule_engine.cli:main"
 capsule-engine = "capsule_engine.cli:main"
 # A capsulectl plugin (cli-plugin/v1): `capsulectl engine check --ruleset FILE`.
 capsulectl-engine = "capsule_engine.cli.engine_plugin:main"
