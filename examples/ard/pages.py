@@ -732,13 +732,14 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     return out
 
 
-def _window_holds_samples(card, as_of: dict) -> bool | None:
+def _window_holds_samples(card, as_of: dict, margin: timedelta = timedelta(0)) -> bool | None:
     """Whether the card's window still holds the sample deals made as its history began: True or False only when the card
     shows it, None when anything is unreadable. The samples are made as the history begins (hosted/server.py
     ``seed_one``, seed.py), so they are in the card's window while that window starts no later than the history's first
     checkpoint, and they leave it together. The window starts ``months`` calendar months before the anchor's time, on that
     month's last day when it is shorter (standard-history-v0 5.1). The two times are the bundle's own, not signed, so the
-    first checkpoint must fall in the month the signed card gives as ``since``."""
+    first checkpoint must fall in the month the signed card gives as ``since``. ``margin`` is how long after that
+    checkpoint the samples may still have been made."""
     card = card if isinstance(card, dict) else {}
     as_of = as_of if isinstance(as_of, dict) else {}
     window = card.get("window")
@@ -761,7 +762,7 @@ def _window_holds_samples(card, as_of: dict) -> bool | None:
     if year < 1:
         return None
     start = end.replace(year=year, month=month + 1, day=min(end.day, calendar.monthrange(year, month + 1)[1]))
-    return start <= began
+    return start <= began or start - began <= margin  # no sum: a time at the calendar's end would overflow
 
 
 def _samples_may_remain(card, as_of: dict, n: int) -> bool:
@@ -772,12 +773,12 @@ def _samples_may_remain(card, as_of: dict, n: int) -> bool:
     return _window_holds_samples(card, as_of) is not False
 
 
-def _bundle_holds_samples(doc: dict) -> bool | None:
+def _bundle_holds_samples(doc: dict, margin: timedelta = timedelta(0)) -> bool | None:
     """:func:`_window_holds_samples` on a bundle that may be malformed: None for whatever cannot be read."""
     try:
         rec = doc["records"][0]
         card = ((doc.get("disclosures") or {}).get(rec.get("capsule_id")) or {}).get("agent_input") or {}
-        return _window_holds_samples(card, doc["extensions"]["x-standard-history/v0"]["as_of"])
+        return _window_holds_samples(card, doc["extensions"]["x-standard-history/v0"]["as_of"], margin)
     except (KeyError, IndexError, TypeError, AttributeError):
         return None
 
