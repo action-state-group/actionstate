@@ -211,7 +211,7 @@ var plainAmount = regexp.MustCompile(`^[0-9]{1,6}$`)
 
 // accountEnding is an account given by its last four digits alone, with or
 // without words before them ("ending 4471", "NatWest ending 6819").
-var accountEnding = regexp.MustCompile(`(?i)^(?:[^0-9]*\bending(?: in)? )?[0-9]{4}$`)
+var accountEnding = regexp.MustCompile(`(?i)^(?:\PN*\bending(?: in)? )?[0-9]{4}$`)
 
 // ordinaryTerm reports a condition that is no secret of its own: an amount or
 // a count, or an account written as its last four digits, with or without its

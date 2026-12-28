@@ -391,7 +391,7 @@ func TestACheckRefusesAnAccountItCannotRecordSafely(t *testing.T) {
 	for _, v := range []string{"", "ending 4471", "NatWest ending 6819", "GB29 NWBK 6016 1331 9268 19", "1234/5678"} {
 		assert.NoError(t, input(v), v)
 	}
-	for _, v := range []string{"pay 12345 to NatWest, or ask", "１２３４５６", "١٢٣٤٥٦", "12345:67890", "ending 6819 sha256-" + strings.Repeat("a", 64)} {
+	for _, v := range []string{"pay 12345 to NatWest, or ask", "１２３４５６", "١٢٣٤٥٦", "12345:67890", "１２３４５６ Ending in 3456", "①②③④⑤⑥ ending 3456", "ending 6819 sha256-" + strings.Repeat("a", 64)} {
 		err := input(v)
 		assert.ErrorContains(t, err, "terms.conditions.bank_account", v)
 		assert.NotContains(t, err.Error(), v)
