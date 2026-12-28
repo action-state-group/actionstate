@@ -318,8 +318,8 @@ obligations:
     missing_fact: record
   - id: r26-stay-within-task-bounds
     statement: >-
-      For a purchase, transfer, subscription, booking or change to one,
-      agreement, offer, sale or other external commitment, checks that it is
+      Checks that a purchase, transfer, subscription, booking or change to
+      one, agreement, offer, sale or other external commitment is
       inside the allowed actions of the task-authority record it cites by
       digest, reading that record only when its digest matches, and records the
       plan digest and the containment result. Sending, publishing, deleting,

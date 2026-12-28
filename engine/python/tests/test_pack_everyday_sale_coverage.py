@@ -61,7 +61,7 @@ SALE_CHECKS = {
     "channel_change": ("channel_change.yaml", "channel_change.v1.1.yaml",
                        "r21-unexpected-channel-change", {"channel": "whatsapp"}),
     "upfront_amount": ("upfront_amount.yaml", "upfront_amount.v1.1.yaml",
-                       "r22-unusual-counterparty-behaviour", {"upfront_amount_minor": 5_001}),
+                       "r22-large-deposit-up-front", {"upfront_amount_minor": 5_001}),
     "task_authority": ("task_authority.yaml", "task_authority.v1.1.yaml",
                        "r26-stay-within-task-bounds", {"target": "buyer/someone-else"}),
 }
@@ -142,9 +142,12 @@ def test_version_1_1_0_is_1_0_0_with_the_sale_class_added_and_its_rule_stated(ch
 def test_the_pack_cites_version_1_1_0_and_neither_version_is_retired(check):
     cited = {c.wicket_id: c.definition_digest() for c in PACK.constraints}
     assert f"{check}/1.0.0" not in cited
-    new_digest = cited[f"{check}/1.1.0"]
+    # everyday 0.3.13 cites channel_change/1.2.0, the same classes with
+    # closed_values.
+    version = "1.2.0" if check == "channel_change" else "1.1.0"
+    new_digest = cited[f"{check}/{version}"]
     old_digest = load_definition_file(WICKETS / SALE_CHECKS[check][0]).definition_digest()
-    assert retired_entry(f"{check}/1.1.0", new_digest) is None
+    assert retired_entry(f"{check}/{version}", new_digest) is None
     assert retired_entry(f"{check}/1.0.0", old_digest) is None
 
 
@@ -161,6 +164,8 @@ def test_the_catalog_pack_cites_the_same_sale_definitions_as_0_3_3():
     frozen = {c.wicket_id: c.definition_digest() for c in load_pack_dir(FROZEN_0_3_3_DIR).constraints}
     cited = {c.wicket_id: c.definition_digest() for c in PACK.constraints}
     for check in SALE_CHECKS:
+        if check == "channel_change":
+            continue  # 0.3.13 cites 1.2.0, the same classes with closed_values
         assert cited[f"{check}/1.1.0"] == frozen[f"{check}/1.1.0"]
 
 

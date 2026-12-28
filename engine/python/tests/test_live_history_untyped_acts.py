@@ -62,7 +62,7 @@ FIXTURE_SHA256 = {
         "adde8e8cc11a1f562c578beaaffcd1c5c15774e862c3aa2d23f824f835780f23",
 }
 INPUTS = tuple(sorted(FIXTURE_SHA256))
-R02, R06, R27 = "r02-ordinary-purchase", "r06-new-merchant", "r27-no-commitment-beyond-task-bounds"
+R02, R06, R27 = "r02-ordinary-purchase", "r06-new-merchant", "r27-no-repeated-payment"
 
 
 class HistoryRecord(TypedDict):

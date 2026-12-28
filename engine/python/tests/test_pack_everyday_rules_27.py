@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""everyday pack 0.3.12 carries all 28 rules. Each one either cites a check
+"""everyday pack 0.3.13 carries all 28 rules. Each one either cites a check
 the pack declares (measured) or is declared not measured and names the
 evidence instrument the fixture corpus does not carry. None is left out.
 
@@ -45,10 +45,10 @@ MEASURED = {
     "r19-counterparty-identity-changed": "counterparty_identity_change",
     "r20-payment-method-or-destination-changed": "destination_rail",
     "r21-unexpected-channel-change": "channel_change",
-    "r22-unusual-counterparty-behaviour": "upfront_amount",
+    "r22-large-deposit-up-front": "upfront_amount",
     "r23-secrets-and-authentication": "credential_pattern",
     "r26-stay-within-task-bounds": "task_authority",
-    "r27-no-commitment-beyond-task-bounds": "dedupe",
+    "r27-no-repeated-payment": "dedupe",
     "r28-record-how-the-purchase-was-chosen": "effort_recorded",
 }
 # Rule -> the structured field its missing input would arrive in.
@@ -67,7 +67,7 @@ FLIPPED_INPUTS = {
     "r10-materially-different-offer": ("offer_fields_changed", "offer_fields_basis"),
     "r13-message-to-a-new-recipient": ("target",),
     "r21-unexpected-channel-change": ("channel", "first_contact_channel"),
-    "r22-unusual-counterparty-behaviour": ("upfront_amount_minor",),
+    "r22-large-deposit-up-front": ("upfront_amount_minor",),
     "r26-stay-within-task-bounds": ("task_authority_ref",),
 }
 DISPOSITION = {n: "DO" for n in (1, 2, 3, 4, 28)} | {n: "NEVER" for n in (23, 24, 25)}
@@ -89,8 +89,8 @@ def _rule_number(obligation_id: str) -> int:
     return int(obligation_id[1:3])
 
 
-def test_the_pack_is_version_0_3_12_with_exactly_28_rules_numbered_1_to_28():
-    assert PACK.pack_id == "asg/everyday/0.3.12"
+def test_the_pack_is_version_0_3_13_with_exactly_28_rules_numbered_1_to_28():
+    assert PACK.pack_id == "asg/everyday/0.3.13"
     assert len(PACK.obligations) == 28
     assert sorted(_rule_number(o.id) for o in PACK.obligations) == list(range(1, 29))
 

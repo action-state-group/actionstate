@@ -57,13 +57,13 @@ FIXTURE_SHA256 = {
 PACK = load_pack_dir(Path(capsule_engine.__file__).parent / "packs" / "catalog" / "everyday")
 FROZEN_0_3_3 = Path(__file__).parent / "fixtures" / "packs" / "everyday-0.3.3"
 FROZEN_0_3_5 = Path(__file__).parent / "fixtures" / "packs" / "everyday-0.3.5"
-PACK_ID = "asg/everyday/0.3.12"
-PACK_DIGEST = "59ad9b3cbf6e57d9015ceb4202b856b98eb3853e4b829600fee4b28e31874b72"
+PACK_ID = "asg/everyday/0.3.13"
+PACK_DIGEST = "b8d26c6d1bb2889dd914b04c6ae716628851532a17be5bca29092034ae39911d"
 PRODUCER = {"commit": "831afeeb9fd76b7196486a9af38ca455b1230791", "name": "capsulectl", "version": "v0.1.0-rc13-6-g831afee"}
 TAXONOMY = "6"
 R02 = "r02-ordinary-purchase"
 R06 = "r06-new-merchant"
-R27 = "r27-no-commitment-beyond-task-bounds"
+R27 = "r27-no-repeated-payment"
 # What the inputs name in clear. A sealed record carries the merchant only as
 # fingerprints; the user's own copy says it in its report, and nothing else does.
 MERCHANT_IN_CLEAR = ("Example Merchant", "example-merchant.test")

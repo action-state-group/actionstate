@@ -80,7 +80,7 @@ func TestReportGoldenDispositions(t *testing.T) {
 	for _, c := range []struct {
 		golden, rule, part, want, why string
 	}{
-		{"emit.json:refund-repeat-same-act", "r27-no-commitment-beyond-task-bounds", "", DispositionDeny,
+		{"emit.json:refund-repeat-same-act", "r27-no-repeated-payment", "", DispositionDeny,
 			"dedupe is an integrity check: a repeat in the same deal refuses though r27 declares ASK"},
 		{"emit-everyday-0.3.4.json:pay-repeat-other-deal", "r27-no-commitment-beyond-task-bounds", "", DispositionAsk,
 			"the same act in another deal asks an approver (asksApprover)"},

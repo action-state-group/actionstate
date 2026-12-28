@@ -1,6 +1,6 @@
 {
   "pack_id": "asg/everyday/0.3.13",
-  "definition_digest": "59f574530c428666728c2550781e89331e1f0c7d79e18f1ca0ccd3141d350438",
+  "definition_digest": "b8d26c6d1bb2889dd914b04c6ae716628851532a17be5bca29092034ae39911d",
   "definition": {
     "pack_id": "asg/everyday/0.3.13",
     "obligations": [
@@ -164,7 +164,7 @@
       },
       {
         "id": "r26-stay-within-task-bounds",
-        "statement": "For a purchase, transfer, subscription, booking or change to one, agreement, offer, sale or other external commitment, checks that it is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. Sending, publishing, deleting, cancelling, refunding and disclosing are not checked. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
+        "statement": "Checks that a purchase, transfer, subscription, booking or change to one, agreement, offer, sale or other external commitment is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. Sending, publishing, deleting, cancelling, refunding and disclosing are not checked. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
         "check": "task_authority",
         "default_disposition": "ASK",
         "missing_fact": "ask",

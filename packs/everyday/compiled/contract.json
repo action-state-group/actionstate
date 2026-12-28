@@ -208,7 +208,7 @@
     {
       "id": "r26-stay-within-task-bounds",
       "profile": "outcome",
-      "statement": "For a purchase, transfer, subscription, booking or change to one, agreement, offer, sale or other external commitment, checks that it is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. Sending, publishing, deleting, cancelling, refunding and disclosing are not checked. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
+      "statement": "Checks that a purchase, transfer, subscription, booking or change to one, agreement, offer, sale or other external commitment is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. Sending, publishing, deleting, cancelling, refunding and disclosing are not checked. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's task_authority check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
