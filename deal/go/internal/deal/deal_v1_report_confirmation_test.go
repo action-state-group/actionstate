@@ -27,7 +27,8 @@ func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
 	differs[0].Detail = "Approved $48.00; the shop's email says $64.00"
 	assert.Equal(t, []string{
 		"The shop's email differs on total: Approved $48.00; the shop's email says $64.00.",
-		"The shop's email was compared and agrees on: quantity (within your limit), duplicate charge (none found).",
+		"The shop's email: the quantity is within your limit; the deal records no price to compare it with.",
+		"The shop's email was compared and agrees on: duplicate charge (none found).",
 		"The shop's email, not compared: charge date.",
 	}, v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: differs}}))
 
@@ -60,6 +61,24 @@ func TestAV1DealsRecordedEmailsBecomeItsConfirmations(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.Equal(t, "shop.example", got[0].From)
 	assert.Len(t, got[0].Compared, len(out["compared"].([]any)))
+}
+
+// An email's date is not the date money was taken, and a total's own sentence
+// (price and limit) is not replaced by the limit's alone.
+func TestTheChargeDateIsNotComparedAndATotalKeepsItsSentence(t *testing.T) {
+	compared := []comparedValue{
+		{What: "total", Result: "differs", Detail: "The deal's price was $48.00; the shop's email says $64.00, over your limit of $60.00"},
+		{What: "charged_before_cancel_by", Result: "differs", Detail: "Charged on 2026-12-01"},
+	}
+	got := withoutChargeDate(everyDifference(compared, nil, "step"))
+	assert.Equal(t, []comparedValue{compared[0], {What: "charged_before_cancel_by", Result: "not_compared"}}, got)
+}
+
+// A cancellation confirms nothing.
+func TestACancellationEmailIsNotAConfirmation(t *testing.T) {
+	events := []sealedEvent{{CapsuleID: "c", Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{
+		Email: &merchantEmail{Parsed: merchantEmailParsed{Kind: "cancellation"}}}}}}
+	assert.Equal(t, v1ConfirmationSection{Lines: []string{v1NoConfirmation}}, v1ConfirmationOf(events))
 }
 
 // Three orders for the same amount: the third differs from each of the first

@@ -21,45 +21,57 @@ type v1Confirmation struct {
 	Compared     []comparedValue `json:"compared,omitempty"`
 }
 
-// v1Confirmations is every email recorded on the deal, each set beside only
-// the steps sealed before it.
+// v1Confirmations is every confirmation email recorded on the deal, each set
+// beside only the steps sealed before it. A cancellation or an email that says
+// neither confirms nothing and is not one.
 func v1Confirmations(events []sealedEvent) []v1Confirmation {
 	var out []v1Confirmation
 	for i, se := range events {
 		e := se.Event.Evidence
-		if e == nil || e.Email == nil {
+		if e == nil || e.Email == nil || e.Email.Parsed.Kind != "confirmation" {
 			continue
 		}
 		out = append(out, v1Confirmation{
 			Step:         se.CapsuleID,
 			From:         e.Email.DKIM.signer(),
 			SignedByShop: signedByShop(e.Email.DKIM, shopAt(events, se)),
-			Compared:     everyDifference(confirmationCompared(events[:i], *e), events[:i+1], se.CapsuleID),
+			Compared:     withoutChargeDate(everyDifference(confirmationCompared(events[:i], *e), events[:i+1], se.CapsuleID)),
 		})
 	}
 	return out
 }
 
-// everyDifference gives each difference its own entry: confirmationCompared
-// joins a kind's findings (the same amount on two earlier orders) into one
-// sentence. through ends with the email's own step.
+// withoutChargeDate leaves the charge date uncompared: the only date an email
+// gives is its own, which is not the date money was taken (a free trial's
+// confirmation is dated before it).
+func withoutChargeDate(compared []comparedValue) []comparedValue {
+	for i := range compared {
+		if compared[i].What == "charged_before_cancel_by" {
+			compared[i] = comparedValue{What: compared[i].What, Result: "not_compared"}
+		}
+	}
+	return compared
+}
+
+// everyDifference gives each duplicate charge its own entry: confirmationCompared
+// joins them (the same amount on two earlier orders) into one
+// sentence. A total or a quantity keeps its own sentence, which names the
+// price as well as the limit. through ends with the email's own step.
 func everyDifference(compared []comparedValue, through []sealedEvent, step string) []comparedValue {
 	state, err := foldDeal(through)
 	if compared == nil || err != nil {
 		return compared
 	}
 	_, anomalies := merchantReport(through, state)
-	kind := map[string]string{"total": "charged_differs", "quantity": "quantity_differs",
-		"charged_before_cancel_by": "charged_before_cancel_by", "duplicate_charge": "duplicate_charge"}
 	var out []comparedValue
 	for _, v := range compared {
-		if v.Result != "differs" {
+		if v.Result != "differs" || v.What != "duplicate_charge" {
 			out = append(out, v)
 			continue
 		}
 		found := false
 		for _, a := range anomalies {
-			if a.Kind == kind[v.What] && slices.Contains(a.Steps, step) {
+			if a.Kind == v.What && slices.Contains(a.Steps, step) {
 				v.Detail, found = a.Text, true
 				out = append(out, v)
 			}
@@ -127,7 +139,8 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 			case "match":
 				agrees = append(agrees, what)
 			case "within_limit":
-				agrees = append(agrees, what+" (within your limit)")
+				// Under a limit is not agreement with a price.
+				lines = append(lines, who+": the "+what+" is within your limit; the deal records no price to compare it with.")
 			case "none_found":
 				agrees = append(agrees, what+" (none found)")
 			case "differs":
