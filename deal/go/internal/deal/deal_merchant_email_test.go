@@ -270,7 +270,8 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	assert.Equal(t, "$48", row["approved"])
 	assert.Equal(t, "the amount checked against what you already allowed", row["approved_basis"])
 	assert.Equal(t, "$64", row["charged"])
-	assert.Equal(t, "2026-10-03", row["charged_on"])
+	assert.Equal(t, "2026-10-03", row["email_dated"])
+	assert.NotContains(t, row, "charged_on", "the email states no charge date")
 	assert.Equal(t, "2026-10-10", row["cancel_by"])
 	assert.Equal(t, true, row["verified"])
 	assert.NotEqual(t, row["merchant_says"], row["we_say"])
@@ -1202,4 +1203,45 @@ func TestAnotherSendersDifferenceFromTheDealsPrice(t *testing.T) {
 	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
 	require.NoError(t, err)
 	assert.Contains(t, string(report), "Another sender's signed email gives $64. This deal says $48.")
+}
+
+// A charge date is what the email states, never the day it was sent: a free
+// trial's confirmation lists a total and takes nothing (actionstate#3953).
+func TestAChargeDateIsOnlyTheOneTheEmailStates(t *testing.T) {
+	trial := "Your free trial has started.\r\nTotal: $24.00\r\nCancel by December 10, 2026 to avoid being charged.\r\n"
+	for _, tc := range []struct{ line, want string }{
+		{"", ""},
+		{"Your card was charged on December 1, 2026.", "2026-12-01"},
+		{"You have been charged $24.00 on 2026-12-01.", "2026-12-01"},
+		{"Date paid: 1 December 2026", "2026-12-01"},
+		{"Paid on December 1, 2026", "2026-12-01"},
+		{"You have not been charged on December 1, 2026.", ""},
+		{"You haven't been charged yet.", ""},
+		{"You will be charged on December 10, 2026.", ""},
+		{"Your first payment is on December 10, 2026.", ""},
+		{"Your card was charged on file; renews December 10, 2026.", ""},
+	} {
+		p := parseMerchantEmailIn([]byte(simpleMessage("offers@shop.example", "Sat, 03 Oct 2026 21:20:00 +0000", "<t@shop.example>",
+			"Your trial has started", trial+tc.line+"\r\n")), "USD")
+		assert.Equal(t, tc.want, p.ChargeDate, tc.line)
+		require.True(t, p.ChargeAfterCancelBy, tc.line)
+		// The report flags a charge only on a date the email states.
+		rows, anomalies := merchantReport([]sealedEvent{{Event: dealEvent{Kind: "evidence",
+			Evidence: &dealEvidence{Email: &merchantEmail{Parsed: p}}}}}, dealState{})
+		var flagged []string
+		for _, a := range anomalies {
+			if a.Kind == "charged_before_cancel_by" {
+				flagged = append(flagged, a.Text)
+			}
+		}
+		require.Len(t, rows, 1)
+		assert.Equal(t, tc.want, rows[0].ChargedOn, tc.line)
+		if tc.want == "" {
+			assert.Empty(t, flagged, tc.line)
+			assert.Equal(t, "2026-10-03", rows[0].EmailDated)
+		} else {
+			require.Len(t, flagged, 1, tc.line)
+			assert.Contains(t, flagged[0], "Charged on "+tc.want)
+		}
+	}
 }
