@@ -60,9 +60,8 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 	h.buyer.act(t)
 	dealRun(t, append(respond, "--include-tracking-numbers")...)
 	assert.FileExists(t, answer)
-	// Read from the store: `deal disclosures` refuses after a respond.
-	records := dealDisclosureRecords(t, h.dealID)
-	last := records[len(records)-1]
+	list := dealRun(t, "disclosures", "--deal", h.dealID)["disclosures"].([]any)
+	last := list[len(list)-1].(map[string]any)["record"].(map[string]any)
 	assert.Equal(t, "full_bundle", last["kind"])
 	assert.Equal(t, true, last["tracking_numbers_included"])
 }
