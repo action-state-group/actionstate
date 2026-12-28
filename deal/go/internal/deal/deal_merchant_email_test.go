@@ -921,7 +921,9 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 	}{
 		{name: "approved amount differs", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", approve: 4800, total: "differs", basis: "the amount checked against what you already allowed"},
 		{name: "approved amount matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", approve: 6400, total: "match", basis: "the amount checked against what you already allowed"},
-		{name: "only a limit", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", total: "within_limit", basis: dealBasisYourLimit},
+		{name: "only a limit", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", total: "differs", basis: "the agreed price"},
+		{name: "a limit and the agreed price matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the agreed price"},
+		{name: "only a limit, no agreed price", limit: `"max_total_minor": 9000,`, currency: "USD", total: "within_limit", basis: dealBasisYourLimit},
 		{name: "the agreed price", price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the agreed price"},
 		{name: "nothing to compare with", currency: "USD", total: "not_compared"},
 		{name: "another currency", price: `"price_minor": 6400,`, currency: "EUR", total: "differs", basis: "the agreed price"},
@@ -972,7 +974,13 @@ func TestAnotherSendersConfirmationIsNotAMatch(t *testing.T) {
 	h := everydayBuyer(t)
 	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
 	got := comparedOf(t, dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
-	for what, v := range got {
-		assert.Equal(t, "not_compared", v["result"], what)
+	// Its total is named where it differs from the agreed price, as that
+	// sender's and not as the shop's; nothing of it matches.
+	detail, _ := got["total"]["detail"].(string)
+	assert.Equal(t, "differs", got["total"]["result"])
+	assert.NotContains(t, detail, "the shop's email")
+	t.Log(detail)
+	for _, what := range []string{"quantity", "charged_before_cancel_by", "duplicate_charge"} {
+		assert.Equal(t, "not_compared", got[what]["result"], what)
 	}
 }

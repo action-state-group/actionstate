@@ -414,7 +414,6 @@
     "say.close.nothing_paid": "The receipt shows nothing paid.",
     "say.close.open": "Noted; this stays open until it arrives.",
     "say.close.received": "Closed: it arrived.",
-    "say.compared.charged_before_cancel_by": "charge date",
     "say.compared.matches": "The confirmation matches what you agreed on: {what}.",
     "say.compared.not": "Not compared: {what}.",
     "say.compared.quantity": "quantity",

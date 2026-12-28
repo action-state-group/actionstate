@@ -1383,7 +1383,7 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 // comparedValue is one of the values a confirmation is compared on, as the
 // answer to recording it says it. Result is "match", "differs",
 // "within_limit" (no agreed total, only the person's limit), "none_found" (no
-// likely duplicate) or "not_compared", which is never a match.
+// likely duplicate, no early charge) or "not_compared", which is never a match.
 type comparedValue struct {
 	What      string `json:"what"`
 	Result    string `json:"result"`
@@ -1431,7 +1431,7 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	p := e.Email.Parsed
 	p.TotalMinor, p.Currency = e.Email.total(state.terms.Currency)
 	own := signedByShop(e.Email.DKIM, shopAt(events, se))
-	_, _, _, _, limit := approvedAmount(events, state)
+	bound, boundCur, _, _, limit := approvedAmount(events, state)
 	value := func(what, kind, same string, comparable bool) comparedValue {
 		v := comparedValue{What: what, Result: "not_compared"}
 		if text, ok := differs[kind]; ok {
@@ -1447,6 +1447,32 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	}
 	total := value("total", "charged_differs", sameTotal, p.TotalMinor != nil && row.Approved != "")
 	total.Agreed, total.Confirmed, total.Basis = row.Approved, row.Charged, row.ApprovedBasis
+	// A limit is not what was agreed: an agreed price is compared first, then
+	// the limit, and the detail says which of the two the total is beyond.
+	if agreed := state.agreed.PriceMinor; limit && agreed != nil && p.TotalMinor != nil {
+		cur := state.agreed.Currency
+		total.Agreed, total.Basis = formatMoney(*agreed, cur), "the agreed price"
+		switch {
+		case !sameCurrency(p.Currency, cur) || *p.TotalMinor != *agreed:
+			says := "the shop's email says "
+			if !own {
+				says = emailNamedUnsigned(e.Email.DKIM, shopAt(events, se)) + " gives "
+			}
+			detail := "The agreed price was " + total.Agreed + "; " + says + row.Charged
+			if sameCurrency(p.Currency, boundCur) {
+				where := "within"
+				if *p.TotalMinor > *bound {
+					where = "over"
+				}
+				detail += ", " + where + " your limit of " + formatMoney(*bound, boundCur)
+			}
+			total.Result, total.Detail = "differs", detail
+		case total.Result != "differs" && own:
+			total.Result = "match"
+		case total.Result != "differs":
+			total.Result = "not_compared"
+		}
+	}
 	var qty int64
 	for _, it := range p.Items {
 		qty += it.Quantity
@@ -1461,9 +1487,17 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	return []comparedValue{
 		total,
 		quantity,
-		value("charged_before_cancel_by", "charged_before_cancel_by", "match", p.ChargeAfterCancelBy && row.ChargedOn != ""),
+		// Both dates are the email's own, so a charge that is not early is
+		// nothing found, never something agreed.
+		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && row.ChargedOn != ""),
 		value("duplicate_charge", "duplicate_charge", "none_found", p.TotalMinor != nil),
 	}
+}
+
+// sameCurrency is whether two amounts are in one currency: one that names none
+// is in the other's.
+func sameCurrency(a, b string) bool {
+	return a == "" || b == "" || strings.EqualFold(a, b)
 }
 
 // merchantReport sets every sealed merchant email beside what was approved,
@@ -1535,7 +1569,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 				row.ChargedOn = p.SentAt[:10]
 			}
 			charges = append(charges, charge{*p.TotalMinor, p.Currency, p.OrderID, emailDigest(m.Raw), se.CapsuleID, own})
-			sameCur := p.Currency == "" || approvedCur == "" || strings.EqualFold(p.Currency, approvedCur)
+			sameCur := sameCurrency(p.Currency, approvedCur)
 			differs := approved != nil && (!sameCur || (limit && *p.TotalMinor > *approved) || (!limit && *p.TotalMinor != *approved))
 			if differs {
 				was := "This deal says " + row.Approved + "."
