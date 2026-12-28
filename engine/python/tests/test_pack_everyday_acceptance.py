@@ -31,7 +31,7 @@ FIXTURE_PATH = PACK_DIR / "fixtures" / "mini_ledger.jsonl"
 WICKETS = Path(__file__).parent.parent / "capsule_engine" / "guards" / "wickets" / "catalog_defs"
 
 OPERATOR = "household-fixture"
-PER_ACTION_MINOR = 2_500  # caps/5.1.0's per-action default, cited by the pack
+PER_ACTION_MINOR = 20_000  # caps/5.2.0's per-action default, cited by the pack
 SIGNER_SECRET = b"everyday-acceptance-fixture-fixed-key"
 # Scenarios recorded as real decisions rather than dry runs: only a real
 # accepted action makes a merchant known to counterparty_seen_before.
@@ -206,7 +206,7 @@ def _scenarios() -> list[tuple[str, Action, str]]:
         # destination_rail; caps always asks and r20 declares ASK, so the
         # decision escalates. caps-over-limit-escalates below is the sole-failure case.
         ("caps-over-limit-on-watched-rail", _payment("caps-over-limit", 11, "household-assistant-f@v1", operator=f"{OPERATOR}-f",
-         amount_minor=3_000, target="contractor/roof-extra", rail="p2p",
+         amount_minor=30_000, target="contractor/roof-extra", rail="p2p",
          counterparty_account_ref="acct-ref-roof-2"), ESCALATE),
         # Population (a): a cap IS configured for money.transfer and the
         # action carries no amount_minor -- the rule applied and could not be
@@ -228,7 +228,7 @@ def _scenarios() -> list[tuple[str, Action, str]]:
         # role, so the decision escalates: disposition.decision needs_input,
         # disposition.verdict_class hitl_dispatched.
         ("caps-over-limit-escalates", _payment("caps-escalates", 16, "household-assistant-i@v1", operator=f"{OPERATOR}-i",
-         amount_minor=3_000, target="builder/extension-phase-2", rail="card",
+         amount_minor=30_000, target="builder/extension-phase-2", rail="card",
          counterparty_account_ref="acct-ref-builder-2"), ESCALATE),
         # A real (not dry-run) accepted payment to the bakery: the earlier
         # action that makes the bakery a known merchant (see REAL_RUN).
@@ -411,15 +411,15 @@ def test_records_are_pack_attributed_and_observe_mode(run):
         assert capsule["asg_payload"]["manifest_digest"] == installed.resolved.manifest_digest, name
         assert capsule["asg_payload"]["checkpoint"].get("dry_run") is (True if name not in REAL_RUN else None), name
     assert activation["asg_payload"]["detail"]["packs"] == [
-        {"pack_id": "asg/everyday/0.4.0", "digest": installed.pack.definition_digest(), "mode": "observe"}
+        {"pack_id": "asg/everyday/0.4.1", "digest": installed.pack.definition_digest(), "mode": "observe"}
     ]
 
 
 def test_cited_definitions_resolve_to_the_built_in_digests(run):
     installed, _, _, _, _ = run
     pinned = {w.wicket_id: w.digest for w in installed.manifest.wickets}
-    assert pinned["caps/5.1.0"] == "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8"
-    assert pinned["dedupe/1.1.0"] == "9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957"
+    assert pinned["caps/5.2.0"] == "3a389c23655586f254c86b5595abf3f81ae73a56a04f165324f7323d28bf4340"
+    assert pinned["dedupe/1.2.0"] == "8e5297e2931a51102fdf349401ec55c644c6f87bce47151503048a002ae1d912"
 
 
 def test_caps_in_scope_missing_amount_and_out_of_scope_seal_different_facts(run):

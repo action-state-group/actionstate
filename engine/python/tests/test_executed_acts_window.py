@@ -16,6 +16,7 @@ the engine's own reason, unmapped.
 from __future__ import annotations
 
 import json
+import shutil
 import tempfile
 from functools import cache
 from pathlib import Path
@@ -40,7 +41,18 @@ from capsule_engine.report.live_history import history_ledger
 from capsule_engine.report.replay import action_for_check_input
 
 FIXTURE = Path(__file__).parent / "fixtures" / "executed-acts-window"
-PACK = load_pack_dir(Path(capsule_engine.__file__).parent / "packs" / "catalog" / "everyday")
+CATALOG = Path(capsule_engine.__file__).parent / "packs" / "catalog" / "everyday"
+
+
+def _frozen_0_4_0():
+    """asg/everyday/0.4.0, whose 100.00 window the plugin's results state."""
+    with tempfile.TemporaryDirectory() as tmp:
+        pack_dir = Path(shutil.copytree(Path(__file__).parents[2] / "go" / "packs" / "everyday-0.4.0", Path(tmp) / "pack"))
+        shutil.copy(CATALOG / "AI-BOOTSTRAP.md", pack_dir)
+        return load_pack_dir(pack_dir)
+
+
+PACK = _frozen_0_4_0()
 R05 = "r05-spending-limits"
 CARD_OVER_LIMIT = "the 7-day total with this purchase is over the 7-day limit"
 

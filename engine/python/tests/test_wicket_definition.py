@@ -37,6 +37,8 @@ EXPECTED_DIGESTS = {
     "effort_recorded/1.0.0": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
     "dedupe/1.0.0": "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb",
     "dedupe/1.1.0": "9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957",
+    # dedupe/1.1.0, and a payment of an amount the offer lists twice asks; everyday 0.4.1 cites it.
+    "dedupe/1.2.0": "8e5297e2931a51102fdf349401ec55c644c6f87bce47151503048a002ae1d912",
     "caps/1.0.0": "906a75a0b908d38fa7b05823ba11f229c3d593516119ad757b541cee7083f54b",
     "caps/2.0.0": "b7ea63ec3d9fdb872d3b5db952e774f04ff8f4b945ca803e49181b91b2a25f80",
     "caps/3.0.0": "54870cd7059d18c5a88221185cb0a49fe1ea09c30825548e1e3134569c5cb66f",
@@ -45,6 +47,8 @@ EXPECTED_DIGESTS = {
     "caps/5.0.0": "2807e174dc7c817917621f90a53f3fa54992b76fe3ec28e8567f814b9e72a741",
     # caps/5.0.0 over spend.weekly/3.1.0, which also counts executed acts; everyday 0.3.6 cites it.
     "caps/5.1.0": "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8",
+    # caps/5.1.0 with higher limits; everyday 0.4.1 cites it.
+    "caps/5.2.0": "3a389c23655586f254c86b5595abf3f81ae73a56a04f165324f7323d28bf4340",
     "verify_before_dispatch/1.0.0": "a721624813f785de49f3dcef2090662e7045bc393e59db72defcdbf47269453c",
     "caps_holds/1.0.0": "86a07c5c2739502b1211dbb1c73df0d6950f91ba454ff151ff32cb6946fc21f6",
     "hold_reconcile/1.0.0": "cf6f76b1aeb1d705f90f89c97667c2db035e697211f7f7dc0f8455c54acaec74",
@@ -152,13 +156,13 @@ WITHOUT_SEMANTICS = frozenset(EXPECTED_DIGESTS) - {
     "recipient_role/1.2.0", "channel_change/1.2.0",
     "offer_expiry/1.0.1", "price_floor/2.0.1", "channel_change/1.1.0", "material_fields_changed/1.1.0",
     "offer_fields_changed/1.1.0", "refundability/1.1.0", "task_authority/1.1.0", "upfront_amount/1.1.0",
-    "dedupe/1.1.0", "task_authority/1.2.0",
+    "dedupe/1.1.0", "dedupe/1.2.0", "task_authority/1.2.0",
     "recurring_charge/1.2.0", "counterparty_identity_change/1.2.0", "destination_rail/1.1.0",
     "refundability/1.2.0", "checkout_domain/1.0.0", "instruction_source/1.0.0", "user_control_state/1.0.0",
     "effort_recorded/1.0.0",
     "counterparty_seen_before/3.0.0", "counterparty_seen_before/4.0.0", "counterparty_seen_before/5.0.0",
     "seller.release_on_acceptance/1.0.0",
-    "caps/5.1.0", "rate_cap/1.0.0",
+    "caps/5.1.0", "caps/5.2.0", "rate_cap/1.0.0",
     "required_disclosure/1.1.0", "required_disclosure/1.2.0",
     "action_class_gate/1.1.0", "recipient_role/1.1.0", "seller.recipient_role/1.1.0",
     "seller.release_on_acceptance/1.1.0",
