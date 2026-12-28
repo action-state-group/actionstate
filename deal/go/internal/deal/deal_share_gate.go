@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -62,7 +63,68 @@ func dealPageGate(page []byte, events []sealedEvent, allowed ...string) error {
 	// nothing, not a boundary, and the id stays glued to what follows it.
 	data = removeAllowed([]byte(foldText(string(data))), allowed)
 	secrets, words, placeWords := gateSecrets(events)
-	return gateCheck(data, secrets, words, placeWords, allowed, 0)
+	err := gateCheck(data, secrets, words, placeWords, allowed, 0)
+	if err == nil {
+		return nil
+	}
+	if names := gateRefusedTerms(events, secrets, words, placeWords, allowed); names != "" {
+		return cli.InputError(err.Error() + " (" + names + ")")
+	}
+	return err
+}
+
+// gateRefusedTerms names the conditions whose own value the gate refuses, so
+// the party can fix them; never a value.
+func gateRefusedTerms(events []sealedEvent, secrets, words, placeWords, allowed []string) string {
+	seen := map[string]bool{}
+	var names []string
+	for _, se := range events {
+		for _, t := range eventTerms(se.Event) {
+			for name, v := range t.Conditions {
+				term := "terms.conditions." + printableTerm(name)
+				key := term
+				if !seen[key] && gateCheck(removeAllowed([]byte(foldText(v)), allowed), secrets, words, placeWords, allowed, 0) != nil {
+					seen[key] = true
+					if amountConditionNames[name] && isDigits(v) && len(v) > 6 {
+						term += " is an amount too long for this version (seven digits or more): write it with its currency, as \"$15,000.00\""
+					}
+					names = append(names, term)
+				}
+			}
+		}
+	}
+	sort.Strings(names)
+	return strings.Join(names, ", ")
+}
+
+// eventTerms are the terms a step carries.
+func eventTerms(e dealEvent) []*dealTerms {
+	var out []*dealTerms
+	add := func(t *dealTerms) {
+		if t != nil {
+			out = append(out, t)
+		}
+	}
+	if e.Open != nil {
+		add(&e.Open.Terms)
+		add(&e.Open.Intent.Asked)
+	}
+	if e.Intent != nil {
+		add(&e.Intent.Asked)
+	}
+	if e.Change != nil {
+		add(e.Change.Terms)
+	}
+	if e.Snapshot != nil {
+		add(e.Snapshot.Terms)
+	}
+	if e.Outcome != nil {
+		add(e.Outcome.Delivered)
+	}
+	if e.Close != nil {
+		add(e.Close.Delivered)
+	}
+	return out
 }
 
 // removeAllowed takes each allowed value out of folded text as a whole
@@ -476,7 +538,18 @@ var (
 
 // gateTimestamp is an RFC 3339 time as a machine writes it; time.Parse alone
 // takes an offset such as +24:00.
-var gateTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)`)
+var gateTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?`)
+
+// wholeTime reports a real RFC 3339 time, or one with no seconds or no zone,
+// as writeTermTimes writes it (actionstate#3853).
+func wholeTime(s string) bool {
+	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02T15:04Z07:00"} {
+		if _, err := time.Parse(layout, s); err == nil {
+			return true
+		}
+	}
+	return false
+}
 
 // gateBeforeTime and gateAfterTime are what may stand beside a timestamp that
 // is a time: a space, with the brackets, quotes and punctuation of a sentence
@@ -505,7 +578,7 @@ func gateWithoutTimestamps(t string) string {
 		return t[:at]
 	}
 	for _, loc := range gateTimestamp.FindAllStringIndex(t, -1) {
-		if _, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]]); err != nil || !gateBeforeTime.MatchString(before(loc[0])) || !gateAfterTime.MatchString(t[loc[1]:]) {
+		if !wholeTime(t[loc[0]:loc[1]]) || !gateBeforeTime.MatchString(before(loc[0])) || !gateAfterTime.MatchString(t[loc[1]:]) {
 			continue
 		}
 		b.WriteString(t[last:loc[0]])
@@ -658,8 +731,10 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 		if t != nil {
 			places = append(places, t.Place)
 			texts = append(texts, t.Item)
-			for _, v := range t.Conditions {
-				texts = append(texts, v)
+			for name, v := range t.Conditions {
+				if !ordinaryAmount(name, v) {
+					texts = append(texts, v)
+				}
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -9,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"io"
 	"net/mail"
 	"path/filepath"
 	"regexp"
@@ -193,6 +195,101 @@ func addressFragments(v string) []string {
 	return out
 }
 
+// amountConditionNames are the condition names whose value is an amount in
+// minor units or a count (actionstate#3853). The list is closed: digits under
+// any other name are read as before.
+var amountConditionNames = map[string]bool{
+	"fee_minor": true, "cancel_fee_minor": true, "cancellation_fee_minor": true, "return_fee_minor": true,
+	"restocking_fee_minor": true, "shipping_fee_minor": true, "late_fee_minor": true, "cost_minor": true,
+	"deposit_minor": true, "non_refundable_minor": true, "price_minor": true, "refund_minor": true,
+	"quantity": true, "min_quantity": true, "max_quantity": true,
+}
+
+// plainAmount is one to six ASCII digits. Seven or more are never exempt: a
+// record scan reads them as a phone number.
+var plainAmount = regexp.MustCompile(`^[0-9]{1,6}$`)
+
+// ordinaryAmount reports a condition that is an amount or a count, so it is no
+// secret of its own. The same digits found anywhere else still are.
+func ordinaryAmount(name, value string) bool {
+	return amountConditionNames[name] && plainAmount.MatchString(value)
+}
+
+// conditionSpaceTime is a date and a time set apart by a space, which a record
+// scan reads as a phone number.
+var conditionSpaceTime = regexp.MustCompile(`\b(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})`)
+
+// writeTermTimes rewrites "2026-12-28 21:30" in a condition the user gives, as
+// "2026-12-28T21:30", which released readers accept, and says so on w before
+// anything is sealed. It is called on a party's own input only: a record that
+// arrives signed is never rewritten.
+func writeTermTimes(w io.Writer, conditions map[string]string) {
+	names := make([]string, 0, len(conditions))
+	for name := range conditions {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		var written []string
+		conditions[name] = conditionSpaceTime.ReplaceAllStringFunc(conditions[name], func(m string) string {
+			if _, err := time.Parse("2006-01-02 15:04", m); err != nil {
+				return m
+			}
+			t := m[:10] + "T" + m[11:]
+			written = append(written, t)
+			return t
+		})
+		for _, t := range written {
+			fmt.Fprintf(w, "terms.conditions.%s: written as %s\n", printableTerm(name), t)
+		}
+	}
+}
+
+// writeIntentTimes is writeTermTimes for an intent note's input, read before
+// it is decoded: the first intent note of a v1 deal seals it from the bytes.
+// Input it cannot read, or with no time to write, is returned as it is.
+func writeIntentTimes(w io.Writer, raw []byte) []byte {
+	var doc map[string]any
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if dec.Decode(&doc) != nil {
+		return raw
+	}
+	asked, _ := doc["asked"].(map[string]any)
+	given, _ := asked["conditions"].(map[string]any)
+	conditions := map[string]string{}
+	for name, v := range given {
+		if s, ok := v.(string); ok {
+			conditions[name] = s
+		}
+	}
+	var told bytes.Buffer
+	writeTermTimes(&told, conditions)
+	if told.Len() == 0 {
+		return raw
+	}
+	for name, v := range conditions {
+		given[name] = v
+	}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		return raw
+	}
+	_, _ = w.Write(told.Bytes())
+	return out
+}
+
+var manyDigits = regexp.MustCompile(`\d{4}`)
+
+// printableTerm is a condition name a message may carry: itself, unless it
+// holds what could be a code or a number.
+func printableTerm(name string) string {
+	if !tokenPattern.MatchString(name) || manyDigits.MatchString(name) {
+		return "(a condition with digits in its name)"
+	}
+	return name
+}
+
 // dealLocal is everything private the deal's local store holds: the
 // identifiers and references, the places, and every free text.
 type dealLocal struct{ ids, places, texts, names []string }
@@ -214,8 +311,10 @@ func dealLocalData(events []sealedEvent) dealLocal {
 		}
 		l.places = append(l.places, t.Place)
 		l.texts = append(l.texts, t.Item)
-		for _, v := range t.Conditions {
-			l.texts = append(l.texts, v)
+		for name, v := range t.Conditions {
+			if !ordinaryAmount(name, v) {
+				l.texts = append(l.texts, v)
+			}
 		}
 	}
 	text := func(s ...string) { l.texts = append(l.texts, s...) }
