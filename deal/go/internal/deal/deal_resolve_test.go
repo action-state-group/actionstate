@@ -174,6 +174,7 @@ var storeClasses = map[string]string{
 	"refuse":                   classProfile,
 	"request":                  classProfile,
 	"respond":                  classProfile,
+	"sample never-arrived":     classProfile,
 	"sample over-limit":        classProfile,
 	"sample pay":               classProfile,
 	"sample rules":             classProfile,
