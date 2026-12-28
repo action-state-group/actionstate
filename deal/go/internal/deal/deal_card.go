@@ -53,6 +53,8 @@ type cardFacts struct {
 	// denial names the rule that refused (denialSentence); "" keeps "your
 	// rules don't allow this".
 	denial string
+	// alsoStop counts the rules refusing besides the old acceptance.
+	alsoStop string
 	// seller is whether the signer sells in this deal: the card names the other side a buyer.
 	seller bool
 	// limit is the per-order limit that binds when the deal has one.
@@ -307,6 +309,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			// The user's own terms pack: its rows are said in the pack's
 			// words, by name, not as "your rules" (evidencebook-deal#157).
 			text = strings.Join(words, "; ")
+		} else if row.key == "card.why.rules_deny.acceptance_too_old" {
+			text = oldAcceptance(w, f)
 		} else if row.key == "card.why.rules_deny" && f.denial != "" {
 			text = f.denial
 		} else {
@@ -410,7 +414,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	// The refusal for an old acceptance is always said: it takes the
 	// second place when two reasons above it apply.
 	if f.acceptanceRefused && hasRule(r, "rules_deny") {
-		refusal := w.Line("card.why.rules_deny.acceptance_too_old", cli.V{"days": strconv.Itoa(cli.RulesHistoryDays)})
+		refusal := oldAcceptance(w, f)
 		if refusal != "" && !slices.Contains(why, refusal) {
 			if len(why) == 2 && !slices.Contains(stops, why[1]) {
 				why = why[:1]
@@ -1193,7 +1197,15 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		check, _, _ := strings.Cut(f.Check, "/")
 		return soldOnce && f.ID == oneCommitmentRule || acceptanceRefused && strings.HasSuffix(check, "release_on_acceptance")
 	})
-	ask.Why = cardWhy(w, r, snap, cardFacts{denial: denial, soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	stops := ""
+	if acceptanceRefused {
+		others := slices.DeleteFunc(denyingFindings(r.Rules), func(f dealRulesFinding) bool {
+			check, _, _ := strings.Cut(f.Check, "/")
+			return soldOnce && f.ID == oneCommitmentRule || strings.HasSuffix(check, "release_on_acceptance")
+		})
+		stops = alsoStops(w, len(others))
+	}
+	ask.Why = cardWhy(w, r, snap, cardFacts{alsoStop: stops, denial: denial, soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
@@ -2163,6 +2175,31 @@ func denyingFindings(r *dealRules) []dealRulesFinding {
 // denialSentence says which rule refused, "" when none is marked as having
 // done so, or for the person's own terms pack, whose rows are said in the
 // pack's words.
+// alsoStops counts the further refusing rules, "" for none.
+func alsoStops(w cli.Wording, more int) string {
+	switch {
+	case more <= 0:
+		return ""
+	case more == 1:
+		return w.Line("card.why.rules_deny.one_more", nil)
+	}
+	n := strconv.Itoa(more)
+	if words := []string{"Two", "Three", "Four", "Five"}; more-2 < len(words) {
+		n = words[more-2]
+	}
+	return w.Line("card.why.rules_deny.more", cli.V{"count": n})
+}
+
+// oldAcceptance is the old-acceptance refusal, with the count of the other
+// rules that refuse too, so clearing it is not read as enough.
+func oldAcceptance(w cli.Wording, f cardFacts) string {
+	line := w.Line("card.why.rules_deny.acceptance_too_old", cli.V{"days": strconv.Itoa(cli.RulesHistoryDays)})
+	if line != "" && f.alsoStop != "" {
+		line += ". " + f.alsoStop
+	}
+	return line
+}
+
 func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(int64) string, saidElsewhere func(dealRulesFinding) bool) string {
 	denying := slices.DeleteFunc(denyingFindings(r), saidElsewhere)
 	if len(denying) == 0 || r.Kind == "deal" {
@@ -2213,16 +2250,9 @@ func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(
 		}
 	}
 	said := w.Line("card.why.rules_deny."+name, v)
-	switch more := len(denying) - 1; {
-	case said == "" || more == 0:
+	more := alsoStops(w, len(denying)-1)
+	if said == "" || more == "" {
 		return said
-	case more == 1:
-		return said + ". " + w.Line("card.why.rules_deny.one_more", nil)
-	default:
-		n := strconv.Itoa(more)
-		if words := []string{"Two", "Three", "Four", "Five"}; more-2 < len(words) {
-			n = words[more-2]
-		}
-		return said + ". " + w.Line("card.why.rules_deny.more", cli.V{"count": n})
 	}
+	return said + ". " + more
 }

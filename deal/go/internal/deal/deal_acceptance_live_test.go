@@ -318,3 +318,55 @@ func TestTheCardUsesTheHistorysCutoff(t *testing.T) {
 	assert.Positive(t, told, "some check fell past the cutoff")
 	assert.Positive(t, untold, "some check fell within it")
 }
+
+// A rule that only asks is not why a denied card stopped, and the old
+// acceptance says how many others stop it too (actionstate#3937).
+func TestAnOldAcceptanceBesideOtherRules(t *testing.T) {
+	rules := func(rows ...dealRulesFinding) *dealRules {
+		return &dealRules{Status: "evaluated", Verdict: "deny", Findings: rows}
+	}
+	accept := func(d string) dealRulesFinding {
+		return dealRulesFinding{ID: "s13", Check: "release_on_acceptance/1", Verdict: "fail", Disposition: d}
+	}
+	assert.Equal(t, "", acceptanceRuleVerdict(rules(accept("ask"))))
+	assert.Equal(t, "fail", acceptanceRuleVerdict(rules(accept("deny"))))
+	assert.Equal(t, "fail", acceptanceRuleVerdict(rules(accept(""))))
+	for d, want := range map[string]bool{"ask": false, "deny": true, "": true} {
+		failed, _ := oneBuyerVerdict(rules(dealRulesFinding{ID: oneCommitmentRule, Check: "single_commitment/1", Verdict: "fail", Disposition: d}))
+		assert.Equal(t, want, failed, d)
+	}
+
+	w, _ := cli.ActiveWording(cli.Profile{})
+	assert.Equal(t, "", alsoStops(w, 0))
+	assert.Equal(t, "One more of your rules also stops it", alsoStops(w, 1))
+	assert.Equal(t, "Two more of your rules also stop it", alsoStops(w, 2))
+	said := oldAcceptance(w, cardFacts{alsoStop: alsoStops(w, 1)})
+	assert.Contains(t, said, "Ask them to accept again. One more of your rules also stops it")
+	assert.NotContains(t, oldAcceptance(w, cardFacts{}), "also stop")
+}
+
+// The same through the card: the count beside the old acceptance, and an
+// acceptance rule that only asks is not said as why it stopped.
+func TestTheDeniedCardCountsBesideAnOldAcceptance(t *testing.T) {
+	dealFixture(t)
+	t0 := time.Now().UTC().Truncate(time.Second)
+	setClock(t, frozenAt(t0))
+	id := acceptedThread(t)
+	cli.Clock = frozenAt(t0.Add(cli.RulesHistoryDays*24*time.Hour + time.Second))
+	with := func(f, disposition string) string {
+		return strings.Replace(f, `"verdict":"fail"`, `"verdict":"fail","disposition":"`+disposition+`"`, 1)
+	}
+	card := func(name, findings string) string {
+		pinChecker(t, map[string]any{"command": []string{stubChecker(t, name, checkerPrints("deny", findings))}})
+		c, _ := dealCheckOf(t, id, phoneShare)["card"].(string)
+		return c
+	}
+	second := strings.Replace(capFinding, "r05-spending-limits", "r99-other-limits", 1)
+	assert.Contains(t, card("one-more", with(s13Fail, "deny")+","+with(capFinding, "deny")),
+		deniedOld+" One more of your rules also stops it.")
+	assert.Contains(t, card("two-more", with(s13Fail, "deny")+","+with(capFinding, "deny")+","+with(second, "deny")),
+		deniedOld+" Two more of your rules also stop it.")
+	asked := card("asks", with(s13Fail, "ask")+","+with(capFinding, "deny"))
+	assert.NotContains(t, asked, "older than")
+	assert.Contains(t, asked, "it's over the $25 per purchase in your rules")
+}
