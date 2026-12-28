@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -168,6 +169,28 @@ const (
 	dealVerifyBundleDraftNow  = "draft-mih-zhang-agent-disclosure-bundle-03"
 )
 
+// dropEarlierForm removes the finding that names the earlier checkpoint form
+// from every findings list under v.
+func dropEarlierForm(v any) {
+	switch v := v.(type) {
+	case []map[string]any:
+		for _, item := range v {
+			dropEarlierForm(item)
+		}
+	case []any:
+		for _, item := range v {
+			dropEarlierForm(item)
+		}
+	case map[string]any:
+		if findings, ok := v["findings"].([]any); ok {
+			v["findings"] = slices.DeleteFunc(findings, func(f any) bool { return f == "checkpoint_earlier_form" })
+		}
+		for _, item := range v {
+			dropEarlierForm(item)
+		}
+	}
+}
+
 // dropNotRead checks and removes the one member capsulectl 0.1.29 added to a
 // verify report, which the rc47 goldens predate: not_read names exactly the
 // report's uninterpreted extensions, in order. Nested reports are walked.
@@ -224,6 +247,9 @@ func TestDealVerifyReaderMatchesRC47Goldens(t *testing.T) {
 			b = bytes.ReplaceAll(b, []byte(dealVerifyBundleDraftNow), []byte(dealVerifyBundleDraftRC47))
 			var norm dealVerifyResult
 			require.NoError(t, json.Unmarshal(b, &norm))
+			// The goldens' checkpoints are in the earlier claims form, which the
+			// core now names in a finding (#3902); verdicts are unchanged.
+			dropEarlierForm(norm.Extensions)
 			for _, extension := range norm.Extensions {
 				dropNotRead(t, extension)
 			}
