@@ -231,8 +231,8 @@ describe("a refund only one side recorded", () => {
 
 describe("a payment the file also records as refunded", () => {
   it.each([
-    ["all of it", null, "Recorded as refunded in full"],
-    ["part of it", "1500", "$15.00 recorded as refunded"],
+    ["all of it", null, "You recorded receiving it all back · not checked"],
+    ["part of it", "1500", "You recorded receiving $15.00 back · not checked"],
   ])(
     "says %s under the amount, and the buyer's two records in one line",
     async (_, value, under) => {
@@ -373,8 +373,10 @@ describe("a refund of what the seller received net of its fee", () => {
         model.sealed_steps.push(back);
       },
     );
-    expect(el.textContent).toContain("$59.70 recorded as refunded");
-    expect(el.textContent).not.toContain("Recorded as refunded in full");
+    expect(el.textContent).toContain(
+      "You recorded refunding $59.70 · the buyer has not recorded receiving it",
+    );
+    expect(el.textContent).not.toContain("refunding it in full");
   });
 });
 
@@ -865,7 +867,7 @@ describe("a refund is the purchase's only where it names it (#3457)", () => {
         model.sealed_steps.push(back);
       },
     );
-    expect(el.textContent).not.toContain("Recorded as refunded");
+    expect(el.textContent).not.toMatch(/refunding it|receiving it/);
   });
 });
 

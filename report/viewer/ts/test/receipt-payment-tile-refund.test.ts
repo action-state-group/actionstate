@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+/**
+ * The line under a payment's amount when a refund of it is recorded: by which side's record the file holds, by whose
+ * page it is, and by whether it is all of the payment.
+ */
+import { describe, expect, it } from "vitest";
+import { editedDealPage, FIXTURES } from "./helpers/receipt-deal-v1-pages.js";
+
+type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const fixture = FIXTURES.find((f) => f.name === "buyer-paid/keep-copy")!;
+
+type Page = "buyer" | "seller" | "shared-buyer" | "shared-seller";
+
+/** The page of a copy holding one settled payment of 4200 and the refund records given (their amounts, or null). */
+async function draw(
+  page: Page,
+  sent: string | null,
+  got: string | null,
+): Promise<string> {
+  const root = await editedDealPage(fixture, (model: Obj) => {
+    const role = page.endsWith("seller") ? "seller" : "buyer";
+    model["role"] = role;
+    if (page.startsWith("shared")) model["report"].audience = "counterparty";
+    model["rows"].forEach((r: Obj) => (r["legs"] = []));
+    const base = (model["sealed_steps"] as Obj[]).find((s) => s["leg"])!;
+    const src = base["leg"].src;
+    const record = (
+      id: string,
+      by: string,
+      leg: string,
+      value: string,
+      reverses: string | null,
+    ): Obj => {
+      const money = {
+        value: { assetCode: "USD", assetScale: 2, value },
+        src,
+      };
+      return {
+        ...base,
+        record: id,
+        book: { value: by === role ? "holder" : "other", src },
+        leg: {
+          value: {
+            leg,
+            status: "settled",
+            payment_ref: { type: "t", value: "r1", qualifiers: {} },
+            src,
+            money: leg === "payee" ? ["received"] : ["amount"],
+          },
+          src,
+        },
+        money: leg === "payee" ? { received: money } : { amount: money },
+        refund: reverses !== null,
+        reverses: reverses !== null,
+        reversed: { record: reverses, digest: null },
+      };
+    };
+    const paid = record(
+      "paid",
+      role,
+      role === "buyer" ? "payer" : "payee",
+      "4200",
+      null,
+    );
+    const steps = [paid];
+    if (sent !== null)
+      steps.push(record("sent", "seller", "payer", sent, "paid"));
+    if (got !== null) steps.push(record("got", "buyer", "payee", got, "paid"));
+    model["sealed_steps"] = steps;
+  });
+  return root.querySelector('[data-tile="amount"]')?.textContent ?? "";
+}
+
+const S = "The seller recorded refunding";
+const NOT = "not checked";
+const CASES: [string, Page, string | null, string | null, string][] = [
+  [
+    "seller only, buyer's page, full",
+    "buyer",
+    "4200",
+    null,
+    `${S} it in full · you have not recorded receiving it`,
+  ],
+  [
+    "seller only, buyer's page, part",
+    "buyer",
+    "1000",
+    null,
+    `${S} $10.00 · you have not recorded receiving it`,
+  ],
+  [
+    "seller only, shared page, full",
+    "shared-buyer",
+    "4200",
+    null,
+    `${S} it in full · the buyer has not recorded receiving it`,
+  ],
+  [
+    "seller only, shared page, part",
+    "shared-seller",
+    "1000",
+    null,
+    `${S} $10.00 · the buyer has not recorded receiving it`,
+  ],
+  [
+    "seller only, seller's page, full",
+    "seller",
+    "4200",
+    null,
+    "You recorded refunding it in full · the buyer has not recorded receiving it",
+  ],
+  [
+    "seller only, seller's page, part",
+    "seller",
+    "1000",
+    null,
+    "You recorded refunding $10.00 · the buyer has not recorded receiving it",
+  ],
+  [
+    "buyer only, buyer's page, full",
+    "buyer",
+    null,
+    "4200",
+    `You recorded receiving it all back · ${NOT}`,
+  ],
+  [
+    "buyer only, buyer's page, part",
+    "buyer",
+    null,
+    "1000",
+    `You recorded receiving $10.00 back · ${NOT}`,
+  ],
+  [
+    "buyer only, seller's page, full",
+    "seller",
+    null,
+    "4200",
+    `The buyer recorded receiving it all back · ${NOT}`,
+  ],
+  [
+    "buyer only, shared page, part",
+    "shared-buyer",
+    null,
+    "1000",
+    `The buyer recorded receiving $10.00 back · ${NOT}`,
+  ],
+  [
+    "both, buyer's page, full",
+    "buyer",
+    "4200",
+    "4200",
+    `${S} it in full and you recorded receiving it · ${NOT}`,
+  ],
+  [
+    "both, seller's page, part",
+    "seller",
+    "1000",
+    "1000",
+    `You recorded refunding $10.00 and the buyer recorded receiving it · ${NOT}`,
+  ],
+  [
+    "both, shared page, full",
+    "shared-buyer",
+    "4200",
+    "4200",
+    `${S} it in full and the buyer recorded receiving it · ${NOT}`,
+  ],
+  [
+    "both, amounts differ, buyer's page",
+    "buyer",
+    "4200",
+    "1000",
+    `${S} $42.00; you recorded receiving $10.00 · ${NOT}`,
+  ],
+  [
+    "both, amounts differ, seller's page",
+    "seller",
+    "4200",
+    "1000",
+    `You recorded refunding $42.00; the buyer recorded receiving $10.00 · ${NOT}`,
+  ],
+  [
+    "both, amounts differ, shared page",
+    "shared-seller",
+    "4200",
+    "1000",
+    `${S} $42.00; the buyer recorded receiving $10.00 · ${NOT}`,
+  ],
+];
+
+describe("the line under a refunded payment's amount", () => {
+  it.each(CASES)("%s", async (_name, page, sent, got, line) => {
+    expect(await draw(page, sent, got)).toContain(line);
+  });
+
+  it("is absent with no refund record", async () => {
+    expect(await draw("buyer", null, null)).not.toMatch(/refunding|receiving/);
+  });
+
+  it.each([
+    ["part", "1000"],
+    ["all", "4200"],
+  ])(
+    "with only the seller's statement of refunding %s, the amount paid stays whole",
+    async (_, sent) => {
+      const tile = await draw("buyer", sent, null);
+      expect(tile).toMatch(/^[^$]*\$42\.00/);
+      expect(tile).not.toMatch(/\$32\.00|\$0\.00/);
+    },
+  );
+});

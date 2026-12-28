@@ -6955,11 +6955,39 @@
     var all = total(paid, legs[0]);
     return { full: same && all !== null && total(money, refunds[0]) === all, money: money };
   };
-  // Under the amount of a settled payment that a settled refund gives back: all of it, or how much.
+  // Under the amount of the page's one settled payment: what each side recorded of its refund. The seller records
+  // refunding it, the buyer records receiving it; each is that side's statement. Null with no such record, with two of
+  // one side, or where the copy does not say whose a record is.
   P.refundNote = function (model) {
-    var back = this.refundOf(model);
-    if (back === null) return null;
-    return back.full ? w("deal.card.payment.refunded.full") : w("deal.card.payment.refunded.part", { amount: this.val(back.money.value, back.money.src, "amount") });
+    var self = this;
+    var legs = ownLegs(model).filter(function (s) { return vof(s.leg).status === "settled"; });
+    if (legs.length !== 1) return null;
+    var refunds = model.sealed_steps.filter(function (s) { return s.reverses && s.leg !== null && vof(s.leg).status === "settled" && onePayment(model, reversedOf(s), legs[0]); });
+    var payee = function (s) { return vof(s.leg).leg.indexOf("payee") === 0; };
+    var sent = refunds.filter(function (s) { return !payee(s) && self.stepRole(model, s) === "seller"; });
+    var got = refunds.filter(function (s) { return payee(s) && self.stepRole(model, s) === "buyer"; });
+    if (!refunds.length || sent.length > 1 || got.length > 1 || sent.length + got.length !== refunds.length) return null;
+    // What each record says, and what it settles (a payee's with its receive fee, #3502).
+    var read = function (step) {
+      var money = self.rawMoney(step, payee(step) ? "received" : "amount");
+      if (money === null) return null;
+      return { money: money, total: payee(step) ? settledTotal(money, step, true) : String(get(money.value, "value")) };
+    };
+    var paid = read(legs[0]), out = sent.length ? read(sent[0]) : null, back = got.length ? read(got[0]) : null;
+    if (paid === null || (sent.length && out === null) || (got.length && back === null)) return null;
+    var unit = function (a, b) { return get(a.money.value, "assetCode") === get(b.money.value, "assetCode") && get(a.money.value, "assetScale") === get(b.money.value, "assetScale"); };
+    var size = function (r) { return paid.total !== null && r.total === paid.total && unit(r, paid) ? "full" : "part"; };
+    var say = function (r) { return self.val(r.money.value, r.money.src, "amount"); };
+    // The reader's own side, on their own page only.
+    var reader = this.ownPage(model) && !drawShared && (model.role === "buyer" || model.role === "seller") ? model.role : "shared";
+    var key = "deal.card.payment.refund.";
+    if (out !== null && back !== null) {
+      // One figure only where both records state it: a receive fee makes the two differ, and then each is said.
+      if (unit(out, back) && String(get(out.money.value, "value")) === String(get(back.money.value, "value"))) return w(key + "both." + reader + "." + size(out), { amount: say(out) });
+      return w(key + "differ." + reader, { sent: say(out), received: say(back) });
+    }
+    if (out !== null) return w(key + "sent." + reader + "." + size(out), { amount: say(out) });
+    return w(key + "got." + (reader === "buyer" ? "own" : "other") + "." + size(back), { amount: say(back) });
   };
   // The row the seller owes that a settled record of money from the seller is of, where one row has that sum.
   P.sellerOwedRow = function (model, step) {

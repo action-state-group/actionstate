@@ -1,4 +1,5 @@
 - A v1 receipt reads a report's `not_counted` member and says, for each record it lists, its id and why it is not
   counted.
-- The line under the request now reads "The words you asked in are not in this file."; the old words read as
-  contradicting the step lines marked "full words in this copy".
+- The line under the request now reads "The words you asked in are not in this file."
+- Under a payment's amount, the v1 receipt says what each side recorded of its refund: the seller's record of
+  refunding it, the buyer's record of receiving it, or both, and both amounts where they differ.
