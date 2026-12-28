@@ -123,6 +123,9 @@ export async function renderMonthPage(
       ? {}
       : { frozenRules: statements.rubricVersion }),
     ...(judge === undefined ? {} : { judge, judgeStated }),
+    ...(given.judgeApproval === undefined
+      ? {}
+      : { judgeApproval: given.judgeApproval }),
     ...(deployer === undefined ? {} : { deployer }),
     cases: cases.length,
     groups,

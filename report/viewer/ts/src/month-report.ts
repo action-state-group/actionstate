@@ -1,3 +1,4 @@
+import type { SpecApproval } from "./report-provenance.js";
 // SPDX-License-Identifier: Apache-2.0
 /**
  * The month page (actionstate#3655): the header, tiles, limits, counts and
@@ -50,6 +51,8 @@ export interface MonthReportModel {
   readonly judge?: string;
   /** `judge` rests in part on the producer's own `x-judge-pin`. */
   readonly judgeStated?: boolean;
+  /** `x-spec-approval` of the judged claims; anything short of "approved" is said beside the judge. */
+  readonly judgeApproval?: SpecApproval;
   readonly cases: number;
   readonly records: number;
   readonly checks?: ReportChecks;
@@ -131,6 +134,19 @@ function countLine(
 }
 
 /** With four or more states in force, one short sentence (actionstate#3647). */
+/** The judge's value, followed by what is short of a yes to its criteria. */
+function approvalNoted(
+  model: { readonly judgeApproval?: SpecApproval },
+  judge: string | undefined,
+): string | undefined {
+  const approval = model.judgeApproval;
+  return judge === undefined ||
+    approval === undefined ||
+    approval === "approved"
+    ? judge
+    : `${judge}. ${monthWord(`meta.judge.approval.${approval}`)}`;
+}
+
 export function monthHeadline(counts: Counts): string | undefined {
   const present = STATES.filter((s) => s !== "later" && counts[s] > 0);
   if (present.length < 4) return undefined;
@@ -335,9 +351,12 @@ export function renderMonthReport(
     ["meta.rules", model.frozenRules],
     [
       "meta.judge",
-      model.judge !== undefined && model.judgeStated === true
-        ? monthWord("meta.judge.stated", { model: model.judge })
-        : model.judge,
+      approvalNoted(
+        model,
+        model.judge !== undefined && model.judgeStated === true
+          ? monthWord("meta.judge.stated", { model: model.judge })
+          : model.judge,
+      ),
     ],
   ] as const)
     if (value !== undefined)

@@ -475,3 +475,15 @@ describe("what a month page says the producer states", () => {
     );
   });
 });
+
+it("says beside the judge what is short of a yes to its criteria (#3944)", () => {
+  const read = (
+    judgeApproval: NonNullable<MonthReportModel["judgeApproval"]>,
+  ): string => draw(model({ judge: "m-1", judgeApproval })).textContent ?? "";
+  expect(read("criteria_only")).toContain(
+    "m-1. The approval covers the criteria only",
+  );
+  expect(read("not_approved")).toContain("m-1. Not approved");
+  expect(read("skipped")).toContain("nobody was asked");
+  expect(read("approved")).not.toContain("approv");
+});
