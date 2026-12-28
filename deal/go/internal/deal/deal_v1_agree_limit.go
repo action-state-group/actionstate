@@ -39,6 +39,12 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	} else if d != nil && d.OwnAgreementID != "" {
 		return nil
 	}
+	// An offer whose buyer rows owe less than its price times its quantity
+	// states two totals: it is not agreed, whatever the limit.
+	if owed, total, currency := rowsOwed(prop); owed != nil && total != nil && *owed < *total {
+		said := cli.V{"total": formatMoney(*total, currency), "owed": formatMoney(*owed, currency)}
+		return s.notAgreed("agree.refused.rows_below_total", said, fmt.Sprintf("not agreed: the order comes to %s (price_minor times quantity), but the offer's buyer rows owe %s. Ask for an offer whose rows owe the whole order", said["total"], said["owed"]))
+	}
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {
 		return err
@@ -78,6 +84,9 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	limit := limits.MaxTotalMinor
 	if role == xdealv1.RoleSeller {
 		limit = limits.MinTotalMinor
+	}
+	if _, ok := orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity)); !ok && limit != nil {
+		return cli.InputError("the offer's quantity times its price_minor is no amount a limit can be read against: check both, and ask for an offer that states them")
 	}
 	price, currency, mixed := agreedTotal(prop, role)
 	if price == nil {
@@ -146,15 +155,28 @@ func (s *dealSession) notAgreed(key string, v cli.V, msg string) error {
 }
 
 // agreedTotal is what the offer has the buyer pay, as role is held to it: the
-// terms' price_minor and the sum of the amounts the buyer's rows owe, which an
+// terms' price_minor times their quantity (orderTotal) and the sum of the amounts the buyer's rows owe, which an
 // offer may state instead or besides. Where the two differ, a buyer is held to
 // the larger and a seller to the smaller. A buyer is also held to a deposit
 // larger than both. A row that owes less than nothing takes nothing off. nil
 // when the offer states no amount; mixed says it states
 // amounts in two currencies, which no limit can be held against.
 func agreedTotal(prop *xdealv1.ProposeBody, role string) (held *int64, currency string, mixed bool) {
+	rows, currency, mixed := buyerRows(prop)
+	held, _ = orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity))
+	if rows != nil && (held == nil || role == xdealv1.RoleSeller && *rows < *held || role != xdealv1.RoleSeller && *rows > *held) {
+		held = rows
+	}
+	if dep := prop.Terms.DepositMinor; role != xdealv1.RoleSeller && dep != nil && (held == nil || *dep > *held) {
+		held = dep
+	}
+	return held, currency, mixed
+}
+
+// buyerRows is the sum of the amounts the buyer's rows owe, nil when they owe
+// none, in the terms' currency or else the rows'; mixed says they are not one.
+func buyerRows(prop *xdealv1.ProposeBody) (rows *int64, currency string, mixed bool) {
 	currency = prop.Terms.Currency
-	var rows *int64
 	for _, r := range prop.TermsRows.Rows {
 		var owed struct {
 			AmountMinor *int64 `json:"amount_minor"`
@@ -175,12 +197,17 @@ func agreedTotal(prop *xdealv1.ProposeBody, role string) (held *int64, currency 
 		}
 		rows = &sum
 	}
-	held = prop.Terms.PriceMinor
-	if rows != nil && (held == nil || role == xdealv1.RoleSeller && *rows < *held || role != xdealv1.RoleSeller && *rows > *held) {
-		held = rows
+	return rows, currency, mixed
+}
+
+// rowsOwed is what the buyer's rows owe beside what the terms' price comes to
+// for the whole order, both in one currency; nils where either states nothing
+// comparable.
+func rowsOwed(prop *xdealv1.ProposeBody) (owed, total *int64, currency string) {
+	rows, currency, mixed := buyerRows(prop)
+	total, ok := orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity))
+	if mixed || !ok || prop.Terms.Quantity == nil || *prop.Terms.Quantity < 2 {
+		return nil, nil, currency
 	}
-	if dep := prop.Terms.DepositMinor; role != xdealv1.RoleSeller && dep != nil && (held == nil || *dep > *held) {
-		held = dep
-	}
-	return held, currency, mixed
+	return rows, total, strings.ToUpper(currency)
 }

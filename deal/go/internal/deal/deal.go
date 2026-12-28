@@ -2487,6 +2487,9 @@ func dealCheckCommand() *cobra.Command {
 		if err = cli.DecodeJSONAs("--input", raw, &snap); err != nil {
 			return err
 		}
+		if err = checkStatedQuantity(raw); err != nil {
+			return err
+		}
 		if snap.Terms != nil {
 			writeTermTimes(c.ErrOrStderr(), snap.Terms.Conditions)
 		}
