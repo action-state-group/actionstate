@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/emersion/go-msgauth/dkim"
 	"github.com/stretchr/testify/assert"
@@ -1062,4 +1063,90 @@ func TestAnUnusableQuantityIsSaid(t *testing.T) {
 	dealFixture(t)
 	w, _ := cli.ActiveWording(dealProfile(t))
 	assert.Equal(t, []string{"The quantity on this deal could not be read, so the total was not compared."}, comparedLines(w, []comparedValue{total}))
+}
+
+// An approval for one merchant is not the approval for the next
+// (actionstate#3893): after a switch the report claims none for it.
+func TestAnEarlierMerchantsApprovalIsNotTheNewOnes(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker pack", "allowed": ["pay"]},
+		"who": {"name": "Alder Goods", "domain": "alder.example"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 4800, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":4800,"authorized_max_minor":4800,"description":"pay"}`))
+	require.Equal(t, "pass", check["verdict"], check["card"])
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Shop Example","who":{"name":"Shop Example","domain":"shop.example"}}`))
+	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+
+	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.Contains(t, string(report), "Shop Example")
+	assert.NotContains(t, string(report), "Approved $48.00")
+	assert.NotContains(t, string(report), `"approved":"$48.00"`)
+}
+
+// The deal's own price is not an approval (actionstate#3893): with no check
+// and no limit nothing is called approved, and a difference is still said.
+func TestTheDealsPriceIsNotAnApproval(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker packs", "allowed": ["pay"]},
+		"who": {"name": "Shop Example", "domain": "shop.example"},
+		"terms": {"item": "sticker pack", "quantity": 2, "price_minor": 2400, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.Contains(t, string(report), "The deal's total was $48.00; the shop's email says $64.00")
+	assert.Contains(t, string(report), "The deal's quantity was 2; the shop's email says 1")
+	assert.NotContains(t, string(report), "Approved $")
+	assert.NotContains(t, string(report), "You approved (")
+	assert.NotContains(t, string(report), `"approved":`)
+	assert.NotContains(t, string(report), "what you approved.")
+}
+
+// With no limit, a price the agent accepted on a card is still the deal's
+// price: a confirmation that differs from it is said, and not as approved.
+func TestADifferenceFromACardAcceptedPriceIsSaid(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker pack from Shop Example", "allowed": ["pay"]},
+		"who": {"name": "Shop Example", "domain": "shop.example"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 4800, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":480,"authorized_max_minor":480,"description":"pay","terms":{"price_minor":480,"currency":"USD"}}`))
+	require.Equal(t, "pause", check["verdict"], check["card"])
+	_, err := answer(t, dealID, check["check_id"].(string), "", shownCard(t, check["card"].(string)))
+	require.NoError(t, err)
+	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.Contains(t, string(report), "The deal's price was $4.80; the shop's email says $64.00")
+	assert.NotContains(t, string(report), "Approved $")
+	// The counterparty's copy claims no approval either.
+	b, _ := sharedCopy(t, dealID, dealprofile.AudienceCounterparty, "the shop")
+	shared, err := json.Marshal(dealReportOf(b))
+	require.NoError(t, err)
+	assert.Contains(t, string(shared), "a different charge than this deal says")
+	assert.NotContains(t, string(shared), "than you approved")
+}
+
+// A difference from the deal's terms cites every card answer that could have
+// set them, not the first alone.
+func TestADifferenceCitesEveryCardAnswer(t *testing.T) {
+	card := func(id string) sealedEvent {
+		return sealedEvent{CapsuleID: id, Event: dealEvent{Approval: &dealApproval{Approver: "agent_card", Proceed: true}}}
+	}
+	events := []sealedEvent{{CapsuleID: "open"}, card("first"), card("second")}
+	assert.Equal(t, []string{"open", "first", "second", "email"}, dealTermsSteps(events, sealedEvent{CapsuleID: "email"}))
 }

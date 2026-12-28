@@ -1324,17 +1324,14 @@ func agentCardAt(events []sealedEvent) int {
 	})
 }
 
-// dealBasisAgreedPrice is approvedAmount's basis when only the agreed price is
-// known.
-const dealBasisAgreedPrice = "the agreed price"
-
 // approvedAmount is what the user approved, from our own sealed steps: the
-// amount on the last check that went ahead, else the user's limit, else the
-// agreed price. limit is true when only a ceiling is known. An answer with no
+// amount on the last check that went ahead, else the user's limit. limit is true when only a ceiling is known. An answer with no
 // words of the user's (agent_card) is not their approval (capsule-cli#421):
 // every renderer calls this amount "You approved", so it is skipped. Such an
 // answer adopts the terms its card named, so after one neither a passing
 // check (checked against those terms) nor the agreed price is theirs either.
+// A check made before the current merchant's leg began was about another
+// merchant, and is not the approval for this one (actionstate#3893).
 func approvedAmount(events []sealedEvent, state dealState) (amount *int64, currency, basis string, steps []string, limit bool) {
 	byID := map[string]sealedEvent{}
 	for _, se := range events {
@@ -1342,7 +1339,13 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 	}
 	currency = state.agreed.Currency
 	cardAt := agentCardAt(events)
-	for i := len(events) - 1; i >= 0; i-- {
+	legAt := 0
+	for i, se := range events {
+		if legStartOf(se.Event) {
+			legAt = i
+		}
+	}
+	for i := len(events) - 1; i >= legAt; i-- {
 		a := events[i].Event.Approval
 		// In typed records a check that needed no approval authorizes the
 		// action itself: what it checked is what went ahead.
@@ -1384,9 +1387,8 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 		// The limit is in the currency the user set it in, not the agreed one.
 		return state.intent.MaxTotalMinor, state.boundCurrency(), dealBasisYourLimit, []string{events[0].CapsuleID}, true
 	}
-	if state.agreed.PriceMinor != nil && cardAt < 0 {
-		return state.agreed.PriceMinor, currency, dealBasisAgreedPrice, []string{events[0].CapsuleID}, false
-	}
+	// The deal's own price is no approval: the agent can have chosen it
+	// (actionstate#3893). merchantReport compares it as the deal's price.
 	return nil, currency, "", nil, false
 }
 
@@ -1506,9 +1508,9 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	if state.agreed.Quantity > 1 {
 		named = "total"
 	}
-	approved, approvedCur, basis, _, limit := approvedAmount(events, state)
+	approved, approvedCur, _, _, limit := approvedAmount(events, state)
 	var checked *int64
-	if !limit && basis != dealBasisAgreedPrice {
+	if !limit {
 		checked = approved
 	}
 	bound := state.intent.MaxTotalMinor
@@ -1556,6 +1558,19 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 		v.Result = "within_limit"
 	}
 	return v
+}
+
+// dealTermsSteps are the steps a difference from the deal's terms cites: the
+// opening, every card answer that could have set them (agent_card adopts the
+// terms its card named), and the email.
+func dealTermsSteps(events []sealedEvent, email sealedEvent) []string {
+	steps := []string{events[0].CapsuleID}
+	for _, se := range events {
+		if a := se.Event.Approval; a != nil && a.Proceed && a.Approver == "agent_card" {
+			steps = append(steps, se.CapsuleID)
+		}
+	}
+	return append(steps, email.CapsuleID)
 }
 
 // emailSays opens what an email gives: the shop's own is stated as the shop's,
@@ -1650,15 +1665,32 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 					was = "Your limit was " + row.Approved + "."
 				}
 				text := sentenceStart(named) + " gives " + row.Charged + ". " + was
+				said := "Approved " + row.Approved
 				switch {
 				case own && !sameCur:
-					text = fmt.Sprintf("Approved %s, but the shop's email shows a charge in %s: %s", row.Approved, p.Currency, row.Charged)
+					text = fmt.Sprintf("%s, but the shop's email shows a charge in %s: %s", said, p.Currency, row.Charged)
 				case own && limit:
 					text = fmt.Sprintf("Your limit was %s; the shop's email says %s", row.Approved, row.Charged)
 				case own:
-					text = fmt.Sprintf("Approved %s; the shop's email says %s", row.Approved, row.Charged)
+					text = fmt.Sprintf("%s; the shop's email says %s", said, row.Charged)
 				}
 				flag("charged_differs", text, append(approvedSteps, se.CapsuleID)...)
+			}
+		}
+		// With nothing approved and no limit, the email's total is set
+		// beside the deal's own price: quantity times the one-item price.
+		if price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity); ok && price != nil && approved == nil && p.TotalMinor != nil &&
+			(!sameCurrency(p.Currency, state.agreed.Currency) || *p.TotalMinor != *price) {
+			said := "This deal says "
+			from := dealTermsSteps(events, se)
+			if own {
+				said = "The deal's price was "
+				if state.agreed.Quantity > 1 {
+					said = "The deal's total was "
+				}
+				flag("charged_differs", said+formatMoney(*price, state.agreed.Currency)+"; the shop's email says "+row.Charged, from...)
+			} else {
+				flag("charged_differs", sentenceStart(named)+" gives "+row.Charged+". "+said+formatMoney(*price, state.agreed.Currency)+".", from...)
 			}
 		}
 		if p.ChargeAfterCancelBy && row.ChargedOn != "" && row.ChargedOn < p.CancelBy {
@@ -1670,7 +1702,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			qty += it.Quantity
 		}
 		if qty > 0 && state.agreed.Quantity > 0 && qty != state.agreed.Quantity {
-			flag("quantity_differs", fmt.Sprintf("Agreed quantity %d; %s lists %d", state.agreed.Quantity, named, qty), events[0].CapsuleID, se.CapsuleID)
+			flag("quantity_differs", fmt.Sprintf("The deal's quantity was %d; %s says %d", state.agreed.Quantity, named, qty), dealTermsSteps(events, se)...)
 		}
 		rows = append(rows, row)
 	}
