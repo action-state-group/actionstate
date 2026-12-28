@@ -1515,9 +1515,16 @@ def test_a_tag_holds_the_release_on_the_same_commit_or_with_the_same_module(tmp_
     assert rp.tag_holds_release(repo, tag, tagged)  # the same commit
     later = change(repo, "docs/x.md", "x\n")
     assert rp.tag_holds_release(repo, tag, later)  # earlier, the module byte for byte the same
+    # the state read of the dry run and of the tag run agrees with it
+    packages = {"report/viewer/go": {"kind": "go", "path": "report/viewer/go", "tag_prefix": "report/viewer/go/v",
+                                     "company": True}}
+    state = lambda commit: rp.package_states(repo, packages, "1.1.0", commit, None, None)[0].state
+    assert state(later) == rp.SAME
+    assert state(sha) == rp.OTHER  # a tag on a later commit than the release
     assert not rp.tag_holds_release(repo, tag, sha)  # a tag after the release commit is not an earlier one
     assert not rp.tag_holds_release(repo, "report/go/v1.1.0", later)  # no tag
     assert not rp.tag_holds_release(repo, tag, change(repo, "LICENSE", "two\n"))  # the module zip carries it
+    assert state("HEAD") == rp.OTHER  # other contents since the tag: still refused
     subprocess.run(["git", "checkout", "-q", "-b", "other", tagged], cwd=repo, check=True)
     moved = change(repo, "report/viewer/go/x.go", "package x\n")
     assert not rp.tag_holds_release(repo, tag, moved)  # earlier, another module tree
