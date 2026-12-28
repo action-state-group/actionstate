@@ -9,6 +9,7 @@ stable, and only ever sealed on a claim the judge actually ran on.
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
 import base64
+import argparse
 import contextlib
 import copy
 import io
@@ -1096,6 +1097,41 @@ class PackSwitch(unittest.TestCase):
         with mock.patch.object(jev_judge, "judge_many", return_value=answers), \
                 self.assertRaisesRegex(result_v0.RollupError, "out_of_scope"):
             judge_bundle.run(self._pack({}), disclosed_bundle(FACTS), None, None, "jev-1.13.0", GENERATED_AT)
+
+    def test_the_claims_say_whether_a_person_approved_the_pack(self):
+        # #3944: no book, no yes; with one, the book's answer for this pack file and these instructions.
+        answers = {c: {"verdict": "met", "rationale": "r"} for c in ("c.one", "c.two")}
+        with tempfile.TemporaryDirectory() as tmp:
+            b = pathlib.Path(tmp) / "bundle.json"
+            b.write_text(json.dumps(disclosed_bundle(FACTS)))
+            pack = pathlib.Path(tmp) / "pack.json"
+            pack.write_text(json.dumps(self._pack({})))
+            said = []
+            for extra in ([], ["--profile", "p"]):
+                out = pathlib.Path(tmp) / "r.json"
+                with mock.patch.object(jev_judge, "judge_many", return_value=answers), \
+                        mock.patch.object(judge_bundle.pack_approval, "status",
+                                          return_value={"status": "approved", "record": "r1"}) as status, \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    code = judge_bundle.main(["--bundle", str(b), "--pack", str(pack), "--generated-at", GENERATED_AT,
+                                              "--skip-verify", "--out", str(out), *extra])
+                self.assertEqual(code, 0)
+                said.append({c["x-spec-approval"]["status"] for c in json.loads(out.read_text())["claims"]})
+            self.assertEqual(said, [{"not_approved"}, {"approved"}])
+            self.assertEqual(status.call_args.args[2:], (
+                judge_bundle.pack_approval.spec_digest_of(pack.read_bytes()),
+                jev_judge.instruction_template_digest("disclosed_facts")))
+
+    def test_only_the_reworded_criterion_loses_the_yes_and_a_skip_stays_a_skip(self):
+        pack = {"switches": {"wider": True}, "clauses": [
+            {"id": "a", "claim": "x", "claim_switch": {"flag": "wider", "claim_when_on": "y"}},
+            {"id": "b", "claim": "z"}]}
+        for book, expected in (("approved", ["not_approved", "approved"]), ("skipped", ["skipped", "skipped"])):
+            document = {"claims": [{"requirement_ref": "a"}, {"requirement_ref": "b"}]}
+            with mock.patch.object(judge_bundle.pack_approval, "status", return_value={"status": book}):
+                judge_bundle.state_approval(document, pack, b"{}", argparse.Namespace(profile="p", capsulectl="c"),
+                                            None)
+            self.assertEqual([c["x-spec-approval"]["status"] for c in document["claims"]], expected)
 
     def test_a_row_its_tier_switch_makes_recomputed_is_not_judged(self):
         pack = self._pack({"out_of_scope_verdict": True, "flip": True}, tier_switch="flip")

@@ -77,6 +77,7 @@ from rollup import (RollupError, all_criteria_from_clauses, all_required_met,  #
                     checks_from_clauses, check_verdicts, informational_from_clauses,
                     never_out_of_scope_from_clauses)
 import calibration_claims  # noqa: E402
+import pack_approval  # noqa: E402
 import day_record  # noqa: E402
 import subject_history  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
@@ -695,7 +696,8 @@ def main(argv):
         ap.error("--judge-model-id must name the judge's model id; an empty one would admit "
                  "reports sealed under any pin")
 
-    spec = json.loads(args.spec.read_text())
+    spec_raw = args.spec.read_bytes()  # the digest is of what is judged, whatever the file holds later
+    spec = json.loads(spec_raw)
     root = REPO_ROOT
     contract = spec["contract"]
     contract_ref = resolve_contract_ref(spec)
@@ -720,6 +722,9 @@ def main(argv):
         expected_pin, expected_pin_input = resolve_pin(args.capsulectl, spec, judge_model_id, args.judge_cmd, root,
                                                        work, args.judge_timeout)
         require_pin_for_judged_clauses(spec, expected_pin)
+        template = ((expected_pin_input or {}).get("sampling_params") or {}).get("instruction_template_digest")
+        approval = pack_approval.status(args.capsulectl, args.profile,
+                                        pack_approval.spec_digest_of(spec_raw), template)
         by_case, bodies, own = collect_reports(args.capsulectl, args.profile, contract, expected_pin, expected_pack,
                                           conflicts)
         determinations = report_determinations(bodies)
@@ -753,6 +758,7 @@ def main(argv):
             continue
         if stale:
             case_rollup["stale_criteria_ignored"] = stale
+        pack_approval.annotate(case_rollup["result_v0"]["claims"], approval, spec, bodies)
         (args.out / f"{safe_filename(case_id)}.json").write_text(json.dumps(case_rollup, indent=2))
         complete.append({"case_id": case_id, "resolved": case_rollup["resolved"]})
 
@@ -798,6 +804,7 @@ def main(argv):
                 except RollupError as e:
                     print(json.dumps({"evidence_unavailable": str(e)}, indent=2))
                     return 2
+            pack_approval.annotate(day_doc["claims"], approval, spec, bodies)
             out_path = args.out / f"result-v0-{safe_filename(day_label)}.json"
             out_path.write_text(json.dumps(day_doc, indent=2))
             entry.update(cases=headline_from_result(day_doc, informational)["cases"], claims=len(day_doc["claims"]),

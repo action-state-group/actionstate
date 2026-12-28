@@ -391,6 +391,13 @@ class CaseSetRun(ShelfFixture):
         self.assertFalse(in_case_books & set(json.dumps(doc).replace('"', " ").split()),
                          "no case-book Capsule id remains anywhere in the document")
 
+    def test_an_unapproved_pack_runs_and_every_claim_says_so(self):
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, (log, self.stderr))
+        self.assertEqual(log["spec_approval"], {"status": "not_approved"})
+        result = json.loads((self.dir / "run" / "work" / "result-v0.json").read_text())
+        self.assertEqual({c["x-spec-approval"]["status"] for c in result["claims"]}, {"not_approved"})
+
     def test_a_rerun_judges_nothing_and_publishes_nothing_new(self):
         self.assertEqual(self.run_case_set("a")[0], 0)
         first_calls, first_books = self.calls(), self.load()["books"]

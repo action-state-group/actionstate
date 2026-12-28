@@ -1,0 +1,1 @@
+- An outcome pack's author can seal a person's yes to the compiled judge spec and the judge's own instructions (`judge/pack_approval.py approve --yes`, or `skip`). A run that judges with a compiled pack states on each claim of its Result what was approved (`x-spec-approval`: approved, criteria_only, not_approved or skipped); an unapproved pack still runs (#3944).

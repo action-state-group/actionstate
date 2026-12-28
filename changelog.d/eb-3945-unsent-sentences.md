@@ -1,0 +1,1 @@
+- The author skill and the airline pack's page say that a pack's `outcome_statement` and `resolution_rule` are for people: no judge sends them to the model, so what the judge must know belongs in the criterion (#3945).

@@ -59,7 +59,11 @@ Resolve, deriving first:
   comments explain each field. `pack_id`, `pack_version`, `rubric_version`, `outcome_statement`,
   `resolution_rule`, `counterparty` (a marked placeholder when the pack has none; `capsulectl book close`
   requires one today), `checks` and the `judge` pin are required; the switches, `report` template,
-  `sample_policy` and `disclosure` follow that example. The reference files are the one place a path is
+  `sample_policy` and `disclosure` follow that example. About `outcome_statement` and `resolution_rule`: "These
+  two sentences are for people who read the pack. The judge sees each criterion only, so put what it must know into
+  the criterion." (`compiled/judge-prompt.md` holds them; no judge sends it, only its digest is in the judge pin.)
+  Warn the person when a criterion leans on a word only those two sentences define, such as "resolved", and
+  write its meaning into the criterion. The reference files are the one place a path is
   allowed: `judge.reference_files` with exactly the keys `policy` and `booking_db`, each relative to the
   repository root with no `..` (the run requires both keys); without it the run uses
   `examples/airline-data/policy.md` (read by the judge) and `examples/airline-data/db.json` (read only by a recomputed checker).
@@ -154,6 +158,22 @@ python3 compiler/evidence_contract.py compile packs/NAME/pack-source.yaml
 
 `packs/catalog.json` records each pack's digest, so refresh it after a compile with
 `python3 compiler/check_catalog.py --write` (without `--write` it only checks).
+
+Before judging, ask the person to approve what the judge will be asked. This shows each criterion as the judge
+gets it and seals nothing:
+
+```sh
+python3 judge/pack_approval.py approve --profile BOOK --spec packs/NAME/compiled/compiled.json --at "$(date -u +%FT%TZ)"
+```
+
+Show them that text. On their yes, run the same command with `--yes` and the `shown` value it printed. If they do not want to be asked, run
+`skip` instead of `approve`, which records that nobody approved. Never pass `--yes` without their yes to that text. Give it
+the `--judge-cmd` the runs will use when that is not the default: the yes covers the criteria and the judge's
+own instructions. The record names no person. A run of a pack nobody approved still runs, and each claim of its
+Result says what was approved. An edit to the criteria needs a new yes. So does another judge command or a change to
+the judge's instructions; until then the report says the approval covers the criteria only. Run with the book
+that holds the yes. The preview does not print the
+judge's instructions; tell the person the yes holds only while they stay as they are now.
 
 Then judge, with the command for where the runs are. Case books on a profile's shelf (`capsulectl book case
 list --profile BOOK` lists them):
