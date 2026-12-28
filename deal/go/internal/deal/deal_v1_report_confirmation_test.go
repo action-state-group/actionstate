@@ -11,6 +11,7 @@ import (
 
 func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
 	assert.Equal(t, []string{v1NoConfirmation}, v1ConfirmationLines(nil))
+	assert.Equal(t, v1ConfirmationSection{Lines: []string{v1NoConfirmation}}, v1ConfirmationOf(nil))
 
 	all := func(total, quantity, date, duplicate string) []comparedValue {
 		return []comparedValue{{What: "total", Result: total}, {What: "quantity", Result: quantity},

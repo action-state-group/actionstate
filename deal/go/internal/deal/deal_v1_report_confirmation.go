@@ -77,6 +77,18 @@ var v1ComparedWords = map[string]string{
 	"duplicate_charge":         "duplicate charge",
 }
 
+// v1ConfirmationSection is the output's "confirmation" member.
+type v1ConfirmationSection struct {
+	Recorded bool             `json:"recorded"`
+	Emails   []v1Confirmation `json:"emails,omitempty"`
+	Lines    []string         `json:"lines"`
+}
+
+func v1ConfirmationOf(events []sealedEvent) v1ConfirmationSection {
+	emails := v1Confirmations(events)
+	return v1ConfirmationSection{Recorded: len(emails) > 0, Emails: emails, Lines: v1ConfirmationLines(emails)}
+}
+
 // v1ConfirmationLines are the report's sentences over the recorded emails.
 func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 	if len(confirmations) == 0 {
