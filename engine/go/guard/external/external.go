@@ -372,7 +372,7 @@ func rulesPinOf(raw []byte) (*rulesPin, error) {
 
 var (
 	loadEveryday040 = sync.OnceValues(pack.LoadEveryday040)
-	loadSeller015    = sync.OnceValues(pack.LoadSeller015)
+	loadSeller015   = sync.OnceValues(pack.LoadSeller015)
 	// partyPacks is the pack a deal is checked against, by party_role.
 	partyPacks = map[string]func() (pack.Pack, error){
 		"":               loadEveryday040,

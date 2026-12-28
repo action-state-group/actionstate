@@ -15,12 +15,11 @@ from collections.abc import Callable, Mapping
 
 from ..action import Action
 from ..history import History
-from .checkout_domain import check_checkout_domain
-from .instruction_source import check_instruction_source
 from .action_class_gate import check_action_class_gate
 from .base import CheckOutcome
 from .caps import LimitSources, cap_for, check_caps, require_per_action_reads, resolve_caps_minor
 from .channel_change import check_channel_change
+from .checkout_domain import check_checkout_domain
 from .counterparty_identity_change import check_counterparty_identity_change
 from .counterparty_list import check_counterparty_list, require_disposition
 from .counterparty_seen_before import (
@@ -33,6 +32,7 @@ from .dedupe import check_dedupe
 from .destination_rail import check_destination_rail
 from .effort_recorded import check_effort_recorded
 from .field_change_count import check_material_fields_changed, check_offer_fields_changed, fields_basis
+from .instruction_source import check_instruction_source
 from .offer_expiry import check_offer_expiry
 from .plan_containment import check_plan_containment
 from .price_floor import COMMITMENT_PATH, CommercialBoundsOpening, bounds_commitment, check_price_floor

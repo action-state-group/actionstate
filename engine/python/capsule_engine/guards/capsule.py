@@ -60,7 +60,6 @@ from agent_action_capsule.canonical import CANONICALIZATION_JCS
 
 from .action import Action
 from .signing import Signer
-
 from .stated import INSTRUCTION_SOURCES, USER_CONTROL_STATES, one_of, sealed_site, sealed_terms
 
 __all__ = [
