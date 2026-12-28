@@ -48,6 +48,8 @@ GOOSE_VERSION=""
 ACP_VERSION=""
 
 ORG=https://github.com/action-state-group
+# a relative ARD_DEMO_DIR is made absolute: the set-up changes folder
+case "${ARD_DEMO_DIR:-}" in "" | /*) ;; *) export ARD_DEMO_DIR="$PWD/$ARD_DEMO_DIR" ;; esac
 DEMO="${ARD_DEMO_DIR:-$HOME/ard-demo}"  # ARD_DEMO_DIR: another folder, which reset.py and pages.py read as well
 VIEWER_SET="$DEMO/viewer-set"
 VIEWER_MAIN="$DEMO/viewer-main"  # --main only: the History page script built from the viewer in evidencebook (pages.py reads it)
@@ -887,7 +889,11 @@ main() {
     at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
   fi
   export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
+  # what this set-up's own install puts outside $DEMO, for `demo.py reset --end-of-run` (#3804, folders.note)
+  local kept="$SKILLS/examples/ard/folders.py" outside="{}"
+  [ ! -f "$kept" ] || outside=$("$PY" "$kept" outside) || stop "Could not look at what of capsulectl is already here."
   if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi
+  [ ! -f "$kept" ] || "$PY" "$kept" note "$DEMO" "$outside" || stop "Could not write in $DEMO."
   engine_and_venv_step
   install_words
   record_resolved  # before Goose and the witness, which need a person: the commits are on record whatever stops later

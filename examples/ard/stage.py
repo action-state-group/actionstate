@@ -26,6 +26,7 @@ sys.path.insert(0, str(HERE))
 import adjudicator as adj  # noqa: E402
 import ard  # noqa: E402
 import feeds  # noqa: E402
+import folders  # noqa: E402
 import link  # noqa: E402
 import reset  # noqa: E402
 import wire  # noqa: E402
@@ -314,7 +315,7 @@ def main(argv: list[str]) -> int:
     args = argv[1:]
     owned = "--owned" in args
     args = [a for a in args if a != "--owned"]
-    home = Path(args[0] if args else "~/.config/ard-commerce-demo").expanduser()
+    home = Path(args[0]).expanduser() if args else folders.home()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # so the stage closes its listeners on a stop
     try:
         stage = Stage(home)

@@ -16,11 +16,13 @@ from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Callable
 
+import folders
+
 FILE = "ucp-exchanges.jsonl"
 
 
 def home() -> Path:
-    return Path(os.environ.get("ARD_HOME") or "~/.config/ard-commerce-demo").expanduser()
+    return folders.home()
 
 
 def path() -> Path:

@@ -23,18 +23,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import feeds  # noqa: E402
+import folders  # noqa: E402
 from cast import label  # noqa: E402
 
-DEFAULT_HOME = "~/.config/ard-commerce-demo"
+DEFAULT_HOME = folders.HOME_DEFAULT
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="watch.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("role", choices=feeds.ROLES)
-    ap.add_argument("--home", default=DEFAULT_HOME)
+    ap.add_argument("--home")
     ap.add_argument("--once", action="store_true", help="print what the role saw so far and end")
     args = ap.parse_args(argv)
-    home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
+    home = folders.home(args.home)
     sys.stdout.reconfigure(line_buffering=True)
     print(fit(feeds.heading(args.role)))
     if args.role == "catalog":

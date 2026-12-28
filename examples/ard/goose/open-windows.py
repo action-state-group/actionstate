@@ -36,6 +36,7 @@ sys.path.insert(0, str(HERE.parent))
 import cast  # noqa: E402
 import dnsaid  # noqa: E402
 import envhelp  # noqa: E402
+import folders  # noqa: E402
 import r1  # noqa: E402
 import reset  # noqa: E402
 import wording  # noqa: E402
@@ -558,11 +559,11 @@ ACP_PIN = next(line.partition("=")[2] for line in (HERE.parents[2] / "examples/r
                if line.startswith("acp="))
 #: The demo's adapter wrapper (evidencebook-skills#276): the folder Goose searches first for claude-agent-acp.
 LOCKED_DIR = HERE / "locked"
-ACP_PREFIX_DEFAULT = "~/ard-demo/acp"
+ACP_PREFIX_DEFAULT = "~/ard-demo/acp"  # without ARD_DEMO_DIR (folders.acp_prefix)
 
 
 def acp_prefix() -> Path:
-    return Path(os.environ.get("ARD_ACP_PREFIX", ACP_PREFIX_DEFAULT)).expanduser()
+    return folders.acp_prefix()
 
 
 def acp_install() -> str:
@@ -927,7 +928,7 @@ def main(argv: list[str] | None = None) -> int:
             ap.error("--hosted opens Maya's window only: the hosted sellers run elsewhere")
         args.only = "maya"
     root = goose_root()
-    home = Path(os.environ.get("ARD_HOME", reset.DEFAULT_HOME)).expanduser()
+    home = folders.home()
     if root.resolve() == home.resolve() or home.resolve() in root.resolve().parents:
         print(f"ARD_GOOSE_ROOT {root} is inside the demo home {home}, which reset deletes: choose a folder outside it",
               file=sys.stderr)

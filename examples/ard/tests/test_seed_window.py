@@ -12,6 +12,7 @@ import pytest
 
 import feeds
 import party as pt
+import folders
 import seed
 
 needs_binaries = pytest.mark.skipif(not all(os.environ.get(v) for v in ("CAPSULECTL_DEAL", "CAPSULE_ENGINE")),
@@ -69,7 +70,7 @@ def test_three_windows_that_run_out_stop_the_seed_with_the_reset_commands(tmp_pa
     w = Windows(monkeypatch, slow=seed.WINDOWS)
     with pytest.raises(SystemExit, match="seed stopped") as stopped:
         seed.seed(tmp_path, say=lambda line: None)
-    assert w.seen == [seed.MAKE_S, 2 * seed.MAKE_S, 4 * seed.MAKE_S] and seed.RESET_COMMAND in str(stopped.value)
+    assert w.seen == [seed.MAKE_S, 2 * seed.MAKE_S, 4 * seed.MAKE_S] and folders.retype(seed.RESET_COMMAND) in str(stopped.value)
     assert ("\nThis was tried 3 times, allowing 120, 240 and 480 s. If this machine was busy with other work, stop that "
             "work, then start over with the RUNBOOK's step 3, then step 4:\n  ") in str(stopped.value)
     assert not (tmp_path / seed.HELD_FROM).exists()

@@ -886,6 +886,7 @@ def test_acp_pids_searches_the_launchers_adapter_prefix(monkeypatch, tmp_path):
     reset.acp_pids()
     assert seen == [["pgrep", "-f", re.escape(f"{tmp_path}/ARD (demo)/acp/")]]
     monkeypatch.delenv("ARD_ACP_PREFIX")
+    monkeypatch.delenv("ARD_DEMO_DIR", raising=False)
     assert reset.acp_prefix() == Path("~/ard-demo/acp").expanduser()
 
 

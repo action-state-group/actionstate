@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import _paths
+import folders
 
 
 #: How to install ln-pay-local at the commit the runbook pins (its "Real rail, once" step), never an unpinned build.
@@ -102,7 +103,7 @@ def problems(command: str | None, rail: str = "fake") -> tuple[list[Var], list[s
             wrong.append(why)
     if rail == "local" and command in ("run", "windows") and not os.environ.get("ARD_PAY_LOCAL") \
             and not shutil.which("ln-pay-local"):
-        wrong.append(f"ln-pay-local is not on the PATH: install it at the pinned commit ({LN_PAY_LOCAL_INSTALL}), "
+        wrong.append(f"ln-pay-local is not on the PATH: install it at the pinned commit ({folders.shown(LN_PAY_LOCAL_INSTALL)}), "
                      "or set ARD_PAY_LOCAL to the binary")
     return missing, wrong
 
@@ -117,7 +118,7 @@ def message(command: str, rail: str = "fake", as_command: str | None = None) -> 
     if missing:
         lines.append(f"{command} needs these environment variables, which are not set: "
                      + ", ".join(v.name for v in missing) + ".")
-        lines += [f"  {v.name}: {v.what}" for v in missing]
+        lines += [f"  {v.name}: {folders.shown(v.what)}" for v in missing]
         lines.append("Set them (put your own paths in), then run again:")
         lines.append("  export " + " ".join(f"{v.name}={v.example}" for v in missing))
     lines += wrong
@@ -136,7 +137,7 @@ def help_text(commands: dict[str, str]) -> str:
             need = "needed by " + ", ".join(here)
         else:
             need = "not needed here; needed by " + ", ".join(ELSEWHERE[c] for c in var.needed_by)
-        out.append(f"  {var.name:<17} {var.what}; {need}")
+        out.append(f"  {var.name:<17} {folders.shown(var.what)}; {need}")
     # Every variable the table lists as needed, here or by another script, so one export line serves both scripts.
     core = [v for v in VARS if v.needed_by and "local" not in v.needed_by]
     local = [v for v in VARS if "local" in v.needed_by]
