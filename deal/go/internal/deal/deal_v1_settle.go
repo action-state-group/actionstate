@@ -148,6 +148,9 @@ func settleOf(r xdealv1.Record) (*xdealv1.SettleBody, bool) {
 
 // settleIn is what `deal settle` reads from its flags.
 type settleIn struct {
+	// accounts reads a payment reference for the deal's account (nil: the
+	// deal recorded none).
+	accounts *accountGate
 	// history is the counterparty's History a pay check read, given again
 	// to --sent (readReceivedHistory), or nil.
 	history                                                                               *receivedHistory
@@ -398,12 +401,18 @@ func dealSettleCommand() *cobra.Command {
 
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
 	// The reference is sealed beside the leg's record, so it is read for the
-	// deal's account here, before anything is sealed (actionstate#3827).
+	// deal's account before anything is sealed (actionstate#3827): as typed
+	// here, and where the check or the send gives it.
+	accounts, err := s.accountGateOf(ctx, in.dealID)
+	if err != nil {
+		return err
+	}
+	in.accounts = accounts
 	typed, err := json.Marshal(in.ref)
 	if err != nil {
 		return err
 	}
-	if err := s.refuseAccounts(ctx, []string{in.dealID}, typed); err != nil {
+	if err := accounts.check(typed); err != nil {
 		return err
 	}
 	if in.check == "" {
@@ -526,6 +535,9 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			cb = check
 			var err error
 			if p, err = sendRef(in, check); err != nil {
+				return nil, err
+			}
+			if err := in.accounts.check([]byte(p.Value)); err != nil {
 				return nil, err
 			}
 			if err := refuseRealMoneyOnSimulated(events, in.check, p.Type); err != nil {
@@ -662,7 +674,11 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 			if err != nil {
 				return nil, err
 			}
-			return json.Marshal(ref)
+			raw, err := json.Marshal(ref)
+			if err != nil {
+				return nil, err
+			}
+			return raw, in.accounts.check(raw)
 		},
 		Before:    before,
 		CloseStep: failedActStep,

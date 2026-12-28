@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -625,4 +626,40 @@ func TestAnAccountsValueIsOfItsDeal(t *testing.T) {
 	assert.Equal(t, one[0], one[1])
 	other := values(second, "GB29NWBK60161331926819")
 	assert.NotEqual(t, one[0], other[0])
+}
+
+// A payment reference the check gives, with none typed, is read before the
+// send and before a leg are sealed.
+func TestAReferenceFromTheCheckNamingTheAccountIsNotSealed(t *testing.T) {
+	const account = "771100"
+	dealID := noLayerAgreed(t)
+	dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+account+`"`)))
+	check := out["check_id"].(string)
+	if out["verdict"] != "pass" {
+		dealRun(t, "approve", "--deal", dealID, "--check", check, "--text", "yes")
+	}
+	sealed := func() (n int) {
+		withSession(t, func(s *dealSession) {
+			journal, err := s.v1DealJournal(t.Context(), dealID)
+			require.NoError(t, err)
+			for _, r := range journal {
+				if r.Block.RecordType == xdealv1.TypeSettle {
+					n++
+				}
+			}
+		})
+		return n
+	}
+	leg := filepath.Join(t.TempDir(), "paid.json")
+	for _, args := range [][]string{
+		{"--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", shop},
+		{"--status", "settled", "--out", leg},
+	} {
+		refusal := v1Err(t, append([]string{"settle", "--deal", dealID, "--check", check}, args...)...)
+		assert.NotContains(t, refusal, account)
+		t.Log(refusal)
+	}
+	assert.NoFileExists(t, leg)
+	assert.Zero(t, sealed(), "no leg is sealed")
 }

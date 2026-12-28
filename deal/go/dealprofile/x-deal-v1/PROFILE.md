@@ -636,7 +636,8 @@ the body MUST be valid under v0's closed `body_check`.
 A check records an account number in `terms.conditions.bank_account` as `ending <last four>
 sha256-<64 hex>`: HMAC-SHA-256, under a key of the deal kept in the holder's store, of
 `x-deal/bank-account`, a zero byte and the number without spaces, hyphens, dots and slashes, letters
-upper case. Within one deal the same number always gives the same value; values from different deals
+upper case. Within one party's records of a deal the same number always gives the same value; the
+buyer's value and the seller's differ, so the two cannot be compared. Values from different deals
 cannot be compared. It is not a plain hash, and the number alone does not reproduce it: for another
 party to compare, the holder discloses the number and that key. A value that gives only the last
 four digits ("ending 4471") is recorded as written. The request a buyer's intent states and the
