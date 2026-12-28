@@ -1,7 +1,7 @@
 # Semantic spec for the capsulectl-discover skill, validated against
 # ../../schemas/skill-spec-v0.json and rendered (never hand-edited) into
 # SKILL.md and AGENTS.md by `go run ./cmd/skillgen --spec
-# skills/capsulectl-discover/spec.yaml ...`. It is the skill of the plugin
+# internal/plugin/agentdocs/skills/capsulectl-discover/spec.yaml ...`. It is the skill of the plugin
 # that ships `discover` (capsule-cli#837): the two human-ruled `discover`
 # guardrails moved here word for word from the base skill, as the PM ruled on
 # capsule-cli#742

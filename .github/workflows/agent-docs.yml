@@ -15,7 +15,7 @@ name: agent-docs
 on:
   pull_request:
     paths:
-      - skills/capsulectl-discover/**
+      - internal/plugin/agentdocs/skills/capsulectl-discover/**
       - skills/deal/**
       - skills/evidencebook-report/**
       - deal/go/**
@@ -57,7 +57,7 @@ jobs:
         run: |
           core=github.com/action-state-group/capsule-evidence/capsulectl
           go mod download "$core"
-          skill=../../skills/capsulectl-discover
+          skill=agentdocs/skills/capsulectl-discover
           go run "$core/cmd/skillgen" --check --schema "$(go list -m -f '{{.Dir}}' "$core")/schemas/skill-spec-v0.json" \
             --spec "$skill/spec.yaml" --skill-md "$skill/SKILL.md" --agents-md "$skill/AGENTS.md"
       - name: Commands and flags in the skill files exist in --help

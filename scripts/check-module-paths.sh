@@ -29,7 +29,7 @@ grepcheck() {
 }
 grepcheck -E "$old" -- . "${excl[@]}"
 # The discover plugin's skill links to the base skill installed beside it (../capsulectl/), which is not a module path.
-grepcheck -P "$dir" -- . "${excl[@]}" ':!skills/capsulectl-discover'
+grepcheck -P "$dir" -- . "${excl[@]}" ':!internal/plugin/agentdocs/skills/capsulectl-discover'
 grepcheck -P "$bare" -- '*.sh' '*.yml' '*.yaml' "${excl[@]}"
 if [ -e capsulectl/go.mod ]; then
   echo "capsulectl/go.mod exists: the launcher module lives in plugin/go"

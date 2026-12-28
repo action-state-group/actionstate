@@ -506,7 +506,7 @@ func markdownIn(t *testing.T, dir string) []string {
 // TestDiscoverSkillCommandsMatchHelp: the discover plugin skill's spec and every
 // command its files name resolve in the launchers' --help.
 func TestDiscoverSkillCommandsMatchHelp(t *testing.T) {
-	const dir = repoRoot + "/skills/capsulectl-discover"
+	const dir = "skills/capsulectl-discover"
 	cmds := specCommands(t, dir+"/spec.yaml")
 	for _, f := range markdownIn(t, dir) {
 		cmds = append(cmds, docCommands(t, f, false)...)
