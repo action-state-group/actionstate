@@ -6,12 +6,13 @@
 //! and every answer of the shelf and the profile). Python's
 //! `test_deal_v1_holder.py` replays the same file.
 //!
-//! Three scenarios are expected skips (`EXPECTED_SKIPS`): their `seal` steps
+//! Four scenarios are expected skips (`EXPECTED_SKIPS`): their `seal` steps
 //! carry Capsule members on a book record, which the Rust book does not
 //! carry yet (`BookEntry` has no members). That is
 //! <https://github.com/action-state-group/evidencebook/issues/857>, an
-//! acceptance gap of #774; when it lands the list is emptied and all 36
-//! scenarios replay.
+//! acceptance gap of #774; when it lands the list is emptied and all of
+//! them replay. The buyer's side of one of them replays on its own
+//! (`the_buyers_report_lists_only_the_refunds_it_counts`).
 
 #![cfg(feature = "shelf")]
 
@@ -45,6 +46,7 @@ const EXPECTED_SKIPS: &[&str] = &[
     concat!("status-", "prov", "ider-at-a-stamp"),
     concat!("status-", "prov", "ider-report"),
     concat!("status-", "prov", "ider-report-across-terms"),
+    "refunds-of-counted-records",
 ];
 
 /// Whether a scenario seals a book record with Capsule members.
@@ -618,7 +620,7 @@ fn replay(case: &Value) {
 #[test]
 fn holder_transcripts_replay_as_go_recorded_them() {
     let cases = load();
-    assert_eq!(cases.len(), 37);
+    assert_eq!(cases.len(), 38);
     let mut replayed = 0;
     let mut skipped: Vec<String> = Vec::new();
     for case in &cases {
@@ -637,4 +639,18 @@ fn holder_transcripts_replay_as_go_recorded_them() {
     }
     assert_eq!(skipped, EXPECTED_SKIPS);
     assert_eq!(replayed, cases.len() - EXPECTED_SKIPS.len());
+}
+
+/// The buyer's side of `refunds-of-counted-records`: the other side's records
+/// arrive as the pairs Go sealed, so no record is sealed with members here.
+#[test]
+fn the_buyers_report_lists_only_the_refunds_it_counts() {
+    let mut case = load()
+        .into_iter()
+        .find(|c| c["name"] == "refunds-of-counted-records")
+        .unwrap();
+    let steps = case["steps"].as_array_mut().unwrap();
+    steps.retain(|s| s["party"] == "buyer");
+    assert!(steps.iter().any(|s| s["op"] == "report"));
+    replay(&case);
 }
