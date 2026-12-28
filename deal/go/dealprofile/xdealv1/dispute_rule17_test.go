@@ -27,6 +27,11 @@ type sharedCase struct {
 	Bundle     json.RawMessage `json:"bundle,omitempty"`
 	Definition json.RawMessage `json:"definition,omitempty"`
 	Checked    []string        `json:"checked,omitempty"`
+	Stated     []string        `json:"stated,omitempty"`
+	// verdicts
+	Verdicts       []ReadinessRow `json:"verdicts,omitempty"`
+	DefinitionRows []sharedRow    `json:"definition_rows,omitempty"`
+	Held           []string       `json:"held,omitempty"`
 	// facts
 	AgreementRole string         `json:"agreement_role,omitempty"`
 	Reason        string         `json:"reason,omitempty"`
@@ -42,6 +47,11 @@ type sharedCase struct {
 	Stamps json.RawMessage   `json:"stamps,omitempty"`
 	Rows   map[string]string `json:"rows,omitempty"`
 	Want   string            `json:"want,omitempty"`
+}
+
+type sharedRow struct {
+	ID    string `json:"id"`
+	Check string `json:"check"`
 }
 
 type sharedRecord struct {
@@ -74,12 +84,12 @@ func encoded(t *testing.T, r Record) json.RawMessage {
 
 func TestDisputeRule17Copies(t *testing.T) {
 	const due = "r13_1_cardholder_expected_date_or_address"
-	dated := func() bundleDeal {
-		return newBundleDealWith(t, func(o *ProposeBody) {
-			o.TermsRows.Rows[1].Kind = RowKindDelivery
-			o.TermsRows.Rows[1].Due = Date{At: "2026-11-05T23:59:59Z"}
-		})
-	}
+	const (
+		notReceived = "r13_1_cardholder_item_not_received"
+		described   = "r13_1_cardholder_purchase_description"
+		attempt     = "r13_1_cardholder_attempt_to_resolve"
+	)
+	stated := []string{notReceived, described, attempt}
 	pack, err := os.ReadFile("../../readiness/pack.json")
 	require.NoError(t, err)
 	noID := map[string]any{}
@@ -90,8 +100,8 @@ func TestDisputeRule17Copies(t *testing.T) {
 		}
 	}
 	for name, c := range map[string]sharedCase{
-		"copy-met-borne-out": {Bundle: disputeCopyOf(t, dated(), nil, nil), Checked: []string{due}},
-		"copy-not-met-contradicted": {Bundle: disputeCopyOf(t, dated(), func(c *disputeCase) {
+		"copy-met-borne-out": {Bundle: disputeCopy(t, nil, nil), Checked: []string{due}, Stated: stated},
+		"copy-not-met-contradicted": {Bundle: disputeCopy(t, func(c *disputeCase) {
 			c.report.Readiness.Rows[1].Verdict = "not_met"
 		}, nil), Want: "contradicts"},
 		"definition-row-without-id": {Bundle: disputeCopy(t, nil, nil), Definition: extJSON(t, noID), Want: "has no id"},
@@ -110,9 +120,58 @@ func TestDisputeRule17Copies(t *testing.T) {
 			}
 			require.NoError(t, err)
 			assert.Equal(t, c.Checked, got.Checked)
+			assert.Equal(t, c.Stated, got.Stated)
 			bare, err := VerifyDisputeCopy(c.Bundle, nil)
 			require.NoError(t, err)
 			assert.Empty(t, bare.Checked, "nothing is checked without the definition")
+			assert.Len(t, bare.Stated, len(c.Checked)+len(c.Stated), "every row is stated")
+		})
+	}
+}
+
+// One case for each line of rule 17's table (actionstate#3823).
+func TestDisputeRule17Verdicts(t *testing.T) {
+	one := func(verdict, check string, held bool, checked, stated []string, want string) sharedCase {
+		c := sharedCase{Verdicts: []ReadinessRow{{ID: "r", Verdict: verdict}},
+			DefinitionRows: []sharedRow{{ID: "r", Check: check}}, Checked: checked, Stated: stated, Want: want}
+		if held {
+			c.Held = []string{check}
+		}
+		return c
+	}
+	row := []string{"r"}
+	noDefinition := one("met", "return_made", true, nil, row, "")
+	noDefinition.DefinitionRows = nil
+	for name, c := range map[string]sharedCase{
+		"verdicts-met-with-record":              one("met", "return_made", true, row, nil, ""),
+		"verdicts-met-without-record":           one("met", "return_made", false, nil, nil, "contradicts"),
+		"verdicts-not-evaluable-with-record":    one("not_evaluable", "return_made", true, nil, nil, "contradicts"),
+		"verdicts-not-evaluable-without-record": one("not_evaluable", "return_made", false, row, nil, ""),
+		"verdicts-not-met-with-record":          one("not_met", "return_made", true, nil, nil, "contradicts"),
+		"verdicts-not-met-without-record":       one("not_met", "return_made", false, nil, row, ""),
+		"verdicts-does-not-apply":               one("does_not_apply", "return_made", true, nil, row, ""),
+		"verdicts-other-check":                  one("met", "delivery_proof", false, nil, row, ""),
+		"verdicts-no-definition":                noDefinition,
+	} {
+		t.Run(name, func(t *testing.T) {
+			c.Kind = "verdicts"
+			c = shared(t, name, c)
+			var rows []definitionRow
+			for _, r := range c.DefinitionRows {
+				rows = append(rows, definitionRow{r.ID, r.Check})
+			}
+			held := map[string]bool{}
+			for _, check := range c.Held {
+				held[check] = true
+			}
+			checked, stated, err := checkVerdicts(c.Verdicts, rows, held)
+			if c.Want != "" {
+				require.ErrorContains(t, err, c.Want)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, c.Checked, checked)
+			assert.Equal(t, c.Stated, stated)
 		})
 	}
 }

@@ -67,9 +67,11 @@ class DisputeRead:
     yes: dict
     at: str
     row_set: str
-    #: The ids of the rows whose verdict "met" the copy's records bear out
-    #: (rule 17). Every other row is not evaluable from this copy.
+    #: The ids of the rows whose verdict is checked against the copy's records,
+    #: and those of every other row, whose verdict is stated by the sender and
+    #: not checked (rule 17). Each row is in one.
     checked: tuple[str, ...] = ()
+    stated: tuple[str, ...] = ()
 
 
 def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> DisputeRead:
@@ -190,10 +192,10 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
             raise bad(f"the rows are not the definition's for reason {yes['reason']!r} and side {yes['side']!r}, "
                       "each once, in its order")
         row_set = ROW_SET_MATCHED
-    checked, why = _verdicts(r["readiness"]["rows"], want, dispute_facts(yes["reason"], offered, records))
+    checked, stated, why = _verdicts(r["readiness"]["rows"], want, dispute_facts(yes["reason"], offered, records))
     if why:
         raise bad(why)
-    return DisputeRead(read, yes, record.block["at"], row_set, checked)
+    return DisputeRead(read, yes, record.block["at"], row_set, checked, stated)
 
 
 def _text(value) -> bytes:
@@ -360,16 +362,30 @@ def dispute_facts(reason: str, offered: list, records: list) -> set[str]:
     return held
 
 
-def _verdicts(stated: list, rows: list[tuple[str, str]], held: set[str]) -> tuple[tuple[str, ...], str | None]:
-    """Refuses a verdict ``not_met`` on a row whose fact the disclosed records
-    hold, and lists the rows whose ``met`` they bear out. ``rows`` is empty
-    without the pack's definition: nothing is checked then."""
-    checked = []
-    for row, (rid, check) in zip(stated, rows):
-        if check not in held:
+# The checks a record decides (rule 17): those dispute_facts can report.
+_RECORDED_CHECKS = frozenset({"expected_date_or_address", "date_received", "return_made",
+                              "return_details", "cancellation_date", "credit_due"})
+
+
+def _verdicts(verdicts: list, rows: list[tuple[str, str]],
+              held: set[str]) -> tuple[tuple[str, ...], tuple[str, ...], str | None]:
+    """Lists each row once, as checked against the disclosed records or as
+    stated by the sender, and refuses a verdict they contradict (rule 17).
+    ``held`` are the checks whose record the copy carries. ``rows`` is empty
+    without the pack's definition: every row is stated then."""
+    checked, stated = [], []
+    for i, row in enumerate(verdicts):
+        rid, verdict = row["id"], row["verdict"]
+        check = rows[i][1] if rows else None
+        if check not in _RECORDED_CHECKS or verdict == "does_not_apply":
+            stated.append(rid)
             continue
-        if row["verdict"] == "not_met":
-            return (), f"row {rid!r}: the verdict not_met contradicts the disclosed records"
-        if row["verdict"] == "met":
+        has = check in held
+        if verdict == ("met" if has else "not_evaluable"):
             checked.append(rid)
-    return tuple(checked), None
+        elif not has and verdict == "not_met":
+            stated.append(rid)
+        else:
+            none = "" if has else ", which hold no record that shows it"
+            return (), (), f"row {rid!r}: the verdict {verdict} contradicts the disclosed records{none}"
+    return tuple(checked), tuple(stated), None

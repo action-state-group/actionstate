@@ -9,7 +9,7 @@ from actionstate_deal import row_status
 from actionstate_deal.check import StageError
 from actionstate_deal.v1 import status
 from actionstate_deal.v1.check import check, check_ruling, decode
-from actionstate_deal.v1.dispute_copy import dispute_facts, verify_dispute_copy
+from actionstate_deal.v1.dispute_copy import _verdicts, dispute_facts, verify_dispute_copy
 
 VECTORS = Path(__file__).parents[3] / "testdata/deal-v1/dispute-copy"
 CASES = json.loads((VECTORS / "disclosure-yes.json").read_text())
@@ -45,7 +45,7 @@ SHARED = sorted((VECTORS / "cases").glob("*.json"))
 
 
 def test_shared_cases_are_all_kinds():
-    assert {json.loads(p.read_text())["kind"] for p in SHARED} == {"copy", "facts", "ruling", "status"}
+    assert {json.loads(p.read_text())["kind"] for p in SHARED} == {"copy", "facts", "ruling", "status", "verdicts"}
 
 
 @pytest.mark.parametrize("path", SHARED, ids=[p.stem for p in SHARED])
@@ -67,6 +67,15 @@ def test_shared_case(path):
         got = judged(lambda: verify_dispute_copy(json.dumps(case["bundle"]).encode(), definition))
         if not want:
             assert list(got.checked) == case.get("checked", [])
+            assert list(got.stated) == case.get("stated", [])
+    elif kind == "verdicts":
+        rows = [(r["id"], r["check"]) for r in case.get("definition_rows", [])]
+        checked, stated, why = _verdicts(case["verdicts"], rows, set(case.get("held", [])))
+        if want:
+            assert why and want in why
+        else:
+            assert why is None
+            assert (list(checked), list(stated)) == (case.get("checked", []), case.get("stated", []))
     elif kind == "facts":
         records = [(r["role"], decode(json.dumps(r["record"]))) for r in case.get("records", [])]
         assert sorted(dispute_facts(case.get("reason", ""), case.get("offered", []), records)) == case.get("facts", [])

@@ -125,12 +125,19 @@ type disputeCase struct {
 	exts  map[string]json.RawMessage
 }
 
+// datedDelivery makes the offer's second row a delivery with a date, which
+// the copy's verdict "met" on the expected date rests on (rule 17).
+func datedDelivery(o *ProposeBody) {
+	o.TermsRows.Rows[1].Kind = RowKindDelivery
+	o.TermsRows.Rows[1].Due = Date{At: "2026-11-05T23:59:59Z"}
+}
+
 // pays, when set, changes the settlement member of the deal's payment legs.
 func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]any), pays ...func(map[string]any)) []byte {
 	t.Helper()
-	d := newBundleDeal(t)
+	d := newBundleDealWith(t, datedDelivery)
 	if len(pays) > 0 {
-		d = newBundleDealPaying(t, nil, nil, pays[0])
+		d = newBundleDealPaying(t, datedDelivery, nil, pays[0])
 	}
 	return disputeCopyOf(t, d, edit, after)
 }

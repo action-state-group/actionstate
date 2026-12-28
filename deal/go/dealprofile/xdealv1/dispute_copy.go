@@ -142,9 +142,11 @@ type DisputeRead struct {
 	At  string
 	// RowSet is RowSetMatched or RowSetNotEvaluable.
 	RowSet string
-	// Checked are the ids of the rows whose verdict "met" the copy's records
-	// bear out (rule 17). Every other row is not evaluable from this copy.
+	// Checked are the ids of the rows whose verdict is checked against the
+	// copy's records, and Stated those of every other row, whose verdict is
+	// stated by the sender and not checked (rule 17). Each row is in one.
 	Checked []string
+	Stated  []string
 }
 
 const (
@@ -370,11 +372,11 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err != nil {
 		return bad("%v", err)
 	}
-	checked, err := checkVerdicts(r.Readiness.Rows, rows, disputeFacts(yes.Reason, offered, records))
+	checked, stated, err := checkVerdicts(r.Readiness.Rows, rows, disputeFacts(yes.Reason, offered, records))
 	if err != nil {
 		return bad("%v", err)
 	}
-	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet, Checked: checked}, nil
+	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet, Checked: checked, Stated: stated}, nil
 }
 
 // disputeCapsules refuses a Capsule in records that is not its pair's, which
@@ -640,21 +642,33 @@ func disputeFacts(reason string, offered []Row, records []factRecord) map[string
 	return held
 }
 
-// checkVerdicts refuses a verdict "not_met" on a row whose fact the disclosed
-// records hold, and lists the rows whose "met" they bear out. rows is empty
-// without the pack's definition: nothing is checked then.
-func checkVerdicts(stated []ReadinessRow, rows []definitionRow, held map[string]bool) ([]string, error) {
-	var checked []string
-	for i, row := range rows {
-		if !held[row.check] {
+// recordedChecks are the checks a record decides (PROFILE rule 17): those
+// disputeFacts can report.
+var recordedChecks = map[string]bool{
+	"expected_date_or_address": true, "date_received": true, "return_made": true,
+	"return_details": true, "cancellation_date": true, "credit_due": true,
+}
+
+// checkVerdicts lists each row once, as checked against the disclosed records
+// or as stated by the sender, and refuses a verdict they contradict (PROFILE
+// rule 17). held are the checks whose record the copy carries. rows is empty
+// without the pack's definition: every row is stated then.
+func checkVerdicts(verdicts []ReadinessRow, rows []definitionRow, held map[string]bool) (checked, stated []string, err error) {
+	for i, v := range verdicts {
+		if len(rows) == 0 || !recordedChecks[rows[i].check] || v.Verdict == "does_not_apply" {
+			stated = append(stated, v.ID)
 			continue
 		}
-		switch stated[i].Verdict {
-		case "not_met":
-			return nil, fmt.Errorf("row %q: the verdict not_met contradicts the disclosed records", row.id)
-		case "met":
-			checked = append(checked, row.id)
+		switch has := held[rows[i].check]; {
+		case has && v.Verdict == "met", !has && v.Verdict == "not_evaluable":
+			checked = append(checked, v.ID)
+		case !has && v.Verdict == "not_met":
+			stated = append(stated, v.ID)
+		case has:
+			return nil, nil, fmt.Errorf("row %q: the verdict %s contradicts the disclosed records", v.ID, v.Verdict)
+		default:
+			return nil, nil, fmt.Errorf("row %q: the verdict %s contradicts the disclosed records, which hold no record that shows it", v.ID, v.Verdict)
 		}
 	}
-	return checked, nil
+	return checked, stated, nil
 }

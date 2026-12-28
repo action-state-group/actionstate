@@ -127,9 +127,11 @@ pub struct DisputeRead {
     pub yes: DisclosureYesBody,
     pub at: String,
     pub row_set: &'static str,
-    /// The ids of the rows whose verdict "met" the copy's records bear out
-    /// (rule 17). Every other row is not evaluable from this copy.
+    /// The ids of the rows whose verdict is checked against the copy's records
+    /// (rule 17). Each row is here or in `stated`.
     pub checked: Vec<String>,
+    /// The ids of the rows whose verdict is stated by the sender, not checked.
+    pub stated: Vec<String>,
 }
 
 const MAX_READINESS_ROWS: usize = 256;
@@ -320,7 +322,7 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
     let readiness = r.readiness.as_ref().ok_or_else(|| bad("no readiness"))?;
     let (row_set, rows) =
         check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
-    let checked = check_verdicts(
+    let (checked, stated) = check_verdicts(
         &readiness.rows,
         &rows,
         &dispute_facts(&yes.reason, &offered, &records),
@@ -328,6 +330,7 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
     .map_err(bad)?;
     Ok(DisputeRead {
         checked,
+        stated,
         yes: yes.clone(),
         at: rec.block.at.clone(),
         row_set,
@@ -585,30 +588,53 @@ fn dispute_facts(
     held
 }
 
-/// Refuses a verdict "not_met" on a row whose fact the disclosed records hold,
-/// and lists the rows whose "met" they bear out. `rows` is empty without the
-/// pack's definition: nothing is checked then.
+/// The checks a record decides (rule 17): those `dispute_facts` can report.
+const RECORDED_CHECKS: [&str; 6] = [
+    "expected_date_or_address",
+    "date_received",
+    "return_made",
+    "return_details",
+    "cancellation_date",
+    "credit_due",
+];
+
+/// The rows checked against the records, and the rows stated by the sender.
+type Verdicts = (Vec<String>, Vec<String>);
+
+/// Lists each row once, as checked against the disclosed records or as stated
+/// by the sender, and refuses a verdict they contradict (rule 17). `held` are
+/// the checks whose record the copy carries. `rows` is empty without the
+/// pack's definition: every row is stated then.
 fn check_verdicts(
-    stated: &[ReadinessRow],
+    verdicts: &[ReadinessRow],
     rows: &[DefinitionRow],
     held: &BTreeSet<&str>,
-) -> Result<Vec<String>, String> {
-    let mut checked = Vec::new();
-    for (row, (id, check)) in stated.iter().zip(rows) {
-        if !held.contains(check.as_str()) {
+) -> Result<Verdicts, String> {
+    let (mut checked, mut stated) = (Vec::new(), Vec::new());
+    for (i, row) in verdicts.iter().enumerate() {
+        let check = rows.get(i).map_or("", |(_, check)| check.as_str());
+        if !RECORDED_CHECKS.contains(&check) || row.verdict == "does_not_apply" {
+            stated.push(row.id.clone());
             continue;
         }
-        match row.verdict.as_str() {
-            "not_met" => {
+        let has = held.contains(check);
+        match (has, row.verdict.as_str()) {
+            (true, "met") | (false, "not_evaluable") => checked.push(row.id.clone()),
+            (false, "not_met") => stated.push(row.id.clone()),
+            (_, verdict) => {
+                let none = if has {
+                    ""
+                } else {
+                    ", which hold no record that shows it"
+                };
                 return Err(format!(
-                    "row {id:?}: the verdict not_met contradicts the disclosed records"
-                ))
+                    "row {:?}: the verdict {verdict} contradicts the disclosed records{none}",
+                    row.id
+                ));
             }
-            "met" => checked.push(id.clone()),
-            _ => {}
         }
     }
-    Ok(checked)
+    Ok((checked, stated))
 }
 
 /// The ids of a compiled pack's rows for the yes's reason and side, after the
@@ -665,7 +691,7 @@ mod tests {
 
     use serde_json::Value;
 
-    use super::{dispute_facts, verify_dispute_copy};
+    use super::{check_verdicts, dispute_facts, verify_dispute_copy, DefinitionRow, ReadinessRow};
     use crate::v1::types::Row;
     use crate::v1::{check, decode, Record};
     use crate::Error;
@@ -726,8 +752,30 @@ mod tests {
                     );
                     if let Ok(read) = &got {
                         assert_eq!(read.checked, strings(&c["checked"]), "{name}");
+                        assert_eq!(read.stated, strings(&c["stated"]), "{name}");
                     }
                     failed(got.err().map(|e| e.to_string()));
+                }
+                "verdicts" => {
+                    let stated: Vec<ReadinessRow> =
+                        serde_json::from_value(c["verdicts"].clone()).unwrap();
+                    let rows: Vec<DefinitionRow> = c["definition_rows"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|r| {
+                            let text = |k: &str| r[k].as_str().unwrap().to_string();
+                            (text("id"), text("check"))
+                        })
+                        .collect();
+                    let held = strings(&c["held"]);
+                    let held = held.iter().map(String::as_str).collect();
+                    let got = check_verdicts(&stated, &rows, &held);
+                    if let Ok((checked, rest)) = &got {
+                        assert_eq!(checked, &strings(&c["checked"]), "{name}");
+                        assert_eq!(rest, &strings(&c["stated"]), "{name}");
+                    }
+                    failed(got.err());
                 }
                 "facts" => {
                     let offered: Vec<Row> = c
@@ -774,7 +822,7 @@ mod tests {
             }
             *kinds.entry(kind).or_insert(0) += 1;
         }
-        assert_eq!(kinds.len(), 4, "{kinds:?}");
+        assert_eq!(kinds.len(), 5, "{kinds:?}");
     }
 
     /// Replays Go's vectors (testdata/deal-v1/dispute-copy/disclosure-yes.json).
