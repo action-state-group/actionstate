@@ -19,6 +19,12 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	assert.Equal(t, "open.who.name", named(`<p>Tallbrook</p>`))
 	// A member's name is not a value of the page.
 	assert.Empty(t, named(`{"Tallbrook":"buyer"}`))
+	// Nor in a page that carries its bundle as a script.
+	bundle := func(value string) string {
+		return `<p>deal</p><script>window.__BUNDLE__ = ` + value + `;</script>`
+	}
+	assert.Empty(t, named(bundle(`{"Tallbrook":"buyer"}`)))
+	assert.Equal(t, "open.who.name", named(bundle(`{"note":"Tallbrook"}`)))
 	// A long text is not traced.
 	long := []sealedEvent{{Event: dealEvent{Kind: "open", DealID: "deal-1", Open: &dealOpen{Who: dealWho{Name: strings.Repeat("Tallbrook ", 40)}}}}}
 	assert.Empty(t, gateRefusedFields([]byte(`{"a":"`+strings.Repeat("Tallbrook ", 40)+`"}`), long, secrets, words, placeWords, nil))

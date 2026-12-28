@@ -14,14 +14,20 @@ const (
 	gateRefusedValueMax  = 256
 )
 
-// pageValues are the string values of a JSON page, its member names left out,
-// or the whole page when it is not JSON.
+// pageValues are the values a page holds, its member names left out: a JSON
+// page's strings, else the gate's own value units (a page with a bundle), else
+// the page whole.
 func pageValues(data []byte) []string {
 	var doc any
-	if json.Unmarshal(data, &doc) != nil {
-		return []string{string(data)}
-	}
 	var out []string
+	if json.Unmarshal(data, &doc) != nil {
+		for _, u := range gateUnits(data) {
+			if u.value {
+				out = append(out, u.text)
+			}
+		}
+		return out
+	}
 	var walk func(any)
 	walk = func(value any) {
 		switch v := value.(type) {
