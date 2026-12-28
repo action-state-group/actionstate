@@ -10034,8 +10034,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         }
         // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone. The copy's
         // own audience says which it is, also when it is opened with nothing around it (#3689).
-        var cut = model && ((model.receipt || model).report || {}).audience;
-        var inReadersZone = e.localTime && !drawShared && !sharedCarrier(mark) && (!cut || cut === "keep");
+        var cuts = model && model.parties ? model.parties.map(function (p) { return p.audience; }) : [model && ((model.receipt || model).report || {}).audience];
+        var inReadersZone = e.localTime && !drawShared && !sharedCarrier(mark) && cuts.some(function (cut) { return !cut || cut === "keep"; });
         drawShared = false;
         // One text node per run of text, as the Python twin's HTML parses: the
         // browser shapes each text node on its own, so a run built from several

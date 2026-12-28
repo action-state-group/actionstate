@@ -10038,8 +10038,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         }
         // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone. The copy's
         // own audience says which it is, also when it is opened with nothing around it (#3689).
-        var cut = model && ((model.receipt || model).report || {}).audience;
-        var inReadersZone = e.localTime && !drawShared && !sharedCarrier(mark) && (!cut || cut === "keep");
+        var cuts = model && model.parties ? model.parties.map(function (p) { return p.audience; }) : [model && ((model.receipt || model).report || {}).audience];
+        var inReadersZone = e.localTime && !drawShared && !sharedCarrier(mark) && cuts.some(function (cut) { return !cut || cut === "keep"; });
         drawShared = false;
         // One text node per run of text, as the Python twin's HTML parses: the
         // browser shapes each text node on its own, so a run built from several
@@ -10235,7 +10235,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8974684f95a92a2b09324073d323a2e65d1912ccc5da6397b74d91200e589429",
+      "script_sha256": "8b366ed231282ab2611497dc11eb2c2eed2fc6df598138227735af8da761f018",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10282,7 +10282,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "75f3d7633a2bee8bdab066f731a67d5bcf0034e9ff36983b07d57b309c7d5f6c",
+      "script_sha256": "e4ad302e2ae1f709a16487b3554a4dc37c104cb7f53cce0539a49f8668ba180b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10328,7 +10328,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "5fc619ee1f73b229db6b5ffb8a89d05af1b70aa9f07b2009b4cd8d580fc7c107",
+      "script_sha256": "6f6b6edc92b3445f4014ea286f548e0dd79934dd35c83fd1f9633b816f35689b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10376,7 +10376,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d38b480f58cc76cd2e77d4d703da4e8eaa3d99e1da5442c1ee89acf76a26ada5",
+      "script_sha256": "2ff97ccb5c76931f6fd0f781eb6c777ddd6c9e5cbcdf094ad4f999a303888958",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10418,7 +10418,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "49111c7d80f7ae1efb42871028c4b6f1912a246584599607f952d24db2366bc9",
+      "script_sha256": "07c5c94ff961c14cbc132655933849aaf2f159647cf75ca3d779b8799a0ac960",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

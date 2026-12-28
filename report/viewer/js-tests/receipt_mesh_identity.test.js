@@ -128,4 +128,15 @@ describe("a copy made to send says UTC (#3689)", () => {
     expect(times.length).toBeGreaterThan(0);
     expect(times.filter((t) => !t.endsWith(" UTC"))).toEqual([]);
   });
+
+  it("two shared halves opened with nothing around them", async () => {
+    const c = receiptGolden().cases.find((x) => x.name === "bilateral-counterparty");
+    const lib = loadScript("bilateral");
+    const { context, env } = caseInputs({ ...c, bundle: structuredClone(readBundle(c.name)) }, null);
+    const module = lib.api.createModule("bilateral", { ...env, localTime: true });
+    const { wrap } = drawInto(lib, module, await module.buildModel(context));
+    const times = [...wrap.querySelectorAll("[data-time]")].map((t) => t.textContent);
+    expect(times.length).toBeGreaterThan(0);
+    expect(times.filter((t) => !t.endsWith(" UTC"))).toEqual([]);
+  });
 });
