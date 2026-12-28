@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Agent-facing docs stay true (evidencebook#2427, R4.2 and R4.3 of #2425):
-#  - drift: every command and flag the SKILL.md and AGENTS.md files of capsulectl,
+#  - drift: every command and flag the SKILL.md and AGENTS.md files of
 #    capsulectl-discover, the deal skill and the report skill name exists in the
 #    launcher's own --help (internal/plugin/agentdocs; the plugin launchers are built
 #    from this checkout and the core capsulectl at internal/plugin's pin), and the

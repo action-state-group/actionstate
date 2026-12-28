@@ -1,0 +1,1 @@
+The `capsule-cli` folder and its module are removed (#3767). The skill generator and its schema are the capsule-evidence core's; the `capsulectl` skill is the core's too; the `capsulectl-discover` skill's files are in `internal/plugin/agentdocs/skills/capsulectl-discover`. This replaces what earlier entries here say remains under `capsule-cli`.

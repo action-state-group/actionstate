@@ -514,6 +514,20 @@ func TestDiscoverSkillCommandsMatchHelp(t *testing.T) {
 	checkDocs(t, cmds)
 }
 
+// TestDiscoverGuardrailsStayVerbatim: the two `discover` guardrails are
+// human-ruled (the PM ruling on capsule-cli#742, comment 7494394770), and the
+// plugin is installed by the operator. Editing the spec and rendering again
+// passes the drift check, so the wording is pinned here.
+func TestDiscoverGuardrailsStayVerbatim(t *testing.T) {
+	for _, name := range []string{"SKILL.md", "AGENTS.md"} {
+		body := readFile(t, "skills/capsulectl-discover/"+name)
+		assert.Contains(t, body, "- run `discover` against a scope file supplied by the operator\n", name)
+		assert.Contains(t, body, "- Stop and ask a human before `discover` traverses a root not already authorized by the scope file.\n", name)
+		assert.Contains(t, body, "`capsulectl plugin install ./capsulectl-discover`", name)
+		assert.Contains(t, body, "installed by the operator, never by you", name)
+	}
+}
+
 // TestDealSkillCommandsMatchHelp: the deal skill's tables and reference name
 // deal, book and core commands; each is checked against the launcher that owns it.
 func TestDealSkillCommandsMatchHelp(t *testing.T) {
