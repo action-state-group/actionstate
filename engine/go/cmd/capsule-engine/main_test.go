@@ -409,7 +409,7 @@ func TestAPythonCommandNamesThePythonProgram(t *testing.T) {
 	} {
 		var stdout, stderr bytes.Buffer
 		code := run(args, strings.NewReader(""), &stdout, &stderr)
-		want := "capsule-engine: `" + command + "` is not in the Go program. It is in the Python program capsule-engine-py: pip install capsule-engine\n"
+		want := "capsule-engine: `" + command + "` is not in the Go program. It is in the Python program capsule-engine-py: pip install --upgrade capsule-engine\n"
 		if code != exitUnusable || stderr.String() != want || stdout.String() != inputFailure {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", command, code, stdout.String(), stderr.String())
 		}

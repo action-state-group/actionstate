@@ -11,9 +11,9 @@
 //	capsule-engine negotiation validate --pack FILE [--pack-id ID --digest SHA256]
 //	capsule-engine negotiation evaluate --pack FILE [--pack-id ID --digest SHA256] [--input FILE]
 //
-// (The Python package's console script is also named capsule-engine; its
-// live-pack verbs, such as `packs validate`, are there, because the live
-// pack loader is Python's.)
+// (The Python program is capsule-engine-py; its live-pack verbs, such as
+// `packs validate`, are there, because the live pack loader is Python's. It
+// also still answers to capsule-engine, the name it will drop: actionstate#3886.)
 //
 // It loads an admission pack (pack-definition.json), reads Inputs as JSON
 // (the "input" of a conformance vector: vectors/engine/admission/v0)
@@ -170,7 +170,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	default:
 		if command := pythonOnly(args); command != "" {
 			return fmt.Errorf("`%s` is not in the Go program. It is in the Python program capsule-engine-py: "+
-				"pip install capsule-engine", command)
+				"pip install --upgrade capsule-engine", command)
 		}
 		return errUsage
 	}
