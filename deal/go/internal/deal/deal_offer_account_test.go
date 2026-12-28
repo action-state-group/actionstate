@@ -168,3 +168,20 @@ func mustPropose(t *testing.T, path string) xdealv1.Record {
 	require.NoError(t, err)
 	return sent.Record
 }
+
+// A seller settles with no step of their own: the offer they hold still keeps
+// its number and value out of the settlement.
+func TestASettlementWithNoStepCarriesNeitherNumberNorValue(t *testing.T) {
+	usePluginVerify(t)
+	h := agreedBoth(t, func(key string) string {
+		return strings.Replace(paymentOffer(key), `"terms": {`, `"terms": {"conditions": `+offeredAccountSpaced+`,`, 1)
+	})
+	secret := offerFileAccount(t, h.offerFile)
+	h.seller.act(t)
+	for _, ref := range []string{secret.Number, secret.Nonce} {
+		msg := v1Err(t, "settle", "--deal", h.dealID, "--payment-ref-type", merchantOrderType, "--payment-ref", ref, "--payment-ref-origin", "https://kettle.example",
+			"--received", "6000", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "payee.json"))
+		assert.NotContains(t, msg, ref)
+		assert.Contains(t, msg, "refusing", msg)
+	}
+}

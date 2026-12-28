@@ -291,6 +291,12 @@ func (s *dealSession) offerConditions(ctx context.Context, dealID string) map[st
 	if !s.v1 {
 		return nil
 	}
+	return s.heldOfferConditions(ctx, dealID)
+}
+
+// heldOfferConditions is offerConditions for a command that reads a deal
+// without opening it as x-deal-v1, as settle does.
+func (s *dealSession) heldOfferConditions(ctx context.Context, dealID string) map[string]string {
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil || d.OfferDigest == "" {
 		return nil

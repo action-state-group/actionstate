@@ -124,7 +124,7 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 	}
 	// The offer is held before any local step is: a seller may settle with none.
 	forms := offeredForms(events)
-	if v := s.offerConditions(ctx, dealID)[bankAccountCondition]; accountFingerprint.MatchString(v) && !slices.Contains(forms, v) {
+	if v := s.heldOfferConditions(ctx, dealID)[bankAccountCondition]; accountFingerprint.MatchString(v) && !slices.Contains(forms, v) {
 		forms, given[v] = append(forms, v), true
 	}
 	for _, form := range forms {
