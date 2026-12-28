@@ -383,7 +383,7 @@ func (a *Answer) listFiles(files, answers map[string]string) {
 func fileNamedSay(check string, file NamedFile) string {
 	say := SayFileNamed + "; time not confirmed by anyone else"
 	if !file.CommittedBy.IsZero() {
-		say = SayFileNamed + "; committed before " + file.CommittedBy.UTC().Format(time.RFC3339)
+		say = SayFileNamed + "; committed before " + file.CommittedBy.UTC().Format(time.RFC3339Nano)
 	}
 	if check == checkLimitedPolicy {
 		say = join(say, "the offer named this file; it does not show the buyer saw it")

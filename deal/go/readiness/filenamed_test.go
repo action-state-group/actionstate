@@ -30,6 +30,11 @@ func TestAFileTheSellerNamesNeverMeetsARow(t *testing.T) {
 	a = Evaluate(p, f, "13.1", sideMerchant)
 	assert.Equal(t, SayFileNamed+"; committed before 2026-12-01T10:00:00Z", a.Rows[0].Say)
 
+	// The time is not cut short: "before" stays true under a second.
+	f.Files["delivery_proof"] = NamedFile{Kind: "receipt_proof", CommittedBy: time.Date(2026, 12, 1, 10, 0, 0, 900_000_000, time.UTC)}
+	a = Evaluate(p, f, "13.1", sideMerchant)
+	assert.Equal(t, SayFileNamed+"; committed before 2026-12-01T10:00:00.9Z", a.Rows[0].Say)
+
 	// A row the file holds stays met; the named file adds nothing.
 	f.Held["delivery_proof"] = Held
 	a = Evaluate(p, f, "13.1", sideMerchant)
