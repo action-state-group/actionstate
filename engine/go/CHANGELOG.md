@@ -3,8 +3,11 @@
 Each entry's pack and definition lists come from the diff of `packs/*/PROVENANCE.json`
 and `portedDefinitions` (`guard/engine.go`).
 
-## Unreleased
+## 0.50.0 — 2026-12-27
 
+Pack list: adds `everyday` 0.3.13 (`packs/everyday-0.3.13`). Definition list: adds `credential_pattern/1.1.0`, `recipient_role/1.2.0`, `channel_change/1.2.0`, `counterparty_identity_change/1.1.0`, `recurring_charge/1.1.0`.
+
+- `everyday` 0.3.13 finds more written forms of a password, code, card security code or PIN, flags a declared repeating subscription, finds a changed account across kinds of action when the account is supplied, and keeps no unrecognised recipient role or channel in the record. `r22` and `r27` are renamed; rule sentences say only what each check does.
 - An admission pack can set a threshold on each outcome of the claims a History card's holder raised (`card.claims_raised_open`, `_for`, `_against`, `_split`, `_no_finding`, `_withdrawn`, each with `max`), in Go and Rust (actionstate#3586).
 - A `card` row of an admission pack can raise a tier's limit to a higher decade the pack names, when it and every card row up to that tier pass (`lift: {tier, max_decade}`); a pack without one decides as before (actionstate#3586).
 
