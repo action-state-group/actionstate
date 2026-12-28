@@ -122,6 +122,20 @@ func returnCheck(events []sealedEvent, a dealAct) string {
 	return ""
 }
 
+// returnChecks names the checks the deal's returns cite: each is about its
+// return, so it replaces no purchase's check and precedes no purchase.
+func returnChecks(events []sealedEvent) map[string]bool {
+	out := map[string]bool{}
+	for _, se := range events {
+		if ev := se.Event; ev.Kind == "act" && ev.Act != nil {
+			if check := returnCheck(events, *ev.Act); check != "" {
+				out[check] = true
+			}
+		}
+	}
+	return out
+}
+
 // purchaseAct says whether an event of this deal is a purchase taken: a failed
 // payment is none, and neither is a return.
 func purchaseAct(events []sealedEvent, ev dealEvent) bool {
@@ -143,13 +157,14 @@ func everydayEvaluated(ev dealEvent) bool {
 // of the same purchase replaced: the rule on recorded notes reads the latest
 // one before the purchase, not the worst.
 func replacedChecks(events []sealedEvent, permitted map[string]string) map[string]bool {
-	latest, out := map[string]string{}, map[string]bool{}
+	latest, out := map[string]string{}, returnChecks(events)
+	returns := returnChecks(events)
 	// failed are the checks whose payment failed: they bought nothing, so once
 	// the deal holds a purchase they answer nothing for it.
 	failed, bought := map[string]bool{}, false
 	for _, se := range events {
 		switch ev := se.Event; {
-		case everydayEvaluated(ev) && permitted[se.CapsuleID] != "":
+		case everydayEvaluated(ev) && permitted[se.CapsuleID] != "" && !returns[se.CapsuleID]:
 			if before, ok := latest[ev.Check.Action]; ok {
 				out[before] = true
 			}
@@ -157,13 +172,6 @@ func replacedChecks(events []sealedEvent, permitted map[string]string) map[strin
 		case ev.Kind == "act" && ev.Act != nil && failedPayment(*ev.Act):
 			if check := latest[ev.Act.Action]; check != "" {
 				failed[check] = true
-			}
-		// A return's own check is about the return, not the purchase.
-		case ev.Kind == "act" && ev.Act != nil && returnCheck(events, *ev.Act) != "":
-			check := returnCheck(events, *ev.Act)
-			out[check] = true
-			if latest[ev.Act.Action] == check {
-				delete(latest, ev.Act.Action)
 			}
 		case purchaseAct(events, ev):
 			bought = true
@@ -180,18 +188,14 @@ func replacedChecks(events []sealedEvent, permitted map[string]string) map[strin
 // purchases says whether the deal took a purchase at all, and whether it took
 // one that no everyday check of that action preceded.
 func purchases(events []sealedEvent) (any, unchecked bool) {
-	checked := map[string]string{} // action -> its latest check
+	checked, returns := map[string]bool{}, returnChecks(events)
 	for _, se := range events {
 		switch ev := se.Event; {
-		case everydayEvaluated(ev):
-			checked[ev.Check.Action] = se.CapsuleID // until the next action of that kind
-		case ev.Kind == "act" && ev.Act != nil && returnCheck(events, *ev.Act) != "":
-			if checked[ev.Act.Action] == returnCheck(events, *ev.Act) {
-				delete(checked, ev.Act.Action) // that check was the return's
-			}
+		case everydayEvaluated(ev) && !returns[se.CapsuleID]:
+			checked[ev.Check.Action] = true // until the next action of that kind
 		case purchaseAct(events, ev):
 			any = true
-			unchecked = unchecked || checked[ev.Act.Action] == ""
+			unchecked = unchecked || !checked[ev.Act.Action]
 			delete(checked, ev.Act.Action)
 		}
 	}

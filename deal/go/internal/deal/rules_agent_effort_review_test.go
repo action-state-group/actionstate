@@ -74,3 +74,19 @@ func TestAReturnsCheckDoesNotFailThePurchase(t *testing.T) {
 	_, unchecked := purchases(append(events, actedOn("commit")))
 	assert.True(t, unchecked)
 }
+
+// The return's check does not replace the purchase's earlier failing one.
+func TestAReturnsCheckReplacesNoPurchaseCheck(t *testing.T) {
+	check := func(id, action, effort string) sealedEvent {
+		se := ranRules(id, "pass", "d", answeredRule(effortRuleID, effort))
+		se.Event.Check.Action = action
+		return se
+	}
+	events := []sealedEvent{dealOpened("purchase"), check("order", "commit", "fail"), allowedCheck("order"),
+		check("noted", "pay", "pass"), actedOn("pay"), check("back", "commit", "pass"), yes("yes-back", "back")}
+	ev, err := v1ActEvent(xdealv1.Record{Body: &xdealv1.PerformBody{Act: xdealv1.ActReturnUnused}}, nil, events)
+	require.NoError(t, err)
+	ev.Act.AuthorizedBy = "yes-back"
+	got := answersOf(v1CodeChecksOf(append(events, sealedEvent{Event: ev}), false))
+	assert.Equal(t, "fail order", got[effortRuleID])
+}
