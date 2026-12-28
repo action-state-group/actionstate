@@ -699,12 +699,11 @@ var (
 	cancelLine       = regexp.MustCompile(`(?i)\bcancel(?:l?ation)?\b[^\n.]{0,40}?\b(?:by|before|until|no later than|deadline:?)\s+([^\n]{6,40})`)
 	cancelledMail    = regexp.MustCompile(`(?i)\b(?:has been|have been|was|is now|successfully|you(?:'ve| have))\s+cancell?ed\b|\bcancell?ation (?:is )?(?:confirmed|confirmation|complete)|\byour (?:\w+ )?(?:subscription|membership|plan|order|booking|reservation) (?:has been |was |is )?(?:cancell?ed|ended)\b`)
 	confirmedMail    = regexp.MustCompile(`(?i)\b(?:order|booking|reservation|subscription|membership|trial)\b[^\n]{0,40}\b(?:confirmed|confirmation|is active|has started|received)\b|\bthanks? (?:you )?for your (?:order|purchase|booking)\b`)
-	// chargedLine is a charge the email states as made, up to its date. A
-	// label such as "charge date" or "next charge date" may be a schedule, so
-	// only a past tense or a paid date counts.
-	chargedLine = regexp.MustCompile(`(?im)(?:\b(?:was|were|been)\s+(?:charged|billed|debited)\b(?:\d\.\d|[^.\n]){0,40}?\bon|\bdate\s+(?:charged|paid)\s*:|^[ \t]*paid\s+on:?)\s+`)
-	// notCharged, anywhere in the sentence before the date, is no statement.
-	notCharged     = regexp.MustCompile(`(?i)\b(?:no|not|never|nothing|none|if|unless|will|would)\b|n['’]t\b`)
+	// chargedLine is a whole line that states a charge as made, and its date.
+	// It is a list of the forms read, not a reading of the language: anything
+	// else in the line, a condition, a denial or a schedule, and no date is read.
+	chargedLine = regexp.MustCompile(`(?im)^[ \t]*(?:(?:your card|you) (?:was|were|has been|have been) (?:charged|billed|debited)|date (?:charged|paid) ?:|paid on:?)` +
+		`(?: (?:[$€£¥][0-9][0-9.,]*|[0-9][0-9,]*\.[0-9]{2})(?: [A-Z]{3})?)?(?: on)?[ \t]+([^\n]{6,40}?)[ \t]*\.?[ \t]*$`)
 	recurringPrice = regexp.MustCompile(`(?i)([$€£])\s?([0-9]+)(?:\.([0-9]{2}))?\s*(?:/|per|a|an|every)\s*(week|wk|month|mo|year|yr)\b`)
 	chargeLater    = regexp.MustCompile(`(?i)avoid (being )?charged|before (you are|you're|you get|being) (charged|billed)|won'?t be (charged|billed)|will not be (charged|billed)|free trial|trial (ends|period)|first (charge|payment) (is|will be) on`)
 	itemQty        = regexp.MustCompile(`(?im)^\s*(.{2,80}?)\s+(?:qty|quantity)\s*[:x]?\s*(\d{1,4})\b`)
@@ -745,20 +744,10 @@ func statedChargeDate(raw []byte) string {
 		return ""
 	}
 	text = strings.ReplaceAll(text, "\r", "")
-	for _, at := range chargedLine.FindAllStringIndex(text, -1) {
-		start := 0
-		for _, end := range []string{". ", "! ", "? ", "\n"} {
-			if i := strings.LastIndex(text[:at[0]], end); i >= 0 {
-				start = max(start, i+len(end))
-			}
-		}
-		if notCharged.MatchString(text[start:at[1]]) {
-			continue
-		}
-		// The date follows the statement at once.
-		rest := text[at[1]:min(len(text), at[1]+40)]
-		if d := dateish.FindStringIndex(rest); d != nil && d[0] == 0 {
-			if date := parseLooseDate(rest); date != "" {
+	for _, m := range chargedLine.FindAllStringSubmatch(text, -1) {
+		// The date is the whole of what follows.
+		if d := dateish.FindStringIndex(m[1]); d != nil && d[0] == 0 && d[1] == len(m[1]) {
+			if date := parseLooseDate(m[1]); date != "" {
 				return date
 			}
 		}
@@ -1290,7 +1279,7 @@ type dealMerchantRow struct {
 	ApprovedBasis string   `json:"approved_basis,omitempty"`
 	AgentReported string   `json:"agent_reported,omitempty"`
 	Charged       string   `json:"charged,omitempty"`
-	ChargedOn     string   `json:"charged_on,omitempty"`
+	ChargedOn     string   `json:"charge_stated_on,omitempty"` // not the page's charged_on, which it labels the email's date
 	EmailDated    string   `json:"email_dated,omitempty"`
 	CancelBy      string   `json:"cancel_by,omitempty"`
 	Items         []string `json:"items,omitempty"`
