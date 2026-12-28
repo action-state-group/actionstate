@@ -712,7 +712,7 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 	}
 	if limit := st.intent.MaxTotalMinor; limit != nil {
 		if listed, owed := listedOverLimit(prop, *limit); owed != nil {
-			f.wire.offerListed, f.wire.offerOwes = formatMoney(*listed, cur), formatMoney(*owed, cur)
+			f.wire.offerListed, f.wire.offerOwes = spokenMoney(*listed, cur), spokenMoney(*owed, cur)
 		}
 	}
 	if st.intent.MaxTotalMinor != nil {
