@@ -2785,7 +2785,7 @@ func dealCheckCommand() *cobra.Command {
 			labelOptions(words, &result, snap, state)
 			cardState := state
 			cardState.offerConditions = s.offerConditions(ctx, dealID)
-			cardState.accepted = s.acceptedCounter(ctx, dealID)
+			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
 			card := checkCard(words, cardState, snap, result, events)
 			if result.Verdict == "pass" {
 				// A pass asks nothing: its text is the question and the facts.
