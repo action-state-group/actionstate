@@ -4882,7 +4882,7 @@
     // signed term, never a figure read from prose.
     var agreed = model.mesh_payment ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
     var price = agreed === undefined ? "not_present" : partOf(agreed, "price");
-    if (h.amount === "not_present" && typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
+    if (h.amount === "not_present" && typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.first_invoice"), value: this.part(price, null, agreed.capsule_id) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
     var own = this.ownPage(model) && !drawShared;
     if (model.accounted !== undefined || model.mesh_payment) cards.push(this.accountedCard(model.accounted, own));
@@ -4892,14 +4892,14 @@
     cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
     return [dealType, this.kit.metricGrid(cards)].concat(this.restNotes(model, price));
   };
-  // Where the charge differs from the figure agreed: the two signed figures, and that the receipt does not say why, or
-  // what happens to the rest (#3783, #3667). The agreed figure is the one invoice known when the deal was recorded, so a
-  // later invoice can put the charge above it. No figure is read from a sealed sentence.
+  // Where the charge differs from the first invoice: the two signed figures, and what the receipt does not say (#3783,
+  // #3667). The figure on the deal is the one invoice known when it was sealed, so a later invoice can put the charge
+  // above it. No figure is read from a sealed sentence.
   P.restNotes = function (model, price) {
     var accounted = model.accounted;
     if (!model.mesh_payment || accounted === undefined || accounted.state !== "stated" || typeof price !== "object" || price === null || price.msat === undefined) return [];
     if (BigInt(accounted.amount_msat) === BigInt(price.msat)) return [];
-    var figures = { billed: VS(accounted.text, accounted.source), agreed: VS(price.value, price.src) };
+    var figures = { billed: VS(accounted.text, accounted.source), first: VS(price.value, price.src) };
     if (BigInt(accounted.amount_msat) > BigInt(price.msat)) return [this.p(w("l0.over", figures), { "data-over": "" })];
     var notes = [this.p(w("l0.rest", figures), { "data-rest": "" })];
     if (model.not_refundable !== undefined) notes.push(this.p(w("l0.rest.not_refundable"), { "data-not-refundable": "" }));

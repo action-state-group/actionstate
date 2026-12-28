@@ -56,10 +56,16 @@ describe("a Mesh payer's receipt (#3667)", () => {
     expect(card(l0, "Charged by")[2]).toBe("Node id, from the account of the charge by the holder's node, not checked here");
   });
 
-  it("says a charge above the figure agreed, with both figures and no reason", async () => {
+  it("says a charge above the first invoice, with both figures and no reason", async () => {
     const l0 = await draw();
-    expect(l0.querySelector("[data-over]").textContent).toBe("Charged 1,500 sat, more than the 1 sat agreed. This receipt does not say why.");
+    expect(l0.querySelector("[data-over]").textContent).toBe("Charged 1,500 sat, more than the first invoice of 1 sat. This receipt does not say why.");
     expect(l0.querySelector("[data-rest]")).toBeNull();
+  });
+
+  it("calls the figure on the deal the first invoice, on a smaller charge too", async () => {
+    const l0 = await draw();
+    expect(card(l0, "First invoice, known when the deal was sealed")).toBeDefined();
+    expect(l0.textContent).not.toContain("Amount agreed");
   });
 
   it("says the other side is confirmed, and names their record", async () => {
