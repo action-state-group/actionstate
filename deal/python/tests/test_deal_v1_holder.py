@@ -20,6 +20,7 @@ from capsule_evidence.artifact.sqlite import SqliteArtifactStore
 from capsule_evidence_store.cadence import CadenceConfig
 from actionstate_deal.v1 import holder, naming as v1_name_rulings, sent
 from actionstate_deal import v1
+from actionstate_deal.check import StageError
 from actionstate_deal.v1.check import decode
 from actionstate_deal.v1.status_provider import StatusProvider
 from capsule_evidence_store.record import CITES, OBSERVED_EVENT, Entry, Link
@@ -966,3 +967,46 @@ def test_branch_to_does_not_size_from_the_senders_seq():
 
     b = SimpleNamespace(seq=2**53 - 1, prev="missing")
     assert naming._branch_to({"x": b}, "x") is None
+
+
+@pytest.mark.parametrize("upto, sender, receiver, sealed, stamped", [
+    (6, "seller", "buyer", 4, 5),    # the acceptor's agreement
+    (10, "buyer", "seller", 8, 9),   # the offerer's agreement
+])
+def test_the_file_deal_agree_writes_is_split_and_received(tmp_path, upto, sender, receiver, sealed, stamped):
+    c = case("proof-sender-both-sides")
+    parties = replay(c, tmp_path, upto)
+    pair = bytes.fromhex(c["steps"][sealed]["out"]["pair"])
+    proof = parties[sender].cadence.stamp_proof(c["steps"][stamped]["first"], 0, "counterparty")
+    data = b'{"record":' + pair + b',"stamp_proof":' + jcs(proof.value()) + b"}\n"
+
+    push = v1.split_push(data)
+    assert push.record == pair, "the record's bytes as written"
+    assert push.witness_receipts is None and push.bindings is None
+    res = parties[receiver].shelf.receive(push.record, push.stamp_proof)
+    assert res.record.refused is None and (res.record.stored or res.record.duplicate)
+    assert res.proof.refused is None and (res.proof.accepted or res.proof.duplicate)
+    assert v1.verify_book(push.record).record.record_type == "agree"
+
+    with pytest.raises(StageError, match="split it with actionstate_deal.v1.split_push"):
+        v1.verify_book(data)
+    whole = parties[receiver].shelf.receive(data, None)
+    assert not whole.record.stored and "split_push" in str(whole.record.refused)
+
+
+def test_split_push_reads_each_form():
+    pair = bytes.fromhex(case("proof-sender-both-sides")["steps"][4]["out"]["pair"])
+    offer = bytes.fromhex(case("proof-sender-both-sides")["steps"][2]["out"])
+    for whole in (pair, offer, b'{"agent_input":{},"record":{}}'):
+        assert v1.split_push(whole) == v1.Push(whole)
+    got = v1.split_push(b'{"record": {"a": 1},"witness_receipts":[1],"bindings":[{}]}')
+    assert got == v1.Push(b'{"a": 1}', None, b"[1]", b"[{}]")
+    for bad, why in [
+        (b"[1]", "not a JSON object"),
+        (b"null", "neither a record nor a stamp proof"),
+        (b'{"stamp_proof":null}', "neither a record nor a stamp proof"),
+        (b'{"record":{},"extra":1}', "the file"),
+        (b'{"stamp_proof":{"surprise":1}}', "unknown member"),
+    ]:
+        with pytest.raises((StageError, ValueError), match=why):
+            v1.split_push(bad)
