@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -535,7 +536,7 @@ func TestACopyWritingANotedAccountIsRefused(t *testing.T) {
 		}
 		refusal := v1Err(t, args...)
 		// The older gate may refuse it first, under its own reason.
-		assert.Contains(t, refusal, "refusing to write")
+		assert.Regexp(t, "refusing to write|Not written", refusal)
 		assert.NotContains(t, refusal, account)
 	}
 }
@@ -760,4 +761,31 @@ func TestASendReadsPastOnlyThePaymentReference(t *testing.T) {
 	} {
 		assert.ErrorContains(t, g.check([]byte(refused)), "bank account number", refused)
 	}
+}
+
+// The referee's copy shows an account in a payment reference only on the
+// sender's yes, asked each time; "no" makes no copy. Both answers are recorded.
+func TestARefereeCopyAsksBeforeShowingAnAccountInAReference(t *testing.T) {
+	const account = "771100"
+	dealID := noLayerAgreed(t)
+	dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+	withSession(t, func(s *dealSession) {
+		asked := func(answer, file string) error {
+			c := &cobra.Command{}
+			c.SetContext(t.Context())
+			c.Flags().String(refereeAccountFlag, answer, "")
+			s.refereeSeesAccount = false
+			return s.refereeAccount(c, dealID, "referee-key", []byte(file))
+		}
+		ref := `{"payment_ref":"` + account + `"}`
+		assert.ErrorContains(t, asked("", ref), "Include it?")
+		assert.ErrorContains(t, asked("no", ref), "cannot go to them")
+		assert.Error(t, s.refuseAccounts(t.Context(), []string{dealID}, []byte(ref)))
+		require.NoError(t, asked("yes", ref))
+		assert.NoError(t, s.refuseAccounts(t.Context(), []string{dealID}, []byte(ref)))
+		assert.ErrorContains(t, asked("yes", `{"memo":"`+account+`"}`), "bank account number", "a yes covers the reference alone")
+		rows, err := s.exchangeRows(t.Context(), `kind=?`, dealExchangeRefereeAccount)
+		require.NoError(t, err)
+		assert.Len(t, rows, 2)
+	})
 }

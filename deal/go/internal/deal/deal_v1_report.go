@@ -554,6 +554,11 @@ func runV1Report(c *cobra.Command) (err error) {
 				return nil
 			}
 		}
+		if share == dealprofile.AudienceAdjudicator {
+			if err := s.refereeAccount(c, dealID, adjKey, file); err != nil {
+				return err
+			}
+		}
 		// Read before anything is staged beside the file.
 		if share != "" && share != dealprofile.AudienceKeep {
 			if err := s.refuseAccounts(ctx, []string{dealID}, file); err != nil {

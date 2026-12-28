@@ -71,7 +71,10 @@ const (
 	// dealExchangeHeld is a request above the standard that the holder has
 	// not decided: pending, with no reply written.
 	dealExchangeHeld = "evidence_request_held"
-	dealOutcomeHeld  = "held"
+	// dealExchangeRefereeAccount is the sender's answer on a referee's copy
+	// that would show the deal's account (actionstate#3954).
+	dealExchangeRefereeAccount = "referee_account_answer"
+	dealOutcomeHeld            = "held"
 )
 
 // dealRequestsLogID names the log a deal's request records go on. An answer

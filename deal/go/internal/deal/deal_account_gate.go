@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"github.com/spf13/cobra"
 	"maps"
 	"regexp"
 	"slices"
@@ -28,6 +29,9 @@ func (s *dealSession) refuseAccounts(ctx context.Context, dealIDs []string, file
 		g, err := s.accountGateOf(ctx, id)
 		if err != nil {
 			return err
+		}
+		if g != nil && s.refereeSeesAccount {
+			g.pastRefs = true
 		}
 		for _, file := range files {
 			if err := g.check(file); err != nil {
@@ -217,6 +221,49 @@ func (g *accountGate) named(file []byte, refused error) error {
 // maxAccountText is longer than any account number as typed, separators and
 // all.
 const maxAccountText = 80
+
+// refereeAccountFlag is the sender's answer to whether the referee's copy may
+// show the account their bank wrote into a payment reference.
+const refereeAccountFlag = "referee-account"
+
+const refereeAccountUsage = "On a referee's copy: the person's answer, yes or no, to whether it may show the bank account number their bank wrote into a payment reference"
+
+// refereeAccountQuestion is put to whoever sends the dispute, each time.
+const refereeAccountQuestion = "The payment reference from your bank contains the bank account number used in this deal. " +
+	"The referee named in this deal would see it in their copy. Include it? If not, no copy is made for the referee, " +
+	"and this dispute cannot go to them. No other third party receives it."
+
+// refereeAccount asks before the copy for the deal's referee shows the account
+// in a payment reference, and records the answer (actionstate#3954). An
+// account anywhere else in the copy is refused as in any other.
+func (s *dealSession) refereeAccount(c *cobra.Command, dealID, referee string, file []byte) error {
+	ctx := c.Context()
+	g, err := s.accountGateOf(ctx, dealID)
+	if err != nil || g == nil || g.check(file) == nil {
+		return err
+	}
+	past := *g
+	past.pastRefs = true
+	if err := past.check(file); err != nil {
+		return err
+	}
+	answer, _ := c.Flags().GetString(refereeAccountFlag)
+	switch answer {
+	case "yes", "no":
+	case "":
+		return cli.InputError(refereeAccountQuestion + " Ask them, then run this again with --" + refereeAccountFlag + " yes or --" + refereeAccountFlag + " no.")
+	default:
+		return cli.InputError("--" + refereeAccountFlag + " takes yes or no")
+	}
+	if _, err := s.recordExchange(ctx, dealID, dealExchangeRefereeAccount, "", map[string]interface{}{"answer": answer, "recipient": referee}); err != nil {
+		return err
+	}
+	if answer == "no" {
+		return cli.InputError("No copy is made for the referee, and this dispute cannot go to them.")
+	}
+	s.refereeSeesAccount = true
+	return nil
+}
 
 type accountGate struct {
 	key     []byte // not 32 bytes: the store no longer holds it
