@@ -752,6 +752,8 @@ func TestASendReadsPastOnlyThePaymentReference(t *testing.T) {
 	const object = "eyJpZCI6NDQ0NDQ0NDR9"
 	o := &accountGate{key: key, pastRefs: true, forms: map[string]bool{accountForm(key, strings.ToUpper(object)): true}, endings: map[string]bool{"NDR9": true}}
 	assert.ErrorContains(t, o.check([]byte(`{"tracking":"`+object+`"}`)), "bank account number")
+	short := base64.StdEncoding.EncodeToString([]byte(`{"tracking":"T000000000000000000","account":"771100"}`))
+	assert.ErrorContains(t, g.check([]byte(`{"tracking":"`+short[:64]+`\n`+short[64:]+`"}`)), "bank account number")
 	for _, refused := range []string{
 		`{"payment_ref":"771100","rail":"wire_771100"}`, `{"payment_ref":{"value":"771100","origin":"https://shop771100.example"}}`,
 		`{"record":"` + b64(`{"body":{"payment_ref":"771100","note":"771100"}}`) + `"}`, `{"tracking":771100}`,

@@ -403,13 +403,20 @@ func (g *accountGate) readPastRefs(v any, depth int) error {
 	case json.Number:
 		return g.read(t.String(), depth)
 	case string:
-		// A short string is no record, and may be the account itself.
-		if depth < 2 && len(t) > maxAccountText {
+		if depth < 2 {
 			for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawURLEncoding} {
 				raw, err := enc.DecodeString(t)
 				var inner any
 				if err == nil && wholeJSON(raw, &inner) {
-					return g.readPastRefs(inner, depth+1)
+					if err := g.readPastRefs(inner, depth+1); err != nil {
+						return err
+					}
+					// A short string is no record, and may be the account
+					// itself: it is read as text too.
+					if len(t) > maxAccountText {
+						return nil
+					}
+					break
 				}
 			}
 		}
