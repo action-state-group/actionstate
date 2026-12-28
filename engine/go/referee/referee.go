@@ -146,6 +146,12 @@ func authentic(c any) bool {
 	if res := verify.Verify(m, nil, nil); !res.OK {
 		return false
 	}
+	// A SHA-384 capsule is signed with ML-DSA-87, and no ML-DSA key reaches this
+	// check. The library's record signature does not yet bind digest_alg, so an
+	// Ed25519 signature over the SHA-256 digest would pass below.
+	if alg, _ := canonical.DigestAlg(m); alg == canonical.DigestAlgSHA384 {
+		return false
+	}
 	verdict, _ := envelope.VerifyRecordSignature(m)
 	return verdict == envelope.Authored
 }
