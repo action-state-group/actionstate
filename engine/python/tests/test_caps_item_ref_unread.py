@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from capsule_engine.packs.enforce import accept_thresholds
 from capsule_engine.packs import load_pack_dir
+from capsule_engine.packs.enforce import accept_thresholds
 from capsule_engine.report.live_check import decide_check_input
 
 ROOT = Path(__file__).resolve().parent.parent

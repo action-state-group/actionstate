@@ -21,8 +21,8 @@ from capsule_engine.guards.checks.caps import WINDOW_UNREADABLE_REASON
 from capsule_engine.guards.classes import ENGINE_TAXONOMY, same_classes
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.guards.history_state import WINDOW_HELD, history_state
-from capsule_engine.packs.enforce import accept_thresholds
 from capsule_engine.packs import install_pack, load_pack_dir
+from capsule_engine.packs.enforce import accept_thresholds
 from capsule_engine.report.live_check import decide_check_input
 from capsule_engine.report.live_history import _act_taxonomy_version, history_ledger, window_held_reason
 
