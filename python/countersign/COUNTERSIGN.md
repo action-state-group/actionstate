@@ -165,7 +165,8 @@ raised during it, and is also HTTP 422):
    payload material; a free-form value such as `verification` is the producer's own
    statement and is not inspected.
 
-   For `"none"`, the one exception is an optional, holder opt-in `disclosures` overlay
+   A `"none"` bundle is held to the same member and extension lists, and a refusal
+   names what broke them. For `"none"`, the one exception is an optional, holder opt-in `disclosures` overlay
    that discloses only the `agent_input` of records whose `action_type` the deployment
    lists as disclosable (`CAPSULE_ANCHOR_COUNTERSIGN_DISCLOSABLE_KINDS`, comma-separated,
    empty by default, so an instance that sets none refuses every overlay), so a policy

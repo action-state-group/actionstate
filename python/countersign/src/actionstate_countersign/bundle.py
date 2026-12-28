@@ -8,7 +8,8 @@ carrying ``completeness.payloads_mode: "none"`` or ``"selected"``: every
 record's full content withheld to digests, checkpoints, and completeness
 proofs only. ``selected`` is what capsule-cli and capsulectl write for a
 withheld bundle with records (the draft allows either and requires ``none``
-for an empty history), and is accepted only when it discloses nothing at all. The one exception, for ``none`` only, is a holder's opt-in ``disclosures`` overlay of the ``agent_input``
+for an empty history), and is accepted only when it discloses nothing at all. Both modes carry only the members
+and extensions :func:`_check_withheld` allows. The one exception, for ``none`` only, is a holder's opt-in ``disclosures`` overlay of the ``agent_input``
 of the record kinds the deployer lists as disclosable (``config.disclosable_kinds``,
 empty by default), checked against the digest each record sealed. This module does not own that wire format -- it is
 the donated spec's own bundle shape, codec'd and verified by the neutral
@@ -107,10 +108,10 @@ class Bundle:
 
 def parse_bundle(raw: dict, *, disclosable_kinds: frozenset[str] = frozenset()) -> Bundle:
     """Parse ``raw`` into a :class:`Bundle`, refusing anything that isn't a
-    well-formed, withheld v2 Evidence Bundle: ``payloads_mode`` ``none``, plus
-    at most an opt-in disclosure of ``agent_input``
-    payloads of ``disclosable_kinds``, empty by default; or ``payloads_mode``
-    ``selected`` disclosing nothing (see :func:`_check_selected_withheld`). Never verifies a
+    well-formed, withheld v2 Evidence Bundle: ``payloads_mode`` ``none`` or
+    ``selected``, holding no payload material (see :func:`_check_withheld`)
+    except, under ``none`` only, an opt-in disclosure of ``agent_input``
+    payloads of ``disclosable_kinds``, empty by default. Never verifies a
     requester's signature -- see :func:`accept_bundle` for the full
     acceptance path."""
     if not isinstance(raw, dict):
@@ -127,15 +128,14 @@ def parse_bundle(raw: dict, *, disclosable_kinds: frozenset[str] = frozenset()) 
     if not isinstance(completeness, dict):
         raise BundleRefused("bundle does not parse: missing completeness")
     payloads_mode = completeness.get("payloads_mode")
-    if payloads_mode == "selected":
-        _check_selected_withheld(raw)
-    elif payloads_mode != "none":
+    if payloads_mode not in ("none", "selected"):
         raise BundleRefused(
             f"bundle carries payloads present (completeness.payloads_mode={payloads_mode!r}) -- "
             "this module accepts only a withheld bundle (payloads_mode: none, or selected with "
             "nothing disclosed); any bundle with payloads present is refused by construction"
         )
-    elif "disclosures" in raw:
+    _check_withheld(raw, payloads_mode)
+    if "disclosures" in raw:
         _check_disclosures(raw, disclosable_kinds)
     try:
         digest = bundle_digest(raw)
@@ -144,11 +144,11 @@ def parse_bundle(raw: dict, *, disclosable_kinds: frozenset[str] = frozenset()) 
     return Bundle(raw=raw, digest=digest)
 
 
-#: The members a ``payloads_mode: "selected"`` bundle may carry here: the
+#: The members a withheld bundle may carry here: the
 #: Evidence Bundle v2 members that hold no payload material (the draft's
 #: Evidence Bundle Object). ``disclosures`` and ``disclosure_record`` are not
-#: among them, so nothing a record withholds can be revealed.
-_SELECTED_MEMBERS = frozenset(
+#: among them; ``none`` alone also admits the opt-in ``disclosures`` overlay.
+_WITHHELD_MEMBERS = frozenset(
     {
         "bundle_version",
         "bundle_kind",
@@ -164,39 +164,41 @@ _SELECTED_MEMBERS = frozenset(
     }
 )
 
-#: The extension kinds a ``selected`` bundle may carry: the producer's key
+#: The extension kinds a withheld bundle may carry: the producer's key
 #: declaration, which capsule-cli's digests-only bundle and capsulectl's deal
 #: withheld form both write. Any other kind is
 #: refused, since some carry payloads (``composed/v1`` nests whole member
 #: bundles, disclosures included).
-_SELECTED_EXTENSIONS = frozenset({"producer-key/v1"})
+_WITHHELD_EXTENSIONS = frozenset({"producer-key/v1"})
 _LOWER_HEX_64 = re.compile(r"[0-9a-f]{64}")
 
 
-def _check_selected_withheld(raw: dict) -> None:
-    """Refuse a ``payloads_mode: "selected"`` bundle unless it discloses
-    nothing. A withheld bundle with records may state ``none`` or
-    ``selected`` (the draft requires ``none`` only for an empty history); the
-    AAC Python reference builder, capsule-cli's digests-only bundle and
-    capsulectl's ``deal report --withheld`` write ``selected``. It is accepted here only with no
-    ``disclosures`` (not even an empty overlay), no ``disclosure_record``, no
-    member outside :data:`_SELECTED_MEMBERS` and no extension outside
-    :data:`_SELECTED_EXTENSIONS`, whose one block has exactly the draft's
-    shape. This closes every place the draft defines for payload material;
-    it cannot show that a producer hid nothing in a free-form value such as
-    ``verification``, which is the producer's own statement."""
-    extra = sorted(set(raw) - _SELECTED_MEMBERS)
+def _check_withheld(raw: dict, mode: str) -> None:
+    """Refuse a withheld bundle that has anywhere to put payload material. A
+    withheld bundle with records may state ``none`` or ``selected`` (the
+    draft requires ``none`` only for an empty history); the AAC Python
+    reference builder, capsule-cli's digests-only bundle and capsulectl's
+    ``deal report --withheld`` write ``selected``. Either way it carries no
+    member outside :data:`_WITHHELD_MEMBERS` and no extension outside
+    :data:`_WITHHELD_EXTENSIONS`, whose one block has exactly the draft's
+    shape; only a ``none`` bundle may also carry a ``disclosures`` overlay,
+    which :func:`_check_disclosures` checks. This closes every place the
+    draft defines for payload material; it cannot show that a producer hid
+    nothing in a free-form value such as ``verification``, which is the
+    producer's own statement."""
+    allowed = _WITHHELD_MEMBERS | {"disclosures"} if mode == "none" else _WITHHELD_MEMBERS
+    extra = sorted(set(raw) - allowed)
     if extra:
         raise BundleRefused(
-            f"a payloads_mode: selected bundle may disclose nothing here, but it carries {extra}"
+            f"a payloads_mode: {mode} bundle may not disclose this here, but it carries {extra}"
         )
     extensions = raw.get("extensions", {})
     if not isinstance(extensions, dict):
         raise BundleRefused("extensions must be an object")
-    kinds = sorted(set(extensions) - _SELECTED_EXTENSIONS)
+    kinds = sorted(set(extensions) - _WITHHELD_EXTENSIONS)
     if kinds:
         raise BundleRefused(
-            f"a payloads_mode: selected bundle may carry only the {sorted(_SELECTED_EXTENSIONS)} "
+            f"a payloads_mode: {mode} bundle may carry only the {sorted(_WITHHELD_EXTENSIONS)} "
             f"extension here, but it carries {kinds}"
         )
     # The draft's producer-key/v1 block is exactly one 64-lowercase-hex

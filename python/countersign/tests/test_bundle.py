@@ -298,7 +298,7 @@ def test_selected_with_a_disclosure_member_is_refused(member, value, issuer_allo
     """Even an empty overlay: a selected bundle discloses nothing here."""
     raw = _capsulectl_withheld()
     raw[member] = value
-    with pytest.raises(BundleRefused, match="may disclose nothing"):
+    with pytest.raises(BundleRefused, match="may not disclose"):
         _accept(raw, issuer_allowlist, requester_key, disclosable_kinds=frozenset({"fyi"}))
 
 
@@ -309,7 +309,7 @@ def test_selected_with_a_matching_disclosable_overlay_is_refused(issuer_allowlis
 
     raw, _ = declared_count_bundle_raw()
     raw["completeness"]["payloads_mode"] = "selected"
-    with pytest.raises(BundleRefused, match="may disclose nothing"):
+    with pytest.raises(BundleRefused, match="may not disclose"):
         _accept(raw, issuer_allowlist, requester_key)
 
 
@@ -348,5 +348,34 @@ def test_selected_with_a_malformed_producer_key_block_is_refused(block, issuer_a
     if block == "extra member":
         block = dict(raw["extensions"]["producer-key/v1"], disclosures={"x": {"agent_input": {"secret": 1}}})
     raw["extensions"]["producer-key/v1"] = block
+    with pytest.raises(BundleRefused, match="producer-key/v1"):
+        _accept(raw, issuer_allowlist, requester_key)
+
+
+@pytest.mark.parametrize("mode", ["none", "selected"])
+def test_a_composed_member_with_disclosures_is_refused_and_named(mode, issuer_allowlist, requester_key):
+    """actionstate#3820: ``none`` is held to the same extension list as ``selected``."""
+    raw = _capsulectl_withheld()
+    raw["completeness"]["payloads_mode"] = mode
+    child = copy.deepcopy(raw)
+    child["disclosures"] = {child["root"]: {"agent_input": {"secret": "x"}}}
+    raw["extensions"]["composed/v1"] = {"members": [{"id": "m1", "outcome": "artifact", "bundle": child}]}
+    with pytest.raises(BundleRefused, match="composed/v1"):
+        _accept(raw, issuer_allowlist, requester_key)
+
+
+@pytest.mark.parametrize("member", ["disclosure_record", "payloads"])
+def test_none_with_a_member_outside_the_list_is_refused_and_named(member, issuer_allowlist, requester_key):
+    raw = _capsulectl_withheld()
+    raw["completeness"]["payloads_mode"] = "none"
+    raw[member] = {"secret": "x"}
+    with pytest.raises(BundleRefused, match=member):
+        _accept(raw, issuer_allowlist, requester_key)
+
+
+def test_none_with_a_malformed_producer_key_block_is_refused(issuer_allowlist, requester_key):
+    raw = _capsulectl_withheld()
+    raw["completeness"]["payloads_mode"] = "none"
+    raw["extensions"]["producer-key/v1"] = dict(raw["extensions"]["producer-key/v1"], extra="x")
     with pytest.raises(BundleRefused, match="producer-key/v1"):
         _accept(raw, issuer_allowlist, requester_key)
