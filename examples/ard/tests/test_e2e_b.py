@@ -129,6 +129,8 @@ def test_scenario_b_story(tmp_path_factory):
             answers[:] = ["yes"]
             out = window("tallbrook", ds.ard_seller_activity)
             assert shown[-1][0] == "Your offer-terms file" and "You approved your offer-terms file" in out
+            # the window's next watch brings the answer as a new line, once (#3871)
+            assert window("tallbrook", ds.ard_seller_watch).count("You approved your offer-terms file") == 1
             assert az.sealed_digest(agents["tallbrook"].b.p, agents["tallbrook"].b.t) == agents["tallbrook"].b.t.digest
             window("sparrow", ds.ard_seller_activity)
             assert len(shown) == 1  # Sparrow's file has no auto_agree: its owner is asked per counter instead

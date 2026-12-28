@@ -1,0 +1,1 @@
+- In the ARD demo, a seller window's next watch now says what the owner's answer on the offer-terms file did (approved or not), which the window did not show (#3871).

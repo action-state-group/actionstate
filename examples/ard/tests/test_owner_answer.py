@@ -1,0 +1,54 @@
+"""The owner's answer in a seller window comes back with the next watch, once (actionstate#3871)."""
+
+from __future__ import annotations
+
+import pytest
+
+pytest.importorskip("mcp")
+import desktop_server as ds
+
+APPROVED = "You approved your offer-terms file abcdef012345: your shop sealed its digest"
+NOT_APPROVED = "You did not approve your offer-terms file"
+
+
+class Shop:
+    """A seller window's agent with a terms file its owner has not approved."""
+
+    def __init__(self):
+        self.log: list[str] = []
+        self.b = type("B", (), {"p": None, "t": type("T", (), {"auto_agree": {}, "digest": "abcdef0123456789"})(),
+                                "claims": lambda self: [], "owner_questions": lambda self: []})()
+
+    def say(self, line: str) -> None:
+        self.log.append(line)
+
+
+@pytest.fixture
+def shop(monkeypatch, tmp_path):
+    agent = Shop()
+    agent.home, agent.name = tmp_path, "tallbrook"
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(ds, "_approval_asked", False)
+    monkeypatch.setattr(ds, "_watched", 0)
+    monkeypatch.setattr(ds, "_ucp_orders_seen", 0)
+    monkeypatch.setattr(ds, "_ucp_order_lines", lambda a: [])
+    monkeypatch.setattr(ds, "_approval_dialog", lambda t: ("Your offer-terms file", "Approve?"))
+    monkeypatch.setattr(ds, "WATCH_S", 0.2)
+    monkeypatch.setattr(ds.az, "sealed_digest", lambda p, t: None)
+    monkeypatch.setattr(ds.az, "seal_terms", lambda p, t: None)
+    return agent
+
+
+@pytest.mark.parametrize("answer, sentence", [("yes", APPROVED), (ds.NO, NOT_APPROVED), (ds.NO_ANSWER, NOT_APPROVED)])
+def test_the_next_watch_brings_the_approval_answer_once(shop, monkeypatch, answer, sentence):
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: answer)
+    asked = ds.ard_seller_watch()
+    assert asked.count(sentence) == 1  # the call that asked says it, and does not repeat it from the log
+    assert ds.ard_seller_watch().count(sentence) == 1
+    assert sentence not in ds.ard_seller_watch()
+
+
+def test_a_watch_that_asked_nothing_logs_nothing(shop, monkeypatch):
+    monkeypatch.setattr(ds, "_approval_asked", True)
+    ds.ard_seller_watch()
+    assert shop.log == []

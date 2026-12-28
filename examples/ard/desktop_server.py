@@ -2539,23 +2539,34 @@ def _approval_dialog(t) -> tuple[str, str]:
             "shop offers only its listing and agrees to nothing off it.")
 
 
-def _standing_approval(agent) -> None:
+def _standing_approval(agent) -> str:
     """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Tallbrook's), the owner approves
     the file in a dialog, and only their yes seals its digest in the shop's records (:func:`authorize.seal_terms`): a
     file never sealed approves nothing. Asked once per window; nothing for a file already sealed or with no standing
-    approval."""
+    approval. Prints and returns what the answer did, "" when nothing was asked: the caller passes it to
+    :func:`_log_owner_answer` once it has moved its cursor."""
     global _approval_asked
     b = getattr(agent, "b", None)
     if b is None or b.t.auto_agree is None or _approval_asked or az.sealed_digest(b.p, b.t):
-        return
+        return ""
     _approval_asked = True
     if dialog_answer(*_approval_dialog(b.t), "Approve", "Not now") == "yes":
         az.seal_terms(b.p, b.t)
-        print(f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed its digest, and agrees to counters "
-              "within the file's limits without asking you.")
+        said = (f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed its digest, and agrees to counters "
+                "within the file's limits without asking you.")
     else:
-        print("You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off "
-              "it. To be asked again, reopen this window.")
+        said = ("You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off "
+                "it. To be asked again, reopen this window.")
+    print(said)
+    return said
+
+
+def _log_owner_answer(agent, said: str) -> None:
+    """The owner's answer as one new line of the shop's activity, so the next ``ard_seller_watch`` returns with it: a
+    Goose window's agent says what a watch brings, not what the result of the call that asked held (actionstate#3871).
+    Called after that call moved its cursor, so that call does not consume the line."""
+    if said:
+        agent.say(said)
 
 
 def _claim_dialog(c: dict) -> tuple[str, str]:
@@ -2615,8 +2626,8 @@ def ard_seller_watch() -> None:
     Prints what was sent."""
     global _watched, _ucp_orders_seen
     agent = seller()
-    _standing_approval(agent)
-    stop = time.monotonic() + WATCH_S
+    answered = _standing_approval(agent)
+    stop = time.monotonic() + (0 if answered else WATCH_S)
     while (len(agent.log) <= _watched and len(_ucp_order_lines(agent)) <= _ucp_orders_seen and time.monotonic() < stop
            and not (agent.b is not None and (agent.b.claims() or agent.b.owner_questions()))):
         time.sleep(WATCH_EVERY_S)
@@ -2635,6 +2646,7 @@ def ard_seller_watch() -> None:
             if n["statement"]["deal_id"][5:13] in new:
                 _ruling_lines(agent, n["statement"]["deal_id"], n["statement"].get("stamped_at", ""))
     _watched = len(lines)
+    _log_owner_answer(agent, answered)
     for c in (agent.b.claims() if agent.b is not None else []):
         how = dialog_answer(*_claim_dialog(c), "Accept", "Don't accept")
         agent.b.claim_answer(c["deal_id"], how == "yes")
@@ -2792,7 +2804,7 @@ def ard_seller_activity() -> None:
     payment, their delivery, a dispute and a ruling, then each ruling entered as their records hold it now (the
     outcome, when Action State's witness stamped it, and any refund), and their own History card now."""
     sel = seller()
-    _standing_approval(sel)  # scenario B: before the shop serves a deal under its terms file
+    answered = _standing_approval(sel)  # scenario B: before the shop serves a deal under its terms file
     stop = time.monotonic() + ENTRY_WAIT_S  # one bound for the entry, the checkpoint and the ruling's stamp together
     # a ruling that has already arrived is waited for until this window's agent has entered it, so a first answer after
     # a reopen does not miss one a second behind (evidencebook-skills#1127)
@@ -2809,6 +2821,7 @@ def ard_seller_activity() -> None:
     for line in lines:
         print("  " + line)
     _watched = max(_watched, len(lines))  # ard_seller_watch then shows only what came after these
+    _log_owner_answer(sel, answered)
     global _ucp_orders_seen
     orders = _ucp_order_lines(sel)  # the orders placed through the shop's UCP catalog, kept in a file so a reopen shows them
     for line in orders:
