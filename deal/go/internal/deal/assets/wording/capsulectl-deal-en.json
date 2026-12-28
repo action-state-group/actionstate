@@ -273,7 +273,7 @@
     "card.why.rules_deny.one_sale": "your rules allow one accepted offer per sale, and this sale already has one",
     "card.why.rules_deny.rail": "your rules don't allow paying this way",
     "card.why.rules_deny.rail_by": "your rules don't allow paying by {rail}",
-    "card.why.rules_deny.rate": "your rules limit how often this can happen, and this is over it",
+    "card.why.rules_deny.rate": "your rules cap the price per token, and this price isn't within it",
     "card.why.rules_deny.refund": "your rules don't allow a payment you can't get back",
     "card.why.rules_deny.release": "your rules only give personal details to the buyer who accepted",
     "card.why.rules_deny.release_never": "your rules never let me share a password, a code, a payment card or an ID document",
