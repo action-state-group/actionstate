@@ -1745,6 +1745,20 @@
     if (block.target_peer_id !== undefined) stated.payee = { id: block.target_peer_id, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/target_peer_id") };
     return stated;
   };
+  // capsules-plugin's amount_check (actionstate#3959): the payer's node's own check of each settled amount against its
+  // invoice, as the bundle's extension states it. Not signed with the records and not checked here, so only a failure
+  // is ever said: a pass, a check not run or no member draws nothing. Any other shape is "unreadable".
+  Reader.prototype.amountCheck = function () {
+    var check = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]).amount_check;
+    if (check === undefined) return null;
+    var count = function (n) { return int(n) !== null && n >= 0 && Number.isSafeInteger(n); };
+    if (!isMap(check) || ["PASS", "FAIL", "NOT_PRESENT"].indexOf(check.status) < 0 || !count(check.settlements) || !count(check.failed) ||
+        check.failed > check.settlements || (check.status === "FAIL") !== (check.failed > 0)) return { state: "unreadable" };
+    if (check.status !== "FAIL") return null;
+    var source = function (name) { return { bundle: "/extensions/x-mesh-settlement-v1/amount_check/" + name }; };
+    return { state: "failed", failed: String(check.failed), settlements: String(check.settlements),
+      sources: { failed: source("failed"), settlements: source("settlements") } };
+  };
   // capsules-plugin's x-mesh-other-side-v1 (Mesh-LLM/capsules-plugin#755): the holder's node's own statement that the
   // other side's record matches, naming that record. Not signed with the records and not checked here. null for any
   // other shape, and for a member written for the other role.
@@ -2078,6 +2092,8 @@
     if (billed !== null) model.billed = billed;
     var accounted = model.mesh_payment ? reader.accountedAmount() : null;
     if (accounted !== null) model.accounted = accounted;
+    var amountCheck = model.mesh_payment ? reader.amountCheck() : null;
+    if (amountCheck !== null) model.amount_check = amountCheck;
     var confirmed = model.mesh_payment ? otherSide(v, "payer") : null;
     if (confirmed !== null) model.other_side = confirmed;
     if (accounted !== null && accounted.state === "stated") {
@@ -4890,7 +4906,16 @@
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
     var closed = model.closed_at;
     cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
-    return [dealType, this.kit.metricGrid(cards)].concat(this.restNotes(model, price));
+    return [dealType, this.kit.metricGrid(cards)].concat(this.amountCheckNotes(model), this.restNotes(model, price));
+  };
+  // The node's own failed amount check (actionstate#3959), under the amounts it is about.
+  P.amountCheckNotes = function (model) {
+    var check = model.amount_check;
+    if (check === undefined) return [];
+    var said = check.state === "failed"
+      ? w("l0.amount_check.failed", { failed: VS(check.failed, check.sources.failed), settlements: VS(check.settlements, check.sources.settlements) })
+      : w("l0.amount_check.unreadable");
+    return [this.p(said, { class: "cv-tone--caution", "data-amount-check": check.state })];
   };
   // Where the charge differs from the first invoice: the two signed figures, and what the receipt does not say (#3783,
   // #3667). The figure on the deal is the one invoice known when it was sealed, so a later invoice can put the charge

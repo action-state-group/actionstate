@@ -36,6 +36,8 @@
     "l0.accounted.none": "Not in this receipt",
     "l0.accounted.source": "Your node's account of the charge, not checked here",
     "l0.accounted.source.other": "The account of the charge by the holder's node, not checked here",
+    "l0.amount_check.failed": "✗ Amount check failed, reported by the payer's node: a settled amount differs from its invoice (payments failing: {failed} of {settlements}). This page did not check it.",
+    "l0.amount_check.unreadable": "The payer's node's amount check in this receipt can't be read.",
     "l0.charged_by": "Charged by",
     "l0.charged_by.source": "Node id, from your node's account of the charge, not checked here",
     "l0.charged_by.source.other": "Node id, from the account of the charge by the holder's node, not checked here",
