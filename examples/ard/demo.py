@@ -406,6 +406,7 @@ def cmd_run(args) -> int:
         return 2
     dns = None
     if args.hosted:
+        os.environ["ARD_SELLERS"] = "hosted"  # the same internal choice open-windows.py --hosted makes (dnsaid.sellers)
         adj.enable()  # ARD_ADJUDICATOR_URL counts only here: a dispute with a seller on another host
         try:
             dns = finder.decide()  # the run's one lookup: refused on before the stage starts (#992)
