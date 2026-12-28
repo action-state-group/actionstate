@@ -195,7 +195,9 @@ func reportNulls(r Report) error {
 	case r.ChallengeDecisionsUnnamed < 0:
 		return fmt.Errorf("challenge_decisions_unnamed is negative")
 	}
+	listed := map[string]bool{}
 	for i, n := range r.NotCounted {
+		listed[n.RecordID] = true
 		if !isRecordID(n.RecordID) || i > 0 && n.RecordID <= r.NotCounted[i-1].RecordID {
 			return fmt.Errorf("not_counted is not record ids in rising order")
 		}
@@ -213,6 +215,9 @@ func reportNulls(r Report) error {
 			return fmt.Errorf("row %q: owed is not an object", row.ID)
 		}
 		for _, src := range row.ReliedOn {
+			if listed[src.Record] {
+				return fmt.Errorf("row %q: relied_on %q is in not_counted", row.ID, src.Record)
+			}
 			if src.Witnessed != (src.Time != nil) {
 				return fmt.Errorf("row %q: relied_on %q is witnessed exactly when it has a time", row.ID, src.Record)
 			}

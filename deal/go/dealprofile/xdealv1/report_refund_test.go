@@ -649,7 +649,7 @@ func refundsOfCountedRecords(t *testing.T, edit func(*paymentDeal, *Block), why 
 	counted := d.leg(t, false, back(), d.payerMember("settled", "2000"))
 
 	// The next refund's block does not fit the book, and one more follows it.
-	seal := func(change func(*paymentDeal, *Block), value string) []byte {
+	seal := func(change func(*paymentDeal, *Block), body *SettleBody, member map[string]any) []byte {
 		d.sellerSeq++
 		b := journalBlock(TypeSettle, "2026-11-01T10:20:00Z", true)
 		pr, ar := RefTo(mustDigest(t, d.sellerLast)), RefTo(mustDigest(t, d.sellerAg))
@@ -657,16 +657,18 @@ func refundsOfCountedRecords(t *testing.T, edit func(*paymentDeal, *Block), why 
 		if change != nil {
 			change(d, &b)
 		}
-		r := Record{Block: b, Body: back()}
+		r := Record{Block: b, Body: body}
 		require.NoError(t, Check(r))
-		raw, err := json.Marshal(d.payerMember("settled", value))
+		raw, err := json.Marshal(member)
 		require.NoError(t, err)
 		_, pair := d.seller.sealWith(d.sellerLog, r, map[string]json.RawMessage{SettlementMember: raw})
 		d.sellerLast = r
 		return pair
 	}
-	unfit := seal(edit, "1000")
-	after := seal(nil, "500")
+	unfit := seal(edit, back(), d.payerMember("settled", "1000"))
+	// A remedy payment that follows it, naming a row, is not counted either.
+	after := seal(nil, &SettleBody{Leg: LegPayer, Statements: []StatementItem{}, Check: ref('2'),
+		RemedyFor: &RemedyFor{Row: "paid_as_agreed"}}, d.payerMember("settled", "500"))
 
 	d.buyer.recUseStatus(map[string][]byte{d.offerDigest: d.offerPair})
 	proof := d.seller.stamp(d.sellerAgID)

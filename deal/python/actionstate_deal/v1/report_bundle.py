@@ -283,6 +283,11 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
             counterpart_log = b.log_id
         sides[rid] = side
         carried[b.digest] = b
+    # A record the report lists as not counted is not one the copy relies on,
+    # whether or not its rows are listed.
+    for n in r.get("not_counted") or []:
+        if n["record_id"] in relied_on:
+            raise _bad(f"relied_on {n['record_id']} is in not_counted")
     try:
         unchecked = verify_relied_links([*carried.values(), first], side_of, ag["role"], first.digest)
     except ValueError as exc:

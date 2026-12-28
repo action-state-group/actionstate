@@ -302,6 +302,7 @@ def _nulls(doc: dict) -> None:
         if n["why"] not in (NOT_COUNTED_PREV, NOT_COUNTED_AGREEMENT, NOT_COUNTED_AFTER):
             raise _NotAReport(f"not_counted[{i}].why is not one of the reasons")
         last = rid
+    listed = {n["record_id"] for n in doc.get("not_counted") or []}
     for row in doc["rows"]:
         if row["relied_on"] is None:
             raise _NotAReport(f"row {row['id']!r}: relied_on is null")
@@ -310,6 +311,8 @@ def _nulls(doc: dict) -> None:
         if not isinstance(row["owed"], dict):
             raise _NotAReport(f"row {row['id']!r}: owed is not an object")
         for src in row["relied_on"]:
+            if src["record"] in listed:
+                raise _NotAReport(f"row {row['id']!r}: relied_on {src['record']!r} is in not_counted")
             if src["witnessed"] != (src["time"] is not None):
                 raise _NotAReport(
                     f"row {row['id']!r}: relied_on {src['record']!r} is witnessed exactly when it has a time")

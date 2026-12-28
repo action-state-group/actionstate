@@ -401,6 +401,22 @@ func TestReportBundleVectors(t *testing.T) {
 	rp, rx = resealed(noPrefix)
 	refuse("a counterparty record with no counted prefix", rx, rp, "counted none of its book")
 
+	// An adjudicator's copy, its rows withheld, relying on a record its report
+	// lists as not counted.
+	unfit := keep
+	unfit.Audience, unfit.Referee, unfit.RowsState, unfit.Rows = dealprofile.AudienceAdjudicator, "Lamp Court", RowsWithheld, []ReportRow{}
+	unfit.RestsOn.Witnesses, unfit.Disputes = nil, nil
+	unfit.NotCounted = []ReportNotCounted{{RecordID: payee.RecordID, Why: NotCountedPrev}}
+	listedUnfit := clone()
+	listedUnfit.Book.Offer = nil
+	unfitPayload, err := ReportPayload(unfit)
+	require.NoError(t, err)
+	up := sealReport(t, "buyer", unfitPayload, "")
+	uread, err := VerifyReport(up, x.Book.Agreement)
+	require.NoError(t, err)
+	listedUnfit.SealedReport = uread.CapsuleID
+	refuse("an adjudicator's copy relying on a record not counted", extJSON(t, listedUnfit), up, "is in not_counted")
+
 	// An adjudicator's copy whose counterparty records sit in two logs.
 	adjCopy := keep
 	adjCopy.Audience, adjCopy.Referee, adjCopy.RowsState, adjCopy.Rows = dealprofile.AudienceAdjudicator, "Lamp Court", RowsWithheld, []ReportRow{}

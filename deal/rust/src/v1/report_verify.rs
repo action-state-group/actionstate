@@ -313,6 +313,16 @@ fn not_counted_check(r: &Report) -> Result<(), String> {
             return Err(format!("not_counted[{i}].why is not one of the reasons"));
         }
     }
+    for row in &r.rows {
+        for src in &row.relied_on {
+            if r.not_counted.iter().any(|n| n.record_id == src.record) {
+                return Err(format!(
+                    "row {:?}: relied_on {:?} is in not_counted",
+                    row.id, src.record
+                ));
+            }
+        }
+    }
     Ok(())
 }
 
