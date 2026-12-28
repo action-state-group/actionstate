@@ -3636,7 +3636,7 @@ func loneSurrogateEscape(raw string) bool {
 }
 
 var (
-	accountNumber      = regexp.MustCompile(`^(?:[A-Z]{2}[A-Z0-9]{3,32}|[0-9]{5,34})$`)
+	accountNumber      = regexp.MustCompile(`^[A-Z0-9]{4,34}$`)
 	accountSeparators  = strings.NewReplacer(" ", "", "-", "", ".", "", "/", "")
 	accountFingerprint = regexp.MustCompile(`^ending [A-Z0-9]{4} sha256-[0-9a-f]{64}$`)
 	notASCIIAlnum      = regexp.MustCompile(`[^A-Z0-9]+`)
@@ -3684,8 +3684,8 @@ func numbersIn(s string) int {
 }
 
 // checkAccountInput refuses, before anything is sealed, an account a check
-// could not record safely: more than four digits that are not an account
-// number alone, or a fingerprint given in the number's place, which would
+// could not record safely: four digits or more that are neither an account
+// number alone nor an ending, or a fingerprint given in the number's place, which would
 // compare equal without the deal's key ever being read. No value is echoed.
 func checkAccountInput(terms *dealTerms) error {
 	if terms == nil {
@@ -3696,7 +3696,7 @@ func checkAccountInput(terms *dealTerms) error {
 	switch {
 	case accountFingerprint.MatchString(value):
 		return cli.InputError("terms.conditions.bank_account: give the account number itself, not a fingerprint of it")
-	case !ok && numbersIn(value) > 4:
+	case !ok && !accountEnding.MatchString(value) && numbersIn(value) >= 4:
 		return cli.InputError("terms.conditions.bank_account: give the account number alone, or only \"ending\" and its last four digits")
 	}
 	return nil
@@ -3761,7 +3761,7 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 	if !ok {
 		// An offer signed with an account no check would take as input is
 		// compared as written, and never carried on in full.
-		if accountFingerprint.MatchString(value) || numbersIn(value) <= 4 {
+		if accountFingerprint.MatchString(value) || accountEnding.MatchString(value) || numbersIn(value) < 4 {
 			return nil
 		}
 		n = strings.ToUpper(strings.TrimSpace(value))

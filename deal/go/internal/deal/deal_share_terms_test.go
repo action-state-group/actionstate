@@ -427,6 +427,7 @@ func TestAnAccountChangeIsReadFromTheAccounts(t *testing.T) {
 		want accountChange
 	}{
 		{"ending in 6819", one, accountFullNumber},
+		{"Ending in 6819", one, accountFullNumber},
 		{"NatWest ending 4471", one, accountOtherEnding},
 		{one, "another account ending 4471", accountOtherEnding},
 		{one, "ending 4471", accountOtherEnding},
@@ -434,11 +435,14 @@ func TestAnAccountChangeIsReadFromTheAccounts(t *testing.T) {
 		got, _, _ := compareAccounts(c.a, c.b)
 		assert.Equal(t, c.want, got, "%s, %s", c.a, c.b)
 	}
-	n, ok := normalizedAccount("ABCD1234")
-	assert.True(t, ok)
-	assert.Equal(t, "ABCD1234", n)
-	for _, v := range []string{"6819", "ending 6819", "account ending in 6819"} {
-		_, ok = normalizedAccount(v)
+	for _, v := range []string{"ABCD1234", "A1234", "1234AB"} {
+		n, ok := normalizedAccount(v)
+		assert.True(t, ok, v)
+		assert.Equal(t, v, n)
+	}
+	assert.Error(t, checkAccountInput(&dealTerms{Conditions: map[string]string{bankAccountCondition: "A:1234"}}))
+	for _, v := range []string{"6819", "ending 6819", "account ending in 6819", "Ending In 6819"} {
+		_, ok := normalizedAccount(v)
 		assert.False(t, ok, v)
 	}
 }
