@@ -138,9 +138,14 @@ class Approval(unittest.TestCase):
         self.seal(action="skip", at="2026-12-28T11:00:00Z")
         self.assertEqual(self.status(), "skipped")
 
-    def test_every_claim_states_the_status(self):
-        document = pack_approval.annotate({"claims": [{"id": "a"}, {"id": "b"}]}, {"status": "not_approved"})
-        self.assertEqual([c["x-spec-approval"] for c in document["claims"]], [{"status": "not_approved"}] * 2)
+    def test_a_verdict_asked_other_wording_is_not_approved(self):
+        spec = json.loads(self.spec.read_text())
+        report = {"record_type": "clause-report/v1", "clause_id": "c.one"}
+        bodies = [("r1", dict(report, clause_claim="Ask before cancelling.")),
+                  ("r2", dict(report, clause_claim="Older wording."))]
+        claims = [{"id": "a", "evidence": [{"digest": "r1"}]}, {"id": "b", "evidence": [{"digest": "r2"}]}]
+        pack_approval.annotate(claims, {"status": "approved"}, spec, bodies)
+        self.assertEqual([c["x-spec-approval"]["status"] for c in claims], ["approved", "not_approved"])
 
 
 if __name__ == "__main__":

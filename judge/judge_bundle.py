@@ -1072,16 +1072,17 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
 
 def state_approval(document, pack, pack_raw, args, command):
     """Each claim says whether a person approved what this run judged (#3944). This judge sends each clause's
-    base claim, so a pack whose switches select other wording was not approved as judged."""
+    base claim, so a criterion whose switch selects other wording was not approved as judged."""
     stated = {"status": pack_approval.NOT_APPROVED}
-    switches = pack.get("switches") or {}
-    as_shown = all(effective_claim(c, switches) == c["claim"] for c in pack["clauses"])
-    if args.profile and as_shown:
+    if args.profile:
         template = (jev_judge.instruction_template_digest("disclosed_facts") if command is None
                     else command.instruction_template_digest)
         stated = pack_approval.status(args.capsulectl, args.profile, pack_approval.spec_digest_of(pack_raw), template)
+    switches = pack.get("switches") or {}
+    other = {c["id"] for c in pack["clauses"] if effective_claim(c, switches) != c["claim"]}
     for claim in document["claims"]:
-        claim[pack_approval.MEMBER] = dict(stated)
+        claim[pack_approval.MEMBER] = dict(pack_approval.stated_for_other_wording(stated)
+                                           if claim["requirement_ref"] in other else stated)
 
 
 def judged_selection(clauses, criterion_verdicts, allow_out_of_scope):
@@ -1191,6 +1192,8 @@ def main(argv):
     try:
         pack_raw = args.pack.read_bytes()
         pack = load_pack(args.pack)
+        if args.pack.read_bytes() != pack_raw:
+            raise BadInput("the pack file changed while it was read")
         # Read once: the bytes verified are the bytes judged.
         raw = args.bundle.read_bytes()
         bundle = load_bundle(args.bundle, raw)

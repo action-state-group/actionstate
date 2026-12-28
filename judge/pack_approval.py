@@ -23,6 +23,7 @@ _ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT / "judge"))
 from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish, run,  # noqa: E402
                               seal_request)
+from clause_report import is_clause_report  # noqa: E402
 from judge_pin import describe_judge  # noqa: E402
 
 RECORD_TYPE = "judge-spec-approval/v1"
@@ -89,11 +90,24 @@ def preview_digest(spec_digest, template_digest):
     return hashlib.sha256(f"{spec_digest}:{template_digest}".encode()).hexdigest()
 
 
-def annotate(document, stated):
-    """`stated` (status()'s answer) on every claim of a Result document."""
-    for claim in document["claims"]:
-        claim[MEMBER] = dict(stated)
-    return document
+def stated_for_other_wording(stated):
+    """What a claim states when its judge was asked wording the yes was not to: a skip stays a skip."""
+    return stated if stated["status"] == SKIPPED else {"status": NOT_APPROVED}
+
+
+def annotate(claims, stated, spec, bodies):
+    """`stated` (status()'s answer for `spec`) on each of a Result's claims. A claim resting on a report that was
+    asked other wording than the spec's (a verdict reused from another compile) reads not_approved: the yes was
+    not to what its judge was asked. `bodies` is (record id, body) of the reports the claims cite."""
+    from run_daily import effective_claim  # noqa: PLC0415 (run_daily is heavy)
+
+    switches = spec.get("switches") or {}
+    wording = {c["id"]: effective_claim(c, switches) for c in spec["clauses"]}
+    reports = {record_id: body for record_id, body in bodies if isinstance(body, dict) and is_clause_report(body)}
+    for claim in claims:
+        cited = [reports[e["digest"]] for e in claim.get("evidence") or [] if e.get("digest") in reports]
+        other = any(r.get("clause_claim") != wording.get(r.get("clause_id")) for r in cited)
+        claim[MEMBER] = dict(stated_for_other_wording(stated) if other else stated)
 
 
 def approval_request(decision, contract, spec_digest, template_digest, operator, at):

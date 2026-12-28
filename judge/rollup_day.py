@@ -758,7 +758,7 @@ def main(argv):
             continue
         if stale:
             case_rollup["stale_criteria_ignored"] = stale
-        pack_approval.annotate(case_rollup["result_v0"], approval)
+        pack_approval.annotate(case_rollup["result_v0"]["claims"], approval, spec, bodies)
         (args.out / f"{safe_filename(case_id)}.json").write_text(json.dumps(case_rollup, indent=2))
         complete.append({"case_id": case_id, "resolved": case_rollup["resolved"]})
 
@@ -804,7 +804,7 @@ def main(argv):
                 except RollupError as e:
                     print(json.dumps({"evidence_unavailable": str(e)}, indent=2))
                     return 2
-            pack_approval.annotate(day_doc, approval)
+            pack_approval.annotate(day_doc["claims"], approval, spec, bodies)
             out_path = args.out / f"result-v0-{safe_filename(day_label)}.json"
             out_path.write_text(json.dumps(day_doc, indent=2))
             entry.update(cases=headline_from_result(day_doc, informational)["cases"], claims=len(day_doc["claims"]),

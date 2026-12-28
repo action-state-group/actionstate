@@ -9,6 +9,7 @@ stable, and only ever sealed on a claim the judge actually ran on.
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
 import base64
+import argparse
 import contextlib
 import copy
 import io
@@ -1120,6 +1121,17 @@ class PackSwitch(unittest.TestCase):
             self.assertEqual(status.call_args.args[2:], (
                 judge_bundle.pack_approval.spec_digest_of(pack.read_bytes()),
                 jev_judge.instruction_template_digest("disclosed_facts")))
+
+    def test_only_the_reworded_criterion_loses_the_yes_and_a_skip_stays_a_skip(self):
+        pack = {"switches": {"wider": True}, "clauses": [
+            {"id": "a", "claim": "x", "claim_switch": {"flag": "wider", "claim_when_on": "y"}},
+            {"id": "b", "claim": "z"}]}
+        for book, expected in (("approved", ["not_approved", "approved"]), ("skipped", ["skipped", "skipped"])):
+            document = {"claims": [{"requirement_ref": "a"}, {"requirement_ref": "b"}]}
+            with mock.patch.object(judge_bundle.pack_approval, "status", return_value={"status": book}):
+                judge_bundle.state_approval(document, pack, b"{}", argparse.Namespace(profile="p", capsulectl="c"),
+                                            None)
+            self.assertEqual([c["x-spec-approval"]["status"] for c in document["claims"]], expected)
 
     def test_a_row_its_tier_switch_makes_recomputed_is_not_judged(self):
         pack = self._pack({"out_of_scope_verdict": True, "flip": True}, tier_switch="flip")

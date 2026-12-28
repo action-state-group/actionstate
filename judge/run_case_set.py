@@ -1425,7 +1425,8 @@ def main(argv):
         template = ((pin_input or {}).get("sampling_params") or {}).get("instruction_template_digest")
         log["spec_approval"] = pack_approval.status(args.capsulectl, args.profile,
                                                     pack_approval.spec_digest_of(spec_raw), template)
-        pack_approval.annotate(document, log["spec_approval"])
+        # The judged case claims only: a calibration claim is not one of the spec's criteria.
+        pack_approval.annotate(case_claims, log["spec_approval"], spec, bodies)
         result_path, presentation, card = wire(args, args.spec, document, work)
         log.update(publish_report(args.capsulectl, args, result_path, presentation, card or "outcome", work,
                                   args.out / "report.html", plan, window_before_seal=before_seal,
