@@ -169,6 +169,7 @@ func DecodeCapsule(capsule []byte) (Record, error) {
 		rec.ReturnedMinor, rec.ReversesRef, rec.DealID, rec.Currency = c.Payload.ReturnedMinor, c.Payload.ReversesRef, c.Payload.DealID, c.Payload.Currency
 		rec.TaskAuthorityRef, rec.ItemRef = c.Payload.TaskAuthorityRef, c.Payload.ItemRef
 		rec.RepresentationClass, rec.EquivalenceKeyDigest = c.Payload.RepresentationClass, c.Payload.EquivalenceKeyDigest
+		rec.Recurrence = c.Payload.Recurrence
 		if s := c.Payload.Stated; s != nil {
 			rec.Stated = &Statement{Class: s.Class, SourceKind: s.SourceKind, DealID: s.DealID, Claim: s.Claim}
 		}

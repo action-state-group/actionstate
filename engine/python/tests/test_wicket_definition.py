@@ -34,6 +34,7 @@ EXPECTED_DIGESTS = {
     "channel_change/1.2.0": "a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a",
     "effort_recorded/1.0.0": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
     "dedupe/1.0.0": "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb",
+    "dedupe/1.1.0": "9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957",
     "caps/1.0.0": "906a75a0b908d38fa7b05823ba11f229c3d593516119ad757b541cee7083f54b",
     "caps/2.0.0": "b7ea63ec3d9fdb872d3b5db952e774f04ff8f4b945ca803e49181b91b2a25f80",
     "caps/3.0.0": "54870cd7059d18c5a88221185cb0a49fe1ea09c30825548e1e3134569c5cb66f",
@@ -84,6 +85,7 @@ EXPECTED_DIGESTS = {
     "offer_fields_changed/1.1.0": "f62c034140827beaa4b8ee13da8b56e4583994a973bc789d4a11812f9727a953",
     "refundability/1.1.0": "1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811",
     "task_authority/1.1.0": "5d4e54d3a243be2cde9e64c99c1ce351b0dc04e46ed80aaadc2ba147fa9960ab",
+    "task_authority/1.2.0": "b3c7511b37c37e9b2a7d2722ab3ec1dd4263088f154db11cc63960687047cdfc",
     "upfront_amount/1.1.0": "2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10",
     # The seller-side checks, and the seller configurations of two existing
     # ones. No pack cites them yet.
@@ -143,6 +145,7 @@ WITHOUT_SEMANTICS = frozenset(EXPECTED_DIGESTS) - {
     "recipient_role/1.2.0", "channel_change/1.2.0",
     "offer_expiry/1.0.1", "price_floor/2.0.1", "channel_change/1.1.0", "material_fields_changed/1.1.0",
     "offer_fields_changed/1.1.0", "refundability/1.1.0", "task_authority/1.1.0", "upfront_amount/1.1.0",
+    "dedupe/1.1.0", "task_authority/1.2.0",
     "effort_recorded/1.0.0",
     "counterparty_seen_before/3.0.0", "counterparty_seen_before/4.0.0", "counterparty_seen_before/5.0.0",
     "seller.release_on_acceptance/1.0.0",

@@ -192,6 +192,8 @@ def build_engine(
         signer_provider=signer_provider,
         manifest_digest=installed.resolved.manifest_digest,
         wickets=wickets,
+        repeats=next((w.config["repeats"] for w in installed.resolved.configured_wickets(frozenset({"dedupe"}))
+                      if "repeats" in w.config), None),
         ask_gate_selectors=gate_selectors,
         ask_wickets=checks,
         missing_fact_asks=missing_fact_asks(installed.pack),

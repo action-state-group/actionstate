@@ -217,6 +217,7 @@ class GuardEngine:
         manifest_digest: str | None = None,
         plan: PlanDefinition | None = None,
         wickets: tuple[WicketDefinition, ...] = (),
+        repeats: Mapping | None = None,
         caps_limits: Callable[[Signer], CapsLimits] | None = None,
         clock: Callable[[], str] | None = None,
         ask_gate_selectors: frozenset[str] = frozenset(),
@@ -269,6 +270,8 @@ class GuardEngine:
         if unknown:
             raise ValueError(f"wickets configure checks the engine cannot run per decision: {unknown}")
         self._wickets = wickets
+        # dedupe/1.1.0's repeat rule; None under 1.0.0 or no cited dedupe.
+        self._repeats = repeats
         # A counterparty_list wicket configured ``disposition: ask`` joins
         # the failures that ask an approver; ``deny`` leaves it refusing.
         escalatable = set(_ESCALATABLE)
@@ -524,7 +527,7 @@ class GuardEngine:
 
         # -- the three reference checks --------------------------------
         since_dedupe = _shift(action.resolved_timestamp(), days=_DEDUPE_WINDOW_DAYS)
-        dedupe_out = check_dedupe(action, self._history, since=since_dedupe)
+        dedupe_out = check_dedupe(action, self._history, since=since_dedupe, repeats=self._repeats)
 
         def held(constraint: ConstraintOutcome) -> ConstraintOutcome:
             if mismatch is None or constraint.id in _NEVER_HELD_CHECKS:

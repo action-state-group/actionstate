@@ -165,6 +165,12 @@ func (e *Engine) checkDedupe(a Action, h *historyReader, at time.Time) (c Constr
 		rd = nil
 		return outOfScope(id, method), nil
 	}
+	if rp := e.repeats; rp != nil && slices.Contains(rp.ActionClasses, a.class()) && a.Target != nil {
+		if amount, _ := a.engineAmount(); amount != nil {
+			rd = append(rd, "action_class", "target", "amount_minor", "currency")
+			return e.checkRepeatPayment(a, h, at, *amount)
+		}
+	}
 	key, err := equivalenceKeyForAction(a)
 	if err != nil {
 		return Constraint{}, err
@@ -226,22 +232,100 @@ func (e *Engine) checkDedupe(a Action, h *historyReader, at time.Time) (c Constr
 		}
 	}
 	if other != nil {
-		// dedupe.py _repeat_in_another_deal: an approver may confirm it is
-		// not a duplicate. The earlier act's capsule id, amount, currency
-		// and time are evidence only, never in the reason.
 		rd = append(rd, "deal_id")
-		c := decided(id, method, Fail, canon.Obj(
-			canon.M("equivalence_key", canon.Str(key)),
-			canon.M("repeat", canon.Str("other_deal")),
-			canon.M("matched_capsule_id", canon.Str(other.CapsuleID)),
-			canon.M("matched_amount_minor", intOrNull(other.keyAmount())),
-			canon.M("matched_currency", strOrNull(other.Currency)),
-			canon.M("matched_at", canon.Str(other.Timestamp)),
-		))
-		c.matched, c.asksApprover, c.failNote = other.CapsuleID, true, anotherDealReason
-		return c, nil
+		return anotherDeal(key, *other), nil
 	}
 	return decided(id, method, Pass, canon.Obj(canon.M("equivalence_key", canon.Str(key)))), nil
+}
+
+// repeatConfig is dedupe/1.1.0's repeats block (dedupe.v1.1.yaml).
+type repeatConfig struct {
+	ActionClasses []string       `yaml:"action_classes" json:"action_classes"`
+	PeriodDays    map[string]int `yaml:"period_days" json:"period_days"`
+	EarlyDays     int            `yaml:"early_days" json:"early_days"`
+}
+
+// repeatReason is dedupe.py _REPEAT_REASON.
+const repeatReason = "a payment of the same amount to the same payee was recorded inside the window: confirm it is wanted"
+
+// checkRepeatPayment is dedupe.py _check_repeat_payment: the same payee,
+// amount, currency and kind by the same agent asks, whatever key it carries,
+// unless the latest such act declared a repeat that is due. The same key
+// again is the same payment sent again, judged as dedupe/1.0.0 judges it.
+func (e *Engine) checkRepeatPayment(a Action, h *historyReader, at time.Time, amount int64) (Constraint, error) {
+	const id, method = "dedupe", "exact_match_index_v0"
+	key, err := equivalenceKeyForAction(a)
+	if err != nil {
+		return Constraint{}, err
+	}
+	keyed := a.EquivalenceKey != nil || a.EquivalenceKeyDigest != nil
+	var otherKeyed, latest *Record
+	var latestAt time.Time
+	since := at.AddDate(0, 0, -e.dedupeWindowDays)
+	for _, r := range h.find(Query{Since: since}) {
+		ts, err := parseInstant(r.Timestamp)
+		if r.Unchecked || r.Stated != nil || err != nil || ts.Before(since) {
+			continue
+		}
+		if keyed && r.EquivalenceKeyDigest != nil && *r.EquivalenceKeyDigest == key {
+			if !inAnotherDeal(a, r) {
+				c := decided(id, method, Fail, canon.Obj(canon.M("equivalence_key", canon.Str(key)), canon.M("matched_capsule_id", canon.Str(r.CapsuleID))))
+				c.matched = r.CapsuleID
+				return c, nil
+			}
+			if otherKeyed == nil {
+				otherKeyed = &r
+			}
+			continue
+		}
+		paid := r.keyAmount()
+		if r.Operator != a.Operator || r.Developer != a.Developer || stated(r.ActionClass) != a.class() ||
+			stated(r.Target) != *a.Target || paid == nil || *paid != amount || stated(r.Currency) != stated(a.Currency) {
+			continue
+		}
+		if latest == nil || !ts.Before(latestAt) {
+			latest, latestAt = &r, ts
+		}
+	}
+	if otherKeyed != nil {
+		return anotherDeal(key, *otherKeyed), nil
+	}
+	if latest == nil {
+		return decided(id, method, Pass, canon.Obj(canon.M("equivalence_key", canon.Str(key)))), nil
+	}
+	days, declared := e.repeats.PeriodDays[stated(latest.Recurrence)]
+	if declared && at.Sub(latestAt) >= time.Duration(days-e.repeats.EarlyDays)*24*time.Hour {
+		return decided(id, method, Pass, canon.Obj(canon.M("equivalence_key", canon.Str(key)),
+			canon.M("declared_repeat_of", canon.Str(latest.CapsuleID)))), nil
+	}
+	c := decided(id, method, Fail, canon.Obj(canon.M("equivalence_key", canon.Str(key)),
+		canon.M("repeat", canon.Str("same_payee_amount")), canon.M("matched_capsule_id", canon.Str(latest.CapsuleID))))
+	c.matched, c.asksApprover, c.failNote = latest.CapsuleID, true, repeatReason
+	return c, nil
+}
+
+// anotherDeal is dedupe.py _repeat_in_another_deal: an approver may confirm
+// it is not a duplicate. The earlier act's capsule id, amount, currency and
+// time are evidence only, never in the reason.
+func anotherDeal(key string, other Record) Constraint {
+	c := decided("dedupe", "exact_match_index_v0", Fail, canon.Obj(
+		canon.M("equivalence_key", canon.Str(key)),
+		canon.M("repeat", canon.Str("other_deal")),
+		canon.M("matched_capsule_id", canon.Str(other.CapsuleID)),
+		canon.M("matched_amount_minor", intOrNull(other.keyAmount())),
+		canon.M("matched_currency", strOrNull(other.Currency)),
+		canon.M("matched_at", canon.Str(other.Timestamp)),
+	))
+	c.matched, c.asksApprover, c.failNote = other.CapsuleID, true, anotherDealReason
+	return c
+}
+
+// strValue is s's string, or "" when it is unstated.
+func stated(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // checkCaps is caps/3.0.0 (capsule-engine guards/checks/caps.py at 2521ee6):

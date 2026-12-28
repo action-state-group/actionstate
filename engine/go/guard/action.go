@@ -518,6 +518,9 @@ type Record struct {
 	// capsule-engine #134), or nil: dedupe keys the record on it before the
 	// default formula (equivalenceKeyForRecord).
 	EquivalenceKeyDigest *string
+	// Recurrence is asg_payload.recurrence, sealed only when set: what a
+	// repeat of a declared repeating payment is read against (dedupe/1.1.0).
+	Recurrence *string
 	// Unchecked marks a history act capsulectl sealed as taken without
 	// authority (DecodeHistoryAct: an x-deal-v0 body.unchecked, or a typed
 	// action-outcome/v0 body.attempted; capsule-cli rule no_sealed_approval
@@ -605,6 +608,7 @@ type capsuleJSON struct {
 		ItemRef                *string `json:"item_ref"`
 		RepresentationClass    *string `json:"representation_class"`
 		EquivalenceKeyDigest   *string `json:"equivalence_key_digest"`
+		Recurrence             *string `json:"recurrence"`
 		Stated                 *struct {
 			Class      string `json:"class"`
 			SourceKind string `json:"source_kind"`
