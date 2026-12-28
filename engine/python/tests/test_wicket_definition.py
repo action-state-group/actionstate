@@ -29,7 +29,9 @@ WICKET_CATALOG_DIR = Path(__file__).parent.parent / "capsule_engine" / "guards" 
 EXPECTED_DIGESTS = {
     "credential_pattern/1.1.0": "7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13",
     "counterparty_identity_change/1.1.0": "47af791bad27c8073ae26da8c91cf3ad457de05bba617522aeb8f495efead6c7",
+    "counterparty_identity_change/1.2.0": "e7605b40a6951bd5ce141aaffe7c29821814a9c7e4a80da88f5804b21e46d1fe",
     "recurring_charge/1.1.0": "b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b",
+    "recurring_charge/1.2.0": "27a4b5a24df9e120e7f517685a9b49ccf9f5106a88bf581aa7b19e9cd7479504",
     "recipient_role/1.2.0": "267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f",
     "channel_change/1.2.0": "a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a",
     "effort_recorded/1.0.0": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
@@ -49,6 +51,7 @@ EXPECTED_DIGESTS = {
     # The configured checks the everyday pack cites (guards/checks/
     # __init__.py CONFIGURED_CHECKS).
     "destination_rail/1.0.0": "4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429",
+    "destination_rail/1.1.0": "f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16",
     "counterparty_identity_change/1.0.0": "0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe",
     "credential_pattern/1.0.0": "3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0",
     "recurring_charge/1.0.0": "ea4ae204e5dc33f3a28e5e15471f404f20d4f8fca193d355a099a4a7e08b082e",
@@ -146,6 +149,7 @@ WITHOUT_SEMANTICS = frozenset(EXPECTED_DIGESTS) - {
     "offer_expiry/1.0.1", "price_floor/2.0.1", "channel_change/1.1.0", "material_fields_changed/1.1.0",
     "offer_fields_changed/1.1.0", "refundability/1.1.0", "task_authority/1.1.0", "upfront_amount/1.1.0",
     "dedupe/1.1.0", "task_authority/1.2.0",
+    "recurring_charge/1.2.0", "counterparty_identity_change/1.2.0", "destination_rail/1.1.0",
     "effort_recorded/1.0.0",
     "counterparty_seen_before/3.0.0", "counterparty_seen_before/4.0.0", "counterparty_seen_before/5.0.0",
     "seller.release_on_acceptance/1.0.0",
