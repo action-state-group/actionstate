@@ -206,7 +206,7 @@
       "id": "asg/everyday/0.3.13",
       "version": "0.3.13",
       "scope": "live",
-      "definition_digest": "500d33be72aad97a014a69abe9584679dd5893a7d7d19a495d3777f58d5d4572",
+      "definition_digest": "59f574530c428666728c2550781e89331e1f0c7d79e18f1ca0ccd3141d350438",
       "source": "packs/everyday/pack-source.yaml",
       "compiled": "packs/everyday/compiled",
       "label": "example"

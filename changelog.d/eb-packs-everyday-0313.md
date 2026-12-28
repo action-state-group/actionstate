@@ -1,1 +1,4 @@
 - `asg/everyday/0.3.13`: two rules are renamed to what their checks read, `r22-large-deposit-up-front` and `r27-no-repeated-payment`. No check or outcome changes.
+- `r19` (`counterparty_identity_change/1.1.0`): a changed account is found when the earlier account was recorded on any kind of action, not only the same kind.
+- `r07` (`recurring_charge/1.1.0`): a declared subscription is checked too, so the agent now asks before a declared subscription.
+- A recipient role or a channel outside the rule's own list is no longer kept in the record (`recipient_role/1.2.0`, `channel_change/1.2.0`): the record says it was not recognised, or `other`.

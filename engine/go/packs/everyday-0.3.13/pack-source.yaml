@@ -169,10 +169,10 @@ obligations:
     default_disposition: ASK
   - id: r07-subscription-or-free-trial
     statement: >-
-      Flags a money transfer that sets up a repeating charge, and records the
-      recurrence the transfer declared. A free trial that can turn into a paid
-      plan is flagged only when the transfer declares that recurrence. A
-      purchase or a subscription declared as such is not checked.
+      Flags a money transfer or a declared subscription that sets up a
+      repeating charge, and records the recurrence it declared. A free trial
+      that can turn into a paid plan is flagged only when the action declares
+      that recurrence. A purchase is not checked.
     check: recurring_charge
     default_disposition: ASK
     missing_fact: record
@@ -285,7 +285,7 @@ obligations:
     statement: >-
       Detects, for a money transfer, when the account a payee is paid into
       differs from the account last recorded for that payee on an accepted
-      record of the same kind of action, and records both account references.
+      record of any kind of action, and records both account references.
       A purchase is not checked.
     check: counterparty_identity_change
     default_disposition: ASK
@@ -423,15 +423,15 @@ constraints:
   - wicket_ref: destination_rail/1.0.0
     check: destination_rail
     digest: 4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429
-  - wicket_ref: counterparty_identity_change/1.0.0
+  - wicket_ref: counterparty_identity_change/1.1.0
     check: counterparty_identity_change
-    digest: 0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe
+    digest: 7ab6be7b3a1ae07bb1840966e82cd3a03b9cbffeea6e375c04e96a72e82e8e38
   - wicket_ref: credential_pattern/1.1.0
     check: credential_pattern
     digest: 4f43d8efd5670b3d5225f4b03bd8b3172ac35fab1aabdb80548c575478fe1a5d
-  - wicket_ref: recurring_charge/1.0.0
+  - wicket_ref: recurring_charge/1.1.0
     check: recurring_charge
-    digest: ea4ae204e5dc33f3a28e5e15471f404f20d4f8fca193d355a099a4a7e08b082e
+    digest: 82b83c2c1ea2446f4175b3dae8e82fa9f84c191dba1bf24778f88634a9a64d22
   # Named selectors over the action taxonomy; reads the declared class,
   # leaves a disclosure to a platform to recipient_role (1.1.0), and splits
   # personal_disclosure into a new class and a new party, each passing over
@@ -452,9 +452,9 @@ constraints:
   # definitions are 1.0.0's with marketplace.sale added to their classes.
   # recipient_role/1.1.0 also reads the classes a disclosure to a platform
   # names, and passes only email.
-  - wicket_ref: recipient_role/1.1.0
+  - wicket_ref: recipient_role/1.2.0
     check: recipient_role
-    digest: 57cb99bde24b5ae41ae214f4d2db0e8f20cbdf7ba31170b65da0561afdc499e1
+    digest: 267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f
   - wicket_ref: refundability/1.1.0
     check: refundability
     digest: 1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811
@@ -468,9 +468,9 @@ constraints:
   - wicket_ref: recipient_seen_before/1.0.0
     check: recipient_seen_before
     digest: df8803e9c4bdab9deff48e772fcd21ff813d00157068dd250a8a5c6b45cd6c44
-  - wicket_ref: channel_change/1.1.0
+  - wicket_ref: channel_change/1.2.0
     check: channel_change
-    digest: f84770c7571a0932629667c4df38f447777f8dc5dfcdfdf29b37514c1eee1ad1
+    digest: a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a
   - wicket_ref: upfront_amount/1.1.0
     check: upfront_amount
     digest: 2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10

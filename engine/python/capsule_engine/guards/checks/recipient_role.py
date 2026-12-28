@@ -50,6 +50,10 @@ def _outcome(
     )
 
 
+#: What is recorded in place of a recipient_role this rule does not know.
+_UNRECOGNISED = "unrecognised"
+
+
 def _either(words: list[str]) -> str:
     """``a``, ``a or b``, ``a, b or c``; ``no role`` for none."""
     if not words:
@@ -73,6 +77,7 @@ def check_recipient_role(
     allowed_roles: list[str],
     action_classes: list[str],
     role_classes: dict[str, list[str]] | None = None,
+    closed_values: bool = False,
 ) -> CheckOutcome:
     limited = {role: sorted(classes) for role, classes in (role_classes or {}).items()}
     misplaced = sorted(set(limited) - set(roles)) + sorted(set(limited) & set(allowed_roles))
@@ -90,6 +95,11 @@ def check_recipient_role(
                         not_applicable_evidence(_CHECK_ID, in_scope=True, missing_field="recipient_role"))
     recognised = role in roles
     allowed = sorted(allowed_roles)
+    # A role outside the closed set is the caller's own text, which may say who
+    # the recipient is: closed_values keeps it out of what is recorded.
+    withheld = closed_values and not recognised
+    if withheld:
+        role = _UNRECOGNISED
     evidence: RoleEvidence | RoleClassesEvidence = RoleEvidence(
         recipient_role=role, recognised=recognised, allowed_roles=allowed
     )
@@ -98,6 +108,9 @@ def check_recipient_role(
         evidence = RoleClassesEvidence(**evidence, role_classes=limited, disclosed_classes=disclosed)
     passing = _passing(allowed, limited)
     # A role outside the closed set fails even if ``allowed_roles`` names it.
+    if withheld:
+        return _outcome("fail", "the recipient_role is not a role this rule knows; personal data "
+                        f"passes only to {passing}", evidence)
     if not recognised:
         return _outcome("fail", f"recipient_role {role!r} is not a role this rule knows; personal data "
                         f"passes only to {passing}", evidence)

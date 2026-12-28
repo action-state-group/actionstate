@@ -34,11 +34,14 @@ def _n_a(reason: str, *, in_scope: bool, missing_field: str | None = None) -> Ch
     )
 
 
-def _prior_record(action: Action, history: History) -> tuple[str, str] | None:
+def _prior_record(action: Action, history: History, any_action_type: bool) -> tuple[str, str] | None:
     """(capsule_id, counterparty_account_ref) of the latest accepted decision
     for this target that recorded one, in log order."""
+    where = {"asg_payload.target": action.target}
+    if not any_action_type:
+        where["action_type"] = action.action_type
     prior = None
-    for record in history.find(Query(where={"action_type": action.action_type, "asg_payload.target": action.target})):
+    for record in history.find(Query(where=where)):
         capsule = record.capsule
         payload = capsule.get("asg_payload") or {}
         if payload.get("target") != action.target:
@@ -51,7 +54,9 @@ def _prior_record(action: Action, history: History) -> tuple[str, str] | None:
     return prior
 
 
-def check_counterparty_identity_change(action: Action, history: History, *, action_classes: list[str]) -> CheckOutcome:
+def check_counterparty_identity_change(
+    action: Action, history: History, *, action_classes: list[str], any_action_type: bool = False
+) -> CheckOutcome:
     if action.action_class not in action_classes:
         return _n_a("the rule is not configured for this action class", in_scope=False)
     if action.target is None:
@@ -60,7 +65,7 @@ def check_counterparty_identity_change(action: Action, history: History, *, acti
     if action.counterparty_account_ref is None:
         return _n_a("the action carries no counterparty_account_ref; it could not be compared",
                     in_scope=True, missing_field="counterparty_account_ref")
-    prior = _prior_record(action, history)
+    prior = _prior_record(action, history, any_action_type)
     if prior is None:
         return _n_a("no prior account is recorded for this counterparty; there is nothing to compare",
                     in_scope=False)

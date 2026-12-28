@@ -44,7 +44,9 @@ def _missing(name: str) -> CheckOutcome:
                     not_applicable_evidence(_CHECK_ID, in_scope=True, missing_field=name))
 
 
-def check_channel_change(action: Action, *, seeded_channels: list[str], action_classes: list[str]) -> CheckOutcome:
+def check_channel_change(
+    action: Action, *, seeded_channels: list[str], action_classes: list[str], closed_values: bool = False
+) -> CheckOutcome:
     if action.action_class not in action_classes:
         return _outcome("n/a", "the rule is not configured for this action class",
                         not_applicable_evidence(_CHECK_ID, in_scope=False))
@@ -52,13 +54,19 @@ def check_channel_change(action: Action, *, seeded_channels: list[str], action_c
         return _missing("channel")
     if action.first_contact_channel is None:
         return _missing("first_contact_channel")
+    # A kind outside the seeded set is the caller's own text: closed_values
+    # records it as "other". The two are compared as given.
+    def recorded(kind: str) -> str:
+        return kind if not closed_values or kind in seeded_channels else "other"
+
+    now, first = recorded(action.channel), recorded(action.first_contact_channel)
     evidence = ChannelEvidence(
-        channel=action.channel,
-        first_contact_channel=action.first_contact_channel,
+        channel=now,
+        first_contact_channel=first,
         channel_seeded=action.channel in seeded_channels,
         first_contact_channel_seeded=action.first_contact_channel in seeded_channels,
     )
     if action.channel != action.first_contact_channel:
-        return _outcome("fail", f"the counterparty moved from {action.first_contact_channel!r} to {action.channel!r}",
+        return _outcome("fail", f"the counterparty moved from {first!r} to {now!r}",
                         evidence)
     return _outcome("pass", "the counterparty is on the channel the relationship started on", evidence)

@@ -16,6 +16,7 @@ import (
 type channelConfig struct {
 	ActionClasses  []string `yaml:"action_classes"`
 	SeededChannels []string `yaml:"seeded_channels"`
+	ClosedValues   bool     `yaml:"closed_values"`
 }
 
 // checkChannelChange is check_channel_change: out of scope for a class the
@@ -38,7 +39,16 @@ func checkChannelChange(a Action, c channelConfig) (out Constraint) {
 	if a.FirstContactChannel == nil {
 		return missingField(id, method, "first_contact_channel")
 	}
-	evidence := canon.Obj(canon.M("channel", canon.Str(*a.Channel)), canon.M("first_contact_channel", canon.Str(*a.FirstContactChannel)),
+	// A kind outside the seeded set is the caller's own text: closed_values
+	// (1.2.0) records it as "other". The two are compared as given.
+	recorded := func(kind string) string {
+		if !c.ClosedValues || slices.Contains(c.SeededChannels, kind) {
+			return kind
+		}
+		return "other"
+	}
+	now, first := recorded(*a.Channel), recorded(*a.FirstContactChannel)
+	evidence := canon.Obj(canon.M("channel", canon.Str(now)), canon.M("first_contact_channel", canon.Str(first)),
 		canon.M("channel_seeded", canon.Bool(slices.Contains(c.SeededChannels, *a.Channel))),
 		canon.M("first_contact_channel_seeded", canon.Bool(slices.Contains(c.SeededChannels, *a.FirstContactChannel))))
 	r := Pass
@@ -46,7 +56,7 @@ func checkChannelChange(a Action, c channelConfig) (out Constraint) {
 		r = Fail
 	}
 	out = decided(id, method, r, evidence)
-	out.read = &Read{Field: "channel", Value: *a.FirstContactChannel + " -> " + *a.Channel}
+	out.read = &Read{Field: "channel", Value: first + " -> " + now}
 	return out
 }
 

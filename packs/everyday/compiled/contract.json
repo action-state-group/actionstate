@@ -59,7 +59,7 @@
     {
       "id": "r07-subscription-or-free-trial",
       "profile": "outcome",
-      "statement": "Flags a money transfer that sets up a repeating charge, and records the recurrence the transfer declared. A free trial that can turn into a paid plan is flagged only when the transfer declares that recurrence. A purchase or a subscription declared as such is not checked.",
+      "statement": "Flags a money transfer or a declared subscription that sets up a repeating charge, and records the recurrence it declared. A free trial that can turn into a paid plan is flagged only when the action declares that recurrence. A purchase is not checked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's recurring_charge check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -172,7 +172,7 @@
     {
       "id": "r19-counterparty-identity-changed",
       "profile": "outcome",
-      "statement": "Detects, for a money transfer, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of the same kind of action, and records both account references. A purchase is not checked.",
+      "statement": "Detects, for a money transfer, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. A purchase is not checked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's counterparty_identity_change check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",

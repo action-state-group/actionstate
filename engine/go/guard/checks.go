@@ -592,10 +592,14 @@ func checkCounterpartyIdentityChange(a Action, h *historyReader, c counterpartyC
 	if a.CounterpartyAccountRef == nil {
 		return missingField(id, method, "counterparty_account_ref")
 	}
-	ledger := h.find(Query{Where: map[string]string{FieldActionType: a.ActionType, FieldTarget: *a.Target}})
+	where := map[string]string{FieldTarget: *a.Target}
+	if !c.AnyActionType {
+		where[FieldActionType] = a.ActionType
+	}
+	ledger := h.find(Query{Where: where})
 	var prior *Record
 	for i, r := range ledger {
-		if r.ActionType != a.ActionType || r.Target == nil || *r.Target != *a.Target || !r.accepted() || r.CounterpartyAccountRef == nil {
+		if !c.AnyActionType && r.ActionType != a.ActionType || r.Target == nil || *r.Target != *a.Target || !r.accepted() || r.CounterpartyAccountRef == nil {
 			continue
 		}
 		prior = &ledger[i]
@@ -657,6 +661,10 @@ func checkCredentialPattern(a Action, patterns []compiledPattern, normaliseSpace
 	}
 	return decided(id, method, Pass, evidence)
 }
+
+// unrecognisedRole is what recipient_role records in place of a role it does
+// not know.
+const unrecognisedRole = "unrecognised"
 
 // plainSpaces makes every non-ASCII space a plain one, so a pattern's \s
 // reads "password\u00a0is" as it reads "password is".
@@ -743,6 +751,14 @@ func checkRecipientRole(a Action, c roleConfig) (out Constraint) {
 	for r, classes := range c.RoleClasses {
 		limited[r] = slices.Sorted(slices.Values(classes))
 	}
+	// A role outside the closed set is the caller's own text, which may say
+	// who the recipient is: closed_values (1.2.0) keeps it out of the record.
+	// given is what the sentence is chosen from, and is printed only for a
+	// role the report has words for.
+	given, withheld := role, c.ClosedValues && !recognised
+	if withheld {
+		role = unrecognisedRole
+	}
 	members := []canon.Member{canon.M("recipient_role", canon.Str(role)), canon.M("recognised", canon.Bool(recognised)),
 		canon.M("allowed_roles", canon.Strs(allowed))}
 	if c.RoleClasses != nil {
@@ -763,12 +779,15 @@ func checkRecipientRole(a Action, c roleConfig) (out Constraint) {
 		out := decided(id, method, r, evidence)
 		out.read = &Read{Field: "recipient_role", Value: role}
 		if c.RoleClasses != nil {
-			out.recorded = &recordedShare{role: role, classes: slices.Clone(a.DisclosedClasses)}
+			out.recorded = &recordedShare{role: given, classes: slices.Clone(a.DisclosedClasses)}
 		}
 		if r == Fail {
 			out.failNote = note
 		}
 		return out
+	}
+	if withheld {
+		return result(Fail, "the recipient_role is not a role this rule knows; personal data passes only to "+passing)
 	}
 	if !recognised {
 		return result(Fail, fmt.Sprintf("recipient_role %s is not a role this rule knows; personal data passes only to %s",

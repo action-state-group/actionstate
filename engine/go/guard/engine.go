@@ -59,6 +59,10 @@ var portedDefinitions = map[string]string{
 	"destination_rail/1.0.0":             "4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429",
 	"counterparty_identity_change/1.0.0": "0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe",
 	"credential_pattern/1.0.0":           "3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0",
+	"counterparty_identity_change/1.1.0": "7ab6be7b3a1ae07bb1840966e82cd3a03b9cbffeea6e375c04e96a72e82e8e38",
+	"recurring_charge/1.1.0":             "82b83c2c1ea2446f4175b3dae8e82fa9f84c191dba1bf24778f88634a9a64d22",
+	"recipient_role/1.2.0":               "267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f",
+	"channel_change/1.2.0":               "a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a",
 	"credential_pattern/1.1.0":           "4f43d8efd5670b3d5225f4b03bd8b3172ac35fab1aabdb80548c575478fe1a5d",
 	"recurring_charge/1.0.0":             "ea4ae204e5dc33f3a28e5e15471f404f20d4f8fca193d355a099a4a7e08b082e",
 	"action_class_gate/1.0.0":            "fcc352838832e13f5e87662f0194ec4a7065bc989bbe624b43ac5d9d1b638ae2",
@@ -378,6 +382,9 @@ type railConfig struct {
 type counterpartyConfig struct {
 	ActionClasses []string `yaml:"action_classes"`
 	Method        string   `yaml:"method"`
+	// AnyActionType compares with the account last recorded for the target on
+	// a record of any action type (1.1.0).
+	AnyActionType bool `yaml:"any_action_type"`
 }
 
 type credentialConfig struct {
@@ -410,6 +417,8 @@ type roleConfig struct {
 	Roles         []string            `yaml:"roles"`
 	AllowedRoles  []string            `yaml:"allowed_roles"`
 	RoleClasses   map[string][]string `yaml:"role_classes"`
+	// ClosedValues records a mark in place of a role outside Roles (1.2.0).
+	ClosedValues bool `yaml:"closed_values"`
 }
 
 // checkRoleClasses is recipient_role.py's role_classes check: every role it

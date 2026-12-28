@@ -1,0 +1,9 @@
+# counterparty_identity_change 1.1.0: as 1.0.0, comparing with the account last
+# recorded for the same target on an accepted record of any kind of action
+# (any_action_type), not only of this one's.
+wicket_id: counterparty_identity_change/1.1.0
+check: counterparty_identity_change
+config:
+  action_classes: [money.transfer]
+  method: prior_recorded_value_v0
+  any_action_type: true

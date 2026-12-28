@@ -73,7 +73,8 @@ CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = 
         missing_rail=config.get("missing_rail"),
     ),
     "counterparty_identity_change": lambda action, history, config: check_counterparty_identity_change(
-        action, history, action_classes=config["action_classes"]
+        action, history, action_classes=config["action_classes"],
+        any_action_type=config.get("any_action_type", False),
     ),
     "counterparty_seen_before": lambda action, history, config: check_counterparty_seen_before(
         action,
@@ -96,6 +97,7 @@ CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = 
     "recipient_role": lambda action, history, config: check_recipient_role(
         action, roles=config["roles"], allowed_roles=config["allowed_roles"], action_classes=config["action_classes"],
         role_classes=config.get("role_classes"),
+        closed_values=config.get("closed_values", False),
     ),
     "refundability": lambda action, history, config: check_refundability(
         action, action_classes=config["action_classes"]
@@ -119,7 +121,8 @@ CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = 
         action_classes=config["action_classes"],
     ),
     "channel_change": lambda action, history, config: check_channel_change(
-        action, seeded_channels=config["seeded_channels"], action_classes=config["action_classes"]
+        action, seeded_channels=config["seeded_channels"], action_classes=config["action_classes"],
+        closed_values=config.get("closed_values", False),
     ),
     "rate_cap": lambda action, history, config: check_rate_cap(
         action,

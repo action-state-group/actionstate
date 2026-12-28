@@ -1,0 +1,7 @@
+# recurring_charge 1.1.0: as 1.0.0, for a declared subscription too
+# (money.subscription), not only a money transfer.
+wicket_id: recurring_charge/1.1.0
+check: recurring_charge
+config:
+  action_classes: [money.transfer, money.subscription]
+  one_time_values: [one_time]
