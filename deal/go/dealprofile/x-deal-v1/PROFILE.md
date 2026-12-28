@@ -633,6 +633,14 @@ pack's tiers.
 
 **`check`.** v0's `body_check`, plus `payment_ref` and `nonce`. Without `payment_ref` and `nonce`
 the body MUST be valid under v0's closed `body_check`.
+A check records an account number in `terms.conditions.bank_account` as `ending <last four>
+sha256-<64 hex>`: HMAC-SHA-256, under a key of the deal kept in the holder's store, of
+`x-deal/bank-account`, a zero byte and the number without spaces, hyphens, dots and slashes, letters
+upper case. It is not a plain hash, and the number alone does not reproduce it: for another party to
+compare, the holder discloses the number and that key. A value that gives only the last four digits
+("ending 4471") is recorded as written. Once an account was recorded in this form, a check that has
+to record or compare an account number when the store no longer has the deal's key is refused, and no
+account is reported as unchanged.
 
 **The merchant order reference.** A pay check's `payment_ref` is the reference the payment will be
 made under. A card checkout on a website has no rail reference of its own, so this profile defines
