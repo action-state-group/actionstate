@@ -1,1 +1,0 @@
-- `deal report` no longer gives an earlier merchant's approval as the new merchant's after the user switches, and does not call the deal's own price or quantity approved or agreed; an agreed price is compared as quantity times the item price (#3893).

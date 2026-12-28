@@ -1,1 +1,0 @@
-- An audit copy that would hold a tracking number is refused, from either side, with no override. An audit copy made since #3597 that holds a tracking number no longer gives a page (#3482).
