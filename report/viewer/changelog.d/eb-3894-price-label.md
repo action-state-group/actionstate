@@ -1,0 +1,1 @@
+- The receipt names the price under the item: "Price each" for more than one unit, "Price" otherwise.

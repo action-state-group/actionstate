@@ -8543,7 +8543,7 @@
     if (!failed && (shown(model.item) || shown(model.quantity) || shown(model.price))) {
       var sub = [];
       if (shown(model.quantity)) sub.push(w("deal.hero.quantity", { quantity: this.val(model.quantity.value, model.quantity.src) }));
-      if (shown(model.price)) sub.push(w("deal.hero.price", { price: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") }));
+      if (shown(model.price)) sub.push(w(model.quantity !== null && model.quantity.value > 1 ? "deal.hero.price_each" : "deal.hero.price", { price: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") }));
       tiles.push({ key: "item", label: w("deal.tile.item"), value: shown(model.item) ? (this.itemDigestLabel(model.item.value, model.item.src, false) || this.val(model.item.value, model.item.src, "trim")) : this.dash(), sub: sub.length ? this.joined(sub, "dot") : null });
     }
     var leg = ownLeg(model);
