@@ -57,11 +57,16 @@ func everyDifference(compared []comparedValue, through []sealedEvent, step strin
 			out = append(out, v)
 			continue
 		}
+		found := false
 		for _, a := range anomalies {
 			if a.Kind == kind[v.What] && slices.Contains(a.Steps, step) {
-				v.Detail = a.Text
+				v.Detail, found = a.Text, true
 				out = append(out, v)
 			}
+		}
+		// A difference the anomalies do not carry is still a difference.
+		if !found {
+			out = append(out, v)
 		}
 	}
 	return out
