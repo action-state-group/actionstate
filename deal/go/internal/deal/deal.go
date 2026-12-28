@@ -3980,6 +3980,9 @@ func (s *dealSession) notedAccounts(ctx context.Context, dealID string, events [
 		}
 		// The opening note is sealed outside seal, so its other fields are
 		// read here (actionstate#3954).
+		if terms == nil {
+			continue
+		}
 		if err := s.refuseInStep(ctx, dealID, events, dealEvent{Intent: &dealIntent{Asked: *terms}}); err != nil {
 			return err
 		}
