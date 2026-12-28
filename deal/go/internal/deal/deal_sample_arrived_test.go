@@ -185,6 +185,20 @@ func TestDealSampleNeverArrived(t *testing.T) {
 	}
 }
 
+func TestDealSampleNeverArrivedKeepsTheShopsRefusal(t *testing.T) {
+	builtSampleChecker(t)
+	var kept []map[string]any
+	before := arrivedNoted
+	arrivedNoted = func(result map[string]any) { kept = append(kept, result) }
+	t.Cleanup(func() { arrivedNoted = before })
+	if text, err := runNeverArrived(t, "--ending", endingRefusal); err != nil {
+		t.Fatalf("never-arrived: %v\n%s", err, text)
+	}
+	if len(kept) != 1 || len(kept[0]) == 0 {
+		t.Errorf("the refusal ending keeps the shop's message once: %v", kept)
+	}
+}
+
 func TestDealSampleNeverArrivedKeepsNothingUnasked(t *testing.T) {
 	builtSampleChecker(t)
 	text, err := runNeverArrived(t, "--ending", endingSilence)

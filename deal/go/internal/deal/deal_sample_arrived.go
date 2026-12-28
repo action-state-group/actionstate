@@ -34,6 +34,10 @@ const (
 	arrivedRefundRf = "sample-refund-1"
 )
 
+// arrivedNoted is given the result of keeping the shop's refusal; a test reads it,
+// since the copy for the shop does not hold that note.
+var arrivedNoted = func(map[string]any) {}
+
 func neverArrivedCommand() *cobra.Command {
 	var ending, out string
 	cmd := &cobra.Command{Use: "never-arrived", Short: "A scripted lamp that is paid and never arrives, to the file about it (simulated money)", Args: cli.NoArgs,
@@ -204,9 +208,11 @@ func playNeverArrived(ctx context.Context, ending, keep string, again bool, now 
 			if err != nil {
 				return err
 			}
-			if _, err := s.step("note", "--deal", dealID, "--kind", "message", "--input", refusal); err != nil {
+			noted, err := s.step("note", "--deal", dealID, "--kind", "message", "--input", refusal)
+			if err != nil {
 				return err
 			}
+			arrivedNoted(noted)
 			text.WriteString("5 The shop refuses. What it wrote is kept as your note of it: the shop signed nothing, and nothing shows the note is the shop's own words.\n")
 		} else {
 			fmt.Fprintf(text, "5 The shop says nothing. Silence is not recorded as a refusal. The dispute window of your agreement for this delivery ends %s.\n", arrivedTime(end))
