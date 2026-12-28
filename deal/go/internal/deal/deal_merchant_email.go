@@ -1669,14 +1669,21 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		if price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity); ok && price != nil && approved == nil && p.TotalMinor != nil &&
 			(!sameCurrency(p.Currency, state.agreed.Currency) || *p.TotalMinor != *price) {
 			said := "This deal says "
+			// The step that set the price is cited: the opening, or the card
+			// answer after it.
+			from := []string{events[0].CapsuleID}
+			if i := agentCardAt(events); i > 0 {
+				from = append(from, events[i].CapsuleID)
+			}
+			from = append(from, se.CapsuleID)
 			if own {
 				said = "The deal's price was "
 				if state.agreed.Quantity > 1 {
 					said = "The deal's total was "
 				}
-				flag("charged_differs", said+formatMoney(*price, state.agreed.Currency)+"; the shop's email says "+row.Charged, events[0].CapsuleID, se.CapsuleID)
+				flag("charged_differs", said+formatMoney(*price, state.agreed.Currency)+"; the shop's email says "+row.Charged, from...)
 			} else {
-				flag("charged_differs", sentenceStart(named)+" gives "+row.Charged+". "+said+formatMoney(*price, state.agreed.Currency)+".", events[0].CapsuleID, se.CapsuleID)
+				flag("charged_differs", sentenceStart(named)+" gives "+row.Charged+". "+said+formatMoney(*price, state.agreed.Currency)+".", from...)
 			}
 		}
 		if p.ChargeAfterCancelBy && row.ChargedOn != "" && row.ChargedOn < p.CancelBy {

@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/emersion/go-msgauth/dkim"
 	"github.com/stretchr/testify/assert"
@@ -1131,4 +1132,10 @@ func TestADifferenceFromACardAcceptedPriceIsSaid(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(report), "The deal's price was $4.80; the shop's email says $64.00")
 	assert.NotContains(t, string(report), "Approved $")
+	// The counterparty's copy claims no approval either.
+	b, _ := sharedCopy(t, dealID, dealprofile.AudienceCounterparty, "the shop")
+	shared, err := json.Marshal(dealReportOf(b))
+	require.NoError(t, err)
+	assert.Contains(t, string(shared), "a different charge than this deal says")
+	assert.NotContains(t, string(shared), "than you approved")
 }
