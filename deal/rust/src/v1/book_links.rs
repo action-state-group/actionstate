@@ -8,9 +8,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+#[cfg(feature = "shelf")]
 use capsule_evidence_store::shelf::HeldRecord;
 
-use super::book::{verify_book, BookRead};
+#[cfg(feature = "shelf")]
+use super::book::verify_book;
+use super::book::BookRead;
+#[cfg(feature = "shelf")]
 use super::report::ReportNotCounted;
 
 /// Whether `b`'s prev is the record digest of `p`, the record its header
@@ -34,6 +38,7 @@ pub(super) fn names_agreement(b: &BookRead, agreement: &str) -> bool {
 }
 
 /// Whether `b` is the record after `p` in `p`'s book.
+#[cfg(feature = "shelf")]
 pub(super) fn follows(p: &BookRead, b: &BookRead) -> bool {
     if b.prev != p.record_id || !names_prev(p, b) {
         return false;
@@ -47,6 +52,7 @@ pub(super) fn follows(p: &BookRead, b: &BookRead) -> bool {
 
 /// Removes the records that are not the record after the one they cite, where
 /// `reads` (by record id) holds that one.
+#[cfg(feature = "shelf")]
 pub(super) fn drop_unlinked(reads: &mut BTreeMap<String, BookRead>) {
     let drop: Vec<String> = reads
         .iter()
@@ -65,6 +71,7 @@ pub(super) const NOT_COUNTED_AGREEMENT: &str = "kept, but not counted: this reco
 
 /// The held records signed by one of `signers` that are kept and not
 /// counted, rising by record id, each with why (Go `NotCountedRecords`).
+#[cfg(feature = "shelf")]
 pub(super) fn not_counted_records(
     held: &[HeldRecord],
     signers: &[String],
@@ -167,7 +174,7 @@ pub(super) fn verify_relied_links<'a>(
     Ok(unchecked.into_iter().collect())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "shelf"))]
 mod tests {
     use base64::Engine as _;
     use capsule_evidence_store::shelf::{HeldRecord, ReceivedRecord, Time};

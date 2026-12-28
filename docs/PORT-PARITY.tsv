@@ -189,12 +189,14 @@ dealprofile/xdealv1	func	HeldDispute	x-deal-v1	frozen #2190	frozen #2191
 dealprofile/xdealv1	func	HeldRuling	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	HeldStatement	x-deal-v1	frozen #3488	frozen #3489
 dealprofile/xdealv1	func	KnownTime	x-deal-v1	ported	frozen #653
+dealprofile/xdealv1	func	LastLinked	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	func	MakeCounterpartyHalf	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	func	MatchAsk	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NameAllRulings	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NameRulings	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NewNonce	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	NormalOrigin	x-deal-v1	frozen #967	frozen #968
+dealprofile/xdealv1	func	NotCountedRecords	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NullOf	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	Pair	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	PaymentCheck	x-deal-v1	ported	ported
@@ -315,6 +317,7 @@ dealprofile/xdealv1	type	ReportLate	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportLateDispute	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportLateStatement	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportLog	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	ReportNotCounted	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	ReportOpening	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportOtherAgreement	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportRead	x-deal-v1	ported	ported
