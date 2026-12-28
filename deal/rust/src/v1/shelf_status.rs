@@ -1141,15 +1141,27 @@ impl DealStatus {
             return Ok(none);
         };
         let rows = payment_rows(&of.terms_rows);
-        let Some(offer_pair) = &self.offer_pair else {
-            return Ok(none);
-        };
-        if rows.is_empty() && unrecomputed_rows(of).is_empty() {
+        let unrecomputed = !unrecomputed_rows(of).is_empty();
+        if rows.is_empty() && !unrecomputed {
             return Ok(none);
         }
         let od = record_digest(offer).map_err(deal_err)?;
-        let Some(pair) = offer_pair(&od).map_err(ShelfError::Profile)? else {
-            return Ok(none);
+        let pair = match &self.offer_pair {
+            Some(offer_pair) => offer_pair(&od).map_err(ShelfError::Profile)?,
+            None => None,
+        };
+        let legs: Vec<Vec<u8>> = own
+            .iter()
+            .map(|o| o.pair.clone())
+            .chain(theirs.iter().map(|t| t.pair.clone()))
+            .collect();
+        let Some(pair) = pair else {
+            // No leg's terms can be read without the offer's pair.
+            if !unrecomputed {
+                return Ok(none);
+            }
+            let other = other_terms_settles(None, &legs).map_err(deal_err)?;
+            return Ok((BTreeMap::new(), other));
         };
         let acceptor = if ag.side == SIDE_OFFERER {
             ag.counterparty_key.value().cloned().unwrap_or_default()
@@ -1158,11 +1170,6 @@ impl DealStatus {
                 .map(|b| b.key_id)
                 .unwrap_or_default()
         };
-        let legs: Vec<Vec<u8>> = own
-            .iter()
-            .map(|o| o.pair.clone())
-            .chain(theirs.iter().map(|t| t.pair.clone()))
-            .collect();
         for row in rows {
             let res = payment_check(&PaymentInput {
                 offer: pair.clone(),
@@ -1182,10 +1189,10 @@ impl DealStatus {
         }
         // Only a report row with a payment check, or with refunds none runs
         // on, reads settle legs (Go).
-        let other = if out.is_empty() && unrecomputed_rows(of).is_empty() {
+        let other = if out.is_empty() && !unrecomputed {
             Vec::new()
         } else {
-            other_terms_settles(&pair, &legs).map_err(deal_err)?
+            other_terms_settles(Some(&pair), &legs).map_err(deal_err)?
         };
         Ok((out, other))
     }
@@ -1421,9 +1428,12 @@ fn report_with_book(
 }
 
 /// The record digests, sorted, of the settles among `legs` that do not answer
-/// the terms leg of `offer_pair` (Go `otherTermsSettles`).
-fn other_terms_settles(offer_pair: &[u8], legs: &[Vec<u8>]) -> Result<Vec<String>, Error> {
-    let sent = verify_sent(offer_pair, None)?;
+/// the terms leg of `offer_pair`, all of them without one (Go `otherTerms`).
+fn other_terms_settles(offer_pair: Option<&[u8]>, legs: &[Vec<u8>]) -> Result<Vec<String>, Error> {
+    let terms = match offer_pair {
+        Some(pair) => Some(verify_sent(pair, None)?.capsule_id),
+        None => None,
+    };
     let mut out = std::collections::BTreeSet::new();
     for raw in legs {
         let read = verify_book(raw)?;
@@ -1433,7 +1443,10 @@ fn other_terms_settles(offer_pair: &[u8], legs: &[Vec<u8>]) -> Result<Vec<String
         let member = serde_json::from_slice::<Value>(raw)
             .ok()
             .and_then(|pair| member_of(pair.get("record")?.get(SETTLEMENT_MEMBER)?));
-        if member.is_none_or(|m| m.terms_ref != sent.capsule_id) {
+        if terms
+            .as_ref()
+            .is_none_or(|t| member.is_none_or(|m| m.terms_ref != *t))
+        {
             out.insert(read.digest);
         }
     }

@@ -567,6 +567,8 @@ fn unrecomputed_result(
         let signer = if own { own_role } else { other(own_role) };
         let mut settles = Vec::new();
         let mut superseded = BTreeSet::new();
+        // Payment leg digest -> its leg.
+        let mut legs = BTreeMap::new();
         for r in recs {
             let Body::Settle(body) = &r.record.body else {
                 continue;
@@ -578,25 +580,30 @@ fn unrecomputed_result(
             if let Some(older) = &body.supersedes {
                 superseded.insert(older.digest.clone());
             }
+            if body.reverses.is_none() && body.remedy_for.is_none() {
+                legs.insert(d.clone(), body.leg.as_str());
+            }
             settles.push((d, body));
         }
         for (d, body) in settles {
             if body.reverses.is_none() && body.remedy_for.is_none() {
                 res.checked_over.push(d);
             } else if superseded.contains(&d) {
-            } else if body.reverses.is_none() {
-                res.not_checked.push(d);
-            } else {
-                // A refund's leg names its signer's part in the refund,
-                // whose payer is the payee of the payment it reverses.
-                let payer = if body.leg == LEG_PAYER {
-                    other(signer)
-                } else {
-                    signer
-                };
-                if payer == row.owed_by {
+            } else if let Some(reverses) = &body.reverses {
+                // Who paid is read from the reversed payment, never from the
+                // refund's own leg.
+                let payer = legs.get(&reverses.digest).map(|&leg| {
+                    if leg == LEG_PAYER {
+                        signer
+                    } else {
+                        other(signer)
+                    }
+                });
+                if payer == Some(row.owed_by.as_str()) {
                     res.not_checked.push(d);
                 }
+            } else {
+                res.not_checked.push(d);
             }
         }
     }

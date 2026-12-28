@@ -697,6 +697,53 @@ func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, R
 		}
 	}
 	assert.Positive(t, refunds)
+
+	// A second amount row the other side owes, and each refund stating the
+	// other leg: who paid is read from the reversed payment, so the rows rely
+	// on the same refunds.
+	two := plain
+	terms := offer
+	terms.TermsRows.Rows = append(slices.Clone(offer.TermsRows.Rows), offer.TermsRows.Rows[0])
+	extra := &terms.TermsRows.Rows[len(terms.TermsRows.Rows)-1]
+	extra.ID, extra.OwedBy = "seller_deposit", RoleSeller
+	two.Offer.Body = &terms
+	od, err = Digest(two.Offer)
+	require.NoError(t, err)
+	for _, book := range []*[]StatusRecord{&two.Own, &two.Counterpart} {
+		*book = slices.Clone(*book)
+		for i, rec := range *book {
+			switch body := rec.Record.Body.(type) {
+			case *AgreeBody:
+				again := *body
+				again.Offer = RefTo(od)
+				(*book)[i].Record.Body = &again
+			case *SettleBody:
+				if body.Reverses != nil {
+					again := *body
+					again.Leg = map[string]string{LegPayer: LegPayee, LegPayee: LegPayer}[body.Leg]
+					(*book)[i].Record.Body = &again
+				}
+			}
+		}
+	}
+	rbTwo := reportBooks(t, two)
+	add("appendix-a-refunds-not-recomputed-two-amount-rows", rbTwo, keepCopy(as))
+	got, err := BuildReport(rbTwo, keepCopy(as))
+	require.NoError(t, err)
+	for _, row := range got.Rows {
+		if row.ID != "seller_deposit" {
+			continue
+		}
+		for _, src := range row.ReliedOn {
+			for _, book := range [][]StatusRecord{two.Own, two.Counterpart} {
+				for _, rec := range book {
+					body, ok := bodyOf[SettleBody](rec.Record.Body)
+					assert.False(t, ok && body != nil && body.Reverses != nil && rec.RecordID == src.Record,
+						"a refund of the buyer's payment is not on the seller's row: %s", src.Record)
+				}
+			}
+		}
+	}
 }
 
 // reportCopy is ReportCopy as a vector file holds it.

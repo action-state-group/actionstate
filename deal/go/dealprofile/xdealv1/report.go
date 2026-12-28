@@ -584,6 +584,7 @@ func unrecomputedResult(b StatusBooks, rb RowBooks, od string, row Row) PaymentR
 		}
 		var settles []settle
 		superseded := map[string]bool{}
+		legs := map[string]string{} // payment leg digest -> its leg
 		for _, r := range book.recs {
 			body, ok := bodyOf[SettleBody](r.Record.Body)
 			if !ok || body == nil {
@@ -594,6 +595,9 @@ func unrecomputedResult(b StatusBooks, rb RowBooks, od string, row Row) PaymentR
 				continue
 			}
 			settles = append(settles, settle{d, body})
+			if body.Reverses == nil && body.RemedyFor == nil {
+				legs[d] = body.Leg
+			}
 			if body.Supersedes != nil {
 				superseded[body.Supersedes.Digest] = true
 			}
@@ -606,13 +610,14 @@ func unrecomputedResult(b StatusBooks, rb RowBooks, od string, row Row) PaymentR
 			case s.body.Reverses == nil:
 				res.NotChecked = append(res.NotChecked, s.digest)
 			default:
-				// A refund's leg names its signer's part in the refund,
-				// whose payer is the payee of the payment it reverses.
+				// Who paid is read from the reversed payment, never from
+				// the refund's own leg.
+				leg, ok := legs[s.body.Reverses.Digest]
 				payer := signer
-				if s.body.Leg == LegPayer {
+				if leg != LegPayer {
 					payer = otherRole(signer)
 				}
-				if payer == row.OwedBy {
+				if ok && payer == row.OwedBy {
 					res.NotChecked = append(res.NotChecked, s.digest)
 				}
 			}

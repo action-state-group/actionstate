@@ -277,6 +277,7 @@ def _unrecomputed_result(b: _Books, od: str, row: dict) -> tuple[list[str], list
     for signer, recs in ((own_role, b.own), (other[own_role], b.counterpart)):
         settles = []
         superseded = set()
+        legs = {}  # payment leg digest -> its leg
         for r in recs:
             if r.record.record_type != TYPE_SETTLE:
                 continue
@@ -286,6 +287,8 @@ def _unrecomputed_result(b: _Books, od: str, row: dict) -> tuple[list[str], list
             body = r.record.body
             if body["supersedes"] is not None:
                 superseded.add(body["supersedes"]["digest"])
+            if body["reverses"] is None and body["remedy_for"] is None:
+                legs[d] = body["leg"]
             settles.append((d, body))
         for d, body in settles:
             if body["reverses"] is None and body["remedy_for"] is None:
@@ -295,10 +298,11 @@ def _unrecomputed_result(b: _Books, od: str, row: dict) -> tuple[list[str], list
             elif body["reverses"] is None:
                 not_checked.append(d)
             else:
-                # A refund's leg names its signer's part in the refund,
-                # whose payer is the payee of the payment it reverses.
-                payer = other[signer] if body["leg"] == LEG_PAYER else signer
-                if payer == row["owed_by"]:
+                # Who paid is read from the reversed payment, never from the
+                # refund's own leg.
+                leg = legs.get(body["reverses"]["digest"])
+                payer = signer if leg == LEG_PAYER else other[signer]
+                if leg is not None and payer == row["owed_by"]:
                     not_checked.append(d)
     return over, not_checked
 

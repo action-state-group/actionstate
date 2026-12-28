@@ -223,12 +223,14 @@ class StatusProvider:
         terms (Go ``otherTermsSettles``)."""
         rows = payment_rows(offer.body["terms_rows"])
         unrecomputed = unrecomputed_rows(offer.body["terms_rows"])
-        if self.offer_pair is None or not (rows or unrecomputed):
+        if not (rows or unrecomputed):
             return {}, []
         od = digest(offer)
-        pair = self.offer_pair(od)
+        pair = None if self.offer_pair is None else self.offer_pair(od)
         if pair is None:
-            return {}, []
+            # No leg's terms can be read without the offer's pair.
+            legs = [o.pair for o in own] + [t.pair for t in theirs]
+            return {}, other_terms_settles(None, legs) if unrecomputed else []
         acceptor = ""
         if ag["side"] == _SIDE_OFFERER:
             if isinstance(ag["counterparty_key"], str):
@@ -525,16 +527,17 @@ def _go_value(v: Any) -> Any:
     return None if v is ABSENT else v
 
 
-def other_terms_settles(offer_pair: bytes, legs: list[bytes]) -> list[str]:
+def other_terms_settles(offer_pair: bytes | None, legs: list[bytes]) -> list[str]:
     """The record digests, sorted, of the settles among legs that do not
-    answer the terms leg of offer_pair (Go ``otherTermsSettles``)."""
-    terms = verify_sent(offer_pair).capsule_id
+    answer the terms leg of offer_pair, all of them without one (Go
+    ``otherTerms``)."""
+    terms = None if offer_pair is None else verify_sent(offer_pair).capsule_id
     out = set()
     for raw in legs:
         read = verify_book(raw)
         if read.record.record_type != TYPE_SETTLE:
             continue
         member = _settlement_member(_record_members(raw).get(SETTLEMENT_MEMBER))
-        if member is None or member["terms_ref"] != terms:
+        if terms is None or member is None or member["terms_ref"] != terms:
             out.add(read.digest)
     return sorted(out)

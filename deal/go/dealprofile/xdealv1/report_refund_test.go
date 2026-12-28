@@ -488,6 +488,17 @@ func TestACopyCarriesARefundOfARowThatIsNotRecomputed(t *testing.T) {
 	require.NoError(t, err)
 	bd := bundleDeal{paymentDeal: d, payer: payer, payee: payee, at: d.buyer.now.UTC().Truncate(time.Second).Format(time.RFC3339)}
 
+	// Without the offer's pair no leg's terms can be read, so no refund is
+	// listed and the copy still verifies.
+	held := d.buyer.status.OfferPair
+	d.buyer.status.OfferPair = nil
+	_, pair, x := bd.bundle(t, keepCopy(bd.at))
+	assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, settled))
+	x.Book.Offer = nil
+	_, err = VerifyReportBundle(pair, extJSON(t, x))
+	require.NoError(t, err)
+	d.buyer.status.OfferPair = held
+
 	for _, audience := range []string{dealprofile.AudienceKeep, dealprofile.AudienceCounterparty, dealprofile.AudienceAudit, dealprofile.AudienceAdjudicator} {
 		c := keepCopy(bd.at)
 		c.Audience = audience
