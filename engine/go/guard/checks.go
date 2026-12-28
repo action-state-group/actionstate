@@ -1003,7 +1003,8 @@ func checkRefundability(a Action, c refundConfig) (out Constraint) {
 		rd = append(rd, "refund_terms")
 	}
 	if c.Large != nil && slices.Contains(c.Large.ActionClasses, a.class()) {
-		rd = append(rd, "currency", "amount_minor")
+		_, amountFields := a.engineAmount()
+		rd = append(append(rd, "currency"), amountFields...)
 	}
 	if a.Refundable == nil {
 		return missingField(id, method, "refundable")
