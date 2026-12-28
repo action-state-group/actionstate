@@ -182,6 +182,7 @@ var cardReasons = []cardReason{
 	{key: "card.why.check_item", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return uncheckedItem(r) != "" }},
 	{key: "card.why.agent_picked", rules: []string{ruleAgentPicked}},
 	{key: "card.why.unattributed_pick", rules: []string{ruleUnattributedPick}},
+	{key: "card.why.terms_not_compared", rules: []string{ruleTermsNotCompared}},
 	{key: "card.why.terms_changed", rules: []string{"terms_changed"}},
 	{key: "card.why.no_way_back", rules: []string{"recourse_changed"}},
 	{key: "card.why.no_protection", rules: []string{"irreversible_rail"}},
@@ -266,7 +267,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// cannot do is always said (Sherlock on evidencebook#2981).
 		owed := stop || row.key == "card.why.no_protection" && len(stops) > 0 || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
 		// An unknown refund is always said on a card that asks (Sherlock, #2875).
-		owed = owed || row.key == "card.why.refund_unknown"
+		owed = owed || row.key == "card.why.refund_unknown" || row.key == "card.why.terms_not_compared"
 		if !applies || (skip && !owed) {
 			continue
 		}
@@ -288,6 +289,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		what := f.picked
 		if row.key == "card.why.check_item" {
 			what = uncheckedItem(r)
+		}
+		if row.key == "card.why.terms_not_compared" {
+			what = notComparedWords(r)
 		}
 		if row.key == "card.why.unattributed_pick" {
 			what = f.unnamed
@@ -1042,6 +1046,9 @@ func contactChanged(d dealDifference) bool {
 
 // checkCard builds the card a paused or denied check shows.
 func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, events []sealedEvent) cli.Ask {
+	// Under the business rules their words stand in for the retail ones.
+	ev := admittingEvent(events)
+	w = packWords(w, ev != nil && isBusinessDigest(ev.PackDigest))
 	ask := markedCheckCard(w, state, snap, r, events)
 	// The question takes the facts line's unit: the amount reads as the
 	// limit beside it does (#2868).
@@ -1054,6 +1061,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	terms := state.terms
 	if snap.Terms != nil {
 		terms = overlayTerms(terms, *snap.Terms)
+		// A price carried over from another currency is not this one's: no
+		// breakdown is claimed from it.
+		if t := snap.Terms; t.PriceMinor == nil && snap.AmountMinor != nil && t.Currency != "" && !strings.EqualFold(t.Currency, state.terms.Currency) {
+			terms.PriceMinor = nil
+		}
 	}
 	// The proposal's currency: the snapshot's, else the deal's, else the one
 	// the user asked in, as evaluateDeal reads it.
@@ -1146,6 +1158,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
+	// What a business check could not compare comes first: it is never
+	// dropped for another line. No other deal's card changes for it.
+	if line := notComparedLine(w, r); state.business && line != "" {
+		ask.GoodToKnow = line
+	}
 	// Said once, under good to know, never in the reasons. A line that ends in a link is followed by a
 	// line break, not a period (a period would read as part of the link).
 	extra := pickNoteList(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false)
@@ -1405,6 +1422,38 @@ func disclosureWords(w cli.Wording, classes []string) string {
 	return listWords(words, "and")
 }
 
+// amountWithParts is the amount with what it is made of (actionstate#3854):
+// for one item, the price and the rest as tax and fees; for more, the
+// quantity and unit price when quantity x price fits within the amount, else
+// the amount alone, as it is when no quantity is stated.
+func amountWithParts(w cli.Wording, amount int64, terms dealTerms, money func(int64) string) string {
+	p, q := terms.PriceMinor, terms.Quantity
+	switch {
+	case p == nil:
+	case q == 1 && amount > *p:
+		return w.Line("card.facts.breakdown", cli.V{"base": money(*p), "extra": money(amount - *p)})
+	case q > 1 && *p > 0 && *p <= amount/q:
+		v := cli.V{"quantity": fmt.Sprint(q), "unit": money(*p), "total": money(amount)}
+		if extra := amount - *p*q; extra > 0 {
+			v["extra"] = money(extra)
+			return w.Line("card.facts.units_extra", v)
+		}
+		return w.Line("card.facts.units", v)
+	}
+	return money(amount)
+}
+
+// notComparedWords names the agreed conditions this payment does not give.
+func notComparedWords(r dealCheckResult) string {
+	var names []string
+	for _, d := range r.Differences {
+		if d.Rule == ruleTermsNotCompared {
+			names = append(names, agreedWords(strings.TrimPrefix(d.Field, "conditions.")))
+		}
+	}
+	return listWords(names, "and")
+}
+
 // cardFactsLine is the money line: the amount (with what it adds to the price),
 // the rail, whether it comes back, and whether it is within the limit.
 func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, terms dealTerms, money, limitMoney func(int64) string, sameCur, capMine bool, broken []limitSaid) string {
@@ -1416,12 +1465,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if amount == nil {
 		return ""
 	}
-	var parts []string
-	if p := terms.PriceMinor; p != nil && *amount > *p {
-		parts = append(parts, w.Line("card.facts.breakdown", cli.V{"base": money(*p), "extra": money(*amount - *p)}))
-	} else {
-		parts = append(parts, money(*amount))
-	}
+	parts := []string{amountWithParts(w, *amount, terms, money)}
 	// What may be taken, when more than the charge: it is what a limit binds.
 	if m := snap.AuthorizedMaxMinor; m != nil && *m > *amount && (state.intent.MaxTotalMinor == nil || !sameCur || *m != *state.intent.MaxTotalMinor) {
 		// Said only when it is not the limit itself, said next.
@@ -1785,6 +1829,16 @@ func outsideValue(a dealcheck.MaterialityAttribute) string {
 		return "(not shown)"
 	}
 	return a.Value
+}
+
+// notComparedLine names everything a check could not compare, "" when there
+// is nothing.
+func notComparedLine(w cli.Wording, r dealCheckResult) string {
+	skipped := slices.DeleteFunc(slices.Clone(r.Unverified), func(u string) bool { return !isNotCompared(u) })
+	if len(skipped) == 0 {
+		return ""
+	}
+	return w.Line("card.good_to_know.unverified", cli.V{"claim": strings.Join(skipped, "; ")})
 }
 
 // cardGoodToKnow is at most one line: a choice the agent made that did not

@@ -22,6 +22,16 @@
       "label": "example"
     },
     {
+      "path": "packs/admission-business",
+      "id": "asg/admission_business/1.0.0",
+      "version": "1.0.0",
+      "scope": "admission",
+      "definition_digest": "2e7c3e994fc307934d3ee35511dbb45e3486402d7f4a5a457c6095c60b2285e3",
+      "source": "packs/admission-business/pack-source.yaml",
+      "compiled": "packs/admission-business/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/admission-muse-buyer",
       "id": "asg/admission_muse_buyer/1.4.0",
       "version": "1.4.0",

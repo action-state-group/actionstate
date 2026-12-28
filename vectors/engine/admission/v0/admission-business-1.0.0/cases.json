@@ -1,0 +1,452 @@
+{
+  "pack": "asg/admission_business/1.0.0",
+  "source": "actionstate#3836: admission-business@1's fixtures, the decision cases of docs/design/business-rules-pack.md section 4. Each case is an evaluator input (admission pack profile v0 section 5, with payment.term) and the decision expected, written by hand; the Go and Rust evaluators decide each the same (vectors/engine/admission/v0/admission-business-1.0.0).",
+  "cases": [
+    {
+      "case": "invoice-with-term-within-limit-goes",
+      "why": "A priced order paid by invoice with a stated term, within the buyer's limit, from a seller with no card.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "invoice",
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "GO",
+        "source": "rows",
+        "tier": "T1"
+      }
+    },
+    {
+      "case": "invoice-without-term-limits",
+      "why": "No payment term is stated on the offer.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "invoice",
+          "refundable": true
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    },
+    {
+      "case": "invoice-with-blank-term-limits",
+      "why": "A blank term is no term.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "invoice",
+          "refundable": true,
+          "term": "  "
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    },
+    {
+      "case": "card-payment-limits",
+      "why": "A card payment is not admitted under the business rules.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "card",
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    },
+    {
+      "case": "bank-transfer-limits",
+      "why": "Another rail is not admitted, even with a term.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "bank_transfer",
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    },
+    {
+      "case": "rail-not-recorded-limits",
+      "why": "A payment whose rail is not recorded.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    },
+    {
+      "case": "no-limit-limits",
+      "why": "An order with no stated limit is not admitted on an assumed one.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "invoice",
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": null
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    },
+    {
+      "case": "over-limit-limits",
+      "why": "The total is above the buyer's limit.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "50000.01",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "invoice",
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    },
+    {
+      "case": "limit-in-another-currency-limits",
+      "why": "A limit is never converted.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "invoice",
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "EUR"
+        }
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    },
+    {
+      "case": "deny-listed-is-no",
+      "why": "A seller on the person's deny list.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 0,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 0,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": true
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "invoice",
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "NO",
+        "source": "deny-list",
+        "tier": null
+      }
+    },
+    {
+      "case": "conflicting-deal-limits",
+      "why": "A deal with the seller is CONFLICTING.",
+      "input": {
+        "now": "2026-12-21T12:00:00Z",
+        "amount": "40000",
+        "currency": "USD",
+        "platform": {},
+        "card": {},
+        "selection": {},
+        "own": {
+          "exchanges": 1,
+          "settled": 0,
+          "held_halves": 0,
+          "conflicting": 1,
+          "verdicts": []
+        },
+        "operator": {
+          "deny_listed": false
+        },
+        "vouches": [],
+        "subject": "",
+        "judged": {},
+        "asks": {},
+        "asks_made": 0,
+        "payment": {
+          "rail": "invoice",
+          "refundable": true,
+          "term": "30 days after invoice"
+        },
+        "buyer_limit": {
+          "amount": "50000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "verdict": "LIMIT",
+        "source": "rows",
+        "tier": "T0"
+      }
+    }
+  ]
+}

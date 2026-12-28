@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math/big"
 	"reflect"
 	"regexp"
@@ -1276,7 +1277,9 @@ type dealState struct {
 	// switchedCheck is the latest pay, commit or sign check since the switch: only its yes ends the ask.
 	switchedCheck string
 	// admitted is set once the retail admission covers this deal: it is for one shop.
-	admitted     bool
+	admitted bool
+	// business is set once that admission is under the business rules.
+	business     bool
 	route        dealWho
 	routeSet     bool
 	routeCouldnt bool
@@ -1393,6 +1396,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				}
 			}
 		case "admission":
+			s.business = s.business || (e.Admission != nil && e.Admission.AdmitDigest != "" && isBusinessDigest(e.Admission.PackDigest))
 			s.admitted = s.admitted || (e.Admission != nil && e.Admission.AdmitDigest != "")
 		case "acceptance":
 			// A cancel calls off only the acceptances before it: the
@@ -2088,6 +2092,18 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 			continue
 		}
 		add("terms", "terms_changed", d.key, fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b))
+	}
+
+	// Under the business rules an agreed condition a check does not give again
+	// is never passed in silence: a payment asks, and any other check lists it
+	// as not compared (actionstate#3836).
+	if s.business {
+		if snap.Action == "pay" {
+			for _, k := range omittedConditions(s, snap) {
+				add("terms", ruleTermsNotCompared, "conditions."+k, fmt.Sprintf("%s was agreed and is not given at this payment: not compared", agreedWords(k)))
+			}
+		}
+		r.Unverified = append(r.Unverified, notCompared(s, snap)...)
 	}
 
 	// Same way back? Any change of rail or refundability from what was
@@ -3987,6 +4003,60 @@ func (s dealState) splitDelegated(picks []dealcheck.MaterialityAttribute) (agent
 // dealBuiltinRules is the rule table capsulectl's own deal check evaluates, by
 // question, in the order evaluateDeal asks them. A test keeps it equal to the
 // rules evaluateDeal emits.
+// ruleTermsNotCompared is an agreed condition a business payment check does
+// not give. It comes from the deal's admission, so it is outside the built-in
+// rule table, as ruleAdmissionNotCovering is.
+const ruleTermsNotCompared = "terms_not_compared"
+
+// bankAccountCondition is the condition the skill agrees a bank account as.
+const bankAccountCondition = "bank_account"
+
+// agreedWords is a condition's name as the person reads it.
+func agreedWords(key string) string { return strings.ReplaceAll(key, "_", " ") }
+
+// omittedConditions are the agreed conditions snap does not give again.
+func omittedConditions(s dealState, snap dealSnapshot) []string {
+	var given map[string]string
+	if snap.Terms != nil {
+		given = snap.Terms.Conditions
+	}
+	var out []string
+	for _, k := range slices.Sorted(maps.Keys(s.agreed.Conditions)) {
+		if strings.TrimSpace(s.agreed.Conditions[k]) != "" && strings.TrimSpace(given[k]) == "" {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// notCompared is what a check that asks nothing about it could not compare:
+// off a payment, each agreed condition it does not give; on any check, a bank
+// account no one agreed.
+func notCompared(s dealState, snap dealSnapshot) []string {
+	var out []string
+	if snap.Action != "pay" {
+		for _, k := range omittedConditions(s, snap) {
+			out = append(out, agreedPrefix+agreedWords(k)+notComparedSuffix)
+		}
+	}
+	if snap.Terms != nil && strings.TrimSpace(snap.Terms.Conditions[bankAccountCondition]) != "" && strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" {
+		out = append(out, noneAgreed)
+	}
+	return out
+}
+
+// The words notCompared says a thing in, which isNotCompared reads.
+const (
+	agreedPrefix      = "the agreed "
+	notComparedSuffix = ", not compared"
+	noneAgreed        = "the bank account, not compared: none was agreed"
+)
+
+// isNotCompared is whether an unverified line is one of notCompared's.
+func isNotCompared(line string) bool {
+	return line == noneAgreed || strings.HasPrefix(line, agreedPrefix) && strings.HasSuffix(line, notComparedSuffix)
+}
+
 var dealBuiltinRules = []struct {
 	Question string
 	Rules    []string

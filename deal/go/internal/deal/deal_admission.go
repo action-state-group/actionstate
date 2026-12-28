@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -101,7 +102,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return err
 		}
 		if admittingEvent(stored) == nil {
-			return s.refusedByRules("retail.refused.selling", p.ID+" is for purchases: deal "+dealID+" is a sale (this side is the seller), so it is not admitted under it")
+			return s.refusedByRules(packKey(p, "retail.refused.selling"), p.ID+" is for purchases: deal "+dealID+" is a sale (this side is the seller), so it is not admitted under it")
 		}
 	}
 	checker, err := s.packChecker(ctx)
@@ -110,7 +111,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	entries, err := readPackEntries(s, ctx, checker)
 	if err != nil {
-		return s.refusedOrder(ctx, d, "retail.refused.record_unreadable", "no retail order is admitted: "+err.Error())
+		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.record_unreadable"), "no retail order is admitted: "+err.Error())
 	}
 	approval, err := s.standingApproval(ctx, checker, entries, p)
 	if err != nil {
@@ -118,7 +119,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	// After the record is read, so the message says whether the rules were approved only when that is known.
 	if fault := payablePinFault(checker.Pin); fault != "" {
-		return s.refusedOrder(ctx, d, "retail.refused.unpayable_pin_admit", unpayablePinStop(fault, approval != ""))
+		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.unpayable_pin_admit"), unpayablePinStop(fault, approval != ""))
 	}
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {
@@ -132,12 +133,12 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return cli.InputError("deal " + dealID + " was already admitted under " + ev.PackID + " at digest " + ev.PackDigest + ": a deal has one admission decision")
 		}
 		if approval == "" || approval != ev.Approval {
-			return s.refusedOrder(ctx, d, "retail.refused.approval_changed", "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
+			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.approval_changed"), "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
 		}
 		// A shop denied since the evaluation is refused too: the person's
 		// latest word on the shop holds until the admit is sealed.
 		if list := s.readDenyList(ctx, checker, entries); !list.held || list.denies(ev.Shop) {
-			return s.refusedOrder(ctx, d, "retail.refused.denied_since", "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
+			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied_since"), "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
 		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
 	}
@@ -150,7 +151,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		}) {
 			key = "retail.refused.approval_ended"
 		}
-		return s.refusedOrder(ctx, d, key, "the person has not approved "+p.ID+" (or withdrew it): run `deal pack approve --pack PACK` and have them answer it, then admit again")
+		return s.refusedOrder(ctx, d, packKey(p, key), "the person has not approved "+p.ID+" (or withdrew it): run `deal pack approve --pack PACK` and have them answer it, then admit again")
 	}
 	// A deal agreed, or holding an admit sealed otherwise, has its one
 	// admission decision: nothing is evaluated or kept for it here, so no
@@ -170,9 +171,9 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	list := s.readDenyList(ctx, checker, entries)
 	if !list.held {
-		return s.refusedOrder(ctx, d, "retail.refused.deny_unreadable", "the person's deny list cannot be read (none is held), so no retail order is admitted: run `deal pack approve --pack PACK` again")
+		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.deny_unreadable"), "the person's deny list cannot be read (none is held), so no retail order is admitted: run `deal pack approve --pack PACK` again")
 	}
-	facts, err := s.retailFacts(ctx, d, events)
+	facts, err := s.retailFacts(ctx, d, events, isBusinessPack(p))
 	if err != nil {
 		return err
 	}
@@ -181,10 +182,10 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err != nil {
 		if facts.wire.Operator.DenyListed {
 			// Whatever the person's records say, they cannot admit this shop.
-			return s.refusedOrder(ctx, d, "retail.refused.denied", "the shop is on the person's deny list, so the retail rules do not admit this order")
+			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied"), "the shop is on the person's deny list, so the retail rules do not admit this order")
 		}
 		if notCheckpointed(err) {
-			return s.waitingOrder(ctx, d, err)
+			return s.waitingOrderUnder(ctx, d, isBusinessPack(p), err)
 		}
 		return err
 	}
@@ -250,11 +251,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if !dec.AdmitsDeal {
 		result := admissionResult(dealID, ev, dec.Verdict, "")
 		w, _ := cli.ActiveWording(s.p)
-		result["requirement"], result["reason"] = retailRequirement, refusedOrderReason(w, dec, facts.wire, card)
+		result["requirement"], result["reason"] = retailRequirement, refusedOrderReason(packWords(w, isBusinessPack(p)), dec, facts.wire, card)
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
-		return cli.Hint(cli.ErrRefused, "the retail rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
+		return cli.Hint(cli.ErrRefused, "the "+rulesName(isBusinessPack(p))+" rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
 	}
 	return s.sealAdmission(ctx, c, dealID, ev)
 }
@@ -414,6 +415,9 @@ type retailWire struct {
 type retailPayment struct {
 	Rail       *string `json:"rail"`
 	Refundable *bool   `json:"refundable"`
+	// Term is the offer's payment term, sent only under a business pack
+	// (actionstate#3836).
+	Term *string `json:"term,omitempty"`
 }
 
 type retailLimit struct {
@@ -487,6 +491,14 @@ func (c servedCard) failedRows(rows []admission.RowResult) string {
 	return strings.Join(why, ", and ")
 }
 
+// key is a wording key as said under the pack the facts are read for.
+func (f retailDealFacts) key(key string) string {
+	if f.business {
+		return businessKeyPrefix + key
+	}
+	return key
+}
+
 // shownCardWhy is what a refusal adds about the card the shop showed, "" when
 // there is nothing to say of it.
 func shownCardWhy(c *servedCard) string {
@@ -510,7 +522,7 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 		// said to be no card. The reason given is the latest card's.
 		for _, e := range slices.Backward(events) {
 			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil {
-				return nil, s.refusedByRules("retail.refused.card_missing", "the shop showed a History card for this order, so it is not decided as if there were none: pass the shop's card with --card"+shownCardWhy(ev.Card))
+				return nil, s.refusedByRules(facts.key("retail.refused.card_missing"), "the shop showed a History card for this order, so it is not decided as if there were none: pass the shop's card with --card"+shownCardWhy(ev.Card))
 			}
 		}
 		failed, err := s.failedCardHeld(ctx, facts.shop)
@@ -518,7 +530,7 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 			return nil, err
 		}
 		if failed {
-			return nil, s.refusedByRules("retail.refused.card_before", "this shop showed a History card before that did not pass your retail rules, so it is not admitted as a shop that shows none: ask it for its current card and pass it with --card")
+			return nil, s.refusedByRules(facts.key("retail.refused.card_before"), "this shop showed a History card before that did not pass your retail rules, so it is not admitted as a shop that shows none: ask it for its current card and pass it with --card")
 		}
 		return nil, nil
 	}
@@ -627,9 +639,11 @@ func cardRowsFailed(ev *dealAdmission) (timeless, others bool, err error) {
 }
 
 type retailDealFacts struct {
-	wire   retailWire
-	shop   []string
-	intent string
+	// business is set under a business rules pack.
+	business bool
+	wire     retailWire
+	shop     []string
+	intent   string
 	// domain is the shop's own website, "" when the opening names none or a
 	// marketplace's.
 	domain string
@@ -638,8 +652,9 @@ type retailDealFacts struct {
 // retailFacts reads the deal's sealed facts: the offer's price and currency,
 // the opening's recourse and counterparty, and the limit in force from the
 // intents (the asked currency, else the opening's, each at its own scale).
-func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []sealedEvent) (retailDealFacts, error) {
+func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []sealedEvent, business bool) (retailDealFacts, error) {
 	var f retailDealFacts
+	f.business = business
 	st, err := foldDeal(events)
 	if err != nil {
 		return f, err
@@ -659,7 +674,7 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		return f, cli.InputError("deal " + d.DealID + "'s offer is not an x-deal-v1 propose record")
 	}
 	if prop.Terms.PriceMinor == nil || *prop.Terms.PriceMinor <= 0 {
-		return f, s.refusedNoPrice(ctx, d, "the retail rules pack is for purchases: deal "+d.DealID+"'s offer states no price (terms.price_minor absent or 0), so it is not admitted under it. "+
+		return f, s.refusedNoPrice(ctx, d, business, "the retail rules pack is for purchases: deal "+d.DealID+"'s offer states no price (terms.price_minor absent or 0), so it is not admitted under it. "+
 			"The offer is sealed, so editing the file does not change it: make a new offer whose terms carry price_minor, the item's price in the currency's smallest unit, record the intent with its opening on that new deal (deal note --kind intent --opening), then admit it")
 	}
 	cur := strings.ToUpper(prop.Terms.Currency)
@@ -668,12 +683,30 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		return f, cli.InputError("deal " + d.DealID + "'s offer is priced in " + strconv.Quote(prop.Terms.Currency) + ", a currency with no known scale: the retail rules cannot read its amount")
 	}
 	f.wire.Now = cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339)
-	f.wire.Amount, f.wire.Currency = minorDecimal(*prop.Terms.PriceMinor, scale), cur
+	amount := *prop.Terms.PriceMinor
+	// The business rules' limit binds the whole order, not one unit of it.
+	if q := prop.Terms.Quantity; business && q != nil && *q > 1 {
+		if amount > math.MaxInt64 / *q {
+			return f, cli.InputError("deal " + d.DealID + "'s offer totals more than any amount can hold: check its quantity and price_minor")
+		}
+		amount *= *q
+	}
+	// Nor less than what `deal agree` holds the buyer to: the amounts its rows
+	// owe, or a larger deposit.
+	if business {
+		if held, _, mixed := agreedTotal(prop, xdealv1.RoleBuyer); !mixed && held != nil && *held > amount {
+			amount = *held
+		}
+	}
+	f.wire.Amount, f.wire.Currency = minorDecimal(amount, scale), cur
 	if r := st.open.Recourse; r.Rail != "" {
 		rail := r.Rail
 		f.wire.Payment.Rail = &rail
 	}
 	f.wire.Payment.Refundable = st.open.Recourse.Refundable
+	if term, ok := prop.Terms.Conditions["payment_term"]; ok && business {
+		f.wire.Payment.Term = &term
+	}
 	if st.intent.MaxTotalMinor != nil {
 		bound := strings.ToUpper(st.boundCurrency())
 		if bs, ok := dealprofile.AssetScale(bound); ok && bound != "" {
@@ -857,7 +890,11 @@ const ruleAdmissionNotCovering = "admission_not_covering"
 // used, what the checkout changed that the rules do not admit (empty when
 // the checkout is covered) and the advice that fits its cause.
 type retailCoverage struct {
-	ev         *dealAdmission
+	ev *dealAdmission
+	// skipped is what the check could not compare; noPayment is set on a check
+	// that is not a payment, which says only that.
+	skipped    []string
+	noPayment  bool
 	rail       string
 	refundable *bool
 	limit      *retailLimit
@@ -917,14 +954,29 @@ func (s *dealSession) currentDenyList(ctx context.Context) denyReader {
 // payee (sameParty), and a checkout that names none is not shown to be it.
 func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, deny denyReader) *retailCoverage {
 	ev := admittingEvent(events)
-	if ev == nil || !isRetailDigest(ev.PackDigest) || snap.Action != "pay" {
+	if ev == nil || !isRetailDigest(ev.PackDigest) {
 		return nil
+	}
+	// What the business rules could not compare is said on a check that
+	// passes too, whatever it is about to do.
+	var skipped []string
+	if isBusinessDigest(ev.PackDigest) {
+		if st, err := foldDeal(events); err == nil {
+			skipped = notCompared(st, snap)
+		}
+	}
+	if snap.Action != "pay" {
+		if len(skipped) == 0 {
+			return nil
+		}
+		return &retailCoverage{ev: ev, skipped: skipped, noPayment: true}
 	}
 	channel := ""
 	if len(events) > 0 && events[0].Event.Open != nil {
 		channel = events[0].Event.Open.Channel
 	}
-	cov := &retailCoverage{ev: ev}
+	cov := &retailCoverage{ev: ev, skipped: skipped}
+	w = packWords(w, isBusinessDigest(ev.PackDigest))
 	var in retailWire
 	if err := json.Unmarshal(ev.Inputs, &in); err != nil {
 		cov.hold(w, "retail.change.unreadable", nil, "retail.next.other")
@@ -965,7 +1017,8 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 		}
 		in.Amount, in.Currency = minorDecimal(bound, scale), cur
 	}
-	in.Payment = retailPayment{}
+	// The checkout names no payment term: the one sealed at admission stands.
+	in.Payment = retailPayment{Term: in.Payment.Term}
 	if r := snap.Recourse; r != nil {
 		if r.Rail != "" {
 			rail := r.Rail
@@ -1007,6 +1060,10 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 			failed[r.Row] = true
 		}
 	}
+	// The term sealed at admission stands, so only the rail can fail here.
+	if failed["invoice-with-term"] {
+		cov.hold(w, "retail.change.not_invoice", nil, "retail.next.card")
+	}
 	card := failed["refundable-card"]
 	if failed["buyer-limit"] {
 		switch l := cov.limit; {
@@ -1044,9 +1101,15 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 	}
 }
 
+// business is whether the admission ran under the business rules.
+func (cov *retailCoverage) business() bool {
+	return cov.ev != nil && isBusinessDigest(cov.ev.PackDigest)
+}
+
 // holdText is the hold's own text: what changed, that the checkout can't be
 // paid, and the advice for its cause.
 func (cov *retailCoverage) holdText(w cli.Wording) string {
+	w = packWords(w, cov.business())
 	return w.Line("retail.hold", map[string]string{"changes": strings.Join(cov.changes, "; "), "next": w.Line(cov.next, nil)})
 }
 
@@ -1084,18 +1147,24 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 	// A check made before the retail admission was never evaluated under
 	// it, and the person never heard what it covers (its say lines).
 	if a := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Event.Admission == cov.ev }); a > i {
-		return s.refusedByRules("retail.refused.check_before", "check "+check+" was made before this deal was admitted under the retail rules. Nothing was sent: run deal check again, and tell the person what it says")
+		return s.refusedByRules(admissionKey(cov.ev, "retail.refused.check_before"), "check "+check+" was made before this deal was admitted under the retail rules. Nothing was sent: run deal check again, and tell the person what it says")
 	}
+	w = packWords(w, cov.business())
 	if len(cov.changes) > 0 {
 		text := capitalized(w.Line("card.why.admission_not_covering", nil)) + ". " + cov.holdText(w) + " Nothing was sent."
 		// The person's sentence is said only here, before the payment is
 		// handed over: a later step of it can't say that it was not paid.
 		return &rulesRefusal{error: cli.Hint(cli.ErrRefused, text), reason: cov.holdText(w) + " " + w.Line("retail.refused.stopped", nil)}
 	}
+	// Under the business rules a payment is referenced only by the seller's
+	// order number: a card or Lightning reference is not an invoice.
+	if ev := admittingEvent(events); ev != nil && isBusinessDigest(ev.PackDigest) && refType != merchantOrderType {
+		return s.refusedByRules(admissionKey(cov.ev, "retail.refused.check_other_payment"), "check "+check+" was admitted for a payment by invoice, which is referenced only by the seller's order number, not by a "+refType+" reference. Nothing was sent")
+	}
 	// A card check is sent only as a card payment: under a reference type
 	// a card checkout takes (an order number), never another rail's.
 	if normRail(cov.rail) == "card" && !cardRefTypes[refType] {
-		return s.refusedByRules("retail.refused.check_other_payment", "check "+check+" was admitted for a card payment, and a "+refType+" reference is not one. Nothing was sent: run deal check again with the rail the payment will run on")
+		return s.refusedByRules(admissionKey(cov.ev, "retail.refused.check_other_payment"), "check "+check+" was admitted for a card payment, and a "+refType+" reference is not one. Nothing was sent: run deal check again with the rail the payment will run on")
 	}
 	return nil
 }
@@ -1170,6 +1239,14 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 	if cov == nil || len(cov.changes) > 0 {
 		return nil
 	}
+	var said []string
+	for _, what := range cov.skipped {
+		said = append(said, capitalized(what)+".")
+	}
+	if cov.noPayment {
+		return said
+	}
+	w = packWords(w, cov.business())
 	refundable := w.Line("retail.pay.not_refundable", nil)
 	if cov.refundable != nil && *cov.refundable {
 		refundable = w.Line(refundableKey(cov.rail, "retail.pay.refundable"), nil)
@@ -1181,7 +1258,7 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 	if line := admittedNoCard(w, cov.ev); line != "" {
 		lines = append(lines, line)
 	}
-	return lines
+	return append(lines, said...)
 }
 
 // admittedNoCard is the point 6 sentence for an admission (design section
@@ -1191,12 +1268,13 @@ func admittedNoCard(w cli.Wording, ev *dealAdmission) string {
 	if ev == nil || ev.AdmitDigest == "" || ev.Approval == "" || ev.CardReceived || !isRetailDigest(ev.PackDigest) {
 		return ""
 	}
-	return w.Line("retail.admitted.no_card", nil)
+	return packWords(w, isBusinessDigest(ev.PackDigest)).Line("retail.admitted.no_card", nil)
 }
 
 // refusedNoPrice is an order whose offer states no price: the agent can put it
 // right, so the sentence says what is missing and what to do.
-func (s *dealSession) refusedNoPrice(ctx context.Context, d *v1Deal, msg string) error {
+func (s *dealSession) refusedNoPrice(ctx context.Context, d *v1Deal, business bool, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
+	w = packWords(w, business)
 	return &rulesRefusal{error: cli.InputError(msg), reason: w.Line("retail.refused.no_price", map[string]string{"money": s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")}), requirement: "input"}
 }

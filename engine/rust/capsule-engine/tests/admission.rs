@@ -615,6 +615,13 @@ fn retail_fixtures() {
     check_pack_fixtures("admission-retail-1.0.0");
 }
 
+/// actionstate#3836: admission-business@1, the decision cases of
+/// docs/design/business-rules-pack.md section 4.
+#[test]
+fn business_fixtures() {
+    check_pack_fixtures("admission-business-1.0.0");
+}
+
 /// retail_test.go TestRetailCardReceived: under a pack with an on_unread
 /// no_card row the decision records whether a card was received, and a
 /// card row recorded for no card lowers no tier; under any other pack the
