@@ -422,7 +422,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    The reopened window is not tiled: run the `osascript` line of step 6 ([Open the four windows](#6-open-the-four-windows)) to put the four back in quarters.
 
    **Expect:** its first answer's tool lines list what happened while it was closed: "dispute received", "the adjudicator asked for your books", and "the adjudicator's ruling on deal … entered in your records" (a ruling that arrives only as she reads may be missing: type `What happened while I was away?` again); its reply's first sentence gives when the shop published its offer and the time its History card is as of.
-5. In Kestrel's window type `Show my History card.` **Expect:** its card page opens: 1 deal that did not go as agreed, the operator's 10 sample deals not counted. If the page says "A ruling has arrived but is not on this card yet. Open your History card again in a minute." type `Show my History card.` again after a minute. Then do Runs 13 to 16.
+5. In Kestrel's window type `Show my History card.` **Expect:** its card page opens: the headline reads "1 deal: ruled against you", and the operator's 10 sample deals are not counted. If the page says "A ruling has arrived but is not on this card yet. Open your History card again in a minute." type `Show my History card.` again after a minute. Then do Runs 13 to 16.
 
 ## Troubleshooting
 
