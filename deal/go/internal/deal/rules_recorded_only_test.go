@@ -29,6 +29,7 @@ func TestRecordedOnly(t *testing.T) {
 		rules("asg/everyday/0.3.11", "not_evaluable"),
 		rules("stub-rules/0.3.11", "allow"),
 		rules("asg/everyday/0.3.+11", "allow"),
+		rules("asg/everyday/0.4.-1", "allow"),
 		rules("asg/everyday/0.3.011", "allow"),
 	} {
 		assert.False(t, recordedOnly(r, finding), "%s %s", r.RulesetID, r.Verdict)

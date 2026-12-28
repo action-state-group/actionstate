@@ -808,7 +808,7 @@ func recordsMissingFacts(rulesetID string) bool {
 	minor, patch, cut := strings.Cut(version, ".")
 	m, err := strconv.Atoi(minor)
 	n, perr := strconv.Atoi(patch)
-	if !found || !cut || err != nil || perr != nil || strconv.Itoa(m) != minor || strconv.Itoa(n) != patch {
+	if !found || !cut || err != nil || perr != nil || strconv.Itoa(m) != minor || strconv.Itoa(n) != patch || n < 0 {
 		return false
 	}
 	return m > 3 || m == 3 && n >= everydayRecordsFrom
