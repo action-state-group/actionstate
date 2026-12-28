@@ -45,6 +45,7 @@ import subprocess
 import sys
 import threading
 import time
+import html
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -2558,7 +2559,24 @@ def _standing_approval(agent) -> str:
         said = ("You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off "
                 "it. To be asked again, reopen this window.")
     print(said)
+    _answer_page(agent, said)
     return said
+
+
+def _answer_page(agent, said: str) -> None:
+    """The owner's answer on a page of its own, opened as History and receipt pages are (:func:`pages.open_page`, a
+    person's windows only): its title, the sentence the tool printed and the time with its zone. A tool's words reach the
+    chat only if the window's agent writes them, and it can end its turn without doing so (actionstate#3871). Nothing is
+    read back from it, and a page that cannot be written stops nothing."""
+    import pages
+
+    when = screens.local_time(datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    try:
+        pages.open_page(pages.write(getattr(agent, "name", ROLE), "answer",
+                                    '<!doctype html><meta charset="utf-8"><title>Your answer</title><h1>Your answer</h1>'
+                                    f"<p>{html.escape(said)}</p><p>{html.escape(when)}</p>\n"))
+    except OSError:
+        pass  # the sentence is in the tool's lines and the shop's activity
 
 
 def _log_owner_answer(agent, said: str) -> None:
@@ -2650,9 +2668,11 @@ def ard_seller_watch() -> None:
     for c in (agent.b.claims() if agent.b is not None else []):
         how = dialog_answer(*_claim_dialog(c), "Accept", "Don't accept")
         agent.b.claim_answer(c["deal_id"], how == "yes")
-        print(f"You accepted {label(c['buyer'])}'s warranty claim: your shop signed that the warranty was not met, and "
-              "the adjudicator can rule against you on that." if how == "yes" else
-              f"You did not accept {label(c['buyer'])}'s warranty claim: nothing was signed, and the case needs a person.")
+        said = (f"You accepted {label(c['buyer'])}'s warranty claim: your shop signed that the warranty was not met, and "
+                "the adjudicator can rule against you on that." if how == "yes" else
+                f"You did not accept {label(c['buyer'])}'s warranty claim: nothing was signed, and the case needs a person.")
+        print(said)
+        _answer_page(agent, said)
     questions = agent.b.owner_questions() if agent.b is not None else []
     if not questions:
         print("No counter is waiting for your yes.")
@@ -2661,11 +2681,13 @@ def ard_seller_watch() -> None:
         title, text = _owner_dialog(q)
         how = dialog_answer(title, text, "Yes", "No")
         done = agent.b.owner_answer(q["counter"], how == "yes")
-        print({"agreed": "You said yes: your shop agreed and signed.",
-               "countered": "You said yes: your shop sent its signed counter.",
-               "declined": "Your shop declined the counter, signed; your offer stands.",
-               "closed": f"{label(BUYER)} had already accepted your earlier offer, so this counter is closed and nothing was "
-                         "sent. The deal stands on that offer's terms."}[done])
+        said = {"agreed": "You said yes: your shop agreed and signed.",
+                "countered": "You said yes: your shop sent its signed counter.",
+                "declined": "Your shop declined the counter, signed; your offer stands.",
+                "closed": f"{label(BUYER)} had already accepted your earlier offer, so this counter is closed and nothing was "
+                          "sent. The deal stands on that offer's terms."}[done]
+        print(said)
+        _answer_page(agent, said)
 
 
 @_tool(*_B_BUYER)

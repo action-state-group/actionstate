@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import html
+
 import pytest
 
 pytest.importorskip("mcp")
 import desktop_server as ds
+import pages
 
 APPROVED = "You approved your offer-terms file abcdef012345: your shop sealed its digest"
 NOT_APPROVED = "You did not approve your offer-terms file"
@@ -72,3 +75,30 @@ def test_two_claim_answers_worded_the_same_both_reach_the_activity(monkeypatch, 
         (tmp_path / "claims" / f"{deal_id}.json").write_text('{"buyer": "becket"}')
         b.claim_answer(deal_id, False)
     assert len([line for line in agent.log if "I signed nothing" in line]) == 2
+
+
+@pytest.mark.parametrize("answer, sentence", [("yes", APPROVED), (ds.NO, NOT_APPROVED)])
+def test_the_answer_opens_as_a_page(shop, monkeypatch, answer, sentence):
+    """actionstate#3871: the agent may write nothing after its tools, so the answer is a page too."""
+    opened = []
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: answer)
+    monkeypatch.setattr(ds.screens, "local_time", lambda iso: "2026-12-28 12:00:00 CST")
+    monkeypatch.setattr(pages, "write", lambda name, kind, page: opened.append((name, kind, page)) or page)
+    monkeypatch.setattr(pages, "open_page", lambda path: True)
+    ds.ard_seller_watch()
+    ds.ard_seller_watch()
+    (name, kind, page), = opened
+    assert (name, kind) == ("tallbrook", "answer")
+    assert "<title>Your answer</title>" in page and html.escape(sentence) in page and "2026-12-28 12:00:00 CST" in page
+    assert "<button" not in page and "<script" not in page
+
+
+def test_a_page_that_cannot_be_written_stops_nothing(shop, monkeypatch):
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
+    monkeypatch.setattr(ds.screens, "local_time", lambda iso: iso)
+
+    def full(*a):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(pages, "write", full)
+    assert APPROVED in ds.ard_seller_watch()
