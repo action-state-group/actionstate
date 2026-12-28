@@ -503,6 +503,7 @@ func dealConditionValues(events []sealedEvent) []string {
 func dealShareGate(data []byte, events []sealedEvent, audience string, own ...string) error {
 	own = append(dealOwnIDs(events), own...)
 	allowed := append(dealShareableIDs(events, audience), own...)
+	data = withoutReceivedOperators(data)
 	if err := dealPageGate(data, events, allowed...); err != nil {
 		return err
 	}

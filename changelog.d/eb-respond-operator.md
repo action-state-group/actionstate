@@ -1,0 +1,1 @@
+- `capsulectl deal respond` no longer refuses to answer when the other side's profile name holds its own shop name, as `ard-tallbrook` does for "Tallbrook".

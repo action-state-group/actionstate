@@ -1,0 +1,32 @@
+package deal
+
+import (
+	"testing"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/stretchr/testify/assert"
+)
+
+// An answer to the adjudicator carries the records the other side signed, each
+// with the operator label that side chose. A shop with a one-word name whose
+// label holds it must not stop the buyer answering.
+func TestTheOtherSidesOperatorLabelIsNotAPrivateValue(t *testing.T) {
+	events := []sealedEvent{{Event: dealEvent{Kind: "open", DealID: "deal-1", Open: &dealOpen{Who: dealWho{Name: "Tallbrook"}}}}}
+	received := func(label string) string {
+		return `"extensions":{"other":"text","x-deal-v1":{"book":{"received":{"records":{"d":{"record":{"operator":"` + label + `"}}}}}}}`
+	}
+	gate := func(s string) error { return dealShareGate([]byte(s), events, dealprofile.AudienceAdjudicator) }
+
+	copied := "{" + received("ard-tallbrook") + "}"
+	assert.Error(t, dealPageGate([]byte(copied), events), "the label holds the shop's name")
+	assert.NoError(t, gate(copied))
+	// The file for the adjudicator wraps the bundle.
+	assert.NoError(t, gate(`{"bundle":`+copied+`}`))
+
+	// The same text anywhere else is still refused, also when the label is
+	// the name itself.
+	assert.Error(t, gate(`{"note":"Tallbrook",`+received("ard-tallbrook")+`}`))
+	assert.Error(t, gate(`{"note":"Tallbrook",`+received("Tallbrook")+`}`))
+	// A record of this party's own is not the other side's.
+	assert.Error(t, gate(`{"records":[{"operator":"ard-tallbrook"}]}`))
+}
