@@ -4,7 +4,7 @@
 // its times in UTC.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { standInContext } from "./aacContext.js";
 import { caseInputs, loadScript, readBundle, receiptGolden, ROOT } from "./receiptScripts.js";
 
@@ -103,6 +103,11 @@ describe("a Mesh payer's receipt (#3667)", () => {
 });
 
 describe("a copy made to send says UTC (#3689)", () => {
+  // In a zone that is not UTC, or a time said in the reader's zone reads the same as one kept in UTC (CI runs in UTC).
+  const zone = process.env.TZ;
+  beforeAll(() => { process.env.TZ = "America/Chicago"; });
+  afterAll(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+
   it.each([["keep", "unilateral"], ["bilateral-keep", "bilateral"]])("%s", async (name, kind) => {
     const c = receiptGolden().cases.find((x) => x.name === name && x.audience === "keep");
     for (const carrier of ["page", "report", null]) {
