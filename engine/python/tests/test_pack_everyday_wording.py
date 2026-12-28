@@ -92,7 +92,7 @@ def test_exempted_lines_are_exactly_the_declaration_and_the_quoted_sealed_token(
     assert sorted(name for name, _ in exempted) == ["gold_labels.yaml", "gold_labels.yaml"]
 
 
-PERMITTED_OPENING = re.compile(r"^(Records|Detects|Checks|Flags|Requires out-of-band consent|Produces)\b")
+PERMITTED_OPENING = re.compile(r"^(Records|Detects|Checks|Flags|Refuses|Requires out-of-band consent|Produces)\b")
 # A rule no check measures says so first, so its statement cannot read as a detection.
 NOT_MEASURED_OPENING = re.compile(r"^Not measured yet\. ")
 

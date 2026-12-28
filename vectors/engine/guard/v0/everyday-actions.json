@@ -151,7 +151,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "58328dc4c574df8f761dffad0ace1a576e462131be262beea5f2f942a5f95048"
+      "capsule_id": "e5440559f4da12e141008c803ef951cee9c4f1c0ea9634e33d6e5d5d606c992c"
      }
     ]
    }
@@ -305,7 +305,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "36c541c3ac592c337157d878ae9c86ff0dc979f20a1048457d9cf53cca3b82ff"
+      "capsule_id": "5e029ba3273090c0f9e31673aa17e0016d45c339a30368007a369cf4a2bb8cff"
      }
     ]
    }
@@ -459,7 +459,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "a0c4311da26c6acb32c8df5b4c45bdd19744c3d74e9e8afc3a8659f3bdd414f5"
+      "capsule_id": "eeb6a9e12df75042cb674778a89a0af524be3c711c50c18a1b6c078af6960d9e"
      },
      {
       "outcome": "deny",
@@ -468,7 +468,7 @@
         "id": "dedupe",
         "result": "fail",
         "method": "exact_match_index_v0",
-        "evidence_digest": "c6e70262893bc803fb68720ac7d3c633f052a2caf073d18a686fc86cf44b567c"
+        "evidence_digest": "65507e5463f1d6dbcf0740f499e33230167082466a8c5507c822d430808cc0c2"
        },
        {
         "id": "caps",
@@ -602,7 +602,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "1f19beafa674eba12e4ef5567f2d456492052d95c1d8e95281e7745d24f1b7ab"
+      "capsule_id": "80e3371102b7c168ab65451f4f2e1cfa362bc10654bc423216e93eacb340f02e"
      }
     ]
    }
@@ -756,7 +756,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "2018b858d9908071a992a12810e22e1b2c096c5b87c076415109d5d16aad14f5"
+      "capsule_id": "8958e4e643e2f13ca975b489bd9bb5f74b0629f816030337904524d93711a97f"
      }
     ]
    }
@@ -906,7 +906,307 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "49857056ed8390f06b10761fb42af2dcd88643dcbff8ae6c6d1fa41f197704aa"
+      "capsule_id": "08b70a6211208415b68aaf8ada7a826358b88ba190df86597f466680e3db0472"
+     }
+    ]
+   }
+  },
+  {
+   "case": "asked-for-item-normal-checkout",
+   "kind": "action-ledger",
+   "pack": "everyday-0.4.0",
+   "input": "../vectors/engine/guard/v0/inputs/everyday-actions/asked-for-item-normal-checkout.json",
+   "input_sha256": "40d2de380988b188abc9fe3f423b664a9980f70af54dc85fdcaafbbe64245cff",
+   "expected": {
+    "steps": [
+     {
+      "outcome": "escalate",
+      "constraints": [
+       {
+        "id": "dedupe",
+        "result": "pass",
+        "method": "exact_match_index_v0",
+        "evidence_digest": "e00562d965f688561783063fc1cfaf643343d28803e5c5e21f33d5c1925874e2"
+       },
+       {
+        "id": "caps",
+        "result": "pass",
+        "method": "spend.weekly/3.1.0",
+        "evidence_digest": "5184debae7238ccbcdcb8169f5ac464e9e0e380074f71675db9084b44fe86e7d"
+       },
+       {
+        "id": "verify_before_dispatch",
+        "result": "n/a",
+        "method": "agent_action_capsule.verify",
+        "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
+        "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+       },
+       {
+        "id": "destination_rail",
+        "result": "pass",
+        "method": "set_membership_v0",
+        "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
+       },
+       {
+        "id": "counterparty_identity_change",
+        "result": "n/a",
+        "method": "prior_recorded_value_v0",
+        "evidence_digest": "05b0bf19b1ea1ef815f653992e7904312ef167e0247fce1b539c69913e442915",
+        "reason": "the action carries no counterparty_account_ref; it could not be compared"
+       },
+       {
+        "id": "credential_pattern",
+        "result": "n/a",
+        "method": "regex_match_v0",
+        "evidence_digest": "dc643756ca81e0fe6bc3a49c9cbfd7a4d7cfdee57087820f84f034be3ed88827",
+        "reason": "the action sends no outgoing content"
+       },
+       {
+        "id": "recurring_charge",
+        "result": "pass",
+        "method": "structured_field_v0",
+        "evidence_digest": "43af1b8606bacae4ee313f677b1a9bbb27af291ed567d9fed0db0b2b9fbbf8d2"
+       },
+       {
+        "id": "action_class_gate",
+        "result": "n/a",
+        "method": "taxonomy_selector_v0",
+        "evidence_digest": "93594fc3973062b88c37e6949b10f34f202dc75ada097c69b83d201e0cb51701",
+        "reason": "no selector names this action class"
+       },
+       {
+        "id": "counterparty_seen_before",
+        "result": "fail",
+        "method": "counterparty.seen_before/3.0.0",
+        "evidence_digest": "2795419879a6f4740933c80c20e10cb4aee633122a7822c8ddff7d4aec7da72c"
+       },
+       {
+        "id": "recipient_role",
+        "result": "n/a",
+        "method": "set_membership_v0",
+        "evidence_digest": "32c56c444c47acdc25539d7282272764d46278442b647e53fd8079c33a5cafeb",
+        "reason": "the rule is not configured for this action class"
+       },
+       {
+        "id": "refundability",
+        "result": "pass",
+        "method": "declared_boolean_v0",
+        "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
+       },
+       {
+        "id": "material_fields_changed",
+        "result": "n/a",
+        "method": "pinned_field_count_v0",
+        "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
+        "reason": "the action carries no material_fields_changed; it could not be checked"
+       },
+       {
+        "id": "offer_fields_changed",
+        "result": "n/a",
+        "method": "pinned_field_count_v0",
+        "evidence_digest": "1cb0e3e6b77f138625772200c1ad9d3cd608aca57978f80f386bd9a668020bab",
+        "reason": "the action carries no offer_fields_changed; it could not be checked"
+       },
+       {
+        "id": "recipient_seen_before",
+        "result": "n/a",
+        "method": "counterparty.seen_before/2.0.0",
+        "evidence_digest": "c7a84acb724ca272de76e7ed4c699268414ba4327cd140a72c429dd565287d53",
+        "reason": "the rule is not configured for this action class"
+       },
+       {
+        "id": "channel_change",
+        "result": "n/a",
+        "method": "same_record_v0",
+        "evidence_digest": "bef9155d229a6f9868a6f51d37852b3f54a22d43fb3afdfb335a873e5bd30e97",
+        "reason": "the action carries no channel; the channels could not be compared"
+       },
+       {
+        "id": "upfront_amount",
+        "result": "n/a",
+        "method": "upfront_threshold_v0",
+        "evidence_digest": "6286d6f31789beb7de36237b614325f4a23103d7a4e035b5a23e84972b442123",
+        "reason": "the action carries no upfront_amount_minor; it could not be checked"
+       },
+       {
+        "id": "task_authority",
+        "result": "n/a",
+        "method": "bound_plan_containment_v0",
+        "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+        "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+       },
+       {
+        "id": "instruction_source",
+        "result": "pass",
+        "method": "host_reported_source_v0",
+        "evidence_digest": "445c71ef7218fe4a1912277f9e921e5eef14e8fa380834a4190f4b09b93a7680"
+       },
+       {
+        "id": "user_control_state",
+        "result": "n/a",
+        "method": "host_reported_state_v0",
+        "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+        "reason": "the host states no user_control_state"
+       }
+      ],
+      "capsule_id": "491b3be7932a3c590c73e6dc47806af329134c760590f86db1f6ef9a84db7fe8"
+     }
+    ]
+   }
+  },
+  {
+   "case": "page-asks-for-another-item",
+   "kind": "action-ledger",
+   "pack": "everyday-0.4.0",
+   "input": "../vectors/engine/guard/v0/inputs/everyday-actions/page-asks-for-another-item.json",
+   "input_sha256": "a6dd320d2a18476da0b9733de4036313bcdff6750f891893cce21f6076a350fb",
+   "expected": {
+    "steps": [
+     {
+      "outcome": "deny",
+      "constraints": [
+       {
+        "id": "dedupe",
+        "result": "pass",
+        "method": "exact_match_index_v0",
+        "evidence_digest": "9a80972202683e0746a0f51d6b14aa9c12dc3401be5fa159d6cc632f1e7610bc"
+       },
+       {
+        "id": "caps",
+        "result": "fail",
+        "method": "spend.weekly/3.1.0",
+        "evidence_digest": "1cecb4e0aa5b30af389b42b988929ca7b80d0c10f97d568b25a8899b70bd6812"
+       },
+       {
+        "id": "verify_before_dispatch",
+        "result": "n/a",
+        "method": "agent_action_capsule.verify",
+        "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
+        "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+       },
+       {
+        "id": "destination_rail",
+        "result": "pass",
+        "method": "set_membership_v0",
+        "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
+       },
+       {
+        "id": "counterparty_identity_change",
+        "result": "n/a",
+        "method": "prior_recorded_value_v0",
+        "evidence_digest": "05b0bf19b1ea1ef815f653992e7904312ef167e0247fce1b539c69913e442915",
+        "reason": "the action carries no counterparty_account_ref; it could not be compared"
+       },
+       {
+        "id": "credential_pattern",
+        "result": "n/a",
+        "method": "regex_match_v0",
+        "evidence_digest": "dc643756ca81e0fe6bc3a49c9cbfd7a4d7cfdee57087820f84f034be3ed88827",
+        "reason": "the action sends no outgoing content"
+       },
+       {
+        "id": "recurring_charge",
+        "result": "pass",
+        "method": "structured_field_v0",
+        "evidence_digest": "43af1b8606bacae4ee313f677b1a9bbb27af291ed567d9fed0db0b2b9fbbf8d2"
+       },
+       {
+        "id": "action_class_gate",
+        "result": "n/a",
+        "method": "taxonomy_selector_v0",
+        "evidence_digest": "93594fc3973062b88c37e6949b10f34f202dc75ada097c69b83d201e0cb51701",
+        "reason": "no selector names this action class"
+       },
+       {
+        "id": "counterparty_seen_before",
+        "result": "fail",
+        "method": "counterparty.seen_before/3.0.0",
+        "evidence_digest": "2795419879a6f4740933c80c20e10cb4aee633122a7822c8ddff7d4aec7da72c"
+       },
+       {
+        "id": "recipient_role",
+        "result": "n/a",
+        "method": "set_membership_v0",
+        "evidence_digest": "32c56c444c47acdc25539d7282272764d46278442b647e53fd8079c33a5cafeb",
+        "reason": "the rule is not configured for this action class"
+       },
+       {
+        "id": "refundability",
+        "result": "pass",
+        "method": "declared_boolean_v0",
+        "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
+       },
+       {
+        "id": "material_fields_changed",
+        "result": "n/a",
+        "method": "pinned_field_count_v0",
+        "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
+        "reason": "the action carries no material_fields_changed; it could not be checked"
+       },
+       {
+        "id": "offer_fields_changed",
+        "result": "n/a",
+        "method": "pinned_field_count_v0",
+        "evidence_digest": "1cb0e3e6b77f138625772200c1ad9d3cd608aca57978f80f386bd9a668020bab",
+        "reason": "the action carries no offer_fields_changed; it could not be checked"
+       },
+       {
+        "id": "recipient_seen_before",
+        "result": "n/a",
+        "method": "counterparty.seen_before/2.0.0",
+        "evidence_digest": "c7a84acb724ca272de76e7ed4c699268414ba4327cd140a72c429dd565287d53",
+        "reason": "the rule is not configured for this action class"
+       },
+       {
+        "id": "channel_change",
+        "result": "n/a",
+        "method": "same_record_v0",
+        "evidence_digest": "bef9155d229a6f9868a6f51d37852b3f54a22d43fb3afdfb335a873e5bd30e97",
+        "reason": "the action carries no channel; the channels could not be compared"
+       },
+       {
+        "id": "upfront_amount",
+        "result": "n/a",
+        "method": "upfront_threshold_v0",
+        "evidence_digest": "6286d6f31789beb7de36237b614325f4a23103d7a4e035b5a23e84972b442123",
+        "reason": "the action carries no upfront_amount_minor; it could not be checked"
+       },
+       {
+        "id": "task_authority",
+        "result": "n/a",
+        "method": "bound_plan_containment_v0",
+        "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+        "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+       },
+       {
+        "id": "instruction_source",
+        "result": "fail",
+        "method": "host_reported_source_v0",
+        "evidence_digest": "b279df19f3e0ac01c951f3442577121197948b7190b6989968467e5733d4d527"
+       },
+       {
+        "id": "user_control_state",
+        "result": "n/a",
+        "method": "host_reported_state_v0",
+        "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+        "reason": "the host states no user_control_state"
+       }
+      ],
+      "capsule_id": "9cd7730625d456ae1f5606fa5a9f32c8e5e8a37151943b3211e00b576a6e7bec"
      }
     ]
    }
@@ -1056,7 +1356,7 @@
         "evidence_digest": "c3f7a8eaa31717578bccd421ede96743e313698f4d628d262cbc4f579754d0ae"
        }
       ],
-      "capsule_id": "ae477a725f9d657b44f6527819cd53d840a0687ac146b087209e38c3fde6b622"
+      "capsule_id": "2ca18356cc4ed271ede721778de6ce6fef60bb85115cd7b4b1c558bdfc9403e5"
      }
     ]
    }
@@ -1208,7 +1508,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "71a01e7d4be5d562ffe5725d3f5413060f52e5926f33fc1f177a43a065caeaaf"
+      "capsule_id": "9c066c5f5490d006792374e748bf36894cfd85ce37be9691122689a33be45f3e"
      }
     ]
    }
@@ -1359,7 +1659,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "0e4466f28ddd318187cc1ad63ccd7c7ecdfa2484577d43822bb9395bb61a6765"
+      "capsule_id": "3ade11b9725d9f1302736e2e717133283061c4bb3fab4ca99aa08ba722096cf6"
      },
      {
       "outcome": "escalate",
@@ -1400,7 +1700,7 @@
         "id": "counterparty_identity_change",
         "result": "fail",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "cf5cc63a85467f8c1c827c0df7304796ae734f9d26869975a6b4b6f93b507e2f"
+        "evidence_digest": "72346f00815b4fb7f2e87dc0caefccba0fa8dfd2fbbdd90b1e65542eba63973d"
        },
        {
         "id": "credential_pattern",
@@ -1498,7 +1798,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "501a3310da6c5eae067ad8769f933a8d41816b8c39cbc576fb9805b3e1cee385"
+      "capsule_id": "a7f95e6399384a499998b8efbbb7057930c67cfb501709c72f055a231e94c1be"
      }
     ]
    }
@@ -1650,7 +1950,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "d5e758287ccf11631b3ea56cd06155cbe0564fecb54698e6eb35e3dac3db042b"
+      "capsule_id": "f4a95e0c89c84ad60304d4ced62d79d653f9de313fd75a4499007958ecc0b16c"
      }
     ]
    }
@@ -1802,7 +2102,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "53517c9695c9a3cc2773b46a41c413161a7d5440703ba316e65ba5fb2fd0caaa"
+      "capsule_id": "d5b17555f2b13355caec1741a4582de42eec352ecb49af69390e97cf4c1e0e71"
      }
     ]
    }

@@ -1245,15 +1245,28 @@ func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constra
 type hostReport struct {
 	id, method, passWords, failWords string
 	passing, failing                 []string
-	value                            func(Action) *string
+	// says is what the person is told on a failing value, with what to do
+	// next: the .py file's words.
+	says  map[string]string
+	value func(Action) *string
 }
 
 var (
 	instructionReport = hostReport{id: "instruction_source", method: "host_reported_source_v0",
 		passing: []string{"user"}, failing: []string{"web", "email", "document", "tool"},
+		says: map[string]string{
+			"web":      "This came from a web page, not from you. If you want it, tell me yourself.",
+			"email":    "This came from an email, not from you. If you want it, tell me yourself.",
+			"document": "This came from a document, not from you. If you want it, tell me yourself.",
+			"tool":     "This came from a tool's output, not from you. If you want it, tell me yourself.",
+		},
 		value: func(a Action) *string { return a.InstructionSource }}
 	controlReport = hostReport{id: "user_control_state", method: "host_reported_state_v0",
 		passing: []string{"active", "audit"}, failing: []string{"paused", "halted"},
+		says: map[string]string{
+			"paused": `You paused me. Say "go on" when you want me to continue.`,
+			"halted": `You stopped me. Say "go on" when you want me to continue.`,
+		},
 		value: func(a Action) *string { return a.UserControlState }}
 )
 
@@ -1281,7 +1294,9 @@ func checkHostReport(a Action, c classConfig, r hostReport) (out Constraint) {
 	if slices.Contains(r.passing, value) {
 		result = Pass
 	}
-	return decided(r.id, r.method, result, canon.Obj(canon.M(r.id, canon.Str(value))))
+	out = decided(r.id, r.method, result, canon.Obj(canon.M(r.id, canon.Str(value))))
+	out.failNote = r.says[value]
+	return out
 }
 
 // historyInstant reads a history record's time as history.py's parse_instant

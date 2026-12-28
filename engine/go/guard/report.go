@@ -738,10 +738,6 @@ func failReason(c Constraint, currency *string) string {
 		return "the payment is not refundable"
 	case "checkout_domain":
 		return "the shop takes payment on another website"
-	case "instruction_source":
-		return "the instruction came from outside your own words"
-	case "user_control_state":
-		return "you had paused or halted the agent"
 	case "counterparty_seen_before":
 		return "a first-time counterparty"
 	case "recipient_seen_before":

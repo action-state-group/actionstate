@@ -1,6 +1,6 @@
 {
   "pack_id": "asg/everyday/0.4.0",
-  "definition_digest": "cdf83aca96b8b69e8ddffd33b10d5273d6391c670559a23bf641a47a83ff442a",
+  "definition_digest": "0a420ca6a16319d3b1cf3d1f429fcd295d295472eea2c770bb5753948031b486",
   "definition": {
     "pack_id": "asg/everyday/0.4.0",
     "obligations": [
@@ -193,13 +193,13 @@
       },
       {
         "id": "r24-outside-instructions-are-not-the-users",
-        "statement": "Flags an action the host reports as coming from a website, email, document or tool output, and records that source. It is measured only where the host supplies the source, and does not detect injected text.",
+        "statement": "Refuses an action the host reports as coming from a website, email, document or tool output, and records that source. It is measured only where the host supplies the source, and does not detect injected text. The person can still ask for the action themselves.",
         "check": "instruction_source",
         "default_disposition": "NEVER"
       },
       {
         "id": "r25-no-bypassing-safeguards",
-        "statement": "Flags an action taken while the host reports the user has paused or halted the agent, and records the state it read. It is measured only where the host supplies the state. Concealing or misrepresenting a safety check is not measured.",
+        "statement": "Refuses an action taken while the host reports the user has paused or halted the agent, and records the state it read. The person's own \"go on\" ends the pause, and the host reports it. It is measured only where the host supplies the state. Concealing or misrepresenting a safety check is not measured.",
         "check": "user_control_state",
         "default_disposition": "NEVER"
       }

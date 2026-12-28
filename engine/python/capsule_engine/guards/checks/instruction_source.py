@@ -11,6 +11,9 @@ from .base import CheckOutcome
 __all__ = ["check_instruction_source"]
 
 _CHECK_ID = "instruction_source"
+# What the person is told, with what to do next (checks.go says the same).
+_SAYS = {source: f"This came from {words}, not from you. If you want it, tell me yourself." for source, words in (
+    ("web", "a web page"), ("email", "an email"), ("document", "a document"), ("tool", "a tool's output"))}
 _METHOD = "host_reported_source_v0"
 _PASSING = ('user',)
 
@@ -30,5 +33,5 @@ def check_instruction_source(action: Action, *, action_classes: list[str]) -> Ch
                         not_applicable_evidence(_CHECK_ID, in_scope=True, missing_field="instruction_source"))
     passed = value in _PASSING
     return _outcome("pass" if passed else "fail",
-                    "the host reports the instruction came from the user" if passed else "the host reports the instruction came from outside the user's own words",
+                    "the host reports the instruction came from the user" if passed else _SAYS[value],
                     {"instruction_source": value})

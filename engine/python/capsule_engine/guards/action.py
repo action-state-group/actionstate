@@ -326,7 +326,10 @@ class Action:
     shop_domain: str | None = None
     checkout_domain: str | None = None
     #: Where the instruction came from and the state the user put the agent
-    #: in, both as the host reports them (stated.py's values).
+    #: in, both as the host reports them (stated.py's values). The host reports
+    #: the source by who asked for the action: "user" when the person asked for
+    #: it, also when a page only carried the normal checkout for it; "web" when
+    #: the page's own text asks for it (likewise "email", "document", "tool").
     instruction_source: str | None = None
     user_control_state: str | None = None
 

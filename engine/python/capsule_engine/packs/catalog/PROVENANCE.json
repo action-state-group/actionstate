@@ -14,13 +14,13 @@
     "everyday": {
       "source": "packs/everyday",
       "pack_id": "asg/everyday/0.4.0",
-      "definition_digest": "cdf83aca96b8b69e8ddffd33b10d5273d6391c670559a23bf641a47a83ff442a",
+      "definition_digest": "0a420ca6a16319d3b1cf3d1f429fcd295d295472eea2c770bb5753948031b486",
       "files": {
         "AI-BOOTSTRAP.md": "69e4489ee84bb5491ee4f24953b71a538a9dc20ff7f694c703ed620b49b675d5",
-        "fixtures/decision_table.yaml": "02aa54f5edcf4d6787ccc29d3d1c30da1edaf81374b889e30169a8dc01376ea0",
-        "fixtures/gold_labels.yaml": "98a81aef0c701026315b631e2e098bd657579c806ab312d24f9eff348740f9b8",
-        "fixtures/mini_ledger.jsonl": "c55b4b176df5ac6a5790b47fa1dfe25cf0e834474a92a7c6ea9eed5d3ab18cc4",
-        "pack-source.yaml": "726efe3c73c7cf5f43a55a1f2c9b2971f04f2ae1680f538330e3012f3529edf8"
+        "fixtures/decision_table.yaml": "b3eef8b3cae6514a8ab3b053373911a3229c25348bd529f8be492aff08319113",
+        "fixtures/gold_labels.yaml": "8605afb9688ed13f61dd7694c569e46699c1cbdae9dc4d4a9d9ed6b9be129af2",
+        "fixtures/mini_ledger.jsonl": "552f70a45c6f3a9f96e4036fc8b3ca615cb688b4f50ed6c90974d3813dcc5c55",
+        "pack-source.yaml": "f67c5bc0a52c293ee3272991a823d32bac44faac9bb9b9c8c2517df582fae0ed"
       }
     },
     "inference": {
@@ -49,7 +49,7 @@
       "definition_digest": "5e112a7f5136e2193adb177605dfad10b7b0753a2de93ed72e446695b7acc56a",
       "files": {
         "fixtures/decision_table.yaml": "95929883a6c3d4c8408628122098557615c5fde8968bb5f597ca12f950fabc9b",
-        "fixtures/gold_labels.yaml": "84cef3b77f4bb27b829bbd421885530f48e9b3e5546b54c996b9e081df20d7cd",
+        "fixtures/gold_labels.yaml": "0621e2409c9a676ef6ff954194e24247f6b29022373932bbb2bdb8fe05719214",
         "fixtures/mini_ledger.jsonl": "59d50ffaec12d93278277b2ab786a31e43a045c7d7f2cef20360879e6fb7e06e",
         "pack-source.yaml": "53fe4fd908e26c933d4617b8e9b7da3988a6c46c147342f13e24120b441a1948"
       }
