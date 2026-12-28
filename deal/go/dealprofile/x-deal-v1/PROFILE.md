@@ -1042,6 +1042,27 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   statement, the records it names and its remedy already list. A verifier checks a listed leg as
   under the rule above, from the pairs the copy carries, whether or not the copy carries the offer.
   A verifier from before this rule reads such a copy as valid.
+- **Records kept and not counted** (`not_counted`). A received record past `seq` 1 counts only when
+  it follows the record before it in its sender's book: its header cites that record, its `prev` is
+  that record's record digest, and its `agreement_ref`, where it carries one, is the record digest
+  of the agreement that book opens with. A book is counted from `seq` 1 without a gap. `not_counted`
+  lists, rising by record id, each record of this deal the holder holds, signed by the counterparty
+  or the adjudicator its agreement names, that fails one of the three checks below, as `{record_id,
+  why}`; the member is absent when there is none. `why` is the text of the first that applies:
+  - the record at `seq` 1 of its book is held, and the record's `agreement_ref` is not the record
+    digest of that one: "kept, but not counted: this record names a different agreement, not this
+    deal's; keep the file, and if there is a dispute, show it to the referee";
+  - the record its header cites is held, and its `prev` is not that record's record digest: "kept,
+    but not counted: this record does not follow the record before it in the other side's book; keep
+    the file, and if there is a dispute, show it to the referee";
+  - the record its header cites is held and is itself listed: "kept, but not counted: an earlier
+    record in the other side's book does not fit it; keep the file, and if there is a dispute, show
+    it to the referee".
+  A record is not listed only because an earlier one is not yet held. The holder keeps a listed
+  record, no row relies on it, and no copy carries it in `relied_on`. A verifier refuses a report
+  whose `not_counted` is not in rising record id order or gives another `why`, or whose rows rely on
+  a listed record, and it refuses a copy whose `relied_on` carries one, whether or not the report
+  lists its rows.
 - **What a page must not misread** (Sherlock2, evidencebook#526 and #528):
   - `rests_on.counterparty_kind` is the status value's, the class the one payer `settle` record
     that carries `counterparty_class` states, as the buyer's own statement and not as checked by
