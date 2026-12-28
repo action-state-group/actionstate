@@ -108,6 +108,20 @@ func returnAct(a dealAct) bool {
 	return a.Action == "commit" && (a.Description == xdealv1.ActReturnUsed || a.Description == xdealv1.ActReturnUnused)
 }
 
+// returnCheck is the check a return cites, through the approval that
+// authorized it; "" for any other act, and for a return that cites none.
+func returnCheck(events []sealedEvent, a dealAct) string {
+	if !returnAct(a) || a.AuthorizedBy == "" {
+		return ""
+	}
+	for _, se := range events {
+		if se.CapsuleID == a.AuthorizedBy && se.Event.Approval != nil {
+			return se.Event.Approval.Check
+		}
+	}
+	return ""
+}
+
 // purchaseAct says whether an event of this deal is a purchase taken: a failed
 // payment is none, and neither is a return.
 func purchaseAct(events []sealedEvent, ev dealEvent) bool {
@@ -145,9 +159,10 @@ func replacedChecks(events []sealedEvent, permitted map[string]string) map[strin
 				failed[check] = true
 			}
 		// A return's own check is about the return, not the purchase.
-		case ev.Kind == "act" && ev.Act != nil && returnAct(*ev.Act) && ev.Act.AuthorizedBy != "":
-			if check := latest[ev.Act.Action]; check != "" {
-				out[check] = true
+		case ev.Kind == "act" && ev.Act != nil && returnCheck(events, *ev.Act) != "":
+			check := returnCheck(events, *ev.Act)
+			out[check] = true
+			if latest[ev.Act.Action] == check {
 				delete(latest, ev.Act.Action)
 			}
 		case purchaseAct(events, ev):
@@ -165,16 +180,18 @@ func replacedChecks(events []sealedEvent, permitted map[string]string) map[strin
 // purchases says whether the deal took a purchase at all, and whether it took
 // one that no everyday check of that action preceded.
 func purchases(events []sealedEvent) (any, unchecked bool) {
-	checked := map[string]bool{}
+	checked := map[string]string{} // action -> its latest check
 	for _, se := range events {
 		switch ev := se.Event; {
 		case everydayEvaluated(ev):
-			checked[ev.Check.Action] = true // until the next action of that kind
-		case ev.Kind == "act" && ev.Act != nil && returnAct(*ev.Act) && ev.Act.AuthorizedBy != "":
-			delete(checked, ev.Act.Action) // its check was the return's
+			checked[ev.Check.Action] = se.CapsuleID // until the next action of that kind
+		case ev.Kind == "act" && ev.Act != nil && returnCheck(events, *ev.Act) != "":
+			if checked[ev.Act.Action] == returnCheck(events, *ev.Act) {
+				delete(checked, ev.Act.Action) // that check was the return's
+			}
 		case purchaseAct(events, ev):
 			any = true
-			unchecked = unchecked || !checked[ev.Act.Action]
+			unchecked = unchecked || checked[ev.Act.Action] == ""
 			delete(checked, ev.Act.Action)
 		}
 	}

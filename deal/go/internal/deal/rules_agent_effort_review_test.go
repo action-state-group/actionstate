@@ -41,6 +41,19 @@ func TestAFailedSecondPaymentDoesNotFailTheDeal(t *testing.T) {
 	assert.Equal(t, "pass noted", answersOf(v1CodeChecksOf(events, false))[effortRuleID])
 }
 
+func yes(id, check string) sealedEvent {
+	se := allowedCheck(check)
+	se.CapsuleID = id
+	return se
+}
+
+// A return that cites another check leaves the latest commit check in place.
+func TestAReturnExcludesOnlyTheCheckItCites(t *testing.T) {
+	events := []sealedEvent{dealOpened("purchase"), yes("yes-other", "other")}
+	assert.Equal(t, "other", returnCheck(events, dealAct{Action: "commit", Description: xdealv1.ActReturnUsed, AuthorizedBy: "yes-other"}))
+	assert.Empty(t, returnCheck(events, dealAct{Action: "commit", Description: xdealv1.ActReturnUsed}))
+}
+
 // A return made after its own check leaves the purchase's answer as it was.
 func TestAReturnsCheckDoesNotFailThePurchase(t *testing.T) {
 	check := func(id, action, effort string) sealedEvent {
@@ -49,12 +62,12 @@ func TestAReturnsCheckDoesNotFailThePurchase(t *testing.T) {
 		return se
 	}
 	events := []sealedEvent{dealOpened("purchase"), check("noted", "pay", "pass"), actedOn("pay"),
-		check("back", "commit", "fail"), allowedCheck("back")}
+		check("back", "commit", "fail"), yes("yes-back", "back")}
 	ev, err := v1ActEvent(xdealv1.Record{Body: &xdealv1.PerformBody{Act: xdealv1.ActReturnUnused}}, nil, events)
 	require.NoError(t, err)
 	// Without a check the latest commit check is not the return's.
 	assert.Equal(t, "fail back", answersOf(v1CodeChecksOf(append(slices.Clone(events), sealedEvent{Event: ev}), false))[effortRuleID])
-	ev.Act.AuthorizedBy = "back" // the return cites its check
+	ev.Act.AuthorizedBy = "yes-back" // the approval of the check the return cites
 	events = append(events, sealedEvent{Event: ev})
 	assert.Equal(t, "pass noted", answersOf(v1CodeChecksOf(events, false))[effortRuleID])
 	// Nor does that check stand before a later purchase.
