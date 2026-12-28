@@ -1053,3 +1053,13 @@ func TestAConfirmationIsComparedWithTheOrderTotal(t *testing.T) {
 		})
 	}
 }
+
+// A quantity that cannot be used compares nothing, and the line says so.
+func TestAnUnusableQuantityIsSaid(t *testing.T) {
+	price := int64(6000)
+	total := comparedTotal(nil, dealState{agreed: dealTerms{PriceMinor: &price, Quantity: -1}}, merchantEmailParsed{}, true, "")
+	assert.Equal(t, "not_compared", total.Result)
+	dealFixture(t)
+	w, _ := cli.ActiveWording(dealProfile(t))
+	assert.Equal(t, []string{"The quantity on this deal could not be read, so the total was not compared."}, comparedLines(w, []comparedValue{total}))
+}

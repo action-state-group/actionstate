@@ -649,7 +649,7 @@ func comparedLines(w cli.Wording, compared []comparedValue) []string {
 	for _, v := range compared {
 		agreed := v.What == "total" || v.What == "quantity"
 		switch {
-		case v.Result == "differs":
+		case v.Result == "differs", v.Result == "not_compared" && v.Detail != "":
 			differs = append(differs, v.Detail+".")
 		case v.Result == "match":
 			matched = append(matched, w.Line("say.compared."+v.What, nil))

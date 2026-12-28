@@ -1495,9 +1495,11 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed, own bool, says string) comparedValue {
 	v := comparedValue{What: "total", Result: "not_compared"}
 	// price_minor is one item's: the email's total is compared with the order's.
-	// A total no amount can hold is compared with nothing.
+	// Without a usable quantity nothing is compared, and that is said: a
+	// silent line would read as if the two agree.
 	price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity)
 	if !ok {
+		v.Detail = "The quantity on this deal could not be read, so the total was not compared"
 		return v
 	}
 	named := "price"
