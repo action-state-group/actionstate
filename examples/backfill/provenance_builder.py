@@ -114,6 +114,8 @@ def source_time(value: str) -> str:
     respelled that way is refused, never shown as not stated."""
     if dt.datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is None:
         return value
+    if re.fullmatch(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:[Zz]|[+-]\d\d:\d\d)", value):
+        return value  # the page reads it
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)[Tt ](\d\d:\d\d(?::\d\d(?:[.,]\d+)?)?) ?([Zz]|([+-]\d\d)(?::?(\d\d))?)", value)
     if m is None:
         raise SystemExit(f"{value!r}: this zone cannot be written as Z or +HH:MM without changing the time")

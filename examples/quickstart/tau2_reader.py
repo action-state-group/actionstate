@@ -85,6 +85,8 @@ def source_time(value: str) -> str:
     respelled that way is refused, never shown as not stated."""
     if dt.datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is None:
         return value
+    if re.fullmatch(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:[Zz]|[+-]\d\d:\d\d)", value):
+        return value  # the page reads it
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)[Tt ](\d\d:\d\d(?::\d\d(?:[.,]\d+)?)?) ?([Zz]|([+-]\d\d)(?::?(\d\d))?)", value)
     if m is None:
         raise SystemExit(f"{value!r}: this zone cannot be written as Z or +HH:MM without changing the time")
@@ -307,10 +309,12 @@ def cases(a) -> None:
         raise SystemExit(f"cases: {out} holds requests an earlier reader wrote ({', '.join(older[:3])}"
                          f"{', ...' if len(older) > 3 else ''}); publish those as written, or start a new --out "
                          "and a new profile")
+    # built before anything is removed: a time a request cannot carry is refused with the earlier requests kept
+    built = [build_request(sim, info, pathlib.Path(plan["results"]).name, dom, plan.get("case_model", False))
+             for sim in sims]
     for stale in out.glob("task-*.json"):  # a reused plan dir must not leak an earlier run's tasks
         stale.unlink()
-    for conv, sim in zip(plan["conversations"], sims):
-        req = build_request(sim, info, pathlib.Path(plan["results"]).name, dom, plan.get("case_model", False))
+    for conv, sim, req in zip(plan["conversations"], sims, built):
         batch = per_case[conv["book_id"]]
         req["capsule"]["Timestamp"] = batch["imported_at"]
         req["provenance_mode"] = {
