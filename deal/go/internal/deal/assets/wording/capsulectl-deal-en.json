@@ -78,6 +78,8 @@
     "card.facts.refundable": "refundable",
     "card.facts.refundable.seller": "the seller offers refunds",
     "card.facts.simulated": "a simulated payment: no money moves",
+    "card.facts.units": "{quantity} × {unit} = {total}",
+    "card.facts.units_extra": "{quantity} × {unit} + {extra} tax and fees = {total}",
     "card.facts.up_to": "{amount}, up to {max}",
     "card.facts.within": "within your {limit}",
     "card.finding.over_period": "over {whose} {limit}: {value} in {window} with this order",

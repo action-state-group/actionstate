@@ -1405,6 +1405,27 @@ func disclosureWords(w cli.Wording, classes []string) string {
 	return listWords(words, "and")
 }
 
+// amountWithParts is the amount with what it is made of (actionstate#3854):
+// for one item, the price and the rest as tax and fees; for more, the
+// quantity and unit price when quantity x price fits within the amount, else
+// the amount alone, as it is when no quantity is stated.
+func amountWithParts(w cli.Wording, amount int64, terms dealTerms, money func(int64) string) string {
+	p, q := terms.PriceMinor, terms.Quantity
+	switch {
+	case p == nil:
+	case q == 1 && amount > *p:
+		return w.Line("card.facts.breakdown", cli.V{"base": money(*p), "extra": money(amount - *p)})
+	case q > 1 && *p > 0 && *p <= amount/q:
+		v := cli.V{"quantity": fmt.Sprint(q), "unit": money(*p), "total": money(amount)}
+		if extra := amount - *p*q; extra > 0 {
+			v["extra"] = money(extra)
+			return w.Line("card.facts.units_extra", v)
+		}
+		return w.Line("card.facts.units", v)
+	}
+	return money(amount)
+}
+
 // cardFactsLine is the money line: the amount (with what it adds to the price),
 // the rail, whether it comes back, and whether it is within the limit.
 func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, terms dealTerms, money, limitMoney func(int64) string, sameCur, capMine bool, broken []limitSaid) string {
@@ -1416,12 +1437,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if amount == nil {
 		return ""
 	}
-	var parts []string
-	if p := terms.PriceMinor; p != nil && *amount > *p {
-		parts = append(parts, w.Line("card.facts.breakdown", cli.V{"base": money(*p), "extra": money(*amount - *p)}))
-	} else {
-		parts = append(parts, money(*amount))
-	}
+	parts := []string{amountWithParts(w, *amount, terms, money)}
 	// What may be taken, when more than the charge: it is what a limit binds.
 	if m := snap.AuthorizedMaxMinor; m != nil && *m > *amount && (state.intent.MaxTotalMinor == nil || !sameCur || *m != *state.intent.MaxTotalMinor) {
 		// Said only when it is not the limit itself, said next.
