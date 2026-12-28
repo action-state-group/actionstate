@@ -5,6 +5,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -354,4 +355,94 @@ func TestACounterpartyCopyOfASaleIgnoresAnEarlierBuyersOffer(t *testing.T) {
 	assert.Nil(t, sn)
 	assert.Nil(t, dealShareAmount(events))
 	assert.Equal(t, "example bicycle", dealShareItemText(events), "the listing's item, not the earlier offer's")
+}
+
+// actionstate#3827: the account a check records is a keyed fingerprint and the
+// last four, the same for one number however it is written.
+func TestAnAccountNumberIsAFingerprintAndItsLastFour(t *testing.T) {
+	key := make([]byte, 32)
+	a, ok := normalizedAccount("GB29 NWBK 6016 1331 9268 19")
+	require.True(t, ok)
+	b, ok := normalizedAccount("gb29nwbk60161331926819")
+	require.True(t, ok)
+	assert.Equal(t, accountForm(key, a), accountForm(key, b))
+	assert.Regexp(t, accountFingerprint, accountForm(key, a))
+	assert.True(t, strings.HasPrefix(accountForm(key, a), "ending 6819 sha256-"))
+	assert.NotEqual(t, accountForm(key, a), accountForm([]byte("another key"), a))
+
+	for _, v := range []string{"account ending 4471", "NatWest ending 6819", "4471", "", accountForm(key, a)} {
+		_, ok = normalizedAccount(v)
+		assert.False(t, ok, v)
+	}
+	_, ok = normalizedAccount("US-999-8888")
+	assert.True(t, ok)
+}
+
+// actionstate#3827: a short or punctuated number is an account too, and a check
+// takes neither a number inside other text nor a fingerprint for one.
+func TestACheckRefusesAnAccountItCannotRecordSafely(t *testing.T) {
+	for _, v := range []string{"12345", "1234/5678", "12.34.56.78"} {
+		_, ok := normalizedAccount(v)
+		assert.True(t, ok, v)
+	}
+	input := func(v string) error {
+		return checkAccountInput(&dealTerms{Conditions: map[string]string{bankAccountCondition: v}})
+	}
+	for _, v := range []string{"", "ending 4471", "NatWest ending 6819", "GB29 NWBK 6016 1331 9268 19", "1234/5678"} {
+		assert.NoError(t, input(v), v)
+	}
+	for _, v := range []string{"pay 12345 to NatWest, or ask", "１２３４５６", "١٢٣٤٥٦", "12345:67890", "１２３４５６ Ending in 3456", "①②③④⑤⑥ ending 3456", "ending 6819 sha256-" + strings.Repeat("a", 64)} {
+		err := input(v)
+		assert.ErrorContains(t, err, "terms.conditions.bank_account", v)
+		assert.NotContains(t, err.Error(), v)
+	}
+}
+
+// actionstate#3827: two accounts that read alike by their last four are said
+// apart, and only two numbers are said to be two accounts.
+func TestShownAccountsNeverCarryADigest(t *testing.T) {
+	one := accountForm(make([]byte, 32), "GB29NWBK60161331926819")
+	two := accountForm(make([]byte, 32), "GB94BARC10201533336819")
+	for _, c := range []struct{ a, b, x, y string }{
+		{one, two, "ending 6819", "another account ending 6819"},
+		{"ending 6819", one, "ending 6819", "a full number ending 6819"},
+		{one, "ending 6819", "a full number ending 6819", "ending 6819"},
+		{"ending 4471", one, "ending 4471", "ending 6819"},
+		{"ending in 6819", one, "ending in 6819", "a full number ending 6819"},
+	} {
+		x, y := shownAccounts(c.a, c.b)
+		assert.Equal(t, []string{c.x, c.y}, []string{x, y})
+		now, was := sayPair("conditions."+bankAccountCondition, c.b, c.a)
+		assert.NotContains(t, now+was, "sha256-")
+	}
+}
+
+// actionstate#3827: the change is read from the accounts, so words a user
+// writes pass for none of what a check says, and four digits among letters
+// are still an account.
+func TestAnAccountChangeIsReadFromTheAccounts(t *testing.T) {
+	one := accountForm(make([]byte, 32), "GB29NWBK60161331926819")
+	for _, c := range []struct {
+		a, b string
+		want accountChange
+	}{
+		{"ending in 6819", one, accountFullNumber},
+		{"Ending in 6819", one, accountFullNumber},
+		{"NatWest ending 4471", one, accountOtherEnding},
+		{one, "another account ending 4471", accountOtherEnding},
+		{one, "ending 4471", accountOtherEnding},
+	} {
+		got, _, _ := compareAccounts(c.a, c.b)
+		assert.Equal(t, c.want, got, "%s, %s", c.a, c.b)
+	}
+	for _, v := range []string{"ABCD1234", "A1234", "1234AB"} {
+		n, ok := normalizedAccount(v)
+		assert.True(t, ok, v)
+		assert.Equal(t, v, n)
+	}
+	assert.Error(t, checkAccountInput(&dealTerms{Conditions: map[string]string{bankAccountCondition: "A:1234"}}))
+	for _, v := range []string{"6819", "ending 6819", "account ending in 6819", "Ending In 6819"} {
+		_, ok := normalizedAccount(v)
+		assert.False(t, ok, v)
+	}
 }

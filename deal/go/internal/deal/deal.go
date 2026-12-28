@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
 	"database/sql"
 	"encoding/hex"
@@ -59,6 +61,7 @@ var dealIndexSchema = []string{
 	dealReportsTable,
 	`CREATE TABLE IF NOT EXISTS deal_keys (deal_id TEXT PRIMARY KEY, deal_key BLOB NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS deal_store (id INTEGER PRIMARY KEY CHECK (id = 1), secret BLOB NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS deal_account_keys (deal_id TEXT PRIMARY KEY, account_key BLOB NOT NULL)`,
 	dealCadenceSchema,
 	dealDeferredEmailSchema,
 	dealRequestsSchema,
@@ -2695,6 +2698,24 @@ func dealCheckCommand() *cobra.Command {
 				_, keys := checkRecipient(snap, who, open.Channel)
 				snap.Telling = memory.telling(keys, snap.Disclosing)
 			}
+			if err := checkAccountInput(snap.Terms); err != nil {
+				return err
+			}
+			// The account is sealed as its fingerprint and last four
+			// (actionstate#3827), never in full.
+			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
+				return err
+			}
+			// What the account is compared with, in the same form, kept on the
+			// check for its rule inputs.
+			before, err := foldDeal(events)
+			if err != nil {
+				return err
+			}
+			if err := s.fingerprintState(ctx, dealID, events, &before); err != nil {
+				return err
+			}
+			snap.ComparedAccounts = accountsOf(before)
 			// snapshot -> seal
 			snapped, err := s.seal(ctx, dealID, events, dealEvent{Kind: "snapshot", Snapshot: &snap})
 			if err != nil {
@@ -2723,6 +2744,9 @@ func dealCheckCommand() *cobra.Command {
 			state.memory = memory
 			state.materiality = predicate
 			state.pickerUnknown = pickerUnknown
+			if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
+				return err
+			}
 			// An earlier card promised to ask again before paying: the pay
 			// pauses for it, so the user's answer is sealed (capsule-cli#344).
 			state.promisedAsk = promisedPay(events, state, snap)
@@ -2932,7 +2956,7 @@ func dealCheckCommand() *cobra.Command {
 	}}
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")
 	cmd.Flags().String("deal", "", dealFlagHelp)
-	cmd.Flags().String("input", "", "Snapshot JSON: the action and exactly what is about to happen")
+	cmd.Flags().String("input", "", "Snapshot JSON: the action and exactly what is about to happen. An account number in terms.conditions.bank_account is recorded as its last four and a keyed digest under a secret of the deal, which the number alone does not reproduce")
 	cmd.Flags().Bool("picker-unknown", false, "Say it when you do not know whether the user or you picked what the user's recorded request does not name: the card and the report then say only that there is no record of the user naming it. The check pauses as it would without it")
 	cmd.Flags().Duration("stale-after", 15*time.Minute, "How long the check stays current; the approval text says when it goes stale")
 	cmd.Flags().String("received", "", "A JSON array of cards received about the counterparty, handed to the rules checker in a second run read for its notice only: never stored, sealed or shared")
@@ -3010,6 +3034,18 @@ func dealCloseCommand() *cobra.Command {
 			state, err := foldDeal(events)
 			if err != nil {
 				return err
+			}
+			// A delivered account is recorded and compared as a check's is.
+			if err := checkAccountInput(in.Delivered); err != nil {
+				return err
+			}
+			if err := s.fingerprintAccount(ctx, dealID, events, in.Delivered); err != nil {
+				return err
+			}
+			if in.Delivered != nil {
+				if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
+					return err
+				}
 			}
 			if in.Status == "not_selected" || in.Status == "called_off" {
 				for _, se := range events {
@@ -3610,4 +3646,269 @@ func loneSurrogateEscape(raw string) bool {
 		i++ // the pair
 	}
 	return false
+}
+
+var (
+	accountNumber      = regexp.MustCompile(`^[A-Z0-9]{4,34}$`)
+	accountSeparators  = strings.NewReplacer(" ", "", "-", "", ".", "", "/", "")
+	accountFingerprint = regexp.MustCompile(`^ending [A-Z0-9]{4} sha256-[0-9a-f]{64}$`)
+	notASCIIAlnum      = regexp.MustCompile(`[^A-Z0-9]+`)
+)
+
+// normalizedAccount is value without spaces, hyphens, dots and slashes,
+// letters upper case, when that is an account number: four or more digits,
+// other than an ending. "account ending 4471" stays as written.
+func normalizedAccount(value string) (string, bool) {
+	n := strings.ToUpper(accountSeparators.Replace(value))
+	if accountEnding.MatchString(value) || !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 4 {
+		return "", false
+	}
+	return n, true
+}
+
+// lastFour is what accountForm says of n: its last four letters or digits,
+// XXXX where it has fewer.
+func lastFour(n string) string {
+	n = notASCIIAlnum.ReplaceAllString(n, "")
+	if len(n) < 4 {
+		return "XXXX"
+	}
+	return n[len(n)-4:]
+}
+
+// accountForm is how a check records the account n under key: a keyed digest,
+// which cannot be made from the number alone, and the last four.
+func accountForm(key []byte, n string) string {
+	m := hmac.New(sha256.New, key)
+	_, _ = m.Write([]byte("x-deal/bank-account\x00" + n))
+	return "ending " + lastFour(n) + " sha256-" + hex.EncodeToString(m.Sum(nil))
+}
+
+// numbersIn counts the number characters of s, of any script, so that digits
+// written full-width are not taken for words.
+func numbersIn(s string) int {
+	n := 0
+	for _, r := range s {
+		if unicode.IsNumber(r) {
+			n++
+		}
+	}
+	return n
+}
+
+// checkAccountInput refuses, before anything is sealed, an account a check
+// could not record safely: four digits or more that are neither an account
+// number alone nor an ending, or a fingerprint given in the number's place, which would
+// compare equal without the deal's key ever being read. No value is echoed.
+func checkAccountInput(terms *dealTerms) error {
+	if terms == nil {
+		return nil
+	}
+	value := terms.Conditions[bankAccountCondition]
+	_, ok := normalizedAccount(value)
+	switch {
+	case accountFingerprint.MatchString(value):
+		return cli.InputError("terms.conditions.bank_account: give the account number itself, not a fingerprint of it")
+	case !ok && !accountEnding.MatchString(value) && numbersIn(value) >= 4:
+		return cli.InputError("terms.conditions.bank_account: give the account number alone, or only \"ending\" and its last four digits")
+	}
+	return nil
+}
+
+// sealedAccountForm reports that an earlier step already holds a fingerprint,
+// so a key made now could not be compared with it.
+func sealedAccountForm(events []sealedEvent) bool {
+	for _, se := range events {
+		for _, t := range eventTerms(se.Event) {
+			if accountFingerprint.MatchString(t.Conditions[bankAccountCondition]) {
+				return true
+			}
+		}
+		// A check that stated no account keeps what it compared.
+		if sn := se.Event.Snapshot; sn != nil && sn.ComparedAccounts != nil {
+			c := sn.ComparedAccounts
+			if slices.ContainsFunc([]string{c.Asked, c.Agreed, c.Terms}, accountFingerprint.MatchString) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// accountKey is the deal's key for account fingerprints, made once at its
+// first use and only read after that, so rotating the store secret changes no
+// fingerprint. A key lost after a fingerprint was sealed is refused rather
+// than replaced: the accounts could not be compared.
+func (s *dealSession) accountKey(ctx context.Context, dealID string, events []sealedEvent) ([]byte, error) {
+	var key []byte
+	err := s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&key)
+	switch {
+	case err == nil:
+		if len(key) != 32 {
+			return nil, cli.ErrConflict
+		}
+		return key, nil
+	case !errors.Is(err, sql.ErrNoRows):
+		return nil, err
+	case sealedAccountForm(events):
+		return nil, cli.InputError("cannot compare the bank account: this store no longer holds the deal's account key, so a new fingerprint would not match the sealed one")
+	}
+	key = make([]byte, 32)
+	if _, err = rand.Read(key); err != nil {
+		return nil, err
+	}
+	if _, err = s.db.ExecContext(ctx, `INSERT INTO deal_account_keys (deal_id, account_key) VALUES (?, ?) ON CONFLICT(deal_id) DO NOTHING`, dealID, key); err != nil {
+		return nil, err
+	}
+	err = s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&key)
+	return key, err
+}
+
+// fingerprintAccount replaces the account number in terms with accountForm.
+func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, events []sealedEvent, terms *dealTerms) error {
+	if terms == nil {
+		return nil
+	}
+	value := terms.Conditions[bankAccountCondition]
+	n, ok := normalizedAccount(value)
+	if !ok {
+		// An offer signed with an account no check would take as input is
+		// compared as written, and never carried on in full.
+		if accountFingerprint.MatchString(value) || accountEnding.MatchString(value) || numbersIn(value) < 4 {
+			return nil
+		}
+		n = strings.ToUpper(strings.TrimSpace(value))
+	}
+	key, err := s.accountKey(ctx, dealID, events)
+	if err != nil {
+		return err
+	}
+	terms.Conditions[bankAccountCondition] = accountForm(key, n)
+	return nil
+}
+
+// comparedAccounts are the accounts of the request, the agreed offer and the
+// terms so far, fingerprinted as the check that compared them sealed its own.
+type comparedAccounts struct {
+	Asked  string `json:"asked,omitempty"`
+	Agreed string `json:"agreed,omitempty"`
+	Terms  string `json:"terms,omitempty"`
+}
+
+// accountsOf is what state holds of them, nil when it names no account.
+func accountsOf(state dealState) *comparedAccounts {
+	a := comparedAccounts{state.intent.Asked.Conditions[bankAccountCondition], state.agreed.Conditions[bankAccountCondition], state.terms.Conditions[bankAccountCondition]}
+	if a == (comparedAccounts{}) {
+		return nil
+	}
+	return &a
+}
+
+// applyTo writes them over the accounts of state, copying each map changed.
+func (a *comparedAccounts) applyTo(state *dealState) {
+	if a == nil {
+		return
+	}
+	set := func(terms *dealTerms, account string) {
+		if account != "" {
+			terms.Conditions = maps.Clone(terms.Conditions)
+			if terms.Conditions == nil {
+				terms.Conditions = map[string]string{}
+			}
+			terms.Conditions[bankAccountCondition] = account
+		}
+	}
+	set(&state.intent.Asked, a.Asked)
+	set(&state.agreed, a.Agreed)
+	set(&state.terms, a.Terms)
+}
+
+// accountChange is what can be said of two differing accounts.
+type accountChange int
+
+const (
+	// accountsAsWritten: one side gives no last four, or nothing but the
+	// words differ.
+	accountsAsWritten accountChange = iota
+	// accountOtherEnding: two endings that differ, at least one of them of a
+	// number or both given alone.
+	accountOtherEnding
+	// accountSameEnding: two numbers with one ending.
+	accountSameEnding
+	// accountFullNumber: a number where only its ending was agreed.
+	accountFullNumber
+)
+
+// compareAccounts reads two accounts as written or sealed, never as a check
+// says them: what a user typed can then pass for no such saying.
+func compareAccounts(a, b string) (change accountChange, endingA, endingB string) {
+	ending := func(v string) string {
+		switch {
+		case accountFingerprint.MatchString(v):
+			return v[len("ending "):len("ending 0000")]
+		case accountEnding.MatchString(v):
+			return v[len(v)-4:]
+		}
+		return ""
+	}
+	endingA, endingB = ending(a), ending(b)
+	numberA, numberB := accountFingerprint.MatchString(a), accountFingerprint.MatchString(b)
+	switch {
+	case endingA == "" || endingB == "":
+	case endingA != endingB:
+		change = accountOtherEnding
+	case numberA && numberB:
+		change = accountSameEnding
+	case numberB:
+		change = accountFullNumber
+	}
+	return change, endingA, endingB
+}
+
+// shownAccounts are two differing accounts as a difference lists them: a
+// number by its last four, never its digest, and marked when the other side
+// reads the same.
+func shownAccounts(a, b string) (string, string) {
+	short := func(v string) string {
+		if accountFingerprint.MatchString(v) {
+			return v[:len("ending 0000")]
+		}
+		return v
+	}
+	x, y := short(a), short(b)
+	change, endingA, endingB := compareAccounts(a, b)
+	switch {
+	case change == accountSameEnding:
+		y = "another account " + y
+	case change == accountFullNumber:
+		y = "a full number " + y
+	case accountFingerprint.MatchString(a) && !accountFingerprint.MatchString(b) && endingA == endingB && endingB != "":
+		x = "a full number " + x
+	}
+	return x, y
+}
+
+// accountChanged says a change of account between two sealed or written
+// accounts, else otherwise.
+func accountChanged(a, b, otherwise string) string {
+	switch change, was, now := compareAccounts(a, b); change {
+	case accountSameEnding:
+		return "Bank account changed since it was agreed. Both end in " + now + ", but they are not the same account"
+	case accountOtherEnding:
+		return "Bank account changed since it was agreed: ending " + now + " (before: ending " + was + ")"
+	}
+	return otherwise
+}
+
+// fingerprintState writes the accounts of the terms a check is compared with
+// (the request, the agreed offer and the terms so far) as a check records its
+// own. The maps are copied: the sealed events they come from stay as read.
+func (s *dealSession) fingerprintState(ctx context.Context, dealID string, events []sealedEvent, state *dealState) error {
+	for _, terms := range []*dealTerms{&state.intent.Asked, &state.agreed, &state.terms} {
+		terms.Conditions = maps.Clone(terms.Conditions)
+		if err := s.fingerprintAccount(ctx, dealID, events, terms); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -1,0 +1,14 @@
+{
+  "note": "actionstate#3827: the personal-data scan of Go, Python and Rust on an account in a record's conditions.",
+  "passes": [
+    "ending 6819 sha256-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "ending 8888 sha256-5550102044aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "account ending 4471"
+  ],
+  "refused": [
+    "GB29NWBK60161331926819",
+    "US-999-8888",
+    "12-34-56 31926819",
+    "31926819 sha256-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  ]
+}

@@ -76,6 +76,9 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 		return err
 	}
 	snap := *events[si].Event.Snapshot
+	if err := s.fingerprintState(ctx, dealID, base, &state); err != nil {
+		return err
+	}
 	// Judged as the check was: one that could not say who picked still cannot.
 	state.pickerUnknown = len(orig.Unattributed) > 0
 	now := evaluateDeal(state, snap)

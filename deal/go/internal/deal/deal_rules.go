@@ -327,6 +327,10 @@ type dealSnapshot struct {
 	// set by `deal check` from the thread, never from the input file, and
 	// sealed only as item_ref_commitment.
 	ItemRef string `json:"item_ref,omitempty"`
+	// ComparedAccounts are the accounts this check was compared with, as a
+	// check records its own (actionstate#3827): the rule inputs are sealed
+	// from them again. Set by `deal check`, never from the input file.
+	ComparedAccounts *comparedAccounts `json:"compared_accounts,omitempty"`
 	// PaymentRef is, on an x-deal-v1 deal's pay check, the reference fixed
 	// before paying that the payment will be made under (a Lightning payment
 	// hash, an ACP order id, the x402 authorization nonce): the payer leg's
@@ -1706,6 +1710,12 @@ func termFieldDiffs(ref, got dealTerms) []termField {
 	for _, k := range keys {
 		add("conditions."+k, k, ref.Conditions[k], got.Conditions[k])
 	}
+	// An account is said by its last four, never its digest.
+	for i, d := range out {
+		if d.key == "conditions."+bankAccountCondition {
+			out[i].a, out[i].b = shownAccounts(d.a, d.b)
+		}
+	}
 	return out
 }
 
@@ -1893,6 +1903,14 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		r.Picked, r.Unattributed = s.splitDelegated(r.Picked)
 	} else {
 		r.Picked, r.Unattributed = s.splitNamed(r.Picked)
+	}
+	// A picked account is said by its last four, never its digest (#3827).
+	for _, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
+		for i, p := range picks {
+			if p.Field == "conditions."+bankAccountCondition && accountFingerprint.MatchString(p.Value) {
+				picks[i].Value = p.Value[:len("ending 0000")]
+			}
+		}
 	}
 	// The predicate deciding these pauses is the one pinned when the deal
 	// opened, or the check says it is not: a re-pin mid-deal is never
@@ -2091,7 +2109,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		if askedFields[d.key] {
 			continue
 		}
-		add("terms", "terms_changed", d.key, fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b))
+		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
+		if d.key == "conditions."+bankAccountCondition {
+			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
+		}
+		add("terms", "terms_changed", d.key, text)
 	}
 
 	// Under the business rules an agreed condition a check does not give again

@@ -1,0 +1,1 @@
+- deal check: an account number in `terms.conditions.bank_account` is no longer refused as a phone number. The check records it as its last four and a keyed digest under a secret of the deal, and names a changed account. A shared copy shows no more of it than the last four (#3827).
