@@ -17,23 +17,25 @@ import (
 // refused: what another reader sees of a v1 deal is `deal report --share`.
 // served is false for any other deal, which the x-deal-v0 path takes.
 func v1DealBundle(c *cobra.Command, use string) (served bool, err error) {
-	dealID, _ := c.Flags().GetString("deal")
-	if !dealIDPattern.MatchString(dealID) {
-		return false, nil
+	// The probe writes nothing: an x-deal-v0 deal, and a store the probe cannot
+	// read, go to the x-deal-v0 path untouched.
+	if v1, err := v1DealOfFlag(c); err != nil || !v1 {
+		return false, err
 	}
+	dealID, _ := c.Flags().GetString("deal")
 	p, err := cli.Selected(c)
 	if err != nil {
-		return false, err
+		return true, err
 	}
 	ctx := c.Context()
 	s, err := openDealReadFor(ctx, p, dealID)
 	if err != nil {
-		return false, err
+		return true, err
 	}
 	defer func() { err = errors.Join(err, s.close()) }()
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil {
-		return false, err
+		return true, errors.Join(err, s.useDeal(ctx, dealID, false))
 	}
 	shared := "`deal report --deal " + dealID + " --share counterparty|adjudicator --to WHO --bundle FILE`"
 	if use != "bundle" {
@@ -43,6 +45,9 @@ func v1DealBundle(c *cobra.Command, use string) (served bool, err error) {
 	to, _ := c.Flags().GetString("to")
 	if share != dealprofile.AudienceKeep || strings.TrimSpace(to) != "" || includeAgentClaimsChanged(c) {
 		return true, cli.InputError("bundle --deal writes your own copy, with nothing withheld; to hand someone a copy, use " + shared)
+	}
+	if c.Flags().Changed("producer-key") {
+		return true, cli.InputError("--producer-key is not served for x-deal-v1 deals: a copy that declares your key is `deal report --deal " + dealID + " --bundle FILE --withheld`")
 	}
 	if d.OwnAgreementID == "" {
 		return true, cli.InputError("deal " + dealID + " has no deal book of yours yet: it opens at your agreement (`deal agree`)")

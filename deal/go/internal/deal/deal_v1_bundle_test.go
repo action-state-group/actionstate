@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -22,6 +23,25 @@ func TestV1DealBundleIsYourOwnCopy(t *testing.T) {
 	require.NoError(t, err)
 	_, err = evidencebook.VerifyBundle(raw)
 	require.NoError(t, err)
+
+	// Every record and payload, as `deal report --bundle` carries them.
+	report := filepath.Join(t.TempDir(), "report.json")
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", report)
+	read := func(path string) map[string]any {
+		raw, err := os.ReadFile(path)
+		require.NoError(t, err)
+		var b map[string]any
+		require.NoError(t, json.Unmarshal(raw, &b))
+		return b
+	}
+	own, full := read(file), read(report)
+	assert.Equal(t, full["records"], own["records"])
+	assert.Equal(t, full["disclosures"], own["disclosures"])
+	assert.NotEmpty(t, own["disclosures"])
+	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--bundle", file), "exists")
+	_, err = invoke(t, "", "--profile", "deal", "bundle", "--deal", h.dealID, "--producer-key", "00")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--producer-key is not served")
 
 	printed, err := invoke(t, "", "--profile", "deal", "bundle", "--deal", h.dealID)
 	require.NoError(t, err)
