@@ -428,14 +428,19 @@ func (g *accountGate) readPastRefs(v any, depth int) error {
 			if err := g.read(k, depth); err != nil {
 				return err
 			}
+			// Only the reference itself: a string, or a reference member's
+			// value. Anything else under the name is read.
 			if k == "payment_ref" {
-				ref, ok := m.(map[string]any)
-				if !ok {
+				switch ref := m.(type) {
+				case string:
 					continue
+				case map[string]any:
+					ref = maps.Clone(ref)
+					if _, ok := ref["value"].(string); ok {
+						delete(ref, "value")
+					}
+					m = ref
 				}
-				ref = maps.Clone(ref)
-				delete(ref, "value")
-				m = ref
 			}
 			if err := g.readPastRefs(m, depth); err != nil {
 				return err

@@ -175,6 +175,10 @@ func (s *dealSession) respondAdjudicatorCopy(c *cobra.Command, p cli.Profile, ra
 	if err := v1GateTracking(c, file); err != nil {
 		return err
 	}
+	// The requester's own words travel in the answer, and no yes covers them.
+	if err := s.refuseAccounts(ctx, []string{dealID}, raw); err != nil {
+		return err
+	}
 	if err := s.refereeAccount(c, dealID, requester, file); err != nil {
 		return err
 	}
