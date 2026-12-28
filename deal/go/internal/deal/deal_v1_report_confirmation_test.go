@@ -1,8 +1,11 @@
 package deal
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -90,4 +93,44 @@ func TestEveryDuplicateChargeIsItsOwnLine(t *testing.T) {
 		}
 		assert.Equal(t, 2, duplicates, "%v", got[2].Compared)
 	})
+}
+
+// The report itself says the three states, in its output and on your own
+// page; no copy for someone else carries them.
+func TestAV1ReportSaysWhatTheConfirmationShows(t *testing.T) {
+	h := everydayBuyer(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	report := func(extra ...string) (map[string]any, []string) {
+		page := filepath.Join(t.TempDir(), "report.html")
+		out := dealRun(t, append([]string{"report", "--deal", h.dealID, "--html", page}, extra...)...)
+		raw, err := os.ReadFile(page)
+		require.NoError(t, err)
+		var notes []string
+		if strings.Contains(string(raw), `"approvalNotes":[`) {
+			require.NoError(t, json.Unmarshal(pageBootstrapField(t, raw, "approvalNotes"), &notes))
+		}
+		said, _ := out["confirmation"].(map[string]any)
+		return said, notes
+	}
+	said, notes := report()
+	assert.Equal(t, false, said["recorded"])
+	assert.Contains(t, notes, v1NoConfirmation)
+
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+	said, notes = report()
+	assert.Equal(t, true, said["recorded"])
+	lines, _ := said["lines"].([]any)
+	require.NotEmpty(t, lines)
+	for _, line := range lines {
+		assert.Contains(t, notes, line)
+		// The deal's shop is another domain, so nothing reads as agreement.
+		assert.NotContains(t, line, "agrees")
+	}
+
+	bundle := filepath.Join(t.TempDir(), "shared.json")
+	out := dealRun(t, "report", "--deal", h.dealID, "--bundle", bundle, "--share", "counterparty", "--to", "the shop")
+	assert.NotContains(t, out, "confirmation")
+	raw, err := os.ReadFile(bundle)
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), "not confirmed as the shop")
 }
