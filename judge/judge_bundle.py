@@ -229,6 +229,10 @@ REASON_ABSENCE_WITHHELD = ("judged out_of_scope, but the bundle withholds some r
 
 REASON_DEAL_OPEN = "not judged: the deal is not closed, and a judge never answers before payment"
 REASON_CODE_NOT_RUN = "no code check answered this rule, and only a code check decides it"
+# A check ran from a tool that sends no notes of the agent's work, so this rule was not looked at (#3628).
+REASON_OLDER_TOOL = "not checked by this version: the tool sent no notes of what the agent did before the purchase"
+# The deal took a purchase no Everyday check ran for (#3628); never the line of a deal with no purchase.
+CODE_PURCHASE_NOT_CHECKED = "no check ran before a purchase, so what was recorded before it was not looked at"
 # The check ran and could not decide: the records were found (INSUFFICIENT), unlike the abstentions above.
 CODE_COULD_NOT_DECIDE = "the code check could not decide this rule, and only a code check decides it"
 
@@ -463,6 +467,7 @@ ABSTENTION_STATE = {
     REASON_ABSENCE_WITHHELD: "GAP", REASON_RECORD_DECLARED_MISSING: "UNKNOWN",
     REASON_BUNDLE_INCOMPLETE: "UNKNOWN", REASON_NOT_SELECTED: "UNKNOWN", REASON_DEAL_OPEN: "UNKNOWN",
     REASON_CODE_NOT_RUN: "UNKNOWN",
+    REASON_OLDER_TOOL: "UNKNOWN",
 }
 
 
@@ -628,7 +633,12 @@ def code_checks(bundle, prefix):
     ruleset = value.get("ruleset_id")
     if ruleset is None and not rules:
         return value["closed"], {}
-    if not isinstance(ruleset, str) or not ruleset.startswith(prefix):
+    # With no check run there is no ruleset, and the only list there can be is rule 28's entry saying so.
+    only = rules[0] if len(rules) == 1 and isinstance(rules[0], dict) else {}
+    unchecked = ruleset is None and value.get("definition_digest") is None and (
+        only.get("rule"), only.get("rule_id"), only.get("answer"), only.get("not_evaluable_reason"), only.get("verdict")
+    ) == (28, "r28-record-how-the-purchase-was-chosen", "not_evaluable", "purchase_not_checked", None)
+    if not unchecked and (not isinstance(ruleset, str) or not ruleset.startswith(prefix)):
         raise BadInput(f"{CODE_CHECKS_EXTENSION}: ruleset_id {ruleset!r} is not one of the pack's {prefix!r} rulesets")
     held = {r["capsule_id"] for r in _bundle_records(bundle)
             if isinstance(r, dict) and isinstance(r.get("capsule_id"), str) and r["capsule_id"]}
@@ -964,11 +974,14 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
             if code_verdict(entry, c.get("asks_first")):
                 coded[c["id"]] = code_answer(entry, c, other_reader)
             elif answer in ("not_evaluable", "fail"):
+                why = (CODE_PURCHASE_NOT_CHECKED
+                       if entry.get("not_evaluable_reason") == "purchase_not_checked" else CODE_COULD_NOT_DECIDE)
                 coded[c["id"]] = {"verdict": "not_evaluable", "record": entry["record"],
-                                  "rationale": asked_sentence(entry, c, other_reader) or CODE_COULD_NOT_DECIDE,
+                                  "rationale": asked_sentence(entry, c, other_reader) or why,
                                   "evidence_state": "INSUFFICIENT"}
             else:
-                coded.update(not_evaluable_answers([c], REASON_CODE_NOT_RUN))
+                older = entry and entry.get("not_run_reason") == "older_tool"
+                coded.update(not_evaluable_answers([c], REASON_OLDER_TOOL if older else REASON_CODE_NOT_RUN))
         answers.update({c["id"]: coded[c["id"]] for c in code_only})
     all_clauses = list(clauses) + unselected + code_only
     # A judge that was handed the records and answered not_evaluable states no more: the evaluation found the

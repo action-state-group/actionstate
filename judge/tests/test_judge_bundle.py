@@ -1930,6 +1930,53 @@ class CodeCheckAnswersFirst(CliRun):
             judge_bundle.run(compiled_pack(), bundle, ["2", "8"], None, "jev-1.13.0", GENERATED_AT,
                              backend=never_called_backend())
 
+    def test_an_older_tool_reads_not_checked_and_never_no_purchase(self):
+        pack = full_pack()
+        rule28 = next(c["id"] for c in pack["clauses"] if c["rule_id"] == "28")
+        for why, reason in (("older_tool", judge_bundle.REASON_OLDER_TOOL), (None, judge_bundle.REASON_CODE_NOT_RUN)):
+            with self.subTest(why=why):
+                bundle = {**checked_bundle(True, r28="not_run"), "root": CAPSULE_ID}
+                if why:
+                    bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["not_run_reason"] = why
+                document, _ = judge_bundle.run_judged(pack, bundle, None, None, "m", GENERATED_AT,
+                                                      backend=fixed_backend("met"))
+                RESULT_SCHEMA.validate(document)
+                claim = next(c for c in document["claims"] if c["requirement_ref"] == rule28)
+                self.assertEqual((claim["verdict"], claim["x-rationale"]), ("not_evaluable", reason))
+
+    def test_a_purchase_no_check_ran_for_says_so(self):
+        pack = full_pack()
+        rule28 = next(c["id"] for c in pack["clauses"] if c["rule_id"] == "28")
+        bundle = {**checked_bundle(True, r28="not_evaluable"), "root": CAPSULE_ID}
+        checks = bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]
+        checks["ruleset_id"] = checks["definition_digest"] = None
+        checks["rules"][0].pop("verdict", None)
+        checks["rules"][0].update(rule_id="r28-record-how-the-purchase-was-chosen",
+                                  not_evaluable_reason="purchase_not_checked")
+        document, _ = judge_bundle.run_judged(pack, bundle, None, None, "m", GENERATED_AT,
+                                              backend=fixed_backend("met"))
+        RESULT_SCHEMA.validate(document)
+        claim = next(c for c in document["claims"] if c["requirement_ref"] == rule28)
+        self.assertEqual((claim["verdict"], claim["x-rationale"]),
+                         ("not_evaluable", judge_bundle.CODE_PURCHASE_NOT_CHECKED))
+        # No other rule, and no second entry, goes without a ruleset.
+        entry = checks["rules"][0]
+        for rules in ([{**entry, "rule": 5, "rule_id": "r05-x"}], [entry, {**entry, "rule": 5, "rule_id": "r05-x"}]):
+            checks["rules"] = rules
+            with self.assertRaises(judge_bundle.BadInput):
+                judge_bundle.code_checks(bundle, "asg/everyday/")
+        # Another rule id, a verdict or a digest is no such lone entry.
+        for rules, digest in (([{**entry, "rule_id": "r28-another-rule"}], None),
+                              ([{**entry, "verdict": CAPSULE_ID}], None), ([entry], "0" * 64)):
+            checks["rules"], checks["definition_digest"] = rules, digest
+            with self.assertRaises(judge_bundle.BadInput):
+                judge_bundle.code_checks(bundle, "asg/everyday/")
+        checks["rules"], checks["definition_digest"] = [entry], None
+        # Any other entry still needs the ruleset that answered it.
+        del checks["rules"][0]["not_evaluable_reason"]
+        with self.assertRaises(judge_bundle.BadInput):
+            judge_bundle.code_checks(bundle, "asg/everyday/")
+
     def test_an_open_deal_is_not_judged(self):
         sent, result = self._judged(checked_bundle(False, r2="pass", r8="not_evaluable"), "2,8")
         self.assertEqual(sent, "")
