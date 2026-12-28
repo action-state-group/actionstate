@@ -18,4 +18,8 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	assert.Empty(t, named(`{"note":"nothing here"}`))
 	// A value the gate allows is not blamed.
 	assert.Empty(t, gateRefusedFields([]byte(`{"a":"Tallbrook"}`), events, secrets, words, placeWords, []string{"Tallbrook"}))
+
+	err := dealPageGate([]byte(`{"operator":"ard-tallbrook"}`), events)
+	assert.ErrorContains(t, err, "(it is recorded at open.who.name)")
+	assert.NotContains(t, err.Error(), "Tallbrook")
 }
