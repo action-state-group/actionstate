@@ -12,6 +12,7 @@
 // Each negative case below is drawn by the rendering before #81 without a
 // refusal and without a strip, so it fails there.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -746,6 +747,112 @@ describe("calibration claims are cited on their own line, not counted as evaluat
 // backfill-only opens its strip with "imported", in the rehearsal form and on
 // the record alike (the strip does not tell them apart); one contemporaneous
 // source, a missing report, or counts that do not add up draw nothing.
+describe("the lines under the tiles say what was decided and what could not be checked (#2995 B)", () => {
+  const notes = (s: HTMLElement): string[] =>
+    [...s.querySelectorAll(".agg-buckets ~ .agg-note")].map(
+      (n) => n.textContent ?? "",
+    );
+  const count = (s: HTMLElement, bucket: string): number =>
+    Number(
+      s.querySelector<HTMLElement>(`[data-bucket="${bucket}"]`)!.dataset.count,
+    );
+  const UNCHECKED =
+    "Could not be checked: code works these rules out from the records, and could not from these records. No judge was asked.";
+
+  it("counts Met and Not met over the sealed population, and explains the unchecked tile", async () => {
+    const s = strip(await render(fixture("result-root-bundle.json")))!;
+    const n = count(s, "met") + count(s, "not_met");
+    expect(notes(s)).toContain(UNCHECKED);
+    const rest = 3 - n;
+    expect(notes(s)).toContain(
+      `${n} of 3 rule checks have a result of Met or Not met.` +
+        (rest > 0
+          ? ` The other ${rest} are counted in the other tiles above.`
+          : ""),
+    );
+  });
+
+  it("says where the rest are when out of scope is in the total", async () => {
+    const source = fixture("eu-case-set-week.bundle.json");
+    const s = strip(await render(source))!;
+    expect(count(s, "out_of_scope")).toBeGreaterThan(0);
+    const total = Number(
+      s.querySelector<HTMLElement>(".agg-line")!.dataset.evaluated,
+    );
+    const n = count(s, "met") + count(s, "not_met");
+    const num = (v: number): string => v.toLocaleString("en-US");
+    expect(notes(s)).toContain(
+      `${num(n)} of ${num(total)} rule checks have a result of Met or Not met. The other ${num(total - n)} are counted in the other tiles above.`,
+    );
+  });
+
+  it("says where the rest are when nothing is out of scope", async () => {
+    const s = strip(await render(fixture("outcome-report-bundle.json")))!;
+    expect(s.querySelector('[data-bucket="out_of_scope"]')).toBeNull();
+    expect(notes(s)).toContain(
+      "319 of 450 rule checks have a result of Met or Not met. The other 131 are counted in the other tiles above.",
+    );
+  });
+
+  const DECIDED = /rule checks have a result of Met or Not met/u;
+
+  it.each([4, 2, 0])(
+    "says nothing of what was decided where the sealed total %i disagrees with the claims",
+    async (population) => {
+      const source = fixture("result-root-bundle.json");
+      (
+        resultDoc(source).aggregate as Obj & { coverage: Obj }
+      ).coverage.evaluated_population = population;
+      const s = strip(await render(source))!;
+      expect(notes(s).filter((n) => DECIDED.test(n))).toEqual([]);
+    },
+  );
+
+  it("keeps the as-of line beside the tiles, before these lines", async () => {
+    const s = strip(await render(fixture("eu-case-set-week.bundle.json")))!;
+    const after = s.querySelector(".agg-buckets")!.nextElementSibling!;
+    expect(after.matches("[data-as-of], .agg-fact")).toBe(true);
+    expect(notes(s).at(-1)).toMatch(DECIDED);
+  });
+
+  it("says nothing of unchecked rules where a pack renames their tile", async () => {
+    const pack = JSON.stringify({
+      wording_pack_version: "aac.wording-pack/v0",
+      id: "test/renamed-tile@1",
+      locale: "en",
+      entries: {
+        "layout.grouping": "lines",
+        "front.agg.bucket.not_checked": "No reading",
+      },
+    });
+    const source = fixture("outcome-report-bundle.json");
+    const claims = resultDoc(source).claims as Obj[];
+    claims.find((c) => c.verdict === "not_evaluable")!.tier = "recomputed";
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = document.body.appendChild(document.createElement("main"));
+    await renderEvidenceGraph(bundle, root, undefined, {
+      wording: {
+        pack,
+        sha256: createHash("sha256").update(pack).digest("hex"),
+      },
+    });
+    const s = strip(root)!;
+    expect(
+      s.querySelector('[data-bucket="not_checked"]')!.textContent,
+    ).toContain("No reading");
+    expect(notes(s)).not.toContain(UNCHECKED);
+  });
+
+  it("says nothing of unchecked rules when there are none", async () => {
+    const source = fixture("result-root-bundle.json");
+    for (const claim of resultDoc(source).claims as Obj[])
+      if (claim.tier === "recomputed") claim.tier = "judged";
+    const s = strip(await render(source))!;
+    expect(s.querySelector('[data-bucket="not_checked"]')).toBeNull();
+    expect(notes(s)).not.toContain(UNCHECKED);
+  });
+});
+
 describe("the strip says imported for a backfill-only Result", () => {
   const source = (backfilled: number, live: number, total: number): Obj => ({
     backfilled_count: backfilled,

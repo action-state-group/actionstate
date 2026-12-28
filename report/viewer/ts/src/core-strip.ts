@@ -64,6 +64,8 @@ export const CORE_STRIP_CSS =
 .cv-strip .agg-excluded ul{margin:6px 0 0;padding-left:18px}
 .cv-strip .agg-excluded p{margin:6px 0 0}
 .cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
+/* Summary is one screen: the lines that explain the counts are one tap away, and print shows them. */
+@media screen{[data-depth-shown="summary"] .cv-strip [data-count-note]{display:none}}
 .cv-strip .agg-fact{font-size:12.5px;color:var(--slate);margin:6px 2px 0}
 .cv-strip .agg-bucket.met b{color:var(--ok)}
 .cv-strip .agg-bucket.not_met b{color:var(--bad)}
@@ -759,7 +761,6 @@ function renderAggregate(
   }
   out.append(buckets);
   if (fact !== undefined) out.append(fact);
-
   if (asOfShown) {
     // Module spec section 2, "Copied facts": the as-of date and
     // `contract_fact.note`. A Result that states `applicability_as_of` shows
@@ -801,7 +802,59 @@ function renderAggregate(
       copied.dataset.contractFact = "out-of-scope";
     out.append(copied);
   }
+  appendCountNotes(out, buckets, stated.evaluatedPopulation, w);
   return out;
+}
+
+/**
+ * The lines under the tiles and their as-of line (#2995 B): what "Could not be
+ * checked" is, and how many rule checks have a result of Met or Not met. Both
+ * are read off the drawn tiles.
+ */
+function appendCountNotes(
+  out: DocumentFragment,
+  buckets: HTMLElement,
+  total: number,
+  w: Words,
+): void {
+  const counts = new Map(
+    [...buckets.children].map((b) => {
+      const { bucket, count } = (b as HTMLElement).dataset;
+      return [bucket!, Number(count)];
+    }),
+  );
+  const unchecked = w.t("front.agg.unchecked.note");
+  // A pack that renames the tile would leave the line naming nothing.
+  if (
+    counts.has("not_checked") &&
+    unchecked.startsWith(`${w.t("front.agg.bucket.not_checked")}:`)
+  ) {
+    const line = el("p", "agg-note", unchecked);
+    line.dataset.countNote = "";
+    out.append(line);
+  }
+  const met = counts.get("met");
+  const notMet = counts.get("not_met");
+  const sum = [...counts.values()].reduce((a, b) => a + b, 0);
+  // No sentence over figures the page marks as disagreeing with the claims,
+  // or tiles that do not add up to the total.
+  if (
+    met === undefined ||
+    notMet === undefined ||
+    total === 0 ||
+    sum !== total ||
+    out.querySelector("[data-count-mismatch]") !== null
+  )
+    return;
+  const n = met + notMet;
+  const words = [w.t("front.agg.decided", { n: fmt(n), total: fmt(total) })];
+  // Whatever has no result of Met or Not met, say where it is (Sherlock, #2995).
+  if (total - n > 0)
+    words.push(w.t("front.agg.decided.rest", { m: fmt(total - n) }));
+  const note = el("p", "agg-note", words.join(" "));
+  note.dataset.decided = String(n);
+  note.dataset.countNote = "";
+  out.append(note);
 }
 
 /** `contract_fact.note`: the pack's word, else the default pack's, never the raw key or nothing (module spec section 2). */

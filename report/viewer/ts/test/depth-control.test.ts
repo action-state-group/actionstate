@@ -14,6 +14,7 @@ import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { installDepthControl } from "../src/report-front.js";
 import { revealRecord } from "../src/report-levels.js";
 import { FIXED_TRUST } from "./helpers/contract-report-page-vectors.js";
+import { CORE_STRIP_CSS } from "../src/core-strip.js";
 
 const testdata = (name: string): Record<string, unknown> =>
   JSON.parse(
@@ -244,6 +245,41 @@ describe("the control's edge cases", () => {
     expect(window.location.search).toBe("?depth=review");
   });
 
+  it("Summary hides the count notes of its own report only (#2995)", async () => {
+    const hidden =
+      /@media screen\{([^{]+\[data-count-note\])\{display:none\}\}/.exec(
+        CORE_STRIP_CSS,
+      )![1]!;
+    const first = await page("eu-case-set-week");
+    const second = await page("eu-case-set-week");
+    button(first, "Review").click();
+    button(second, "Summary").click();
+    expect(second.querySelector("[data-count-note]")!.matches(hidden)).toBe(
+      true,
+    );
+    expect(first.querySelector("[data-count-note]")!.matches(hidden)).toBe(
+      false,
+    );
+  });
+
+  it("a redraw without the depth control shows the count notes again (#2995)", async () => {
+    const root = await page("eu-case-set-week");
+    button(root, "Summary").click();
+    expect(root.dataset.depthShown).toBe("summary");
+    await renderEvidenceGraph(
+      testdata("eu-case-set-week.bundle.json"),
+      root,
+      undefined,
+      {
+        trust: FIXED_TRUST,
+        ...testdata("eu-case-set-week.options.json"),
+        noScript: true,
+      },
+    );
+    expect(root.querySelector("[data-depth-control]")).toBeNull();
+    expect(root.dataset.depthShown).toBeUndefined();
+  });
+
   it("a repeated click on the current anchor keeps what it opened when popstate follows", async () => {
     const proto = Element.prototype as { checkVisibility?: () => boolean };
     proto.checkVisibility = function (this: Element) {
@@ -374,6 +410,7 @@ describe("the control's edge cases", () => {
       L2,
       after: strip,
       into: body,
+      report: root,
       body,
       initial: "summary",
     });
@@ -395,6 +432,7 @@ describe("the control's edge cases", () => {
         L2,
         after: null,
         into,
+        report: into,
         receipt: true,
         ...(card ? { card: true } : {}),
         initial: "summary",

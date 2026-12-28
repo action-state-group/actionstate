@@ -365,6 +365,20 @@ describe.each([
       expect(Object.values(STATE_WORDS)).toContain(word.textContent);
   });
 
+  it("says what the reported chip means once, and only where a row shows it (#2995 B)", async () => {
+    const root = await page(file);
+    const section = root.querySelector('[data-section="trust"]')!;
+    const shown = [...section.querySelectorAll("p.trust-text")].filter(
+      (p) =>
+        p.textContent ===
+        "Reported, not checked here: the report states it, and this page did not check it.",
+    );
+    const reported = section.querySelector(
+      '.trust-state[data-state="reported"]',
+    );
+    expect(shown).toHaveLength(reported === null ? 0 : 1);
+  });
+
   it("shows nothing passed that this page did not run (V12): no strict result, no passed row", async () => {
     const root = await page(file);
     const records = root.querySelector(
@@ -520,4 +534,11 @@ describe.each([
       host.remove();
     }
   });
+});
+
+it("some test report has a reported row, so the chip's meaning is exercised", async () => {
+  const root = await page("compliance-bundle.json");
+  expect(
+    root.querySelector('.trust-state[data-state="reported"]'),
+  ).not.toBeNull();
 });
