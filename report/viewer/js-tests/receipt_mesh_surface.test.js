@@ -97,6 +97,13 @@ describe("the fixtures are the copies the modes name (#556)", () => {
     expect(host.L0.textContent).toContain("3 passed · 2 not checked here");
     expect(host.L0.textContent).toContain("No record is missing from the period shown: not checked here");
     expect(model.headline.amount).toBe("not_present");
+    // actionstate#3829: the line under the title carries the count; the check sentences are in the details.
+    const note = host.L0.querySelector('[data-checked="true"]');
+    expect(note.textContent).toContain("✓ 3 passed · 2 not checked here.");
+    expect(note.textContent).not.toContain("No record is missing");
+    expect(host.L0.querySelector("[data-check-sentences]").textContent).toContain("No record is missing from the period shown");
+    expect(host.L0.querySelector("[data-checked-strip]")).toBeNull();
+    expect(host.L0.textContent).not.toContain("a book's log");
     // A mesh payment is no deal (#1372): the lines under "Why" say payment.
     const text = host.L0.textContent + host.L1.textContent + host.L2.textContent;
     expect(text).toContain("The payment's opening step is not in this receipt.");
@@ -157,4 +164,16 @@ describe.skipIf(!chromePath)("the mesh golden pages' screenshots (headless Chrom
       }, 60000);
     }
   }
+});
+
+describe("a Mesh payer receipt with a failed check (actionstate#3829)", () => {
+  it("keeps the check sentences in the open line", async () => {
+    const { lib, model } = await draw(PAGES[1]);
+    model.verification.checks.find((c) => c.name === "checkpoint").outcome = "failed";
+    const host = renderInto(lib, lib.api.createModule("unilateral", {}), model, "L0");
+    expect(host.L0.querySelector('[data-checked="true"]').textContent).toContain("Linked records were not followed");
+    expect(host.L0.querySelector("[data-check-sentences]")).toBeNull();
+    expect(host.L0.querySelector("[data-checked-strip]")).not.toBeNull();
+    expect(host.L0.querySelector("[data-checked-count]")).toBeNull();
+  });
 });

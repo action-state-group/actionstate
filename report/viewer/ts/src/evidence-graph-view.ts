@@ -10047,7 +10047,10 @@ async function drawVerifiedContext(
           ...receipt,
           ...(coreSlot !== null ? { inline: true } : {}),
           ...(parts !== null ? { parts } : {}),
-          countFreeBanner: receiptCountFree,
+          // A Mesh payment receipt's note carries the count, so its banner says none (actionstate#3829).
+          countFreeBanner:
+            receiptCountFree ||
+            root.querySelector("[data-checked-count]") !== null,
           bannerDetail: bannerModel.detail,
           checksDrawn: root.querySelector('[data-surface="trust"]') !== null,
         },

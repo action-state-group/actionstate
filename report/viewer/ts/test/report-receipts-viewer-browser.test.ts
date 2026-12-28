@@ -178,8 +178,13 @@ describe.skipIf(executablePath === undefined)(
           `${claim} [data-receipt-carrier="report"] [data-checked="true"]`,
         );
         expect(top).toContain("Checked in this browser by");
-        expect(top).toContain("verified");
-        expect(top).toContain(
+        expect(top).toContain("✓ 3 passed · 2 not checked here");
+        // The check sentences are in the verifier's details (actionstate#3829).
+        expect(
+          await page.textContent(
+            `${claim} [data-receipt-carrier="report"] [data-check-sentences]`,
+          ),
+        ).toContain(
           "No record is missing from the period shown: not checked here",
         );
         expect(top?.toLowerCase()).not.toContain("did not verify");

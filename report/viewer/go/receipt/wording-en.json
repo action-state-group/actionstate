@@ -1224,7 +1224,7 @@
     "after_yes.failed.order": "Each act came after {who} yes: failed; {act} does not follow its approval in this log.",
     "after_yes.missing": "Each act came after {who} yes: missing; the approval for {act} is not in this copy.",
     "after_yes.withheld": "Each act came after {who} yes: not checked here; steps are withheld from this copy.",
-    "after_yes.unplaced": "Each act came after {who} yes: not checked here; this copy's steps are not placed in a book's log, so their order can't be checked.",
+    "after_yes.unplaced": "Each act came after {who} yes: not checked here. This copy's steps have no position in the deal's book, so this page can't tell which came first.",
     "after_yes.approvers": " How each was approved, as recorded: {list}.",
     "after_yes.approver.user": "{who} yes is in {their} words, recorded by {their} agent",
     "after_yes.approver.standing_intent": "approved under {who} standing limits, recorded by {their} agent",
