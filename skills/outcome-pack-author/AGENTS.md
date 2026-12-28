@@ -59,9 +59,9 @@ Resolve, deriving first:
   comments explain each field. `pack_id`, `pack_version`, `rubric_version`, `outcome_statement`,
   `resolution_rule`, `counterparty` (a marked placeholder when the pack has none; `capsulectl book close`
   requires one today), `checks` and the `judge` pin are required; the switches, `report` template,
-  `sample_policy` and `disclosure` follow that example. `outcome_statement` and `resolution_rule` are for people
-  who read the pack. No judge sends them: the judge sees each criterion only (`compiled/judge-prompt.md` holds
-  the two sentences and is used only as a digest in the judge pin), so put what it must know into the criterion.
+  `sample_policy` and `disclosure` follow that example. About `outcome_statement` and `resolution_rule`: "These
+  two sentences are for people who read the pack. The judge sees each criterion only, so put what it must know into
+  the criterion." (`compiled/judge-prompt.md` holds them; no judge sends it, only its digest is in the judge pin.)
   Warn the person when a criterion leans on a word only those two sentences define, such as "resolved", and
   write its meaning into the criterion. The reference files are the one place a path is
   allowed: `judge.reference_files` with exactly the keys `policy` and `booking_db`, each relative to the
