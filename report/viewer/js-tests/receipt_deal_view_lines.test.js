@@ -380,7 +380,7 @@ describe("line 4: each act came after the holder's yes (#383)", () => {
     for (const [name, kind] of [["keep", "unilateral"], ["seller-keep", "seller"]]) {
       const { yes: model, text } = await yes({}, { name, kind });
       expect(model, name).toEqual({ state: "unplaced", approvers: [] });
-      expect(text, name).toBe("Each act came after your yes: not checked here; this copy's steps are not placed in a book's log, so their order can't be checked.");
+      expect(text, name).toBe("Each act came after your yes: not checked here. This copy's steps have no position in the deal's book, so this page can't tell which came first.");
     }
   });
 });

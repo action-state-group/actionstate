@@ -4659,10 +4659,27 @@
     // not run in full here, keeps "did not re-check" (Sherlock2,
     // capsule-viewer#391: never on a can't-check result).
     var who = V(result.verifier, verSrc("/verifier"), "text");
+    // A mesh payment receipt says one line with the count here; the sentences go into the details (actionstate#3829).
+    // With a failed check the sentences stay in the open.
+    var d = this.d;
+    var strip = plain ? [["verified", "verify.mesh.strip.passed"], ["not_checked", "verify.mesh.strip.not_checked"]].reduce(function (out, pair) {
+      var these = ran.filter(function (r) { return r.c.outcome === pair[0]; });
+      if (!these.length) return out;
+      // "✓ 4 passed · 1 not checked here" (Sherlock2, #1356): no tick on a zero.
+      var count = VD("checks_" + pair[0], String(these.length), [verSrc("/checks")]);
+      return out.concat([w(pair[1], { n: count })]);
+    }, []) : [];
+    var sentences = null;
+    // A failed outcome may come with no failed line (a signature reads not checked there), so it never folds.
+    if (plain && ran.length && result.outcome !== "failed" && ran.every(function (r) { return r.c.outcome === "verified" || r.c.outcome === "not_checked"; })) {
+      sentences = tested;
+      tested = VL(strip, " · ");
+    }
     var here = result.verifier === VERIFIER && result.here === true && tested;
     var state = verSrc("");
     var text = here ? WW("verify.tested_here", { verifier: who, checks: tested }, state)
       : tested ? WW("verify.tested", { verifier: who, checks: tested }, state) : WW("verify.reported", { verifier: who }, state);
+    var listed = text;
     // What was not checked is said in place of the list of what passed (Sherlock2, #1398, #1390). A signature
     // withheld for another reason than an unsigned record keeps the list, which says the checks that ran.
     var unchecked = result.unchecked ? result.unchecked.join("_") : "";
@@ -4690,17 +4707,17 @@
       note.appendChild(this.d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")]));
     }
     if (!plain || !ran.length) return note;
-    // "✓ 4 passed · 1 not checked here" (Sherlock2, #1356): no tick on a zero.
-    var d = this.d;
-    var strip = [["verified", "verify.mesh.strip.passed"], ["not_checked", "verify.mesh.strip.not_checked"]].reduce(function (out, pair) {
-      var these = ran.filter(function (r) { return r.c.outcome === pair[0]; });
-      if (!these.length) return out;
-      var count = VD("checks_" + pair[0], String(these.length), [verSrc("/checks")]);
-      return out.concat(out.length ? [" · "] : [], [w(pair[1], { n: count })]);
-    }, []);
     // The verifier's own check names, for a reader who runs it (Sherlock2, #1356).
     var raw = VL(ran.map(function (r) { return WW("verify.check_one", { name: V(r.c.name, nameSrc(r), "text"), outcome: V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower") }, verSrc("")); }), ", ");
-    return this.d.el("div", { "data-checked-names": "true" }, [note, this.d.el("p", { "data-checked-strip": "true" }, strip), this.d.el("details", { "data-check-names": "true" }, [this.d.el("summary", {}, [V(result.verifier, verSrc("/verifier"), "text")]), this.d.el("p", {}, [raw])])]);
+    // The count stands on its own line only where the note does not carry it.
+    // The note still carries the count unless a sentence about what was not checked replaced it.
+    var folds = sentences !== null && text === listed;
+    if (folds) note.setAttribute("data-checked-count", "true");
+    var apart = folds ? [] : [d.el("p", { "data-checked-strip": "true" }, strip.reduce(function (out, part) { return out.concat(out.length ? [" · ", part] : [part]); }, []))];
+    var inside = [d.el("summary", {}, [V(result.verifier, verSrc("/verifier"), "text")])];
+    if (folds) inside.push(d.el("p", { "data-check-sentences": "true" }, [sentences]));
+    inside.push(d.el("p", {}, [raw]));
+    return d.el("div", { "data-checked-names": "true" }, [note].concat(apart, [d.el("details", { "data-check-names": "true" }, inside)]));
   };
   P.enumText = function (prefix, value, src) {
     var text = word(prefix + "." + value);

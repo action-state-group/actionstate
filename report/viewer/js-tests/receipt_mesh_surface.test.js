@@ -97,6 +97,13 @@ describe("the fixtures are the copies the modes name (#556)", () => {
     expect(host.L0.textContent).toContain("3 passed · 2 not checked here");
     expect(host.L0.textContent).toContain("No record is missing from the period shown: not checked here");
     expect(model.headline.amount).toBe("not_present");
+    // actionstate#3829: the line under the title carries the count; the check sentences are in the details.
+    const note = host.L0.querySelector('[data-checked="true"]');
+    expect(note.textContent).toContain("✓ 3 passed · 2 not checked here.");
+    expect(note.textContent).not.toContain("No record is missing");
+    expect(host.L0.querySelector("[data-check-sentences]").textContent).toContain("No record is missing from the period shown");
+    expect(host.L0.querySelector("[data-checked-strip]")).toBeNull();
+    expect(host.L0.textContent).not.toContain("a book's log");
     // A mesh payment is no deal (#1372): the lines under "Why" say payment.
     const text = host.L0.textContent + host.L1.textContent + host.L2.textContent;
     expect(text).toContain("The payment's opening step is not in this receipt.");
@@ -157,4 +164,30 @@ describe.skipIf(!chromePath)("the mesh golden pages' screenshots (headless Chrom
       }, 60000);
     }
   }
+});
+
+describe("a Mesh payer receipt whose line does not fold (actionstate#3829)", () => {
+  const redraw = async (change) => {
+    const { lib, model } = await draw(PAGES[1]);
+    change(model.verification);
+    return renderInto(lib, lib.api.createModule("unilateral", {}), model, "L0").L0;
+  };
+
+  it("keeps the check sentences in the open line of a failed receipt, whose signature reads only not checked", async () => {
+    const L0 = await redraw((v) => {
+      v.outcome = "failed";
+    });
+    expect(L0.querySelector('[data-checked="true"]').textContent).toContain("Linked records were not followed");
+    expect(L0.querySelector("[data-check-sentences]")).toBeNull();
+    expect(L0.querySelector("[data-checked-count]")).toBeNull();
+  });
+
+  it("says the count once where a signature was withheld with no record to count", async () => {
+    const L0 = await redraw((v) => {
+      v.unchecked = ["signatures"];
+    });
+    expect(L0.querySelectorAll("[data-checked-strip]")).toHaveLength(0);
+    expect(L0.querySelector("[data-checked-count]")).not.toBeNull();
+    expect(L0.querySelector("[data-check-sentences]")).not.toBeNull();
+  });
 });

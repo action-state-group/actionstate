@@ -163,6 +163,12 @@ describe.skipIf(executablePath === undefined)(
             expect(
               await page.evaluate(() => document.documentElement.scrollWidth),
             ).toBeLessThanOrEqual(393);
+            // actionstate#3829: the payer's page says its check count once, and its banner none.
+            if (who === "payer" && !opened) {
+              const text = await page.evaluate(() => document.body.innerText);
+              expect(text.match(/\d+ passed ·/g)).toEqual(["3 passed ·"]);
+              expect(text).not.toMatch(/\d+ of \d+ checks/);
+            }
           } finally {
             await page.close();
           }

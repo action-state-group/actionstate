@@ -1,0 +1,9 @@
+# #3829: the line about a step with no position in the deal's book is reworded (seller and holder receipts).
+receipt-seller-1280-light
+receipt-seller-1280-dark
+receipt-seller-393-light
+receipt-seller-393-dark
+receipt-unilateral-1280-light
+receipt-unilateral-1280-dark
+receipt-unilateral-393-light
+receipt-unilateral-393-dark
