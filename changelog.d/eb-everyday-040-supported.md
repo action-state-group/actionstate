@@ -1,0 +1,1 @@
+- The pack catalog (`packs/catalog.json`) labels `asg/everyday/0.4.0` `supported`. No other pack's label changes.
