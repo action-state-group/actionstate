@@ -34,9 +34,10 @@ const (
 	arrivedRefundRf = "sample-refund-1"
 )
 
-// arrivedNoted is given the result of keeping the shop's refusal; a test reads it,
-// since the copy for the shop does not hold that note.
-var arrivedNoted = func(map[string]any) {}
+// arrivedNoted is given the file the shop's refusal was kept from and the result
+// of keeping it; a test reads them, since the copy for the shop does not hold
+// that note.
+var arrivedNoted = func(string, map[string]any) {}
 
 func neverArrivedCommand() *cobra.Command {
 	var ending, out string
@@ -212,7 +213,7 @@ func playNeverArrived(ctx context.Context, ending, keep string, again bool, now 
 			if err != nil {
 				return err
 			}
-			arrivedNoted(noted)
+			arrivedNoted(refusal, noted)
 			text.WriteString("5 The shop refuses. What it wrote is kept as your note of it: the shop signed nothing, and nothing shows the note is the shop's own words.\n")
 		} else {
 			fmt.Fprintf(text, "5 The shop says nothing. Silence is not recorded as a refusal. The dispute window of your agreement for this delivery ends %s.\n", arrivedTime(end))
