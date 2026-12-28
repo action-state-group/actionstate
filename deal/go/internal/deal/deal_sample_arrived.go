@@ -61,8 +61,9 @@ func neverArrivedCommand() *cobra.Command {
 			}
 			var text strings.Builder
 			text.WriteString("DEMO SAMPLE: the money is simulated; no real payment is made and nothing is sent to anyone.\n")
+			now := time.Now().UTC() // one clock for both endings: "1 to 4: as above" states the first one's times
 			for i, e := range endings {
-				if err := playNeverArrived(c.Context(), e, keep, i > 0, time.Now().UTC(), &text); err != nil {
+				if err := playNeverArrived(c.Context(), e, keep, i > 0, now, &text); err != nil {
 					return err
 				}
 			}
