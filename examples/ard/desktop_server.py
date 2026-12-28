@@ -2190,6 +2190,8 @@ _b_keep_lock = threading.Lock()  # one writer: tools run on their own threads
 _b_paying: set[str] = set()
 #: The negotiations taken back from the file and not yet assessed in this window, each with the person's ask it was under.
 _b_restored: dict[str, str] = {}
+#: Each seller's latest answer of any kind (a decline too), for when the person asks what it answered.
+_b_last: dict[str, "buyer_b.Answer"] = {}
 
 
 def _b_keep(s) -> bool:
@@ -2200,7 +2202,7 @@ def _b_keep(s) -> bool:
     with _b_keep_lock:
         doc = {key: {"thread": thread, "answer": asdict(a), "held": asdict(_b_held[key]) if key in _b_held else None,
                      "unconfirmed": key in _b_unconfirmed, "asked": dict(_b_asked.get(key, {})), "words": _b_words.get(key, ""),
-                     "product": _b_product(key)} for key, (thread, a) in list(_b_offers.items()) if key not in _b_paying}
+                     "product": _b_product(key), "last": asdict(_b_last[key]) if key in _b_last else None} for key, (thread, a) in list(_b_offers.items()) if key not in _b_paying}
         try:
             path = s.maya.dir / _B_KEPT
             new = path.with_suffix(".new")
@@ -2219,15 +2221,17 @@ def _b_restore(maya: pt.Party) -> None:
     try:
         doc = json.loads((maya.dir / _B_KEPT).read_text())
         kept = [(key, n["thread"], buyer_b.Answer(**n["answer"]), buyer_b.Answer(**n["held"]) if n["held"] else None,
-                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"]) for key, n in doc.items() if key in SELLERS]
+                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"], buyer_b.Answer(**n["last"]) if n["last"] else None) for key, n in doc.items() if key in SELLERS]
     except FileNotFoundError:
         return
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         _log(f"reading the open negotiations: {exc!r}")
         return
-    for key, thread, answer, held, unconfirmed, asked, words, product in kept:
+    for key, thread, answer, held, unconfirmed, asked, words, product, last in kept:
         _b_offers[key], _b_products[key], _b_restored[key] = (thread, answer), product, words
         _b_asked[key], _b_words[key] = asked, words
+        if last:
+            _b_last[key] = last
         if held:
             _b_held[key] = held
         if unconfirmed:
@@ -2238,7 +2242,7 @@ def _b_resume(s, key: str) -> None:
     """A reopened window has its negotiations back but not its search, the seller's card or its assessment: they are lost
     with the window's memory only, so they are made again here, under the ask the negotiation was under, with nothing for
     the person to say. A search or an assessment made in this window since it was opened is kept as it is."""
-    ask = _b_restored.get(key)
+    ask = _b_restored.get(key)  # kept until a new ask: a later search clears this assessment, and it is made again
     if ask is None:
         return
     with _search_run:
@@ -2266,7 +2270,6 @@ def _b_resume(s, key: str) -> None:
         if a is None:  # no card to assess from: nothing for the person to do but the same step again, which tries again
             raise RuntimeError(f"I could not check {SELLERS[key]['label']}'s History card just now, so nothing was sent "
                                "or paid. Try that again.")
-    _b_restored.pop(key, None)
 
 
 def _b_found(s, key: str) -> None:
@@ -2360,6 +2363,7 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     _b_unconfirmed.discard(key)
     _b_paying.discard(key)
     _b_restored.pop(key, None)
+    _b_last[key] = a
     _b_keep(s)
     _b_answer_lines(key, a)
 
@@ -2403,6 +2407,7 @@ def _b_after(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b
 
 
 def _b_take(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.Answer") -> None:
+    _b_last[key] = answer
     if answer.kind == "agree" and answer.mine:
         # the seller's agreement is kept before Becket confirms it, so a confirm his limits or the rules refuse now can be
         # made later, with ard_accept, once they allow it (Sherlock2 on #1920, Buzz fbfa0a47); nothing pays it until then
@@ -2440,7 +2445,7 @@ def ard_counter_answer(seller: str) -> None:
     thread, offer = _b_negotiation(key)
     held = _b_held.get(key)
     if held is None:  # nothing is waiting: what it last answered is still its answer (also after the window is reopened)
-        return _b_answer_lines(key, offer, unsigned=key in _b_unconfirmed)
+        return _b_answer_lines(key, _b_last.get(key, offer), unsigned=key in _b_unconfirmed)
     _b_resume(s, key)  # before the answer is read: an agreement is confirmed under an assessment
     answer = buyer_b.answer_to(s.home, s.maya, key, held.under, held.mine, seconds=30)
     if answer.kind != "held":

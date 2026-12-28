@@ -43,6 +43,7 @@ def becket(world, monkeypatch):  # noqa: F811
     monkeypatch.setattr(ds, "_b_unconfirmed", set())
     monkeypatch.setattr(ds, "_b_paying", set())
     monkeypatch.setattr(ds, "_b_restored", {})
+    monkeypatch.setattr(ds, "_b_last", {})
     s = type("S", (), {})()
     s.home, s.maya, s.ask = home, p, "a USB4 dock by Friday"
     s.keys = {n: x.p.key_id for n, x in sellers.items()}
@@ -573,7 +574,7 @@ def _new_window(s, monkeypatch, found=None):
 
 def _reopen(s):
     """The buyer's window closed and opened again: the negotiations come back from the buyer's folder alone."""
-    for kept in (ds._b_offers, ds._b_held, ds._b_products, ds._b_asked, ds._b_words, ds._b_unconfirmed, ds._b_restored):
+    for kept in (ds._b_offers, ds._b_held, ds._b_products, ds._b_asked, ds._b_words, ds._b_unconfirmed, ds._b_restored, ds._b_last):
         kept.clear()
     ds._b_restore(s.maya)
 
@@ -647,7 +648,7 @@ def test_a_reopened_window_confirms_a_counter_the_owner_accepted(becket, monkeyp
     calls = _new_window(s, monkeypatch)
     out = ds.ard_counter_answer("Sparrow")
     assert "Sparrow Refurb agreed:" in out and "Both sides signed" in out and "not agreed" not in out
-    assert [c[0] for c in calls] == ["search"] and ds._b_unconfirmed == set() and ds._b_restored == {}
+    assert [c[0] for c in calls] == ["search"] and ds._b_unconfirmed == set()
 
 
 def test_a_card_that_cannot_be_read_asks_for_the_same_step_again(becket, monkeypatch):
@@ -669,6 +670,26 @@ def test_what_did_the_seller_answer_shows_the_offer_after_a_reopen(becket):
     out = ds.ard_counter_answer("Sparrow")  # "What did Sparrow Refurb answer?" (#3971's hand run)
     assert out.splitlines()[0] == offered.splitlines()[0] and "Sparrow Refurb offers:" in out, out
     assert "No counter is waiting" not in out
+
+
+def test_a_signed_decline_is_still_the_answer_after_a_reopen(becket):
+    s, _ = becket
+    ds.ard_ask_offer("Tallbrook")
+    declined = ds.ard_counter("Tallbrook", delivery_days=2)
+    _reopen(s)
+    assert ds.ard_counter_answer("Tallbrook").splitlines()[0] == declined.splitlines()[0]
+
+
+def test_a_search_redone_for_one_seller_does_not_lose_the_other(becket, monkeypatch):
+    s, _ = becket
+    ds.ard_ask_offer("Tallbrook")
+    ds.ard_ask_offer("Sparrow")
+    _reopen(s)
+    calls = _new_window(s, monkeypatch)
+    ds._b_resume(s, "tallbrook")
+    s.assessed = {}  # what a new search does to every assessment
+    ds._b_resume(s, "tallbrook")
+    assert s.assessed["tallbrook"] is not None and len(calls) == 1
 
 
 def test_a_seller_whose_window_is_closed_is_said_and_the_next_try_searches_again(becket, monkeypatch):
