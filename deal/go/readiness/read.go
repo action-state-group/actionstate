@@ -163,7 +163,8 @@ func markUnread(in xdealv1.PaymentInput, entries []entry) {
 		return
 	}
 	for i := range entries {
-		entries[i].unread = !slices.Contains(res.CheckedOver, entries[i].digest)
+		entries[i].unread = !slices.Contains(res.CheckedOver, entries[i].digest) &&
+			!slices.Contains(res.NotChecked, entries[i].digest)
 	}
 }
 
@@ -194,7 +195,7 @@ func legStatus(pair []byte) (status, reference string, err error) {
 	if err := json.Unmarshal(pair, &p); err != nil {
 		return "", "", fmt.Errorf("readiness: a record's pair: %w", err)
 	}
-	switch v := p.Record.Settlement.PaymentRef.Value; {
+	switch v := strings.TrimSpace(p.Record.Settlement.PaymentRef.Value); {
 	case v == "":
 	case len(v) <= 80 && printableReference.MatchString(v) && !verdictWords.MatchString(v):
 		reference = v
@@ -260,12 +261,25 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		}
 	}
 	delivery := map[string]bool{}
+	// A sharing term is about who may read the records, not about the goods:
+	// a claim on it is no claim the seller is asked to resolve.
+	access := map[string]bool{}
+	for _, r := range rows {
+		if r.Kind == xdealv1.RowKindSharing {
+			access[r.ID] = true
+		}
+	}
+	unmet := func(s xdealv1.StatementItem) bool { return notMet(s) && !access[s.Row] }
 	afterEvent := false // a due date stated as a time after an event
 	for _, r := range rows {
 		if r.Kind != xdealv1.RowKindDelivery {
 			continue
 		}
 		delivery[r.ID] = true
+		// A date the buyer owes by says nothing of when the goods were due.
+		if r.OwedBy == xdealv1.RoleBuyer {
+			continue
+		}
 		afterEvent = afterEvent || r.Due.After != ""
 		if r.Due.At != "" {
 			f.ExpectedDate = true
@@ -284,6 +298,12 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		return "the buyer's"
 	}
 	replaced := supersededLegs(entries)
+	// Only a payment leg replaces a payment leg (PROFILE section 8).
+	repaid := supersededLegs(slices.DeleteFunc(slices.Clone(entries), func(e entry) bool {
+		b, ok := e.rec.Body.(*xdealv1.SettleBody)
+		return ok && (b.Reverses != nil || b.RemedyFor != nil)
+	}))
+	paid := paidLegs(entries, repaid)
 	claims := map[string]bool{}
 	got := map[string]bool{}
 	reached := reachedBySeller(entries)
@@ -296,17 +316,26 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	said := map[string]map[string]map[string]bool{} // claim, row, value
 	answered := map[string]bool{}
 	refused, accepted := false, false // the seller's answers to a cancel request
+	received := false                 // the seller recorded receiving a return
+	arrived := map[string]bool{}      // delivery rows a record says were met
 	for _, e := range entries {
 		buyer := e.role == xdealv1.RoleBuyer
 		switch b := e.rec.Body.(type) {
 		case *xdealv1.SettleBody:
-			// Money going back that the seller signed, a refund or a remedy
-			// paid: a leg the seller pays. Any such leg says it is owed;
-			// only a settled one that nothing supersedes says it was paid.
-			if !buyer && b.Leg == xdealv1.LegPayer && (b.Reverses != nil || b.RemedyFor != nil) {
-				f.Held["credit_due"] = Held
-				f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
-				if e.status == statusSettled && !replaced[e.digest] {
+			// Money going back: a leg the seller pays, a refund or a remedy,
+			// says it is owed. A refund counts only while it is current and
+			// names this agreement's payment, settled, in its signer's own
+			// book. It is paid when the seller's refund, or the buyer's
+			// signed receipt of it, has settled.
+			returns := b.Reverses != nil && paid[b.Reverses.Digest] == e.role
+			owes := !buyer && b.Leg == xdealv1.LegPayer && (returns || b.Reverses == nil && b.RemedyFor != nil)
+			receipt := buyer && b.Leg == xdealv1.LegPayee && returns
+			if (owes || receipt) && !replaced[e.digest] && !e.unread {
+				if owes {
+					f.Held["credit_due"] = Held
+					f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
+				}
+				if e.status == statusSettled && returns {
 					// A bank finds a credit by its reference: a settled leg
 					// with none is the side's word alone.
 					switch {
@@ -348,9 +377,12 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				if b.Rail != "" {
 					f.Rails = append(f.Rails, b.Rail)
 				}
-				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() && b.Rail != xdealv1.RailSimulated {
+				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() && b.Rail != xdealv1.RailSimulated && e.status == statusSettled && !repaid[e.digest] {
 					f.PaidAt = at
 				}
+			}
+			if buyer {
+				markMet(arrived, b.Statements, delivery)
 			}
 			if buyer && metAny(b.Statements, delivery) {
 				f.Held["date_received"] = Held
@@ -358,9 +390,20 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			}
 		case *xdealv1.PerformBody:
 			// A return may state the delivery row too.
+			if buyer {
+				markMet(arrived, b.Statements, delivery)
+			}
 			if buyer && metAny(b.Statements, delivery) {
 				f.Held["date_received"] = Held
 				f.Notes["date_received"] = "as " + whose(e.role) + " record states"
+			}
+			// The seller's own receipt shows the return was made, and its day.
+			if !buyer && (b.Act == "return_received_used" || b.Act == "return_received_unused") {
+				received = true
+				f.Held["return_made"] = Held
+				if f.Notes["return_made"] == "" {
+					f.Notes["return_made"] = "as " + whose(e.role) + " record of receiving it states"
+				}
 			}
 			switch {
 			case buyer && (b.Act == "return_used" || b.Act == "return_unused"):
@@ -382,6 +425,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				f.Named["delivery_proof"] = true
 			}
 		case *xdealv1.StatementBody:
+			if buyer {
+				markMet(arrived, b.Statements, delivery)
+			}
 			if buyer && metAny(b.Statements, delivery) {
 				f.Held["date_received"] = Held
 				f.Notes["date_received"] = "as " + whose(e.role) + " record states"
@@ -399,11 +445,11 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					f.CancelReached = true
 				}
 			}
-			if buyer && b.Names == nil && slices.ContainsFunc(b.Statements, notMet) {
+			if buyer && b.Names == nil && slices.ContainsFunc(b.Statements, unmet) {
 				asked[e.digest] = true
 				disputed[e.digest] = map[string]bool{}
 				for _, item := range b.Statements {
-					if notMet(item) {
+					if unmet(item) {
 						disputed[e.digest][item.Row] = true
 					}
 				}
@@ -415,7 +461,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				}
 			}
 		case *xdealv1.DisputeBody:
-			if buyer && b.Kind == "dispute" {
+			if buyer && b.Kind == "dispute" && !access[b.Row] {
 				asked[e.digest] = true
 				disputed[e.digest] = map[string]bool{b.Row: true}
 				if b.ReachedBy != "" {
@@ -523,6 +569,55 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			refused = refused || b.Answer == "refused"
 		}
 	}
+	// Every claimed term needs an answer.
+	for claim := range asked {
+		if !claims[claim] && !got[claim] {
+			continue
+		}
+		for row := range disputed[claim] {
+			if len(said[claim][row]) == 0 && f.Held["claim_answered"] == Held {
+				delete(f.Held, "claim_answered")
+				f.Notes["claim_answered"] = "a term the buyer's claim names has no answer"
+			}
+		}
+	}
+	// A receipt of one delivery does not cover another the claim names.
+	named := map[string]bool{}
+	claimed := false
+	for _, terms := range disputed {
+		for row := range terms {
+			claimed = true
+			if delivery[row] {
+				named[row] = true
+			}
+		}
+	}
+	if f.Held["date_received"] == Held {
+		for row := range named {
+			if !arrived[row] {
+				delete(f.Held, "date_received")
+				f.Notes["date_received"] = "no record says when the delivery your claim names arrived"
+			}
+		}
+	}
+	if claimed && len(named) == 0 && len(delivery) > 1 && len(arrived) < len(delivery) {
+		f.Held["date_received"] = Unseen
+		f.Notes["date_received"] = "the file does not tie the claim to one of the deliveries"
+	}
+	// A day counted from the payment is known once the payment is.
+	for _, r := range rows {
+		if r.Kind == xdealv1.RowKindDelivery && r.OwedBy != xdealv1.RoleBuyer && r.Due.After == "paid" && !f.PaidAt.IsZero() {
+			f.ExpectedDate = true
+			f.Held["expected_date_or_address"] = Held
+			f.Notes["expected_date_or_address"] = "as the agreed offer states it, counted from the payment"
+		}
+	}
+	// The return row's details are whole with the day the seller got it.
+	if f.Held["return_details"] == Held && !received {
+		delete(f.Held, "return_details")
+		f.Notes["return_details"] += "; no record of the seller's says when they received it"
+		f.Gets["return_details"] = "the seller's record of receiving the return, on the day they got it"
+	}
 	// A claim with no answer is not covered by another claim's answer.
 	for claim := range asked {
 		if !claims[claim] && !got[claim] {
@@ -583,7 +678,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	}
 	// What is added to a sealed record is another record: a return without its
 	// carrier cannot take one.
-	if f.Held["return_made"] == Held && f.Held["return_details"] != Held {
+	if f.Held["return_made"] == Held && f.Held["return_details"] != Held && !f.Named["return_details"] {
 		f.Held["return_details"] = Unseen
 		f.Notes["return_details"] = "the return is recorded without them, and nothing can add them to it"
 		f.Gets["return_details"] = "the carrier, the tracking number and the day the seller received the return"
@@ -650,6 +745,29 @@ func supersededLegs(entries []entry) map[string]bool {
 		}
 	}
 	return out
+}
+
+// paidLegs are the legs of this agreement's payment that settled and that
+// nothing supersedes, each with the side whose book holds it. A leg the
+// payment check did not run over is another agreement's or none.
+func paidLegs(entries []entry, replaced map[string]bool) map[string]string {
+	out := map[string]string{}
+	for _, e := range entries {
+		b, ok := e.rec.Body.(*xdealv1.SettleBody)
+		if ok && b.Reverses == nil && b.RemedyFor == nil && e.status == statusSettled && !replaced[e.digest] && !e.unread {
+			out[e.digest] = e.role
+		}
+	}
+	return out
+}
+
+// markMet adds the delivery rows a record says were met.
+func markMet(arrived map[string]bool, statements []xdealv1.StatementItem, delivery map[string]bool) {
+	for _, item := range statements {
+		if delivery[item.Row] && item.Value == "met" {
+			arrived[item.Row] = true
+		}
+	}
 }
 
 // saidOfClaims says in words what the answers state about the terms
