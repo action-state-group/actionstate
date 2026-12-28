@@ -1,5 +1,7 @@
 - `asg/everyday/0.3.13`: two rules are renamed to what their checks read, `r22-large-deposit-up-front` and `r27-no-repeated-payment`. The renames change no check or outcome.
-- `r19` (`counterparty_identity_change/1.1.0`): a changed account is found when the earlier account was recorded on any kind of action, not only the same kind.
-- `r07` (`recurring_charge/1.1.0`): a declared subscription is checked too, so the agent now asks before a subscription declared as repeating.
-- A recipient role or a channel outside the rule's own list is no longer kept in the record (`recipient_role/1.2.0`, `channel_change/1.2.0`): the record says it was not recognised, or `other`.
-- The `r27` sentence now says that the agent's own key decides what counts as a repeat, so a program that gives each payment a new key gets past the rule. No behaviour change.
+- `r23` (`credential_pattern/1.1.0`) finds more written forms of a password, code, card security code or PIN in what an agent sends. A record made under 0.3.12 can say none was found when one was there.
+- `r07` (`recurring_charge/1.1.0`) now flags a declared subscription that sets up a repeating charge.
+- `r19` (`counterparty_identity_change/1.1.0`) finds a changed account across kinds of action, when the account is supplied. The payment command and the agent plugin supply none, so a changed account is not seen there.
+- An unrecognised recipient role or channel is no longer kept in the record (`recipient_role/1.2.0`, `channel_change/1.2.0`). A record made under 0.3.12 can hold one.
+- Rule sentences say only what each check does. A program that gives each payment a new key gets past the repeat rule.
+- Three payment rules check transfers, not purchases, and the task rule does not check sending, publishing, deleting, cancelling, refunding or disclosing.

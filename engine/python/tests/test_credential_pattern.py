@@ -13,6 +13,7 @@ _DEFS = Path(__file__).resolve().parents[1] / "capsule_engine" / "guards" / "wic
 _CONFIG = yaml.safe_load((_DEFS / "credential_pattern.v1.1.yaml").read_text())["config"]
 
 STOPPED = [
+    "verification code \U0001CCF1\U0001CCF2\U0001CCF3\U0001CCF4\U0001CCF5\U0001CCF6",
     "verification code \uff11\uff12\uff13\uff14\uff15\uff16",
     "verification\u000bcode 123456",
     "OTP: 123456",

@@ -371,12 +371,14 @@ class GuardEngine:
             elif wicket.check == "channel_change":
                 seeded = wicket.config["seeded_channels"]
                 now, first = action.channel, action.first_contact_channel
-                kept_now = now if now is None or now in seeded else "other"
-                kept_first = first if first is None or first in seeded else "other"
+                # The marks are not seeded kinds, so a replay records the same
+                # evidence as this check did.
+                kept_now = now if now is None or now in seeded else UNRECOGNISED
+                kept_first = first if first is None or first in seeded else UNRECOGNISED
                 if now != first and kept_now == kept_first:
                     # Two different kinds stay different, so a replay of the
                     # record decides as this check did.
-                    kept_now = "other:changed"
+                    kept_now = UNRECOGNISED + ":changed"
                 action = replace(action, channel=kept_now, first_contact_channel=kept_first)
         return action
 

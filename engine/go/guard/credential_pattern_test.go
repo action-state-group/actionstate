@@ -14,7 +14,7 @@ var (
 		"OTP: 123456", "OTP is 123456", "Your OTP is 4821", "your code is 123456", "your code: 123456",
 		"123456 is your verification code", "Your security code is 123", "security code: 1234",
 		"login code: 90211", "sign-in code 482913", "verification code 123456", "verification\u00a0code 123456",
-		"password\u00a0is hunter2",
+		"password\u00a0is hunter2", "verification code \U0001CCF1\U0001CCF2\U0001CCF3\U0001CCF4\U0001CCF5\U0001CCF6",
 		"verification code \uff11\uff12\uff13\uff14\uff15\uff16", "verification\u000bcode 123456", "password is\u00a0hunter2", "OTP:\u202f123456", "CVV 123", "CVC: 123",
 		"PIN: 1234", "my PIN is 1234", "PIN 4821", "my pin is 1234", "your code is 123456 for the door",
 		"The gate security code for the courier is 4821", "the password is on the fridge",
