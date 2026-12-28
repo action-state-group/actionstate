@@ -128,14 +128,16 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	// The person hears the amounts and what to answer; the agent reads the
 	// commands in the error.
 	said := cli.V{"limit": formatMoney(*limit, limitCur), "price": formatMoney(*price, priceCur)}
+	listed, owed := listedOverLimit(prop, *limit)
 	switch {
 	case mixed:
 		return s.notAgreed("agree.refused.two_currencies", said, fmt.Sprintf("not agreed: the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
 	case limitCur != priceCur:
 		return s.notAgreed("agree.refused.other_currency", said, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
-	case role != xdealv1.RoleSeller && *price > *limit && listedOverLimit(prop, *limit) != nil:
-		said["total"], said["owed"] = said["price"], formatMoney(*listedOverLimit(prop, *limit), priceCur)
-		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", said["price"], bound, formatMoney(*limit, limitCur), said["owed"])+ask)
+	case role != xdealv1.RoleSeller && listed != nil:
+		// The listed total, not a larger deposit the limit also reads.
+		said["total"], said["owed"] = formatMoney(*listed, priceCur), formatMoney(*owed, priceCur)
+		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", said["total"], bound, formatMoney(*limit, limitCur), said["owed"])+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
 		return s.notAgreed("agree.refused.over", said, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	case role == xdealv1.RoleSeller && *price < *limit:
@@ -197,14 +199,14 @@ func buyerRows(prop *xdealv1.ProposeBody) (rows *int64, currency string, mixed b
 	return rows, currency, mixed
 }
 
-// listedOverLimit is what the buyer's rows owe when that is under the listed
-// total and the listed total is over limit, nil otherwise: a refusal then says
-// both figures.
-func listedOverLimit(prop *xdealv1.ProposeBody, limit int64) *int64 {
+// listedOverLimit is the listed total and what the buyer's rows owe, when the
+// rows owe less and the listed total is over limit, nils otherwise: a refusal
+// then says both figures.
+func listedOverLimit(prop *xdealv1.ProposeBody, limit int64) (total, owed *int64) {
 	if total, owed, _ := rowsUnderListed(prop); owed != nil && *total > limit {
-		return owed
+		return total, owed
 	}
-	return nil
+	return nil, nil
 }
 
 // listedOverOwed speaks both totals of an offer whose buyer rows owe less

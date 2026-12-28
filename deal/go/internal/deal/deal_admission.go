@@ -409,9 +409,10 @@ type retailWire struct {
 	Operator   struct {
 		DenyListed bool `json:"deny_listed"`
 	} `json:"operator"`
-	// offerOwes is what the offer says the buyer pays when only the listed
-	// price is over the limit, "" otherwise: said, never evaluated.
-	offerOwes string
+	// offerListed and offerOwes are the listed total and what the offer says
+	// the buyer pays, when that is less and the listed total is over the
+	// limit, "" otherwise: said, never evaluated.
+	offerListed, offerOwes string
 }
 
 type retailPayment struct {
@@ -710,8 +711,8 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		f.wire.Payment.Term = &term
 	}
 	if limit := st.intent.MaxTotalMinor; limit != nil {
-		if owed := listedOverLimit(prop, *limit); owed != nil {
-			f.wire.offerOwes = formatMoney(*owed, cur)
+		if listed, owed := listedOverLimit(prop, *limit); owed != nil {
+			f.wire.offerListed, f.wire.offerOwes = formatMoney(*listed, cur), formatMoney(*owed, cur)
 		}
 	}
 	if st.intent.MaxTotalMinor != nil {

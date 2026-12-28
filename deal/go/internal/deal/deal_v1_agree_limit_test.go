@@ -451,8 +451,19 @@ func TestBothFiguresOverTheLimitAreSaidAndOnlyToTheBuyer(t *testing.T) {
 	two := int64(2)
 	prop.Terms.PriceMinor, prop.Terms.Quantity, prop.Terms.Currency = &price, &two, "USD"
 	require.NoError(t, json.Unmarshal([]byte(`{"rows":[{"owed_by":"buyer","owed":{"amount_minor":11000,"currency":"USD"}}]}`), &prop.TermsRows))
-	owed := listedOverLimit(prop, 10000)
+	total, owed := listedOverLimit(prop, 10000)
 	require.NotNil(t, owed)
-	assert.Equal(t, int64(11000), *owed)
-	assert.Nil(t, listedOverLimit(prop, 12000))
+	assert.Equal(t, []int64{12000, 11000}, []int64{*total, *owed})
+	_, owed = listedOverLimit(prop, 12000)
+	assert.Nil(t, owed)
+
+	newV1Side(t)
+	offer := strings.Replace(retailOffer(6000), `"price_minor": 6000`, `"quantity": 2, "price_minor": 6000`, 1)
+	offer = strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 10000`, 1)
+	offer = strings.Replace(offer, `"role": "buyer"`, `"role": "seller"`, 1)
+	dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
+		writeJSON(t, `{"verbatim":"sell two lamps, at least 50 dollars","min_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
+	agreed := dealRun(t, "agree", offerOf(t, dealID), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
+	assert.NotContains(t, fmt.Sprint(agreed["say"]), "you pay")
 }
