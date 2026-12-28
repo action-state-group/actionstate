@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/action-state-group/agent-action-capsule/go/ed25519strict"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
@@ -55,7 +56,7 @@ func (a dealArtifactResponse) Verify() error {
 		return fmt.Errorf("%w: artifact signature is not hex", evidencebook.ErrInvalid)
 	case keyErr != nil || len(key) != ed25519.PublicKeySize:
 		return fmt.Errorf("%w: key_id is not an Ed25519 public key", evidencebook.ErrInvalid)
-	case !ed25519.Verify(ed25519.PublicKey(key), body, sig):
+	case !ed25519strict.Verify(ed25519.PublicKey(key), body, sig):
 		return fmt.Errorf("%w: signature does not verify", evidencebook.ErrInvalid)
 	}
 	return nil

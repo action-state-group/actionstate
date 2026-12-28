@@ -14,6 +14,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/agent-action-capsule/go/ed25519strict"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/spf13/cobra"
@@ -209,7 +210,7 @@ func verifyStatement(raw []byte) (map[string]interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !ed25519.Verify(ed25519.PublicKey(public), input, signature) {
+	if !ed25519strict.Verify(ed25519.PublicKey(public), input, signature) {
 		return nil, errors.New("the signature does not verify under the verifier's key")
 	}
 	return statement, nil
