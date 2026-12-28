@@ -92,7 +92,7 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 	dealapi.CodeSettleSecondRefund: {6, func(a []string) string {
 		onRecord := ""
 		if minor, err := strconv.ParseInt(a[2], 10, 64); err == nil {
-			onRecord = " The refund on record: " + spokenMoney(minor, a[3]) + ", observed " + a[4] + "."
+			onRecord = " The refund on record: " + formatMoney(minor, a[3]) + ", observed " + a[4] + "."
 		}
 		same := "If this is the same refund seen again, name it with --supersedes."
 		if a[5] == "payer" {
