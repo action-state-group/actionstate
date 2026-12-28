@@ -23,10 +23,19 @@ func TestTheOtherSidesOperatorLabelIsNotAPrivateValue(t *testing.T) {
 	// The file for the adjudicator wraps the bundle.
 	assert.NoError(t, gate(`{"bundle":`+copied+`}`))
 
+	assert.NoError(t, dealShareGate([]byte(copied), events, dealprofile.AudienceCounterparty), "the label is the counterparty's own")
+	// A copy for anyone else would name the shop: the same bytes are refused.
+	for _, audience := range []string{dealprofile.AudienceAudit, dealprofile.AudienceKeep, "public"} {
+		assert.Error(t, dealShareGate([]byte(copied), events, audience), audience)
+	}
+
 	// The same text anywhere else is still refused, also when the label is
 	// the name itself.
 	assert.Error(t, gate(`{"note":"Tallbrook",`+received("ard-tallbrook")+`}`))
 	assert.Error(t, gate(`{"note":"Tallbrook",`+received("Tallbrook")+`}`))
 	// A record of this party's own is not the other side's.
 	assert.Error(t, gate(`{"records":[{"operator":"ard-tallbrook"}]}`))
+	assert.Error(t, gate(`{"records":[{"operator":"ard-tallbrook","seq":1}],`+received("ard-tallbrook")+`}`), "also with the same label")
+	// The other side's other books are theirs too.
+	assert.NoError(t, gate(`{"extensions":{"x-deal-v1":{"book":{"received_other":[{"records":{"d":{"record":{"operator":"ard-tallbrook"}}}}]}}}}`))
 }
