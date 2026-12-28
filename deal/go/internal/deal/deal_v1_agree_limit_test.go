@@ -493,8 +493,8 @@ func TestADenialSaysWhichRule(t *testing.T) {
 		floor    string
 		want     string
 	}{
-		"a figure":            {[]dealRulesFinding{caps}, "", "it's over the $500 a week in your rules"},
-		"a price per token":   {[]dealRulesFinding{deny("t", "rate_cap/1", "")}, "", "your rules cap the price per token, and this price isn't within it"},
+		"a figure":            {[]dealRulesFinding{caps}, "", "it takes you over the $500 a week in your rules"},
+		"a price per token":   {[]dealRulesFinding{deny("t", "rate_cap/1", "")}, "", "your rules cap the price per token, and this price is over it"},
 		"the floor":           {[]dealRulesFinding{deny("f", "price_floor/1", "")}, "$5,000", "it's under the lowest price in your rules, $5,000"},
 		"no figure":           {[]dealRulesFinding{deny("f", "price_floor/1", "")}, "", "it's under the lowest price in your rules"},
 		"the way of paying":   {[]dealRulesFinding{deny("d", "destination_rail/1", "")}, "", "your rules don't allow paying by gift card"},
