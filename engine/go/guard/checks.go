@@ -262,7 +262,8 @@ func (e *Engine) checkRepeatPayment(a Action, h *historyReader, at time.Time, am
 	var otherKeyed, latest *Record
 	var latestAt time.Time
 	since := at.AddDate(0, 0, -e.dedupeWindowDays)
-	for _, r := range h.find(Query{Since: since}) {
+	// Unbounded: the history's own Since filter reads only RFC 3339.
+	for _, r := range h.find(Query{}) {
 		ts, err := historyInstant(r.Timestamp)
 		if r.Unchecked || r.Stated != nil || err != nil || ts.Before(since) || ts.After(at) {
 			continue

@@ -36,6 +36,8 @@ func TestARepeatedPaymentAsks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	offsetless := earlier(3, "")
+	offsetless.Timestamp = at.AddDate(0, 0, -3).Format("2006-01-02 15:04:05")
 	sameKey := earlier(3, "")
 	sameKey.EquivalenceKeyDigest = &sealed
 	other := action
@@ -49,6 +51,7 @@ func TestARepeatedPaymentAsks(t *testing.T) {
 	}{
 		{"another amount", other, []Record{earlier(3, "")}, Pass, false},
 		{"the same payment", action, []Record{earlier(3, "")}, Fail, true},
+		{"a time with no offset is UTC", action, []Record{offsetless}, Fail, true},
 		{"a new key", keyed, []Record{earlier(3, "")}, Fail, true},
 		{"the same key", keyed, []Record{sameKey}, Fail, false},
 		{"weekly, due", action, []Record{earlier(4, "weekly")}, Pass, false},
