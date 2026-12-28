@@ -398,15 +398,6 @@ func firstDuplicate(n *jnode, pointer string) (string, bool) {
 
 var layoutID = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*/v[1-9][0-9]*$`)
 
-func in(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
-}
-
 func refuse(code, pointer string) *LayoutRefusal {
 	return &LayoutRefusal{Code: code, Pointer: pointer}
 }
@@ -476,14 +467,14 @@ func CheckLayout(text string, catalog *LayoutCatalog, opts LayoutOptions) (*Layo
 	if api != catalog.BlocksAPI {
 		return nil, refuse(LayoutBlocksAPI, "/blocks_api")
 	}
-	if !in(catalog.Frames, frame) {
+	if !contains(catalog.Frames, frame) {
 		return nil, refuse(LayoutBadShape, "/frame")
 	}
 	levels := root.get("levels")
 	if levels == nil || levels.kind != 'o' {
 		return nil, refuse(LayoutBadShape, "/levels")
 	}
-	if r := unknownMember(levels, "/levels", func(s string) bool { return in(LayoutLevels, s) }); r != nil {
+	if r := unknownMember(levels, "/levels", func(s string) bool { return contains(LayoutLevels, s) }); r != nil {
 		return nil, r
 	}
 	views := root.get("views")
@@ -491,7 +482,7 @@ func CheckLayout(text string, catalog *LayoutCatalog, opts LayoutOptions) (*Layo
 		if views.kind != 'o' {
 			return nil, refuse(LayoutBadShape, "/views")
 		}
-		if r := unknownMember(views, "/views", func(s string) bool { return in(LayoutViews, s) }); r != nil {
+		if r := unknownMember(views, "/views", func(s string) bool { return contains(LayoutViews, s) }); r != nil {
 			return nil, r
 		}
 	}
@@ -523,7 +514,7 @@ func CheckLayout(text string, catalog *LayoutCatalog, opts LayoutOptions) (*Layo
 		}
 		block := LayoutBlock{Pointer: pointer, Name: spec.Name, Level: level, View: view, Params: map[string]json.RawMessage{}}
 		if w := n.get("when"); w != nil {
-			if w.kind != 's' || !in(catalog.When, w.str) {
+			if w.kind != 's' || !contains(catalog.When, w.str) {
 				return refuse(LayoutBadParameter, pointer+"/when")
 			}
 			block.When = w.str
@@ -538,16 +529,16 @@ func CheckLayout(text string, catalog *LayoutCatalog, opts LayoutOptions) (*Layo
 			block.Params[m.name] = json.RawMessage(rawOf(m.val))
 		}
 		if level != "" {
-			if level == "L0open" && !in(spec.Levels, "L0open") {
+			if level == "L0open" && !contains(spec.Levels, "L0open") {
 				return refuse(LayoutL0Open, pointer)
 			}
-			if !in(spec.Levels, level) {
+			if !contains(spec.Levels, level) {
 				return refuse(LayoutMisplacedBlock, pointer)
 			}
-		} else if !in(spec.Views, view) {
+		} else if !contains(spec.Views, view) {
 			return refuse(LayoutMisplacedBlock, pointer)
 		}
-		if len(spec.Frames) > 0 && !in(spec.Frames, frame) {
+		if len(spec.Frames) > 0 && !contains(spec.Frames, frame) {
 			return refuse(LayoutMisplacedBlock, pointer)
 		}
 		if spec.Single && placed[spec.Name] {
@@ -615,14 +606,14 @@ func rawOf(n *jnode) string {
 func paramOK(spec ParamSpec, v *jnode) bool {
 	switch spec.Type {
 	case "enum":
-		return v.kind == 's' && in(spec.Values, v.str)
+		return v.kind == 's' && contains(spec.Values, v.str)
 	case "enum-list":
 		if v.kind != 'a' || len(v.items) == 0 {
 			return false
 		}
 		seen := map[string]bool{}
 		for _, it := range v.items {
-			if it.kind != 's' || !in(spec.Values, it.str) || seen[it.str] {
+			if it.kind != 's' || !contains(spec.Values, it.str) || seen[it.str] {
 				return false
 			}
 			seen[it.str] = true
@@ -731,9 +722,9 @@ func layoutComposition(l *Layout, catalog *LayoutCatalog, ctx LayoutContext, tri
 		obligations = catalog.Always
 	}
 	for _, ob := range obligations {
-		met := in(catalog.FrameSatisfies, ob)
+		met := contains(catalog.FrameSatisfies, ob)
 		for _, b := range active {
-			if in(catalog.block(b.Name).Satisfies, ob) {
+			if contains(catalog.block(b.Name).Satisfies, ob) {
 				met = true
 			}
 		}
@@ -744,16 +735,20 @@ func layoutComposition(l *Layout, catalog *LayoutCatalog, ctx LayoutContext, tri
 	return nil
 }
 
-// genericPart is one block of the generic body cut into its parts
-// (capsule-viewer#1232), at one level.
-func genericPart(name string, levels, satisfies []string, homes bool, requires ...string) BlockSpec {
+func framePart(frame, name string, levels, views, satisfies []string, homes bool, requires ...string) BlockSpec {
 	if satisfies == nil {
 		satisfies = []string{}
 	}
 	if requires == nil {
 		requires = []string{}
 	}
-	return BlockSpec{Name: name, Levels: levels, Views: []string{}, Frames: []string{"generic"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{frame}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+}
+
+// genericPart is one block of the generic body cut into its parts
+// (capsule-viewer#1232), at one level.
+func genericPart(name string, levels, satisfies []string, homes bool, requires ...string) BlockSpec {
+	return framePart("generic", name, levels, []string{}, satisfies, homes, requires...)
 }
 
 // genericView is a generic block that supplies one view's source.
@@ -764,25 +759,13 @@ func genericView(name, view string) BlockSpec {
 // outcomesPart is one block of the Outcomes body cut into its parts
 // (capsule-viewer#1232), at one level or in one view.
 func outcomesPart(name string, levels, views, satisfies []string, homes bool, requires ...string) BlockSpec {
-	if satisfies == nil {
-		satisfies = []string{}
-	}
-	if requires == nil {
-		requires = []string{}
-	}
-	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{"outcomes"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+	return framePart("outcomes", name, levels, views, satisfies, homes, requires...)
 }
 
 // euPart is one block of the EU AI Act body cut into its parts
 // (capsule-viewer#1232), at one level or in one view.
 func euPart(name string, levels, views, satisfies []string, homes bool, requires ...string) BlockSpec {
-	if satisfies == nil {
-		satisfies = []string{}
-	}
-	if requires == nil {
-		requires = []string{}
-	}
-	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{"eu-ai-act"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+	return framePart("eu-ai-act", name, levels, views, satisfies, homes, requires...)
 }
 
 // InternalLayoutCatalog is catalog v1 as it ships so far: the Outcomes,

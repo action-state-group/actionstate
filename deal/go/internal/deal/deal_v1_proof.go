@@ -122,19 +122,8 @@ func (s *dealSession) checkpointProof(ctx context.Context, c *cobra.Command, dea
 	if best == nil {
 		return cli.InputError("no stamp covers the checkpoint your copy rests on yet: run deal tick once one is due, then this again")
 	}
-	data, err := json.Marshal(entryProof{StampProof: &best.proof, WitnessReceipts: best.receipts})
-	if err != nil {
+	if err := writeProofFile(out, entryProof{StampProof: &best.proof, WitnessReceipts: best.receipts}); err != nil {
 		return err
-	}
-	data = append(data, '\n')
-	if err := cli.AtomicFile(out, data, isProofFile(out)); err != nil {
-		if prev, rerr := os.ReadFile(out); rerr == nil && bytes.Equal(prev, data) {
-			// The same file again is a re-run.
-		} else if rerr == nil && !isProofFile(out) {
-			return cli.InputError("--out " + out + " exists and is not a proof file: choose another --out")
-		} else {
-			return err
-		}
 	}
 	result := map[string]any{"deal_id": dealID, "file": out, "witness_receipts": len(best.receipts), "named_witness_receipts": best.named}
 	// named counts under this holder's pinned witness; the adjudicator
@@ -389,6 +378,26 @@ func eachStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID 
 		if stop, err := fn(tick, p, v); err != nil || stop {
 			return err
 		}
+	}
+	return nil
+}
+
+// writeProofFile writes proof as newline-terminated JSON to out, allowing an idempotent rerun and refusing non-proof files.
+func writeProofFile(out string, proof any) error {
+	data, err := json.Marshal(proof)
+	if err != nil {
+		return err
+	}
+	data = append(data, '\n')
+	if err := cli.AtomicFile(out, data, isProofFile(out)); err != nil {
+		prev, rerr := os.ReadFile(out)
+		if rerr == nil && bytes.Equal(prev, data) {
+			return nil
+		}
+		if rerr == nil && !isProofFile(out) {
+			return cli.InputError("--out " + out + " exists and is not a proof file: choose another --out")
+		}
+		return err
 	}
 	return nil
 }

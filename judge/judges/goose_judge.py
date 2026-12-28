@@ -42,7 +42,6 @@ import os
 import pathlib
 import re
 import shutil
-import signal
 import sys
 import tempfile
 
@@ -446,24 +445,9 @@ def main(argv):
     ap.add_argument("--goose", help=f"the goose binary (default: goose on PATH, else {GOOSE_APP})")
     ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
     args = ap.parse_args(argv)
-    # A SIGTERM (or Ctrl-C) becomes an exception so run_child() kills Goose's process group first.
-    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
-    raw = sys.stdin.read()
-    try:
-        try:
-            request = json.loads(raw)
-        except json.JSONDecodeError as e:
-            raise JudgeError(f"request on stdin is not valid JSON: {e}")
-        goose = Goose(args.goose, args.provider, args.model, args.goose_version, args.timeout)
-        result = goose.answer(request)
-    except (KeyError, TypeError, ValueError) as e:
-        print(f"malformed judge request: {type(e).__name__}: {e}", file=sys.stderr)
-        return 1
-    except JudgeError as e:
-        print(str(e), file=sys.stderr)
-        return 1
-    json.dump(result, sys.stdout)
-    return 0
+    return cli_judge.run_stdin_judge(
+        lambda request: Goose(args.goose, args.provider, args.model, args.goose_version, args.timeout).answer(request)
+    )
 
 
 if __name__ == "__main__":

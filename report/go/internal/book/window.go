@@ -1,11 +1,8 @@
 package book
 
 import (
-	"bytes"
 	"context"
 	"crypto/ed25519"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,9 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/actionstate/report/go"
-	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -38,16 +33,7 @@ func shelfFile(p cli.Profile) string {
 }
 
 // isWindowedStore reports whether the profile's store is a windowed shelf.
-func isWindowedStore(p cli.Profile) (bool, error) {
-	_, err := os.Stat(shelfFile(p))
-	switch {
-	case err == nil:
-		return true, nil
-	case errors.Is(err, os.ErrNotExist):
-		return false, nil
-	}
-	return false, err
-}
+func isWindowedStore(p cli.Profile) (bool, error) { return pathExists(shelfFile(p)) }
 
 // noticeOut is where store init prints the window it fixed: the core's
 // store init owns the command's output, so the notice goes to stderr.
@@ -251,20 +237,7 @@ func windowedShelfForReading(ctx context.Context, p cli.Profile) (*evidencebook.
 	if err != nil {
 		return nil, err
 	}
-	_, scratchKey, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		return nil, err
-	}
-	signer, err := evidencebook.NewEd25519Signer(scratchKey)
-	if err != nil {
-		return nil, err
-	}
-	cfg := windowedConfig(p, signer, scratchKey, noOriginals{profile: p.Name}, bookNow, policy)
-	if cfg.RecordIdentity, err = recordkey.Identity(p.Connection.Database, true); err != nil {
-		return nil, err
-	}
-	shelf, err := evidencebook.OpenSQLiteShelf(ctx, cfg)
-	return shelf, bookError(err)
+	return windowedShelfAt(ctx, p, policy, shelfFile(p))
 }
 
 // listWindowedBook is `cll list` on a windowed store: the newest window's
@@ -470,22 +443,7 @@ func requireInCurrentWindow(ctx context.Context, opened openedBook, recordID str
 // chainDigest is the digest a window_chain record names its chain by: SHA-256
 // over the chain's JCS, as Book.RecordWindowChain computes it.
 func chainDigest(chain evidencebook.WindowChain) (string, error) {
-	encoded, err := json.Marshal(chain)
-	if err != nil {
-		return "", err
-	}
-	decoder := json.NewDecoder(bytes.NewReader(encoded))
-	decoder.UseNumber()
-	var value any
-	if err := decoder.Decode(&value); err != nil {
-		return "", err
-	}
-	jcs, err := canonical.JCS(value)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(jcs)
-	return hex.EncodeToString(sum[:]), nil
+	return jcsJSONDigest(chain)
 }
 
 // failingWitnessStore is the witness store of a store whose windowed state

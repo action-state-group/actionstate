@@ -551,7 +551,7 @@ func bundleValue(v map[string]any) (map[string]interface{}, error) {
 // reports came after it), and its delivery has not completed; scheduled
 // otherwise, with the next tick's due time. Only that one tick is read
 // (note §2.5): a live log is in every tick.
-func (s *dealSession) notYetWitnessed(ctx context.Context, c *evidencebook.Cadence, p cli.Profile, service, dealID string, current checkpoint.Record) (_ map[string]interface{}, err error) {
+func (s *dealSession) notYetWitnessed(ctx context.Context, c *evidencebook.Cadence, p cli.Profile, service, dealID string, current checkpoint.Record) (map[string]interface{}, error) {
 	rest := map[string]interface{}{"state": "scheduled", "cadence": s.cadenceWords()}
 	last, ok, err := c.Last(ctx)
 	if err != nil || !ok {
@@ -573,27 +573,14 @@ func (s *dealSession) notYetWitnessed(ctx context.Context, c *evidencebook.Caden
 	if held != steps {
 		return rest, nil
 	}
-	t, err := cli.OpenTarget(ctx, p, cli.UseCLLRead)
+	pending, err := s.tickPending(ctx, p, service, last.N, last.CheckpointSize)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { err = errors.Join(err, t.Close()) }()
-	state, err := t.Log.GetWitness(ctx, service, last.CheckpointSize)
-	if err != nil && !errors.Is(err, cll.ErrNotFound) {
-		return nil, err
-	}
-	// A tick whose receipt verifies is not pending: what is not yet
-	// witnessed (only sealed reports since) waits for the next tick.
-	if err == nil && state.Receipt != nil && cli.VerifyWitness(p, state) == nil {
+	if pending == nil {
 		return rest, nil
 	}
-	// A receipt that came back but does not verify is a failed check, not a
-	// delivery still pending.
-	if err == nil && state.Receipt != nil {
-		return witnessUnverified(), nil
-	}
-	reason, text := cli.WitnessPendingReason(state, p.Checkpoint.Endpoint)
-	return map[string]interface{}{"state": "pending", "tick": cli.Integer(last.N), "reason": reason, "text": text, "cadence": s.cadenceWords()}, nil
+	return pending, nil
 }
 
 func trimEndpoint(endpoint string) string {

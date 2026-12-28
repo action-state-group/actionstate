@@ -29,8 +29,6 @@ package referee
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -95,7 +93,7 @@ type Inputs struct {
 // ActionDigest is the commitment a half seals: SHA-256 of the JCS of
 // {"action", "terms"}.
 func ActionDigest(action string, terms any) (string, error) {
-	return digest(map[string]any{"action": action, "terms": terms})
+	return canonical.JSONDigest(map[string]any{"action": action, "terms": terms})
 }
 
 // ResultDigest is the digest a sealed Result names: SHA-256 of the Result's
@@ -108,16 +106,7 @@ func ResultDigest(doc []byte) (string, error) {
 	if tainted {
 		return "", errors.New("the document holds an unpaired surrogate")
 	}
-	return digest(v)
-}
-
-func digest(v any) (string, error) {
-	b, err := canonical.JCS(v)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:]), nil
+	return canonical.JSONDigest(v)
 }
 
 // decode reads one JSON text as Python's json.loads does: numbers kept as
@@ -350,7 +339,7 @@ func VerifyResult(capsule, doc []byte, in Inputs) error {
 	if pointed := cited(c); !bstr || !sstr || !pointed[bs] || !pointed[ss] {
 		return refuse(CodeOtherDeal, "the Result names other halves")
 	}
-	want, derr := digest(resultDoc)
+	want, derr := canonical.JSONDigest(resultDoc)
 	if derr != nil || docTainted {
 		return refuse(CodeNotAResult, "the Result document cannot be read: %v", derr)
 	}

@@ -42,19 +42,10 @@ func contractCommands() *cobra.Command {
 				return cli.InputError("--schema is required (a path or URL to a JSON Schema)")
 			}
 			asJSON, _ := c.Flags().GetBool("json")
-			raw, e := cli.ReadInput(args[0])
+			_, report, e := validateContractInput(args[0], schemaLoc)
 			if e != nil {
 				return e
 			}
-			doc, e := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
-			if e != nil {
-				return cli.InputError("malformed JSON in " + args[0])
-			}
-			schema, schemaRaw, e := loadSchema(schemaLoc)
-			if e != nil {
-				return schemaLoadFailure(schemaLoc, e)
-			}
-			report := ValidateContract(schema, schemaRaw, doc)
 			if asJSON {
 				issues := make([]map[string]any, len(report.Issues))
 				for i, issue := range report.Issues {
@@ -106,6 +97,22 @@ type contractReport struct {
 // oneOf is explained in terms of that single field instead of nine parallel,
 // mostly-irrelevant branch failures -- an unknown profile value, or the
 // specific missing block for the profile that was actually named.
+func validateContractInput(path, schemaLoc string) (any, contractReport, error) {
+	raw, e := cli.ReadInput(path)
+	if e != nil {
+		return nil, contractReport{}, e
+	}
+	doc, e := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	if e != nil {
+		return nil, contractReport{}, cli.InputError("malformed JSON in " + path)
+	}
+	schema, schemaRaw, e := loadSchema(schemaLoc)
+	if e != nil {
+		return nil, contractReport{}, schemaLoadFailure(schemaLoc, e)
+	}
+	return doc, ValidateContract(schema, schemaRaw, doc), nil
+}
+
 func ValidateContract(schema *jsonschema.Schema, schemaRaw any, doc any) contractReport {
 	err := schema.Validate(doc)
 	if err == nil {

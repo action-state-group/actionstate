@@ -1,13 +1,11 @@
 package contractplugin
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"strings"
 
-	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/spf13/cobra"
 )
 
@@ -169,19 +167,10 @@ func mapCommand() *cobra.Command {
 				return cli.InputError("--format must be text or json")
 			}
 
-			raw, e := cli.ReadInput(args[0])
+			doc, report, e := validateContractInput(args[0], schemaLoc)
 			if e != nil {
 				return e
 			}
-			doc, e := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
-			if e != nil {
-				return cli.InputError("malformed JSON in " + args[0])
-			}
-			schema, schemaRaw, e := loadSchema(schemaLoc)
-			if e != nil {
-				return schemaLoadFailure(schemaLoc, e)
-			}
-			report := ValidateContract(schema, schemaRaw, doc)
 			if !report.Valid {
 				printReport(c, args[0], report)
 				return cli.Summary(ErrSchemaInvalid)

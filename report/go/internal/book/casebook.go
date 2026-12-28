@@ -59,16 +59,7 @@ func casesFile(p cli.Profile) string {
 }
 
 // hasCaseShelf reports whether the profile has a case shelf.
-func hasCaseShelf(p cli.Profile) (bool, error) {
-	_, err := os.Stat(casesFile(p))
-	switch {
-	case err == nil:
-		return true, nil
-	case errors.Is(err, os.ErrNotExist):
-		return false, nil
-	}
-	return false, err
-}
+func hasCaseShelf(p cli.Profile) (bool, error) { return pathExists(casesFile(p)) }
 
 // caseBase refuses a profile log id a case log id could not be told apart
 // from.

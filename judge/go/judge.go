@@ -209,32 +209,42 @@ type evaluationReportRecord struct {
 	Verdict        string `json:"verdict"`
 }
 
-func readReportSet(path string) ([]evaluationReportRecord, error) {
+func readUniqueCaseRecords[T any](path, kind string, caseID func(T) string, validate func(T) error) ([]T, error) {
 	raw, e := cli.ReadInput(path)
 	if e != nil {
 		return nil, e
 	}
-	var records []evaluationReportRecord
+	var records []T
 	if e := cli.DecodeJSONPreserveNumbers(path, raw, &records); e != nil {
 		return nil, e
 	}
 	seen := make(map[string]bool, len(records))
 	for _, r := range records {
-		if r.CaseID == "" {
-			return nil, cli.InputError("every report record requires a non-empty case_id")
+		id := caseID(r)
+		if id == "" {
+			return nil, cli.InputError("every " + kind + " record requires a non-empty case_id")
 		}
-		if r.JudgePinDigest == "" {
-			return nil, cli.InputError("report record " + r.CaseID + " requires a non-empty judge_pin_digest")
+		if e := validate(r); e != nil {
+			return nil, e
 		}
-		if r.Verdict == "" {
-			return nil, cli.InputError("report record " + r.CaseID + " requires a non-empty verdict")
+		if seen[id] {
+			return nil, cli.InputError("duplicate case_id in " + kind + " set: " + id)
 		}
-		if seen[r.CaseID] {
-			return nil, cli.InputError("duplicate case_id in report set: " + r.CaseID)
-		}
-		seen[r.CaseID] = true
+		seen[id] = true
 	}
 	return records, nil
+}
+
+func readReportSet(path string) ([]evaluationReportRecord, error) {
+	return readUniqueCaseRecords(path, "report", func(r evaluationReportRecord) string { return r.CaseID }, func(r evaluationReportRecord) error {
+		if r.JudgePinDigest == "" {
+			return cli.InputError("report record " + r.CaseID + " requires a non-empty judge_pin_digest")
+		}
+		if r.Verdict == "" {
+			return cli.InputError("report record " + r.CaseID + " requires a non-empty verdict")
+		}
+		return nil
+	})
 }
 
 // driftCase mirrors capsule_judge.capsules.build_judge_drift_check_capsule's
@@ -357,32 +367,12 @@ type humanRatingRecord struct {
 }
 
 func readHumanRatings(path string) ([]humanRatingRecord, error) {
-	raw, e := cli.ReadInput(path)
-	if e != nil {
-		return nil, e
-	}
-	var records []humanRatingRecord
-	if e := cli.DecodeJSONPreserveNumbers(path, raw, &records); e != nil {
-		return nil, e
-	}
-	seen := make(map[string]bool, len(records))
-	for _, r := range records {
-		if r.CaseID == "" {
-			return nil, cli.InputError("every human-rating record requires a non-empty case_id")
-		}
+	return readUniqueCaseRecords(path, "human-rating", func(r humanRatingRecord) string { return r.CaseID }, func(r humanRatingRecord) error {
 		if r.AgreesWithJudge == nil && r.Rating == "" {
-			return nil, cli.InputError("human-rating record " + r.CaseID + " needs either agrees_with_judge or rating")
+			return cli.InputError("human-rating record " + r.CaseID + " needs either agrees_with_judge or rating")
 		}
-		// One canonical rating per case_id: a second, silently-overwriting
-		// rating for the same case is exactly the kind of dropped-without-a-
-		// trace input this codebase never accepts (same discipline as
-		// readReportSet's duplicate-case_id rejection).
-		if seen[r.CaseID] {
-			return nil, cli.InputError("duplicate case_id in human-rating set: " + r.CaseID)
-		}
-		seen[r.CaseID] = true
-	}
-	return records, nil
+		return nil
+	})
 }
 
 type calibrationPinSummary struct {

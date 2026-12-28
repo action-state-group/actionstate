@@ -301,7 +301,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 	wordText := []byte(strings.ToLower(foldText(string(clean))))
 	for _, w := range words {
 		low := strings.ToLower(foldText(w))
-		for _, form := range []string{low, gateBackwards(low)} {
+		for _, form := range []string{low, reverseString(low)} {
 			if loc := regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(form) + `(?:$|[^\p{L}\p{N}])`).FindIndex(wordText); loc != nil {
 				gateRefused("word", form, gateAround(wordText, loc[0], loc[1]))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
@@ -354,7 +354,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 	var placeRes []*regexp.Regexp
 	for _, w := range placeWords {
 		lw := strings.ToLower(foldText(w))
-		for _, form := range []string{lw, gateBackwards(lw)} {
+		for _, form := range []string{lw, reverseString(lw)} {
 			placeRes = append(placeRes, regexp.MustCompile(`(?:^|[^\p{L}\p{N}])`+regexp.QuoteMeta(form)+`(?:$|[^\p{L}\p{N}])`))
 		}
 	}
@@ -381,7 +381,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 			for _, backwards := range []bool{false, true} {
 				form := sk
 				if backwards {
-					form = gateBackwards(sk)
+					form = reverseString(sk)
 				}
 				for j := range chars {
 					if j > 0 && isWord[j-1] {
@@ -399,7 +399,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 				if len(digits) < 4 {
 					continue
 				}
-				for _, form := range []string{digits, gateBackwards(digits)} {
+				for _, form := range []string{digits, reverseString(digits)} {
 					if gateSpells(plain, form) {
 						gateRefused("spelled number", form, []byte(plain))
 						return cli.InputError("refusing to write the shared copy: the page would spell out a private value")
@@ -414,7 +414,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 			for _, backwards := range []bool{false, true} {
 				form := sk
 				if backwards {
-					form = gateBackwards(sk)
+					form = reverseString(sk)
 				}
 				for j := range chars {
 					if gateSpellsFrom(chars, j, form, backwards) >= 0 {
@@ -876,9 +876,9 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 	// shorter one never.
 	for _, name := range names {
 		name = strings.TrimSpace(foldText(name))
-		parts := gateNameWord.FindAllString(strings.ToLower(name), -1)
+		parts := nameWord.FindAllString(strings.ToLower(name), -1)
 		switch {
-		case len(parts) == 0 || gateRole(parts):
+		case len(parts) == 0 || roleName(parts):
 		case len(parts) > 1:
 			add(name)
 		case utf8.RuneCountInString(parts[0]) >= 3:
@@ -888,27 +888,6 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 		}
 	}
 	return out, words, placeWords
-}
-
-var gateNameWord = regexp.MustCompile(`[\p{L}\p{N}]+`)
-
-// gateRoleWords name a mailbox's role, not a person.
-var gateRoleWords = map[string]bool{
-	"customer": true, "customers": true, "client": true, "order": true, "orders": true, "sales": true,
-	"support": true, "team": true, "info": true, "billing": true, "accounts": true, "account": true,
-	"service": true, "services": true, "help": true, "helpdesk": true, "noreply": true, "no": true,
-	"reply": true, "notifications": true, "notification": true, "admin": true, "contact": true,
-	"hello": true, "mail": true, "newsletter": true, "shipping": true, "returns": true, "care": true,
-	"payments": true, "receipts": true, "bookings": true, "reservations": true, "dear": true, "valued": true,
-}
-
-func gateRole(parts []string) bool {
-	for _, p := range parts {
-		if !gateRoleWords[p] {
-			return false
-		}
-	}
-	return true
 }
 
 // gateWordDigits are the number words the gate reads as digits.
@@ -1040,7 +1019,7 @@ func gateSpellsFrom(chars []gateChar, j int, form string, backwards bool) int {
 		seen[[2]int{j, k}] = true
 		for _, a := range chars[j] {
 			if backwards {
-				a = gateBackwards(a)
+				a = reverseString(a)
 			}
 			if a == "" && k > 0 {
 				if end := walk(j+1, k); end >= 0 {
@@ -1085,14 +1064,6 @@ func gateLettersOf(v string, skeleton bool) string {
 		}
 	}
 	return b.String()
-}
-
-func gateBackwards(s string) string {
-	r := []rune(s)
-	for i, j := 0, len(r)-1; i < j; i, j = i+1, j-1 {
-		r[i], r[j] = r[j], r[i]
-	}
-	return string(r)
 }
 
 // gateSpells reports whether letters holds form; a number only where no

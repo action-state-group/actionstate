@@ -50,7 +50,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from capsulectl_calls import EvidenceUnavailable  # noqa: E402
+from capsulectl_calls import EvidenceUnavailable, sha256_file  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input  # noqa: E402
 import run_daily  # noqa: E402
 
@@ -70,10 +70,6 @@ class AgreementError(Exception):
 
 def sha256_json(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-
-def sha256_file(path):
-    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
 
 
 def judged_clauses(spec):

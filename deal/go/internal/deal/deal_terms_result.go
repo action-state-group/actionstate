@@ -332,37 +332,11 @@ const (
 func (s *dealSession) checkTermsResult(c *cobra.Command, dealID, response string, openings map[string]map[string]evidencebook.Opening, checkPath, sentPath string) error {
 	ctx := c.Context()
 	report := func(outcome, detail string) error {
-		out := map[string]any{"deal_id": dealID, "check": outcome, "detail": detail}
-		if err := cli.Output(c, out); err != nil {
-			return err
-		}
-		switch outcome {
-		case termsCheckDiffers:
-			return cli.Hint(cli.ErrConflict, "the Result is not the recompute of the inputs given: "+detail)
-		case termsCheckCannotReproduce:
-			return cli.Hint(cli.ErrInput, "cannot reproduce the Result's inputs: "+detail)
-		}
-		return nil
+		return reportTermsCheck(c, map[string]any{"deal_id": dealID, "check": outcome, "detail": detail}, outcome, detail)
 	}
-	raw, err := cli.ReadInput(checkPath)
+	doc, result, err := readReconcileResult(checkPath, report)
 	if err != nil {
 		return err
-	}
-	doc, err := resultplugin.DecodeResult(raw)
-	if err != nil {
-		return err
-	}
-	var result evidencebook.DealReconcileResult
-	if err = json.Unmarshal(raw, &result); err != nil || len(result.Claims) == 0 {
-		return report(termsCheckDiffers, "the Result holds no reconcile claims")
-	}
-	for _, claim := range result.Claims {
-		if claim.ContractRef != evidencebook.DealReconcileContractRef {
-			return report(termsCheckDiffers, "claim "+claim.ID+" is not under "+evidencebook.DealReconcileContractRef)
-		}
-		if claim.Reconcile.Peer != result.Claims[0].Reconcile.Peer || claim.Reconcile.Period != result.Claims[0].Reconcile.Period {
-			return report(termsCheckDiffers, "the claims name different peers or periods")
-		}
 	}
 	peerKey, period := result.Claims[0].Reconcile.Peer, result.Claims[0].Reconcile.Period
 	own, ownOpenings, err := s.ownDealHalf(ctx, dealID)
@@ -539,4 +513,45 @@ func opensEvery(openings map[string]evidencebook.Opening) bool {
 		}
 	}
 	return true
+}
+
+// readReconcileResult reads and validates a deal-reconcile Result file for one
+// peer and period, reporting a differs outcome through report on invalid claims.
+func readReconcileResult(checkPath string, report func(outcome, detail string) error) (map[string]any, evidencebook.DealReconcileResult, error) {
+	var zero evidencebook.DealReconcileResult
+	raw, err := cli.ReadInput(checkPath)
+	if err != nil {
+		return nil, zero, err
+	}
+	doc, err := resultplugin.DecodeResult(raw)
+	if err != nil {
+		return nil, zero, err
+	}
+	var result evidencebook.DealReconcileResult
+	if err = json.Unmarshal(raw, &result); err != nil || len(result.Claims) == 0 {
+		return nil, zero, report(termsCheckDiffers, "the Result holds no reconcile claims")
+	}
+	for _, claim := range result.Claims {
+		if claim.ContractRef != evidencebook.DealReconcileContractRef {
+			return nil, zero, report(termsCheckDiffers, "claim "+claim.ID+" is not under "+evidencebook.DealReconcileContractRef)
+		}
+		if claim.Reconcile.Peer != result.Claims[0].Reconcile.Peer || claim.Reconcile.Period != result.Claims[0].Reconcile.Period {
+			return nil, zero, report(termsCheckDiffers, "the claims name different peers or periods")
+		}
+	}
+	return doc, result, nil
+}
+
+// reportTermsCheck writes out and maps non-equal outcomes to their CLI hints.
+func reportTermsCheck(c *cobra.Command, out map[string]any, outcome, detail string) error {
+	if err := cli.Output(c, out); err != nil {
+		return err
+	}
+	switch outcome {
+	case termsCheckDiffers:
+		return cli.Hint(cli.ErrConflict, "the Result is not the recompute of the inputs given: "+detail)
+	case termsCheckCannotReproduce:
+		return cli.Hint(cli.ErrInput, "cannot reproduce the Result's inputs: "+detail)
+	}
+	return nil
 }

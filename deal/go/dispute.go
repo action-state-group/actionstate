@@ -8,17 +8,12 @@ import (
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/v1body"
 )
 
 // disputeOf is a dispute record's body.
 func disputeOf(r xdealv1.Record) (*xdealv1.DisputeBody, bool) {
-	switch b := r.Body.(type) {
-	case *xdealv1.DisputeBody:
-		return b, true
-	case xdealv1.DisputeBody:
-		return &b, true
-	}
-	return nil, false
+	return v1body.As[xdealv1.DisputeBody](r)
 }
 
 // openDisputeOn reads the holder's disputes on row: the place of the open

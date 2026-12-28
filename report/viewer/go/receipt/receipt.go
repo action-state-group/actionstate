@@ -30,10 +30,10 @@ package receipt
 
 import (
 	_ "embed"
-	"encoding/json"
 	"fmt"
 
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/internal/moduleslot"
 )
 
 // The receipt kinds, in the order Kinds lists them.
@@ -83,58 +83,40 @@ var (
 	styles     = [][]byte{kitCSS, kitDarkCSS, receiptCSS}
 )
 
-type files struct{ script, manifest []byte }
-
-var byKind = map[string]files{
-	Unilateral: {unilateralJS, unilateralManifest},
-	Seller:     {sellerJS, sellerManifest},
-	Bilateral:  {bilateralJS, bilateralManifest},
-	Deal:       {dealJS, dealManifest},
-	Provider:   {providerJS, providerManifest},
+var byKind = map[string]moduleslot.Asset{
+	Unilateral: {Name: "receipt", ManifestLabel: "the unilateral manifest", Script: unilateralJS, ManifestJSON: unilateralManifest},
+	Seller:     {Name: "receipt", ManifestLabel: "the seller manifest", Script: sellerJS, ManifestJSON: sellerManifest},
+	Bilateral:  {Name: "receipt", ManifestLabel: "the bilateral manifest", Script: bilateralJS, ManifestJSON: bilateralManifest},
+	Deal:       {Name: "receipt", ManifestLabel: "the deal manifest", Script: dealJS, ManifestJSON: dealManifest},
+	Provider:   {Name: "receipt", ManifestLabel: "the provider manifest", Script: providerJS, ManifestJSON: providerManifest},
 }
 
-type manifest struct {
-	ID         string `json:"id"`
-	Executable struct {
-		ScriptSHA256 string   `json:"script_sha256"`
-		StyleSHA256  []string `json:"style_sha256"`
-	} `json:"executable"`
-}
-
-func parse(kind string) (files, manifest, error) {
-	f, ok := byKind[kind]
+func asset(kind string) (moduleslot.Asset, error) {
+	a, ok := byKind[kind]
 	if !ok {
-		return files{}, manifest{}, fmt.Errorf("receipt: no %q receipt module", kind)
+		return moduleslot.Asset{}, fmt.Errorf("receipt: no %q receipt module", kind)
 	}
-	var m manifest
-	if err := json.Unmarshal(f.manifest, &m); err != nil {
-		return files{}, manifest{}, fmt.Errorf("receipt: the %s manifest: %w", kind, err)
-	}
-	return f, m, nil
+	return a, nil
 }
 
 // ID is the presentation module id of kind, as its manifest names it.
 func ID(kind string) (string, error) {
-	_, m, err := parse(kind)
-	return m.ID, err
+	a, err := asset(kind)
+	if err != nil {
+		return "", err
+	}
+	return a.ID()
 }
 
 // Module is kind's module as go/emitter's module slot takes it: the script,
 // its pin, the stylesheet pins and the manifest, which the offline builder
 // checks pins the script and stylesheets.
 func Module(kind string) (emitter.Module, error) {
-	f, m, err := parse(kind)
+	a, err := asset(kind)
 	if err != nil {
 		return emitter.Module{}, err
 	}
-	code := make([]byte, len(f.script))
-	copy(code, f.script)
-	return emitter.Module{
-		Code:        code,
-		SHA256:      m.Executable.ScriptSHA256,
-		StyleSHA256: append([]string(nil), m.Executable.StyleSHA256...),
-		Manifest:    append(json.RawMessage(nil), f.manifest...),
-	}, nil
+	return a.Module()
 }
 
 // Styles are the stylesheets kind's manifest pins, in its style_sha256
@@ -142,7 +124,7 @@ func Module(kind string) (emitter.Module, error) {
 // builder that loads modules from files, such as capsulectl presentation
 // build, takes them beside Module's script. The slices are copies.
 func Styles(kind string) ([][]byte, error) {
-	if _, _, err := parse(kind); err != nil {
+	if _, err := ID(kind); err != nil {
 		return nil, err
 	}
 	out := make([][]byte, len(styles))

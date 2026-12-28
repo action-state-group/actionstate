@@ -3,7 +3,6 @@ package deal
 import (
 	"context"
 	"errors"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -61,7 +60,7 @@ func (s *dealSession) moneyLine(ctx context.Context, w cli.Wording, d *v1Deal, n
 	if d.OwnAgreementID == "" {
 		return " " + w.Line(nothing, nil)
 	}
-	if events, err := s.v1Events(ctx, d.DealID); err == nil && !paymentSent(events) {
+	if events, err := s.v1Events(ctx, d.DealID); err == nil && !paid(events) {
 		return " " + w.Line(unpaid, nil)
 	}
 	return ""
@@ -101,11 +100,7 @@ func (s *dealSession) waitingOrder(ctx context.Context, d *v1Deal, err error) er
 
 // paymentSent is whether the deal's steps hold a payment, counted from
 // `deal settle --sent` on.
-func paymentSent(events []sealedEvent) bool {
-	return slices.ContainsFunc(events, func(e sealedEvent) bool {
-		return e.Event.Kind == "act" && e.Event.Act != nil && e.Event.Act.Action == "pay"
-	})
-}
+func paymentSent(events []sealedEvent) bool { return paid(events) }
 
 // sayRulesRefusal prints the result object of a rules refusal, which printed
 // none, with the reason in the plugin's words: the core never overwrites a

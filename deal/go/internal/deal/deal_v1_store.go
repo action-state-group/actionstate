@@ -13,6 +13,7 @@ import (
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/v1body"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
@@ -227,24 +228,10 @@ func (s *dealSession) writeSent(ctx context.Context, c *cobra.Command, path stri
 }
 
 func proposeOf(r xdealv1.Record) (*xdealv1.ProposeBody, bool) {
-	switch b := r.Body.(type) {
-	case *xdealv1.ProposeBody:
-		return b, true
-	case xdealv1.ProposeBody:
-		return &b, true
-	}
-	return nil, false
+	return v1body.As[xdealv1.ProposeBody](r)
 }
 
-func agreeOf(r xdealv1.Record) (*xdealv1.AgreeBody, bool) {
-	switch b := r.Body.(type) {
-	case *xdealv1.AgreeBody:
-		return b, true
-	case xdealv1.AgreeBody:
-		return &b, true
-	}
-	return nil, false
-}
+func agreeOf(r xdealv1.Record) (*xdealv1.AgreeBody, bool) { return v1body.As[xdealv1.AgreeBody](r) }
 
 // offerConditions are the conditions of the x-deal-v1 offer the deal rests on, from the offer this
 // device holds; nil on a v0 deal or when the offer is not held. The card reads the shop's refund link

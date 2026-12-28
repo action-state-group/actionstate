@@ -4,9 +4,7 @@ package deal
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -158,61 +156,58 @@ type v1PendingStep struct {
 	ev   *dealEvent
 }
 
+func (s *dealSession) v1BuildStep(dealID string, events []sealedEvent, ev dealEvent,
+	prepare func(dealapi.StepFacts, *dealEvent), finish func(dealEvent, []byte) (dealapi.StepParts, error)) v1PendingStep {
+	fixed := new(dealEvent)
+	return v1PendingStep{ev: fixed, step: dealapi.JournalStep{Kind: ev.Kind, Build: func(f dealapi.StepFacts) (dealapi.StepParts, error) {
+		e, err := s.fixStep(dealID, events, ev)
+		if err != nil {
+			return dealapi.StepParts{}, err
+		}
+		if e.N != f.N || e.Prev != f.Prev {
+			return dealapi.StepParts{}, &stepsMovedError{dealID: dealID}
+		}
+		prepare(f, &e)
+		local, err := json.Marshal(e)
+		if err != nil {
+			return dealapi.StepParts{}, err
+		}
+		*fixed = e
+		return finish(e, local)
+	}}}
+}
+
 // v1Step fixes ev as v0 fixes a step, at the place and time the store gives
 // it, and builds its record: none for the opening or a check's
 // counterparty profile, which stay local (an x-deal-v1 counterparty_profile
 // record has no member for the payee's fingerprint; only the checker and the
 // cross-deal memory read it).
 func (s *dealSession) v1Step(dealID string, events []sealedEvent, ev dealEvent, opening bool) v1PendingStep {
-	fixed := new(dealEvent)
-	return v1PendingStep{ev: fixed, step: dealapi.JournalStep{Kind: ev.Kind, Build: func(f dealapi.StepFacts) (dealapi.StepParts, error) {
-		e, err := s.fixStep(dealID, events, ev)
-		if err != nil {
-			return dealapi.StepParts{}, err
-		}
-		if e.N != f.N || e.Prev != f.Prev {
-			return dealapi.StepParts{}, &stepsMovedError{dealID: dealID}
-		}
+	return s.v1BuildStep(dealID, events, ev, func(f dealapi.StepFacts, e *dealEvent) {
 		e.At = f.At
 		if opening {
 			e.Journey = ""
 		}
-		local, err := json.Marshal(e)
-		if err != nil {
-			return dealapi.StepParts{}, err
-		}
-		*fixed = e
+	}, func(e dealEvent, local []byte) (dealapi.StepParts, error) {
 		parts := dealapi.StepParts{Local: local}
 		if e.Kind != "open" && e.Kind != "counterparty_profile" {
+			var err error
 			if parts.Record, err = s.v1Record(events, e); err != nil {
 				return dealapi.StepParts{}, err
 			}
 		}
 		return parts, nil
-	}}}
+	})
 }
 
 // v1LocalStep is a step that is local only and names a record sealed
 // elsewhere by its digest (a deal-book act, a refund received): ev is fixed
 // at the store's place and keeps the act's own time at.
 func (s *dealSession) v1LocalStep(dealID string, events []sealedEvent, ev dealEvent, at, digest string) v1PendingStep {
-	fixed := new(dealEvent)
-	return v1PendingStep{ev: fixed, step: dealapi.JournalStep{Kind: ev.Kind, Build: func(f dealapi.StepFacts) (dealapi.StepParts, error) {
-		e, err := s.fixStep(dealID, events, ev)
-		if err != nil {
-			return dealapi.StepParts{}, err
-		}
-		if e.N != f.N || e.Prev != f.Prev {
-			return dealapi.StepParts{}, &stepsMovedError{dealID: dealID}
-		}
-		e.At = at
-		local, err := json.Marshal(e)
-		if err != nil {
-			return dealapi.StepParts{}, err
-		}
-		*fixed = e
-		return dealapi.StepParts{Local: local, Digest: digest}, nil
-	}}}
+	return s.v1BuildStep(dealID, events, ev, func(_ dealapi.StepFacts, e *dealEvent) { e.At = at },
+		func(_ dealEvent, local []byte) (dealapi.StepParts, error) {
+			return dealapi.StepParts{Local: local, Digest: digest}, nil
+		})
 }
 
 // storeV1 stores steps in one batch through package deal's writer
@@ -658,7 +653,4 @@ func (s *dealSession) v1UnsentDeals(ctx context.Context) (map[string]bool, error
 }
 
 // digestBytesHex is the SHA-256 of b, hex.
-func digestBytesHex(b []byte) string {
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:])
-}
+func digestBytesHex(b []byte) string { return gateSHA256Hex(b) }

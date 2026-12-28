@@ -15,7 +15,6 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/internal/placeappend"
-	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -314,7 +313,7 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 		// library can check.
 		return SealedRuling{}, caseErr("the ruling goes against the %s, none of whose records the case read", *body.Against.V)
 	}
-	wantBody, err := bodyBytes(body)
+	wantBody, err := jcsJSON(body)
 	if err != nil {
 		return SealedRuling{}, err
 	}
@@ -344,7 +343,7 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 			if !ok || rec.Block.DealID != c.DealID {
 				continue
 			}
-			got, err := bodyBytes(*rb)
+			got, err := jcsJSON(*rb)
 			if err != nil {
 				return placeappend.Try{}, err
 			}
@@ -356,35 +355,8 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 				return placeappend.Try{}, ErrRulingConflict
 			}
 		}
-		block := Block{Profile: Profile, Canonicalization: Canonicalization, DealID: c.DealID,
-			RecordType: TypeRuling, At: at.UTC().Format(time.RFC3339), Seq: int64(size) + 1}
-		if size > 0 {
-			last := rows[len(rows)-1]
-			if len(last.Header.PayloadCommitments) != 1 {
-				return placeappend.Try{}, fmt.Errorf("xdealv1: the case book's last record has no record digest")
-			}
-			prev := RefTo(last.Header.PayloadCommitments[0])
-			block.Prev = &prev
-		}
-		rec := Record{Block: block, Body: &body}
-		if err := Check(rec); err != nil {
-			return placeappend.Try{}, err
-		}
-		if err := CheckRuling(rec, c.Agreement); err != nil {
-			return placeappend.Try{}, err
-		}
-		entry, err := BookEntry(rec, prevID)
-		if err != nil {
-			return placeappend.Try{}, err
-		}
-		return placeappend.Try{Entry: entry, Done: func(stored evidencebook.Record) error {
-			if bookID == "" {
-				bookID = stored.RecordID
-			}
-			var err error
-			out, err = sealedAt(ctx, book, stored, rec, size+1, bookID, false)
-			return err
-		}}, nil
+		return sealCaseTry(ctx, book, c.DealID, TypeRuling, at, rows, size, prevID, bookID, &body,
+			func(rec Record) error { return CheckRuling(rec, c.Agreement) }, &out)
 	}, placeappend.Tries)
 	if errors.Is(err, placeappend.ErrKeptChanging) {
 		return SealedRuling{}, fmt.Errorf("%w: the case book kept changing while the ruling was sealed", evidencebook.ErrBusy)
@@ -631,42 +603,50 @@ func appendCase(ctx context.Context, book *evidencebook.Book, c Case, t string, 
 			out, err = sealedAt(ctx, book, old.row, old.rec, old.seq, bookID, true)
 			return placeappend.Try{Skip: true}, err
 		}
-		block := Block{Profile: Profile, Canonicalization: Canonicalization, DealID: c.DealID,
-			RecordType: t, At: at.UTC().Format(time.RFC3339), Seq: int64(size) + 1}
-		if size > 0 {
-			last := rows[len(rows)-1]
-			if len(last.Header.PayloadCommitments) != 1 {
-				return placeappend.Try{}, fmt.Errorf("xdealv1: the case book's last record has no record digest")
-			}
-			prev := RefTo(last.Header.PayloadCommitments[0])
-			block.Prev = &prev
-		}
-		rec := Record{Block: block, Body: body}
-		if err := Check(rec); err != nil {
-			return placeappend.Try{}, err
-		}
-		if check != nil {
-			if err := check(rec); err != nil {
-				return placeappend.Try{}, err
-			}
-		}
-		entry, err := BookEntry(rec, prevID)
-		if err != nil {
-			return placeappend.Try{}, err
-		}
-		return placeappend.Try{Entry: entry, Done: func(stored evidencebook.Record) error {
-			if bookID == "" {
-				bookID = stored.RecordID
-			}
-			var err error
-			out, err = sealedAt(ctx, book, stored, rec, size+1, bookID, false)
-			return err
-		}}, nil
+		return sealCaseTry(ctx, book, c.DealID, t, at, rows, size, prevID, bookID, body, check, &out)
 	}, placeappend.Tries)
 	if errors.Is(err, placeappend.ErrKeptChanging) {
 		return SealedRuling{}, fmt.Errorf("%w: the case book kept changing while the record was sealed", evidencebook.ErrBusy)
 	}
 	return out, err
+}
+
+// sealCaseTry builds, validates, and prepares a single placeappend.Try for a
+// new case-book record after existing rows have been checked.
+func sealCaseTry(ctx context.Context, book *evidencebook.Book, dealID, recordType string, at time.Time,
+	rows []evidencebook.Record, size uint64, prevID, bookID string, body Body,
+	check func(Record) error, out *SealedRuling) (placeappend.Try, error) {
+	block := Block{Profile: Profile, Canonicalization: Canonicalization, DealID: dealID,
+		RecordType: recordType, At: at.UTC().Format(time.RFC3339), Seq: int64(size) + 1}
+	if size > 0 {
+		last := rows[len(rows)-1]
+		if len(last.Header.PayloadCommitments) != 1 {
+			return placeappend.Try{}, fmt.Errorf("xdealv1: the case book's last record has no record digest")
+		}
+		prev := RefTo(last.Header.PayloadCommitments[0])
+		block.Prev = &prev
+	}
+	rec := Record{Block: block, Body: body}
+	if err := Check(rec); err != nil {
+		return placeappend.Try{}, err
+	}
+	if check != nil {
+		if err := check(rec); err != nil {
+			return placeappend.Try{}, err
+		}
+	}
+	entry, err := BookEntry(rec, prevID)
+	if err != nil {
+		return placeappend.Try{}, err
+	}
+	return placeappend.Try{Entry: entry, Done: func(stored evidencebook.Record) error {
+		if bookID == "" {
+			bookID = stored.RecordID
+		}
+		var err error
+		*out, err = sealedAt(ctx, book, stored, rec, size+1, bookID, false)
+		return err
+	}}, nil
 }
 
 // SealedRulingBody is the ruling of c's deal that the case book already holds with
@@ -691,7 +671,7 @@ func SealedRulingBody(ctx context.Context, shelf *evidencebook.Shelf, c Case, bo
 	}
 	without := func(b RulingBody) ([]byte, error) {
 		b.ChallengeBy = ""
-		return bodyBytes(b)
+		return jcsJSON(b)
 	}
 	want, err := without(body)
 	if err != nil {
@@ -778,21 +758,4 @@ func sealedAt(ctx context.Context, book *evidencebook.Book, r evidencebook.Recor
 		return SealedRuling{}, err
 	}
 	return SealedRuling{Seq: seq, RecordID: r.RecordID, Digest: digest, Record: rec, Pair: pair, BookID: bookID, Existing: existing}, nil
-}
-
-// bodyBytes is a ruling body's canonical bytes: two rulings are the same
-// when these are.
-func bodyBytes(body RulingBody) ([]byte, error) {
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	// decodeJSON keeps numbers as json.Number, which JCS takes; a float64
-	// (json.Unmarshal's) it refuses, so a ruling with a remedy amount or
-	// sources could not be sealed.
-	doc, err := decodeJSON(raw)
-	if err != nil {
-		return nil, err
-	}
-	return canonical.JCS(doc)
 }

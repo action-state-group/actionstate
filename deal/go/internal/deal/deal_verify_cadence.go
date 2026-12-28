@@ -180,24 +180,26 @@ func JSONUint(v interface{}) (uint64, error) {
 	}
 }
 
+// decodeHexList decodes a JSON array of hex strings into byte slices.
+func decodeHexList(v interface{}) ([][]byte, error) {
+	list, _ := v.([]interface{})
+	out := make([][]byte, len(list))
+	for i, item := range list {
+		s, _ := item.(string)
+		b, err := hex.DecodeString(s)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = b
+	}
+	return out, nil
+}
+
 // parseProofJSON reads an inclusion proof as proofJSON writes it.
 func parseProofJSON(v interface{}) (mmr.InclusionProof, error) {
 	m, ok := v.(map[string]interface{})
 	if !ok {
 		return mmr.InclusionProof{}, fmt.Errorf("not a proof")
-	}
-	hashes := func(key string) ([][]byte, error) {
-		list, _ := m[key].([]interface{})
-		out := make([][]byte, len(list))
-		for i, item := range list {
-			s, _ := item.(string)
-			b, err := hex.DecodeString(s)
-			if err != nil {
-				return nil, err
-			}
-			out[i] = b
-		}
-		return out, nil
 	}
 	var p mmr.InclusionProof
 	var err error
@@ -212,13 +214,13 @@ func parseProofJSON(v interface{}) (mmr.InclusionProof, error) {
 	if p.LeafIndex, err = JSONUint(m["leaf_index"]); err != nil {
 		return p, err
 	}
-	if p.Witness, err = hashes("witness"); err != nil {
+	if p.Witness, err = decodeHexList(m["witness"]); err != nil {
 		return p, err
 	}
-	if p.PeaksLeft, err = hashes("peaks_left"); err != nil {
+	if p.PeaksLeft, err = decodeHexList(m["peaks_left"]); err != nil {
 		return p, err
 	}
-	p.PeaksRight, err = hashes("peaks_right")
+	p.PeaksRight, err = decodeHexList(m["peaks_right"])
 	return p, err
 }
 
@@ -226,19 +228,6 @@ func parseConsistencyJSON(v interface{}) (mmr.ConsistencyProof, error) {
 	m, ok := v.(map[string]interface{})
 	if !ok {
 		return mmr.ConsistencyProof{}, fmt.Errorf("not a proof")
-	}
-	hashes := func(v interface{}) ([][]byte, error) {
-		list, _ := v.([]interface{})
-		out := make([][]byte, len(list))
-		for i, item := range list {
-			s, _ := item.(string)
-			b, err := hex.DecodeString(s)
-			if err != nil {
-				return nil, err
-			}
-			out[i] = b
-		}
-		return out, nil
 	}
 	var p mmr.ConsistencyProof
 	var err error
@@ -252,16 +241,16 @@ func parseConsistencyJSON(v interface{}) (mmr.ConsistencyProof, error) {
 	if p.NewSize, err = JSONUint(m["new_size"]); err != nil {
 		return p, err
 	}
-	if p.OldPeaks, err = hashes(m["old_peaks"]); err != nil {
+	if p.OldPeaks, err = decodeHexList(m["old_peaks"]); err != nil {
 		return p, err
 	}
-	if p.NewPeaks, err = hashes(m["new_peaks"]); err != nil {
+	if p.NewPeaks, err = decodeHexList(m["new_peaks"]); err != nil {
 		return p, err
 	}
 	steps, _ := m["witness"].([]interface{})
 	p.Witness = make([][][]byte, len(steps))
 	for i, step := range steps {
-		if p.Witness[i], err = hashes(step); err != nil {
+		if p.Witness[i], err = decodeHexList(step); err != nil {
 			return p, err
 		}
 	}

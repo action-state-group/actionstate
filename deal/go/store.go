@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/v1body"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -512,24 +513,10 @@ func (s *Store) NoLayer(ctx context.Context, d *Deal) (bool, error) {
 }
 
 func proposeOf(r xdealv1.Record) (*xdealv1.ProposeBody, bool) {
-	switch b := r.Body.(type) {
-	case *xdealv1.ProposeBody:
-		return b, true
-	case xdealv1.ProposeBody:
-		return &b, true
-	}
-	return nil, false
+	return v1body.As[xdealv1.ProposeBody](r)
 }
 
-func agreeOf(r xdealv1.Record) (*xdealv1.AgreeBody, bool) {
-	switch b := r.Body.(type) {
-	case *xdealv1.AgreeBody:
-		return b, true
-	case xdealv1.AgreeBody:
-		return &b, true
-	}
-	return nil, false
-}
+func agreeOf(r xdealv1.Record) (*xdealv1.AgreeBody, bool) { return v1body.As[xdealv1.AgreeBody](r) }
 
 func oppositeRole(role string) string {
 	if role == xdealv1.RoleBuyer {

@@ -200,23 +200,29 @@ var unportedFolds = map[string]string{}
 // every one of which declares default_disposition ASK. A selector with a
 // NEVER or DO rule, or a rule declaring none, is left out, so failing it
 // still refuses.
-func askGateSelectors(p pack.Pack) map[string]bool {
+func askOnlyKeys(p pack.Pack, key func(pack.Rule) (string, bool)) map[string]bool {
 	declared := map[string]map[string]bool{}
 	for _, r := range p.Rules {
-		if r.Check == "action_class_gate" && r.Selector != "" {
-			if declared[r.Selector] == nil {
-				declared[r.Selector] = map[string]bool{}
+		if k, ok := key(r); ok {
+			if declared[k] == nil {
+				declared[k] = map[string]bool{}
 			}
-			declared[r.Selector][r.DefaultDisposition] = true
+			declared[k][r.DefaultDisposition] = true
 		}
 	}
 	out := map[string]bool{}
-	for sid, dispositions := range declared {
+	for k, dispositions := range declared {
 		if len(dispositions) == 1 && dispositions["ASK"] {
-			out[sid] = true
+			out[k] = true
 		}
 	}
 	return out
+}
+
+func askGateSelectors(p pack.Pack) map[string]bool {
+	return askOnlyKeys(p, func(r pack.Rule) (string, bool) {
+		return r.Selector, r.Check == "action_class_gate" && r.Selector != ""
+	})
 }
 
 // AskGateSelectors are the engine's ASK gate selectors, sorted.
@@ -243,23 +249,9 @@ var (
 // with their own ask rule. caps and counterparty_seen_before ask whatever
 // is declared (escalatable).
 func askWickets(p pack.Pack, order []string) map[string]bool {
-	declared := map[string]map[string]bool{}
-	for _, r := range p.Rules {
-		if !slices.Contains(order, r.Check) || slices.Contains(integrityChecks, r.Check) || slices.Contains(ownAskRule, r.Check) {
-			continue
-		}
-		if declared[r.Check] == nil {
-			declared[r.Check] = map[string]bool{}
-		}
-		declared[r.Check][r.DefaultDisposition] = true
-	}
-	out := map[string]bool{}
-	for check, dispositions := range declared {
-		if len(dispositions) == 1 && dispositions["ASK"] {
-			out[check] = true
-		}
-	}
-	return out
+	return askOnlyKeys(p, func(r pack.Rule) (string, bool) {
+		return r.Check, slices.Contains(order, r.Check) && !slices.Contains(integrityChecks, r.Check) && !slices.Contains(ownAskRule, r.Check)
+	})
 }
 
 // missingFactAsks is capsule-engine packs/install.py missing_fact_asks: the
@@ -609,7 +601,7 @@ func decodeConfig[T any](w pack.Wicket) (T, error) {
 	return out, nil
 }
 
-func sortedKeys(m map[string]int64) []string {
+func sortedMapKeys[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))
 	for k := range m {
 		keys = append(keys, k)
@@ -617,6 +609,8 @@ func sortedKeys(m map[string]int64) []string {
 	slices.Sort(keys)
 	return keys
 }
+
+func sortedKeys(m map[string]int64) []string { return sortedMapKeys(m) }
 
 // ClassScopes are the action classes each class-limited check's config
 // covers, by check name, read from the pack's cited wicket config: today

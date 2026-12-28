@@ -208,19 +208,8 @@ func (s *dealSession) v0CheckpointProof(ctx context.Context, c *cobra.Command, d
 	if !ok {
 		return cli.InputError("no witnessed cadence chain covers the checkpoint your copy rests on yet: run deal tick once the witness has answered, then this again")
 	}
-	data, err := json.Marshal(proof)
-	if err != nil {
+	if err := writeProofFile(out, proof); err != nil {
 		return err
-	}
-	data = append(data, '\n')
-	if err := cli.AtomicFile(out, data, isProofFile(out)); err != nil {
-		if prev, rerr := os.ReadFile(out); rerr == nil && bytes.Equal(prev, data) {
-			// The same file again is a re-run.
-		} else if rerr == nil && !isProofFile(out) {
-			return cli.InputError("--out " + out + " exists and is not a proof file: choose another --out")
-		} else {
-			return err
-		}
 	}
 	result := map[string]any{"deal_id": dealID, "file": out, "extent": proof.Chain["extent"]}
 	if CadenceChainOf(map[string]interface{}{"extensions": map[string]interface{}{DealParentWitnessExtension: proof.Chain}})["extent"] == "part" {
