@@ -20,7 +20,7 @@
   },
   "evidence_ids": [
     "0b53764e20cc2856c5b167138a4ca6bdbeb27840f863f7aaf6f628aa3dfa76b1",
-    "152c35872612c0faaa0fe753e7f49b63a8cadd33c8c6e55df5e81e4d9a753988",
+    "0bccc36d278cff77a67a70bda65a1e2c142923eb2e81c98162973719c2d0342c",
     "2171d6c453ae8201b8f564caf42eb3fd73f28d65effdb9a25df1564f06e28b0b",
     "21ba5d29a68a6a6701a2e7be401cc27397ad8969d49c4bfbd2c5d2682808f12d",
     "2bd5ff5940f98d2830130140bcf52ed1c500a2b505f1854052b62893f9034c5e",
@@ -61,7 +61,7 @@
     "fa37d3b9694a232a90b2e6357c7a22d488d8e4070ee7708cf96fc82ddca27cc7"
   ],
   "text": [
-    "Incomplete",
+    "Checks passed",
     "This page did not check whether a witness vouched for this log",
     "10 of 10 checks passed · 23 top-level records",
     "How this page was checked",
@@ -937,7 +937,6 @@
     "NOT_PRESENT",
     "23 of 23 records",
     "The cited records are in this bundle. Not: that they cite back, or the other book's consistency unless the reader holds its proof material.",
-    "Ask for the cited record and its proof material.",
     "10",
     "Judgment and adjudication",
     "a sealed Result (a receipt has none)",
@@ -1102,7 +1101,7 @@
     "Witness",
     "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.47.0 at 313b72db593e, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.49.0 at 06a30e21ffef, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -1114,7 +1113,7 @@
     "wording.",
     "en/v1",
     ", sha256",
-    "152c35872612c0faaa0fe753e7f49b63a8cadd33c8c6e55df5e81e4d9a753988",
+    "0bccc36d278cff77a67a70bda65a1e2c142923eb2e81c98162973719c2d0342c",
     ".",
     "Offers and what they replaced",
     "Step",
