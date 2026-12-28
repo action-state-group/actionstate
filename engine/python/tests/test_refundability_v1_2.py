@@ -83,6 +83,11 @@ def test_the_dispatcher_passes_the_new_settings_to_the_check():
     assert CONFIGURED_CHECKS["refundability"](action, MemoryHistory(), NEW).constraint.result == "fail"
 
 
+@pytest.mark.parametrize("at", ["2026-10-31T12:00:00Z.123", "2026-10-31T12:00:00.123.456Z"])
+def test_a_malformed_action_time_reads_no_term(at):
+    assert _judge(timestamp=at, refund_terms=[_term()]) == "fail"
+
+
 def test_only_readable_terms_are_kept_and_none_is_recorded():
     base = dict(operator="op", developer="dev", action_type="decide", action_id="pay/1", verb="pay",
                 timestamp="2026-10-31T12:00:00Z", action_class="money.purchase", refundable=True)

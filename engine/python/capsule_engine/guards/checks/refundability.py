@@ -52,6 +52,8 @@ def _outcome(result: str, reason: str, evidence: RefundabilityEvidence | NotAppl
 def _instant_ns(value: str) -> int | None:
     """``value`` in nanoseconds since 1970, as Go's time keeps it: a datetime
     stops at microseconds, and a term is compared to the nanosecond."""
+    if parse_instant(value) is None:
+        return None
     fraction = _FRACTION.search(value)
     whole = parse_instant(_FRACTION.sub("", value, count=1))
     if whole is None:
