@@ -18,6 +18,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // nestedBundleVerdict is a nested bundle's verdict and report (a sale's
@@ -35,7 +36,7 @@ func nestedBundleVerdict(value map[string]interface{}, directory *witness.Direct
 func receiptsClaim(entries interface{}, statement []byte, trusted *witness.Directory, via string) (aacbundle.ClaimResult, []map[string]any) {
 	var signed *witness.SignedCheckpoint
 	if statement != nil {
-		if parsed, err := witness.ParseSignedCheckpoint(statement); err == nil {
+		if parsed, err := evidencebook.ParseSignedCheckpoint(statement); err == nil {
 			signed = &parsed
 		}
 	}

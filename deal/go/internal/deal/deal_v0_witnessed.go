@@ -14,6 +14,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
 )
 
@@ -114,7 +115,7 @@ func v0Witnessed(value map[string]interface{}, proof *v0ChainProof, dealStatemen
 		return withheld("the chain is witnessed for an earlier checkpoint of this deal, not this copy's")
 	}
 	inner, _ := chain["cadence"].(map[string]interface{})
-	signed, err := witness.ParseSignedCheckpoint(statement)
+	signed, err := evidencebook.ParseSignedCheckpoint(statement)
 	if err != nil {
 		return failed("the chain's cadence checkpoint does not verify")
 	}
