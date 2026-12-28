@@ -133,7 +133,7 @@ Limits, all checked before any capsulectl call, with a plain `REFUSED:` line or 
 | unsigned or bad-signature requests | rejected first (no disk, no capsulectl); counted against the client address |
 | new books | 10 per client address per day, 300 per seller per day, counted in memory per instance (an instance restart resets the count; the storage bound is the 24 h expiry, the 16 MiB per book and the 20 loaded books, not this counter); a book is charged only when it is actually made |
 | per book | 5 deals and 60 incoming files, beyond the copied sample history |
-| payment | simulated rail only; the entrypoint has no real-rail code path or configuration |
+| payment | simulated only, in US dollars: `server.py` sets `ARD_RAIL=ucp` and refuses any other, and does not start on an alder or kestrel book that was not seeded in dollars; the entrypoint has no real-rail code path or configuration |
 
 The seed job publishes `base/` with a create-only write (`if-generation-match=0`) and refuses when the object exists, so a
 repeated or concurrent job cannot replace an identity (tested with two concurrent seeds against the local-directory store).

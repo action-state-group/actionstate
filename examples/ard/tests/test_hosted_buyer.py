@@ -739,22 +739,32 @@ def test_the_allowance_is_not_read_from_a_seller_on_this_computer(monkeypatch, t
 
 def test_runbook_dns_guides_the_guest_by_what_run_4_says():
     """#979: the hosted Kestrel's card can make it LIMIT, so the page names that line, what to pick instead and the pick
-    line for it, each as the code says it."""
+    line for it, each as the code says it on the dollar rail (evidencebook#2133), the hosted sellers' one rail."""
+    import subprocess
+    import sys
     from pathlib import Path
-    from types import SimpleNamespace
 
-    import screens
-    from cast import SELLERS
-
-    text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK-DNS.md").read_text().split())
-    limited = SimpleNamespace(verdict="LIMIT", cap_msat=10, price_msat=SELLERS["kestrel"]["price_msat"], reasons=["band-history"], own=SimpleNamespace(rulings=[]))
-    assert screens.decision_line(limited, SimpleNamespace(card={})) in text
-    alder = SELLERS["alder"]
-    # the whole of Run 5, so the Alder pick stays conditional on Alder's own GO and "neither" stays a stop
-    assert (f'Run 5. If Kestrel reads Good to buy, do Run 5 as written. If Kestrel does not read Good to buy and Alder does, type "Pick {alder["label"]}" '
-            f'instead. **Expect:** "Going with {alder["label"]} at {screens.msat(alder["price_msat"])}." '
-            'If Kestrel does not read Good to buy and Alder reads "Needs your OK" (its 2 sat is over your per-order limit), it can '
-            f'still be bought: type "Pick {alder["label"]}" and answer Buy anyway to its payment question (Run 6). '
+    ard_dir = Path(__file__).resolve().parents[1]
+    text = " ".join((ard_dir / "RUNBOOK-DNS.md").read_text().split())
+    probe = f"""
+import json, pathlib
+from types import SimpleNamespace
+import pack, screens
+from cast import SELLERS
+p = pack.Pack("x", "1", "d", pathlib.Path({str(ard_dir.parent.parent / "packs/ard-demo-buyer/compiled/pack-definition.json")!r}), 0)
+a = SimpleNamespace(verdict="LIMIT", cap_msat=p.ceiling_msat("T0"), price_msat=SELLERS["kestrel"]["price_msat"], reasons=["band-history"],
+                    own=SimpleNamespace(rulings=[]))
+print(json.dumps([screens.decision_line(a, SimpleNamespace(card={{}})), SELLERS["alder"]["label"],
+                  *(screens.msat(SELLERS[n]["price_msat"]) for n in ("alder", "kestrel"))]))
+"""
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ard_dir, env={**os.environ, "ARD_RAIL": "ucp"}, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    limited, alder, alder_price, kestrel_price = json.loads(out.stdout.splitlines()[-1])
+    assert limited in text and f"{alder} at {alder_price} and Kestrel Print at {kestrel_price}" in text
+    # the whole of Run 5, so the Alder pick stays conditional on what Alder itself reads and "neither" stays a stop
+    assert (f'Run 5. If Kestrel reads Good to buy, do Run 5 as written. If Kestrel does not read Good to buy and Alder reads "Needs your OK" '
+            f'(its {alder_price} is over your per-order limit), it can still be bought: type "Pick {alder}" instead and answer Buy anyway to its '
+            f'payment question (Run 6). **Expect:** "Going with {alder} at {alder_price}." '
             "If neither reads Good to buy or Needs your OK, nothing can be bought: stop here") in text
 
 

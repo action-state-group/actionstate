@@ -366,4 +366,5 @@ def test_neither_runbook_tells_a_person_to_switch_dns_off():
         assert "ARD_DNSAID=" not in (here / name).read_text(), name
     for name in ("RUNBOOK.md", "RUNBOOK-DNS.md"):
         assert "ARD_SELLERS" not in (here / name).read_text(), name
-    assert "open-windows.py --rail fake --hosted" in (here / "RUNBOOK-DNS.md").read_text()
+    dns = (here / "RUNBOOK-DNS.md").read_text()
+    assert "open-windows.py --hosted" in dns and "--rail" not in dns  # dollars, the hosted path's one rail (evidencebook#2133)

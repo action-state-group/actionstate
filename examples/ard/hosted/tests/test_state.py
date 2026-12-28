@@ -156,3 +156,37 @@ def test_the_bucket_calls_are_bounded_and_keep_the_librarys_retries(monkeypatch)
     with pytest.raises(state.Conflict):
         store.put("x", b"{}", 6)
     assert len(calls) == 5 and all(kw["timeout"] == state.GCS_TIMEOUT_S and "retry" not in kw for kw in calls)
+
+
+def _stored(tmp_path, name, rail, seller="alder"):
+    make_home(tmp_path / name, seller)
+    if rail is not None:
+        (tmp_path / name / seller / "rail").write_text(rail)
+    return state.pack(tmp_path / name, state.seller_paths(seller))
+
+
+@pytest.mark.parametrize("base,live,refused", [("ucp", None, None), ("ucp", "ucp", None), (None, None, "base"), ("fake", None, "base"),
+                                               ("ucp", None, "live"), (None, "ucp", "base")])
+def test_a_seller_book_not_seeded_in_dollars_is_refused(tmp_path, monkeypatch, base, live, refused):
+    """evidencebook#2133: an old msat book, and either mix of an old and a new one, stops the start; nothing is written."""
+    import server
+    monkeypatch.delenv("ARD_SCENARIO", raising=False)
+    store = state.LocalStore(tmp_path / "bucket")
+    store.put("base/alder.tar", _stored(tmp_path, "b", base), 0)
+    if live is not None or refused == "live":
+        store.put("live/alder.tar", _stored(tmp_path, "l", live), 0)
+    before = {o: store.generation(o) for o in ("base/alder.tar", "live/alder.tar")}
+    if refused:
+        with pytest.raises(SystemExit, match=f"{refused}/alder.tar was not seeded in US dollars"):
+            server.check_rail(store, "alder")
+    else:
+        server.check_rail(store, "alder")
+    assert {o: store.generation(o) for o in before} == before
+
+
+def test_a_scenario_b_book_from_before_the_mark_is_still_served(tmp_path, monkeypatch):
+    import server
+    monkeypatch.setenv("ARD_SCENARIO", "b")
+    store = state.LocalStore(tmp_path / "bucket")
+    store.put("base/sparrow.tar", _stored(tmp_path, "b", None, "sparrow"), 0)
+    server.check_rail(store, "sparrow")

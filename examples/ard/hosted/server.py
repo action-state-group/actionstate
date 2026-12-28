@@ -13,10 +13,12 @@ Environment: ``ARD_HOSTED_BUCKET`` (the bucket; with ``ARD_HOSTED_STORE_DIR`` a 
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 from datetime import datetime, timezone
 import os
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -27,10 +29,15 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
-# Scenario B's hosted sellers count in US dollars, as the demo's main run does (payment simulated). party.CURRENCY is read when
-# the modules below load (evidencebook#1820).
+#: The rail of the hosted sellers: US dollars, payment simulated, as the demo's main run (evidencebook#1820, #2133).
+RAIL = "ucp"
+# party.CURRENCY is read when the modules below load, so the rail is set first. Scenario A's is set only for the program itself:
+# an import changes no environment under a process that has already read its own.
 if os.environ.get("ARD_SCENARIO") == "b":
-    os.environ.setdefault("ARD_RAIL", "ucp")
+    os.environ.setdefault("ARD_RAIL", RAIL)
+elif __name__ == "__main__":
+    if os.environ.setdefault("ARD_RAIL", RAIL) != RAIL:
+        raise SystemExit(f"ARD_RAIL={os.environ['ARD_RAIL']}: the hosted sellers take US dollars only (ARD_RAIL={RAIL}, or unset)")
 
 import books as bk  # noqa: E402
 import evidence_http  # noqa: E402
@@ -112,6 +119,27 @@ def offer_terms_file(seller: str) -> Path:
 
     own = HOSTED_TERMS / f"{seller}.md"
     return own if own.is_file() else sb.TERMS_DIR / f"{seller}.md"
+
+
+#: The rail an alder or kestrel book was seeded on, in the seller's own folder, so that every copy of the book holds it.
+RAIL_FILE = "rail"
+
+
+def check_rail(store: state.ObjectStore, seller: str) -> None:
+    """Refuse a stored alder or kestrel book that was not seeded in dollars (#2133), before anything restores or stamps it: the
+    live book is what a request restores, so a dollar base beside an older live book is refused too. Scenario B's sellers have
+    always counted in dollars and are not asked."""
+    if os.environ.get("ARD_SCENARIO") == "b":
+        return
+    for obj in (f"base/{seller}.tar", f"live/{seller}.tar"):
+        got = store.get(obj)
+        if got is None:
+            continue
+        with tarfile.open(fileobj=io.BytesIO(got[0])) as t:
+            name = f"{seller}/{RAIL_FILE}"
+            rail = t.extractfile(name).read().decode() if name in t.getnames() else None
+        if rail != RAIL:
+            raise SystemExit(f"{obj} was not seeded in US dollars: replace the seller (DEPLOY.md 8)")
 
 
 def seller_agent_class():
@@ -420,6 +448,8 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
 
         (home / seller / ADJUDICATOR_FILE).write_text(json.dumps(named))
         az.seal_terms(s, ot.load(offer_terms_file(seller)))
+    else:
+        (home / seller / RAIL_FILE).write_text(os.environ.get("ARD_RAIL", ""))
     b = pt.Party(home, sample_buyer(seller)).create("person", neutral=True, witness=False)
     window_end = int(time.time()) + sd.MAKE_S
     errors: list[str] = []
@@ -488,6 +518,7 @@ def main(argv: list[str]) -> None:
         raise SystemExit("ARD_HOSTED_BOOK is shared: books forked from one seller share one witness chain, and the witness refuses "
                          "all but the first fork to stamp (409), so only a shared book is served (DESIGN.md 3)")
     adj.enable()
+    check_rail(store, seller)
     app = build_app(seller, store, root, os.environ["ARD_HOSTED_ORIGIN"], mode)
     if adj.public_url():  # a dispute's ruling arrives when no buyer is calling: rounds are run for it (evidencebook#1744)
         threading.Thread(target=dispute_timer, args=(app.provider, root), daemon=True).start()
