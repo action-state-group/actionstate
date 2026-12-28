@@ -1123,10 +1123,9 @@ def test_a_checkpoint_comes_by_the_one_a_minute_schedule(world, monkeypatch):
     """The demo's own schedule on a PR run too (#3803): after one checkpoint, the next comes by itself, a real minute
     later, never on demand."""
     import flow
-    import party as pt
 
     _real_schedule(monkeypatch)
-    p = pt.Party(world["home"], "kestrel")
+    p = world["agents"]["kestrel"].party  # the agent's own: a checkpoint its loop cuts is this wait's too
     p.stamp()  # the minute starts here
     started = time.monotonic()
     p.note(flow.JOINED, {"operator": p.profile, "key_id": p.key_id})  # something new for the next checkpoint
