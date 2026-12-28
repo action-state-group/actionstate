@@ -8,3 +8,6 @@
   On a test payment the refund line follows the test-payment words.
 - Where both recorded it, the headline says the same sentence. With only the seller's record, the closing line says so
   and that the copy holds no record of the buyer receiving it.
+
+- Where one side alone recorded two or more refunds, the headline gives their total, or how many where the amounts cannot be added.
+- A note under an amount puts a space, not a dot, after a sentence that ends in a full stop.

@@ -657,6 +657,25 @@ export function check<I = Inputs>(
             currency: values[values.length - 1],
           });
         }
+        if (how === "total") {
+          const money = values as Record<string, unknown>[];
+          const one = money.every(
+            (v) =>
+              v["assetCode"] === money[0]!["assetCode"] &&
+              v["assetScale"] === money[0]!["assetScale"],
+          );
+          want = one
+            ? core.FORMATS["amount"]!({
+                ...money[0],
+                value: String(
+                  money.reduce(
+                    (sum, v) => sum + BigInt(String(v["value"])),
+                    0n,
+                  ),
+                ),
+              })
+            : null;
+        }
         if (how === "tally") {
           // The check rows of the trust section the page drew in the state `data-where` names.
           const [, state] = (el.getAttribute("data-where") ?? "").split("=");

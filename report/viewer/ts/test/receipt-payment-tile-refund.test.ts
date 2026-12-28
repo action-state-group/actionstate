@@ -22,6 +22,7 @@ async function draw(
   asShared = false,
   cash = false,
   rail?: string,
+  second?: { ref: string; currency: string },
 ): Promise<string> {
   const root = await editedDealPage(
     fixture,
@@ -81,6 +82,19 @@ async function draw(
         .forEach((v, i) =>
           steps.push(record(`got${i}`, "buyer", "payee", v, "paid")),
         );
+      if (sent !== null && Array.isArray(sent))
+        steps.slice(1).forEach((s, i) => {
+          s["leg"].value.payment_ref.value = `s${i}`;
+          if (i === 1 && second) {
+            s["leg"].value.payment_ref.value =
+              second.ref === "r1" ? "s0" : "s1";
+            s["money"].amount.value.assetCode = second.currency;
+          }
+        });
+      if (got !== null && Array.isArray(got))
+        steps.slice(-got.length).forEach((s, i) => {
+          s["leg"].value.payment_ref.value = `g${i}`;
+        });
       if (gotRef !== undefined)
         steps.at(-1)!["leg"].value.payment_ref.value = gotRef;
       if (cash) {
@@ -434,5 +448,90 @@ describe("a refund of a test payment", () => {
     expect(said.indexOf("You recorded refunding")).toBeGreaterThan(
       said.indexOf("test money"),
     );
+  });
+});
+
+const twoOfOne = (page: Page, ref: string, currency: string) =>
+  draw(
+    page,
+    ["1000", "2000"],
+    null,
+    HEADLINE,
+    undefined,
+    false,
+    false,
+    undefined,
+    { ref, currency },
+  );
+
+const SENT = "This file holds no record of the buyer receiving the money.";
+const SELLER = "The seller recorded refunds of $30.00 in total to the buyer.";
+
+describe("the headline where one side recorded two refunds", () => {
+  it.each<[Page, string]>([
+    ["buyer", `${SELLER} ${SENT}`],
+    ["shared-buyer", `${SELLER} ${SENT}`],
+    ["shared-seller", `${SELLER} ${SENT}`],
+    ["seller", `You recorded refunds of $30.00 in total to the buyer. ${SENT}`],
+  ])("says the seller's total (%s page)", async (page, line) => {
+    expect(await draw(page, ["1000", "2000"], null, HEADLINE)).toBe(line);
+  });
+
+  it.each<[Page, string, string]>([
+    [
+      "buyer",
+      "1000",
+      "Payment recorded; you recorded receiving $30.00 back in total.",
+    ],
+    [
+      "shared-seller",
+      "1000",
+      "Payment recorded; the buyer recorded receiving $30.00 back in total.",
+    ],
+    [
+      "shared-buyer",
+      "2200",
+      "Payment recorded and refunded: the buyer recorded receiving $42.00 back in total.",
+    ],
+  ])("says the buyer's total (%s page)", async (page, first, line) => {
+    expect(await draw(page, null, [first, "2000"], HEADLINE)).toBe(line);
+  });
+
+  it.each<[Page, string]>([
+    ["buyer", `The seller recorded 2 refunds to the buyer. ${SENT}`],
+    ["seller", `You recorded 2 refunds to the buyer. ${SENT}`],
+  ])(
+    "says how many where two records share a transfer reference (%s page)",
+    async (page, line) => {
+      const root = await twoOfOne(page, "r1", "USD");
+      expect(root).toBe(line);
+    },
+  );
+
+  it("says how many where the two are in two currencies", async () => {
+    expect(await twoOfOne("buyer", "r2", "EUR")).toBe(
+      `The seller recorded 2 refunds to the buyer. ${SENT}`,
+    );
+  });
+});
+
+describe("the note under the amount after a whole sentence", () => {
+  it.each<[string | null, string | null]>([
+    ["4200", null],
+    [null, "1000"],
+    ["4200", "4200"],
+  ])("has a space and no dot (%s, %s)", async (sent, got) => {
+    const tile = await draw(
+      "buyer",
+      sent,
+      got,
+      undefined,
+      undefined,
+      false,
+      false,
+      "simulated",
+    );
+    expect(tile).toMatch(/No real money moved\. (The|You) /);
+    expect(tile).not.toContain(". ·");
   });
 });

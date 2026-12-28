@@ -4203,6 +4203,7 @@
   //   window_days: the N of the "#<N>d" its one source ends with;
   //   key_words: the last member name of its one source, spaced;
   //   money: the amount its first source gives, in the currency its second gives;
+  //   total: the sum of the money values its sources hold, all of one asset and scale;
   //   spent: a total (first source) less an order's own amount (second), in the currency the third gives;
   //   count: how many sources it lists (each must resolve);
   //   length: how many items the one array it names holds;
@@ -4216,7 +4217,7 @@
   //   tally: how many check rows the page drew in the state `data-where` names (state=<s>), within the fold the number labels (the passed fold leaves out the other side's half, #733);
   //   opposite: on a pack node, the other party's role word: the agreement's own role (the source) is buyer or
   //     seller, and the node's key names the other one.
-  var DERIVATIONS = ["money", "spent", "window_days", "key_words", "count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
+  var DERIVATIONS = ["money", "spent", "total", "window_days", "key_words", "count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
   function derivedNode(d, how, text, srcs, attrs) {
     if (DERIVATIONS.indexOf(how) < 0) throw new Error("no derivation " + how);
     return d.el("span", Object.assign({ "data-src": "field", "data-derive": how, "data-ptr": srcs.map(sourceRef).join(" ") }, attrs || {}), [String(text)]);
@@ -5803,6 +5804,12 @@
     parts.forEach(function (p, i) { if (i) out.push(w("deal.sep." + kind)); out.push(p); });
     return this.d.el("span", { "data-src": "list" }, out);
   };
+  // The parts of a tile's note: a dot between them, or only a space after a part that ends its sentence.
+  P.tileNote = function (parts) {
+    var out = [];
+    parts.forEach(function (p, i) { if (i) out.push(w(/\.$/.test(parts[i - 1].textContent) ? "deal.sep.sentence" : "deal.sep.dot")); out.push(p); });
+    return this.d.el("span", { "data-src": "list" }, out);
+  };
   // Nodes joined in words, as a sentence lists them: "a, b and c".
   P.sentenceList = function (parts) {
     var out = [];
@@ -6801,6 +6808,7 @@
     var paidBack = this.paidBackLine(model);
     if (paidBack !== null) return paidBack;
     var refunds = model.sealed_steps.filter(function (s) { return s.reverses && s.leg !== null && vof(s.leg).status === "settled"; });
+    if (refunds.length > 1) return this.refundsLine(model, refunds);
     if (refunds.length !== 1) return null;
     var step = refunds[0], payee = vof(step.leg).leg.indexOf("payee") === 0, side = self.stepRole(model, step);
     var money = self.rawMoney(step, payee ? "received" : "amount");
@@ -6814,6 +6822,41 @@
       return back !== null ? w(back.full ? "deal.top.refund.shared.full" : "deal.top.refund.shared.part", values) : null;
     }
     return null;
+  };
+
+  // Several settled refunds recorded by one side alone: the one-record line in the plural, with their total. The count
+  // stands in for the total where the records cannot be added: two units, or one transfer reference on two records.
+  P.refundsLine = function (model, refunds) {
+    var self = this;
+    var payee = function (s) { return vof(s.leg).leg.indexOf("payee") === 0; };
+    var sent = refunds.every(function (s) { return !payee(s) && self.stepRole(model, s) === "seller"; });
+    if (!sent && !refunds.every(function (s) { return payee(s) && self.stepRole(model, s) === "buyer"; })) return null;
+    var money = refunds.map(function (s) { return self.rawMoney(s, sent ? "amount" : "received"); });
+    if (money.indexOf(null) >= 0) return null;
+    var total = sumOf(money.map(function (m) { return m.value; }));
+    var apart = refunds.every(function (s, i) {
+      return refunds.slice(i + 1).every(function (t) {
+        var a = vof(s.leg).payment_ref, b = vof(t.leg).payment_ref;
+        return a === null || b === null || a.type === CASH_REF || a.value === "" || a.type !== b.type || otherTransfer(a, b);
+      });
+    });
+    var sum = total !== null && apart;
+    var values = sum ? { amount: derivedNode(this.d, "total", FORMATS.amount(total), money.map(function (m) { return m.src; })) }
+      : { n: derivedNode(this.d, "count", refunds.length, refunds.map(function (s) { return s.leg.src; })) };
+    var tail = sum ? ".several" : ".count";
+    if (sent) return w((this.refundReader(model) === "seller" ? "deal.top.refund.sent.own" : "deal.top.refund.sent.shared") + tail, values);
+    var paid = ownLeg(model), settled = paid !== null && paid.status === "settled";
+    if (this.ownPage(model) && !drawShared) return model.role === "buyer" ? w((settled ? "deal.top.refund.received.paid" : "deal.top.refund.received.own") + tail, values) : null;
+    var records = settled ? this.refundRecords(model) : null;
+    if (records === null) return null;
+    var legs = [records.paid].concat(records.got).map(function (s) {
+      var m = self.rawMoney(s, payee(s) ? "received" : "amount");
+      var v = m === null ? null : payee(s) ? settledTotal(m, s, true) : String(get(m.value, "value"));
+      return v === null ? null : { assetCode: get(m.value, "assetCode"), assetScale: get(m.value, "assetScale"), value: v };
+    });
+    var back = legs.indexOf(null) >= 0 ? null : sumOf(legs.slice(1));
+    var full = sum && back !== null && back.assetCode === legs[0].assetCode && back.assetScale === legs[0].assetScale && String(back.value) === legs[0].value;
+    return w("deal.top.refund.shared." + (full ? "full" : "part") + tail, values);
   };
 
   // Money the deal has the seller pay the buyer (a cashback row, #3457): who pays whom by the deal, then whose record of
@@ -6892,6 +6935,16 @@
       return JSON.stringify([value, q]);
     };
     return id(a) !== id(b);
+  }
+  // The total of money values of one asset and scale; null for two units or a value that is not a whole number.
+  function sumOf(values) {
+    var code = get(values[0], "assetCode"), scale = get(values[0], "assetScale"), sum = BigInt(0);
+    for (var i = 0; i < values.length; i++) {
+      var v = String(get(values[i], "value"));
+      if (get(values[i], "assetCode") !== code || get(values[i], "assetScale") !== scale || !/^[0-9]+$/.test(v)) return null;
+      sum += BigInt(v);
+    }
+    return { assetCode: code, assetScale: scale, value: String(sum) };
   }
   function reversedOf(step) { return step.reversed ? step.reversed.record : null; }
   function sameTarget(a, b) { return !!(a.reversed && b.reversed && a.reversed.digest !== null && a.reversed.digest === b.reversed.digest); }
@@ -8464,9 +8517,9 @@
       // settled line is replaced only there, a real payment keeps its own. The record carries no word "card" the page can read, so one line serves every simulated payment.
       var testSettled = testNote !== null && leg.status === "settled" && model.role !== "seller";
       var back = !failed && leg.status === "settled" ? this.refundNote(model) : null;
-      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: back === null ? testSettled ? w("deal.tile.test_payment") : testNote !== null ? this.joined([status, testNote], "dot") : status
+      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: back === null ? testSettled ? w("deal.tile.test_payment") : testNote !== null ? this.tileNote([status, testNote]) : status
         // A refund line follows the test-money words, and never stands in for them.
-        : testNote !== null ? this.joined([testSettled ? w("deal.tile.test_payment") : testNote, back], "dot") : back });
+        : testNote !== null ? this.tileNote([testSettled ? w("deal.tile.test_payment") : testNote, back]) : back });
     } else if (ownLegs(model).length > 1) {
       var several = ownLegs(model);
       tiles.push({ key: "amount", label: w(amountLabel), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function (s) { return s.leg.src; })) }), sub: null });
@@ -8485,7 +8538,7 @@
     var balance = failed ? null : this.balanceLine(model);
     if (balance !== null) {
       var at_ = tiles.find(function (t) { return t.key === "state" && t.row === balance.row; }) || tiles.find(function (t) { return t.key === "amount"; });
-      if (at_) at_.sub = at_.sub ? this.joined([at_.sub, balance.line], "dot") : balance.line;
+      if (at_) at_.sub = at_.sub ? this.tileNote([at_.sub, balance.line]) : balance.line;
     }
     var closing = null;
     rows.forEach(function (r) {

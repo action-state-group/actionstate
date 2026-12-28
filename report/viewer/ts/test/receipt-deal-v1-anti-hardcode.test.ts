@@ -353,6 +353,7 @@ describe("the formatters a value's text comes from", () => {
       "ordinal",
       "spent",
       "tally",
+      "total",
       "window_days",
     ]);
   });
