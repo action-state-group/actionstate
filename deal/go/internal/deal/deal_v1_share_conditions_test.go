@@ -671,6 +671,17 @@ func TestAnotherFieldNamingTheAccountIsNotRecorded(t *testing.T) {
 	// borrows what the offer states elsewhere.
 	assert.Contains(t, v1Err(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"bank","terms":{"place":"desk `+account+`"}}`)), `"place"`)
 	assert.Contains(t, v1Err(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"desk `+account+`","terms":{"item":"sticker"}}`)), `"source"`)
+	// A name, a condition beside a member of the same name, and an evidence
+	// note's source.
+	for _, args := range [][]string{
+		note(`{"bank_` + account + `":"confirmed"}`),
+		{"note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"bank","terms":{"place":"office","conditions":{"place":"`+account+`"}}}`)},
+		{"note", "--deal", id, "--kind", "evidence", "--input", writeJSON(t, `{"about":"payment","source":"bank_`+account+`"}`)},
+	} {
+		refusal = v1Err(t, args...)
+		assert.Contains(t, refusal, "bank account number")
+		assert.NotContains(t, refusal, account)
+	}
 	_, export := exportRecords(t, id)
 	assert.NotContains(t, string(mustRead(t, export)), account)
 
@@ -727,6 +738,8 @@ func TestASendReadsPastOnlyThePaymentReference(t *testing.T) {
 	} {
 		assert.NoError(t, g.check([]byte(passes)), passes)
 	}
+	m := &accountGate{key: key, pastRefs: true, forms: map[string]bool{accountForm(key, "m123456a"): true, accountForm(key, "M123456A"): true}, endings: map[string]bool{"456a": true, "456A": true}}
+	assert.ErrorContains(t, m.check([]byte(`{"tracking":"M123456A"}`)), "bank account number")
 	for _, refused := range []string{
 		`{"payment_ref":"771100","rail":"wire_771100"}`, `{"payment_ref":{"value":"771100","origin":"https://shop771100.example"}}`,
 		`{"record":"` + b64(`{"body":{"payment_ref":"771100","note":"771100"}}`) + `"}`, `{"tracking":771100}`,

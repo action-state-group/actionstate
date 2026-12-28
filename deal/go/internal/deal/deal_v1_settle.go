@@ -553,7 +553,12 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			if err != nil {
 				return nil, err
 			}
-			return json.Marshal(m)
+			raw, err := json.Marshal(m)
+			if err != nil {
+				return nil, err
+			}
+			// What the send keeps is read as it will be kept.
+			return raw, in.accounts.checkMember(raw)
 		},
 		Before: before,
 		// The local act event counts the amount from the send on; its record

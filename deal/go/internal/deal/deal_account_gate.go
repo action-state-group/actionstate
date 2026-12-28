@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/base64"
@@ -76,44 +77,104 @@ func (s *dealSession) refuseInStep(ctx context.Context, dealID string, events []
 	if err != nil || g == nil {
 		return err
 	}
-	offered := map[string]string{}
+	offered := map[accountField]bool{}
 	for _, se := range events {
 		if o := se.Event.Open; o != nil {
-			if err := termFields(o.Terms, offered); err != nil {
+			fields, err := membersOf("", o.Terms)
+			if err != nil {
 				return err
 			}
-		}
-	}
-	fields := map[string]string{}
-	for _, t := range eventTerms(ev) {
-		given := map[string]string{}
-		if err := termFields(*t, given); err != nil {
-			return err
-		}
-		for name, v := range given {
-			if offered[name] != v {
-				fields[name] = v
+			for _, f := range fields {
+				offered[f] = true
 			}
 		}
 	}
-	if c := ev.Change; c != nil && c.Source != "" {
-		fields["source"] = c.Source
+	var fields []accountField
+	add := func(label string, v any) error {
+		got, err := membersOf(label, v)
+		fields = append(fields, got...)
+		return err
 	}
-	if a := ev.Approval; a != nil {
-		for name, label := range a.ShownOptions {
-			fields["the "+printableTerm(name)+" option"] = label
-		}
-	}
-	for _, field := range slices.Sorted(maps.Keys(fields)) {
-		raw, err := json.Marshal(fields[field])
+	for _, t := range eventTerms(ev) {
+		got, err := membersOf("", *t)
 		if err != nil {
 			return err
 		}
-		if err := g.check(raw); err != nil {
-			return cli.InputError(`Not recorded: "` + field + `" contains this deal's bank account number. The number belongs only in the bank account field. Take it out of "` + field + `" and try again.`)
+		for _, f := range got {
+			if !offered[f] {
+				fields = append(fields, f)
+			}
+		}
+	}
+	if c := ev.Change; c != nil {
+		change := *c
+		change.Terms = nil
+		if err := add("", change); err != nil {
+			return err
+		}
+	}
+	if e := ev.Evidence; e != nil {
+		if err := add("", map[string]any{"about": e.About, "source": e.Source, "detail": e.Detail, "who": e.Who}); err != nil {
+			return err
+		}
+	}
+	if a := ev.Approval; a != nil {
+		for name, label := range a.ShownOptions {
+			fields = append(fields, accountField{label: "the name of an option", value: name}, accountField{label: "the " + printableTerm(name) + " option", value: label})
+		}
+	}
+	for _, f := range fields {
+		// The value is checked as JSON so that its own digits are read and no
+		// name is joined to them.
+		raw, err := json.Marshal([]string{f.value})
+		if err != nil {
+			return err
+		}
+		if g.check(raw) != nil {
+			return cli.InputError(`Not recorded: "` + f.label + `" contains this deal's bank account number. The number belongs only in the bank account field. Take it out of "` + f.label + `" and try again.`)
 		}
 	}
 	return nil
+}
+
+// accountField is one text an agent filled in: the name the person sees and
+// what it says.
+type accountField struct{ path, label, value string }
+
+// membersOf is every name and text of v's JSON form, the bank account's own
+// left out. A name is read as a text of its own, and is never repeated in the
+// refusal.
+func membersOf(label string, v any) ([]accountField, error) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var tree any
+	if err := json.Unmarshal(raw, &tree); err != nil {
+		return nil, err
+	}
+	var out []accountField
+	var walk func(path, label string, v any)
+	walk = func(path, label string, v any) {
+		switch t := v.(type) {
+		case string:
+			out = append(out, accountField{path, label, t})
+		case []any:
+			for _, m := range t {
+				walk(path, label, m)
+			}
+		case map[string]any:
+			for _, name := range slices.Sorted(maps.Keys(t)) {
+				if name == bankAccountCondition {
+					continue
+				}
+				out = append(out, accountField{path + "/", "a name under " + cmp.Or(label, "the terms"), name})
+				walk(path+"/"+name, agreedWords(printableTerm(name)), t[name])
+			}
+		}
+	}
+	walk(label, label, tree)
+	return out, nil
 }
 
 // checkMember reads a leg's payment_ref before it is sealed: every member of
@@ -141,40 +202,6 @@ func (g *accountGate) named(file []byte, refused error) error {
 		return refused
 	}
 	return cli.InputError(refused.Error() + " (payment_ref)")
-}
-
-// termFields writes each text member of t, by the name the person sees, into
-// fields; the bank account itself is left out.
-func termFields(t dealTerms, fields map[string]string) error {
-	conditions := t.Conditions
-	t.Conditions = nil
-	for name, v := range conditions {
-		if name != bankAccountCondition {
-			fields[agreedWords(printableTerm(name))] = v
-		}
-	}
-	raw, err := json.Marshal(t)
-	if err != nil {
-		return err
-	}
-	var members map[string]any
-	if err := json.Unmarshal(raw, &members); err != nil {
-		return err
-	}
-	for name, v := range members {
-		switch v := v.(type) {
-		case string:
-			fields[agreedWords(name)] = v
-		case map[string]any, []any:
-			// A nested member is read whole, its keys and strings.
-			nested, err := json.Marshal(v)
-			if err != nil {
-				return err
-			}
-			fields[agreedWords(name)] = string(nested)
-		}
-	}
-	return nil
 }
 
 type accountGate struct {
@@ -279,9 +306,7 @@ func (g *accountGate) check(data []byte) error {
 	}
 	if g.pastRefs {
 		var v any
-		dec := json.NewDecoder(bytes.NewReader(data))
-		dec.UseNumber()
-		if dec.Decode(&v) == nil {
+		if wholeJSON(data, &v) {
 			return g.readPastRefs(v, 0)
 		}
 	}
@@ -320,6 +345,18 @@ func (g *accountGate) check(data []byte) error {
 	return walk(v)
 }
 
+// wholeJSON decodes data into v when the whole of it is one object or array.
+// Anything else is read as text: a number's first digits decode as JSON too.
+func wholeJSON(data []byte, v *any) bool {
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || (data[0] != '{' && data[0] != '[') || !json.Valid(data) {
+		return false
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	return dec.Decode(v) == nil
+}
+
 // readPastRefs reads every key and value of v but a payment_ref's value,
 // opening what is encoded so that a reference inside it is known by its name.
 func (g *accountGate) readPastRefs(v any, depth int) error {
@@ -355,12 +392,8 @@ func (g *accountGate) readPastRefs(v any, depth int) error {
 			for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawURLEncoding} {
 				raw, err := enc.DecodeString(t)
 				var inner any
-				if err == nil {
-					dec := json.NewDecoder(bytes.NewReader(raw))
-					dec.UseNumber()
-					if dec.Decode(&inner) == nil {
-						return g.readPastRefs(inner, depth+1)
-					}
+				if err == nil && wholeJSON(raw, &inner) {
+					return g.readPastRefs(inner, depth+1)
 				}
 			}
 		}
