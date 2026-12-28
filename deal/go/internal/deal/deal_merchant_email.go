@@ -1420,7 +1420,12 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	differs := map[string]string{}
 	for _, a := range anomalies {
 		if slices.Contains(a.Steps, this) {
-			differs[a.Kind] = a.Text
+			// One line per kind, every finding of it: a third charge of the
+			// same amount is a duplicate of both earlier ones.
+			if differs[a.Kind] != "" {
+				differs[a.Kind] += "; "
+			}
+			differs[a.Kind] += a.Text
 		}
 	}
 	p := e.Email.Parsed

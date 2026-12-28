@@ -951,6 +951,17 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 			// A second order for the same amount.
 			again := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation-2.eml")))
 			assert.Equal(t, "differs", again["duplicate_charge"]["result"])
+
+			// A third such order: the one line names both earlier ones.
+			third := filepath.Join(t.TempDir(), "third.eml")
+			signed, err := os.ReadFile(filepath.Join(merchantFixture, "confirmation.eml"))
+			require.NoError(t, err)
+			// Another order number: its signature no longer passes, and a
+			// duplicate is still a duplicate.
+			raw := bytes.ReplaceAll(signed, []byte("SE-104233"), []byte("SE-104299"))
+			require.NoError(t, os.WriteFile(third, raw, 0o600))
+			line := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", third))["duplicate_charge"]
+			assert.Equal(t, 2, strings.Count(line["detail"].(string), "Possible duplicate charge"), "%v", line["detail"])
 		})
 	}
 }
