@@ -99,15 +99,16 @@ func gateRefusedTerms(data []byte, events []sealedEvent, secrets, words, placeWo
 	return strings.Join(names, ", ")
 }
 
-// pageHolds reports that page, folded and lower-cased, holds value as text or
-// as a JSON string.
+// pageHolds reports that page, folded and lower-cased, holds value whole, as
+// text or as a JSON string: no letter or digit stands against either end.
 func pageHolds(page, value string) bool {
 	forms := []string{value}
 	if quoted, err := json.Marshal(value); err == nil {
 		forms = append(forms, string(quoted[1:len(quoted)-1]))
 	}
 	for _, f := range forms {
-		if strings.Contains(page, strings.ToLower(foldText(f))) {
+		f = strings.ToLower(foldText(f))
+		if f != "" && regexp.MustCompile(`(?:^|[^\p{L}\p{N}])`+regexp.QuoteMeta(f)+`(?:$|[^\p{L}\p{N}])`).MatchString(page) {
 			return true
 		}
 	}

@@ -181,4 +181,5 @@ func TestARefusalNamesOnlyTermsThePageHolds(t *testing.T) {
 	secrets := []string{"481516"}
 	assert.Equal(t, "terms.conditions.door_code", gateRefusedTerms([]byte(`{"door_code":"481516"}`), events, secrets, nil, nil, nil))
 	assert.Empty(t, gateRefusedTerms([]byte(`{"other":"999999"}`), events, secrets, nil, nil, nil))
+	assert.Empty(t, gateRefusedTerms([]byte(`{"other":"94815169"}`), events, secrets, nil, nil, nil), "the value inside a longer number is another number")
 }
