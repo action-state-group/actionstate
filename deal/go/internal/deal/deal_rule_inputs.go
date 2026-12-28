@@ -223,6 +223,7 @@ func sealRuleInputs(body map[string]interface{}, events []sealedEvent, sn *dealS
 	if err != nil {
 		return
 	}
+	sn.ComparedAccounts.applyTo(&state)
 	agreed, proposed := state.materialSides(sn)
 	if version == "1" {
 		agreedRecourse := state.agreedRecourse

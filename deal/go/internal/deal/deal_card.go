@@ -518,12 +518,21 @@ func sayTerm(key, v string) string {
 	if key == "when" || isCondition && slices.Contains(dateConditions, name) {
 		return readDay(v)
 	}
+	// An account is said by its last four, never its digest (#3827).
+	if key == "conditions."+bankAccountCondition && accountFingerprint.MatchString(v) {
+		return v[:len("ending 0000")]
+	}
 	return v
 }
 
 // sayPair is a changed term's two values as a card says them: as written
 // when the month-first forms would read the same, so a change stays visible.
 func sayPair(key, a, b string) (string, string) {
+	// Two accounts stay two on the card when their last four read the same.
+	if key == "conditions."+bankAccountCondition && a != b && accountFingerprint.MatchString(a) && accountFingerprint.MatchString(b) {
+		was, now := shownAccounts(b, a)
+		return now, was
+	}
 	if x, y := sayTerm(key, a), sayTerm(key, b); x != y || a == b {
 		return x, y
 	}

@@ -2701,6 +2701,16 @@ func dealCheckCommand() *cobra.Command {
 			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
 				return err
 			}
+			// What the account is compared with, in the same form, kept on the
+			// check for its rule inputs.
+			before, err := foldDeal(events)
+			if err != nil {
+				return err
+			}
+			if err := s.fingerprintState(ctx, dealID, events, &before); err != nil {
+				return err
+			}
+			snap.ComparedAccounts = accountsOf(before)
 			// snapshot -> seal
 			snapped, err := s.seal(ctx, dealID, events, dealEvent{Kind: "snapshot", Snapshot: &snap})
 			if err != nil {
@@ -3011,6 +3021,18 @@ func dealCloseCommand() *cobra.Command {
 			state, err := foldDeal(events)
 			if err != nil {
 				return err
+			}
+			// A delivered account is recorded and compared as a check's is.
+			if err := checkAccountInput(in.Delivered); err != nil {
+				return err
+			}
+			if err := s.fingerprintAccount(ctx, dealID, events, in.Delivered); err != nil {
+				return err
+			}
+			if in.Delivered != nil {
+				if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
+					return err
+				}
 			}
 			if in.Status == "not_selected" || in.Status == "called_off" {
 				for _, se := range events {
@@ -3714,6 +3736,58 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 	}
 	terms.Conditions[bankAccountCondition] = accountForm(key, n)
 	return nil
+}
+
+// comparedAccounts are the accounts of the request, the agreed offer and the
+// terms so far, fingerprinted as the check that compared them sealed its own.
+type comparedAccounts struct {
+	Asked  string `json:"asked,omitempty"`
+	Agreed string `json:"agreed,omitempty"`
+	Terms  string `json:"terms,omitempty"`
+}
+
+// accountsOf is what state holds of them, nil when it names no account.
+func accountsOf(state dealState) *comparedAccounts {
+	a := comparedAccounts{state.intent.Asked.Conditions[bankAccountCondition], state.agreed.Conditions[bankAccountCondition], state.terms.Conditions[bankAccountCondition]}
+	if a == (comparedAccounts{}) {
+		return nil
+	}
+	return &a
+}
+
+// applyTo writes them over the accounts of state, copying each map changed.
+func (a *comparedAccounts) applyTo(state *dealState) {
+	if a == nil {
+		return
+	}
+	set := func(terms *dealTerms, account string) {
+		if account != "" {
+			terms.Conditions = maps.Clone(terms.Conditions)
+			if terms.Conditions == nil {
+				terms.Conditions = map[string]string{}
+			}
+			terms.Conditions[bankAccountCondition] = account
+		}
+	}
+	set(&state.intent.Asked, a.Asked)
+	set(&state.agreed, a.Agreed)
+	set(&state.terms, a.Terms)
+}
+
+// shownAccounts are two differing accounts as a check says them: each by its
+// last four, the second marked when those read the same.
+func shownAccounts(a, b string) (string, string) {
+	short := func(v string) string {
+		if accountFingerprint.MatchString(v) {
+			return v[:len("ending 0000")]
+		}
+		return v
+	}
+	x, y := short(a), short(b)
+	if x == y {
+		y = "another account " + y
+	}
+	return x, y
 }
 
 // fingerprintState writes the accounts of the terms a check is compared with

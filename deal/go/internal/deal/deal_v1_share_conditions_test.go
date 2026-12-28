@@ -294,3 +294,52 @@ func TestASharedCopyCarriesAnAccountsEnding(t *testing.T) {
 		assert.NotEmpty(t, refusal, conditions)
 	}
 }
+
+// actionstate#3827: the rule inputs, the card and the close compare an account
+// as the check seals it, and say it by its last four.
+func TestAnAccountIsComparedEverywhereAsTheCheckSealsIt(t *testing.T) {
+	const account = "GB29NWBK60161331926819"
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+account+`"}`))
+	in := func(a string) string {
+		return `{"action":"commit","terms":{"conditions":{"bank_account":"` + a + `"}}}`
+	}
+	checker := stubChecker(t, "rules", checkerPrints("allow", passFinding))
+	pinChecker(t, map[string]any{"command": []string{checker}})
+	// material_fields_changed as the rules checker is given it.
+	changed := func(a string) any {
+		dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, in(a)))
+		raw, err := os.ReadFile(checker + ".input")
+		require.NoError(t, err)
+		assert.NotContains(t, string(raw), "31926819")
+		var input map[string]any
+		require.NoError(t, json.Unmarshal(raw, &input))
+		return input["record"].(map[string]any)["agent_input"].(map[string]any)["body"].(map[string]any)["material_fields_changed"]
+	}
+	assert.Equal(t, float64(0), changed(account), "the agreed account")
+	assert.Equal(t, float64(1), changed("GB94BARC10201533336819"), "another account")
+
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, in("GB94BARC10201533336819")))
+	card := out["card"].(string)
+	assert.Contains(t, card, "another account ending 6819")
+	assert.NotContains(t, card, "sha256-")
+}
+
+// actionstate#3827: a delivered account is compared as the check sealed the
+// agreed one, and recorded without its number.
+func TestADeliveredAccountIsComparedAsTheAgreedOne(t *testing.T) {
+	const account = "GB29NWBK60161331926819"
+	for delivered, outcome := range map[string]string{account: "completed", "GB94BARC10201533336819": "mismatch"} {
+		id := stickerDeal(t, "card", false)
+		share := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["name"],"terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+		_, err := answer(t, id, share["check_id"].(string), "yes", shownCard(t, share["card"].(string)))
+		require.NoError(t, err)
+		closed := dealRun(t, "close", "--deal", id, "--input", writeJSON(t, `{"status":"received","delivered":{"conditions":{"bank_account":"`+delivered+`"}}}`))
+		raw, err := json.Marshal(closed)
+		require.NoError(t, err)
+		assert.Equal(t, outcome, closed["outcome"], string(raw))
+		assert.NotContains(t, string(raw), delivered)
+		if outcome == "mismatch" {
+			assert.Contains(t, string(raw), "agreed ending 6819, delivered another account ending 6819")
+		}
+	}
+}
