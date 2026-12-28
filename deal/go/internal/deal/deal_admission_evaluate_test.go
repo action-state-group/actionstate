@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -86,4 +87,21 @@ func TestDealAdmissionEvaluateRefusesWhatItCannotRead(t *testing.T) {
 		cmd.SilenceUsage, cmd.SilenceErrors = true, true
 		assert.ErrorContains(t, cmd.Execute(), want)
 	}
+}
+
+type closedInput struct{}
+
+func (closedInput) Read([]byte) (int, error) { return 0, os.ErrClosed }
+
+func TestDealAdmissionEvaluateDoesNotBlameTheInputForAFailedRead(t *testing.T) {
+	pack := filepath.Join("..", "..", "..", "..", "vectors", "engine", "admission", "v0", "admission-baseline-1.0.0", "pack-definition.json")
+	cmd := dealAdmissionCommand()
+	cmd.SetArgs([]string{"evaluate", "--pack", pack})
+	cmd.SetIn(closedInput{})
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SilenceUsage, cmd.SilenceErrors = true, true
+	err := cmd.Execute()
+	assert.ErrorIs(t, err, os.ErrClosed)
+	assert.NotErrorIs(t, err, cli.ErrInput)
 }

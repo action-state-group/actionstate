@@ -18,8 +18,8 @@ import (
 // (actionstate#3882). It reads no store and prints the engine's own bytes.
 func dealAdmissionCommand() *cobra.Command {
 	group := &cobra.Command{Use: "admission", Short: "Decide whether to admit the other side of a deal"}
-	cmd := &cobra.Command{Use: "evaluate", Short: "Run an admission pack on the other side and print the decision", Long: "Runs an admission pack over what you know about the other side and prints the decision, one JSON line, which `deal admit --input` seals. " +
-		"With --admit it also holds the admit body. It reads no store and writes nothing.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "evaluate", Short: "Run an admission pack on the other side and print the decision", Long: "Runs an admission pack over what you know about the other side and prints the decision, one JSON line. " +
+		"Give --admit to seal it: the line then holds the admit body, which `deal admit --input` reads. It reads no store and writes nothing.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		packPaths, _ := c.Flags().GetStringArray("pack")
 		packID, _ := c.Flags().GetString("pack-id")
 		digest, _ := c.Flags().GetString("digest")
@@ -31,11 +31,12 @@ func dealAdmissionCommand() *cobra.Command {
 		}
 		var input []byte
 		if inputPath == "" || inputPath == "-" {
-			input, err = io.ReadAll(c.InOrStdin())
-		} else {
-			input, err = os.ReadFile(inputPath)
-		}
-		if err != nil {
+			// A failed read of standard input is a failed operation, not a
+			// refused input.
+			if input, err = io.ReadAll(c.InOrStdin()); err != nil {
+				return fmt.Errorf("reading standard input: %w", err)
+			}
+		} else if input, err = os.ReadFile(inputPath); err != nil {
 			return cli.InputError("--input: " + err.Error())
 		}
 		var admit func() ([]byte, error)
