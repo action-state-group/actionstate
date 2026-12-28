@@ -766,6 +766,13 @@ func TestADifferenceSealedWithTheKeyReadsInWords(t *testing.T) {
 	now := dealDifference{Field: old.Field, Text: "payment term changed since it was agreed (30 days → 60 days)"}
 	assert.Equal(t, now.Text, inWords(old))
 	assert.Equal(t, now.Text, inWords(now))
+	for said, want := range map[string]string{
+		"promo code changed since it was agreed (promo_code_1 → SAVE10)": "promo code changed since it was agreed (promo_code_1 → SAVE10)",
+		"promo_code changed since it was agreed (promo_code_1 → SAVE10)": "promo code changed since it was agreed (promo_code_1 → SAVE10)",
+		"Not what you asked: promo_code promo_code_1 → SAVE10":           "Not what you asked: promo code promo_code_1 → SAVE10",
+		"promo_code: agreed promo_code_1, delivered none":                "promo code: agreed promo_code_1, delivered none",
+	} {
+		assert.Equal(t, want, inWords(dealDifference{Field: "conditions.promo_code", Text: said}))
+	}
 	assert.Equal(t, "a_b", inWords(dealDifference{Field: "item", Text: "a_b"}))
 }
-

@@ -4045,7 +4045,16 @@ func inWords(d dealDifference) string {
 	if !ok {
 		return d.Text
 	}
-	return strings.Replace(d.Text, key, agreedWords(key), 1)
+	// Only the label is renamed, where each sentence puts it: a value that
+	// holds the key stays as written.
+	lead, rest := "", d.Text
+	if after, asked := strings.CutPrefix(d.Text, "Not what you asked: "); asked {
+		lead, rest, key = "Not what you asked: ", after, strings.ToLower(key)
+	}
+	if after, ok := strings.CutPrefix(rest, key); ok {
+		return lead + agreedWords(key) + after
+	}
+	return d.Text
 }
 
 // omittedConditions are the agreed conditions snap does not give again.
