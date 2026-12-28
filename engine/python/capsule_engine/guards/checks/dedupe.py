@@ -248,7 +248,7 @@ def _check_repeat_payment(action: Action, history: History, repeats: Mapping, si
     # Nothing tells a retried payment from the next one listed, so the person
     # is asked, whatever the history holds (actionstate#3898).
     if (repeats.get("listed_twice") == "ask"
-            and action.listed_payments.count((action.amount_minor, action.currency)) > 1):
+            and [tuple(p) for p in action.listed_payments].count((action.amount_minor, action.currency)) > 1):
         return CheckOutcome(constraint=ConstraintOutcome(
             id="dedupe", result="fail", reason=_LISTED_TWICE_REASON,
             evidence={"equivalence_key": equivalence_key_for_action(action), "repeat": "listed_twice"},

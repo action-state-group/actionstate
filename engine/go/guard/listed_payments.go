@@ -37,11 +37,8 @@ func withOffer(a Action, raw json.RawMessage) Action {
 		Body struct {
 			TermsRows struct {
 				Rows []struct {
-					OwedBy string `json:"owed_by"`
-					Owed   struct {
-						AmountMinor *int64 `json:"amount_minor"`
-						Currency    string `json:"currency"`
-					} `json:"owed"`
+					OwedBy string          `json:"owed_by"`
+					Owed   json.RawMessage `json:"owed"`
 				} `json:"rows"`
 			} `json:"terms_rows"`
 		} `json:"body"`
@@ -50,8 +47,14 @@ func withOffer(a Action, raw json.RawMessage) Action {
 		return a
 	}
 	for _, r := range record.Body.TermsRows.Rows {
-		if r.OwedBy == "buyer" && r.Owed.AmountMinor != nil && r.Owed.Currency != "" {
-			a.listed = append(a.listed, listedPayment{*r.Owed.AmountMinor, r.Owed.Currency})
+		// owed may be any object: one that is no payment is left out on its
+		// own, never the offer with it.
+		var owed struct {
+			AmountMinor *int64 `json:"amount_minor"`
+			Currency    string `json:"currency"`
+		}
+		if r.OwedBy == "buyer" && json.Unmarshal(r.Owed, &owed) == nil && owed.AmountMinor != nil && owed.Currency != "" {
+			a.listed = append(a.listed, listedPayment{*owed.AmountMinor, owed.Currency})
 		}
 	}
 	return a

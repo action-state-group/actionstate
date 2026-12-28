@@ -3,6 +3,7 @@ package guard
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/actionstate/engine/go/canon"
 )
@@ -14,6 +15,7 @@ func TestTheOfferListsAPaymentTwice(t *testing.T) {
 	record := []byte(`{"x-deal-v1":{"deal_id":"d-1"},"body":{"terms_rows":{"rows":[
 		{"id":"deposit","owed_by":"buyer","owed":{"amount_minor":4000,"currency":"USD"}},
 		{"id":"balance","owed_by":"buyer","owed":{"amount_minor":4000,"currency":"USD"}},
+		{"id":"goods","owed_by":"seller","owed":{"amount_minor":"one crate"}},
 		{"id":"back","owed_by":"seller","owed":{"amount_minor":900,"currency":"USD"}},
 		{"id":"fee","owed_by":"buyer","owed":{"amount_minor":900,"currency":"USD"}}]}}}`)
 	v, err := canon.FromJSON(record)
@@ -48,5 +50,23 @@ func TestTheOfferListsAPaymentTwice(t *testing.T) {
 		if got := c.action.listedTwice(c.amount); got != c.want {
 			t.Errorf("%s: listedTwice(%d) = %v, want %v", c.name, c.amount, got, c.want)
 		}
+	}
+}
+
+// Listed twice asks whatever the history holds, a repeat under the same key
+// included, which dedupe/1.1.0 refuses.
+func TestAnAmountListedTwiceAsks(t *testing.T) {
+	deal, usd, target, key := "d-1", "USD", "shop", "k"
+	amount := int64(4000)
+	class := "money.purchase"
+	a := Action{DealID: &deal, Currency: &usd, Target: &target, AmountMinor: &amount, ActionClass: &class,
+		EquivalenceKey: &key, listed: []listedPayment{{4000, "USD"}, {4000, "USD"}}}
+	e := &Engine{repeats: &repeatConfig{ActionClasses: []string{class}, ListedTwice: "ask"}, dedupeWindowDays: 30}
+	c, err := e.checkRepeatPayment(a, nil, time.Time{}, amount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Result != Fail || !c.asksApprover {
+		t.Fatalf("%+v", c)
 	}
 }
