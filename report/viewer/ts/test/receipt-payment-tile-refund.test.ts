@@ -15,11 +15,12 @@ type Page = "buyer" | "seller" | "shared-buyer" | "shared-seller";
 /** The page of a copy holding one settled payment of 4200 and the refund records given (their amounts, or null). */
 async function draw(
   page: Page,
-  sent: string | null,
-  got: string | null,
+  sent: string | string[] | null,
+  got: string | string[] | null,
   where = '[data-tile="amount"]',
   gotRef?: string,
   asShared = false,
+  cash = false,
 ): Promise<string> {
   const root = await editedDealPage(
     fixture,
@@ -69,12 +70,26 @@ async function draw(
         null,
       );
       const steps = [paid];
-      if (sent !== null)
-        steps.push(record("sent", "seller", "payer", sent, "paid"));
-      if (got !== null)
-        steps.push(record("got", "buyer", "payee", got, "paid"));
+      [sent ?? []]
+        .flat()
+        .forEach((v, i) =>
+          steps.push(record(`sent${i}`, "seller", "payer", v, "paid")),
+        );
+      [got ?? []]
+        .flat()
+        .forEach((v, i) =>
+          steps.push(record(`got${i}`, "buyer", "payee", v, "paid")),
+        );
       if (gotRef !== undefined)
         steps.at(-1)!["leg"].value.payment_ref.value = gotRef;
+      if (cash) {
+        steps.forEach((s) => (s["leg"].value.cash = true));
+        const row = (model["rows"] as Obj[]).find(
+          (r) => r["owed_by"] === "buyer",
+        )!;
+        row["status"] = "not_due";
+        row["owed"] = { ...row["owed"], amount_minor: 4200, currency: "USD" };
+      }
       model["sealed_steps"] = steps;
     },
     asShared ? { copy: "shared" } : undefined,
@@ -208,13 +223,17 @@ describe("the line under a refunded payment's amount", () => {
     expect(await draw("buyer", null, null)).not.toMatch(/refunding|receiving/);
   });
 
-  it.each([
-    ["part", "1000"],
-    ["all", "4200"],
+  it.each<[Page, string]>([
+    ["buyer", "1000"],
+    ["buyer", "4200"],
+    ["seller", "1000"],
+    ["seller", "4200"],
+    ["shared-buyer", "1000"],
+    ["shared-seller", "4200"],
   ])(
-    "with only the seller's statement of refunding %s, the amount paid stays whole",
-    async (_, sent) => {
-      const tile = await draw("buyer", sent, null);
+    "with only the seller's statement, the amount paid stays whole (%s page, %s refunded)",
+    async (page, sent) => {
+      const tile = await draw(page, sent, null);
       expect(tile).toMatch(/^[^$]*\$42\.00/);
       expect(tile).not.toMatch(/\$32\.00|\$0\.00/);
     },
@@ -302,4 +321,90 @@ describe("a private copy drawn as a shared one", () => {
         await draw("buyer", sent, got, where, undefined, true),
       ).not.toMatch(/\b[Yy]ou (have not )?recorded/);
   });
+});
+
+describe("several refund records of one side", () => {
+  const TWO = "$10.00 and $20.00";
+  const NONE = "this copy holds no record of the buyer receiving them";
+  it.each<[Page, string[] | null, string[] | null, string]>([
+    [
+      "buyer",
+      ["1000", "2000"],
+      null,
+      `${S} ${TWO} · you have not recorded receiving them`,
+    ],
+    ["shared-buyer", ["1000", "2000"], null, `${S} ${TWO} · ${NONE}`],
+    [
+      "seller",
+      ["1000", "2000"],
+      null,
+      `You recorded refunding ${TWO} · ${NONE}`,
+    ],
+    [
+      "buyer",
+      null,
+      ["1000", "2000"],
+      `You recorded receiving ${TWO} back · ${NOT}`,
+    ],
+    [
+      "seller",
+      null,
+      ["1000", "2000"],
+      `The buyer recorded receiving ${TWO} back · ${NOT}`,
+    ],
+  ])(
+    "are each said, never added up (%s page)",
+    async (page, sent, got, line) => {
+      const tile = await draw(page, sent, got);
+      expect(tile).toContain(line);
+      expect(tile).toContain("$42.00");
+      expect(tile).not.toMatch(/\$30\.00|\$12\.00/);
+    },
+  );
+
+  it("are each said where both sides recorded, in the headline too", async () => {
+    const line = `${S} ${TWO}; you recorded receiving $10.00 · ${NOT}`;
+    expect(await draw("buyer", ["1000", "2000"], "1000")).toContain(line);
+    expect(await draw("buyer", ["1000", "2000"], "1000", HEADLINE)).toBe(line);
+  });
+
+  it.each<[Page, string]>([
+    [
+      "buyer",
+      `${PAID} The seller recorded refunds that you have not recorded receiving; ${PROOF}`,
+    ],
+    [
+      "seller",
+      `${PAID} You recorded refunds; this copy holds no record of the buyer receiving them; ${PROOF}`,
+    ],
+    [
+      "shared-buyer",
+      `${PAID} The seller recorded refunds; this copy holds no record of the buyer receiving them; ${PROOF}`,
+    ],
+  ])("close by saying refunds (%s page)", async (page, line) => {
+    expect((await draw(page, ["1000", "2000"], null, CLOSING)).trim()).toBe(
+      line,
+    );
+  });
+});
+
+describe("the closing line beside the seller-only line", () => {
+  it.each(["buyer", "seller", "shared-buyer", "shared-seller"] as const)(
+    "says no payment proof is checked, a cash payment too (%s page)",
+    async (page) => {
+      for (const cash of [false, true]) {
+        const closing = await draw(
+          page,
+          "1000",
+          null,
+          CLOSING,
+          undefined,
+          false,
+          cash,
+        );
+        expect(closing).toContain(PROOF);
+        expect(closing).not.toContain("in cash");
+      }
+    },
+  );
 });

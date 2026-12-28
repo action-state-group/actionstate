@@ -4,5 +4,6 @@
 - Under a payment's amount, the v1 receipt says what each side recorded of its refund: the seller's record of
   refunding it, the buyer's record of receiving it, or both, and both amounts where they differ. One amount
   under two transfer references is said as that.
+  Several records of one side are each said, never added up.
 - Where both recorded it, the headline says the same sentence. With only the seller's record, the closing line says so
   and that the copy holds no record of the buyer receiving it.

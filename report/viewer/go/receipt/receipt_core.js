@@ -6797,7 +6797,7 @@
     if (["ruled_not_met", "in_dispute", "in_disagreement", "other_not_met"].indexOf(verdict.line) >= 0) return null;
     var self = this;
     var records = this.refundRecords(model);
-    if (records !== null && records.sent !== null && records.got !== null) return this.refundNote(model);
+    if (records !== null && records.sent.length && records.got.length) return this.refundNote(model);
     var paidBack = this.paidBackLine(model);
     if (paidBack !== null) return paidBack;
     var refunds = model.sealed_steps.filter(function (s) { return s.reverses && s.leg !== null && vof(s.leg).status === "settled"; });
@@ -6957,9 +6957,8 @@
     var all = total(paid, legs[0]);
     return { full: same && all !== null && total(money, refunds[0]) === all, money: money };
   };
-  // What the copy holds of a refund of the page's one settled payment: the seller's record of refunding it (`sent`) and
-  // the buyer's of receiving it (`got`). Null with no such record, with two of one side, or where the copy does not say
-  // whose a record is.
+  // What the copy holds of refunds of the page's one settled payment: the seller's records of refunding (`sent`) and
+  // the buyer's of receiving (`got`). Null with no such record, or where the copy does not say whose a record is.
   P.refundRecords = function (model) {
     var self = this;
     var legs = ownLegs(model).filter(function (s) { return vof(s.leg).status === "settled"; });
@@ -6968,8 +6967,8 @@
     var payee = function (s) { return vof(s.leg).leg.indexOf("payee") === 0; };
     var sent = refunds.filter(function (s) { return !payee(s) && self.stepRole(model, s) === "seller"; });
     var got = refunds.filter(function (s) { return payee(s) && self.stepRole(model, s) === "buyer"; });
-    if (!refunds.length || sent.length > 1 || got.length > 1 || sent.length + got.length !== refunds.length) return null;
-    return { paid: legs[0], sent: sent.length ? sent[0] : null, got: got.length ? got[0] : null };
+    if (!refunds.length || sent.length + got.length !== refunds.length) return null;
+    return { paid: legs[0], sent: sent, got: got };
   };
   // Whose page reads a refund sentence: "you" is said only to a side on its own page.
   P.refundReader = function (model) {
@@ -6986,24 +6985,30 @@
       if (money === null) return null;
       return { money: money, total: payee(step) ? settledTotal(money, step, true) : String(get(money.value, "value")) };
     };
-    var paid = read(records.paid), out = records.sent !== null ? read(records.sent) : null, back = records.got !== null ? read(records.got) : null;
-    if (paid === null || (records.sent !== null && out === null) || (records.got !== null && back === null)) return null;
+    var paid = read(records.paid), out = records.sent.map(read), back = records.got.map(read);
+    if (paid === null || out.concat(back).indexOf(null) >= 0) return null;
     var unit = function (a, b) { return get(a.money.value, "assetCode") === get(b.money.value, "assetCode") && get(a.money.value, "assetScale") === get(b.money.value, "assetScale"); };
     var size = function (r) { return paid.total !== null && r.total === paid.total && unit(r, paid) ? "full" : "part"; };
     var say = function (r) { return self.val(r.money.value, r.money.src, "amount"); };
+    // Several records of one side are each said, never added up.
+    var each = function (list) { return list.length === 1 ? say(list[0]) : self.sentenceList(list.map(say)); };
     var reader = this.refundReader(model);
     var key = "deal.card.payment.refund.";
-    if (out !== null && back !== null) {
-      // One figure for both only where the two records state it, of one transfer; with one figure under two transfer
-      // references the sentence says so, and with two figures (a receive fee too) each is said.
-      var same = unit(out, back) && String(get(out.money.value, "value")) === String(get(back.money.value, "value"));
-      var apart = otherTransfer(vof(records.sent.leg).payment_ref, vof(records.got.leg).payment_ref);
-      if (same && !apart) return w(key + "both." + reader + "." + size(out), { amount: say(out) });
-      if (same) return w(key + "other_reference." + reader, { sent: say(out), received: say(back) });
-      return w(key + "differ." + reader, { sent: say(out), received: say(back) });
+    if (out.length && back.length) {
+      if (out.length === 1 && back.length === 1) {
+        // One figure for both only where the two records state it, of one transfer; with one figure under two transfer
+        // references the sentence says so, and with two figures (a receive fee too) each is said.
+        var same = unit(out[0], back[0]) && String(get(out[0].money.value, "value")) === String(get(back[0].money.value, "value"));
+        var apart = otherTransfer(vof(records.sent[0].leg).payment_ref, vof(records.got[0].leg).payment_ref);
+        if (same && !apart) return w(key + "both." + reader + "." + size(out[0]), { amount: say(out[0]) });
+        if (same) return w(key + "other_reference." + reader, { sent: say(out[0]), received: say(back[0]) });
+      }
+      return w(key + "differ." + reader, { sent: each(out), received: each(back) });
     }
-    if (out !== null) return w(key + "sent." + reader + "." + size(out), { amount: say(out) });
-    return w(key + "got." + (reader === "buyer" ? "own" : "other") + "." + size(back), { amount: say(back) });
+    if (back.length) return w(key + "got." + (reader === "buyer" ? "own" : "other") + "." + (back.length === 1 ? size(back[0]) : "part"), { amount: each(back) });
+    // The closing line drawn beside this one says the page checks no payment proof (paymentNote: a refund record rules
+    // its cash lines out), so this one does not repeat it.
+    return w(key + "sent." + reader + "." + (out.length === 1 ? size(out[0]) : "several"), { amount: each(out) });
   };
   // The row the seller owes that a settled record of money from the seller is of, where one row has that sum.
   P.sellerOwedRow = function (model, step) {
@@ -8779,8 +8784,8 @@
     var refunds = model.sealed_steps.filter(function (s) { return s.reverses && s.leg !== null && (model.role !== "seller" || vof(s.book) === "holder"); });
     // With only the seller's record of the refund, the line says whose it is and what this copy does not hold.
     var stated = words.length === 1 ? this.refundRecords(model) : null;
-    if (stated !== null && stated.got === null)
-      return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.refund_stated." + this.refundReader(model))]);
+    if (stated !== null && !stated.got.length)
+      return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.refund_stated." + this.refundReader(model) + (stated.sent.length > 1 ? ".several" : ""))]);
     if (words.length === 1 && this.refundOf(model, refunds) !== null && refunds.every(function (s) { return vof(s.leg).status === "settled"; }))
       return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.refunded")]);
     if (words.length === 1 && this.offerShown(model, model.price) && depositLeg(model) !== null) return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.deposit")]);
