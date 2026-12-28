@@ -383,7 +383,7 @@ def test_the_dollar_tool_converts_to_cents_and_refuses_what_is_not_whole_cents()
 
 def test_the_command_refuses_a_hosted_msat_rail_before_it_reports_a_missing_variable():
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ARD_", "CAPSULE"))}
-    for command in ("seed", "run"):
-        r = subprocess.run([sys.executable, str(ARD / "demo.py"), command, "--hosted", "--rail", "local"], env=env,
+    for argv, extra in ((["seed", "--hosted"], {}), (["run", "--hosted"], {}), (["run"], {"ARD_SELLERS": "hosted"})):
+        r = subprocess.run([sys.executable, str(ARD / "demo.py"), *argv, "--rail", "local"], env={**env, **extra},
                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         assert r.returncode == 2 and "the hosted sellers take US dollars" in r.stdout and "wallet" not in r.stdout + r.stderr, r
