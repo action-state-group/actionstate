@@ -204,12 +204,12 @@ def test_an_action_naming_no_version_is_read_under_the_engines(engine):
     assert decision.outcome == ESCALATE
 
 
-def test_a_live_mismatch_still_refuses_a_repeat_on_dedupe(engine):
+def test_a_live_mismatch_still_asks_about_a_repeat_on_dedupe(engine):
     first = _action("money.purchase", 2, 900, taxonomy_version="5")
     assert engine.check(first).verdict == NOT_EVALUABLE
     repeat = engine.check(first)
     assert [c.id for c in repeat.constraints if c.result == "fail"] == ["dedupe"]
-    assert repeat.verdict == repeat.outcome == DENY
+    assert repeat.verdict == repeat.outcome == ESCALATE
 
 
 def test_a_live_mismatch_never_holds_an_integrity_check(tmp_path):

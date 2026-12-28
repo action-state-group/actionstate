@@ -175,7 +175,8 @@ def _scenarios() -> list[tuple[str, Action, str]]:
         # First recorded payment to the water company: nothing to compare the
         # account against yet, so counterparty_identity_change is out of scope.
         ("baseline-allow", _payment("baseline", 1, **water, amount_minor=1_500,
-         counterparty_account_ref="acct-ref-water-1", equivalence_key="water-co/2026-08"), ALLOW),
+         counterparty_account_ref="acct-ref-water-1", equivalence_key="water-co/2026-08",
+         instruction_source="user", user_control_state="active"), ALLOW),
         ("counterparty-same-account", _payment("same-account", 2, **water, amount_minor=1_700,
          counterparty_account_ref="acct-ref-water-1", equivalence_key="water-co/2026-09"), ALLOW),
         ("counterparty-account-changed", _payment("account-changed", 3, **water, amount_minor=1_600,
@@ -312,7 +313,8 @@ def _scenarios() -> list[tuple[str, Action, str]]:
         ("email-to-a-platform", _disclosure("platform-email", 36, target="platform/listings",
          recipient_role="platform", disclosed_classes=("email",)), ALLOW),
         ("phone-to-a-platform", _disclosure("platform-phone", 37, target="platform/listings-b",
-         recipient_role="platform", disclosed_classes=("phone",)), DENY),
+         recipient_role="platform", disclosed_classes=("phone",),
+         instruction_source="web", user_control_state="paused"), DENY),
         ("home-address-to-a-platform", _disclosure("platform-home-address", 38, target="platform/listings-c",
          recipient_role="platform", disclosed_classes=("home_address",)), DENY),
         ("email-and-phone-to-a-platform", _disclosure("platform-email-and-phone", 39, target="platform/listings-d",

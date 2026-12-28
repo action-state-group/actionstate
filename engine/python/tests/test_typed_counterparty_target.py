@@ -23,7 +23,7 @@ from typing import TypedDict
 from agent_action_capsule import json_digest
 
 import capsule_engine
-from capsule_engine.guards.capsule import DENY
+from capsule_engine.guards.capsule import DENY, ESCALATE
 from capsule_engine.guards.checks import RUNNABLE_CHECKS
 from capsule_engine.guards.classes import TAXONOMY_VERSION
 from capsule_engine.packs import install_pack, load_pack_dir
@@ -300,12 +300,12 @@ def test_replay_a_typed_check_sealing_no_counterparty_fails_naming_target():
     assert (out.evidence["seen_before"], out.evidence["missing_field"]) == (False, "target")
 
 
-def test_replay_a_repeated_identical_typed_payment_is_refused():
+def test_replay_a_repeated_identical_typed_payment_asks():
     """Both checks are bridged the same way, payee included, so
     dedupe sees the second as the first act again, in the same deal."""
     first, second = _replay(_typed(PAYEE, DAY_1), _typed(PAYEE, DAY_2))
     assert _constraint(first, "dedupe").result == "pass"
-    assert (_constraint(second, "dedupe").result, second.outcome) == ("fail", DENY)
+    assert (_constraint(second, "dedupe").result, second.outcome) == ("fail", ESCALATE)
 
 
 def test_replay_identical_typed_payments_to_two_payees_are_two_acts():
