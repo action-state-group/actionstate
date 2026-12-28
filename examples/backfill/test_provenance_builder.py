@@ -170,12 +170,16 @@ class ProvenanceBuilderTest(unittest.TestCase):
 
     def test_the_sources_own_time_is_kept_as_given_and_no_zone_stays_no_zone(self):
         mapper = default_mapper(source_type=SOURCE_TYPE)
-        for given, utc in (("2026-03-01T10:11:12.5", "2026-03-01T10:11:12Z"),
-                           ("2026-03-01T10:11:12+02:00", "2026-03-01T08:11:12Z")):
+        zoned = "2026-03-01T10:11:12+02:00"
+        for given, kept, utc in (("2026-03-01T10:11:12.5", "2026-03-01T10:11:12.5", "2026-03-01T10:11:12Z"),
+                                 ("2026-03-01 10:11:12", "2026-03-01 10:11:12", "2026-03-01T10:11:12Z"),
+                                 (zoned, zoned, "2026-03-01T08:11:12Z"),
+                                 ("2026-03-01 10:11:12+02:00", zoned, "2026-03-01T08:11:12Z"),
+                                 ("2026-03-01T10:11:12+0200", zoned, "2026-03-01T08:11:12Z")):
             row = {"external_id": "x-1", "asserted_at": given}
             event = mapper(SourceRecord(position=1, raw=row))
             request = build_backfill_request(event, import_batch="b", imported_at="2026-09-22T00:00:00Z", duplicate_of=None)
-            self.assertEqual(request["capsule"]["Extensions"], [{"Name": "occurred_at", "Value": given}])
+            self.assertEqual(request["capsule"]["Extensions"], [{"Name": "occurred_at", "Value": kept}])
             self.assertEqual(request["capsule"]["Timestamp"], utc)
             self.assertEqual(request["provenance_mode"]["source_asserted_at"], utc)
 

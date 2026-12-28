@@ -79,6 +79,15 @@ def normalize_timestamp(value: object, simulation_id: object) -> str:
     return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def source_time(value: str) -> str:
+    """The source's own time for ``occurred_at``: as given. Only a stated zone in a spelling the page does not read
+    (a space for ``T``, ``+0200``) is respelled, same clock time and offset, so it is never shown as not stated."""
+    parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None or re.fullmatch(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d(:\d\d(\.\d+)?)?([Zz]|[+-]\d\d:\d\d)", value):
+        return value
+    return parsed.isoformat()
+
+
 def trim_message(message: dict) -> dict:
     """Keep the interaction-bearing fields and tool-call attribution; drop cost/usage/raw
     bookkeeping but keep `requestor`, so an agent tool call is never confused with a
@@ -166,7 +175,7 @@ def build_request(sim: dict, info: dict, results_name: str, domain: str, with_mo
             "Timestamp": normalize_timestamp(sim.get("timestamp") or sim.get("start_time"), sim.get("id")),
             # The source's own time, as the results file writes it: a time with no zone stays one, and the page
             # shows it as "timezone not stated". The RFC 3339 fields above and below read it as UTC.
-            "Extensions": [{"Name": "occurred_at", "Value": sim.get("timestamp") or sim.get("start_time")}],
+            "Extensions": [{"Name": "occurred_at", "Value": source_time(sim.get("timestamp") or sim.get("start_time"))}],
         },
         "payload": {
             "case": case,

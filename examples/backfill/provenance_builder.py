@@ -108,6 +108,15 @@ def normalize_timestamp(value: object, record_ref: object) -> str:
     return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def source_time(value: str) -> str:
+    """The source's own time for ``occurred_at``: as given. Only a stated zone in a spelling the page does not read
+    (a space for ``T``, ``+0200``) is respelled, same clock time and offset, so it is never shown as not stated."""
+    parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None or re.fullmatch(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d(:\d\d(\.\d+)?)?([Zz]|[+-]\d\d:\d\d)", value):
+        return value
+    return parsed.isoformat()
+
+
 def safe_name(value: object) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", str(value))
 
@@ -184,7 +193,7 @@ def default_mapper(
             operator=operator,
             developer=developer,
             payload=payload,
-            occurred_at=raw["asserted_at"],
+            occurred_at=source_time(raw["asserted_at"]),
         )
 
     return _map
