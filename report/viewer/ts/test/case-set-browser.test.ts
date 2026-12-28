@@ -477,7 +477,12 @@ describe.skipIf(executablePath === undefined)(
     }> {
       const source = JSON.parse(
         readFileSync(
-          resolve(process.cwd(), "test", "testdata", fixture),
+          resolve(
+            process.cwd(),
+            "test",
+            "testdata",
+            "outcome-report-bundle.json",
+          ),
           "utf8",
         ),
       ) as Obj;
