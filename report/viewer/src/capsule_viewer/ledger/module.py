@@ -7,9 +7,10 @@ the action (``action_id`` up to its first ``/``), the actor with its lineage
 label (an authority grant, an act under a grant, a confirmation, a memory
 delta, or a refusal over a grant's authority), the disposition's verdict, the
 effect's type and status, the chain label, each recorded gate check and the
-record's time. A record whose disposition is ``denied``, or whose verdict is
-``blocked`` or ``denied``, is a refusal: its row says so and the summary counts
-it.
+record's time. A record whose decision is ``reject`` or ``denied``, or whose
+verdict is ``blocked`` or ``denied``, is a refusal: its row says so and the
+summary counts it. The effect cell says what happened, so a refused record
+whose action ran reads "executed, policy refused" beside its effect.
 
 Depth (contract section 9): L0 is the ledger's name and its record and
 refusal counts; L1 the rows, in one disclosure that is open at L1 and L2. L2
@@ -43,9 +44,12 @@ TITLE = "Capsule ledger"
 DEPTHS = ("L0", "L1", "L2")
 COLUMNS = ("Capsule id", "Action", "Actor", "Verdict", "Effect", "Chain", "Time")
 
-# capsule-emit's effect status words, as its ledger view showed them.
-_STATUS = {"confirmed": "applied", "dispatched": "applied", "planned": "pending", "failed": "rejected"}
-_TONE = {"executed": "positive", "blocked": "negative", "denied": "negative", "pending": "caution"}
+# The effect status words, as capsule-evidence's terminal ledger view says them:
+# a dispatched effect has no confirmation, so it is never "applied".
+_STATUS = {"confirmed": "applied", "dispatched": "dispatched_unconfirmed", "planned": "pending", "failed": "failed"}
+_TONE = {"executed": "positive", "blocked": "negative", "denied": "negative", "reject": "negative", "pending": "caution"}
+# The draft's decision word, and the one older ledgers wrote.
+_REFUSING = ("reject", "denied")
 
 
 def _load_manifest() -> dict:
@@ -97,7 +101,7 @@ def _actor(record: Frozen, status: str, decision: str, relation: str, parent: st
     short = parent[:8]
     if not parent and _text(_get(_get(record, "effect"), "type")) == "memory_write":
         return f"{_text(_get(record, 'operator')) or 'operator'} (authority-grant)"
-    if status == "planned" and decision == "denied":
+    if status == "planned" and decision in _REFUSING:
         return f"agent [↑ grant:{short}] — REFUSED (over-authority)"
     if relation == "acted_under_authority":
         return f"agent [↑ grant:{short}]"
@@ -126,7 +130,8 @@ def row(record: Frozen) -> Row:
     decision = _text(_get(disposition, "decision"))
     verdict = _text(_get(disposition, "verdict_class")) or decision
     relation, parent = _text(_get(chain, "relation")), _text(_get(chain, "parent_capsule_id"))
-    shown_status = "rejected" if decision == "denied" else _STATUS.get(status, status)
+    # A refusal of something not yet run names its effect "rejected"; once it ran, the effect says what happened.
+    shown_status = "rejected" if decision in _REFUSING and status in ("", "planned") else _STATUS.get(status, status)
     action_id = _text(_get(record, "action_id")) or "?"
     chain_label = ""
     if parent:
@@ -139,7 +144,7 @@ def row(record: Frozen) -> Row:
         effect=":".join(part for part in (_text(_get(effect, "type")), shown_status) if part),
         chain=chain_label,
         time=(_text(_get(record, "ts")) or _text(_get(record, "timestamp")))[:19],
-        refusal=decision == "denied" or verdict in ("blocked", "denied"),
+        refusal=decision in _REFUSING or verdict in ("blocked", "denied"),
         gate_checks=_gate_checks(record),
     )
 
@@ -163,8 +168,10 @@ def _actor_cell(r: Row) -> Markup:
 def _verdict_cell(r: Row) -> Markup:
     if not r.verdict:
         return Markup("")
-    tone = _TONE.get(r.verdict, "neutral")
-    return _span(f"cv-pill cv-tone--{tone}", r.verdict, refusal=("true" if r.refusal else "false"))
+    words, tone = r.verdict, _TONE.get(r.verdict, "neutral")
+    if r.refusal and r.verdict == "executed":
+        words, tone = "executed, policy refused", "negative"
+    return _span(f"cv-pill cv-tone--{tone}", words, refusal=("true" if r.refusal else "false"))
 
 
 class LedgerModule:
