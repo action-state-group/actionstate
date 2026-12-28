@@ -32,15 +32,24 @@ def test_an_amount_listed_twice_asks(case, asked):
 
 
 def test_an_amount_listed_twice_asks_under_the_same_key_too():
-    """The same key in the history is refused by dedupe/1.1.0; listed twice,
-    it is asked about."""
+    """The same key already in the history is refused on its own; listed
+    twice, it is asked about."""
     from capsule_engine.guards import Action
     from capsule_engine.guards.checks.dedupe import check_dedupe
     from capsule_engine.guards.history import MemoryHistory
 
-    action = Action(operator="o", developer="d", action_type="decide", action_class="money.purchase", verb="purchase",
-                    target="shop", amount_minor=4000, currency="USD", equivalence_key="k",
-                    timestamp="2026-10-20T10:00:00Z", listed_payments=[[4000, "USD"], [4000, "USD"]])
-    repeats = {"action_classes": ["money.purchase"], "period_days": {}, "early_days": 3, "listed_twice": "ask"}
-    out = check_dedupe(action, MemoryHistory(), repeats=repeats)
-    assert (out.constraint.result, out.asks_approver) == ("fail", True)
+    def judge(**listed):
+        action = Action(operator="o", developer="d", action_type="decide", action_class="money.purchase",
+                        verb="purchase", target="shop", amount_minor=4000, currency="USD", equivalence_key="k",
+                        timestamp="2026-10-20T10:00:00Z", **listed)
+        history = MemoryHistory()
+        history.append({"capsule_id": "earlier", "operator": "o", "developer": "d", "action_type": "decide",
+                        "timestamp": "2026-10-19T10:00:00Z", "disposition": {"decision": "accept"},
+                        "asg_payload": {"action_class": "money.purchase", "target": "shop", "amount_minor": 4000,
+                                        "currency": "USD", "equivalence_key_digest": action.sealed_equivalence_key}})
+        repeats = {"action_classes": ["money.purchase"], "period_days": {}, "early_days": 3, "listed_twice": "ask"}
+        out = check_dedupe(action, history, since="2026-10-01T00:00:00Z", repeats=repeats)
+        return out.constraint.result, out.asks_approver
+
+    assert judge() == ("fail", False)
+    assert judge(listed_payments=[[4000, "USD"], [4000, "USD"]]) == ("fail", True)

@@ -61,12 +61,27 @@ func TestAnAmountListedTwiceAsks(t *testing.T) {
 	class := "money.purchase"
 	a := Action{DealID: &deal, Currency: &usd, Target: &target, AmountMinor: &amount, ActionClass: &class,
 		EquivalenceKey: &key, listed: []listedPayment{{4000, "USD"}, {4000, "USD"}}}
-	e := &Engine{repeats: &repeatConfig{ActionClasses: []string{class}, ListedTwice: "ask"}, dedupeWindowDays: 30}
-	c, err := e.checkRepeatPayment(a, nil, time.Time{}, amount)
+	sealed, err := sealedEquivalenceKey(key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Result != Fail || !c.asksApprover {
-		t.Fatalf("%+v", c)
+	h := &historyReader{h: MemoryHistory{{CapsuleID: "earlier", ActionType: "decide", Timestamp: "2026-10-19T10:00:00Z", EquivalenceKeyDigest: &sealed}}}
+	at := time.Date(2026, 10, 20, 10, 0, 0, 0, time.UTC)
+	e := &Engine{repeats: &repeatConfig{ActionClasses: []string{class}, ListedTwice: "ask"}, dedupeWindowDays: 30}
+	a.ActionType = "decide"
+	for _, c := range []struct {
+		name   string
+		listed []listedPayment
+		asks   bool
+	}{{"the same key alone is refused", nil, false}, {"listed twice it is asked about", a.listed, true}} {
+		b := a
+		b.listed = c.listed
+		got, err := e.checkRepeatPayment(b, h, at, amount)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Result != Fail || got.asksApprover != c.asks {
+			t.Errorf("%s: %s asks %v", c.name, got.Result, got.asksApprover)
+		}
 	}
 }
