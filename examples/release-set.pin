@@ -7,6 +7,6 @@
 repo=action-state-group/actionstate
 release_set=12
 manifest_sha256=1d0aa3ef1eb60ba55bd3df2b34ac33b547fae036588f7188b78b51bc937a2633
-tool_commit=e14d012786d487b1173625f659b92a542d751c07
+tool_commit=2ea9d7fdb421ff2c5233e47d9aae3e2bcac525c4
 goose=1.59.2
 acp=0.108.0
