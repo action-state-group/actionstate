@@ -1,6 +1,8 @@
 package deal
 
 import (
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -30,6 +32,22 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	assert.Contains(t, p1, "side")
 	assert.NotContains(t, blamed(`{"side":"buyer","note":"Lakeside"}`), "message")
 	assert.Contains(t, blamed(`{"note":"side"}`), "message.text")
+	// A number taken off leaves the bundle JSON, so "side" as a member name
+	// stays unblamed.
+	numbered := append(placed, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "481516"}}})
+	s5, w5, p5 := gateSecrets(numbered)
+	page := []byte(`<p>deal</p><script>window.__BUNDLE__ = {"side":"buyer","price_minor":481516};</script>`)
+	assert.Equal(t, "message.text", gateRefusedFields(page, numbered, s5, w5, p5, nil))
+	// More values than are tried: no field is named.
+	many := slices.Clone(events)
+	var text []string
+	for i := range gateRefusedValuesMax + 1 {
+		v := strconv.Itoa(481500 + i)
+		text = append(text, v)
+		many = append(many, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: v}}})
+	}
+	s6, w6, p6 := gateSecrets(many)
+	assert.Empty(t, gateRefusedFields([]byte(strings.Join(text, " ")), many, s6, w6, p6, nil))
 	// One name in two cases, in two fields: both are named.
 	cased := append(events, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "tallbrook"}}})
 	s4, w4, p4 := gateSecrets(cased)

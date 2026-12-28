@@ -34,9 +34,11 @@ func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeW
 	without := func(text []byte, values []string) []byte {
 		for _, v := range values {
 			re := whole(v)
-			// Twice: two neighbours share the character between them.
+			// A digit stands where the value was, so a number taken off a
+			// bundle leaves it JSON. Twice: two neighbours share the
+			// character between them.
 			for range 2 {
-				text = re.ReplaceAll(text, []byte("${1} ${2}"))
+				text = re.ReplaceAll(text, []byte("${1}0${2}"))
 			}
 		}
 		return text
@@ -92,6 +94,10 @@ func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeW
 			walk(se.Event.Kind, body)
 		}
 	}
+	// Before anything that compares them in pairs.
+	if len(fields) > gateRefusedValuesMax {
+		return ""
+	}
 	// A value that holds another whole is taken off with it, and its fields
 	// are blamed with it: taking them off apart would hide each behind the
 	// other.
@@ -105,7 +111,7 @@ func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeW
 		}
 	}
 	values := slices.Sorted(maps.Keys(fields))
-	if len(values) == 0 || len(values) > gateRefusedValuesMax || !passes(values) {
+	if len(values) == 0 || !passes(values) {
 		return ""
 	}
 	found := map[string]bool{}
