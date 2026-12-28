@@ -30,8 +30,8 @@
   "nolaundering": 1,
   "nomonkeypatch": 5,
   "noreflect": 8,
-  "nountypedmap": 339,
-  "safetyassert": 197
+  "nountypedmap": 340,
+  "safetyassert": 201
  },
  "deal/go/internal/deal": {
   "noadhoctypeswitch": 37,
@@ -39,7 +39,7 @@
   "nomonkeypatch": 244,
   "noreflect": 6,
   "nountypedmap": 1191,
-  "safetyassert": 3591
+  "safetyassert": 3601
  },
  "deal/go/internal/v1body": {
   "noadhoctypeswitch": 1,
