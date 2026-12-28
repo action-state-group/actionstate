@@ -647,10 +647,12 @@ An offer records `terms.conditions.bank_account` in the same `ending <last four>
 form, under a value of 32 random bytes made new for the offer, in place of the deal's key. The number
 and that value travel in the offer's file beside the signed record, to the other side only, and are in
 no record or copy. Whoever holds both can recompute the form. A receiver recomputes the form from the
-number and value in the file and refuses the offer where it differs. Where the file carries no number,
-the account is not checked and never reads as a match. A check that gives the offer's number, by a
-holder of that number and value, records it as the offer did and needs no key of the deal for it; a
-check that gives another number records it under the deal's key.
+number and value in the file and refuses the offer where it differs. Where the receiver has had no
+file carrying the number, the account is not checked and never reads as a match. A check that gives
+the offer's number, by a holder of that number and value, records it as the offer did and needs no key
+of the deal for it; a check that gives another number records it under the deal's key. An account
+recorded before the number arrived stays under the deal's key, so that one number then has two
+recorded values; a holder of both reads them as the same account.
 
 The request a buyer's intent states and the terms a change states record an account the same way.
 Once an account was recorded under the deal's key, a check that has to record or compare an account
