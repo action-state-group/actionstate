@@ -2418,3 +2418,38 @@ it("a host pack with the earlier spot-check line still loads, and the page says 
   );
   expect(words.t("front.cal.h")).toBe("Our blind checks");
 });
+
+// Locked lines say "file" where they said "bundle" (#1888); a pack copied before that still loads.
+it.each([
+  ["lines", "outcomes"],
+  ["groups", "eu-ai-act"],
+  ["generic", "generic"],
+] as const)(
+  "a %s pack with an earlier locked line still loads",
+  async (grouping, name) => {
+    const copied = JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "src",
+          "wording",
+          `contract-report-${name}.en.json`,
+        ),
+        "utf8",
+      ),
+    ) as { entries: Record<string, string> };
+    copied.entries["prov.witness.stated"] =
+      "{witnesses}: stated by the bundle, not checked here.";
+    const pack = JSON.stringify(copied);
+    const words = await contractReportWords(grouping, {
+      pack,
+      sha256: createHash("sha256").update(pack).digest("hex"),
+    });
+    expect(words.t("prov.witness.stated", { witnesses: "w" })).toBe(
+      DEFAULT_PACKS[grouping].entries["prov.witness.stated"]!.replace(
+        "{witnesses}",
+        "w",
+      ),
+    );
+  },
+);

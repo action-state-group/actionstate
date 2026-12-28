@@ -670,23 +670,177 @@ const CATEGORY_LABEL: Readonly<Record<GuardedCategory, string>> = {
  * the default's is refused (a pack that repeats the default, as a copied
  * file does, changes nothing and passes).
  */
-const EARLIER_LOCKED_WORDS: Readonly<Record<string, string>> = {
-  "prov.witness.none":
-    "not stated in this file: it carries no witness receipt for its checkpoint.",
-  "prov.witness.about": "The checkpoint: {facts}.",
-  "prov.witness.about.unchecked":
+const EARLIER_LOCKED_WORDS: Readonly<Record<string, readonly string[]>> = {
+  "lines.wording.unstated": [
+    "Wording not stated: no report in this bundle states it.",
+  ],
+  "lines.wording.mixed": [
+    "Wording not shown: the reports in this bundle state different wordings.",
+  ],
+  "lines.wording-note.unstated": [
+    "Rule wording not stated: the reports in this bundle do not state it.",
+  ],
+  "lines.no-note.withheld": [
+    "Not in this bundle: the judge's report is withheld.",
+  ],
+  "lines.no-note.mismatch": [
+    "Not shown: the report in this bundle does not match what was sealed.",
+  ],
+  "lines.no-note.unreadable": [
+    "Not shown: the report in this bundle cannot be read.",
+  ],
+  "lines.no-note.invalid": [
+    "Not shown: the report capsule in this bundle is missing or does not check out.",
+  ],
+  "lines.sentence.undecided.none": [
+    "Could not decide: this bundle holds no rule result for this conversation.",
+  ],
+  "lines.sentence.undecided.gaps": [
+    'Could not decide: no rule result was "not met", and this bundle holds no rule result for {names}.',
+  ],
+  "lines.sentence.undecided.gap-note": [
+    " This bundle holds no rule result for {names}.",
+  ],
+  "lines.sentence.unverified.unsupported": [
+    "the evidence cited for {names} is not in this bundle",
+  ],
+  "lines.why.undecided.none": ["no rule result in this bundle"],
+  "lines.gap.wording.mixed": [
+    "The rule wording is not shown: the reports in this bundle state different wordings.",
+  ],
+  "lines.gap.wording.none": ["The rule wording is not in this bundle."],
+  "lines.why-missed.unstructured": [
+    "Each conversation is counted once, under the first rule it did not meet: no report in this bundle carries a labelled reason code.",
+  ],
+  "lines.line.unverified.help": [
+    'No rule result was "not met", but a claim failed verification or the evidence it cites is not in this bundle, so the records do not say whether that rule was met. Neither met nor missed.',
+  ],
+  "lines.cal.lede": [
+    "Met conversations per day, cited by this bundle's claims.",
+  ],
+  "lines.cal.lede.dated": [
+    "Met conversations per day, by each conversation's own date, cited by this bundle's claims.",
+  ],
+  "front.cal.none": ["No blind check sealed in this bundle."],
+  "front.cal.unread": [
+    "A blind check is cited, but this page cannot read its summary: it is withheld, missing from this bundle, or in a version this page does not read. Its counts are not shown.",
+  ],
+  "lines.terms.lede": [
+    'Every term below is read from the sealed claims and reports in this bundle, or marked "not stated".',
+  ],
+  "lines.terms.lede.agreed": [
+    'Every term below is read from the sealed claims and reports in this bundle, or marked "not stated". Agreed with the counterparty: {agreement}.',
+  ],
+  "lines.ran.lock": [
+    "The judge pin digest covers model id, judge prompt and axes, and sampling params. It does not cover the blind-check protocol name: this bundle seals no method lock, and this card never implies one exists.",
+  ],
+  "lines.rp.tamper": [
+    'This report is drawn only when this page\'s checks let the records be shown: there is no interactive "try tampering" control, because this viewer never shows content first and checks second. Tamper with any sealed claim, record, or checkpoint in the underlying bundle and this report is not drawn: the page shows the red "✗ This bundle did not verify: do not rely on it" callout, the checks that failed and each record\'s id and status, with no record content.',
+  ],
+  "chat.absent.unstated": [
+    "The conversation is not in this bundle, and the reports do not say which record holds it.",
+  ],
+  "chat.not-shown.default-reason": [
+    "the transcript in this bundle does not check against the conversation the judge read",
+  ],
+  "spot.term.unstated": [
+    "The rule's wording is not in this bundle: no report in it states the wording.",
+  ],
+  "spot.empty": ["No rule wording, judge notes or transcript in this bundle."],
+  "spot.term.mixed": [
+    "The rule's wording is not shown: the reports in this bundle state different wordings.",
+  ],
+  "spot.gap.produced": [
+    "Who produced each message (model, tools used, effects) is not in this bundle: a message here carries only who spoke, what was said and the tool calls.",
+  ],
+  "card.sealed.none": ["not stated in this bundle"],
+  "card.dating.sealed.none": [
+    "When the report was sealed is not stated in this bundle.",
+  ],
+  "card.gap.notes.withheld": [
+    "The judge's notes are not in this bundle: its reports are withheld.",
+  ],
+  "card.gap.notes.unread": [
+    "The judge's notes are not shown: some reports in this bundle do not match what was sealed, cannot be read, or do not check out.",
+  ],
+  "card.gap.notes.some-withheld": [
+    "The judge's notes are not in this bundle: some of its reports are withheld.",
+  ],
+  "card.pf.transcript.absent": ["not in this bundle"],
+  "card.pin.unread": [
+    "{count} of {total} reports in this bundle do not match what was sealed, cannot be read, or do not check out",
+  ],
+  "card.pin.not-in-bundle": ["not in this bundle: {reasons}"],
+  "prov.judge.none": ["not stated: no result in this bundle cites a report"],
+  "prov.judge.all-withheld": [
+    "not in this bundle: the judge's reports are withheld ({of})",
+  ],
+  "prov.judge.some-withheld": [
+    "the reports for {of} results are withheld, so their judge is not in this bundle",
+  ],
+  "prov.judge.not-carried": [
+    "the reports for {of} results are not in this bundle, so their judge is not stated",
+  ],
+  "prov.judge.nothing": ["not stated in this bundle"],
+  "prov.witness.stated": [
+    "{witnesses}: stated by the bundle, not checked here.",
+  ],
+  "prov.witness.about.unsigned": [
+    "The checkpoint: {facts}; the bundle carries no signature for it.",
+    "Checkpoint: {facts}; the bundle carries no signature for it.",
+  ],
+  "prov.brief.witness.stated": ["witness receipt in this bundle"],
+  "prov.brief.witness.not-stated": ["no witness receipt in this bundle"],
+  "evidence.not-in-bundle": [
+    "not disclosed in this bundle; this page does not fetch it",
+  ],
+  "chart.evidence.records": [
+    "The records this value counts, each a link to its entry in this bundle's records",
+  ],
+  "evidence.label.unsupported": [
+    "Unsupported: no record its claims cite is disclosed in this bundle",
+  ],
+  "lines.subject.gap": [
+    "Not drawn: which terms are must-have and which informational, when each term is met, and the adjudication. This bundle does not carry them.",
+  ],
+  "lines.subject.gap.tiered": [
+    "Not drawn: when each term is met, and the adjudication. This bundle does not carry them.",
+  ],
+  "groups.summary.basis.pack": [
+    'Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The finding texts and the descriptions of the regulation, the method and the requirements come from this page\'s wording pack, not from a sealed record.',
+  ],
+  "groups.summary.basis": [
+    'Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, obligation titles, requirement names, the article, the plain-language summary, applicability, method, finding ids, severities, recommendations and the notes on requirements that could not be decided, and on quality checks, are the producer\'s mapping, set in italics: carried beside the signed records, not in them.',
+  ],
+  "groups.summary.basis.v2": [
+    'Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, obligation titles, requirement names, the article, the plain-language summary, applicability, method, finding ids, what each finding observed, its owner and due date, and the notes on requirements that could not be decided, and on quality checks, are the producer\'s mapping, set in italics: carried beside the signed records, not in them.',
+  ],
+  "groups.summary.basis.pack-titles": [
+    "Every count and result is read from the sealed claims and reports in this bundle, or marked \"not stated\". The regulation named above, requirement names, the article, the plain-language summary, applicability, method, finding ids, severities, recommendations and the notes on requirements that could not be decided, and on quality checks, are the producer's mapping, set in italics: carried beside the signed records, not in them. Obligation titles are the Act's article headings, from this page's wording pack.",
+  ],
+  "groups.summary.basis.pack-titles.v2": [
+    "Every count and result is read from the sealed claims and reports in this bundle, or marked \"not stated\". The regulation named above, requirement names, the article, the plain-language summary, applicability, method, finding ids, what each finding observed, its owner and due date, and the notes on requirements that could not be decided, and on quality checks, are the producer's mapping, set in italics: carried beside the signed records, not in them. Obligation titles are the Act's article headings, from this page's wording pack.",
+  ],
+  "groups.eu.judge.stated": [
+    "On a case set, which report each judged claim rests on is the producer's statement: the report sits inside a case bundle this page does not open.",
+  ],
+  "prov.witness.none": [
+    "not stated in this bundle: it carries no witness receipt for its checkpoint.",
+  ],
+  "prov.witness.about": ["The checkpoint: {facts}."],
+  "prov.witness.about.unchecked": [
     "The checkpoint: {facts}; this page did not check its signature.",
-  "prov.witness.about.unsigned":
-    "The checkpoint: {facts}; the file carries no signature for it.",
-  "record.rung.6.check": "Not available in the tools yet.",
-  "record.rung.8.check": "Not available in the tools yet.",
-  "spot.gap.when":
+  ],
+  "record.rung.6.check": ["Not available in the tools yet."],
+  "record.rung.8.check": ["Not available in the tools yet."],
+  "spot.gap.when": [
     "This report states only each rule's wording, not when it counts as met or when it cannot be decided.",
+  ],
 };
-/** Whether `text` is the words a locked line had before they changed (#1299). */
+/** Whether `text` is words a locked line had before they changed (#1299, #1888). */
 const earlierWords = (key: string, text: string): boolean =>
   Object.hasOwn(EARLIER_LOCKED_WORDS, key) &&
-  EARLIER_LOCKED_WORDS[key] === text;
+  EARLIER_LOCKED_WORDS[key]!.includes(text);
 
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.produced",
@@ -1871,9 +2025,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "54124cc6ac445deb729fd2dfb64167c2b0356dc83c22976d6c8a5c3a7076591a",
-  groups: "ccb4d9fae591f9da5a463f2cee225725002a03dc37327d28b4fa185d4dfb3be6",
-  generic: "5f47723a2fa37a0916d18a5465f7799e9bfaf88e60d74b013b504a7530660efc",
+  lines: "6117cfb3b232fb752343dec7957d9818fb43968252dca52b547a5b052e5e0811",
+  groups: "22867f5b77c9aa3da77fdb865b5972afdbe21844bf286488b8de4d74b5d0c542",
+  generic: "0f6a6cef951ac5a1bf89d3b5ecdb30c230f5d1692687d9a7699402881440c6f6",
 });
 
 export interface Words {
