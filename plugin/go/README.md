@@ -32,16 +32,16 @@ still name capsule-cli's assets and attestations.
 
 ## Install a release
 
-The block below installs `actionstate/v0.49.0`.
+The block below installs `actionstate/v0.47.0`.
 
-**These plugins are built for capsulectl v0.1.28.** The block installs v0.1.28 as `~/.local/bin/capsulectl`, replacing one you have there; paste it whole into bash or zsh. It ends with `v0.49.0 installed.`; to keep `capsulectl` on your PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. It needs `curl`; checking the build attestations also needs `gh` 2.51 or later.
+**These plugins are built for capsulectl v0.1.27.** The block installs v0.1.27 as `~/.local/bin/capsulectl`, replacing one you have there; paste it whole into bash or zsh. It ends with `v0.47.0 installed.`; to keep `capsulectl` on your PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. It needs `curl`; checking the build attestations also needs `gh` 2.51 or later.
 
 ```bash
 bash <<'INSTALL' && export PATH="$HOME/.local/bin:$PATH"
 {
 set -euo pipefail
-trap 'rc=$?; if [ "$rc" != 0 ]; then echo "INSTALL FAILED (exit $rc): v0.49.0 is NOT installed completely. See the error above, fix it, and run the block again." >&2; fi' EXIT
-V=v0.49.0 C=v0.1.28
+trap 'rc=$?; if [ "$rc" != 0 ]; then echo "INSTALL FAILED (exit $rc): v0.47.0 is NOT installed completely. See the error above, fix it, and run the block again." >&2; fi' EXIT
+V=v0.47.0 C=v0.1.27
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) P=linux-amd64 ;; Linux-aarch64|Linux-arm64) P=linux-arm64 ;; Darwin-arm64) P=darwin-arm64 ;;
   *) echo "no build for $(uname -s)-$(uname -m)" >&2; exit 1 ;;
@@ -49,7 +49,7 @@ esac
 REL=https://github.com/action-state-group/actionstate/releases/download/actionstate/$V
 cd "$(mktemp -d)"
 PLUGINS="capsulectl-book-$V-$P capsulectl-deal-$V-$P capsulectl-result-$V-$P capsulectl-presentation-$V-$P capsulectl-actionstate-$V-$P"
-ARCHIVES="standard-history-$V.tar.gz deal-view-$V.tar.gz actionstate-view-$V.tar.gz"
+ARCHIVES="standard-history-$V.tar.gz deal-view-$V.tar.gz actionstate-view-$V.tar.gz admission-packs-$V.tar.gz"
 for f in "capsulectl-$C-$P" $PLUGINS $ARCHIVES SHA256SUMS; do curl -fsSLO "$REL/$f"; done
 
 # checksums: every downloaded file must be listed and must match
@@ -89,14 +89,26 @@ tar -xzf "deal-view-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins"
 chmod +x "capsulectl-actionstate-$V-$P"; "$CTL" plugin install "./capsulectl-actionstate-$V-$P"
 tar -xzf "actionstate-view-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins"
 
+# The retail purchase rules pack your agent needs before it agrees to a purchase. A pack already there is kept.
+PACK="$HOME/.local/share/capsule-deal/admission-retail.json"
+if [ -e "$PACK" ]; then
+  echo "kept the rules pack already at $PACK"
+else
+  tar -xzOf "admission-packs-$V.tar.gz" admission-packs/admission-retail/pack-definition.json > admission-retail.json
+  mkdir -p "${PACK%/*}"
+  cp admission-retail.json "$PACK.new"
+  mv "$PACK.new" "$PACK" # whole or not there, so a rerun never keeps half a pack
+fi
+
 "$CTL" --version
 "$CTL" plugin ls
-echo "v0.49.0 installed."
+echo "v0.47.0 installed."
+echo "Tell your agent: My purchase rules pack is $PACK"
 } </dev/null
 INSTALL
 ```
 
-Expect: each plugin install prints `"version":"v0.49.0","version_check":"matches capsulectl v0.1.28"`, `--version` prints `capsulectl v0.1.28`, and `plugin ls` shows nothing under `refused` or `presentations_refused`.
+Expect: each plugin install prints `"version":"v0.47.0","version_check":"matches capsulectl v0.1.27"`, `--version` prints `capsulectl v0.1.27`, and `plugin ls` shows nothing under `refused` or `presentations_refused`.
 
 Another release of `actionstate/vX.Y.Z`: change `V`, and `C` to the core version its release notes name.
 
