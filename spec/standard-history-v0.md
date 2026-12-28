@@ -1506,6 +1506,9 @@ whose record has a time after `T` does not yet exist (§11.1), so a ruling chall
 decided only after `T` is provisional as of `T`. The ruling is the one the host's mapping chooses
 for the dispute as of `T`, and a dispute with `outcome` `open` or `withdrawn` has no ruling.
 
+One host profile adds a condition: in x-deal-v1, with a backup referee named, a ruling is final only when
+it is also the ruling that counts (PROFILE, "One ruling counts").
+
 ### 16.2 The dispute and the card
 
 A `/7` dispute (§5.4, §15.2) has one more member, REQUIRED: `finality`, one of `provisional`,
