@@ -42,8 +42,8 @@ github.com/ProtonMail/go-crypto v1.5.2 h1:cucYnvqcY7UOXVD//mSyjeaPY0SSN3v5cDkYPx
 github.com/ProtonMail/go-crypto v1.5.2/go.mod h1:/RaSu30DaKO4RY+XdV/ACcCcZkGr7AhUIduq5sjzzCo=
 github.com/action-state-group/actionstate/deal/go v0.49.0 h1:g0YD4cumYXRZ4K0YpWxECiM6UCMQIYxu/+dHJXi5ok0=
 github.com/action-state-group/actionstate/deal/go v0.49.0/go.mod h1:yHUXJ6vYS+JM/C3PPeZkB46rQN6r85GaXhhVWnadADA=
-github.com/action-state-group/actionstate/engine/go v0.48.1 h1:A5nlBzzuBSXCNipUJv/Pz1haAvuub1vjFXWwsXhXEBs=
-github.com/action-state-group/actionstate/engine/go v0.48.1/go.mod h1:0AmXBH6IcbMW9N7YLMpAmEuJXqgUV2YzJChWNdbp9ZY=
+github.com/action-state-group/actionstate/engine/go v0.50.1 h1:xqQbR20dBFoH1NBAt4pUSaTb8xOTAYu6zW7Q+djR6K8=
+github.com/action-state-group/actionstate/engine/go v0.50.1/go.mod h1:hUgM0wW6z3jK3LRlsX3YMrBDXu76ZaeNZttK3tSCdkI=
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5 h1:JJRzNb9wozY4P7k9iequ3knIhWEySQPLP/foZ8oe2us=
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5/go.mod h1:odV17zDiA68jkj9lV0eJg0r2PZ3+nVOovSga0vAI6zw=
 github.com/action-state-group/actionstate/report/viewer/go v0.49.0 h1:L+s02HJfeZi9t4MXshThOLckrJVokqkG5N1MEW6paAM=
