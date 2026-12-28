@@ -39,7 +39,7 @@ func TestTheCardSaysAnItemIsAlreadyPromised(t *testing.T) {
 			w.seller.act(t)
 			card := cardText(t, dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, v1SellerCommit)))
 			assert.Equal(t, tc.says, strings.Contains(card, said), card)
-			assert.Equal(t, tc.generic, strings.Contains(card, "your rules don't allow this"), card)
+			assert.Equal(t, tc.generic, strings.Contains(strings.ToLower(card), "your rules don't allow this") || strings.Contains(card, "over a spending limit in your rules"), card)
 		})
 	}
 }

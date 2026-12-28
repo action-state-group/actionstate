@@ -13,7 +13,7 @@ Why I'm asking: your rules ask for your OK on this. First time dealing with this
 == deny
 NOT ALLOWED BY YOUR RULES
 I won't share your address with Classifieds Example (classifieds.example).
-Why I stopped: your rules don't allow this. First time they get your details.
+Why I stopped: your rules don't allow this (rule r03). First time they get your details.
 <OK>
 == over-limit
 PAUSED FOR YOU

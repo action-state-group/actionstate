@@ -1517,9 +1517,9 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	boundCur := state.boundCurrency()
 	switch {
 	case price != nil:
-		v.Recorded, v.Basis = formatMoney(*price, state.agreed.Currency), "the deal's "+named
+		v.Recorded, v.Basis = spokenMoney(*price, state.agreed.Currency), "the deal's "+named
 	case checked != nil:
-		v.Recorded, v.Basis = formatMoney(*checked, approvedCur), "an earlier check"
+		v.Recorded, v.Basis = spokenMoney(*checked, approvedCur), "an earlier check"
 	case bound != nil:
 		v.Basis = dealBasisYourLimit
 	}
@@ -1528,7 +1528,7 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	}
 	// An email that names no currency is in the deal's.
 	cur := cli.FirstNonEmpty(p.Currency, state.terms.Currency)
-	v.Confirmed = formatMoney(*p.TotalMinor, cur)
+	v.Confirmed = spokenMoney(*p.TotalMinor, cur)
 	within := ""
 	over := bound != nil && (!sameCurrency(cur, boundCur) || *p.TotalMinor > *bound)
 	if bound != nil && sameCurrency(cur, boundCur) {
@@ -1536,20 +1536,20 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 		if over {
 			where = "over"
 		}
-		within = ", " + where + " your limit of " + formatMoney(*bound, boundCur)
+		within = ", " + where + " your limit of " + spokenMoney(*bound, boundCur)
 	}
 	other := func(amount int64, in string) bool { return !sameCurrency(cur, in) || *p.TotalMinor != amount }
 	switch {
 	case price != nil && other(*price, state.agreed.Currency):
 		was := v.Recorded
 		if q := state.agreed.Quantity; q > 1 {
-			was += " (" + strconv.FormatInt(q, 10) + " at " + formatMoney(*state.agreed.PriceMinor, state.agreed.Currency) + " each)"
+			was += " (" + strconv.FormatInt(q, 10) + " at " + spokenMoney(*state.agreed.PriceMinor, state.agreed.Currency) + " each)"
 		}
 		v.Result, v.Detail = "differs", "The deal's "+named+" was "+was+"; "+says+v.Confirmed+within
 	case checked != nil && other(*checked, approvedCur):
-		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; an earlier check on this deal was for "+formatMoney(*checked, approvedCur)
+		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; an earlier check on this deal was for "+spokenMoney(*checked, approvedCur)
 	case over:
-		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; your limit is "+formatMoney(*bound, boundCur)
+		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; your limit is "+spokenMoney(*bound, boundCur)
 	case !own:
 	case price != nil:
 		// "total" is said to match only against a price the deal records.
@@ -1645,7 +1645,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		shop := shopAt(events, se)
 		own, named := signedByShop(m.DKIM, shop), emailNamedUnsigned(m.DKIM, shop)
 		if approved != nil {
-			row.Approved, row.ApprovedBasis = formatMoney(*approved, approvedCur), basis
+			row.Approved, row.ApprovedBasis = spokenMoney(*approved, approvedCur), basis
 		}
 		if len(agentPaid) > 0 {
 			last := agentPaid[len(agentPaid)-1].Event.Act
@@ -1655,7 +1655,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		// shown, and counted and compared as none (actionstate#3895).
 		cancels := p.Kind == "cancellation"
 		if p.TotalMinor != nil {
-			row.Charged = formatMoney(*p.TotalMinor, p.Currency)
+			row.Charged = spokenMoney(*p.TotalMinor, p.Currency)
 			if len(p.SentAt) >= 10 {
 				row.ChargedOn = p.SentAt[:10]
 			}
@@ -1693,9 +1693,9 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 				if state.agreed.Quantity > 1 {
 					said = "The deal's total was "
 				}
-				flag("charged_differs", said+formatMoney(*price, state.agreed.Currency)+"; the shop's email says "+row.Charged, from...)
+				flag("charged_differs", said+spokenMoney(*price, state.agreed.Currency)+"; the shop's email says "+row.Charged, from...)
 			} else {
-				flag("charged_differs", sentenceStart(named)+" gives "+row.Charged+". "+said+formatMoney(*price, state.agreed.Currency)+".", from...)
+				flag("charged_differs", sentenceStart(named)+" gives "+row.Charged+". "+said+spokenMoney(*price, state.agreed.Currency)+".", from...)
 			}
 		}
 		if !cancels && p.ChargeAfterCancelBy && row.ChargedOn != "" && row.ChargedOn < p.CancelBy {
@@ -1723,7 +1723,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			if a.own && b.own {
 				emails = "the shop's emails"
 			}
-			text := fmt.Sprintf("Possible duplicate charge: %s show %s twice", emails, formatMoney(a.total, a.currency))
+			text := fmt.Sprintf("Possible duplicate charge: %s show %s twice", emails, spokenMoney(a.total, a.currency))
 			if a.order != "" && b.order != "" {
 				text += " (orders " + a.order + " and " + b.order + ")"
 			}

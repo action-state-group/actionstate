@@ -166,7 +166,7 @@ func TestADenyFromTheRulesOffersNoWayToProceed(t *testing.T) {
 	assert.Contains(t, differenceTexts(check), `Not allowed by your rules: per-purchase: over the per-purchase limit you set (limit 2500; value 55880)`)
 	assert.True(t, strings.HasPrefix(check["card"].(string), "NOT ALLOWED BY YOUR RULES\n"), check["card"])
 	assert.Contains(t, check["card"], "\nI won't pay $4.54 to Sticker Marketplace (stickers.example).\n", "a deny says what will not happen, never a question")
-	assert.Contains(t, check["card"], "Why I stopped: your rules don't allow this")
+	assert.Contains(t, check["card"], "Why I stopped: it's over a spending limit in your rules")
 	rules := check["rules"].(map[string]any)
 	assert.Equal(t, "example-rules/1.0.0", rules["ruleset_id"])
 	assert.Equal(t, "deny", rules["verdict"])

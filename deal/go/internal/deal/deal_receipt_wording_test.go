@@ -43,7 +43,7 @@ func closedMerchantDeal(t *testing.T, approvedMinor string) string {
 func TestTheReceiptSaysWhetherTheMerchantsReceiptMatches(t *testing.T) {
 	for name, tc := range map[string]struct{ approved, line string }{
 		"matches": {"6400", "The shop's confirmation arrived. It matches what you approved."},
-		"differs": {"4800", "The shop's confirmation arrived. It differs: you approved $48.00; their confirmation says $64.00."},
+		"differs": {"4800", "The shop's confirmation arrived. It differs: you approved $48; their confirmation says $64."},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := closedMerchantDeal(t, tc.approved)

@@ -266,5 +266,5 @@ func wireMoney(amount, currency string) string {
 	if currency == msatCurrency {
 		return markedMoney(minor, currency)
 	}
-	return formatMoney(minor, currency)
+	return spokenMoney(minor, currency)
 }

@@ -50,6 +50,9 @@ type cardReason struct {
 // cardFacts are the values the reasons are said with.
 type cardFacts struct {
 	floor, picked string
+	// denial names the rule that refused (denialSentence); "" keeps "your
+	// rules don't allow this".
+	denial string
 	// seller is whether the signer sells in this deal: the card names the other side a buyer.
 	seller bool
 	// limit is the per-order limit that binds when the deal has one.
@@ -304,6 +307,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			// The user's own terms pack: its rows are said in the pack's
 			// words, by name, not as "your rules" (evidencebook-deal#157).
 			text = strings.Join(words, "; ")
+		} else if row.key == "card.why.rules_deny" && f.denial != "" {
+			text = f.denial
 		} else {
 			v := limitValues(limitsOf(row.key, f))
 			v["floor"], v["what"], v["days"], v["payee"] = f.floor, what, strconv.Itoa(cli.RulesHistoryDays), f.payee
@@ -581,12 +586,27 @@ func packRuleWords(r *dealRules, verdict string) []string {
 	if verdict == "" || r == nil || r.Status != "evaluated" || r.Kind != "deal" {
 		return nil
 	}
+	// A row that refused and says nothing is named by its id, and then only
+	// refusing rows are listed: a rule that only asks is never read as one
+	// that refused (actionstate#3897).
+	denies := map[string]bool{}
+	bare := false
+	for _, f := range denyingFindings(r) {
+		denies[f.ID] = true
+		bare = bare || verdict == "fail" && checkerLine(shownReason(f.Reason), packWordMax) == ""
+	}
 	var words []string
 	for _, f := range r.Findings {
-		if isDeclaredRule(f) || f.Verdict != verdict {
+		if isDeclaredRule(f) || f.Verdict != verdict || bare && !denies[f.ID] {
 			continue
 		}
 		reason := checkerLine(shownReason(f.Reason), packWordMax)
+		if reason == "" && denies[f.ID] {
+			// A row that refused and says nothing is named by its id
+			// (actionstate#3897).
+			id, _, _ := strings.Cut(f.ID, "#")
+			reason = "rule " + checkerLine(id, packWordMax)
+		}
 		if reason == "" {
 			return nil
 		}
@@ -1163,7 +1183,17 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
 	var ruleLines []string
 	soldOnce, soldOnceAlone := oneBuyerVerdict(r.Rules)
-	ask.Why = cardWhy(w, r, snap, cardFacts{soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	way := state.wayToPay()
+	if snap.Recourse != nil {
+		way = overlayRecourse(way, *snap.Recourse)
+	}
+	acceptanceRefused := acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"
+	// A rule the card already states in its own row is not said again.
+	denial := denialSentence(w, r.Rules, way.onItsRail().Rail, floor, money, func(f dealRulesFinding) bool {
+		check, _, _ := strings.Cut(f.Check, "/")
+		return soldOnce && f.ID == oneCommitmentRule || acceptanceRefused && strings.HasSuffix(check, "release_on_acceptance")
+	})
+	ask.Why = cardWhy(w, r, snap, cardFacts{denial: denial, soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
@@ -2091,4 +2121,108 @@ func ruleLimitFailed(r dealCheckResult) bool {
 		_, _, _, over := exceededLimit(f)
 		return over
 	})
+}
+
+// denialKeys are the sentences of the checks that can refuse, by the check a
+// finding names (actionstate#3897). A check not listed is named by its
+// rule's id.
+var denialKeys = map[string]string{
+	"dedupe": "repeat", "counterparty_list": "list", "credential_pattern": "secret", "promise_never": "statement",
+	"rate_cap": "rate", "release_on_acceptance": "release", "single_commitment": "one_sale", "verify_before_dispatch": "mandate",
+	"caps": "limit", "price_floor": "floor", "task_authority": "not_asked", "destination_rail": "rail",
+	"counterparty_identity_change": "account", "refundability": "refund", "counterparty_seen_before": "unseen", "recipient_seen_before": "unseen",
+}
+
+// denyingFindings are the findings that refused, one per rule, as
+// rulesDifferences marks them: a rule that only asks or could not be checked
+// is never one.
+func denyingFindings(r *dealRules) []dealRulesFinding {
+	if r == nil || r.Status != "evaluated" || r.Verdict != "deny" {
+		return nil
+	}
+	failing := 0
+	for _, f := range r.Findings {
+		if !isDeclaredRule(f) && !recordedOnly(r, f) && f.Verdict == "fail" {
+			failing++
+		}
+	}
+	var out []dealRulesFinding
+	seen := map[string]bool{}
+	for _, f := range r.Findings {
+		if isDeclaredRule(f) || recordedOnly(r, f) || f.Verdict != "fail" ||
+			!(f.Disposition == "deny" || f.Disposition == "" && failing == 1) {
+			continue
+		}
+		if id, _, _ := strings.Cut(f.ID, "#"); !seen[id] {
+			seen[id], out = true, append(out, f)
+		}
+	}
+	return out
+}
+
+// denialSentence says which rule refused, "" when none is marked as having
+// done so, or for the person's own terms pack, whose rows are said in the
+// pack's words.
+func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(int64) string, saidElsewhere func(dealRulesFinding) bool) string {
+	denying := slices.DeleteFunc(denyingFindings(r), saidElsewhere)
+	if len(denying) == 0 || r.Kind == "deal" {
+		return ""
+	}
+	f := denying[0]
+	check, _, _ := strings.Cut(f.Check, "/")
+	name, v := denialKeys[check], cli.V{}
+	switch name {
+	case "":
+		id, _, _ := strings.Cut(f.ID, "#")
+		name, v["rule"] = "rule", checkerLine(id, packWordMax)
+	case "limit":
+		var limit int64
+		_, period, _ := strings.Cut(f.ID, "#")
+		if json.Unmarshal(f.Limit, &limit) != nil {
+			break
+		}
+		v["limit"] = money(limit)
+		switch days, ok := strings.CutSuffix(period, "d"); {
+		case period == "per_purchase":
+			name = "limit_purchase"
+		case period == "7d":
+			name = "limit_week"
+		case period == "1d":
+			name = "limit_day"
+		case ok:
+			name, v["days"] = "limit_days", days
+		}
+	case "floor":
+		if floor != "" {
+			name, v["floor"] = "floor_at", floor
+		}
+	case "rail":
+		if rail != "" {
+			name, v["rail"] = "rail_by", railName(rail)
+		}
+	case "release":
+		switch {
+		case strings.Contains(f.Reason, "is never shared"):
+			name = "release_never"
+		case strings.Contains(f.Reason, "names no class of data"):
+			name = "release_unnamed"
+		}
+	case "unseen":
+		if strings.Contains(f.Reason, "names no target") || strings.Contains(f.Reason, "no payee named") || strings.Contains(f.Reason, "no recipient named") {
+			name = "unnamed"
+		}
+	}
+	said := w.Line("card.why.rules_deny."+name, v)
+	switch more := len(denying) - 1; {
+	case said == "" || more == 0:
+		return said
+	case more == 1:
+		return said + ". " + w.Line("card.why.rules_deny.one_more", nil)
+	default:
+		n := strconv.Itoa(more)
+		if words := []string{"Two", "Three", "Four", "Five"}; more-2 < len(words) {
+			n = words[more-2]
+		}
+		return said + ". " + w.Line("card.why.rules_deny.more", cli.V{"count": n})
+	}
 }

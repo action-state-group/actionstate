@@ -66,13 +66,13 @@ func TestAnOrderTheRulesRefuseSaysWhichRule(t *testing.T) {
 		reason       string
 	}{
 		"over the limit": {6000, 5000, v1Opening,
-			"This costs $60.00, more than the $50.00 you set, so I did not order it. Nothing was ordered or paid. If you want it at this price, tell me your new limit."},
+			"This costs $60, more than the $50 you set, so I did not order it. Nothing was ordered or paid. If you want it at this price, tell me your new limit."},
 		"no limit": {4000, 0, v1Opening,
 			"I can't place this order until you tell me the most you want to pay. Nothing was ordered or paid."},
 		"payment type": {4000, 5000, notRefundable,
 			cardRule + " Nothing was ordered or paid. You can place the order yourself."},
 		"both, and no advice that clears only one": {6000, 5000, notRefundable,
-			"This costs $60.00, more than the $50.00 you set, so I did not order it. " + cardRule + " Nothing was ordered or paid."},
+			"This costs $60, more than the $50 you set, so I did not order it. " + cardRule + " Nothing was ordered or paid."},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out := refusedWhole(t, c.reason, "admit", "--deal", packDeal(t, c.price, c.limit, c.opening), "--pack", pack)
@@ -122,7 +122,7 @@ func TestEveryRetailRowHasItsWords(t *testing.T) {
 		})
 	}
 	assert.Equal(t, "10,000 sat", resolveBitcoin(wireMoney("0.00010000000", "BTC")))
-	assert.Equal(t, "¥5000", wireMoney("5000", "JPY"))
+	assert.Equal(t, "¥5,000", wireMoney("5000", "JPY"))
 }
 
 // A refusal before anything is evaluated prints one result object of its own.

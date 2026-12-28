@@ -89,7 +89,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 		}
 		cur := strings.ToUpper(cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency, currency))
 		// No yes covers this one: a noted limit cannot be taken away.
-		return s.notAgreed("agree.refused.no_total", cli.V{"limit": formatMoney(*limit, cur)},
+		return s.notAgreed("agree.refused.no_total", cli.V{"limit": spokenMoney(*limit, cur)},
 			fmt.Sprintf("not agreed: the offer states no total, so it cannot be held to %s, %s. Ask for an offer that states the price, 0 if it is free. A noted limit cannot be taken away on this deal: if the price is only set later, start a new deal and leave %s out", bound, formatMoney(*limit, cur), field))
 	}
 	priceCur := strings.ToUpper(currency)
@@ -112,7 +112,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 			}
 			m, cur := then.limits().MaxTotalMinor, strings.ToUpper(cli.FirstNonEmpty(then.limits().Currency, then.open.Terms.Currency, priceCur))
 			if m != nil && cur == priceCur && *price > *m {
-				return s.notAgreed(admissionKey(se.Event.Admission, "agree.refused.over_admitted"), cli.V{"limit": formatMoney(*m, cur), "price": formatMoney(*price, priceCur)},
+				return s.notAgreed(admissionKey(se.Event.Admission, "agree.refused.over_admitted"), cli.V{"limit": spokenMoney(*m, cur), "price": spokenMoney(*price, priceCur)},
 					fmt.Sprintf("not agreed: the offer is %s, over %s the %s rules admitted this deal against, %s. Ask the person. A new limit does not change this deal: ask for an offer within it, on a new deal", formatMoney(*price, priceCur), bound, rulesName(isBusinessDigest(se.Event.Admission.PackDigest)), formatMoney(*m, cur)))
 			}
 			break
@@ -127,7 +127,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; then agree again"
 	// The person hears the amounts and what to answer; the agent reads the
 	// commands in the error.
-	said := cli.V{"limit": formatMoney(*limit, limitCur), "price": formatMoney(*price, priceCur)}
+	said := cli.V{"limit": spokenMoney(*limit, limitCur), "price": spokenMoney(*price, priceCur)}
 	listed, owed := listedOverLimit(prop, *limit)
 	switch {
 	case mixed:
@@ -136,8 +136,8 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 		return s.notAgreed("agree.refused.other_currency", said, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
 	case role != xdealv1.RoleSeller && listed != nil:
 		// The listed total, not a larger deposit the limit also reads.
-		said["total"], said["owed"] = formatMoney(*listed, priceCur), formatMoney(*owed, priceCur)
-		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", said["total"], bound, formatMoney(*limit, limitCur), said["owed"])+ask)
+		said["total"], said["owed"] = spokenMoney(*listed, priceCur), spokenMoney(*owed, priceCur)
+		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", formatMoney(*listed, priceCur), bound, formatMoney(*limit, limitCur), formatMoney(*owed, priceCur))+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
 		return s.notAgreed("agree.refused.over", said, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	case role == xdealv1.RoleSeller && *price < *limit:
@@ -229,7 +229,7 @@ func (s *dealSession) listedOverOwed(ctx context.Context, offerDigest string) (f
 	}
 	return func(res map[string]any) map[string]any {
 		return cli.Speak(res, s.p, func(w cli.Wording) cli.Narration {
-			return line(w.Line("agree.note.rows_below", cli.V{"total": formatMoney(*total, currency), "owed": formatMoney(*owed, currency)}))
+			return line(w.Line("agree.note.rows_below", cli.V{"total": spokenMoney(*total, currency), "owed": spokenMoney(*owed, currency)}))
 		})
 	}, nil
 }

@@ -150,7 +150,7 @@ func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 	dealRun(t, "note", "--deal", small, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"order 10 laptop, at most 5000 dollars","max_total_minor":500000}`), "--opening", writeJSON(t, opening))
 	refused, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", small, "--pack", businessPackPath(t))
 	require.ErrorIs(t, err, evidencecli.ErrRefused, refused)
-	assert.Contains(t, refused, "This costs $12000.00, more than the $5000.00 you set")
+	assert.Contains(t, refused, "This costs $12,000, more than the $5,000 you set")
 
 	res := dealRun(t, "admit", "--deal", dealID, "--pack", businessPackPath(t))
 	require.Equal(t, "GO", res["verdict"], "%v", res)
