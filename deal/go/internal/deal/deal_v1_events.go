@@ -82,11 +82,7 @@ func (s *dealSession) v1Events(ctx context.Context, dealID string) ([]sealedEven
 	if err != nil {
 		return nil, libErr(err)
 	}
-	events, err := v1EventsOf(dealID, steps)
-	if err != nil {
-		return nil, err
-	}
-	return s.withAccountGate(ctx, dealID, events)
+	return v1EventsOf(dealID, steps)
 }
 
 // v1StoredEvents reads a v1 deal's local event list in order, as stored,
@@ -100,11 +96,7 @@ func (s *dealSession) v1StoredEvents(ctx context.Context, dealID string) ([]seal
 	if err != nil {
 		return nil, libErr(err)
 	}
-	events, err := v1EventsOf(dealID, steps)
-	if err != nil {
-		return nil, err
-	}
-	return s.withAccountGate(ctx, dealID, events)
+	return v1EventsOf(dealID, steps)
 }
 
 // v1EventsOf reads the store's steps as this plugin's events. A step written

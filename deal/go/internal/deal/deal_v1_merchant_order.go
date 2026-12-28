@@ -154,13 +154,6 @@ func (s *dealSession) v1PaymentRowNotes(ctx context.Context, d *v1Deal, rows []s
 // (gateSecretsFor), so a held email or phone typed as the order number
 // refuses the copy as it would anywhere else on the page (evidencebook#1123).
 func v1GateScrubbed(data []byte, events []sealedEvent, audience string, own ...string) error {
-	// The deal's accounts are read for in the copy as it is, order numbers
-	// and all (actionstate#3827).
-	if len(events) > 0 {
-		if err := events[0].accounts.check(data); err != nil {
-			return err
-		}
-	}
 	if err := v1ShareGate(scrubPaymentRefs(data), events, audience, own...); err != nil {
 		return err
 	}

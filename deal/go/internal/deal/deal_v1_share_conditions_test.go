@@ -2,7 +2,6 @@ package deal
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -10,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -449,11 +447,7 @@ func TestANotedAccountIsInNoFileByItsNumber(t *testing.T) {
 	dealRun(t, "tick", "--now")
 
 	withSession(t, func(s *dealSession) {
-		for _, read := range []func(context.Context, string) ([]sealedEvent, error){s.v1Events, s.v1StoredEvents} {
-			events, err := read(t.Context(), h.dealID)
-			require.NoError(t, err)
-			assert.ErrorContains(t, v1GateScrubbed([]byte(`{"payment_ref":{"kind":"acp.order_id","value":"`+account+`"}}`), events, dealprofile.AudienceAudit), "bank account number")
-		}
+		assert.ErrorContains(t, s.refuseAccounts(t.Context(), []string{h.dealID}, []byte(`{"value":"`+account+`"}`)), "bank account number")
 		journal, err := s.v1DealJournal(t.Context(), h.dealID)
 		require.NoError(t, err)
 		raw, err := json.Marshal(journal)
@@ -539,7 +533,22 @@ func TestACopyWritingANotedAccountIsRefused(t *testing.T) {
 			continue
 		}
 		refusal := v1Err(t, args...)
-		assert.Contains(t, refusal, "bank account number")
+		// The older gate may refuse it first, under its own reason.
+		assert.Contains(t, refusal, "refusing to write")
 		assert.NotContains(t, refusal, account)
 	}
+}
+
+// The recipient goes into a History after every deal's own copy is made: the
+// finished file is what is read.
+func TestAHistoryNamingTheAccountInItsRecipientIsNotWritten(t *testing.T) {
+	const account = "482913"
+	id := stickerDeal(t, "card", false)
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the sticker","asked":{"conditions":{"bank_account":"`+account+`"}}}`))
+	out := filepath.Join(t.TempDir(), "history.json")
+	refusal := v1Err(t, "history", "--deal", id, "--to", "Accounts "+account, "--out", out, "--with-payments")
+	assert.Contains(t, refusal, "bank account number")
+	assert.NotContains(t, refusal, account)
+	assert.NoFileExists(t, out)
+	dealRun(t, "history", "--deal", id, "--to", "Accounts", "--out", out, "--with-payments")
 }

@@ -157,6 +157,9 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 				if !withdraw {
 					s.printOrderOpenings(ctx, c, dealID, out, result)
 				}
+				if err := s.refuseAccounts(ctx, []string{dealID}, res.Pair); err != nil {
+					return err
+				}
 				return writeDispute(c, res, out, result)
 			})
 		},

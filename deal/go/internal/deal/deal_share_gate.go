@@ -2,12 +2,9 @@ package deal
 
 import (
 	"bytes"
-	"context"
-	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"maps"
 	"net/mail"
 	"net/url"
@@ -65,11 +62,6 @@ func dealPageGate(page []byte, events []sealedEvent, allowed ...string) error {
 	// fullwidth or Arabic-Indic digit after an allowed id is then a digit or
 	// nothing, not a boundary, and the id stays glued to what follows it.
 	data = removeAllowed([]byte(foldText(string(data))), allowed)
-	if len(events) > 0 {
-		if err := events[0].accounts.check(page); err != nil {
-			return err
-		}
-	}
 	secrets, words, placeWords := gateSecrets(events)
 	err := gateCheck(data, secrets, words, placeWords, allowed, 0)
 	if err == nil {
@@ -1470,127 +1462,4 @@ func luhn(digits string) bool {
 		sum += d
 	}
 	return len(digits) >= 13 && sum%10 == 0
-}
-
-// accountGate reads an outgoing copy for the deal's bank accounts
-// (actionstate#3827). The store holds no number, only its keyed digest, so
-// every run of the copy that could be written as an account is digested under
-// the deal's key and compared.
-type accountGate struct {
-	key     []byte // not 32 bytes: the store no longer holds it
-	forms   map[string]bool
-	endings map[string]bool
-}
-
-// accountGateOf is nil for a deal that never recorded an account in that form.
-func (s *dealSession) accountGateOf(ctx context.Context, dealID string, events []sealedEvent) (*accountGate, error) {
-	g := &accountGate{forms: map[string]bool{}, endings: map[string]bool{}}
-	// A form the offer itself states is its writer's text, not a digest made
-	// under this deal's key.
-	given := map[string]bool{}
-	for _, se := range events {
-		if o := se.Event.Open; o != nil {
-			given[o.Terms.Conditions[bankAccountCondition]] = true
-		}
-	}
-	add := func(v string) {
-		if accountFingerprint.MatchString(v) && !given[v] {
-			g.forms[v] = true
-			g.endings[v[len("ending "):len("ending 0000")]] = true
-		}
-	}
-	for _, se := range events {
-		for _, t := range eventTerms(se.Event) {
-			add(t.Conditions[bankAccountCondition])
-		}
-		if sn := se.Event.Snapshot; sn != nil && sn.ComparedAccounts != nil {
-			add(sn.ComparedAccounts.Asked)
-			add(sn.ComparedAccounts.Agreed)
-			add(sn.ComparedAccounts.Terms)
-		}
-	}
-	if len(g.forms) == 0 {
-		return nil, nil
-	}
-	err := s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&g.key)
-	if errors.Is(err, sql.ErrNoRows) {
-		return g, nil
-	}
-	return g, err
-}
-
-// withAccountGate puts the deal's accountGate on the first of its events.
-func (s *dealSession) withAccountGate(ctx context.Context, dealID string, events []sealedEvent) ([]sealedEvent, error) {
-	if len(events) == 0 {
-		return events, nil
-	}
-	g, err := s.accountGateOf(ctx, dealID, events)
-	if err != nil {
-		return nil, err
-	}
-	events[0].accounts = g
-	return events, nil
-}
-
-var (
-	accountRuns = regexp.MustCompile(`[A-Za-z0-9]+`)
-	// accountGap is what normalizedAccount takes out of a number.
-	accountGap = regexp.MustCompile(`^[ \-./]+$`)
-)
-
-const (
-	accountMaxLength = 34 // accountNumber's upper bound
-	accountMinDigits = 4
-)
-
-// check refuses data that writes one of the deal's accounts, spaced or glued
-// to other words, in the text or in an encoded value of it.
-func (g *accountGate) check(data []byte) error { return g.checkDepth(data, 0) }
-
-func (g *accountGate) checkDepth(data []byte, depth int) error {
-	if g == nil {
-		return nil
-	}
-	if len(g.key) != 32 {
-		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
-	}
-	folded := []byte(foldText(string(data)))
-	if depth < 2 {
-		for _, run := range gateEncoded.FindAll(folded, -1) {
-			if inner, ok := gateDecode(string(run)); ok {
-				if err := g.checkDepth([]byte(inner), depth+1); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	// The text's letters and digits, joined where only what
-	// normalizedAccount removes stands between them; a break elsewhere.
-	joined := make([]byte, 0, len(folded))
-	end := 0
-	for _, loc := range accountRuns.FindAllIndex(folded, -1) {
-		if len(joined) > 0 && !accountGap.Match(folded[end:loc[0]]) {
-			joined = append(joined, '\n')
-		}
-		joined = append(joined, bytes.ToUpper(folded[loc[0]:loc[1]])...)
-		end = loc[1]
-	}
-	// An account ends with its recorded last four, so only the runs ending
-	// there are digested, each at most accountMaxLength long: the work grows
-	// with the text's length, and a number glued to other words is found.
-	for e := accountMinDigits; e <= len(joined); e++ {
-		if !g.endings[string(joined[e-4:e])] {
-			continue
-		}
-		for b := e - 4; b >= 0 && e-b <= accountMaxLength && joined[b] != '\n'; b-- {
-			if g.holds(string(joined[b:e])) {
-				return cli.InputError("refusing to write the copy: it carries the deal's bank account number")
-			}
-		}
-	}
-	return nil
-}
-
-func (g *accountGate) holds(n string) bool {
-	return accountNumber.MatchString(n) && len(nonDigit.ReplaceAllString(n, "")) >= accountMinDigits && g.forms[accountForm(g.key, n)]
 }
