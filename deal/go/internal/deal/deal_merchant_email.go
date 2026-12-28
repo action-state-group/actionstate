@@ -1461,9 +1461,10 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	if limit {
 		total.Agreed = ""
 		// A limit is nothing approved, also where the report's words say so.
-		if p.TotalMinor != nil && !sameCurrency(p.Currency, boundCur) {
+		// An email that names no currency is in the deal's, not the limit's.
+		if p.TotalMinor != nil && !sameCurrency(cli.FirstNonEmpty(p.Currency, state.terms.Currency), boundCur) {
 			total.Result = "differs"
-			total.Detail = "Your limit is " + formatMoney(*bound, boundCur) + "; " + emailSays(own, e.Email.DKIM, shopAt(events, se)) + formatMoney(*p.TotalMinor, p.Currency)
+			total.Detail = "Your limit is " + formatMoney(*bound, boundCur) + "; " + emailSays(own, e.Email.DKIM, shopAt(events, se)) + formatMoney(*p.TotalMinor, cli.FirstNonEmpty(p.Currency, state.terms.Currency))
 		}
 	}
 	// A limit is not what was agreed: an agreed price is compared first, then
