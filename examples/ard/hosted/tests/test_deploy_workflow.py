@@ -30,8 +30,10 @@ def test_only_a_manual_trigger_and_no_default_permissions():
     assert d["jobs"]["resolve"]["permissions"] == {"contents": "read"} and "environment" not in d["jobs"]["resolve"]
     assert job["needs"] == "resolve"
     assert d["concurrency"]["cancel-in-progress"] is False
-    # the cases service queues apart from the sellers: a cases run awaiting approval never holds a sellers deploy
-    assert d["concurrency"]["group"] == "hosted-sellers-deploy${{ inputs.sellers == 'cases' && '-cases' || '' }}"
+    assert d["concurrency"]["group"] == "hosted-sellers-deploy"
+    # the hourly check's dispatch names no seller, so the default is what it redeploys
+    sellers = on["workflow_dispatch"]["inputs"]["sellers"]
+    assert sellers["options"] == ["both", "alder", "kestrel"] and sellers["default"] == "both"
 
 
 def test_every_action_is_pinned_to_a_commit():
@@ -271,7 +273,7 @@ def test_the_image_takes_the_core_from_the_release_the_set_names_and_records_tha
     (True, ("judge", "calibration", "presentation"), ["book", "calibration", "deal", "judge", "presentation"]),
     (False, (), ["book", "deal"])])
 def test_the_image_installs_every_launcher_a_company_set_lists(tmp_path, company, listed, installed):
-    """actionstate#2456: the hosted cases seed calls ``capsulectl judge pin``."""
+    """actionstate#2456."""
     run, urls, _, plug = run_install(tmp_path, "capsule-evidence-capsulectl", company=company, launchers=listed)
     assert run.returncode == 0, run.stdout + run.stderr
     calls = (plug.parents[2] / "core-calls").read_text().splitlines()
@@ -407,70 +409,6 @@ def test_a_run_stopped_during_the_rollbacks_drain_moves_no_traffic(tmp_path):
     assert rc != 0 and moved_back(calls) == [] and calls[-1] == "sleep 180", out
 
 
-# ---- the cases service (evidencebook#2125, DEPLOY.md 10) ----
-
-CASES_STEP = "Redeploy the cases service and check it; a failure puts its traffic back"
-CASES_VARS = dict(CASES_PAGE_URL="https://pages.example/eu.html", CASES_PAGE_SHA256="e" * 64, CASES_CHECKPOINT_KEY="ck",
-                  CASES_RESPONDER_KEY="rk")
-
-
-def cases_deploy(tmp_path, check_exit=0, urls=("https://cases-1.r.run.app", "https://cases-x.a.run.app"), **env):
-    log = tmp_path / "calls"
-    import json as _json
-    svc = {"status": {"traffic": [{"percent": 100, "revisionName": "cases-old"}]},
-           "spec": {"template": {"spec": {"containers": [{"env": [{"name": "ARD_HOSTED_ORIGIN", "value": "https://cases-1.r.run.app"}]}]}}},
-           "metadata": {"annotations": {"run.googleapis.com/urls": _json.dumps(list(urls))}}}
-    (tmp_path / "svc.json").write_text(_json.dumps(svc))
-    gcloud = r'''
-echo "$*" >> "$LOG"
-case "$*" in
-  *"--format json"*) cat "$SVC" ;;
-esac'''
-    fakes = {"gcloud": gcloud, "curl": 'case "$*" in *evidence-manifest) echo \'{"derivations":["record_payload/1"]}\' ;; esac',
-             "docker": f'echo "docker $*" >> "$LOG"; exit {check_exit}'}
-    run = bash(run_of("deploy", CASES_STEP), tmp_path, fakes, LOG=str(log), DIGEST="r@sha256:0", PROJECT_ID="p", REGION="r",
-               BUCKET="b", RUNTIME_SA="sa", GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), SVC=str(tmp_path / "svc.json"),
-               **{**CASES_VARS, **env})
-    return run, (log.read_text().splitlines() if log.exists() else [])
-
-
-def test_cases_is_a_choice_and_only_its_own_step_runs_for_it():
-    d = load()
-    assert d["on" if "on" in d else True]["workflow_dispatch"]["inputs"]["sellers"]["options"] == ["both", "alder", "kestrel", "cases"]
-    steps = {s.get("name"): s for s in d["jobs"]["deploy"]["steps"]}
-    assert steps[CASES_STEP]["if"] == "inputs.sellers == 'cases'"
-    assert steps["Redeploy each service that exists and check it; a failure puts every deployed service back"]["if"] == \
-        "inputs.sellers != 'cases'"
-
-
-def test_the_cases_deploy_checks_a_verified_fetch_with_the_images_own_capsulectl(tmp_path):
-    run, calls = cases_deploy(tmp_path)
-    assert run.returncode == 0, run.stdout + run.stderr
-    deploy = next(c for c in calls if c.startswith("run deploy cases"))
-    for want in ("--args cases", "--max-instances 1", "--labels app=ard-demo", "--service-account sa", "ARD_HOSTED_ORIGIN=https://cases-1.r.run.app"):
-        assert want in deploy
-    check = next(c for c in calls if c.startswith("docker run"))
-    # the seeded (project-number) origin, not status.url's hash-form alias
-    assert "r@sha256:0 hosted/cases.py check --endpoint https://cases-1.r.run.app" in check and "--responder-key rk" in check
-    assert not any("--to-revisions" in c for c in calls)
-
-
-def test_the_cases_deploy_refuses_an_origin_the_service_does_not_answer_on(tmp_path):
-    run, calls = cases_deploy(tmp_path, urls=("https://cases-x.a.run.app",))
-    assert run.returncode != 0 and "ARD_HOSTED_ORIGIN" in run.stdout and not any(c.startswith("run deploy") for c in calls)
-
-
-def test_a_failed_cases_check_puts_the_old_revision_back(tmp_path):
-    run, calls = cases_deploy(tmp_path, check_exit=1)
-    assert run.returncode != 0
-    assert calls[-1].startswith("run services update-traffic cases") and "--to-revisions cases-old=100" in calls[-1]
-
-
-def test_the_cases_deploy_needs_the_page_and_keys_first(tmp_path):
-    run, calls = cases_deploy(tmp_path, CASES_RESPONDER_KEY="")
-    assert run.returncode != 0 and "CASES_RESPONDER_KEY" in run.stdout and calls == []
-
-
 def test_the_install_downloads_a_company_set_from_the_actionstate_release(tmp_path):
     run, urls, record, _ = run_install(tmp_path, "capsule-evidence-capsulectl", company=True)
     assert run.returncode == 0, run.stdout + run.stderr
@@ -479,7 +417,7 @@ def test_the_install_downloads_a_company_set_from_the_actionstate_release(tmp_pa
     assert "capsulectl: v1.2.3" in record.splitlines()
 
 
-def test_both_sellers_answer_evidence_requests_over_https_and_cases_does_not():
+def test_both_sellers_answer_evidence_requests_over_https():
     """#3229: the switch is part of the seller deploy, so a redeploy never drops it."""
     deploys = [line for line in WF.read_text().splitlines() if '--set-env-vars "' in line]
     sellers = [line for line in deploys if "ARD_HOSTED_BOOK=shared" in line]

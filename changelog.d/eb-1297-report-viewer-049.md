@@ -1,0 +1,1 @@
+- The book plugin builds report pages with the viewer and deal packages of this release (`report/viewer/go` and `deal/go` v0.49.0).

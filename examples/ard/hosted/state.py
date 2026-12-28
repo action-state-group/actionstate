@@ -32,11 +32,6 @@ class Conflict(Exception):
     """The object changed since this instance read it (or exists, for a create-only write)."""
 
 
-class Throttled(Exception):
-    """The bucket asked for the write to slow down (HTTP 429 or 503): Cloud Storage takes about one write a second to one
-    object. Not a :class:`Conflict`: nothing changed, and the same write may be tried again after a wait."""
-
-
 class ObjectStore(Protocol):
     def get(self, name: str) -> tuple[bytes, int] | None: ...
     def generation(self, name: str) -> int: ...
@@ -85,43 +80,30 @@ class LocalStore:
 
 
 class GcsStore:
-    """The private bucket (``google-cloud-storage``, imported on first use: the image has it, the tests do not).
+    """The private bucket (``google-cloud-storage``, imported on first use: the image has it, the tests do not)."""
 
-    ``retries=False`` turns the client library's own retries off and ``timeout`` bounds each call: the cases endpoint's
-    allowance does its own bounded retries inside one request (cases.Allowance), which the library's (up to 120 s on a 429
-    or 503) would outlast. The sellers keep the library's defaults."""
-
-    def __init__(self, bucket: str, timeout: float = GCS_TIMEOUT_S, retries: bool = True):
+    def __init__(self, bucket: str):
         from google.cloud import storage
 
         self.bucket = storage.Client().bucket(bucket)
-        self.timeout = timeout
-        self._opts = {} if retries else {"retry": None}
 
     def generation(self, name: str) -> int:
-        blob = self.bucket.get_blob(name, timeout=self.timeout, **self._opts)
+        blob = self.bucket.get_blob(name, timeout=GCS_TIMEOUT_S)
         return blob.generation if blob is not None else 0
 
     def get(self, name: str):
-        from google.api_core.exceptions import ServiceUnavailable, TooManyRequests
-
-        try:
-            blob = self.bucket.get_blob(name, timeout=self.timeout, **self._opts)
-            return (blob.download_as_bytes(timeout=self.timeout, **self._opts), blob.generation) if blob is not None else None
-        except (TooManyRequests, ServiceUnavailable):
-            raise Throttled(name) from None
+        blob = self.bucket.get_blob(name, timeout=GCS_TIMEOUT_S)
+        return (blob.download_as_bytes(timeout=GCS_TIMEOUT_S), blob.generation) if blob is not None else None
 
     def put(self, name: str, data: bytes, if_generation_match: int) -> int:
-        from google.api_core.exceptions import PreconditionFailed, ServiceUnavailable, TooManyRequests
+        from google.api_core.exceptions import PreconditionFailed
 
         blob = self.bucket.blob(name)
         try:
             blob.upload_from_string(data, content_type="application/x-tar", if_generation_match=if_generation_match,
-                                    timeout=self.timeout, **self._opts)
+                                    timeout=GCS_TIMEOUT_S)
         except PreconditionFailed:
             raise Conflict(name) from None
-        except (TooManyRequests, ServiceUnavailable):
-            raise Throttled(name) from None
         return blob.generation
 
 

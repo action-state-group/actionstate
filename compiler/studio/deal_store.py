@@ -59,9 +59,11 @@ the same sale members (evidencebook deal/go/internal/deal, deal_v1_list.go and d
 Each is absent unless exactly one such record exists. A v1 deal carries no provenance_mode.
 """
 import base64
+import hashlib
 import json
 import os
 import pathlib
+import re
 import shlex
 import subprocess
 import tempfile
@@ -174,14 +176,116 @@ def sale_from_records(deal_id, records):
 V1_AGREED_STATES = ("open", "settled")
 
 
-def _payloads(bundle):
-    """The bundle's payloads by digest (extensions.evidencebook/payloads, base64url JSON); one that does not parse is left out."""
+PAYLOADS_EXTENSION = "evidencebook/payloads"
+
+
+def no_duplicate_keys(pairs):
+    """A json.loads object_pairs_hook that refuses contents listed twice under one digest: readers differ on
+    which one they keep."""
+    seen = set()
+    for key, _ in pairs:
+        if key in seen and re.fullmatch(r"[0-9a-f]{64}", key):
+            raise ValueError(f"the file lists contents under {key[:8]} twice. Do not rely on this file: "
+                             "ask whoever sent it for the original.")
+        seen.add(key)
+    return dict(pairs)
+
+
+def _jcs_order(value):
+    """`value` with every object's keys in JCS order, which is by UTF-16 code units, not by code points."""
+    if isinstance(value, dict):
+        return {k: _jcs_order(value[k]) for k in sorted(value, key=lambda k: k.encode("utf-16-be", "surrogatepass"))}
+    return [_jcs_order(v) for v in value] if isinstance(value, list) else value
+
+
+def _sha256_jcs(value):
+    """sha256 of the JCS bytes, as a record seals a member and names itself (integers and strings only)."""
+    return hashlib.sha256(json.dumps(_jcs_order(value), separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8", "surrogatepass")).hexdigest()
+
+
+def record_identity(record):
+    """The capsule_id a record's own content gives."""
+    return _sha256_jcs({k: v for k, v in record.items() if k not in ("capsule_id", "signature", "key_id")})
+
+
+def sealed_members(bundle):
+    """{record id: the disclosed members its record sealed}. ValueError when a record seals a digest and the member
+    disclosed for it, or the record itself, is not what that digest and its capsule_id name. A record that seals no
+    digest seals no member. Signatures and checkpoints are `capsulectl deal verify`'s to check, not this."""
+    records = bundle.get("records") if isinstance(bundle.get("records"), list) else []
+    disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
     out = {}
-    ext = bundle.get("extensions") if isinstance(bundle.get("extensions"), dict) else {}
-    for digest, raw in (ext.get("evidencebook/payloads") or {}).items():
+    for record in records:
+        ident = record.get("capsule_id") if isinstance(record, dict) else None
+        entry = disclosures.get(ident) if isinstance(ident, str) and ident else None
+        if not isinstance(entry, dict):
+            continue
+        attestation = record.get("model_attestation")
+        sealed = attestation.get("compute_attestation") if isinstance(attestation, dict) else None
+        for member in ("agent_input", "agent_output"):
+            want = sealed.get(member + "_digest") if isinstance(sealed, dict) else None
+            if member not in entry or want is None:
+                continue
+            if _sha256_jcs(entry[member]) != want or record_identity(record) != ident:
+                raise ValueError(f"the contents this file carries for record {ident[:8]} are not what the record "
+                                 "sealed. Do not rely on this file: ask whoever sent it for the original.")
+            out.setdefault(ident, {})[member] = entry[member]
+    return out
+
+
+def committed_payloads(bundle):
+    """{payload digest: the record that commits to it}, from the headers the bundle's records sealed."""
+    committed = {}
+    for record, members in sorted(sealed_members(bundle).items()):
+        header = members.get("agent_input")
+        commitments = header.get("payload_commitments") if isinstance(header, dict) else None
+        for digest in commitments if isinstance(commitments, list) else ():
+            if isinstance(digest, str):
+                committed.setdefault(digest, record)
+    return committed
+
+
+def carried_payloads(bundle):
+    """(bytes by digest, digests no record names) of the payloads a bundle carries (actionstate#3799). Each is
+    filed under the sha256 of its bytes as base64url without padding, and a disclosed record header's
+    payload_commitments names that digest (only a header its record sealed names anything). ValueError when
+    a disclosed member is not what its record sealed, or bytes are present and do not hash to their name; a
+    payload a record names and the bundle leaves out is withheld, which is not an error."""
+    committed = committed_payloads(bundle)  # first: a changed header is refused whether or not bytes are carried
+    extensions = bundle.get("extensions") if isinstance(bundle.get("extensions"), dict) else {}
+    if PAYLOADS_EXTENSION not in extensions:
+        return {}, []
+    held = extensions[PAYLOADS_EXTENSION]
+    if not isinstance(held, dict):
+        raise ValueError("the file's carried contents are not readable. Ask whoever sent it for the file again.")
+    verified, unnamed = {}, []
+    for digest, text in sorted(held.items()):
+        data = None
+        if isinstance(text, str) and re.fullmatch(r"[A-Za-z0-9_-]*", text) and len(text) % 4 != 1:
+            data = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+            if base64.urlsafe_b64encode(data).decode().rstrip("=") != text:
+                data = None  # unused bits set: not the encoding the producer files
+        if data is None or hashlib.sha256(data).hexdigest() != digest:
+            if digest in committed:
+                wrong = f"the contents this file carries for record {committed[digest][:8]} are not what the record sealed"
+            else:
+                wrong = f"the contents filed as {digest[:8]} do not match that fingerprint"
+            raise ValueError(f"{wrong}. Do not rely on this file: ask whoever sent it for the original.")
+        if digest in committed:
+            verified[digest] = data
+        else:
+            unnamed.append(digest)
+    return verified, unnamed
+
+
+def _payloads(bundle):
+    """The bundle's payloads a record names, by digest, as JSON objects; one that is not one is left out."""
+    out = {}
+    for digest, data in carried_payloads(bundle)[0].items():
         try:
-            out[digest] = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
-        except (ValueError, TypeError):
+            out[digest] = json.loads(data)
+        except ValueError:
             continue
     return {d: p for d, p in out.items() if isinstance(p, dict)}
 
@@ -225,7 +329,10 @@ def sale_from_bundle(deal_id, bundle):
     # leg replaced by its settled one) and that are neither a refund nor a remedy. A settle payload names what
     # it supersedes or reverses in body.supersedes / body.reverses, by the digest of that record's payload; a
     # capsule's own payload is the one its disclosure's payload_commitments names.
-    by_digest = _payloads(bundle)
+    try:
+        by_digest = _payloads(bundle)
+    except ValueError as e:
+        raise StoreError(f"deal {deal_id}: {e}")
     disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
     offer = book.get("offer") or {}
     offer_capsule = (offer.get("record") or {}).get("capsule_id")
@@ -324,7 +431,11 @@ def sales_from_store(home, profile="deal", capsulectl="capsulectl", run=subproce
             out_file = pathlib.Path(t) / f"{n}.json"
             if kind == "v1":
                 call(["report", "--deal", did, "--bundle", str(out_file)])
-                sales.append(sale_from_bundle(did, json.loads(out_file.read_text())))
+                try:
+                    bundle = json.loads(out_file.read_text(), object_pairs_hook=no_duplicate_keys)
+                except ValueError as e:
+                    raise StoreError(f"deal {did}: {e}")
+                sales.append(sale_from_bundle(did, bundle))
             else:
                 call(["export", "--deal", did, "--output", str(out_file)])
                 sales.append(sale_from_records(did, json.loads(out_file.read_text())))

@@ -17,6 +17,11 @@ capsule-evidencebook-deal: the personal-data scan no longer refuses a model refe
 
 `evidencebook.standard_history` holds the Standard History derivation and checker, received from agent-action-capsule's `agent_action_capsule.standard_history` with no change of format or API (evidencebook#1623, step 2 of #1503). `evidencebook.evidence` uses it, and the deal package's tests check its entries with it.
 
+- **Breaking:** `capsule-evidencebook` and `actionstate-deal` require `capsule-evidence-store` 0.0.11, `agent-action-capsule` 0.27 and `checkpointed-local-log` 0.21 ([#3712](https://github.com/action-state-group/actionstate/issues/3712), [#3668](https://github.com/action-state-group/actionstate/issues/3668)).
+  - Some checkpoints another program wrote, accepted before, are now refused, and the error names the fault: claims that are not deterministically encoded, a map key that is neither an integer nor a text string, and the others the store's README lists under "Checkpoints the store refuses". Ed25519-signed checkpoints written by these packages and by `capsulectl` still read.
+  - `agent_action_capsule.standard_history` is gone from `agent-action-capsule` 0.27; its `derive_card` and `check_card` are in `actionstate_deal.standard_history_card`, in the package `actionstate-deal`.
+  - If a MySQL or PostgreSQL log is shared, upgrade every program that reads or writes it together: `checkpointed-local-log` 0.21 can give a log there a state that earlier releases cannot load.
+
 ## 0.1.0 (2026-12-10)
 
 The first release on PyPI. 0.1.0 requires `agent-action-capsule` 0.20, `checkpointed-local-log` 0.10, `capsule-emit`

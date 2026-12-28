@@ -301,6 +301,7 @@ prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result
 check_plan "pre-push: the root AGENTS.md alone runs the skills check (test_skill_tree)" "skills check" AGENTS.md
 check_plan "pre-push: a bare root assets entry, a link say, runs the skills check" "skills check" assets
 check_plan "pre-push: a bare root references entry runs the skills check" "skills check" references
+check_plan "pre-push: skills.yml alone runs the skills check, whose tests read its text" "skills check" .github/workflows/skills.yml
 prepush_plan "pre-push: company-packages.json alone runs the .github helper tests (evidencebook#2614)" ".github helper tests" .github/company-packages.json
 prepush_plan "pre-push: the book's own Result vector test runs the Result vectors" "$bc|report tests|report cmd tests|AAC Result vectors" report/go/internal/book/aac_result_vectors_test.go
 prepush_plan "pre-push: a change to deal/go/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \

@@ -1,1 +1,0 @@
-- The solo page for scenario B names a commit with the battery floor in words, the Goose windows told the demo folder and "Buy anyway" working over a limit, the shops deciding from their negotiation packs and terms printed in one order; it says that commit has not been run by hand (actionstate#3543).

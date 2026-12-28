@@ -1,1 +1,0 @@
-- A case-set report built from a report spec now says "The value is not in this copy." under a rule whose value this copy leaves out (evidencebook#2393). Pages already made keep the shorter sentence.

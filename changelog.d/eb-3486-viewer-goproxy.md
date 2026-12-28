@@ -1,1 +1,0 @@
-- CI builds the repository's own pinned modules from the checkout, at each pinned commit, through a file GOPROXY, so a job no longer clones every branch and tag when proxy.golang.org times out (#3486).

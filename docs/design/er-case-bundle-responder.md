@@ -1,10 +1,10 @@
 # Fetching a case the sealed report page does not carry (evidencebook#2125)
 
-Status: Codex converged (21c47eda7). Sherlock confirmed the what, with the conditions written in below (recorded in https://github.com/action-state-group/evidencebook/pull/2126#issuecomment-7841662424). Ethan decided that his team operates the public demo endpoint, with a rate limit, deployed by us on the hosted deploy: it is the `cases` service, `examples/ard/hosted/DEPLOY.md` 10 and `DESIGN.md` 10. `record_payload/1` is registered in Evidence Request -05 (agent-action-capsule PR 1033) and implemented in capsule-evidence go/v0.10.0 (PR 1015); `book serve` and `book report fetch` are built in `report/go/internal/book` (evidencebook#2125).
+Status: Codex converged (21c47eda7). Sherlock confirmed the what, with the conditions written in below (recorded in https://github.com/action-state-group/evidencebook/pull/2126#issuecomment-7841662424). ASG hosts no endpoint for these cases: decided 2026-12-27, the hosted service built for its demo pages does not go online, and its code was removed. A holder answers with `book serve`. `record_payload/1` is registered in Evidence Request -05 (agent-action-capsule PR 1033) and implemented in capsule-evidence go/v0.10.0 (PR 1015); `book serve` and `book report fetch` are built in `report/go/internal/book` (evidencebook#2125).
 
 Read with [sealed-report-size.md](sealed-report-size.md) (#2102), whose layer two this
-note builds: "every case not on the page is fetched by Evidence Request", and whose
-open item says no page may point to an endpoint no one owns.
+note builds: "every case not on the page is fetched by Evidence Request". No page may
+point to an endpoint no one owns.
 
 ## Problem
 
@@ -221,13 +221,9 @@ The reply limit applies to the encoded reply, so the check has to count encoded 
   instead (Sherlock's wording): "This page names no endpoint for fetching cases. To
   check a case not carried here, ask the holder for it. A case that has not been
   fetched shows as not checked." **Such a page is for local use only: it is not
-  delivered as a public demo page** (#2125; sealed-report-size.md, the open item).
-- **ASG's public demo pages:** ASG is the holder (Sherlock confirmed). The operator is
-  Ethan's engineering team (Ethan's decision):
-  `book serve` runs behind a rate-limited front as the `cases` service of the hosted deploy
-  (`hosted-sellers-deploy.yml`, project `fluxxom`; `examples/ard/hosted/DEPLOY.md` 10, and
-  `DESIGN.md` 10 for the limits and their cost), under the same approval environment. No
-  demo page carries the endpoint until the deploy's verified fetch passes.
+  delivered as a public demo page** (#2125; sealed-report-size.md).
+- **ASG's own demo pages:** ASG is the holder (Sherlock confirmed) and runs no public
+  endpoint (decided 2026-12-27), so no page or document of ours names one.
 
 ## What is built where
 
@@ -239,7 +235,6 @@ The reply limit applies to the encoded reply, so the check has to count encoded 
 | the per-case check entry point and the "not carried" rule | evidencebook `report/go/caseset.go` | eb-2102-report-size (evidencebook PR 2173); fetch calls it |
 | an exported `http ask` client, so fetch drops its copy of the URL rules | capsule-evidence `capsulectl/cli` | capsule-evidence#1021 |
 | the fetch line, `--fetch-endpoint`, the build's fetchability check | evidencebook page side | eb-2102-report-size, with #2486, using what this lane ships |
-| the public deployment and its rate limits | `examples/ard/hosted` (`cases.py`, the `cases` service) | this lane (#2125) |
 
 ## Failure modes and tests
 
@@ -303,7 +298,4 @@ case, from a fresh setup at the pinned version.
 
 ## Open
 
-- Hosting: decided by Ethan (above). The deploy (#2482) waits on a release set with the
-  page's fetch line (built with #2486), the packed page (PR 2966) and the judge plugins
-  (#2456).
 - Coordinator: the agent-action-capsule and capsule-evidence work (What is built where).

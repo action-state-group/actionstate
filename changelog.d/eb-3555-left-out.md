@@ -1,1 +1,0 @@
-- `deal standard-history card` names the counted deals that have a record its time left out (`deals_with_later_records`): the card's time is stated to the minute, so a return or refund recorded later in that minute was not counted and nothing said so.

@@ -1,1 +1,0 @@
-- Release set: from set 13 the manifest states the engine its capsule-engine holds (`capsule-engine.engine_version`). Cutting a set refuses an engine pin that lacks a change the release commit has, and `manifest --online` refuses a released binary built with another engine or printing another version (#3698).

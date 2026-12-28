@@ -128,3 +128,32 @@ def test_waiting_for_the_client_to_disconnect_after_the_body_is_not_a_slow_body(
     scope = {"type": "http", "path": "/mcp", "client": ("1.1.1.1", 1), "method": "POST", "headers": []}
     asyncio.run(limits.IpLimits(app)(scope, receive, send))
     assert sent[0]["status"] == 200
+
+
+def test_limiter_bounds_its_keys_and_drops_expired_ones():
+    c = Clock()
+    r = limits.RateLimiter(1, 60, c, max_keys=3)
+    assert all(r.allow(k) for k in "abc")
+    assert not r.allow("d")  # the table is full of live keys: an unseen key waits
+    c.t = 60  # every key's window has passed: they are dropped as they are met
+    assert r.allow("d") and r.allow("e") and r.allow("f")
+    assert len(r._seen) == 3
+
+
+def test_a_refund_frees_its_slot_in_a_full_table():
+    c = Clock()
+    r = limits.RateLimiter(2, 60, c, max_keys=2)
+    assert r.allow("a") and r.allow("b")
+    r.release("b")  # b's only event is given back: b holds no slot
+    assert r.allow("c")
+
+
+def test_a_partial_refund_that_leaves_an_older_key_behind_a_live_one_is_swept_when_full():
+    c = Clock()
+    r = limits.RateLimiter(2, 60, c, max_keys=2)
+    assert r.allow("a")
+    c.t = 30
+    assert r.allow("b") and r.allow("a")  # a moves to the end with an event at 30
+    r.release("a")  # a's last event is 0 again, but it stays behind b
+    c.t = 61  # a has expired; b (at 30) has not, and stands in front of it
+    assert r.allow("c")

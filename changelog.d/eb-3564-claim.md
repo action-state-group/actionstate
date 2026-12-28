@@ -1,1 +1,0 @@
-- A seller can record an authorized statement on an x-deal-v1 deal again: `deal note --kind claim --check` was refused with `refusing to seal: the step does not fit the x-deal-v0 profile`, both for a statement the person approved and for one of a class they ordered when the deal opened (#3564).

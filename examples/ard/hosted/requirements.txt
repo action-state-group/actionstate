@@ -8,6 +8,3 @@ agent-action-capsule==0.27.0
 scitt-cose==0.8.0
 uvicorn
 google-cloud-storage
-# The cases seed (server.py seed-cases) runs judge/run_case_set.py, whose judge (judge/judges/jev_judge.py, mock backend)
-# imports jevals: the pin in scripts/skills-requirements.txt.
-jevals==0.1.4

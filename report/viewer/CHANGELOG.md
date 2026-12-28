@@ -68,6 +68,14 @@ here. The format follows
 
 - A conversation's rule rows on the Outcomes and EU AI Act report pages mark a claim the holder withheld, as its proof block already did (#1918).
 
+- The viewer's Go module is on agent-action-capsule/go v0.37.0, which reads both log entry hashes (agent-action-capsule#1113).
+
+- Report pages, from the UX run (#3441, #3442, #3443, #3444): the legend drops its
+  note on toggle glyphs and names its sources in plain words; the evidence report
+  counts its checks (passed, not shown, failed) above the rows and moves the root
+  record, now in full, to "About this file"; and the EU report no longer says it
+  does not state when a rule counts as met beside the sentence that states it.
+
 ## ts 0.43.1 (2026-12-22)
 
 The first npm release from `action-state-group/actionstate`, tagged `report/viewer/ts/v0.43.1`. Changes to the viewer since 0.43.0:
