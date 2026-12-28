@@ -39,6 +39,9 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	} else if d != nil && d.OwnAgreementID != "" {
 		return nil
 	}
+	if _, ok := orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity)); !ok {
+		return cli.InputError("the offer's quantity times its price_minor is no amount an order can come to: check both, and ask for an offer that states them")
+	}
 	// An offer whose buyer rows owe less than its price times its quantity
 	// states two totals: it is not agreed, whatever the limit.
 	if owed, total, currency := rowsOwed(prop); owed != nil && total != nil && *owed < *total {
@@ -84,9 +87,6 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	limit := limits.MaxTotalMinor
 	if role == xdealv1.RoleSeller {
 		limit = limits.MinTotalMinor
-	}
-	if _, ok := orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity)); !ok && limit != nil {
-		return cli.InputError("the offer's quantity times its price_minor is no amount a limit can be read against: check both, and ask for an offer that states them")
 	}
 	price, currency, mixed := agreedTotal(prop, role)
 	if price == nil {

@@ -326,3 +326,21 @@ func TestAgreementRefusesRowsBelowTheOrder(t *testing.T) {
 	assert.Contains(t, refused, "the order comes to $120.00")
 	assert.Contains(t, refused, "owe $60.00")
 }
+
+// An order past any amount is not agreed, limit noted or not; rows above the
+// order (shipping, tax) are what the limit is read against.
+func TestAgreedTotalAboveTheProductAndPastAnyAmount(t *testing.T) {
+	var prop xdealv1.ProposeBody
+	require.NoError(t, json.Unmarshal([]byte(`{"terms":{"currency":"USD","quantity":2,"price_minor":6000},"terms_rows":{"rows":[{"id":"r","owed_by":"buyer","owed":{"amount_minor":14000,"currency":"USD"}}]}}`), &prop))
+	held, _, _ := agreedTotal(&prop, "buyer")
+	require.NotNil(t, held)
+	assert.Equal(t, int64(14000), *held)
+	owed, total, _ := rowsOwed(&prop)
+	require.NotNil(t, owed)
+	assert.Greater(t, *owed, *total)
+
+	approvedRetail(t)
+	past := strings.Replace(retailOffer(6000), `"price_minor": 6000`, `"quantity": 9007199254740991, "price_minor": 9007199254740991`, 1)
+	res := dealRun(t, "offer", "--input", writeJSON(t, past), "--out", filepath.Join(t.TempDir(), "offer.json"))
+	assert.Contains(t, v1Err(t, "agree", res["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")), "no amount an order can come to")
+}
