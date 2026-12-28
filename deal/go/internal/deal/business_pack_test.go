@@ -177,4 +177,17 @@ func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	report := dealRun(t, "report", "--deal", dealID, "--html", filepath.Join(t.TempDir(), "report.html"))
 	assert.Contains(t, report["admitted_note"], "Admitted under your business rules.")
+
+	// The copy for the seller. The order here agrees no account: its last
+	// four digits, stated as a condition, are read as private by the shared
+	// copy's gate.
+	plain := strings.Replace(offer, `, "bank_account": "`+account+`"`, "", 1)
+	other := dealRun(t, "offer", "--input", writeJSON(t, plain), "--out", filepath.Join(t.TempDir(), "plain.json"))["deal_id"].(string)
+	dealRun(t, "note", "--deal", other, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"order 10 laptop, at most 13000 dollars","max_total_minor":1300000,"asked":{"item":"laptop","quantity":10,"conditions":{"payment_term":"30 days after the invoice"}}}`), "--opening", writeJSON(t, opening))
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", other, "--pack", businessPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, other), "--out", filepath.Join(t.TempDir(), "plain-agreement.json"))
+	clockAt(t, evidencecli.Clock().Add(time.Hour))
+	dealRun(t, "tick")
+	shared := dealRun(t, "report", "--deal", other, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", filepath.Join(t.TempDir(), "shared.json"))
+	assert.NotEmpty(t, shared)
 }
