@@ -501,8 +501,9 @@ type RulingBody struct {
 	// second with Z, later than the ruling's at. Absent states none.
 	ChallengeBy string `json:"challenge_by,omitzero"`
 	// Dispute and SteppedIn belong to a deal that names a backup referee
-	// (actionstate#668). This release reads them and applies no rule of
-	// theirs.
+	// (actionstate#668). This release refuses a ruling that carries
+	// SteppedIn, or no Dispute where a backup is named: a backup's ruling is
+	// not read yet.
 	Dispute   *Ref   `json:"dispute,omitzero"`
 	SteppedIn string `json:"stepped_in,omitzero"`
 }
