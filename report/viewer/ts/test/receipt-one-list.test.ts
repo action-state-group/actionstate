@@ -37,7 +37,7 @@ describe("the middle as one list", () => {
   it("says your own words are not in the file, on your own page", async () => {
     const el = list(await page("cash", "cash-one", null));
     expect(el.querySelector("[data-own-words]")?.textContent).toBe(
-      "Your own words are not in this file.",
+      "The words you asked in are not in this file.",
     );
   });
 

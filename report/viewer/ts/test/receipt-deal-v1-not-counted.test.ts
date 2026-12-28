@@ -32,6 +32,16 @@ describe("records that are not counted", () => {
     );
   });
 
+  it("says every record of a longer list", async () => {
+    const other = "b".repeat(64);
+    const text = await lines([
+      { record_id: A, why: WHY },
+      { record_id: other, why: WHY },
+    ]);
+    expect(text).toContain(`Record ${A}: ${WHY}.`);
+    expect(text).toContain(`Record ${other}: ${WHY}.`);
+  });
+
   it("is silent when the report lists none", async () => {
     expect(await lines([])).not.toContain("not counted:");
   });

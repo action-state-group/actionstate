@@ -1174,7 +1174,7 @@
     "deal.steps.notes": "{count} private notes",
     "deal.steps.notes.one": "1 private note",
     "deal.happened.one_book": "This file holds one side's records only.",
-    "deal.request.words": "Your own words are not in this file.",
+    "deal.request.words": "The words you asked in are not in this file.",
     "deal.request.words.report": "The holder's own words are not in this file.",
     "deal.request.words.report.seller": "The seller's own words are not in this file.",
     "deal.request.words.report.buyer": "The buyer's own words are not in this file.",
