@@ -162,8 +162,8 @@ gets it and seals nothing:
 python3 judge/pack_approval.py approve --profile BOOK --spec packs/NAME/compiled/compiled.json --at "$(date -u +%FT%TZ)"
 ```
 
-Show them that text. On their yes, run the same command with `--yes`. If they do not want to be asked, run
-`skip` instead of `approve`, which records that nobody approved. Never pass `--yes` without their yes. Give it
+Show them that text. On their yes, run the same command with `--yes` and the `shown` value it printed. If they do not want to be asked, run
+`skip` instead of `approve`, which records that nobody approved. Never pass `--yes` without their yes to that text. Give it
 the `--judge-cmd` the runs will use when that is not the default: the yes covers the criteria and the judge's
 own instructions. The record names no person. A run of a pack nobody approved still runs, and each claim of its
 Result says what was approved. An edit to the criteria needs a new yes.

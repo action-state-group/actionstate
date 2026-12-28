@@ -696,7 +696,8 @@ def main(argv):
         ap.error("--judge-model-id must name the judge's model id; an empty one would admit "
                  "reports sealed under any pin")
 
-    spec = json.loads(args.spec.read_text())
+    spec_raw = args.spec.read_bytes()  # the digest is of what is judged, whatever the file holds later
+    spec = json.loads(spec_raw)
     root = REPO_ROOT
     contract = spec["contract"]
     contract_ref = resolve_contract_ref(spec)
@@ -722,7 +723,8 @@ def main(argv):
                                                        work, args.judge_timeout)
         require_pin_for_judged_clauses(spec, expected_pin)
         template = ((expected_pin_input or {}).get("sampling_params") or {}).get("instruction_template_digest")
-        approval = pack_approval.status(args.capsulectl, args.profile, args.spec, template)
+        approval = pack_approval.status(args.capsulectl, args.profile,
+                                        pack_approval.spec_digest_of(spec_raw), template)
         by_case, bodies, own = collect_reports(args.capsulectl, args.profile, contract, expected_pin, expected_pack,
                                           conflicts)
         determinations = report_determinations(bodies)
@@ -756,6 +758,7 @@ def main(argv):
             continue
         if stale:
             case_rollup["stale_criteria_ignored"] = stale
+        pack_approval.annotate(case_rollup["result_v0"], approval)
         (args.out / f"{safe_filename(case_id)}.json").write_text(json.dumps(case_rollup, indent=2))
         complete.append({"case_id": case_id, "resolved": case_rollup["resolved"]})
 

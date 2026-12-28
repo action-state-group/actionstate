@@ -3,7 +3,7 @@
 
     pack_approval.py approve --profile BOOK --spec packs/NAME/compiled/compiled.json \\
         [--judge-cmd '<the run's judge command>'] --at RFC3339        # shows the criteria; seals nothing
-    ... --yes                                                         # seals the person's yes
+    ... --yes SHOWN                                                   # seals the yes to what was shown
     pack_approval.py skip --profile BOOK --spec ... --at RFC3339      # seals that nobody was asked
 
 The yes covers two digests: of compiled.json (every criterion's question and "met means" text), and of what
@@ -13,6 +13,7 @@ approved (`x-spec-approval`).
 """
 
 import argparse
+import hashlib
 import json
 import pathlib
 import shlex
@@ -21,7 +22,7 @@ import sys
 _ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT / "judge"))
 from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish, run,  # noqa: E402
-                              seal_request, sha256_file)
+                              seal_request)
 from judge_pin import describe_judge  # noqa: E402
 
 RECORD_TYPE = "judge-spec-approval/v1"
@@ -34,27 +35,58 @@ def template_digest_of(described):
     return described if isinstance(described, str) else described["instruction_template_digest"]
 
 
-def status(ctl, profile, spec_path, template_digest):
-    """{status, record?} for a run of the compiled spec at `spec_path` whose judge adds `template_digest`
-    (None: no judge). Only records the profile sealed itself count, and the newest one for this spec wins."""
-    spec_digest = sha256_file(spec_path)
+def spec_digest_of(raw):
+    """The digest of a compiled spec, over the file's bytes as the run or the preview read them."""
+    return hashlib.sha256(raw).hexdigest()
+
+
+def is_persons_yes(ctl, profile, record_id):
+    """Whether the sealed record carries the Disposition only a person's yes is sealed with."""
+    capsule = run(ctl, "get", "--profile", profile, "--capsule-id", record_id).get("capsule") or {}
+    said = capsule.get("disposition") or {}
+    return (said.get("decision"), said.get("approver"), said.get("human_disposed")) == ("accept", "human", True)
+
+
+def status(ctl, profile, spec_digest, template_digest):
+    """{status, record?} for a run of the compiled spec `spec_digest` whose judge adds `template_digest` (None:
+    no judge). Only records the profile sealed itself count, an approval only with a person's Disposition, and
+    the newest one for this spec wins."""
     found = None
     for entry in list_capsules(ctl, profile):
         if entry.get("record_type") != "own_capsule":
             continue
-        body = payload(ctl, profile, entry["capsule_id"])
-        if isinstance(body, dict) and body.get("record_type") == RECORD_TYPE and body.get("spec_digest") == spec_digest:
-            found = (entry["capsule_id"], body)
+        record_id = entry["capsule_id"]
+        body = payload(ctl, profile, record_id)
+        if not (isinstance(body, dict) and body.get("record_type") == RECORD_TYPE
+                and body.get("spec_digest") == spec_digest):
+            continue
+        if body.get("decision") == SKIPPED or (body.get("decision") == APPROVED
+                                                and is_persons_yes(ctl, profile, record_id)):
+            found = (record_id, body)
     if found is None:
         return {"status": NOT_APPROVED}
     record_id, body = found
-    if body.get("decision") != APPROVED:
+    if body["decision"] == SKIPPED:
         said = SKIPPED
     elif template_digest is not None and body.get("instruction_template_digest") != template_digest:
         said = CRITERIA_ONLY
     else:
         said = APPROVED
     return {"status": said, "record": record_id}
+
+
+def shown_criteria(spec):
+    """Each criterion as the run takes it: the claim and tier its switches select (judge/run_daily.py)."""
+    from run_daily import effective_claim, effective_tier  # noqa: PLC0415 (heavy, and only the preview needs it)
+
+    switches = spec.get("switches") or {}
+    return [{"id": c["id"], "claim": effective_claim(c, switches), "tier": effective_tier(c, switches)}
+            for c in spec["clauses"]]
+
+
+def preview_digest(spec_digest, template_digest):
+    """What `--yes` names: the two digests the person was shown, as one value."""
+    return hashlib.sha256(f"{spec_digest}:{template_digest}".encode()).hexdigest()
 
 
 def annotate(document, stated):
@@ -92,24 +124,31 @@ def main(argv):
     ap.add_argument("--spec", required=True, type=pathlib.Path, help="the pack's compiled/compiled.json")
     ap.add_argument("--judge-cmd", default=shlex.join(["python3", str(_ROOT / "judge" / "judges" / "jev_judge.py")]),
                     help="the judge command the runs use (default: the runs' own default)")
-    ap.add_argument("--yes", action="store_true", help="the person said yes (approve only)")
+    ap.add_argument("--yes", metavar="SHOWN",
+                    help="the person said yes (approve only): the `shown` value of the preview they read")
     ap.add_argument("--at", required=True, help="RFC3339 UTC; the same --at re-run seals the same record")
     ap.add_argument("--work", type=pathlib.Path, default=pathlib.Path(".skill-actions"))
     ap.add_argument("--capsulectl", default="capsulectl")
     args = ap.parse_args(argv)
     try:
-        spec = json.loads(args.spec.read_text())
+        if not args.judge_cmd.strip():
+            ap.error("--judge-cmd names no command")
+        raw = args.spec.read_bytes()
+        spec = json.loads(raw)
         contract = spec["contract"]
-        spec_digest = sha256_file(args.spec)
+        spec_digest = spec_digest_of(raw)
         template = template_digest_of(describe_judge(args.judge_cmd))
         decision = APPROVED if args.action == "approve" else SKIPPED
         answer = {"contract": contract, "spec_digest": spec_digest, "instruction_template_digest": template}
+        shown = preview_digest(spec_digest, template)
         if decision == APPROVED and not args.yes:
-            print(json.dumps(dict(answer, sealed=False,
-                                  criteria=[{"id": c["id"], "claim": c["claim"]} for c in spec["clauses"]],
-                                  next="show the person these criteria; run again with --yes only on their yes"),
+            print(json.dumps(dict(answer, sealed=False, shown=shown, criteria=shown_criteria(spec),
+                                  next=f"show the person these criteria; only on their yes run again with --yes {shown}"),
                              indent=1))
             return 0
+        if decision == APPROVED and args.yes != shown:
+            raise ValueError("the pack or the judge's instructions are not what was shown: run again without --yes "
+                             "and ask the person about what it shows now")
         operator = run(args.capsulectl, "profile", "show", args.profile)["Operator"]
         args.work.mkdir(parents=True, exist_ok=True)
         request = approval_request(decision, contract, spec_digest, template, operator, args.at)
