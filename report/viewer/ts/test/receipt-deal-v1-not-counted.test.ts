@@ -5,6 +5,7 @@
  * module's own render: its id and the reason the report sealed.
  */
 import { describe, expect, it } from "vitest";
+import { RECEIPT_CORE } from "../src/receipt-core.generated.js";
 import { editedDealPage, FIXTURES } from "./helpers/receipt-deal-v1-pages.js";
 
 const fixture = FIXTURES.find((f) => f.name === "offer/keep-copy")!;
@@ -33,5 +34,50 @@ describe("records that are not counted", () => {
 
   it("is silent when the report lists none", async () => {
     expect(await lines([])).not.toContain("not counted:");
+  });
+});
+
+/** The model the reader builds from the fixture's bundle with *list* put in its sealed report. */
+async function read(list: unknown): Promise<Obj> {
+  const bundle = fixture.bundle();
+  (bundle["extensions"] as Obj)["x-deal-report/v0"].agent_input.not_counted =
+    list;
+  const mod = (
+    RECEIPT_CORE as unknown as {
+      createModule(kind: string, env: object): Obj;
+    }
+  ).createModule("deal", {
+    verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+    assurance: () => ({
+      bundle_digest: "ab".repeat(32),
+      witnesses: "withheld",
+      countersignatures: [],
+      report_checked: "pass",
+    }),
+  });
+  return mod["buildModel"]({
+    bundle,
+    records: (bundle["records"] as Obj[]).map((r) => r["capsule_id"]),
+    resolvedDisclosures: new Map(),
+    root: null,
+    completeness: { memberships: {} },
+  });
+}
+
+describe("reading not_counted from the sealed report", () => {
+  const entry = { record_id: A, why: WHY };
+
+  it("reads the list", async () => {
+    expect((await read([entry]))["not_counted"]).toEqual([entry]);
+  });
+
+  it.each([
+    ["an empty list", []],
+    ["another member", [{ ...entry, extra: true }]],
+    ["another reason", [{ record_id: A, why: "because" }]],
+    ["an id that is not one", [{ record_id: "x", why: WHY }]],
+    ["a repeated id", [entry, entry]],
+  ])("declines %s", async (_name, list) => {
+    await expect(async () => read(list)).rejects.toThrow(/not_counted/);
   });
 });

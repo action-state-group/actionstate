@@ -2263,6 +2263,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (!Array.isArray(list) || list.length === 0) failV1("not_counted is not a non-empty list");
     var last = "";
     return list.map(function (n) {
+      if (isMap(n) && Object.keys(n).some(function (k) { return k !== "record_id" && k !== "why"; })) failV1("not_counted entry has a member that is neither record_id nor why");
       var id = isMap(n) ? str(get(n, "record_id")) : null;
       if (id === null || !/^[0-9a-f]{64}$/.test(id) || id <= last) failV1("not_counted is not record ids in rising order");
       last = id;
