@@ -20,7 +20,7 @@ func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
 		return []comparedValue{{What: "total", Result: total}, {What: "quantity", Result: quantity},
 			{What: "charged_before_cancel_by", Result: date}, {What: "duplicate_charge", Result: duplicate}}
 	}
-	assert.Equal(t, []string{"The shop's email: no duplicate charge found among the recorded confirmations and payments.",
+	assert.Equal(t, []string{"The shop's email: no duplicate charge found among the confirmations and payments recorded before this email.",
 		"The shop's email was compared and agrees on: total, quantity, charge date."},
 		v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: all("match", "match", "match", "none_found")}}))
 
@@ -29,7 +29,7 @@ func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
 	assert.Equal(t, []string{
 		"The shop's email differs on total: Approved $48.00; the shop's email says $64.00.",
 		"The shop's email: the quantity is within your limit; the deal records no price to compare it with.",
-		"The shop's email: no duplicate charge found among the recorded confirmations and payments.",
+		"The shop's email: no duplicate charge found among the confirmations and payments recorded before this email.",
 		"The shop's email, not compared: charge date.",
 	}, v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: differs}}))
 

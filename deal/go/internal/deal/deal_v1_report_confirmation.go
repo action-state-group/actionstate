@@ -154,7 +154,7 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 				lines = append(lines, who+": the "+what+" is within your limit; the deal records no price to compare it with.")
 			case "none_found":
 				// Finding none is not agreement with anything.
-				lines = append(lines, who+": no "+what+" found among the recorded confirmations and payments.")
+				lines = append(lines, who+": no "+what+" found among the confirmations and payments recorded before this email.")
 			case "differs":
 				lines = append(lines, who+" differs on "+what+": "+strings.TrimSuffix(v.Detail, ".")+".")
 			default:
