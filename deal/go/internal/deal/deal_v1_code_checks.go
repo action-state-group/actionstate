@@ -144,6 +144,12 @@ func replacedChecks(events []sealedEvent, permitted map[string]string) map[strin
 			if check := latest[ev.Act.Action]; check != "" {
 				failed[check] = true
 			}
+		// A return's own check is about the return, not the purchase.
+		case ev.Kind == "act" && ev.Act != nil && returnAct(*ev.Act):
+			if check := latest[ev.Act.Action]; check != "" {
+				out[check] = true
+				delete(latest, ev.Act.Action)
+			}
 		case purchaseAct(events, ev):
 			bought = true
 			delete(failed, latest[ev.Act.Action])

@@ -39,3 +39,17 @@ func TestAFailedSecondPaymentDoesNotFailTheDeal(t *testing.T) {
 		check("bare", "fail"), allowedCheck("bare"), failedPay(t)}
 	assert.Equal(t, "pass noted", answersOf(v1CodeChecksOf(events, false))[effortRuleID])
 }
+
+// A return made after its own check leaves the purchase's answer as it was.
+func TestAReturnsCheckDoesNotFailThePurchase(t *testing.T) {
+	check := func(id, action, effort string) sealedEvent {
+		se := ranRules(id, "pass", "d", answeredRule(effortRuleID, effort))
+		se.Event.Check.Action = action
+		return se
+	}
+	events := []sealedEvent{dealOpened("purchase"), check("noted", "pay", "pass"), actedOn("pay"),
+		check("back", "commit", "fail"), allowedCheck("back")}
+	ev, err := v1ActEvent(xdealv1.Record{Body: &xdealv1.PerformBody{Act: xdealv1.ActReturnUnused}}, nil, events)
+	require.NoError(t, err)
+	assert.Equal(t, "pass noted", answersOf(v1CodeChecksOf(append(events, sealedEvent{Event: ev}), false))[effortRuleID])
+}

@@ -628,7 +628,8 @@ the digest could try each likely content against it.
   - That rule also reads the deal's purchases: an action of class `money.purchase` or
     `booking.create` that is neither money received (`direction: in`), nor a failed payment, nor
     a return (`return_used`, `return_unused`).
-  - A check whose payment failed does not answer that rule once the deal holds a purchase.
+  - A check whose payment failed, and that no purchase followed, does not answer that rule once
+    the deal holds a purchase. Neither does a return's check.
   - As an exception to `fail` standing over the other answers: of several counted checks of one
     action before a purchase, the latest answers the rule, so a check made before the notes were
     written does not fail the purchase for good.
