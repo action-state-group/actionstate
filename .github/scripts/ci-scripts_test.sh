@@ -361,7 +361,7 @@ prepush_plan "pre-push: a report change" \
 prepush_plan "pre-push: a rust change runs no Go step" "$rs" deal/rust/src/lib.rs
 check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p actionstate-deal" deal/rust/src/lib.rs
 check_plan "pre-push: a rust workspace file tests the workspace" "cargo test --locked --all-features --workspace" rust/Cargo.lock
-prepush_plan "pre-push: a core Python change runs the Python tests" "python tests" python/evidencebook/__init__.py
+prepush_plan "pre-push: a core Python change runs the Python tests and the checkpoint reader comparison" "python tests|checkpoint readers agree" python/evidencebook/__init__.py
 check_plan "pre-push: a core Python change tests the core distribution" "pytest -q python/tests --ignore-glob=\"*_vectors.py\"" python/evidencebook/__init__.py
 prepush_plan "pre-push: a deal Python change runs the Python tests" "python tests" deal/python/actionstate_deal/x.py
 check_plan "pre-push: a deal Python change tests the deal distribution alone" "&& cd deal/python" deal/python/actionstate_deal/x.py
@@ -681,13 +681,20 @@ case "$1" in
   venv)
     for last; do :; done
     mkdir -p "$last/bin"
-    printf '#!/bin/sh\necho "pytest ${PWD##*/repo} $*" >> "$RAN"\n[ "$FAIL_TOOL" != pytest ]\n' > "$last/bin/python"
+    printf '#!/bin/sh\necho "pytest ${PWD##*/repo} $*" >> "$RAN"\n[ "$2" != cases ] || : > "$3"\n[ "$FAIL_TOOL" != pytest ]\n' > "$last/bin/python"
     chmod +x "$last/bin/python"
     ;;
   run) [ "$FAIL_TOOL" != helper ] ;;
 esac
 FAKE
-chmod +x "$pp/tools/cargo" "$pp/tools/uv"
+# The selectors run the real go; only the checkpoint reader's program is faked.
+cat > "$pp/tools/go" <<FAKE
+#!/bin/sh
+[ "\$1" = -C ] || exec "$(command -v go)" "\$@"
+echo "go \${PWD##*/} \$*" >> "\$RAN"
+[ "\$FAIL_TOOL" != "go-\$1" ]
+FAKE
+chmod +x "$pp/tools/cargo" "$pp/tools/uv" "$pp/tools/go"
 (
   set -e
   cd "$pp/repo"
@@ -704,10 +711,11 @@ chmod +x "$pp/tools/cargo" "$pp/tools/uv"
 ) || { printf 'FAIL pre-push run: could not commit the Rust and Python change\n'; fails=$((fails + 1)); }
 pp_check "pre-push run: the Rust, Python and helper steps pass" pp_run PATH="$pp/tools:$PATH" FAIL_TOOL=
 for want in 'cargo rust fmt --all -- --check' 'cargo rust test --locked --all-features -p evidencebook' \
-  'pytest  -m pytest -q python/tests' 'pytest /deal/python -m pytest -q' 'uv repo run -q'; do
+  'pytest  -m pytest -q python/tests' 'pytest /deal/python -m pytest -q' 'go repo -C test/interop run ./checkpoint-parity' \
+  'checkpoint_parity.py compare' 'uv repo run -q'; do
   pp_check "pre-push run: ran $want" grep -qF -- "$want" "$pp/ran"
 done
-for f in cargo-clippy:'rust clippy' pytest:'python tests' helper:'.github helper tests'; do
+for f in cargo-clippy:'rust clippy' pytest:'python tests' go--C:'checkpoint readers agree' helper:'.github helper tests'; do
   pp_check "pre-push run: a failed ${f#*:} step fails the check" failed_with "^${f#*:} +FAIL" PATH="$pp/tools:$PATH" FAIL_TOOL="${f%%:*}"
 done
 rm -rf "$pp"
