@@ -26,9 +26,18 @@ const (
 func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeWords, allowed []string) string {
 	data = removeAllowed(data, allowed)
 	// A record and a page may write one name in another case.
+	// Only a whole word is taken off, as the gate reads a word: "side" does
+	// not take the end off "Lakeside".
+	whole := func(v string) *regexp.Regexp {
+		return regexp.MustCompile(`(?i)(^|[^\p{L}\p{N}])` + regexp.QuoteMeta(v) + `($|[^\p{L}\p{N}])`)
+	}
 	without := func(text []byte, values []string) []byte {
 		for _, v := range values {
-			text = regexp.MustCompile(`(?i)`+regexp.QuoteMeta(v)).ReplaceAll(text, []byte(" "))
+			re := whole(v)
+			// Twice: two neighbours share the character between them.
+			for range 2 {
+				text = re.ReplaceAll(text, []byte("${1} ${2}"))
+			}
 		}
 		return text
 	}
@@ -61,6 +70,8 @@ func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeW
 				bytes.Equal(without(data, []string{folded}), data) {
 				return
 			}
+			// One value in two cases is one value.
+			folded = strings.ToLower(folded)
 			if fields[folded] == nil {
 				fields[folded] = map[string]bool{}
 			}
@@ -79,6 +90,18 @@ func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeW
 		// The event's body is under its kind's name.
 		if body, ok := members[se.Event.Kind]; ok {
 			walk(se.Event.Kind, body)
+		}
+	}
+	// A value that holds another whole is taken off with it, and its fields
+	// are blamed with it: taking them off apart would hide each behind the
+	// other.
+	for _, long := range slices.Sorted(maps.Keys(fields)) {
+		for short := range fields {
+			if short != long && whole(short).MatchString(long) {
+				maps.Copy(fields[short], fields[long])
+				delete(fields, long)
+				break
+			}
 		}
 	}
 	values := slices.Sorted(maps.Keys(fields))

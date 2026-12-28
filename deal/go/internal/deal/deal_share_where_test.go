@@ -16,14 +16,24 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	}
 	assert.Equal(t, "open.who.name", named(`{"operator":"ard-tallbrook"}`))
 	assert.Equal(t, "open.who.name", named(`<p>Tallbrook</p>`))
-	// A value the gate does not mind where it sits is not blamed, also when
-	// another one refuses the page: "side" as a member name, beside an address.
+	// A value the gate does not mind where it sits is not blamed: "side", a
+	// word of the address, as a member name of a page that carries its bundle.
 	placed := []sealedEvent{
-		{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Tallbrook"}}}},
+		{Event: dealEvent{Kind: "open", Open: &dealOpen{Terms: dealTerms{Place: "88 Lakeside Court, side gate"}}}},
 		{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "side"}}},
 	}
 	s1, w1, p1 := gateSecrets(placed)
-	assert.Equal(t, "open.who.name", gateRefusedFields([]byte(`{"side":"buyer","note":"Tallbrook"}`), placed, s1, w1, p1, nil))
+	blamed := func(value string) string {
+		page := `<p>deal</p><script>window.__BUNDLE__ = ` + value + `;</script>`
+		return gateRefusedFields([]byte(page), placed, s1, w1, p1, nil)
+	}
+	assert.Contains(t, p1, "side")
+	assert.NotContains(t, blamed(`{"side":"buyer","note":"Lakeside"}`), "message")
+	assert.Contains(t, blamed(`{"note":"side"}`), "message.text")
+	// One name in two cases, in two fields: both are named.
+	cased := append(events, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "tallbrook"}}})
+	s4, w4, p4 := gateSecrets(cased)
+	assert.Equal(t, "message.text, open.who.name", gateRefusedFields([]byte(`{"operator":"ard-tallbrook"}`), cased, s4, w4, p4, nil))
 	// A long text is not traced.
 	long := []sealedEvent{{Event: dealEvent{Kind: "open", DealID: "deal-1", Open: &dealOpen{Who: dealWho{Name: strings.Repeat("Tallbrook ", 40)}}}}}
 	assert.Empty(t, gateRefusedFields([]byte(`{"a":"`+strings.Repeat("Tallbrook ", 40)+`"}`), long, secrets, words, placeWords, nil))
