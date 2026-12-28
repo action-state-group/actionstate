@@ -150,6 +150,8 @@ class MappedEvent:
     operator: str
     developer: str
     payload: dict = field(default_factory=dict)
+    # the source's own time exactly as given: a time with no zone stays one
+    occurred_at: str = ""
 
 
 RecordMapper = Callable[[SourceRecord], MappedEvent]
@@ -182,6 +184,7 @@ def default_mapper(
             operator=operator,
             developer=developer,
             payload=payload,
+            occurred_at=raw["asserted_at"],
         )
 
     return _map
@@ -225,6 +228,8 @@ def build_backfill_request(
         "payload": dict(event.payload),
         "provenance_mode": provenance_mode,
     }
+    if event.occurred_at:  # the page shows it as given; "Timestamp" and source_asserted_at read it as UTC
+        request["capsule"]["Extensions"] = [{"Name": "occurred_at", "Value": event.occurred_at}]
     if duplicate_of is not None:
         # AAC -05 §provenancemode "Duplicates": chain the backfilled Capsule
         # to its contemporaneous twin; the parent's own state and status

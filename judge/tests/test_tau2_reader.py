@@ -208,13 +208,19 @@ class Backfilled(unittest.TestCase):
         d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
         out, plan = run_reader(d, RESULTS)
         older = d / "out" / "requests" / "task-1.json"
-        request = json.loads(older.read_text())
-        del request["payload"]["provenance"]["suite"]
-        older.write_text(json.dumps(request))
-        with self.assertRaises(SystemExit) as refused, contextlib.redirect_stdout(io.StringIO()):
-            tau2_reader.main(["cases", "--plan", str(d / "out"), "--pass", str(write_pass(d, plan))])
-        self.assertIn("earlier reader", str(refused.exception))
-        self.assertEqual(json.loads(older.read_text()), request, "the earlier request is kept as written")
+        written = older.read_text()
+        no_suite, no_member, empty, other = (json.loads(written) for _ in range(4))
+        del no_suite["payload"]["provenance"]["suite"]
+        del no_member["capsule"]["Extensions"]
+        empty["capsule"]["Extensions"] = []
+        other["capsule"]["Extensions"] = [{"Name": "something_else", "Value": "x"}]
+        for name, request in (("no suite", no_suite), ("no member", no_member), ("empty", empty), ("other", other)):
+            with self.subTest(name):
+                older.write_text(json.dumps(request))
+                with self.assertRaises(SystemExit) as refused, contextlib.redirect_stdout(io.StringIO()):
+                    tau2_reader.main(["cases", "--plan", str(d / "out"), "--pass", str(write_pass(d, plan))])
+                self.assertIn("earlier reader", str(refused.exception))
+                self.assertEqual(json.loads(older.read_text()), request, "the earlier request is kept as written")
 
     def test_the_book_id_is_the_capsule_action_id(self):
         out, plan = self._plan()
@@ -417,6 +423,9 @@ class RecordedTimes(unittest.TestCase):
             req = json.loads((d / "requests" / f"task-{conv['task_id']}.json").read_text())
             asserted = req["provenance_mode"]["source_asserted_at"]
             self.assertTrue(asserted.endswith("Z"), asserted)
+            given = sims[conv["task_id"]]["timestamp"]
+            self.assertNotRegex(given, r"(Z|[+-]\d\d:\d\d)$")  # the shipped file states no zone
+            self.assertEqual(req["capsule"]["Extensions"], [{"Name": "occurred_at", "Value": given}])
             self.assertEqual(self._utc(asserted), self._utc(sims[conv["task_id"]]["timestamp"]))
             self.assertEqual(set(req["payload"]["provenance"]) & {"replay", "original_recorded_at"}, set())
         called = {c["id"]: m["timestamp"] for s in sims.values() for m in s["messages"]
@@ -437,6 +446,8 @@ class RecordedTimes(unittest.TestCase):
         d, plan, rows = self._run(path, "--tasks", "1")
         req = json.loads((d / "requests" / "task-1.json").read_text())
         self.assertEqual(req["provenance_mode"]["source_asserted_at"], "2025-06-06T04:30:00.250000Z")
+        given = next(s["timestamp"] for s in results["simulations"] if str(s["task_id"]) == "1")
+        self.assertEqual(req["capsule"]["Extensions"], [{"Name": "occurred_at", "Value": given}])
         self.assertEqual([r["at"] for r in rows], ["2025-06-07T01:02:03.500000Z"])
 
     def test_a_time_finer_than_a_microsecond_is_refused_never_truncated(self):

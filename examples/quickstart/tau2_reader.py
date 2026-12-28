@@ -164,6 +164,9 @@ def build_request(sim: dict, info: dict, results_name: str, domain: str, with_mo
             "Operator": OPERATOR,
             "Developer": DEVELOPER,
             "Timestamp": normalize_timestamp(sim.get("timestamp") or sim.get("start_time"), sim.get("id")),
+            # The source's own time, as the results file writes it: a time with no zone stays one, and the page
+            # shows it as "timezone not stated". The RFC 3339 fields above and below read it as UTC.
+            "Extensions": [{"Name": "occurred_at", "Value": sim.get("timestamp") or sim.get("start_time")}],
         },
         "payload": {
             "case": case,
@@ -282,10 +285,11 @@ def cases(a) -> None:
     dom = info["environment_info"]["domain_name"]
     out = a.plan / "requests"
     out.mkdir(parents=True, exist_ok=True)
-    # Requests an earlier reader wrote (no `suite`) may be half published: rewriting them would publish a
-    # second conversation into a book that holds one, which the judging then refuses. Publish them as written.
+    # Requests an earlier reader wrote (no `suite`, or no occurred_at) may be half published: rewriting them would
+    # publish a second conversation into a book that holds one, which the judging then refuses. Publish them as written.
     older = sorted(p.name for p in out.glob("task-*.json")
-                   if "suite" not in (json.loads(p.read_text()).get("payload") or {}).get("provenance", {}))
+                   if "suite" not in ((r := json.loads(p.read_text())).get("payload") or {}).get("provenance", {})
+                   or not any(e.get("Name") == "occurred_at" for e in r.get("capsule", {}).get("Extensions") or []))
     if older:
         raise SystemExit(f"cases: {out} holds requests an earlier reader wrote ({', '.join(older[:3])}"
                          f"{', ...' if len(older) > 3 else ''}); publish those as written, or start a new --out "

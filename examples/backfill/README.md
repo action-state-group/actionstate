@@ -6,6 +6,12 @@
 removes hand labels from a record before it is sealed. Both are
 operator-side data-prep scripts, not a compiler input.
 
+Both readers (`provenance_builder.py` and `examples/quickstart/tau2_reader.py`) keep the source's own time
+as given in the record's `occurred_at`: a time with no zone stays one, and the record's page shows it as
+"timezone not stated". `source_asserted_at` and the times in the rows must be RFC 3339, which needs a zone, so
+they read a time with no zone as UTC; so does the record's `timestamp` from `provenance_builder.py` (a tau2 case
+request's `timestamp` is the import time).
+
 tau2 runs do not come through here. They enter the way an agent host's own logs
 do, each conversation into a case book of its own: `examples/quickstart/tau2_reader.py rows`
 writes the `backfill-source-record/v0` rows, `capsulectl book backfill run --case-books`
