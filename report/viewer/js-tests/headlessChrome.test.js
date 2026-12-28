@@ -1,7 +1,7 @@
 // The kit leaves no Chromium and no profile behind, however its process ends
 // (actionstate#3708). Each case runs under its own TMPDIR.
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -177,17 +177,24 @@ describe.skipIf(!chrome)("the kit's Chromium never outlives it", () => {
   }, WAIT_MS);
 
   it("a profile folder that cannot be made leaves no handler behind", async () => {
-    chmodSync(dir, 0o500);
-    try {
-      const child = starter(`const counts = () => ["SIGINT", "SIGTERM", "SIGHUP", "disconnect", "exit"].map((e) => process.listenerCount(e));
-        const before = counts();
-        await launch(process.argv[1]).catch((e) => console.log(JSON.stringify({ message: e.message, before, after: counts() })));`);
-      const { message, before, after } = await report(child);
-      expect(message).toContain("EACCES");
-      expect(after).toEqual(before);
-    } finally {
-      chmodSync(dir, 0o700);
-    }
+    const code = `import fs from "node:fs";
+      import { syncBuiltinESMExports } from "node:module";
+      fs.mkdtempSync = () => { throw Object.assign(new Error("EACCES: forced"), { code: "EACCES" }); };
+      syncBuiltinESMExports();
+      const { launch } = await import(${JSON.stringify(KIT)});
+      const counts = () => ["SIGINT", "SIGTERM", "SIGHUP", "disconnect", "exit"].map((e) => process.listenerCount(e));
+      const before = counts();
+      const message = await launch(process.argv[1]).then(() => "", (e) => e.message);
+      process.stdout.write(JSON.stringify({ message, before, after: counts() }) + "\\n");`;
+    const run = spawnSync(process.execPath, ["--input-type=module", "-e", code, chrome], {
+      env: { ...process.env, TMPDIR: dir },
+      encoding: "utf8",
+      timeout: WAIT_MS,
+    });
+    const { message, before, after } = JSON.parse(run.stdout);
+    expect(message).toContain("EACCES");
+    expect(after).toEqual(before);
+    expect(profiles()).toEqual([]);
   }, WAIT_MS);
 
   it("a path that is not a browser fails naming it and leaves nothing", async () => {
