@@ -3643,11 +3643,11 @@ var (
 )
 
 // normalizedAccount is value without spaces, hyphens, dots and slashes,
-// letters upper case, when that is an account number: five or more digits.
-// "account ending 4471" is not one, and stays as written.
+// letters upper case, when that is an account number: four or more digits,
+// other than an ending. "account ending 4471" stays as written.
 func normalizedAccount(value string) (string, bool) {
 	n := strings.ToUpper(accountSeparators.Replace(value))
-	if !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 5 {
+	if accountEnding.MatchString(value) || !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 4 {
 		return "", false
 	}
 	return n, true
@@ -3810,8 +3810,51 @@ func (a *comparedAccounts) applyTo(state *dealState) {
 	set(&state.terms, a.Terms)
 }
 
-// shownAccounts are two differing accounts as a check says them: each by its
-// last four, the second marked when those read the same.
+// accountChange is what can be said of two differing accounts.
+type accountChange int
+
+const (
+	// accountsAsWritten: one side gives no last four, or nothing but the
+	// words differ.
+	accountsAsWritten accountChange = iota
+	// accountOtherEnding: two endings that differ, at least one of them of a
+	// number or both given alone.
+	accountOtherEnding
+	// accountSameEnding: two numbers with one ending.
+	accountSameEnding
+	// accountFullNumber: a number where only its ending was agreed.
+	accountFullNumber
+)
+
+// compareAccounts reads two accounts as written or sealed, never as a check
+// says them: what a user typed can then pass for no such saying.
+func compareAccounts(a, b string) (change accountChange, endingA, endingB string) {
+	ending := func(v string) string {
+		switch {
+		case accountFingerprint.MatchString(v):
+			return v[len("ending "):len("ending 0000")]
+		case accountEnding.MatchString(v):
+			return v[len(v)-4:]
+		}
+		return ""
+	}
+	endingA, endingB = ending(a), ending(b)
+	numberA, numberB := accountFingerprint.MatchString(a), accountFingerprint.MatchString(b)
+	switch {
+	case endingA == "" || endingB == "":
+	case endingA != endingB:
+		change = accountOtherEnding
+	case numberA && numberB:
+		change = accountSameEnding
+	case numberB:
+		change = accountFullNumber
+	}
+	return change, endingA, endingB
+}
+
+// shownAccounts are two differing accounts as a difference lists them: a
+// number by its last four, never its digest, and marked when the other side
+// reads the same.
 func shownAccounts(a, b string) (string, string) {
 	short := func(v string) string {
 		if accountFingerprint.MatchString(v) {
@@ -3820,28 +3863,26 @@ func shownAccounts(a, b string) (string, string) {
 		return v
 	}
 	x, y := short(a), short(b)
-	if x == y {
-		// With a number on one side only, nothing says the accounts differ.
-		switch {
-		case accountFingerprint.MatchString(a) && accountFingerprint.MatchString(b):
-			y = "another account " + y
-		case accountFingerprint.MatchString(b):
-			y = "a full number " + y
-		case accountFingerprint.MatchString(a):
-			x = "a full number " + x
-		}
+	change, endingA, endingB := compareAccounts(a, b)
+	switch {
+	case change == accountSameEnding:
+		y = "another account " + y
+	case change == accountFullNumber:
+		y = "a full number " + y
+	case accountFingerprint.MatchString(a) && !accountFingerprint.MatchString(b) && endingA == endingB && endingB != "":
+		x = "a full number " + x
 	}
 	return x, y
 }
 
-// accountChanged says a change of account between two shownAccounts, else
-// otherwise: where one side gives no number, nothing says they are two.
+// accountChanged says a change of account between two sealed or written
+// accounts, else otherwise.
 func accountChanged(a, b, otherwise string) string {
-	if ending, same := strings.CutPrefix(b, "another account ending "); same {
-		return "Bank account changed since it was agreed. Both end in " + ending + ", but they are not the same account"
-	}
-	if strings.HasPrefix(a, "ending ") && strings.HasPrefix(b, "ending ") {
-		return "Bank account changed since it was agreed: " + b + " (before: " + a + ")"
+	switch change, was, now := compareAccounts(a, b); change {
+	case accountSameEnding:
+		return "Bank account changed since it was agreed. Both end in " + now + ", but they are not the same account"
+	case accountOtherEnding:
+		return "Bank account changed since it was agreed: ending " + now + " (before: ending " + was + ")"
 	}
 	return otherwise
 }

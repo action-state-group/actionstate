@@ -408,10 +408,37 @@ func TestShownAccountsNeverCarryADigest(t *testing.T) {
 		{"ending 6819", one, "ending 6819", "a full number ending 6819"},
 		{one, "ending 6819", "a full number ending 6819", "ending 6819"},
 		{"ending 4471", one, "ending 4471", "ending 6819"},
+		{"ending in 6819", one, "ending in 6819", "a full number ending 6819"},
 	} {
 		x, y := shownAccounts(c.a, c.b)
 		assert.Equal(t, []string{c.x, c.y}, []string{x, y})
 		now, was := sayPair("conditions."+bankAccountCondition, c.b, c.a)
 		assert.NotContains(t, now+was, "sha256-")
+	}
+}
+
+// actionstate#3827: the change is read from the accounts, so words a user
+// writes pass for none of what a check says, and four digits among letters
+// are still an account.
+func TestAnAccountChangeIsReadFromTheAccounts(t *testing.T) {
+	one := accountForm(make([]byte, 32), "GB29NWBK60161331926819")
+	for _, c := range []struct {
+		a, b string
+		want accountChange
+	}{
+		{"ending in 6819", one, accountFullNumber},
+		{"NatWest ending 4471", one, accountOtherEnding},
+		{one, "another account ending 4471", accountOtherEnding},
+		{one, "ending 4471", accountOtherEnding},
+	} {
+		got, _, _ := compareAccounts(c.a, c.b)
+		assert.Equal(t, c.want, got, "%s, %s", c.a, c.b)
+	}
+	n, ok := normalizedAccount("ABCD1234")
+	assert.True(t, ok)
+	assert.Equal(t, "ABCD1234", n)
+	for _, v := range []string{"6819", "ending 6819", "account ending in 6819"} {
+		_, ok = normalizedAccount(v)
+		assert.False(t, ok, v)
 	}
 }

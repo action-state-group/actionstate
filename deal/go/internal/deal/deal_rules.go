@@ -2111,7 +2111,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
 		if d.key == "conditions."+bankAccountCondition {
-			text = accountChanged(d.a, d.b, text)
+			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
 		}
 		add("terms", "terms_changed", d.key, text)
 	}

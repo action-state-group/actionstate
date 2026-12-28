@@ -181,16 +181,16 @@ func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) 
 	if a == "" || b == "" || a == b {
 		return "", proposed
 	}
-	x, y := shownAccounts(a, b)
 	var line string
-	if ending, same := strings.CutPrefix(y, "another account ending "); same {
+	switch change, old, ending := compareAccounts(a, b); change {
+	case accountSameEnding:
 		line = w.Line("card.terms.account.same", cli.V{"ending": ending})
-	} else if ending, full := strings.CutPrefix(y, "a full number ending "); full {
+	case accountFullNumber:
 		// The offer gave the last four only, so the number cannot be held to it.
 		line = w.Line("card.terms.account.full", cli.V{"ending": ending})
-	} else if strings.HasPrefix(x, "ending ") && strings.HasPrefix(y, "ending ") {
-		line = w.Line("card.terms.account.other", cli.V{"now": y, "was": x})
-	} else {
+	case accountOtherEnding:
+		line = w.Line("card.terms.account.other", cli.V{"now": "ending " + ending, "was": "ending " + old})
+	default:
 		return "", proposed
 	}
 	rest := maps.Clone(proposed)
