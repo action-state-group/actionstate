@@ -4,7 +4,7 @@
   {
    "case": "l1-commit-default.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/real-fyi-act-window/l1-commit-default.input.json",
    "input_sha256": "3dc9c1c9b0831f5e39e6f3a2d825e93d170b5c203df55bcb6ba8e089b63b359a",
    "expected": {
@@ -88,7 +88,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -128,6 +128,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -135,7 +149,7 @@
   {
    "case": "l4-commit-x3.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/real-fyi-act-window/l4-commit-x3.input.json",
    "input_sha256": "4c86622b3d337ad00630bde353fe533db94e2b73e31c26e81a6cacf30318c348",
    "expected": {
@@ -219,7 +233,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -259,6 +273,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -266,7 +294,7 @@
   {
    "case": "l4-commit-x5.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/real-fyi-act-window/l4-commit-x5.input.json",
    "input_sha256": "94775e98bfa9fc5bcec64ed71868dc2aab81270892b2edceadcc3d2196b0fd83",
    "expected": {
@@ -350,7 +378,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -390,6 +418,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }

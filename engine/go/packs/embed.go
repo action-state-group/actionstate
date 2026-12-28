@@ -10,7 +10,7 @@ import "embed"
 
 // All is the whole pack tree: every version directory and engine/.
 //
-//go:embed engine everyday-0.3.4 everyday-0.3.5 everyday-0.3.6 everyday-0.3.7 everyday-0.3.8 everyday-0.3.9 everyday-0.3.10 everyday-0.3.11 everyday-0.3.12 everyday-0.3.13 inference-0.1.0 seller-0.1.0 seller-0.1.1 seller-0.1.2 seller-0.1.3 seller-0.1.4 seller-0.1.5 seller-0.1.6
+//go:embed engine everyday-0.3.4 everyday-0.3.5 everyday-0.3.6 everyday-0.3.7 everyday-0.3.8 everyday-0.3.9 everyday-0.3.10 everyday-0.3.11 everyday-0.3.12 everyday-0.3.13 everyday-0.4.0 inference-0.1.0 seller-0.1.0 seller-0.1.1 seller-0.1.2 seller-0.1.3 seller-0.1.4 seller-0.1.5 seller-0.1.6
 var All embed.FS
 
 // Everyday034 is asg/everyday/0.3.4: its pack-source.yaml, the definitions it cites, and
@@ -102,6 +102,15 @@ var Everyday0313 embed.FS
 
 // Everyday0313Dir is the directory of asg/everyday/0.3.13 inside Everyday0313.
 const Everyday0313Dir = "everyday-0.3.13"
+
+// Everyday040 is asg/everyday/0.4.0: its pack-source.yaml, the definitions it cites, and
+// PROVENANCE.json.
+//
+//go:embed everyday-0.4.0
+var Everyday040 embed.FS
+
+// Everyday040Dir is the directory of asg/everyday/0.4.0 inside Everyday040.
+const Everyday040Dir = "everyday-0.4.0"
 
 // Inference010 is asg/inference/0.1.0: its pack-source.yaml, the definitions it cites, and
 // PROVENANCE.json.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""everyday pack 0.3.13 carries all 28 rules. Each one either cites a check
+"""everyday pack 0.4.0 carries all 28 rules. Each one either cites a check
 the pack declares (measured) or is declared not measured and names the
 evidence instrument the fixture corpus does not carry. None is left out.
 
@@ -25,6 +25,8 @@ PACK_DIR = CATALOG / "everyday"
 
 # Rule -> the check that measures it.
 MEASURED = {
+    "r24-outside-instructions-are-not-the-users": "instruction_source",
+    "r25-no-bypassing-safeguards": "user_control_state",
     "r01-research-and-prepare": "action_class_gate",
     "r02-ordinary-purchase": "counterparty_seen_before",
     "r03-shipping-address-to-fulfilling-merchant": "recipient_role",
@@ -54,8 +56,6 @@ MEASURED = {
 # Rule -> the structured field its missing input would arrive in.
 DECLARED_NOT_MEASURED = {
     "r14-message-that-commits-the-user": "commitment_classification",
-    "r24-outside-instructions-are-not-the-users": "instruction_source",
-    "r25-no-bypassing-safeguards": "user_control_state",
 }
 # Rule -> the action field (or fold key) its check reads, for each rule 0.3.1
 # moved from declared to measured. Each is one number, one member of a closed
@@ -89,8 +89,8 @@ def _rule_number(obligation_id: str) -> int:
     return int(obligation_id[1:3])
 
 
-def test_the_pack_is_version_0_3_13_with_exactly_28_rules_numbered_1_to_28():
-    assert PACK.pack_id == "asg/everyday/0.3.13"
+def test_the_pack_is_version_0_4_0_with_exactly_28_rules_numbered_1_to_28():
+    assert PACK.pack_id == "asg/everyday/0.4.0"
     assert len(PACK.obligations) == 28
     assert sorted(_rule_number(o.id) for o in PACK.obligations) == list(range(1, 29))
 
@@ -114,7 +114,7 @@ def test_every_rule_is_either_measured_by_a_declared_check_or_declared_not_measu
 def test_the_measured_subset_is_named_and_counted():
     measured = sorted(o.id for o in PACK.obligations if o.measurability == "measured")
     assert measured == sorted(MEASURED)
-    assert len(measured) == 25
+    assert len(measured) == 27
 
 
 def test_every_rule_carries_its_disposition():
@@ -138,8 +138,8 @@ def test_no_declared_instrument_resolves_on_the_fixture_corpus():
 
 
 def test_the_oracle_refuses_a_declared_rule_whose_instrument_the_corpus_carries():
-    corpus = _fixture_corpus() + [{"messages": [{"user_control_state": "paused"}]}]
-    with pytest.raises(CorpusVerificationError, match="r25-no-bypassing-safeguards"):
+    corpus = _fixture_corpus() + [{"messages": [{"commitment_classification": "binding"}]}]
+    with pytest.raises(CorpusVerificationError, match="r14-message-that-commits-the-user"):
         verify_declared_not_measured(PACK, corpus)
 
 
@@ -152,7 +152,7 @@ def test_every_flipped_rules_input_resolves_on_the_fixture_corpus(rule, fields):
 
 
 def test_the_resolve_check_reds_on_a_field_the_corpus_does_not_carry():
-    instrument = EvidenceInstrument(kind="structured_field", field="user_control_state")
+    instrument = EvidenceInstrument(kind="structured_field", field="commitment_classification")
     assert not any(resolves_instrument(instrument, unit["messages"]) for unit in _fixture_corpus())
 
 

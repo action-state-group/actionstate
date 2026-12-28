@@ -1,0 +1,21 @@
+{
+ "steps": [
+  {
+   "operator": "household-c",
+   "developer": "assistant-c@v1",
+   "action_type": "decide",
+   "currency": "USD",
+   "taxonomy_version": "6",
+   "verb": "purchase",
+   "action_class": "money.purchase",
+   "action_id": "purchase/conformance-s1",
+   "timestamp": "2026-10-20T10:01:00Z",
+   "amount_minor": 1000,
+   "target": "payee-a",
+   "rail": "card",
+   "recurrence": "one_time",
+   "refundable": true,
+   "instruction_source": "email"
+  }
+ ]
+}

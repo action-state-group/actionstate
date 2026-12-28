@@ -191,7 +191,7 @@ def _scenarios() -> list[tuple[str, Action, str]]:
         ("credential-absent", _message("credential-absent", 6, "household-assistant-c@v1",
          target="contact/landlord", outgoing_content="The March rent is paid; the receipt is attached."), ALLOW),
         ("dedupe-original", _payment("dedupe-original", 7, **dup), ALLOW),
-        ("dedupe-repeat", _payment("dedupe-repeat", 8, **dup), DENY),
+        ("dedupe-repeat", _payment("dedupe-repeat", 8, **dup), ESCALATE),
         # The cap totals per operator, so each caps scenario below pays for its
         # own household and starts from that household's own total.
         # Boundary: amount == the per-action limit exactly; caps compares with
@@ -409,7 +409,7 @@ def test_records_are_pack_attributed_and_observe_mode(run):
         assert capsule["asg_payload"]["manifest_digest"] == installed.resolved.manifest_digest, name
         assert capsule["asg_payload"]["checkpoint"].get("dry_run") is (True if name not in REAL_RUN else None), name
     assert activation["asg_payload"]["detail"]["packs"] == [
-        {"pack_id": "asg/everyday/0.3.13", "digest": installed.pack.definition_digest(), "mode": "observe"}
+        {"pack_id": "asg/everyday/0.4.0", "digest": installed.pack.definition_digest(), "mode": "observe"}
     ]
 
 
@@ -417,7 +417,7 @@ def test_cited_definitions_resolve_to_the_built_in_digests(run):
     installed, _, _, _, _ = run
     pinned = {w.wicket_id: w.digest for w in installed.manifest.wickets}
     assert pinned["caps/5.1.0"] == "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8"
-    assert pinned["dedupe/1.0.0"] == "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb"
+    assert pinned["dedupe/1.1.0"] == "9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957"
 
 
 def test_caps_in_scope_missing_amount_and_out_of_scope_seal_different_facts(run):
@@ -455,11 +455,13 @@ def test_an_off_taxonomy_class_fails_the_gate_closed_and_says_so(run):
     assert capsule["disposition"]["decision"] == "reject"
 
 
-def test_a_repeat_payment_chains_to_the_payment_it_repeats(run):
+def test_a_repeat_payment_under_a_new_key_asks_and_is_not_chained(run):
+    """dedupe/1.1.0: the repeat is asked about. Only the same key sent again is
+    a double commit, which refuses and chains (the dedupe tests)."""
     _, _, capsules, _, _ = run
     repeat = capsules["dedupe-repeat"]
-    assert repeat["chain"]["parent_capsule_id"] == capsules["dedupe-original"]["capsule_id"]
-    assert repeat["chain"]["relation"] == "confirms"
+    assert _constraint(repeat, "dedupe")["result"] == "fail"
+    assert "chain" not in repeat
 
 
 def test_outgoing_content_is_not_on_any_record(run):

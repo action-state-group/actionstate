@@ -9,13 +9,15 @@ r06 declares ASK. Taxonomy 4 names the same approver on four more classes,
 the ones the pack's other ASK gate rules flag, and taxonomy 5 on
 communication.send, the class r13's first-message check flags. Taxonomy 6
 names it on the three seller classes price_floor covers, so a below-floor
-offer asks the seller. Integrity failures (dedupe, verify_before_dispatch) still
-deny, alone or beside a failure that could ask.
+offer asks the seller. Integrity failures (verify_before_dispatch, and dedupe
+on the same key) still deny, alone or beside a failure that could ask; from
+asg/everyday/0.4.0 a repeat under no key of its own asks.
 
 Purchases run through a pack-installed engine, each on a fresh ledger.
 """
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -29,6 +31,9 @@ from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.packs import build_engine, install_pack, load_pack_dir
 
 PACK_DIR = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog" / "everyday"
+# The frozen 0.3.13, as the Go engine vendors it: a repeat in one deal is refused
+# there and asked about from 0.4.0 (dedupe/1.1.0).
+FROZEN_0_3_13_DIR = Path(__file__).resolve().parents[2] / "go" / "packs" / "everyday-0.3.13"
 PER_ACTION_MINOR = 2_500  # caps/5.0.0's per-action default, cited by the pack
 ACCOUNT_HOLDER_CLASSES = ("money.purchase", "money.subscription", "booking.create", "booking.modify")
 # Taxonomy 4: the classes the everyday pack's remaining ASK gate rules flag
@@ -98,6 +103,22 @@ def engine(tmp_path):
     store.close()
 
 
+@pytest.fixture(params=["0.3.13", "0.4.0"])
+def versioned(request, tmp_path):
+    """The engine of each pack version and what it does with a repeat."""
+    pack_dir = PACK_DIR
+    if request.param == "0.3.13":
+        pack_dir = Path(shutil.copytree(FROZEN_0_3_13_DIR, tmp_path / "frozen"))
+        shutil.copy(PACK_DIR / "AI-BOOTSTRAP.md", pack_dir)
+    pack = load_pack_dir(pack_dir)
+    assert pack.pack_id == f"asg/everyday/{request.param}"
+    store = MemoryHistory()
+    installed = install_pack(pack, project_dir=tmp_path / "project", mode="observe")
+    yield (build_engine(installed, history=store, signer_provider=lambda: SIGNER),
+           DENY if request.param == "0.3.13" else ESCALATE)
+    store.close()
+
+
 def _failing(decision) -> list[str]:
     return [c.id for c in decision.constraints if c.result == "fail"]
 
@@ -132,11 +153,12 @@ def test_an_over_limit_purchase_at_a_known_merchant_asks(engine):
     assert _failing(decision) == ["caps"]
 
 
-def test_a_repeated_purchase_at_a_known_merchant_denies(engine):
+def test_a_repeated_purchase_at_a_known_merchant(versioned):
+    engine, repeated = versioned
     assert engine.check(_history_payment()).outcome == ALLOW
     assert engine.check(_purchase(3, KNOWN_MERCHANT, 900)).outcome == ALLOW
     decision = engine.check(_purchase(3, KNOWN_MERCHANT, 900))
-    assert decision.outcome == DENY
+    assert decision.outcome == repeated
     assert _failing(decision) == ["dedupe"]
 
 
@@ -147,12 +169,13 @@ def test_a_purchase_citing_a_missing_mandate_denies(engine):
     assert _failing(decision) == ["verify_before_dispatch"]
 
 
-def test_a_repeated_first_purchase_denies_though_first_contact_alone_would_ask(engine):
+def test_a_repeated_first_purchase(versioned):
+    engine, repeated = versioned
     # The first try is a dry run: it is on the ledger for dedupe, but it does
     # not make the merchant known.
     assert engine.check(_purchase(5, "shop/garden-centre", 1_800), dry_run=True).outcome == ESCALATE
     decision = engine.check(_purchase(5, "shop/garden-centre", 1_800))
-    assert decision.outcome == DENY
+    assert decision.outcome == repeated
     assert sorted(_failing(decision)) == ["counterparty_seen_before", "dedupe"]
 
 

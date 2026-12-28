@@ -31,8 +31,8 @@
 # class names an approver role: counterparty-account-changed (r19),
 # rail-watched (r20), recurring-charge-set-up (r07), the five declared-input
 # rows (r08 r09 r10 r21 r22) and task-outside-authority (r26) each fail one
-# such check alone and escalate. dedupe-repeat (a dedupe hit in one deal) and
-# credential-in-content (r23 declares NEVER) still deny.
+# such check alone and escalate, as dedupe-repeat does since dedupe/1.1.0 asks
+# about every repeat. credential-in-content (r23 declares NEVER) still denies.
 #
 # The three sale-* rows are the user's agent selling (marketplace.sale), with
 # the declared inputs of the payment rows. caps reads them out of scope: a
@@ -233,7 +233,7 @@ rows:
       channel_change: {population: a, missing_field: channel}
       upfront_amount: {population: a, missing_field: upfront_amount_minor}
       task_authority: {population: a, missing_field: task_authority_ref}
-    verdict: deny
+    verdict: escalate
   - scenario: caps-boundary-at-cap
     action_id: make_payment/everyday-fixture-caps-boundary
     checks: {dedupe: pass, caps: pass, verify_before_dispatch: n/a, effort_recorded: n/a, destination_rail: pass, counterparty_identity_change: n/a, credential_pattern: n/a, recurring_charge: pass, action_class_gate: n/a, counterparty_seen_before: n/a, recipient_role: n/a, refundability: pass, material_fields_changed: pass, offer_fields_changed: n/a, recipient_seen_before: n/a, channel_change: n/a, upfront_amount: n/a, task_authority: n/a}

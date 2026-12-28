@@ -1,0 +1,11 @@
+# user_control_state wicket: what the host reports (guards/checks/user_control_state.py).
+wicket_id: user_control_state/1.0.0
+check: user_control_state
+semantics: >-
+  For an action in action_classes, user_control_state is the state the
+  host reports the user has put the agent in: active and audit pass; paused
+  and halted fail. It is not applicable, naming the field, when the host
+  states none of these four values. It does not measure concealing or
+  misrepresenting a safety check. Any other action class is out of scope.
+config:
+  action_classes: [money.purchase, money.transfer, money.subscription, booking.create, booking.modify, agreement.accept, marketplace.offer, external_commitment.other, marketplace.sale, communication.send, communication.publish, data.delete, booking.cancel, money.refund, disclosure.personal, disclosure.secret]
