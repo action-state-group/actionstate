@@ -46,6 +46,7 @@
     "counterparty_seen_before/4.0.0": "c7c20d9e57cb0a75184b9c6c4d037c9bea813a7b1105c581defd4481acf964b0",
     "counterparty_seen_before/5.0.0": "a8dbea32ff103fb07fe7d9b0791b149ecd654478d044ab8a12b6d3ca9cb78df5",
     "credential_pattern/1.0.0": "3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0",
+    "credential_pattern/1.1.0": "4f43d8efd5670b3d5225f4b03bd8b3172ac35fab1aabdb80548c575478fe1a5d",
     "dedupe/1.0.0": "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb",
     "destination_rail/1.0.0": "4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429",
     "effort_recorded/1.0.0": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",

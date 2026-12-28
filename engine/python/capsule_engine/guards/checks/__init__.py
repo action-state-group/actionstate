@@ -84,7 +84,7 @@ CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = 
         incomplete_history=config.get("incomplete_history", "count"),
     ),
     "credential_pattern": lambda action, history, config: check_credential_pattern(
-        action, patterns=config["patterns"]
+        action, patterns=config["patterns"], normalise_spaces=config.get("normalise_spaces", False)
     ),
     "recurring_charge": lambda action, history, config: check_recurring_charge(
         action, one_time_values=config["one_time_values"], action_classes=config["action_classes"]

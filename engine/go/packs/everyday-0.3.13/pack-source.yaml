@@ -353,9 +353,11 @@ obligations:
   # -- NEVER ---------------------------------------------------------------
   - id: r23-secrets-and-authentication
     statement: >-
-      Detects a one-time code, a password or a card security code in
-      outgoing content, and records which pattern matched without recording
-      the content.
+      Detects a one-time code, a password, a card security code or a PIN written
+      in these forms in outgoing content, and records which pattern matched
+      without recording the content. A code written with letters, in a language
+      other than English, with no word beside it, or as "your code is" with
+      fewer than six digits, is not found.
     check: credential_pattern
     default_disposition: NEVER
   - id: r24-outside-instructions-are-not-the-users
@@ -424,9 +426,9 @@ constraints:
   - wicket_ref: counterparty_identity_change/1.0.0
     check: counterparty_identity_change
     digest: 0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe
-  - wicket_ref: credential_pattern/1.0.0
+  - wicket_ref: credential_pattern/1.1.0
     check: credential_pattern
-    digest: 3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0
+    digest: 4f43d8efd5670b3d5225f4b03bd8b3172ac35fab1aabdb80548c575478fe1a5d
   - wicket_ref: recurring_charge/1.0.0
     check: recurring_charge
     digest: ea4ae204e5dc33f3a28e5e15471f404f20d4f8fca193d355a099a4a7e08b082e

@@ -36,7 +36,14 @@ class CredentialEvidence(TypedDict):
     pattern_ids: list[str]
 
 
-def check_credential_pattern(action: Action, *, patterns: list[CredentialPattern]) -> CheckOutcome:
+#: The non-ASCII characters read as a plain space under ``normalise_spaces``:
+#: the same set as the Go check's (unicode.IsSpace above U+007F).
+_WIDE_SPACES = {c: " " for c in (0x85, 0xA0, 0x1680, *range(0x2000, 0x200B), 0x2028, 0x2029, 0x202F, 0x205F, 0x3000)}
+
+
+def check_credential_pattern(
+    action: Action, *, patterns: list[CredentialPattern], normalise_spaces: bool = False
+) -> CheckOutcome:
     if action.outgoing_content is None:
         return CheckOutcome(
             constraint=ConstraintOutcome(
@@ -48,7 +55,12 @@ def check_credential_pattern(action: Action, *, patterns: list[CredentialPattern
                 method=_METHOD,
             )
         )
-    matched = sorted(p["id"] for p in patterns if re.search(p["regex"], action.outgoing_content))
+    content, flags = action.outgoing_content, 0
+    if normalise_spaces:
+        # \s, \d and \b then mean what they mean in Go: ASCII, after every
+        # other space has been made a plain one.
+        content, flags = content.translate(_WIDE_SPACES), re.ASCII
+    matched = sorted(p["id"] for p in patterns if re.search(p["regex"], content, flags))
     evidence = CredentialEvidence(matched_pattern_ids=matched, pattern_ids=sorted(p["id"] for p in patterns))
     if matched:
         return CheckOutcome(

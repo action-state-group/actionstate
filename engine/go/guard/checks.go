@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/action-state-group/actionstate/engine/go/canon"
 	"github.com/action-state-group/actionstate/engine/go/internal/pyrepr"
@@ -625,16 +626,20 @@ type compiledPattern struct {
 // checkCredentialPattern: fail when outgoing content matches any pattern; the
 // evidence carries pattern ids only (credential_pattern.py:39-73). No
 // outgoing content: out of scope, for every action class.
-func checkCredentialPattern(a Action, patterns []compiledPattern) (out Constraint) {
+func checkCredentialPattern(a Action, patterns []compiledPattern, normaliseSpaces bool) (out Constraint) {
 	const id, method = "credential_pattern", "regex_match_v0"
 	defer func() { out.reads = []string{"outgoing_content"} }()
 	if a.OutgoingContent == nil {
 		return outOfScope(id, method)
 	}
+	content := *a.OutgoingContent
+	if normaliseSpaces {
+		content = plainSpaces(content)
+	}
 	var matched, all []string
 	for _, p := range patterns {
 		all = append(all, p.id)
-		if p.re.MatchString(*a.OutgoingContent) {
+		if p.re.MatchString(content) {
 			matched = append(matched, p.id)
 		}
 	}
@@ -651,6 +656,17 @@ func checkCredentialPattern(a Action, patterns []compiledPattern) (out Constrain
 		return c
 	}
 	return decided(id, method, Pass, evidence)
+}
+
+// plainSpaces makes every non-ASCII space a plain one, so a pattern's \s
+// reads "password\u00a0is" as it reads "password is".
+func plainSpaces(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r > unicode.MaxASCII && unicode.IsSpace(r) {
+			return ' '
+		}
+		return r
+	}, s)
 }
 
 // checkRecurringCharge: fail when the declared recurrence is not a one-time

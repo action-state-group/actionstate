@@ -1,6 +1,6 @@
 {
   "pack_id": "asg/everyday/0.3.13",
-  "definition_digest": "65b88b6f35e6be5cdf5cbb6f5a28fc6044c39ee39515a4fb5ec5b93ee0af653c",
+  "definition_digest": "500d33be72aad97a014a69abe9584679dd5893a7d7d19a495d3777f58d5d4572",
   "definition": {
     "pack_id": "asg/everyday/0.3.13",
     "obligations": [
@@ -187,7 +187,7 @@
       },
       {
         "id": "r23-secrets-and-authentication",
-        "statement": "Detects a one-time code, a password or a card security code in outgoing content, and records which pattern matched without recording the content.",
+        "statement": "Detects a one-time code, a password, a card security code or a PIN written in these forms in outgoing content, and records which pattern matched without recording the content. A code written with letters, in a language other than English, with no word beside it, or as \"your code is\" with fewer than six digits, is not found.",
         "check": "credential_pattern",
         "default_disposition": "NEVER"
       },
@@ -330,9 +330,9 @@
         "digest": "0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe"
       },
       {
-        "wicket_id": "credential_pattern/1.0.0",
+        "wicket_id": "credential_pattern/1.1.0",
         "check": "credential_pattern",
-        "digest": "3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0"
+        "digest": "4f43d8efd5670b3d5225f4b03bd8b3172ac35fab1aabdb80548c575478fe1a5d"
       },
       {
         "wicket_id": "recurring_charge/1.0.0",
