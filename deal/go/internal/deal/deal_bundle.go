@@ -39,6 +39,9 @@ func dealBundleRun(c *cobra.Command, use string) error {
 	if c.Flags().Changed("payloads") || c.Flags().Changed("suppress") {
 		return cli.InputError("--deal discloses each step's x-deal-v0 record as the audience allows (--share): --payloads and --suppress do not apply")
 	}
+	if served, err := v1DealBundle(c, use); served || err != nil {
+		return err
+	}
 	audience, _ := c.Flags().GetString("share")
 	recipient, _ := c.Flags().GetString("to")
 	recipient = strings.TrimSpace(recipient)
