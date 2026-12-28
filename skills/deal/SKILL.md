@@ -509,7 +509,16 @@ Never promise a refund or any other outcome.
 
 On an x-deal-v1 deal, an offer or a counter-offer is sealed with `deal
 offer`, never checked with `deal check`, and agreeing is `deal agree`, which
-cites the side's admission decision. `pay` is the payment the user makes,
+cites the side's admission decision. `deal agree` agrees to nothing above the
+most the user will pay, or below the least they will take, and nothing when no
+request is noted. It holds only a limit that is noted, so note theirs (`deal
+note --kind intent`, with `max_total_minor` or `min_total_minor`) before
+agreeing: ask the user if they have not said, and leave it out only when they
+said there is none. `deal offer` does not check the limit: send an offer past
+it only after the user says yes to the new one, noted and confirmed with `deal
+note --kind approval --choice confirm_limits`. When `deal agree` refuses, ask
+the user and follow the refusal: where it allows a new limit, note it only on
+their yes and confirm it the same way. `pay` is the payment the user makes,
 `commit` an act such as a delivery, a booking or a signature (`deal perform`
 rests on it), and `cancel` a cancellation after agreeing (a refund rests on
 it). `sign` is x-deal-v0's: on x-deal-v1 an act cannot rest on a `sign`
