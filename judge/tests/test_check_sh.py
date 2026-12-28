@@ -774,7 +774,8 @@ job_hosted_unit() { ${BOTH:-ctl_build} >/dev/null; }
         go.write_text("""#!/bin/sh
 echo "$*" >>"$OUT/go.log"
 case "$1" in
-  get) sleep "${GO_GET_SLEEP:-0}"; exit "${GO_GET_RC:-0}" ;;
+  env) echo corp.example ;;
+  get) echo "$GONOPROXY $GONOSUMDB" >>"$OUT/direct.log"; sleep "${GO_GET_SLEEP:-0}"; exit "${GO_GET_RC:-0}" ;;
   list) echo v0.0.0-20261217-abcdef123456 ;;
   mod) echo "{\\"Origin\\":{\\"Hash\\":\\"$CE_HASH\\"}}" ;;
 esac
@@ -789,6 +790,9 @@ done
 exec "{shutil.which("git")}" "$@"
 """)
         git.chmod(0o755)
+        # ce_main asks the checkout's build-core-main.sh for go's proxy settings (actionstate#3874)
+        (self.dir / "root" / "scripts").mkdir(parents=True)
+        shutil.copy(ROOT / "scripts" / "build-core-main.sh", self.dir / "root" / "scripts" / "build-core-main.sh")
 
     def run_check(self, **env):
         return subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], capture_output=True, text=True,
@@ -807,6 +811,9 @@ exec "{shutil.which("git")}" "$@"
                                         (self.dir / "go.log").read_text())), 1)
         for line in self.builds():
             self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}}-main GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
+        # our own repository past the module proxy and the checksum database, keeping what go already skips (#3874)
+        own = "github.com/action-state-group/capsule-evidence,corp.example"
+        self.assertEqual((self.dir / "direct.log").read_text().splitlines(), [f"{own} {own}"])
         # the copy is what go edits: the checkout's go.mod is never named
         self.assertNotIn(str(self.dir / "root" / "plugin" / "go" / "go.mod"), (self.dir / "go.log").read_text())
 
