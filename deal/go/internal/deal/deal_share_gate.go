@@ -70,7 +70,7 @@ func dealPageGate(page []byte, events []sealedEvent, allowed ...string) error {
 	if names := gateRefusedTerms(data, events, secrets, words, placeWords, allowed); names != "" {
 		return cli.InputError(err.Error() + " (" + names + ")")
 	}
-	if fields := gateRefusedFields(data, events, secrets, words, placeWords, allowed); fields != "" {
+	if fields := gateRefusedFields(page, events, secrets, words, placeWords, allowed); fields != "" {
 		return cli.InputError(err.Error() + " (it is recorded at " + fields + ")")
 	}
 	return err

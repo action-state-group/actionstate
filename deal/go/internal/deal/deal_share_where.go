@@ -51,8 +51,10 @@ func pageValues(data []byte) []string {
 // the gate refuses and that a refused value of the page holds, so the party can see what to
 // change; never a value. A value the page holds only in part, in other words
 // or encoded is not traced, and the refusal then stays unnamed.
-func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeWords, allowed []string) string {
-	values := pageValues(data)
+func gateRefusedFields(page []byte, events []sealedEvent, secrets, words, placeWords, allowed []string) string {
+	// Split before folding: folding can decode an escape into a quote and
+	// break the JSON, and each value is folded on its own.
+	values := pageValues(dealGateText(page, nil))
 	for i := range values {
 		values[i] = strings.ToLower(foldText(values[i]))
 	}

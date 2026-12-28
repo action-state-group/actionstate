@@ -19,6 +19,8 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	assert.Equal(t, "open.who.name", named(`<p>Tallbrook</p>`))
 	// A member's name is not a value of the page.
 	assert.Empty(t, named(`{"Tallbrook":"buyer"}`))
+	// Nor when folding would break the JSON.
+	assert.Empty(t, named(`{"Tallbrook":"buyer","note":"15%22"}`))
 	// Nor in a page that carries its bundle as a script.
 	bundle := func(value string) string {
 		return `<p>deal</p><script>window.__BUNDLE__ = ` + value + `;</script>`
