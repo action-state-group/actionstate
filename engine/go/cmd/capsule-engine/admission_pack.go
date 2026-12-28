@@ -49,7 +49,7 @@ func ownPack(args []string, stdout, stderr io.Writer) error {
 	}
 	for list, names := range roots {
 		for _, n := range *names {
-			if n == "" || strings.HasPrefix(n, placeholderPrefix) {
+			if n == "" || strings.HasPrefix(n, admission.PlaceholderPrefix) {
 				return fmt.Errorf("%s: %q is not a name", list, n)
 			}
 		}
@@ -89,7 +89,7 @@ func ownPack(args []string, stdout, stderr io.Writer) error {
 		roots []string
 	}{{"witnesses", copied.TrustRoots.Witnesses}, {"controllers", copied.TrustRoots.Controllers}, {"judges", copied.TrustRoots.Judges}} {
 		for _, n := range l.roots {
-			if strings.HasPrefix(n, placeholderPrefix) {
+			if strings.HasPrefix(n, admission.PlaceholderPrefix) {
 				fmt.Fprintf(stderr, "capsule-engine: the copy's %s still hold the placeholder %q\n", l.name, n)
 			}
 		}
