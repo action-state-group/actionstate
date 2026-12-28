@@ -38,7 +38,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		t.Fatalf("never-arrived: %v\n%s", err, text)
 	}
 	for _, want := range []string{
-		"the money is simulated", "the shop says nothing", "the shop refunds", "No money moved", "It is not recorded as sent", "a shop you have not bought from before", "not a person's", "The dispute window of your agreement for this delivery ends ", "1 to 4: as above",
+		"the money is simulated", "the shop says nothing", "the shop refuses", "nothing shows the note is the shop's own words", "the shop refunds", "No money moved", "It is not recorded as sent", "a shop you have not bought from before", "not a person's", "The dispute window of your agreement for this delivery ends ", "1 to 4: as above",
 		"no dispute can be opened", "Silence is not recorded as a refusal", "nothing shows the shop named that payment",
 		"not the words of your request or your yes", "not a bank's or card issuer's copy", "not all of it",
 	} {
@@ -46,7 +46,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 			t.Errorf("the text does not say %q:\n%s", want, text)
 		}
 	}
-	if strings.Count(text, "3 Paid") != 1 || strings.Count(text, "\n5 The shop") != 2 {
+	if strings.Count(text, "3 Paid") != 1 || strings.Count(text, "\n5 The shop") != 3 {
 		t.Errorf("steps 1 to 4 are said once, step 5 for each ending:\n%s", text)
 	}
 	if regexp.MustCompile(`\d{4}-\d\d-\d\dT`).MatchString(text) {
@@ -56,7 +56,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		t.Errorf("the sample left %d files in the home folder", len(after)-len(before))
 	}
 	deals, payments := map[string]bool{}, map[string]bool{}
-	for _, ending := range []string{endingSilence, endingRefund} {
+	for _, ending := range []string{endingSilence, endingRefusal, endingRefund} {
 		var bundle struct {
 			Extensions map[string]struct {
 				Input struct {
@@ -171,7 +171,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 				claims++
 			}
 		}
-		wantLegs := map[string]int{endingSilence: 1, endingRefund: 2}[ending]
+		wantLegs := map[string]int{endingSilence: 1, endingRefusal: 1, endingRefund: 2}[ending]
 		if legs != wantLegs || claims != 1 || paid == "" || (ending == endingRefund && reverses != paid) {
 			t.Errorf("%s: %d payment records, %d statements, paid %q, refund reverses %q", ending, legs, claims, paid, reverses)
 		}
@@ -180,8 +180,8 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		}
 		payments[paid] = true
 	}
-	if len(deals) != 2 {
-		t.Errorf("the two endings share a deal: %v", deals)
+	if len(deals) != 3 {
+		t.Errorf("two endings share a deal: %v", deals)
 	}
 }
 
