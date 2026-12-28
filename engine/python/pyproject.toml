@@ -25,7 +25,7 @@ classifiers = [
 # vendor-of-record copy of the action-class and field conventions.
 dependencies = [
     # Below 0.29: capsule-evidence 0.29.1 writes two kinds of record that 0.29
-    # then refuses (capsule-evidence#1420). Raised together with capsule-evidence.
+    # then refuses (its changelog, 0.30.0). Raised together with capsule-evidence.
     "agent-action-capsule>=0.21.0,<0.29",
     # cll.log: the CLL entry log a store directory keeps (guards/history.py),
     # with its entry count (checkpointed-local-log#98, in 0.8.0).
