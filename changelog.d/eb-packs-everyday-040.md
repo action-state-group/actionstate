@@ -7,3 +7,4 @@
 - The ask on a first payment to another website is not in `0.4.0`: its reader is not built; a deal still holds a payment on a website other than the order's.
 - `r19` reads no account from our own commands.
 - A purchase made as a deal cannot state a refund fee or a cancel-by time, so neither is read there.
+- `deal` reads the rules `0.4.0` only records as it does `0.3.11` to `0.3.13`: they are no difference. A tool released before this reads a `0.4.0` answer and lists them as not fully checked.
