@@ -842,6 +842,17 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       );
     });
 
+    it("says the quantity on the line that says the price of each", async () => {
+      const o = offer();
+      ((o["body"] as Obj)["terms"] as Obj)["quantity"] = 3;
+      const root = await draw(sideInput(o, "keep"), { deal_offer: o });
+      const note = root.querySelector(
+        "[data-tile='item'] .cv-rcpt-card__note",
+      )!;
+      expect(note.querySelectorAll("p, div, br")).toHaveLength(0);
+      expect(note.textContent).toBe("Quantity: 3 · Price each: $60.00");
+    });
+
     it.each<[number | null, string]>([
       [1, "Quantity: 1 · Price: $60.00"],
       [2, "Quantity: 2 · Price each: $60.00"],
