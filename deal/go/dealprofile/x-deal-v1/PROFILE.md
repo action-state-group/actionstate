@@ -636,19 +636,26 @@ the body MUST be valid under v0's closed `body_check`.
 A check records an account number in `terms.conditions.bank_account` as `ending <last four>
 sha256-<64 hex>`: HMAC-SHA-256, under a key of the deal kept in the holder's store, of
 `x-deal/bank-account`, a zero byte and the number without spaces, hyphens, dots and slashes, letters
-upper case. Within one party's records of a deal the same number always gives the same value; the
-buyer's value and the seller's differ, so the two cannot be compared. Values from different deals
-cannot be compared. It is not a plain hash, and the number alone does not reproduce it: for another
-party to compare, the holder discloses the number and that key. A value that gives only the last
-four digits ("ending 4471") is recorded as written. An offer records
-`terms.conditions.bank_account` in the same `ending <last four> sha256-<64 hex>` form, under a value
-made new for the offer in place of the deal's key; the number and that value travel in the offer's
-file beside the signed record, to the other side only, and are in no record or copy, so whoever holds
-both can recompute the form. A check of that number records
-it as the offer did, and needs no key of the deal for it. The request a buyer's intent states and the
-terms a change states record an account the same way. Once an account was recorded in this form, a
-check that has to record or compare an account number when the store no longer has the deal's key is
-refused, and no account is reported as unchanged.
+upper case. Within one party's records of a deal the same number always gives the same value; except
+for a number an offer carries, below, the buyer's value and the seller's differ, so the two cannot be
+compared. Values from different deals cannot be compared. It is not a plain hash, and the number alone
+does not reproduce it: except for a number an offer carries, for another party to compare, the holder
+discloses the number and that key. A value that gives only the last four digits ("ending 4471") is
+recorded as written.
+
+An offer records `terms.conditions.bank_account` in the same `ending <last four> sha256-<64 hex>`
+form, under a value of 32 random bytes made new for the offer, in place of the deal's key. The number
+and that value travel in the offer's file beside the signed record, to the other side only, and are in
+no record or copy. Whoever holds both can recompute the form. A receiver recomputes the form from the
+number and value in the file and refuses the offer where it differs. Where the file carries no number,
+the account is not checked and never reads as a match. A check that gives the offer's number, by a
+holder of that number and value, records it as the offer did and needs no key of the deal for it; a
+check that gives another number records it under the deal's key.
+
+The request a buyer's intent states and the terms a change states record an account the same way.
+Once an account was recorded under the deal's key, a check that has to record or compare an account
+number, other than an offer's, when the store no longer has the deal's key is refused, and no account
+is reported as unchanged.
 
 **The merchant order reference.** A pay check's `payment_ref` is the reference the payment will be
 made under. A card checkout on a website has no rail reference of its own, so this profile defines
