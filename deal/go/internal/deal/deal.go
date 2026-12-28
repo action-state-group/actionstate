@@ -3862,7 +3862,13 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 		}
 		n = strings.ToUpper(strings.TrimSpace(value))
 	}
-	for _, form := range offeredForms(events) {
+	// The offer is held before any local step is: an intent noted first
+	// records its number as it did too.
+	forms := offeredForms(events)
+	if v := s.heldOfferConditions(ctx, dealID)[bankAccountCondition]; accountFingerprint.MatchString(v) {
+		forms = append(forms, v)
+	}
+	for _, form := range forms {
 		if _, nonce, held, err := s.heldOfferAccount(ctx, form); err != nil {
 			return err
 		} else if held && accountForm(nonce, n) == form {

@@ -144,6 +144,20 @@ func TestANumberBesideAnOfferIsHeldToItsDigest(t *testing.T) {
 					assert.NotContains(t, msg, ref)
 				}
 			}
+			if withNumber {
+				signed := offerAccountForm(mustPropose(t, file))
+				withSession(t, func(s *dealSession) {
+					events, err := s.v1StoredEvents(t.Context(), dealID)
+					require.NoError(t, err)
+					asked := ""
+					for _, se := range events {
+						for _, terms := range eventTerms(se.Event) {
+							asked += terms.Conditions[bankAccountCondition]
+						}
+					}
+					assert.Contains(t, asked, signed, "the first intent records it as the offer did")
+				})
+			}
 			out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"`+offeredAccount+`"}}}`))
 			b, err := json.Marshal(out)
 			require.NoError(t, err)
