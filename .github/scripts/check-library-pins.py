@@ -28,9 +28,9 @@ RUST_LIBRARIES = ("agent-action-capsule", "capsule-evidence-artifact", "capsule-
 LAG = "moving it changes shipped pack or page bytes, a change of its own (actionstate#3517)"
 # (file, library, version): why it may stay behind.
 EXCEPTIONS = {
-    ("engine/go/go.mod", "agent-action-capsule", "0.28.0"): LAG,
+    ("engine/go/go.mod", "agent-action-capsule", "0.31.0"): "stays behind until agent-action-capsule go/v0.39.0 (actionstate#3517)",
     ("engine/go/go.mod", "capsule-evidence", "0.8.0"): LAG,
-    ("engine/go/go.mod", "checkpointed-local-log", "0.6.0"): LAG,
+    ("engine/go/go.mod", "checkpointed-local-log", "0.8.0"): "stays behind until agent-action-capsule go/v0.39.0 (actionstate#3517)",
 }
 
 DOCS = ("README.md", "docs/GUIDE.md")
