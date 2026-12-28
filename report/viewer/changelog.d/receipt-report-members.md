@@ -11,3 +11,4 @@
 
 - Where one side alone recorded two or more refunds, the headline gives their total, or how many where the amounts cannot be added.
 - A note under an amount puts a space, not a dot, after a sentence that ends in a full stop.
+- On the buyer's own page those headlines say "to you"; records under one transfer reference and two currencies are said as such; where both sides recorded and the buyer recorded less, the headline gives both totals.

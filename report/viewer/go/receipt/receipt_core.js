@@ -6804,7 +6804,7 @@
     if (["ruled_not_met", "in_dispute", "in_disagreement", "other_not_met"].indexOf(verdict.line) >= 0) return null;
     var self = this;
     var records = this.refundRecords(model);
-    if (records !== null && records.sent.length && records.got.length) return this.refundNote(model);
+    if (records !== null && records.sent.length && records.got.length) return this.refundShortfall(model, records) || this.refundNote(model);
     var paidBack = this.paidBackLine(model);
     if (paidBack !== null) return paidBack;
     var refunds = model.sealed_steps.filter(function (s) { return s.reverses && s.leg !== null && vof(s.leg).status === "settled"; });
@@ -6814,7 +6814,7 @@
     var money = self.rawMoney(step, payee ? "received" : "amount");
     if (money === null) return null;
     var values = { amount: self.val(money.value, money.src, "amount") };
-    if (!payee && side === "seller") return w(this.refundReader(model) === "seller" ? "deal.top.refund.sent.own" : "deal.top.refund.sent.shared", values);
+    if (!payee && side === "seller") return w("deal.top.refund.sent." + this.refundSaidTo(model), values);
     if (payee && side === "buyer") {
       var paid = ownLeg(model), settled = paid !== null && paid.status === "settled";
       if (this.ownPage(model) && !drawShared) return model.role === "buyer" ? w(settled ? "deal.top.refund.received.paid" : "deal.top.refund.received.own", values) : null;
@@ -6824,8 +6824,33 @@
     return null;
   };
 
+  // How a headline about the seller's refund records names the two sides, by whose page reads it.
+  P.refundSaidTo = function (model) {
+    var reader = this.refundReader(model);
+    return reader === "seller" ? "own" : reader === "buyer" ? "buyer" : "shared";
+  };
+  // The headline where both sides recorded and the buyer's records add up to less than the seller's. Null where either side cannot be added (two units, one reference on two records) or a receive fee is in it.
+  P.refundShortfall = function (model, records) {
+    var self = this;
+    // "of it" only where each of the buyer's records can be of one of the seller's transfers.
+    if (!records.got.every(function (g) { return records.sent.some(function (s) { return !otherTransfer(vof(s.leg).payment_ref, vof(g.leg).payment_ref); }); })) return null;
+    var side = function (steps, member) {
+      var money = steps.map(function (s) { return self.rawMoney(s, member); });
+      if (money.indexOf(null) >= 0 || sameReferences(steps) !== "none") return null;
+      var total = sumOf(money.map(function (m) { return m.value; }));
+      if (total === null) return null;
+      var node = money.length === 1 ? self.val(money[0].value, money[0].src, "amount")
+        : derivedNode(self.d, "total", FORMATS.amount(total), money.map(function (m) { return m.src; }));
+      return { total: total, node: node };
+    };
+    var fee = records.got.some(function (s) { var m = self.rawMoney(s, "received"); return m !== null && settledTotal(m, s, true) !== String(get(m.value, "value")); });
+    var sent = side(records.sent, "amount"), got = side(records.got, "received");
+    if (fee || sent === null || got === null || sent.total.assetCode !== got.total.assetCode || sent.total.assetScale !== got.total.assetScale || BigInt(got.total.value) >= BigInt(sent.total.value)) return null;
+    return w("deal.top.refund.both." + this.refundReader(model) + (records.sent.length === 1 ? ".one" : ".several"), { sent: sent.node, received: got.node });
+  };
+
   // Several settled refunds recorded by one side alone: the one-record line in the plural, with their total. The count
-  // stands in for the total where the records cannot be added: two units, or one transfer reference on two records.
+  // or the amounts, stand in for the total where the records cannot be added (two units, one transfer reference on two records).
   P.refundsLine = function (model, refunds) {
     var self = this;
     var payee = function (s) { return vof(s.leg).leg.indexOf("payee") === 0; };
@@ -6833,18 +6858,18 @@
     if (!sent && !refunds.every(function (s) { return payee(s) && self.stepRole(model, s) === "buyer"; })) return null;
     var money = refunds.map(function (s) { return self.rawMoney(s, sent ? "amount" : "received"); });
     if (money.indexOf(null) >= 0) return null;
-    var total = sumOf(money.map(function (m) { return m.value; }));
-    var apart = refunds.every(function (s, i) {
-      return refunds.slice(i + 1).every(function (t) {
-        var a = vof(s.leg).payment_ref, b = vof(t.leg).payment_ref;
-        return a === null || b === null || a.type === CASH_REF || a.value === "" || a.type !== b.type || otherTransfer(a, b);
-      });
-    });
-    var sum = total !== null && apart;
-    var values = sum ? { amount: derivedNode(this.d, "total", FORMATS.amount(total), money.map(function (m) { return m.src; })) }
-      : { n: derivedNode(this.d, "count", refunds.length, refunds.map(function (s) { return s.leg.src; })) };
+    var total = sumOf(money.map(function (m) { return m.value; })), same = sameReferences(refunds);
+    var sum = total !== null && same === "none";
+    var values = sum ? { amount: derivedNode(this.d, "total", FORMATS.amount(total), money.map(function (m) { return m.src; })) } : null;
+    var count = function () { return derivedNode(self.d, "count", refunds.length, refunds.map(function (s) { return s.leg.src; })); };
+    if (sent) {
+      // With no total: records under one reference are counted and said so; else (two units) each amount is named.
+      var tail = sum ? ".several" : same !== "none" ? "." + (same === "all" ? "same" : "some") : ".apart";
+      if (values === null) values = same !== "none" ? { n: count() } : { amount: this.sentenceList(money.map(function (m) { return self.val(m.value, m.src, "amount"); })) };
+      return w("deal.top.refund.sent." + this.refundSaidTo(model) + tail, values);
+    }
     var tail = sum ? ".several" : ".count";
-    if (sent) return w((this.refundReader(model) === "seller" ? "deal.top.refund.sent.own" : "deal.top.refund.sent.shared") + tail, values);
+    if (values === null) values = { n: count() };
     var paid = ownLeg(model), settled = paid !== null && paid.status === "settled";
     if (this.ownPage(model) && !drawShared) return model.role === "buyer" ? w((settled ? "deal.top.refund.received.paid" : "deal.top.refund.received.own") + tail, values) : null;
     var records = settled ? this.refundRecords(model) : null;
@@ -6936,6 +6961,18 @@
       return JSON.stringify([value, q]);
     };
     return id(a) !== id(b);
+  }
+  // Which records name the same transfer as another: "none", "all" (every pair) or "some". No reference, or cash, says nothing.
+  function sameReferences(steps) {
+    var same = 0, pairs = 0;
+    steps.forEach(function (s, i) {
+      steps.slice(i + 1).forEach(function (t) {
+        var a = vof(s.leg).payment_ref, b = vof(t.leg).payment_ref;
+        pairs++;
+        if (a !== null && b !== null && a.type !== "" && a.type !== CASH_REF && a.value !== "" && b.value !== "" && a.type === b.type && !otherTransfer(a, b)) same++;
+      });
+    });
+    return same === 0 ? "none" : same === pairs ? "all" : "some";
   }
   // The total of money values of one asset and scale; null for two units or a value that is not a whole number.
   function sumOf(values) {

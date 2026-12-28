@@ -11,6 +11,8 @@ type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 const fixture = FIXTURES.find((f) => f.name === "buyer-paid/keep-copy")!;
 
 type Page = "buyer" | "seller" | "shared-buyer" | "shared-seller";
+/** Each seller record's transfer reference and currency. */
+type Edit = { refs?: string[]; currencies?: string[]; type?: string };
 
 /** The page of a copy holding one settled payment of 4200 and the refund records given (their amounts, or null). */
 async function draw(
@@ -22,7 +24,7 @@ async function draw(
   asShared = false,
   cash = false,
   rail?: string,
-  second?: { ref: string; currency: string },
+  edit?: Edit,
   elsewhere?: string,
 ): Promise<string> {
   const root = await editedDealPage(
@@ -85,12 +87,11 @@ async function draw(
         );
       if (sent !== null && Array.isArray(sent))
         steps.slice(1).forEach((s, i) => {
-          s["leg"].value.payment_ref.value = `s${i}`;
-          if (i === 1 && second) {
-            s["leg"].value.payment_ref.value =
-              second.ref === "r1" ? "s0" : "s1";
-            s["money"].amount.value.assetCode = second.currency;
-          }
+          s["leg"].value.payment_ref.value = edit?.refs?.[i] ?? `s${i}`;
+          if (edit?.type !== undefined)
+            s["leg"].value.payment_ref.type = edit.type;
+          if (edit?.currencies)
+            s["money"].amount.value.assetCode = edit.currencies[i];
         });
       if (got !== null && Array.isArray(got))
         steps.slice(-got.length).forEach((s, i) => {
@@ -270,7 +271,7 @@ const HELD = "this copy holds no record of the buyer receiving it";
 const PROOF = "this page checks no payment proof.";
 
 describe("the headline where both sides recorded the refund", () => {
-  it.each(CASES.filter(([, , sent, got]) => sent !== null && got !== null))(
+  it.each(CASES.filter(([, , sent, got]) => sent !== null && sent === got))(
     "%s",
     async (_name, page, sent, got, line) => {
       expect(await draw(page, sent, got, HEADLINE)).toBe(line);
@@ -385,10 +386,9 @@ describe("several refund records of one side", () => {
     },
   );
 
-  it("are each said where both sides recorded, in the headline too", async () => {
+  it("are each said under the amount where both sides recorded", async () => {
     const line = `${S} ${TWO}; you recorded receiving $10.00 · ${NOT}`;
     expect(await draw("buyer", ["1000", "2000"], "1000")).toContain(line);
-    expect(await draw("buyer", ["1000", "2000"], "1000", HEADLINE)).toBe(line);
   });
 
   it.each<[Page, string]>([
@@ -458,67 +458,108 @@ describe("a refund of a test payment", () => {
   });
 });
 
-const twoOfOne = (page: Page, ref: string, currency: string) =>
-  draw(
-    page,
-    ["1000", "2000"],
-    null,
-    HEADLINE,
-    undefined,
-    false,
-    false,
-    undefined,
-    { ref, currency },
-  );
+const headlineOfSent = (page: Page, sent: string[], edit: Edit) =>
+  draw(page, sent, null, HEADLINE, undefined, false, false, undefined, edit);
 
 const SENT = "This file holds no record of the buyer receiving the money.";
-const SELLER = "The seller recorded refunds of $30.00 in total to the buyer.";
+const YOU = "This file holds no record of you receiving the money.";
+const PAGES: [Page, string, string, string][] = [
+  ["buyer", "The seller", "to you", YOU],
+  ["seller", "You", "to the buyer", SENT],
+  ["shared-buyer", "The seller", "to the buyer", SENT],
+  ["shared-seller", "The seller", "to the buyer", SENT],
+];
 
-describe("the headline where one side recorded two refunds", () => {
-  it.each<[Page, string]>([
-    ["buyer", `${SELLER} ${SENT}`],
-    ["shared-buyer", `${SELLER} ${SENT}`],
-    ["shared-seller", `${SELLER} ${SENT}`],
-    ["seller", `You recorded refunds of $30.00 in total to the buyer. ${SENT}`],
-  ])("says the seller's total (%s page)", async (page, line) => {
-    expect(await draw(page, ["1000", "2000"], null, HEADLINE)).toBe(line);
-  });
+describe.each(PAGES)(
+  "the headline with the seller's refund records alone (%s page)",
+  (page, who, to, tail) => {
+    it("says one refund", async () => {
+      const line =
+        page === "buyer"
+          ? "The seller recorded refunding you $10.00."
+          : `${who} recorded refunding the buyer $10.00.`;
+      expect(await draw(page, "1000", null, HEADLINE)).toBe(`${line} ${tail}`);
+    });
+    it("gives the total of two", async () => {
+      expect(await draw(page, ["1000", "2000"], null, HEADLINE)).toBe(
+        `${who} recorded refunds of $30.00 in total ${to}. ${tail}`,
+      );
+    });
+    it("counts records under one reference, with no total", async () => {
+      expect(
+        await headlineOfSent(page, ["1000", "2000"], { refs: ["a", "a"] }),
+      ).toBe(
+        `${who} made 2 refund records with the same transfer reference. ${tail}`,
+      );
+    });
+    it("counts them where only some share a reference", async () => {
+      expect(
+        await headlineOfSent(page, ["1000", "2000", "500"], {
+          refs: ["a", "a", "b"],
+        }),
+      ).toBe(
+        `${who} made 3 refund records, some with the same transfer reference. ${tail}`,
+      );
+    });
+    it("names the amounts of two currencies", async () => {
+      expect(
+        await headlineOfSent(page, ["1000", "2000"], {
+          currencies: ["USD", "EUR"],
+        }),
+      ).toBe(`${who} recorded refunds of $10.00 and 20.00 EUR ${to}. ${tail}`);
+    });
+  },
+);
 
-  it.each<[Page, string, string]>([
-    [
-      "buyer",
-      "1000",
-      "Payment recorded; you recorded receiving $30.00 back in total.",
-    ],
-    [
-      "shared-seller",
-      "1000",
-      "Payment recorded; the buyer recorded receiving $30.00 back in total.",
-    ],
-    [
-      "shared-buyer",
-      "2200",
-      "Payment recorded and refunded: the buyer recorded receiving $42.00 back in total.",
-    ],
-  ])("says the buyer's total (%s page)", async (page, first, line) => {
-    expect(await draw(page, null, [first, "2000"], HEADLINE)).toBe(line);
-  });
-
-  it.each<[Page, string]>([
-    ["buyer", `The seller recorded 2 refunds to the buyer. ${SENT}`],
-    ["seller", `You recorded 2 refunds to the buyer. ${SENT}`],
-  ])(
-    "says how many where two records share a transfer reference (%s page)",
-    async (page, line) => {
-      const root = await twoOfOne(page, "r1", "USD");
-      expect(root).toBe(line);
+describe("the headline where the buyer recorded less than the seller", () => {
+  const PEOPLE: [Page, string, string][] = [
+    ["buyer", "The seller", "you"],
+    ["seller", "You", "the buyer"],
+    ["shared-buyer", "The seller", "the buyer"],
+  ];
+  it.each(PEOPLE)(
+    "gives both figures of one transfer (%s page)",
+    async (page, who, receiver) => {
+      expect(await draw(page, "4200", "1000", HEADLINE)).toBe(
+        `${who} recorded refunding $42.00; ${receiver} recorded receiving $10.00 of it.`,
+      );
     },
   );
-
-  it("says how many where the two are in two currencies", async () => {
-    expect(await twoOfOne("buyer", "r2", "EUR")).toBe(
-      `The seller recorded 2 refunds to the buyer. ${SENT}`,
-    );
+  it.each(PEOPLE)(
+    "gives the seller's total of two (%s page)",
+    async (page, who, receiver) => {
+      expect(await draw(page, ["1000", "2000"], "1000", HEADLINE, "s0")).toBe(
+        `${who} recorded refunds of $30.00 in total; ${receiver} recorded receiving $10.00 of it.`,
+      );
+    },
+  );
+  it("does not say 'of it' of a transfer the seller did not record", async () => {
+    expect(
+      await draw("buyer", ["1000", "2000"], "1000", HEADLINE, "t9"),
+    ).not.toContain("of it");
+  });
+  it("is not said where the buyer recorded as much or more", async () => {
+    for (const got of ["3000", "4000"])
+      expect(
+        await draw("buyer", ["1000", "2000"], got, HEADLINE, "s0"),
+      ).not.toContain("of it");
+  });
+  it("takes no reference of an empty kind for the same one", async () => {
+    expect(
+      await headlineOfSent("seller", ["1000", "2000"], {
+        refs: ["a", "b"],
+        type: "",
+      }),
+    ).toContain("$30.00 in total");
+  });
+  it("takes no empty reference for the same one", async () => {
+    for (const refs of [
+      ["a", ""],
+      ["", "a"],
+    ])
+      expect(
+        await headlineOfSent("seller", ["1000", "2000"], { refs }),
+      ).toContain("$30.00 in total");
   });
 });
 
