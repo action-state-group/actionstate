@@ -3613,10 +3613,6 @@ func loneSurrogateEscape(raw string) bool {
 	return false
 }
 
-// bankAccountCondition is the one condition whose value a check seals as a
-// fingerprint and the last four characters (actionstate#3827).
-const bankAccountCondition = "bank_account"
-
 var (
 	accountNumber      = regexp.MustCompile(`^(?:[A-Z]{2}[A-Z0-9]{3,32}|[0-9]{5,34})$`)
 	accountSeparators  = strings.NewReplacer(" ", "", "-", "", ".", "", "/", "")
