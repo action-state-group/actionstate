@@ -47,7 +47,7 @@ func dealCheckpointStatusCommand() *cobra.Command {
 		// log is opened, and a v0 deal's log opens in the same session, so
 		// the shelf is opened and locked once (docs/design/2568-v1-history.md
 		// section 5).
-		s, err := openDealStoreRead(c.Context(), p)
+		s, err := openDealReadFor(c.Context(), p, dealID)
 		if err != nil {
 			return err
 		}
@@ -56,13 +56,13 @@ func dealCheckpointStatusCommand() *cobra.Command {
 		if v1, err := s.isV1Deal(c.Context(), dealID); err != nil {
 			return err
 		} else if v1 {
-			out, err = s.v1CheckpointStatus(c.Context(), p, dealID)
+			out, err = s.v1CheckpointStatus(c.Context(), s.p, dealID)
 			if err != nil {
 				return err
 			}
 			return cli.Output(c, out)
 		}
-		if err = s.openDealLogRead(c.Context(), p, dealID); err != nil {
+		if err = s.openDealLogRead(c.Context(), s.p, dealID); err != nil {
 			return err
 		}
 		out, err = s.checkpointStatus(c.Context(), dealID)
@@ -85,11 +85,11 @@ func dealCheckpointStatusCommand() *cobra.Command {
 // and -shm files are left as the read found them. Holding the shelf's lock,
 // the read never sees a step half sealed.
 func openDealSessionRead(ctx context.Context, p cli.Profile, dealID string) (_ *dealSession, err error) {
-	s, err := openDealStoreRead(ctx, p)
+	s, err := openDealReadFor(ctx, p, dealID)
 	if err != nil {
 		return nil, err
 	}
-	if err = s.openDealLogRead(ctx, p, dealID); err != nil {
+	if err = s.openDealLogRead(ctx, s.p, dealID); err != nil {
 		return nil, errors.Join(err, s.close())
 	}
 	return s, nil

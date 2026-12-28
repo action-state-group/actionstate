@@ -127,29 +127,37 @@ func dealListCommand() *cobra.Command {
 		if ranged {
 			in = &bounds
 		}
-		stores, err := s.profileStores(c.Context())
+		// What can be read is listed, and the command still fails naming
+		// what cannot: the list is never given as complete without it.
+		stores, unread, err := s.readableStores(c.Context())
 		if err != nil {
 			return err
 		}
-		logs, err := stores[0].dealLogs(c.Context())
-		if err != nil {
-			return err
-		}
-		v1, err := stores[0].v1Listings(c.Context(), p, in, asJSON)
-		if err != nil {
-			return err
-		}
-		for _, st := range stores[1:] {
+		defer func() {
+			if err == nil && len(unread) > 0 {
+				err = unreadSellers(unread)
+			}
+		}()
+		var logs []dealLog
+		var v1 []dealListing
+		for _, st := range stores {
 			more, err := st.dealLogs(c.Context())
-			if err != nil {
-				return err
+			var moreV1 []dealListing
+			if err == nil {
+				moreV1, err = st.v1Listings(c.Context(), p, in, asJSON)
 			}
-			logs = append(logs, more...)
-			moreV1, err := st.v1Listings(c.Context(), p, in, asJSON)
 			if err != nil {
-				return err
+				if len(stores) == 1 {
+					return err
+				}
+				name := st.label
+				if name == "" {
+					name = "your own records"
+				}
+				unread = append(unread, fmt.Sprintf("%q: %v", name, err))
+				continue
 			}
-			v1 = append(v1, moreV1...)
+			logs, v1 = append(logs, more...), append(v1, moreV1...)
 		}
 		var list []dealListing
 		if ranged {

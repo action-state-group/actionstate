@@ -119,11 +119,99 @@ Needs the deal store in the new layout (deal set-version x-deal-v1 --migrate).`,
 				if err := s.ensureV1Tables(ctx); err != nil {
 					return err
 				}
-				return s.receiveV1(ctx, c, push)
+				keep, offered := func() error { return nil }, ""
+				// Only an offer needs --with: every other file goes to the
+				// store that holds its deal.
+				name, _ := c.Flags().GetString("with")
+				on, err := s.sellersOn()
+				if err != nil {
+					return err
+				}
+				if !on && name != "" {
+					if _, _, err := s.sellerName(c); err != nil {
+						return err
+					}
+				}
+				switch {
+				case on && len(push.Record) == 0 && name == "":
+					// A proof with no seller named is for the profile's own
+					// store, where deals opened before sellers' stores are.
+				case on && len(push.Record) == 0:
+					// A stamp proof names no deal: it goes to the store of
+					// the seller the person named.
+					st, err := s.namedSeller(ctx, name)
+					if err != nil {
+						return err
+					}
+					if st == nil {
+						return cli.InputError(fmt.Sprintf("this profile keeps no seller called %s, so there is nothing of theirs for this file to prove", name))
+					}
+					if _, err := st.requireMigrated(ctx); err != nil {
+						return err
+					}
+					if err := st.ensureV1Tables(ctx); err != nil {
+						return err
+					}
+					s = st
+				case on:
+					info, err := s.readReceived(ctx, push.Record)
+					if err != nil {
+						return err
+					}
+					if info.sent != nil && info.kind == xdealv1.TypePropose {
+						if name == "" {
+							_, _, err := s.sellerName(c)
+							return err
+						}
+						newKey, _ := c.Flags().GetBool("new-key")
+						general := s.recordKeyHex()
+						if s, keep, err = s.offerStore(ctx, name, info.sent.KeyID, info.dealID, newKey); err != nil {
+							return err
+						}
+						// An offer to the profile's own key could never be
+						// agreed from the seller's store (Sherlock's words).
+						if prop, ok := proposeOf(info.sent.Record); ok && prop.To.V != nil && *prop.To.V != s.recordKeyHex() {
+							to := "another key"
+							if *prop.To.V == general {
+								to = "your general key"
+							}
+							return cli.InputError(fmt.Sprintf("This offer is addressed to %s, not to the key made for %s. It cannot be agreed, so it was not received. Give %s the key that `deal seller add %s` prints and ask them to send the offer again to that key.", to, name, name, shellName(name)))
+						}
+						offered = info.sent.Digest
+					} else {
+						if s, err = s.storeOfDeal(ctx, info.dealID); err != nil {
+							return err
+						}
+						if err := s.keptWithNamed(c, info.dealID); err != nil {
+							return err
+						}
+					}
+					if _, err := s.requireMigrated(ctx); err != nil {
+						return err
+					}
+					if err := s.ensureV1Tables(ctx); err != nil {
+						return err
+					}
+				}
+				if err := s.receiveV1(ctx, c, push); err != nil {
+					// An offer kept before something else failed is still
+					// this seller's, so its key is too.
+					if offered != "" {
+						if held, herr := s.offerByDigest(ctx, offered); herr == nil && held != nil {
+							return errors.Join(err, keep())
+						}
+					}
+					return err
+				}
+				// The key is the seller's once their offer is kept, never
+				// from an offer that was refused.
+				return keep()
 			})
 		},
 	}
 	cmd.Flags().String("item-ref", "", itemRefFlagHelp)
+	cmd.Flags().String("with", "", withFlagHelp)
+	cmd.Flags().Bool("new-key", false, "The seller named by --with now signs with another key: the person said so")
 	cmd.Flags().String("out", "", "With a ruling: write the statement your book seals to name it, the file to send to the other side")
 	cmd.Flags().StringArray("binding", nil, "With a ruling: a controller-binding record to check the adjudicator's key against, such as one its operator publishes (repeatable)")
 	cmd.Flags().StringArray("revocation", nil, "With a ruling: a revocation of such a binding (repeatable)")
@@ -540,6 +628,13 @@ func (s *dealSession) receiveCopy(ctx context.Context, c *cobra.Command, raw []b
 	agreement, err := xdealv1.VerifyBook(x.Book.Agreement)
 	if err != nil {
 		return cli.InputError("the copy's agreement does not verify: " + err.Error())
+	}
+	// The store that holds the deal takes its records.
+	if s, err = s.storeFor(ctx, agreement.Record.Block.DealID); err != nil {
+		return err
+	}
+	if err := s.keptWithNamed(c, agreement.Record.Block.DealID); err != nil {
+		return err
 	}
 	// The other side's agreement first, so its book is the one recorded as
 	// theirs; then the records its rows rely on, in their books' order.

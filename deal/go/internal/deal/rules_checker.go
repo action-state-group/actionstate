@@ -386,6 +386,14 @@ func (s *dealSession) matchedDealLine(ctx context.Context, history *dealRulesHis
 	if !ok {
 		return ""
 	}
+	// The earlier deal may be with another seller: read it in its own store.
+	if on, err := s.sellersOn(); err != nil {
+		return ""
+	} else if on {
+		if s, err = s.storeOfDeal(ctx, sent.deal); err != nil {
+			return ""
+		}
+	}
 	// Read without loading the deal: the check is working on its own.
 	var events []sealedEvent
 	if sent.v1 {
@@ -1604,7 +1612,9 @@ func (r *v0Readers) close() error {
 // the same item. Like that one, it is for this device's own checker only: no
 // record carries it.
 func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dealRulesHistory, err error) {
-	stores, err := s.profileStores(ctx)
+	// A store that cannot be read leaves the history incomplete, never short of
+	// what it holds as if nothing were there.
+	stores, unreadStores, err := s.readableStores(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1669,20 +1679,47 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 	}
 	acts = slices.DeleteFunc(acts, func(a act) bool { return a.at.Before(since) })
 	sort.SliceStable(acts, func(i, j int) bool { return acts[i].at.After(acts[j].at) })
-	scope := &dealRulesHistory{Days: cli.RulesHistoryDays, Complete: !v1Incomplete && !unread, Since: since}
+	scope := &dealRulesHistory{Days: cli.RulesHistoryDays, Complete: !v1Incomplete && !unread && len(unreadStores) == 0, Since: since}
 	if len(acts) > rulesHistoryMax {
 		acts, scope.Complete = acts[:rulesHistoryMax], false
 	}
 	history := []interface{}{}
 	scope.sent = map[string]sentAct{}
-	keep := func(record map[string]interface{}, a act) {
+	v1Events := map[string][]sealedEvent{}
+	keep := func(record map[string]interface{}, a act) error {
 		if id, ok := record["capsule_id"].(string); ok {
 			scope.sent[id] = sentAct{a.deal, a.id, a.at, a.v1}
 		}
+		// A limit over a period is the person's, over every seller, and a
+		// rule may key it on who operates: an act from another seller's store
+		// is the same person's, so it goes to the checker, on this computer,
+		// under the operator of the deal being checked.
+		if a.store != s {
+			record["operator"] = s.operator()
+			// Its signature holds that store's public key, and this input is
+			// sealed in this seller's store: sellers who compare what they
+			// hold must find no key in common.
+			delete(record, "signature")
+			// Each store keys a payee under its own secret, so one shop would
+			// read as a different payee in each: it is keyed again here, for
+			// the checker alone, under the secret of the deal being checked.
+			if record["counterparty_profile"] != nil {
+				cp, err := a.store.actPayeeUnder(ctx, s, a.deal, a.id, v1Events[a.deal])
+				if err != nil {
+					return err
+				}
+				if cp == nil {
+					delete(record, "counterparty_profile")
+					scope.Complete = false
+				} else {
+					record["counterparty_profile"] = cp
+				}
+			}
+		}
 		history = append(history, record)
+		return nil
 	}
 	items := map[string]string{}
-	v1Events := map[string][]sealedEvent{}
 	for _, a := range acts {
 		if a.v1 {
 			evs, ok := v1Events[a.deal]
@@ -1705,7 +1742,9 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 			if record == nil {
 				continue
 			}
-			keep(record, a)
+			if err := keep(record, a); err != nil {
+				return nil, nil, err
+			}
 			continue
 		}
 		record, complete, err := a.store.v0HistoryAct(ctx, readers[a.store], a.id)
@@ -1728,7 +1767,9 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 		if item != "" {
 			record["item_ref"] = item
 		}
-		keep(record, a)
+		if err := keep(record, a); err != nil {
+			return nil, nil, err
+		}
 	}
 	scope.Acts = len(history)
 	return history, scope, nil
@@ -1876,6 +1917,45 @@ func v1ActCheck(events []sealedEvent, actID string) string {
 		return ""
 	}
 	return verdict.Check.Snapshot
+}
+
+// actPayeeUnder is the payee of the check an act of this store rests on, keyed
+// under under's secret; nil when the check or its payee cannot be read. evs is
+// the deal's events when the act is x-deal-v1's, else nil.
+func (s *dealSession) actPayeeUnder(ctx context.Context, under *dealSession, dealID, actID string, evs []sealedEvent) (map[string]interface{}, error) {
+	var check string
+	var snap *dealSnapshot
+	if evs != nil {
+		check = v1ActCheck(evs, actID)
+		for _, se := range evs {
+			if se.CapsuleID == check && se.Event.Snapshot != nil {
+				snap = se.Event.Snapshot
+			}
+		}
+	} else {
+		var err error
+		if dealID, _, check, err = s.actCheck(ctx, actID); err != nil {
+			return nil, err
+		}
+		steps, err := s.index.steps(ctx, stepFilter{DealID: dealID})
+		if err != nil {
+			return nil, err
+		}
+		for _, st := range steps {
+			var ev dealEvent
+			if st.CapsuleID == check && json.Unmarshal([]byte(st.Local), &ev) == nil {
+				snap = ev.Snapshot
+			}
+		}
+	}
+	if check == "" || snap == nil {
+		return nil, nil
+	}
+	cp, err := under.counterpartyProfileStep(*snap)
+	if err != nil || cp == nil {
+		return nil, err
+	}
+	return counterpartyProfileBlock(cp.Payee), nil
 }
 
 // v1HistoryAct is an earlier x-deal-v1 act as the rules history gives it:

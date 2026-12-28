@@ -86,6 +86,8 @@ var errorInstructionsLeft = map[string]string{
 	"this deal has no sealed opening step to check against: start a new deal ": refusedInput,
 	"the History card counts x-deal-v1 deals by default (), and this deal sto": ownSetup,
 	" must be a regular file that only its owner can read or write. If it is ": ownSetup,
+	"Give %s the key that `deal seller add %s` prints and ask them to send th": refusedInput,
+	"ask the person who the seller is and give --with NAME":                    refusedInput,
 	" (run `deal tick` first)": waitForLog,
 	"deal  has no sealed terms Result to share: run `deal terms-result` first": refusedInput,
 	"no witnessed cadence chain covers the checkpoint your copy rests on yet:": waitForLog,

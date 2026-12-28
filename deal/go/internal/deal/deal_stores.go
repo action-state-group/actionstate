@@ -12,8 +12,14 @@ import (
 // profile has one store today; a command reads these from here, not from the
 // profile, so that a deal's store can be another one.
 
-// operator is the operator name the store's records are sealed under.
-func (s *dealSession) operator() string { return s.p.Name }
+// operator is the operator name the store's records are sealed under: a
+// seller's store has its own, never the profile's name.
+func (s *dealSession) operator() string {
+	if s.operatorName != "" {
+		return s.operatorName
+	}
+	return s.p.Name
+}
 
 // storeDir is the directory of the store's database and record key files.
 func (s *dealSession) storeDir() string { return filepath.Dir(s.p.Connection.Database) }
@@ -31,13 +37,6 @@ func (s *dealSession) checkpointKey() (ed25519.PrivateKey, error) {
 		return nil, errNoCheckpointKey(s.p)
 	}
 	return cli.PrivateKey(s.p.Checkpoint.Signing)
-}
-
-// profileStores is every store of the profile. A read over all the person's
-// deals (the rules checker's history, the counterparty memory, their own book
-// with a shop) goes through it and reads each.
-func (s *dealSession) profileStores(context.Context) ([]*dealSession, error) {
-	return []*dealSession{s}, nil
 }
 
 // profileSteps is the steps f selects, from every store of the profile.

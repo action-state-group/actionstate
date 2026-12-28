@@ -242,6 +242,14 @@ func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input 
 			return err
 		}
 		if record != nil {
+			// As the history's own rewrite: from another seller's store it
+			// goes under this deal's operator, with no signature (which holds
+			// that store's key) and no payee keyed under that store's secret.
+			if in[deal] != s {
+				record["operator"] = s.operator()
+				delete(record, "signature")
+				delete(record, "counterparty_profile")
+			}
 			record["item_ref"] = ref
 			history = append(history, record)
 		}

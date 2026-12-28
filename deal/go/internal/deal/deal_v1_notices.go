@@ -240,8 +240,21 @@ func (s *dealSession) receiveRefusal(ctx context.Context, c *cobra.Command, raw 
 	if err != nil {
 		return err
 	}
+	// The store that holds the deal the notice refuses takes it.
+	if s, err = s.storeWhere(ctx, func(st *dealSession) (bool, error) {
+		if err := st.ensureV1Tables(ctx); err != nil {
+			return false, err
+		}
+		_, _, _, err := st.refusedDeal(ctx, n)
+		return err == nil, nil
+	}); err != nil {
+		return err
+	}
 	d, book, ownKey, err := s.refusedDeal(ctx, n)
 	if err != nil {
+		return err
+	}
+	if err := s.keptWithNamed(c, d.DealID); err != nil {
 		return err
 	}
 	ag, ok := agreeOf(book[0])

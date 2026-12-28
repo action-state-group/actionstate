@@ -663,18 +663,22 @@ func dealTickCommand() *cobra.Command {
 			var out map[string]any
 			err := runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				var err error
-				// A run nobody schedules (no --wait-up-to: a person, a host or a
-				// demo window waiting on it, --now included) asks for its deliveries.
-				// Asked again with the store held: the schedule may have sent
-				// since the run began.
-				switch {
-				case unless && s.scheduleRunning(ctx, cli.Clock()):
-					out, err = s.quietTick(ctx)
-				case unless:
-					out, err = s.tick(ctx, true, true, budget)
-				default:
-					out, err = s.tick(ctx, stampNow, wait == 0, budget)
+				one := func(s *dealSession) (out map[string]any, err error) {
+					// A run nobody schedules (no --wait-up-to: a person, a host or a
+					// demo window waiting on it, --now included) asks for its deliveries.
+					// Asked again with the store held: the schedule may have sent
+					// since the run began.
+					switch {
+					case unless && s.scheduleRunning(ctx, cli.Clock()):
+						out, err = s.quietTick(ctx)
+					case unless:
+						out, err = s.tick(ctx, true, true, budget)
+					default:
+						out, err = s.tick(ctx, stampNow, wait == 0, budget)
+					}
+					return out, err
 				}
+				out, err = s.tickStores(ctx, one)
 				return err
 			})
 			if err != nil {

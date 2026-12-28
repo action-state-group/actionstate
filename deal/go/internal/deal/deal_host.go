@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -80,7 +81,9 @@ func readHost(dir string) (hostSettings, ed25519.PrivateKey, error) {
 
 // joinedHost is the host directory a profile joined, "" when it did not.
 func joinedHost(p cli.Profile) (string, error) {
-	dir, err := shDir(p)
+	// A seller's store has no membership of its own: the profile joins, and
+	// every one of its stores goes through that host (actionstate#3567).
+	dir, err := profileDir(p)
 	if err != nil {
 		return "", err
 	}
@@ -412,6 +415,23 @@ func dealHostCommands() *cobra.Command {
 			}
 			if err := s.refuseUnjoinable(ctx, p); err != nil {
 				return err
+			}
+			// Every seller's store joins with the profile, so each must be able to.
+			stores, err := s.profileStores(ctx)
+			if err != nil {
+				return err
+			}
+			for _, st := range stores {
+				if st.label == "" {
+					continue
+				}
+				sp, err := st.cadenceProfile()
+				if err != nil {
+					return err
+				}
+				if err := st.refuseUnjoinable(ctx, sp); err != nil {
+					return fmt.Errorf("the records with %s: %w", st.label, err)
+				}
 			}
 			sdir, err := shDir(p)
 			if err != nil {

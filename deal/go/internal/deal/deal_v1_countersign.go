@@ -194,11 +194,8 @@ func withheldForm(raw []byte, keys ...cosekey.Key) ([]byte, error) {
 // does before it is written. It seals no report: the file carries none.
 func (s *dealSession) writeV1Withheld(c *cobra.Command, dealID string, d *v1Deal, snap xdealv1.ReportSnapshot, out string, result map[string]any) error {
 	ctx := c.Context()
-	p, err := cli.Selected(c)
-	if err != nil {
-		return err
-	}
-	file, err := s.v1WithheldBundle(ctx, p, d.OwnLogID, snap.Report.DealCheckpoint)
+	// The store's profile: a seller's deal is bundled under its keys.
+	file, err := s.v1WithheldBundle(ctx, s.p, d.OwnLogID, snap.Report.DealCheckpoint)
 	if err != nil {
 		return err
 	}
@@ -317,7 +314,7 @@ func runV1Countersign(c *cobra.Command, bundlePath, entryPath, directory string)
 		return err
 	}
 	ctx := c.Context()
-	s, err := openDealSession(ctx, p)
+	s, err := openDealFor(ctx, p, dealID)
 	if err != nil {
 		return err
 	}

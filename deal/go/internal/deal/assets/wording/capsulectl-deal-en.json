@@ -524,6 +524,7 @@
     "say.history.shop.other": "I can't put {count} of the deals you picked in a file for someone else, because their payment references name the shop. No file was written.",
     "say.history.shop.rest": "I can make the file with the other deals you picked.",
     "say.init.kept_keys": "This profile uses keys you gave it. If another profile uses the same keys, sellers can tell the two are the same buyer.",
+    "say.init.seller_stores": "Each seller you deal with gets their own key from your agent, so sellers who compare their records find no key in common. They can still match you by what a payment or a delivery shows.",
     "say.init.sellers": "Sellers you deal with can tell, by comparing their records, that you are the same buyer. Your agent uses the same keys with all of them. To prevent this, use a separate profile for each seller.",
     "say.list.deal.bought": "{item}: bought for {amount}, {date}.",
     "say.list.deal.bought.no_amount": "{item}: bought, {date}.",

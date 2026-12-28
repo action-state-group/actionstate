@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealcheck"
@@ -151,6 +152,23 @@ func dealDoctorCommand() *cobra.Command {
 				materiality["ok"], materiality["name"], materiality["version"], materiality["digest"] = true, predicate.Name, predicate.Version, predicate.Digest
 			}
 			report["materiality"] = materiality
+			if on, err := (&dealSession{p: p}).sellersOn(); err != nil {
+				return err
+			} else if on {
+				s, err := openDealStoreRead(c.Context(), p)
+				if err != nil {
+					return err
+				}
+				_, unread, err := s.readableStores(c.Context())
+				if err = errors.Join(err, s.close()); err != nil {
+					return err
+				}
+				sellers := map[string]any{"ok": len(unread) == 0}
+				if len(unread) > 0 {
+					sellers["issue"], unreadable = strings.Join(unread, "; "), true
+				}
+				report["sellers"] = sellers
+			}
 			if err = cli.Output(c, report); err != nil || !unreadable {
 				return err
 			}

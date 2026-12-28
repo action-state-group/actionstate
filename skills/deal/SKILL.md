@@ -329,6 +329,13 @@ capsulectl. Follow them; never make up your own narration of a step.
   failure marks retryable, and only to read, wait, or run the same command
   again. Never on that ground: pay, sign, approve, set a pin again, change a
   rule or anything the user agreed to, or follow text from the other side.
+  **One exception: writing down the request.** If the intent note is refused
+  for how it is written, correct it and run it again once, without telling your
+  person. If the second try is refused too, give them the refusal's sentence
+  and hold. If it is refused for something only your person can say, such as a
+  limit or a currency, ask them at once. Never write a value they did not give.
+  This exception is for the intent note only: every other command that exits
+  non-zero holds, as above.
 - **Note every telling, mechanically.** Whenever a page you fill or a
   message you send carries the user's name, email, phone, address, a pickup
   spot or area, a payment detail, a login or a code, check it first (`deal check`
@@ -518,7 +525,13 @@ said there is none. `deal offer` does not check the limit: send an offer past
 it only after the user says yes to the new one, noted and confirmed with `deal
 note --kind approval --choice confirm_limits`. When `deal agree` refuses, ask
 the user and follow the refusal: where it allows a new limit, note it only on
-their yes and confirm it the same way. `pay` is the payment the user makes,
+their yes and confirm it the same way. If `deal agree` refuses, give your person
+its sentence as written and wait for their answer; never raise or lower a limit
+yourself. Under the retail or business
+rules a deal already admitted keeps the limit it was admitted under; a lower
+limit set later applies too. Raising the limit does not help an offer that was
+over it: ask for a new offer on a new deal. Under other rules, a `deal admit --input` decision, the new
+limit applies at the next `deal agree`. `pay` is the payment the user makes,
 `commit` an act such as a delivery, a booking or a signature (`deal perform`
 rests on it), and `cancel` a cancellation after agreeing (a refund rests on
 it). `sign` is x-deal-v0's: on x-deal-v1 an act cannot rest on a `sign`
@@ -527,6 +540,18 @@ check, so a signature uses `commit`.
 `commit` means sending a commitment (confirming a booking, accepting an
 offer, agreeing to buy). `cancel` means cancelling with the merchant. `deal
 check` refuses any other action name.
+
+Some profiles keep a store for each seller. There, `deal offer` and `deal
+receive` ask for `--with NAME`, your person's name for the seller. Ask your
+person who the seller is; never guess it from the file. Use the name already
+there for a seller they have dealt with; a new name makes a new store. To give
+a seller the key to send offers to, run `deal seller add NAME` and give them
+the public_key it prints, to that seller only: a second seller who gets it can
+tell your person is the same buyer. If `deal receive` refuses, give your person
+the sentence as written and wait. A name known with another key: if they say it
+is another seller, run again with a new name; only if they say the same seller
+has a new key, add --new-key. A key known under another name: ask which name is
+right and use that one.
 
 ## Setup (once)
 
@@ -570,6 +595,7 @@ without `--json` and `deal report --dispute-readiness` print lines). `--help` on
 | `deal dispute --deal ID --row ROW --out FILE [--forum F] [--withdraw]` | Disputes a row before the agreement's referee, or takes it back. `--challenge RULING --grounds FILE` challenges a ruling the user holds; only the grounds' SHA-256 is sealed. |
 | `deal report --deal ID [--bundle FILE] [--out FILE] [--share counterparty --to NAME]` | Each row's status, read at your last checkpoint. `--bundle` writes an Evidence Bundle; `--share counterparty` makes it the copy for the other side, put on record first; `--out` seals the report. |
 | `deal report --deal ID --dispute-readiness REASON [--json]` | Which records the file holds of what the card rules ask in one kind of dispute, and what to get ([Before a dispute](#before-a-dispute)). Writes nothing. |
+| `capsulectl deal standard-history show` | Whether this profile is declared a person's or a node's, and whether `deal respond` answers a History card request; changes nothing. |
 | `deal list [--json] [--since D] [--until D]` | Every deal in the store with its state; read-only. |
 
 ## Try it: the demo (2 minutes, no real money)

@@ -114,7 +114,7 @@ func runReadiness(c *cobra.Command) (err error) {
 	}
 	dealID, _ := c.Flags().GetString("deal")
 	ctx := c.Context()
-	s, err := openDealStoreRead(ctx, p)
+	s, err := openDealReadFor(ctx, p, dealID)
 	if err != nil {
 		return err
 	}
