@@ -4,7 +4,7 @@
   "cases": [
     {
       "case": "invoice-with-term-within-limit-goes",
-      "why": "A priced order paid by invoice with a stated term, within the buyer's limit, from a supplier with no card.",
+      "why": "A priced order paid by invoice with a stated term, within the buyer's limit, from a seller with no card.",
       "input": {
         "now": "2026-12-21T12:00:00Z",
         "amount": "40000",
@@ -368,7 +368,7 @@
     },
     {
       "case": "deny-listed-is-no",
-      "why": "A supplier on the person's deny list.",
+      "why": "A seller on the person's deny list.",
       "input": {
         "now": "2026-12-21T12:00:00Z",
         "amount": "40000",
@@ -409,7 +409,7 @@
     },
     {
       "case": "conflicting-deal-limits",
-      "why": "A deal with the supplier is CONFLICTING.",
+      "why": "A deal with the seller is CONFLICTING.",
       "input": {
         "now": "2026-12-21T12:00:00Z",
         "amount": "40000",

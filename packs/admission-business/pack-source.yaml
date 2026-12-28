@@ -5,7 +5,7 @@
 #
 # A priced order is admitted when it is paid by invoice with a payment term
 # stated on the offer, is within the limit the buyer stated for it, and the
-# supplier passes the same own-record and History card rows as in
+# seller passes the same own-record and History card rows as in
 # admission-retail. A payment by another rail is not admitted here.
 #
 # The plugin (capsulectl-deal `deal admit --pack`) builds every input from the
@@ -386,13 +386,13 @@ rows:
   # T0: the person's deny list and their own adjudicated history, the only
   # rows that decide NO.
   - id: deny-list
-    statement: The supplier is not on the person's deny list.
+    statement: The seller is not on the person's deny list.
     source: operator
     check: operator.not_deny_listed
     from: T0
     on_fail: "NO"
   - id: adverse-adjudication
-    statement: No final ruling in the person's own records went against the supplier in the last 180 days.
+    statement: No final ruling in the person's own records went against the seller in the last 180 days.
     source: own_history
     check: own.no_adverse_adjudication
     params: {window_days: 180}
@@ -401,7 +401,7 @@ rows:
 
   # T1: the rows that hold every priced order.
   - id: no-conflicting-deal
-    statement: No deal with the supplier is CONFLICTING in the person's own records.
+    statement: No deal with the seller is CONFLICTING in the person's own records.
     source: own_history
     check: own.no_conflicting
     from: T1
@@ -413,10 +413,10 @@ rows:
     from: T1
     on_fail: "LIMIT"
 
-  # A card the supplier showed must verify, be fresh and show no dispute decided
-  # against the supplier; a shop that showed none is recorded, not limited.
+  # A card the seller showed must verify, be fresh and show no dispute decided
+  # against the seller; a seller that showed none is recorded, not limited.
   - id: card-verified
-    statement: A History card the supplier showed verifies.
+    statement: A History card the seller showed verifies.
     source: card
     check: card.verified
     from: T1
@@ -431,7 +431,7 @@ rows:
     on_fail: "LIMIT"
     on_unread: "no_card"
   - id: disputes-against
-    statement: The card shows no dispute about the supplier decided against it.
+    statement: The card shows no dispute about the seller decided against it.
     source: card
     check: card.disputes_against
     params: {max: 0}              # LIMIT on any loss (Steven, 2026-11-25)
@@ -440,7 +440,7 @@ rows:
     on_unread: "no_card"
 
   - id: invoice-with-term
-    statement: The order is paid by invoice, and the offer states a payment term.
+    statement: The order is to be paid by invoice, and the offer states a payment term.
     source: deal
     check: deal.invoice_with_term
     from: T1

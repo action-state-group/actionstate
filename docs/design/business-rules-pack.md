@@ -1,12 +1,13 @@
 # Business rules pack
 
 Status: design for [actionstate#3836](https://github.com/action-state-group/actionstate/issues/3836);
-the rule sentences and section 5 wait for the product reviewer's yes. File references are to `main` at
+the product reviewer agreed to the plan
+([comment](https://github.com/action-state-group/actionstate/issues/3836#issuecomment-8138049286)). File references are to `main` at
 d66b2ff98.
 
 ## 1. What is asked
 
-A person or their agent orders from a supplier and pays by invoice with a payment term. Today only the
+A person or their agent orders from a seller and pays by invoice with a payment term. Today only the
 retail pack can be admitted with `deal admit --pack`
 (`deal/go/internal/deal/deal_pack.go:103-108`), and its `refundable-card` row refuses any order of
 $10 or more that is not paid by a refundable card (`packs/admission-retail/pack-source.yaml:457-463`).
@@ -23,7 +24,7 @@ holds no priced order; T1 holds every priced order, with no cap of the pack's ow
 | adverse-adjudication | T0 | NO | final rulings in the person's own records, 180 days |
 | no-conflicting-deal | T1 | LIMIT | the person's own records |
 | buyer-limit | T1 | LIMIT | the limit stated for the order |
-| card-verified, card-fresh, disputes-against | T1 | LIMIT | a History card, if the supplier shows one |
+| card-verified, card-fresh, disputes-against | T1 | LIMIT | a History card, if the seller shows one |
 | invoice-with-term | T1 | LIMIT | the opening's rail and the offer's payment term |
 
 ## 3. The new check
@@ -43,7 +44,7 @@ approval withdrawal binding) is generalised to cover the business pack.
 
 `packs/admission-business/fixtures/cases.json`, decided the same by the Go and Rust evaluators.
 
-## 5. What is checked on the supplier's papers, and what is not
+## 5. What is checked on the seller's papers, and what is not
 
 `deal check` compares the item, quantity, price, deposit, currency, dates, place and agreed
 `conditions` it is given, and pauses naming the old and new value
@@ -51,6 +52,15 @@ approval withdrawal binding) is generalised to cover the business pack.
 (`:1949`). The bank account and the payment term are agreed as `conditions` and passed again at each
 check. An installment is agreed as its own condition and checked as that condition, not against the
 total quantity.
+
+An agreed condition that a check does not pass again must not pass in silence. At a pay check the
+check asks and names each omitted agreed condition; at other checks it lists them as not compared
+without asking. Either way the readable result says "not compared", never that the papers match, and the
+machine output lists the conditions asked about. The plugin does not do this yet (`termFieldDiffs` skips
+an omitted value). A bank account that first appears on the invoice and was never agreed is reported as
+not compared; the skill agrees the account as a condition as soon as an offer or confirmation states one,
+and passes it at every check, payment included. An order over the buyer's limit is refused at admission
+as in retail, and the refusal names the limit, the amount and what the person can do.
 
 Not checked: what a paper says beyond the fields passed (the plugin does not read it), a field not
 passed, a field the offer never agreed, delivered quantities and credit notes.
