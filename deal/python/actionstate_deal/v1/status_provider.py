@@ -27,7 +27,7 @@ from .naming import (_named_by_adjudicator, agreement_record_id, choose_counterp
 from .payment import PaymentInput, _settlement_member, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
-from .sent import SENT_LOG_PREFIX, SETTLEMENT_MEMBER, _record_members, book_pair, payment_rows, verify_book, verify_sent
+from .sent import SENT_LOG_PREFIX, SETTLEMENT_MEMBER, _record_members, book_pair, payment_rows, unrecomputed_rows, verify_book, verify_sent
 from .status import _decisions_in, build_status
 
 __all__ = ["StatusProvider"]
@@ -222,7 +222,8 @@ class StatusProvider:
         offer's sent pair (Go ``payments``), and the settles held under other
         terms (Go ``otherTermsSettles``)."""
         rows = payment_rows(offer.body["terms_rows"])
-        if self.offer_pair is None or not rows:
+        unrecomputed = unrecomputed_rows(offer.body["terms_rows"])
+        if self.offer_pair is None or not (rows or unrecomputed):
             return {}, []
         od = digest(offer)
         pair = self.offer_pair(od)
@@ -247,8 +248,9 @@ class StatusProvider:
                     continue  # no acceptor key known yet: not run
                 raise
             out[row] = res
-        # Only a report row with a payment check follows supersedes (Go).
-        return out, other_terms_settles(pair, legs) if out else []
+        # Only a report row with a payment check, or with refunds none runs
+        # on, reads settle legs (Go).
+        return out, other_terms_settles(pair, legs) if out or unrecomputed else []
 
     # -- the report ----------------------------------------------------------------------
 

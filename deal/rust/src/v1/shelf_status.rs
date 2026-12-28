@@ -20,9 +20,9 @@ use super::names::*;
 use super::payment::{member_of, payment_check, PaymentInput};
 use super::record::{Body, Record};
 use super::report::{
-    build_report_rows, Report, ReportBooks, ReportCheckpoint, ReportConflict, ReportCopy,
-    ReportCounterpartLog, ReportFact, ReportLog, ReportOtherAgreement, CONFLICT_FIRST_RECEIVED,
-    CONFLICT_NAMED,
+    build_report_rows, unrecomputed_rows, Report, ReportBooks, ReportCheckpoint, ReportConflict,
+    ReportCopy, ReportCounterpartLog, ReportFact, ReportLog, ReportOtherAgreement,
+    CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED,
 };
 use super::report_bundle::ReportBook;
 use super::sent::{payment_rows, verify_sent, SETTLEMENT_MEMBER};
@@ -1144,7 +1144,7 @@ impl DealStatus {
         let Some(offer_pair) = &self.offer_pair else {
             return Ok(none);
         };
-        if rows.is_empty() {
+        if rows.is_empty() && unrecomputed_rows(of).is_empty() {
             return Ok(none);
         }
         let od = record_digest(offer).map_err(deal_err)?;
@@ -1180,8 +1180,9 @@ impl DealStatus {
                 Err(e) => return Err(deal_err(e)),
             }
         }
-        // Only a report row with a payment check follows supersedes (Go).
-        let other = if out.is_empty() {
+        // Only a report row with a payment check, or with refunds none runs
+        // on, reads settle legs (Go).
+        let other = if out.is_empty() && unrecomputed_rows(of).is_empty() {
             Vec::new()
         } else {
             other_terms_settles(&pair, &legs).map_err(deal_err)?

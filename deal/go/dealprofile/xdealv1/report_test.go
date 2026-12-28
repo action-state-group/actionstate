@@ -651,6 +651,52 @@ func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, R
 
 	unread, unchecked := payments(heldAt(b, as), paid)
 	relied("appendix-a-refund-of-a-leg-not-read", unread, len(unchecked)-1)
+
+	// The same refunds with no row recomputed, so no check runs: the rows
+	// with an amount rely on them all the same (actionstate#3852).
+	plain := heldAt(b, as)
+	offer := *plain.Offer.Body.(*ProposeBody)
+	offer.TermsRows.Rows = slices.Clone(offer.TermsRows.Rows)
+	for i := range offer.TermsRows.Rows {
+		offer.TermsRows.Rows[i].Recomputed = false
+	}
+	plain.Offer.Body = &offer
+	od, err := Digest(plain.Offer)
+	require.NoError(t, err)
+	for _, book := range []*[]StatusRecord{&plain.Own, &plain.Counterpart} {
+		*book = slices.Clone(*book)
+		for i, r := range *book {
+			if agree, ok := r.Record.Body.(*AgreeBody); ok {
+				again := *agree
+				again.Offer = RefTo(od)
+				(*book)[i].Record.Body = &again
+			}
+		}
+	}
+	rb := reportBooks(t, plain)
+	add("appendix-a-refunds-not-recomputed", rb, keepCopy(as))
+	shared := keepCopy(as)
+	shared.Audience = dealprofile.AudienceCounterparty
+	add("appendix-a-refunds-not-recomputed-counterparty-copy", rb, shared)
+	r, err := BuildReport(rb, keepCopy(as))
+	require.NoError(t, err)
+	listed := map[string]bool{}
+	for _, row := range r.Rows {
+		assert.NotEqual(t, CheckPassed, row.Check)
+		for _, src := range row.ReliedOn {
+			listed[src.Record] = true
+		}
+	}
+	refunds := 0
+	for _, book := range [][]StatusRecord{plain.Own, plain.Counterpart} {
+		for _, rec := range book {
+			if body, ok := bodyOf[SettleBody](rec.Record.Body); ok && body != nil && body.Reverses != nil {
+				refunds++
+				assert.True(t, listed[rec.RecordID], "refund %s", rec.RecordID)
+			}
+		}
+	}
+	assert.Positive(t, refunds)
 }
 
 // reportCopy is ReportCopy as a vector file holds it.

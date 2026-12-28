@@ -13,6 +13,7 @@ use serde_json::{Map, Value};
 use super::check::record_digest;
 use super::names::*;
 use super::record::Body;
+use super::sent::{owed_amount, payment_rows};
 use super::start::{start, FirstAct, StartInput, StartResult, STATE_STARTED};
 use super::status_rows::{row_inputs_with, BookKind, RecRef, RowBooks, RowSources, TimedRecord};
 use super::status_value::{
@@ -471,7 +472,11 @@ fn counterparty_proof(v: &StatusValue) -> &'static str {
 /// offer's digest, or that names a record the books given do not hold.
 fn payment_legs(b: &StatusBooks, rb: &RowBooks) -> Result<BTreeMap<String, Vec<RecRef>>, Error> {
     let mut out = BTreeMap::new();
-    if b.payments.is_empty() {
+    let unrecomputed = match &b.offer.body {
+        Body::Propose(of) => unrecomputed_rows(of),
+        _ => Vec::new(),
+    };
+    if b.payments.is_empty() && unrecomputed.is_empty() {
         return Ok(out);
     }
     let od = record_digest(&b.offer)?;
@@ -504,7 +509,98 @@ fn payment_legs(b: &StatusBooks, rb: &RowBooks) -> Result<BTreeMap<String, Vec<R
         refs.extend(unchecked_legs(b, rb, &held, res)?);
         out.insert(row.clone(), refs);
     }
+    for row in unrecomputed {
+        let res = unrecomputed_result(b, rb, &od, row)?;
+        let refs = unchecked_legs(b, rb, &held, &res)?;
+        if !refs.is_empty() {
+            out.insert(row.id.clone(), refs);
+        }
+    }
     Ok(out)
+}
+
+/// The rows with an amount owed of an offer that has no payment row: no
+/// payment check runs on them (not_recomputed), and they rely on the refunds
+/// and remedy payments of the deal all the same (actionstate#3852; Go
+/// `unrecomputedRows`).
+pub(crate) fn unrecomputed_rows(of: &ProposeBody) -> Vec<&Row> {
+    if !payment_rows(&of.terms_rows).is_empty() {
+        return Vec::new();
+    }
+    of.terms_rows
+        .rows
+        .iter()
+        .filter(|r| owed_amount(r).is_some())
+        .collect()
+}
+
+/// What `unchecked_legs` reads of a payment check, for a row none runs on:
+/// every payment leg of either book under the offer's terms leg, and as not
+/// checked every unsuperseded refund of a payment the row's owing party made
+/// and every unsuperseded remedy payment (Go `unrecomputedResult`).
+fn unrecomputed_result(
+    b: &StatusBooks,
+    rb: &RowBooks,
+    od: &str,
+    row: &Row,
+) -> Result<super::status_value::PaymentResult, Error> {
+    let mut res = super::status_value::PaymentResult {
+        checked_over: vec![od.to_string()],
+        ..Default::default()
+    };
+    let own_role = match b.own.first().map(|r| &r.record.body) {
+        Some(Body::Agree(a)) => a.role.as_str(),
+        _ => {
+            return Err(report_err(
+                "the own book does not begin with an agree".to_string(),
+            ))
+        }
+    };
+    let other = |role: &str| {
+        if role == ROLE_BUYER {
+            ROLE_SELLER
+        } else {
+            ROLE_BUYER
+        }
+    };
+    for (own, recs) in [(true, &rb.own), (false, &rb.counterpart)] {
+        let signer = if own { own_role } else { other(own_role) };
+        let mut settles = Vec::new();
+        let mut superseded = BTreeSet::new();
+        for r in recs {
+            let Body::Settle(body) = &r.record.body else {
+                continue;
+            };
+            let d = record_digest(&r.record)?;
+            if b.other_terms.contains(&d) {
+                continue;
+            }
+            if let Some(older) = &body.supersedes {
+                superseded.insert(older.digest.clone());
+            }
+            settles.push((d, body));
+        }
+        for (d, body) in settles {
+            if body.reverses.is_none() && body.remedy_for.is_none() {
+                res.checked_over.push(d);
+            } else if superseded.contains(&d) {
+            } else if body.reverses.is_none() {
+                res.not_checked.push(d);
+            } else {
+                // A refund's leg names its signer's part in the refund,
+                // whose payer is the payee of the payment it reverses.
+                let payer = if body.leg == LEG_PAYER {
+                    other(signer)
+                } else {
+                    signer
+                };
+                if payer == row.owed_by {
+                    res.not_checked.push(d);
+                }
+            }
+        }
+    }
+    Ok(res)
 }
 
 /// The refunds and remedy payments a row's payment check lists in

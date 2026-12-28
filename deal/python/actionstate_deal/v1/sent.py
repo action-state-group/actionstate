@@ -394,6 +394,16 @@ def payment_rows(terms_rows: Any) -> list[str]:
     return [r["id"] for r in terms_rows["rows"] or () if _is_payment_row(r)]
 
 
+def unrecomputed_rows(terms_rows: Any) -> list[dict]:
+    """The rows with an amount owed of terms that have no payment row: no
+    payment check runs on them (not_recomputed), and they rely on the refunds
+    and remedy payments of the deal all the same (actionstate#3852; Go
+    ``unrecomputedRows``)."""
+    if payment_rows(terms_rows):
+        return []
+    return [r for r in terms_rows["rows"] or () if owed_amount(r["owed"]) is not None]
+
+
 def _role(party: str, owed_by: str) -> str:
     return "payer" if party == owed_by else "payee"
 

@@ -172,9 +172,10 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 	if b.Payments, err = p.payments(ctx, offer, ag, own, theirs); err != nil {
 		return fail(err)
 	}
-	// Only a report row with a payment check follows supersedes, so without
-	// one the offer's pair is not read again.
-	if len(b.Payments) > 0 {
+	// Only a report row with a payment check, or with refunds none runs on,
+	// reads settle legs, so without one the offer's pair is not read again.
+	of, _ := asPropose(offer.Body)
+	if len(b.Payments) > 0 || len(unrecomputedRows(of)) > 0 {
 		if b.OtherTerms, err = p.otherTerms(ctx, offer, own, theirs); err != nil {
 			return fail(err)
 		}

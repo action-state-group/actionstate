@@ -458,3 +458,59 @@ func testStatusProviderReportAcrossTerms(t *testing.T) {
 	assert.False(t, listed[idOfPair(t, refund)])
 	assert.False(t, listed[idOfPair(t, old)])
 }
+
+// A row that is not recomputed has no payment check, and every copy still
+// relies on a refund the holder has received and the payment it reverses
+// (actionstate#3852).
+func TestACopyCarriesARefundOfARowThatIsNotRecomputed(t *testing.T) {
+	d := newPaymentDeal(t, func(o *ProposeBody) {
+		o.Witnesses = []Witness{}
+		o.TermsRows.Rows[0].Recomputed = false
+	}, false)
+	payer := d.leg(t, true, payerBody(), d.payerMember("settled", "6000"))
+	payee := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: statements()}, d.payeeMember("settled", "6000"))
+	d.buyer.recUseStatus(map[string][]byte{d.offerDigest: d.offerPair})
+	proof := d.seller.stamp(d.sellerAgID)
+	d.buyer.receive(d.sellerAgPair, &proof)
+	d.buyer.receive(payee, nil)
+	back := &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, payee)))}
+	sent := d.leg(t, false, back, d.payerMember("sent", "6000"))
+	settledBody := *back
+	settledBody.Supersedes = ptr(RefTo(digestOfPair(t, sent)))
+	settled := d.leg(t, false, &settledBody, d.payerMember("settled", "6000"))
+	other := d.payerMember("settled", "100")
+	other["terms_ref"] = hex.EncodeToString(make([]byte, 32))
+	elsewhere := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('3'), Reverses: ptr(RefTo(digestOfPair(t, payee)))}, other)
+	for _, pair := range [][]byte{sent, settled, elsewhere} {
+		d.buyer.receive(pair, nil)
+	}
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+	bd := bundleDeal{paymentDeal: d, payer: payer, payee: payee, at: d.buyer.now.UTC().Truncate(time.Second).Format(time.RFC3339)}
+
+	for _, audience := range []string{dealprofile.AudienceKeep, dealprofile.AudienceCounterparty, dealprofile.AudienceAudit, dealprofile.AudienceAdjudicator} {
+		c := keepCopy(bd.at)
+		c.Audience = audience
+		if audience == dealprofile.AudienceAdjudicator {
+			c.Referee = "Lamp Court"
+		}
+		r, pair, x := bd.bundle(t, c)
+		if audience == dealprofile.AudienceAudit {
+			x.Book.Offer = nil
+		}
+		_, err := VerifyReportBundle(pair, extJSON(t, x))
+		require.NoError(t, err, audience)
+		assert.Contains(t, x.Book.ReliedOn, idOfPair(t, payee), audience)
+		assert.Contains(t, x.Book.ReliedOn, idOfPair(t, settled), audience)
+		assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, sent), "%s: replaced", audience)
+		assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, elsewhere), "%s: other terms", audience)
+		if audience != dealprofile.AudienceAdjudicator {
+			assert.Equal(t, []string{idOfPair(t, payer), idOfPair(t, payee), idOfPair(t, settled)}, reliedIDs(r), audience)
+			for _, row := range r.Rows {
+				if row.ID == "paid_as_agreed" {
+					assert.Equal(t, CheckNotRecomputed, row.Check)
+				}
+			}
+		}
+	}
+}
