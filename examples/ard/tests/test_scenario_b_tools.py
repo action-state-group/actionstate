@@ -690,3 +690,15 @@ def test_a_damaged_file_restores_nothing_and_a_failed_write_is_said(becket):
     (s.maya.dir / ds._B_KEPT).mkdir()  # nothing can be written where the file goes
     out = ds.ard_ask_offer("Tallbrook")
     assert "could not be saved" in out and "Tallbrook offers:" in out
+
+
+def test_a_search_made_while_an_offer_is_awaited_does_not_become_its_ask(becket, monkeypatch):
+    s, _ = becket
+    real = ds.buyer_b.ask_offer
+
+    def meanwhile(*a, **k):
+        s.ask = "a laptop"
+        return real(*a, **k)
+    monkeypatch.setattr(ds.buyer_b, "ask_offer", meanwhile)
+    ds.ard_ask_offer("Tallbrook")
+    assert ds._b_words["tallbrook"] == "a USB4 dock by Friday"
