@@ -133,8 +133,8 @@ def test_the_owners_counter_dialog_says_sherlock2s_words(counter):
                     f"{allows} Your shop has no History card from becket that it could check, so it treats becket as "
                     f"having no record. If you say yes, {yes} If you say no, or don't answer, your shop signs a decline "
                     "and your offer stands.")
-    assert ds._owner_dialog({**q, "card": "bought 7, disputes lost 0"})[1].count(
-        "becket's History card shows: bought 7, disputes lost 0.") == 1
+    assert ds._owner_dialog({**q, "card": "as buyer 7, disputes lost 0"})[1].count(
+        "becket's History card shows: as buyer 7, disputes lost 0.") == 1
 
 
 def test_the_watch_waits_for_the_next_event_and_shows_it_once(monkeypatch):
@@ -210,7 +210,7 @@ def test_tallbrooks_approval_question_names_every_limit_its_file_sets():
     assert ("It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other "
             "buyer, and 14-day returns, refunded after inspecting the item, to a buyer whose card shows 2 or more used "
             "returns in the last 3 months (this applies to that buyer in place of the 30-day offer). It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 "
-            "msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 "
+            "msat or more, and the buyer has 5 or more deals as buyer on record, paid or not, and no disputes lost. It answers up to 2 "
             "counters in one negotiation and declines anything else.") in text
 
 

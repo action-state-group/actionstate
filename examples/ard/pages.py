@@ -874,9 +874,9 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
 def _backfill_line(p: pt.Party, doc: dict) -> str | None:
     """The line a backfilled buyer's own History page shows beside its count (Sherlock's words, actionstate#2539), or None.
 
-    M is the card's own counted purchases (``roles.bought``). The samples among them are M less the purchases agreed since
+    M is the card's own count of deals as buyer (``roles.bought``). The samples among them are M less the deals agreed since
     the sample history's boundary and up to the card's time: samples are the oldest, so one that aged out but is still
-    listed, or a purchase newer than the card, is never counted as a sample. Never more than the sample purchases listed."""
+    listed, or a deal newer than the card, is never counted as a sample. Never more than the sample deals listed."""
     ext = doc["extensions"]["x-standard-history/v0"]
     try:
         card = doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]
@@ -888,7 +888,7 @@ def _backfill_line(p: pt.Party, doc: dict) -> str | None:
     except (pt.Refused, KeyError, IndexError, TypeError, ValueError) as exc:
         p.log(f"no sample-history line on the History page: {exc!r}")
         return None
-    return f"{n} of these {of} purchases {'is' if n == 1 else 'are'} {BACKFILL_LABEL}." if n else None
+    return f"{n} of these {of} deals as buyer {'is' if n == 1 else 'are'} {BACKFILL_LABEL}." if n else None
 
 
 def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:

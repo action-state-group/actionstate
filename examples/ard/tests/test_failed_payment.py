@@ -9,6 +9,7 @@ import pytest
 
 import buyer_b as bb
 import flow
+import offer_terms as ot
 import pay as rails
 from tests.test_buyer_b import _limit, _opening, world  # noqa: F401
 
@@ -40,3 +41,6 @@ def test_a_failed_payment_is_on_the_page_and_the_card_counts_the_deal_undecided(
     assert '"sealer_role":"payer","status":"failed"' in Path(page).read_text()
     card, _, _ = flow.read_card(becket.card_bundle(shared=True))
     assert card["outcomes"] == {"of": 1, "held": 0, "did_not_hold": 0, "undecided": 1}
+    # agreed and not paid: the seller's line counts it as a deal as buyer, "paid or not", never a purchase (#3717)
+    line = ot.standing_line(ot.record_of(card, "verified"), 3)
+    assert line == "1 deal as buyer on record in the last 3 months, paid or not, no disputes lost"

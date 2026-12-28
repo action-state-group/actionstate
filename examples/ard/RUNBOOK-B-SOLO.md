@@ -2,9 +2,9 @@
 
 You run the two-merchant story yourself on your Mac. Claude Desktop sets it up; you type the 17 runs into Goose. No money moves: this is the simulated rail, and amounts are in msat (a token amount).
 
-**Version.** Commit `ca0376fe48ef6d8b7f4b65833c1c8db02d25bb93`.
+**Version.** Commit `a0d545320554a771f9f95934af8c081419e30fab`.
 
-**What has been run by hand.** Set-up and Runs 1 to 17 passed by hand on 2026-12-26 at the older commit `80714480` (Run 16 returned the right item; the page layout in the desktop browser was not checked). Set-up in a new folder, Run 1 and Run 2 passed by hand on 2026-12-27 at the older commit `bbf13c26`. This version has not been run by hand. Still to run by hand, first: Runs 4 to 11, where the shops now decide from their negotiation packs.
+**What has been run by hand.** Set-up and Runs 1 to 17 passed by hand on 2026-12-26 at the older commit `80714480` (Run 16 returned the right item; the page layout in the desktop browser was not checked). Set-up, Run 1 and Run 2 passed by hand on 2026-12-27 at the older commit `ca0376fe`. This version has not been run by hand. Still to run by hand, first: Runs 4 to 11, where the shops now decide from their negotiation packs and count a buyer's deals as buyer, paid or not.
 
 **If something differs** from an **Expect** line, stop there and write it in one place: a comment on [actionstate#3543](https://github.com/action-state-group/actionstate/issues/3543) with the run or step number, what you typed and what you saw (a screenshot is enough).
 
@@ -45,12 +45,12 @@ Rules:
 - Never ask me for a password, key or token, and never open, print or copy a seed, key or credential file.
 - Type nothing into Goose and click nothing in it. Stop before the first run.
 - Every command starts with these two lines, because each command may run in a new shell:
-export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=ca0376fe48ef6d8b7f4b65833c1c8db02d25bb93 ARD_EVIDENCEBOOK_REF=ca0376fe48ef6d8b7f4b65833c1c8db02d25bb93 ARD_SCENARIO=b
+export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=a0d545320554a771f9f95934af8c081419e30fab ARD_EVIDENCEBOOK_REF=a0d545320554a771f9f95934af8c081419e30fab ARD_SCENARIO=b
 export ARD_EVIDENCEBOOK=$ARD_DEMO_DIR/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$ARD_DEMO_DIR/bin/capsule-engine CAPSULECTL_ACTIONSTATE=$ARD_DEMO_DIR/bin/capsulectl-actionstate ARD_MAIN_RESOLVED=1
 
 0. Tell me that set-up installs whatever is missing of Homebrew, git, jq, Go, Node.js, tmux, GNU tar and Python 3; replaces a Goose Desktop of another version; moves ~/ard-demo (if there is one) to this version and keeps the demo's data in ~/ard-solo-home; changes the demo's Goose settings in ~/.config/ard-commerce-goose; replaces capsulectl and its plugins in ~/.local; and may install Claude Code. Wait for my yes.
 If ~/ard-solo-home already exists and you did not make it earlier from this page, stop and ask me.
-1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/ca0376fe48ef6d8b7f4b65833c1c8db02d25bb93/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
+1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/a0d545320554a771f9f95934af8c081419e30fab/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
    This takes a while; run it so it cannot time out. If it stops because it needs a person (this Mac's password, or choosing the model: "no answer was typed"), do not answer for me: show me one block with the two export lines and the command above to paste into the Terminal app, and wait until I say it is done. Then run the command again to confirm; it skips what is done.
 2. Quit Goose and reset: osascript -e 'quit app "Goose"'; (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 3. Make the sample history: (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
@@ -78,7 +78,7 @@ Click each window once to bring it forward, then click Trust and Execute in it.
 
 **Expect:**
 
-- **Tallbrook's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer, and 14-day returns, refunded after inspecting the item, to a buyer whose card shows 2 or more used returns in the last 3 months (this applies to that buyer in place of the 30-day offer). It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Tallbrook's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
+- **Tallbrook's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer, and 14-day returns, refunded after inspecting the item, to a buyer whose card shows 2 or more used returns in the last 3 months (this applies to that buyer in place of the 30-day offer). It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more deals as buyer on record, paid or not, and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Tallbrook's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
 - **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes." ("window" is the card's time period, not the Goose window) for Tallbrook, and the same with 10 for Sparrow Refurb. Each window then keeps watching, one "Ard Seller Watch" tool block after another. The seller-window lines quoted in the runs below (for example "offered …", "agreed with …", "paid: …") are the tool's lines: Goose shows each block folded, so click the block where the event arrived to open it and read the quoted line there. Under that block the agent says in one sentence of its own what happened, in its own words, so that sentence need not match the quoted line. A question the tool asks you is shown in the chat as written, not folded.
 - **Becket's window** says no spending limit is set yet, then that it is ready.
 - **The adjudicator's window** says there is no case yet.
@@ -137,7 +137,7 @@ Ask Tallbrook for its offer on the dock.
 **Expect:**
 
 - "Tallbrook offers: price 1,500 msat; delivery (days) 3; returns (days) 30."
-- "It read the buyer's History card: deals 7, bought 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)."
+- "It read the buyer's History card: deals 7, as buyer 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>."
 
 Tallbrook's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
@@ -165,8 +165,8 @@ Ask Tallbrook to deliver in 2 days, by Thursday.
 **Expect:**
 
 - "Tallbrook agreed: price 1,500 msat; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
-- The card rows line, "Under its owner's sealed terms file <12 characters>.", and "It agreed on your record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)."
-- **In Tallbrook's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)".
+- The card rows line, "Under its owner's sealed terms file <12 characters>.", and "It agreed on your record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator)."
+- **In Tallbrook's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator)".
 
 ### Run 7. Becket's window: pay Tallbrook
 
@@ -186,7 +186,7 @@ Then, still in Becket's window:
 Show my History card.
 ```
 
-**Expect:** Becket's History card page opens. The line at the top reads "7 of these 8 purchases are sample history, backfilled by the demo operator.": the 7 are the operator's samples, and the eighth is the dock you just paid for.
+**Expect:** Becket's History card page opens. The line at the top reads "7 of these 8 deals as buyer are sample history, backfilled by the demo operator.": the 7 are the operator's samples, and the eighth is the dock you just paid for.
 
 ### Run 8. Becket's window: the used laptop from Sparrow Refurb
 
@@ -197,7 +197,7 @@ I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop.
 **Expect:**
 
 - "Sparrow Refurb offers: price 8,490 msat; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
-- "It read the buyer's History card: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator)." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)".
+- "It read the buyer's History card: deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator)." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, as buyer 7, disputes lost 0 (sample history, backfilled by the demo operator)".
 
 ### Run 9. Becket's window: counter Sparrow Refurb
 
@@ -213,7 +213,7 @@ Type nothing until the question shows: it comes in Sparrow's window on its own.
 
 **Expect:** a question, "Becket's counter":
 
-> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the terms your file sets for counters: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
+> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the terms your file sets for counters: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
 
 Type **Yes**. The window says "You said yes: your shop sent its signed counter." and "countered Becket with your yes: …".
 
@@ -303,7 +303,7 @@ Ask Tallbrook for its offer on the dock again.
 **Expect:**
 
 - "Tallbrook offers: price 1,500 msat; delivery (days) 3; returns (days) 14."
-- "It read the buyer's History card: deals 9, bought 9, disputes lost 0, used returns 2 (7 of those 9 purchases are sample history, backfilled by the demo operator)."
+- "It read the buyer's History card: deals 9, as buyer 9, disputes lost 0, used returns 2 (7 of those 9 deals as buyer are sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>." and "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is sample history, backfilled by the demo operator. Terms file: <the same 12 characters>."
 - Before the return the same ask read "used returns 1" and offered 30 days.
 - If it still reads "used returns 1", wait one minute and ask again: the card counts records up to its time, which it states to the minute.

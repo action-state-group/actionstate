@@ -92,11 +92,19 @@ def _returns_sample(th: "Thread", used: int) -> str:
     return f" One of the {used} returns is {cast.BACKFILL_LABEL}."
 
 
+#: A card row's words where they are not its name: ``roles.bought`` counts agreed deals, paid or not (#3717).
+ROW_WORDS = {"bought": "as buyer"}
+
+
+def _rows_text(rows: list[tuple[str, int]]) -> str:
+    return ", ".join(f"{ROW_WORDS.get(name, name.replace('_', ' '))} {n}" for name, n in rows)
+
+
 def _sample(th: "Thread", rows: bool = True) -> str:
     """The label a backfilled buyer history carries wherever its rows are shown (#1818; Sherlock2 on #1920). Once the
     card also counts purchases the run made (a checkpoint a minute: scenario B's Run 8 reads Run 7's purchase), it says
     how many of them are the sample ones, so a live purchase is never called sample history: beside the card's rows it
-    names the purchases (``rows``), and after the standing line's "purchases on record" "of them" can mean only those
+    names the deals (``rows``), and after the standing line's "deals as buyer on record" "of them" can mean only those
     (the Sherlock twin standing in for Sherlock2 on #1920)."""
     n = cast.BACKFILL.get(th.buyer)
     if n is None or th.samples_gone:
@@ -105,7 +113,7 @@ def _sample(th: "Thread", rows: bool = True) -> str:
     if bought <= n:
         return f" ({cast.BACKFILL_LABEL})"
     sample = cast.BACKFILL_LABEL.replace("sample history", "are sample history", 1) if rows else cast.BACKFILL_LABEL
-    return f" ({n} of those {bought} purchases {sample})" if rows else f" ({n} of them {sample})"
+    return f" ({n} of those {bought} deals as buyer {sample})" if rows else f" ({n} of them {sample})"
 
 
 def term_text(k: str, v: int) -> str:
@@ -348,23 +356,23 @@ class SellerB:
         return True
 
     def card_rows(self, th: Thread) -> str:
-        """The card rows the shop relies on, as a person reads them (``bought 7, disputes lost 0``); ``""`` with no card
+        """The card rows the shop relies on, as a person reads them (``as buyer 7, disputes lost 0``); ``""`` with no card
         it could check."""
         r = ot.BuyerRecord(**th.record)
         if r.state != "verified":
             return ""
-        return ", ".join(f"{name.replace('_', ' ')} {n}" for name, n in ot.rows_read(self.t, r)) + _sample(th)
+        return _rows_text(ot.rows_read(self.t, r)) + _sample(th)
 
     def rows_line(self, th: Thread) -> str:
         r = ot.BuyerRecord(**th.record)
         if r.state != "verified":
             return "no checked History card from the buyer, so no record"
-        rows = ", ".join(f"{name.replace('_', ' ')} {n}" for name, n in ot.rows_read(self.t, r))
+        rows = _rows_text(ot.rows_read(self.t, r))
         return f"the buyer's History card: {rows}{_sample(th)}"
 
     def standing_words(self, th: Thread) -> str:
         """Why the file's standing approval covers this buyer, as both windows say it when the shop agrees (Sherlock2 on
-        #1920, Buzz ec7aa63c): the purchases on record in the card's window, labelled when they are sample history."""
+        #1920, Buzz ec7aa63c): the deals as buyer on record in the card's window, labelled when they are sample history."""
         return ot.standing_line(ot.BuyerRecord(**th.record), th.months or 0) + _sample(th, rows=False)
 
     # -- making offers -------------------------------------------------------------------------------------

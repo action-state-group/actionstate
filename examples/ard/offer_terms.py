@@ -7,7 +7,7 @@ negotiation pack (``packs/<name>``, actionstate#2167). The pack holds what the s
 the terms each kind of buyer record gets, the bounds the seller never passes, and how it agrees off its listing inside
 them. Every decision is capsule-engine's (``negotiation evaluate``): this module asks and never decides.
 
-The card is ``standard_history/6`` (evidencebook spec/standard-history-v0.md §15), which carries purchases
+The card is ``standard_history/6`` (evidencebook spec/standard-history-v0.md §15), which carries deals as buyer
 (``roles.bought``), disputes decided against the holder (``disputes.raised`` and ``disputes.received``,
 ``by_outcome.against``) and returns by kind (``returns.used_both``, spec §15.1). It has no purchases-at-list-terms vs
 negotiated count (dropped, Steven 2026-12-15, evidencebook#1916), and this file names only what the card has.
@@ -218,10 +218,17 @@ def per_buyer_offer(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, ma
 
 
 def standing_line(r: BuyerRecord, months: int) -> str:
-    """The line a seller's standing approval states for this buyer: purchases on record in the card's window, never
-    "completed", "confirmed" or "at list terms" (Sherlock2, 2026-12-15: ``roles.bought`` counts unfinished purchases and
-    ones the buyer alone recorded). ``months`` is the card's window."""
-    return f"{r.bought} purchases on record in the last {months} months, no disputes lost"
+    """The line a seller's standing approval states for this buyer: the deals as buyer on record in the card's window,
+    paid or not (``roles.bought`` counts agreed deals, unfinished ones and ones the buyer alone recorded; #3717), never
+    "completed", "confirmed" or "at list terms" (Sherlock2, 2026-12-15). Disputes are said only when a verified card
+    worked them out, and lost ones are counted. ``months`` is the card's window; 0 for an all-time card, which names
+    none."""
+    window = f" in the last {months} months" if months else ""
+    line = f"{r.bought} {'deal' if r.bought == 1 else 'deals'} as buyer on record{window}, paid or not"
+    if r.state != "verified":
+        return line
+    lost = f"{r.disputes_lost} dispute{'' if r.disputes_lost == 1 else 's'} lost" if r.disputes_lost else "no disputes lost"
+    return f"{line}, {lost}"
 
 
 # -- a counter ----------------------------------------------------------------------------------------------------

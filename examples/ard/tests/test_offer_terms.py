@@ -273,10 +273,28 @@ def test_agreeing_to_a_counter_needs_a_record_auto_agree_covers(tallbrook):
         assert d.action == action
 
 
-def test_the_standing_line_says_purchases_on_record_in_the_cards_window():
+def test_the_standing_line_says_deals_as_buyer_on_record_paid_or_not():
+    # seven deals, five as buyer: the line counts the buyer's five and never calls them purchases (#3717)
     line = ot.standing_line(ot.record_of(_card(7, 5), "verified"), 3)
-    assert line == "5 purchases on record in the last 3 months, no disputes lost"
-    assert not any(w in line for w in ("completed", "confirmed", "at list"))
+    assert line == "5 deals as buyer on record in the last 3 months, paid or not, no disputes lost"
+    assert not any(w in line for w in ("completed", "confirmed", "at list", "purchase"))
+    assert ot.standing_line(ot.record_of(_card(3, 1), "verified"), 3).startswith("1 deal as buyer on record")
+
+
+@pytest.mark.parametrize("lost, words", [(1, "1 dispute lost"), (2, "2 disputes lost")])
+def test_the_standing_line_gives_the_count_of_lost_disputes(lost, words):
+    line = ot.standing_line(ot.record_of(_card(9, 6, received_against=lost), "verified"), 3)
+    assert line == f"6 deals as buyer on record in the last 3 months, paid or not, {words}"
+
+
+def test_the_standing_line_names_no_months_for_an_all_time_card():
+    line = ot.standing_line(ot.record_of(_card(7, 5), "verified"), 0)
+    assert line == "5 deals as buyer on record, paid or not, no disputes lost"
+
+
+@pytest.mark.parametrize("state", ["unavailable", "invalid"])
+def test_the_standing_line_says_nothing_of_disputes_without_a_verified_card(state):
+    assert ot.standing_line(ot.record_of(None, state), 3) == "0 deals as buyer on record in the last 3 months, paid or not"
 
 
 # -- the used-returns rule (Act 3; design note §3.3 step 3a, Returns) -------------------------------------------

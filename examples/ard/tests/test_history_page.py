@@ -1167,10 +1167,10 @@ def backfilled(monkeypatch, tmp_path, entries, bought):
 
 
 @pytest.mark.parametrize("entries, bought, want", [
-    (OLD + NEW, 9, "7 of these 9 purchases are"),
-    (OLD, 7, "7 of these 7 purchases are"),
-    (OLD + NEW, 3, "1 of these 3 purchases is"),  # six samples aged out of the window, still listed
-    (OLD + NEW + [LATER], 9, "7 of these 9 purchases are"),  # a purchase newer than the card is not counted
+    (OLD + NEW, 9, "7 of these 9 deals as buyer are"),
+    (OLD, 7, "7 of these 7 deals as buyer are"),
+    (OLD + NEW, 3, "1 of these 3 deals as buyer is"),  # six samples aged out of the window, still listed
+    (OLD + NEW + [LATER], 9, "7 of these 9 deals as buyer are"),  # a purchase newer than the card is not counted
     (OLD + NEW, 2, None),  # every sample aged out
     (OLD + NEW, 1, None),  # and one of the new purchases too: never below none
     (NEW, 2, None),
