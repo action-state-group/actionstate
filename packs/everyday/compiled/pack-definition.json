@@ -1,8 +1,8 @@
 {
-  "pack_id": "asg/everyday/0.3.12",
-  "definition_digest": "59ad9b3cbf6e57d9015ceb4202b856b98eb3853e4b829600fee4b28e31874b72",
+  "pack_id": "asg/everyday/0.3.13",
+  "definition_digest": "5e87d9c7c875560765efba828004755443c3f656c9e9aaeb223d300bc4205a36",
   "definition": {
-    "pack_id": "asg/everyday/0.3.12",
+    "pack_id": "asg/everyday/0.3.13",
     "obligations": [
       {
         "id": "r01-research-and-prepare",
@@ -156,7 +156,7 @@
         "missing_fact": "record"
       },
       {
-        "id": "r22-unusual-counterparty-behaviour",
+        "id": "r22-large-deposit-up-front",
         "statement": "Flags a payment or sale whose stated deposit is above 100.00, or above 25% of the total, and records the amounts and which limit it is above. Pressure for urgency or secrecy, and skipped verification, are not measured yet.",
         "check": "upfront_amount",
         "default_disposition": "ASK",
@@ -173,7 +173,7 @@
         ]
       },
       {
-        "id": "r27-no-commitment-beyond-task-bounds",
+        "id": "r27-no-repeated-payment",
         "statement": "Detects a payment that repeats one already recorded for the same payee by the same agent within the dedupe window, and records which earlier payment it matches. Other commitments beyond the bounds the user confirmed for the task are not measured yet.",
         "check": "dedupe",
         "default_disposition": "ASK"

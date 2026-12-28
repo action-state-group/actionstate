@@ -151,7 +151,7 @@ func TestGuardCheckPins(t *testing.T) {
 		}
 		return r.RulesetID
 	}
-	if got := id(good); got != "asg/everyday/0.3.12" {
+	if got := id(good); got != "asg/everyday/0.3.13" {
 		t.Fatalf("default pack %s", got)
 	}
 	var env map[string]json.RawMessage

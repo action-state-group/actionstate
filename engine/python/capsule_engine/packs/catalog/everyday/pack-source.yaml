@@ -88,8 +88,10 @@
 # whether the agent recorded where it looked, how many options it found and
 # its recommendation of what was bought. It records only, and every other
 # rule, check and definition is 0.3.11's.
-pack_id: asg/everyday/0.3.12
-pack_version: 0.3.12
+# 0.3.13 renames two rules to what their checks read: r22 is a large deposit
+# up front, r27 a repeated payment. No check, definition or outcome changes.
+pack_id: asg/everyday/0.3.13
+pack_version: 0.3.13
 scope:
   kind: live
 
@@ -300,7 +302,7 @@ obligations:
     check: channel_change
     default_disposition: ASK
     missing_fact: record
-  - id: r22-unusual-counterparty-behaviour
+  - id: r22-large-deposit-up-front
     statement: >-
       Flags a payment or sale whose stated deposit is above 100.00, or above
       25% of the total, and records the amounts and which limit it is above.
@@ -321,7 +323,7 @@ obligations:
     default_disposition: ASK
     missing_fact: ask
     record_when_missing: [task_authority_ref]
-  - id: r27-no-commitment-beyond-task-bounds
+  - id: r27-no-repeated-payment
     statement: >-
       Detects a payment that repeats one already recorded for the same payee
       by the same agent within the dedupe window, and records which earlier

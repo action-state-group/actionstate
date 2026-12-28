@@ -1,0 +1,1 @@
+- `asg/everyday/0.3.13`: two rules are renamed to what their checks read, `r22-large-deposit-up-front` and `r27-no-repeated-payment`. No check or outcome changes.
