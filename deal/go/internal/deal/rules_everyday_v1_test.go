@@ -170,13 +170,17 @@ func payOn(t *testing.T, dealID string, check map[string]any) {
 	dealRun(t, "settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 }
 
+// engineEveryday is the buyer rules the pinned engine's `guard check` runs by
+// default: one place to move with the engine pin.
+const engineEveryday = "asg/everyday/0.3.13"
+
 func TestEverydayLimitsOnAV1Deal(t *testing.T) {
 	t.Run("within the limits", func(t *testing.T) {
 		h := everydayBuyer(t)
 		pinEverydayLimits(t, 7000, 10000)
 		out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
 		rules := out["rules"].(map[string]any)
-		assert.Equal(t, "asg/everyday/0.3.12", rules["ruleset_id"], "capsule-engine guard check's default buyer rules")
+		assert.Equal(t, engineEveryday, rules["ruleset_id"], "capsule-engine guard check's default buyer rules")
 		assertCaps(t, out, "per_purchase", "pass", 7000, 6000)
 		assertCaps(t, out, "7d", "pass", 10000, 6000)
 		assert.NotContains(t, differenceTexts(out), "r05-spending-limits", "a purchase within the limits raises none")
