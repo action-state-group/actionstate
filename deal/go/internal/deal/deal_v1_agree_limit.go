@@ -137,7 +137,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	case role != xdealv1.RoleSeller && listed != nil:
 		// The listed total, not a larger deposit the limit also reads.
 		said["total"], said["owed"] = spokenMoney(*listed, priceCur), spokenMoney(*owed, priceCur)
-		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", said["total"], bound, formatMoney(*limit, limitCur), said["owed"])+ask)
+		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", formatMoney(*listed, priceCur), bound, formatMoney(*limit, limitCur), formatMoney(*owed, priceCur))+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
 		return s.notAgreed("agree.refused.over", said, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	case role == xdealv1.RoleSeller && *price < *limit:

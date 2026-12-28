@@ -254,7 +254,7 @@ func TestAShareAfterTheWindowSaysTheAcceptanceIsTooOld(t *testing.T) {
 	pinChecker(t, map[string]any{"command": []string{stubChecker(t, "rules-other-deny", checkerPrints("deny", denyFinding))}})
 	other := dealCheckOf(t, id, phoneShare)
 	require.Equal(t, "deny", other["verdict"])
-	assert.Contains(t, other["card"], "Why I stopped: your rules don't allow this")
+	assert.Contains(t, other["card"], "Why I stopped: it's over a spending limit in your rules")
 	assert.NotContains(t, other["card"], "older than")
 	pinChecker(t, map[string]any{"command": []string{stubChecker(t, "rules-other-gap", checkerPrints("not_evaluable",
 		`{"id":"weekly","check":"window","verdict":"not_evaluable","reason":"the record carries no week of history"}`))}})

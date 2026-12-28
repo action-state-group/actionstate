@@ -184,6 +184,11 @@ func TestTheCardGoldens(t *testing.T) {
 	for _, name := range []string{"share", "pay", "deny", "over-limit", "payee-changed", "demo-stop"} {
 		got.WriteString("== " + name + "\n" + cards[name] + "\n")
 		for _, never := range []string{"r02", "r03", "r06", "r11", "r12", "selector", "digest", "not measured", "quantity 1", "deal-", "UTC"} {
+			// A refusing rule with no sentence of its own is named by id
+			// (actionstate#3897).
+			if name == "deny" && never == "r03" {
+				continue
+			}
 			assert.NotContains(t, cards[name], never, name)
 		}
 	}
@@ -247,7 +252,7 @@ func TestADenySaysItWillNotAndWhy(t *testing.T) {
 	require.Equal(t, "deny", denied["verdict"])
 	assert.Equal(t, "NOT ALLOWED BY YOUR RULES\n"+
 		"I won't share your name, email, phone and address with sticker_shop_example (marketplace.example).\n"+
-		"Why I stopped: your rules don't allow this. First time they get your details.", denied["card"])
+		"Why I stopped: your rules don't allow this (rule r03). First time they get your details.", denied["card"])
 	assert.Equal(t, []string{"OK"}, optionLabels(denied))
 }
 
@@ -263,7 +268,10 @@ func assertPlainCard(t *testing.T, check map[string]any) {
 	for _, never := range []string{"[Hold]", "--", "profile update", "digest", "selector", "not measured", "UTC", "deal-", "•"} {
 		assert.NotContains(t, check["card"], never)
 	}
-	assert.NotRegexp(t, `\b[rR][0-9]{2}\b`, check["card"], "no rule ids")
+	// Only a refusing rule with no sentence of its own is named by id
+	// (actionstate#3897).
+	card, _ := check["card"].(string)
+	assert.NotRegexp(t, `\b[rR][0-9]{2}\b`, strings.Replace(card, "your rules don't allow this (rule r03)", "", 1), "no rule ids")
 }
 
 // The facts line says over exactly when the check found it over.

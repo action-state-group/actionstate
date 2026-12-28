@@ -94,4 +94,3 @@ func TestADenyingPackRowWithoutWordsIsNamedByID(t *testing.T) {
 	assert.Contains(t, card, "did not hold")
 	assert.Contains(t, card, "rule r9-no-words")
 }
-

@@ -1178,7 +1178,13 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if snap.Recourse != nil {
 		way = overlayRecourse(way, *snap.Recourse)
 	}
-	ask.Why = cardWhy(w, r, snap, cardFacts{denial: denialSentence(w, r.Rules, way.onItsRail().Rail, floor, money), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	acceptanceRefused := acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"
+	// A rule the card already states in its own row is not said again.
+	denial := denialSentence(w, r.Rules, way.onItsRail().Rail, floor, money, func(f dealRulesFinding) bool {
+		check, _, _ := strings.Cut(f.Check, "/")
+		return soldOnce && f.ID == oneCommitmentRule || acceptanceRefused && strings.HasSuffix(check, "release_on_acceptance")
+	})
+	ask.Why = cardWhy(w, r, snap, cardFacts{denial: denial, soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
@@ -2148,13 +2154,14 @@ func denyingFindings(r *dealRules) []dealRulesFinding {
 // denialSentence says which rule refused, "" when none is marked as having
 // done so, or for the person's own terms pack, whose rows are said in the
 // pack's words.
-func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(int64) string) string {
-	denying := denyingFindings(r)
+func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(int64) string, saidElsewhere func(dealRulesFinding) bool) string {
+	denying := slices.DeleteFunc(denyingFindings(r), saidElsewhere)
 	if len(denying) == 0 || r.Kind == "deal" {
 		return ""
 	}
 	f := denying[0]
-	name, v := denialKeys[f.Check], cli.V{}
+	check, _, _ := strings.Cut(f.Check, "/")
+	name, v := denialKeys[check], cli.V{}
 	switch name {
 	case "":
 		id, _, _ := strings.Cut(f.ID, "#")

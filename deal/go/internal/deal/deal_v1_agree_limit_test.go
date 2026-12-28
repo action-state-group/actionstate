@@ -169,13 +169,13 @@ func TestAnAgreeRefusalSaysWhyToThePerson(t *testing.T) {
 	dealRun(t, "receive", file)
 	assert.Equal(t, "I haven't agreed yet: I don't have what you asked for noted. Tell me the least you will take, or that there's no limit.", said())
 	note(`{"verbatim":"at least 70","party_role":"seller","min_total_minor":7000}`, "--opening", writeJSON(t, v1Opening))
-	assert.Equal(t, "I haven't agreed: the offer is $60.00, below the least you will take, $70.00. If you'll take less, tell me the least you will take now.", said())
+	assert.Equal(t, "I haven't agreed: the offer is $60, below the least you will take, $70. If you'll take less, tell me the least you will take now.", said())
 	note(`{"verbatim":"any price","min_total_minor":0}`)
 
 	buyer.act(t)
 	assert.Equal(t, "I haven't agreed yet: I don't have what you asked for noted. Tell me the most you will pay, or that there's no limit.", said())
 	note(v1BuyerIntent, "--opening", writeJSON(t, v1Opening))
-	assert.Equal(t, "I haven't agreed: the offer is $60.00, over the most you will pay, $50.00. If you'll pay more, tell me the most you will pay now.", said())
+	assert.Equal(t, "I haven't agreed: the offer is $60, over the most you will pay, $50. If you'll pay more, tell me the most you will pay now.", said())
 }
 
 // unpricedOfferTo is offerTo with every amount taken out.
@@ -202,8 +202,8 @@ func unpricedOfferTo(t *testing.T) func(key string) string {
 func TestAgreeRefusesAnOfferWithNoTotalUnderALimit(t *testing.T) {
 	unpriced := unpricedOfferTo(t)
 	for _, c := range []struct{ role, limit, said string }{
-		{"buyer", `"max_total_minor":5000`, "$50.00"},
-		{"seller", `"min_total_minor":7000`, "$70.00"},
+		{"buyer", `"max_total_minor":5000`, "$50"},
+		{"seller", `"min_total_minor":7000`, "$70"},
 	} {
 		t.Run(c.role, func(t *testing.T) {
 			requireNotedRequest = false
@@ -393,13 +393,13 @@ func TestBothFiguresAreSaidWhenTheRowsOweLess(t *testing.T) {
 		if !c.admitted {
 			out, err := invoke(t, "", admitPackArgs(dealID, t)...)
 			require.ErrorIs(t, err, evidencecli.ErrRefused, out)
-			assert.Contains(t, out, "At the listed price this comes to $120.00, more than the $100.00 you set.")
-			assert.Contains(t, out, "The offer says you pay $100.00.")
+			assert.Contains(t, out, "At the listed price this comes to $120, more than the $100 you set.")
+			assert.Contains(t, out, "The offer says you pay $100.")
 			continue
 		}
 		require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
 		agreed := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
-		assert.Contains(t, agreed["say"], "At the listed price the order comes to $120.00; the offer says you pay $100.00. I will ask you before I pay.")
+		assert.Contains(t, agreed["say"], "At the listed price the order comes to $120; the offer says you pay $100. I will ask you before I pay.")
 	}
 }
 
@@ -472,4 +472,39 @@ func TestBothFiguresOverTheLimitAreSaidAndOnlyToTheBuyer(t *testing.T) {
 		writeJSON(t, `{"verbatim":"sell two lamps, at least 50 dollars","min_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
 	agreed := dealRun(t, "agree", offerOf(t, dealID), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
 	assert.NotContains(t, fmt.Sprint(agreed["say"]), "you pay")
+}
+
+// The refusing rule is said: by its figure where the finding has one, by its
+// id where it has no sentence, with a count of the others, and never a rule
+// that only asks (actionstate#3897).
+func TestADenialSaysWhichRule(t *testing.T) {
+	w, _ := evidencecli.ActiveWording(evidencecli.Profile{})
+	money := func(v int64) string { return spokenMoney(v, "USD") }
+	none := func(dealRulesFinding) bool { return false }
+	deny := func(id, check, more string) dealRulesFinding {
+		f := dealRulesFinding{ID: id, Check: check, Verdict: "fail", Disposition: "deny", Reason: more}
+		return f
+	}
+	caps := deny("r05#7d", "caps/5.1.0", "")
+	caps.Limit = json.RawMessage(`50000`)
+	ask := dealRulesFinding{ID: "a1", Check: "destination_rail/1", Verdict: "fail", Disposition: "ask"}
+	for name, c := range map[string]struct {
+		findings []dealRulesFinding
+		floor    string
+		want     string
+	}{
+		"a figure":            {[]dealRulesFinding{caps}, "", "it's over the $500 a week in your rules"},
+		"the floor":           {[]dealRulesFinding{deny("f", "price_floor/1", "")}, "$5,000", "it's under the lowest price in your rules, $5,000"},
+		"no figure":           {[]dealRulesFinding{deny("f", "price_floor/1", "")}, "", "it's under the lowest price in your rules"},
+		"the way of paying":   {[]dealRulesFinding{deny("d", "destination_rail/1", "")}, "", "your rules don't allow paying by gift card"},
+		"a rule of one's own": {[]dealRulesFinding{deny("x9#a", "mine/1", "secret pack text")}, "", "your rules don't allow this (rule x9)"},
+		"two":                 {[]dealRulesFinding{deny("r", "dedupe/1", ""), caps, ask}, "", "your rules stop repeats, and this repeats one already recorded. One more of your rules also stops it"},
+		"three":               {[]dealRulesFinding{deny("r", "dedupe/1", ""), caps, deny("s", "credential_pattern/1", "")}, "", "your rules stop repeats, and this repeats one already recorded. Two more of your rules also stop it"},
+		"only asking":         {[]dealRulesFinding{ask, ask}, "", ""},
+	} {
+		r := &dealRules{Status: "evaluated", Verdict: "deny", Findings: c.findings}
+		assert.Equal(t, c.want, denialSentence(w, r, "gift_card", c.floor, money, none), name)
+	}
+	own := &dealRules{Status: "evaluated", Verdict: "deny", Kind: "deal", Findings: []dealRulesFinding{caps}}
+	assert.Empty(t, denialSentence(w, own, "", "", money, none))
 }
