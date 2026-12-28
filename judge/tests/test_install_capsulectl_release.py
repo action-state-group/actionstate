@@ -234,8 +234,21 @@ class CompanyRelease(unittest.TestCase):
         said = (f"found capsulectl v9.9.9 at {target}; replacing it with {CORE}, "
                 f"the version release actionstate/{COMPANY}'s plugins are built for\n")
         self.assertEqual(run.stdout.count(said), 1, run.stdout)  # the trial install in the scratch HOME says nothing
-        self.assertLess(run.stdout.index(said), run.stdout.index(": installed"))
+        self.assertLess(run.stdout.index(said), run.stdout.index("book plugin:"))  # the first thing it replaces reports
         self.assertNotIn("on your PATH", run.stdout)
+
+    def test_the_replaced_capsulectl_on_the_path_is_not_named_twice(self):
+        target = self.home / ".local/bin/capsulectl"
+        write_exe(target, 'echo "capsulectl v9.9.9 (commit abc)"\n')
+        path = f"{target.parent}:{self.stub / 'bin'}:/usr/bin:/bin:{pathlib.Path(JQ).parent}:{pathlib.Path(SHASUM).parent}"
+        run = self.run_install(path)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("replacing it with", run.stdout)
+        self.assertNotIn("on your PATH", run.stdout)
+
+    def test_a_build_of_main_says_it_too_before_it_replaces(self):
+        main = INSTALL.read_text().split("install_main() {")[1].split("# ---- A company release")[0]
+        self.assertLess(main.index('say_found "$CORE_V"'), main.index("install_set || die \"capsulectl does not load the book plugin just"))
 
     def test_a_fresh_install_replaces_nothing_and_another_capsulectl_on_the_path_is_named(self):
         other = self.stub / "bin" / "capsulectl"

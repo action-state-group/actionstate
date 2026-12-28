@@ -71,7 +71,7 @@ say_found() {
   else
     echo "no capsulectl at $target; installing $1, $2"
   fi
-  on_path=$(command -v capsulectl 2>/dev/null) || return 0
+  on_path=$(type -P capsulectl) || return 0  # the file, not a function or alias of that name
   [ "$on_path" -ef "$target" ] || echo "note: capsulectl on your PATH is $on_path ($(found_version "$on_path")); this installs to $target and leaves that one as it is"
 }
 found_version() {
