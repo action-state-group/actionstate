@@ -33,6 +33,6 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/antislop.py check ${BASE:+--base "$BASE"}
       - name: No second copy of moved code
-        run: bash scripts/check-module-paths.sh
+        run: bash scripts/check-moved-paths.sh && bash scripts/check-module-paths.sh
       - name: Size
         run: bash scripts/code-size.sh
