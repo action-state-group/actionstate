@@ -681,9 +681,10 @@ def name_parties(home: Path, deal_id: str, buyer: str, seller: str, buyer_key: s
     wire.send_json(home, ADJUDICATOR, deal_id, "parties", {"buyer": buyer, "seller": seller})
 
 
-#: What ``deal respond`` says when the share gate holds back the copy (capsulectl-deal's deal_share_gate.go and
-#: deal_v1_report.go): final for that request. Any other refusal is raised.
-SHARE_REFUSALS = ("would carry a private value", "holds a personal detail you keep")
+#: How ``deal respond``'s refusals begin when the share gate holds back the copy (capsulectl-deal's deal_share_gate.go and
+#: deal_v1_report.go: a private value, a card number, a code, a personal detail): final for that request. Any other
+#: refusal is raised.
+SHARE_REFUSALS = ("refusing to write the shared copy", "refusing to write the audit copy")
 
 
 def answer_requests(home: Path, p: pt.Party, me: str, side: str, say,

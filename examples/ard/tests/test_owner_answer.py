@@ -102,3 +102,24 @@ def test_a_page_that_cannot_be_written_stops_nothing(shop, monkeypatch):
 
     monkeypatch.setattr(pages, "write", full)
     assert APPROVED in ds.ard_seller_watch()
+
+
+@pytest.mark.parametrize("answer", ["yes", ds.NO])
+def test_a_claim_and_a_counter_answer_each_open_their_page(shop, monkeypatch, answer):
+    claims = [{"deal_id": "deal-0123456789", "buyer": ds.BUYER}]
+    counters = [{"counter": "c1"}]
+    monkeypatch.setattr(shop.b, "claims", lambda: list(claims), raising=False)
+    monkeypatch.setattr(shop.b, "claim_answer", lambda deal_id, yes: claims.clear(), raising=False)
+    monkeypatch.setattr(shop.b, "owner_questions", lambda: list(counters), raising=False)
+    monkeypatch.setattr(shop.b, "owner_answer",
+                        lambda c, yes: counters.clear() or ("countered" if yes else "declined"), raising=False)
+    monkeypatch.setattr(ds, "_approval_asked", True)
+    monkeypatch.setattr(ds, "_claim_dialog", lambda c: ("Warranty claim", "Accept?"))
+    monkeypatch.setattr(ds, "_owner_dialog", lambda q: ("A counter", "Yes?"))
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: answer)
+    shown = []
+    monkeypatch.setattr(ds, "_answer_page", lambda agent, said: shown.append(said))
+    out = ds.ard_seller_watch()
+    assert len(shown) == 2 and all(said in out for said in shown), (shown, out)
+    assert shown[0].startswith("You accepted" if answer == "yes" else "You did not accept") and "warranty claim" in shown[0]
+    assert ("signed counter" if answer == "yes" else "declined the counter") in shown[1]

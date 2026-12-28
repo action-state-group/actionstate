@@ -21,7 +21,10 @@ class Refusing(Answering):
 
 
 @pytest.mark.parametrize("why", ["refusing to write the shared copy: the page would carry a private value",
-                                 "a record it must carry holds a personal detail you keep"])
+                                 "refusing to write the shared copy: the page would spell out a private value",
+                                 "refusing to write the shared copy: the page would carry a card number",
+                                 "refusing to write the shared copy: the page would carry a code",
+                                 "refusing to write the audit copy: a record it must carry holds a personal detail you keep"])
 def test_a_refused_copy_is_said_once_and_not_tried_again(home, sent, why):  # noqa: F811
     ask(home)
     p, said = Refusing(home, why), []
