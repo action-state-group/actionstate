@@ -169,7 +169,7 @@ raised during it, and is also HTTP 422):
    names what broke them. For `"none"`, the one exception is an optional, holder opt-in `disclosures` overlay
    that discloses only the `agent_input` of records whose `action_type` the deployment
    lists as disclosable (`CAPSULE_ANCHOR_COUNTERSIGN_DISCLOSABLE_KINDS`, comma-separated,
-   empty by default, so an instance that sets none refuses every overlay), so a policy
+   empty by default, so an instance that sets none refuses every non-empty overlay), so a policy
    module can read the one record it needs (for example a declared count to compare with
    the certified sequence span). Each disclosed payload must hash (JSON-DIGEST) to the
    `agent_input_digest` sealed in that record. A `disclosures` entry for any record

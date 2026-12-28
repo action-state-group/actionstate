@@ -379,3 +379,24 @@ def test_none_with_a_malformed_producer_key_block_is_refused(issuer_allowlist, r
     raw["extensions"]["producer-key/v1"] = dict(raw["extensions"]["producer-key/v1"], extra="x")
     with pytest.raises(BundleRefused, match="producer-key/v1"):
         _accept(raw, issuer_allowlist, requester_key)
+
+
+@pytest.mark.parametrize(
+    "where, value, named",
+    [
+        ("disclosure_record", "00" * 32, "disclosure_record"),
+        ("composed/v1", {"members": []}, "composed/v1"),
+    ],
+)
+def test_a_valid_overlay_does_not_admit_what_else_the_bundle_carries(where, value, named, issuer_allowlist, requester_key):
+    """The opt-in ``agent_input`` overlay and the lists are checked separately (#3820)."""
+    from .conftest import declared_count_bundle_raw
+
+    raw, _ = declared_count_bundle_raw()
+    _accept(copy.deepcopy(raw), issuer_allowlist, requester_key)
+    if "/" in where:
+        raw.setdefault("extensions", {})[where] = value
+    else:
+        raw[where] = value
+    with pytest.raises(BundleRefused, match=named):
+        _accept(raw, issuer_allowlist, requester_key)
