@@ -16,7 +16,7 @@ __all__ = ["NOT_COUNTED_AFTER", "NOT_COUNTED_AGREEMENT", "NOT_COUNTED_PREV", "dr
 #: Why a received record of the other side's book is kept and not counted.
 NOT_COUNTED_PREV = ("kept, but not counted: this record does not follow the record before it in the other side's book; "
                     "keep the file, and if there is a dispute, show it to the referee")
-NOT_COUNTED_AFTER = ("kept, but not counted: an earlier record in the other side's book does not fit it; keep the "
+NOT_COUNTED_AFTER = ("kept, but not counted: it follows a record in the other side's book that is itself not counted; keep the "
                      "file, and if there is a dispute, show it to the referee")
 NOT_COUNTED_AGREEMENT = ("kept, but not counted: this record names a different agreement, not this deal's; keep the "
                          "file, and if there is a dispute, show it to the referee")

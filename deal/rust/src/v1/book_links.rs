@@ -66,7 +66,7 @@ pub(super) fn drop_unlinked(reads: &mut BTreeMap<String, BookRead>) {
 
 /// Why a received record of the other side's book is kept and not counted.
 pub(super) const NOT_COUNTED_PREV: &str = "kept, but not counted: this record does not follow the record before it in the other side's book; keep the file, and if there is a dispute, show it to the referee";
-pub(super) const NOT_COUNTED_AFTER: &str = "kept, but not counted: an earlier record in the other side's book does not fit it; keep the file, and if there is a dispute, show it to the referee";
+pub(super) const NOT_COUNTED_AFTER: &str = "kept, but not counted: it follows a record in the other side's book that is itself not counted; keep the file, and if there is a dispute, show it to the referee";
 pub(super) const NOT_COUNTED_AGREEMENT: &str = "kept, but not counted: this record names a different agreement, not this deal's; keep the file, and if there is a dispute, show it to the referee";
 
 /// The held records signed by one of `signers` that are kept and not

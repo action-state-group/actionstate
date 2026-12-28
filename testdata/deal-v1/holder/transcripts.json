@@ -19389,7 +19389,7 @@
         },
         {
          "record_id": "e09402bdecc19535e93754ad1b65bcab96faf314f36b45a4f9cfcfd76fc624f8",
-         "why": "kept, but not counted: an earlier record in the other side's book does not fit it; keep the file, and if there is a dispute, show it to the referee"
+         "why": "kept, but not counted: it follows a record in the other side's book that is itself not counted; keep the file, and if there is a dispute, show it to the referee"
         },
         {
          "record_id": "ebad86a50cce5794ca32db32eee66a48c3edeb7d5dc728367b18ce00a22a1d82",
@@ -20227,7 +20227,7 @@
        "not_counted": [
         {
          "record_id": "64188f4a10e22aa874366f03735f5afa7648249de668519704221f52a9a18a09",
-         "why": "kept, but not counted: an earlier record in the other side's book does not fit it; keep the file, and if there is a dispute, show it to the referee"
+         "why": "kept, but not counted: it follows a record in the other side's book that is itself not counted; keep the file, and if there is a dispute, show it to the referee"
         },
         {
          "record_id": "91a99feb3b3f1ed12b4e2927674a8bcb1af8e0265269a6792ad60a5845aaa173",

@@ -102,7 +102,7 @@ func verifyReliedLinks(carried map[string]BookRead, sideOf map[string]string, ho
 const (
 	NotCountedPrev      = "kept, but not counted: this record does not follow the record before it in the other side's book; keep the file, and if there is a dispute, show it to the referee"
 	NotCountedAgreement = "kept, but not counted: this record names a different agreement, not this deal's; keep the file, and if there is a dispute, show it to the referee"
-	NotCountedAfter     = "kept, but not counted: an earlier record in the other side's book does not fit it; keep the file, and if there is a dispute, show it to the referee"
+	NotCountedAfter     = "kept, but not counted: it follows a record in the other side's book that is itself not counted; keep the file, and if there is a dispute, show it to the referee"
 )
 
 // NotCountedRecords returns, rising by record id, the held records signed by

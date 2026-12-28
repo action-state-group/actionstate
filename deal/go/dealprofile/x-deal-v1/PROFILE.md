@@ -1055,14 +1055,16 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   - the record its header cites is held, and its `prev` is not that record's record digest: "kept,
     but not counted: this record does not follow the record before it in the other side's book; keep
     the file, and if there is a dispute, show it to the referee";
-  - the record its header cites is held and is itself listed: "kept, but not counted: an earlier
-    record in the other side's book does not fit it; keep the file, and if there is a dispute, show
-    it to the referee".
+  - the record its header cites is held and is itself listed: "kept, but not counted: it follows a
+    record in the other side's book that is itself not counted; keep the file, and if there is a
+    dispute, show it to the referee".
   A record is not listed only because an earlier one is not yet held. The holder keeps a listed
   record, no row relies on it, and no copy carries it in `relied_on`. A verifier refuses a report
   whose `not_counted` is not in rising record id order or gives another `why`, or whose rows rely on
   a listed record, and it refuses a copy whose `relied_on` carries one, whether or not the report
-  lists its rows.
+  lists its rows. A verifier from before this member refuses a report that carries `not_counted`,
+  and so the copy that holds that report, because its report reader accepts no member it does not
+  know; a report with no record to list has no such member, and that verifier reads it as before.
 - **What a page must not misread** (Sherlock2, evidencebook#526 and #528):
   - `rests_on.counterparty_kind` is the status value's, the class the one payer `settle` record
     that carries `counterparty_class` states, as the buyer's own statement and not as checked by
