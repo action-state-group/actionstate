@@ -958,6 +958,22 @@ func TestTrimBookEvidenceKeepsFactsNamingAnotherBook(t *testing.T) {
 	none := full
 	none.Received = map[string]BookRead{}
 	assert.Less(t, len(TrimBookEvidence(e, none).Facts), len(want.Facts), "a book no one carries stops the trim")
+
+	// A fact naming a record the report lists as not counted is kept, and
+	// gives that place and those after it no time.
+	dir, err := shelfscript.Directory()
+	require.NoError(t, err)
+	read, err := readAnswer(full, e, dir)
+	holder := &SideTimes{Times: read.times, BookID: full.Own[0].RecordID, Keys: read.keys, Chain: read.branch, LogID: full.LogID}
+	assert.Equal(t, TimedByHolderLink, CaseRecordTimes(read.branch, nil, holder)[0].TimedBy)
+	for id := range full.Received {
+		none.NotCounted = append(none.NotCounted, id)
+	}
+	assert.Equal(t, want, TrimBookEvidence(e, none))
+	read, err = readAnswer(none, e, dir)
+	require.NoError(t, err)
+	holder.UntimedFrom = 1
+	assert.Empty(t, CaseRecordTimes(holder.Chain, nil, holder)[0].TimedBy)
 }
 
 // The store the advisory's second limit describes, written from records

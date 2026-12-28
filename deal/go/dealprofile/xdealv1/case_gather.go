@@ -99,6 +99,8 @@ type answerRead struct {
 	branch []BookRead
 	forked []BookRead
 	forkAt uint64
+	// untimedFrom is SideTimes.UntimedFrom for the branch.
+	untimedFrom uint64
 }
 
 // openingRead is a case-opening copy's records of its signer, by seq, and
@@ -339,6 +341,11 @@ func readAnswer(full FullCopy, e evidencebook.BookEvidence, witnesses aacwitness
 			if !ok && !slices.Contains(full.NotCounted, r.RecordDigest) {
 				return answerRead{}, caseErr("the %s's fact %d names %s at %d of %s as received, which its held copy does not carry there", full.Role, i+1, r.RecordDigest, r.Size, r.LogID)
 			}
+			// Its time is the listed record's, not that of another record
+			// held at the same place or after it.
+			if !ok && r.LogID == full.LogID && (out.untimedFrom == 0 || r.Size < out.untimedFrom) {
+				out.untimedFrom = r.Size
+			}
 			if counted {
 				named = append(named, r.RecordDigest)
 			}
@@ -554,7 +561,7 @@ func gatherSide(role, key string, own answerRead, hasOwn bool, holder answerRead
 		ownTimes = &SideTimes{Times: own.times, BookID: full[0].RecordID, Keys: own.keys, Chain: full}
 	}
 	if hasHolder && len(held) > 0 {
-		holderTimes = &SideTimes{Times: holder.times, BookID: holder.full.Own[0].RecordID, Keys: holder.keys, Chain: held, LogID: holder.full.LogID}
+		holderTimes = &SideTimes{Times: holder.times, BookID: holder.full.Own[0].RecordID, Keys: holder.keys, Chain: held, LogID: holder.full.LogID, UntimedFrom: holder.untimedFrom}
 	}
 	side.Book = CaseRecordTimes(book, ownTimes, holderTimes)
 	// A record of this side shown past the end of the book read is shown, not read.
@@ -634,6 +641,10 @@ type SideTimes struct {
 	Keys   []string
 	Chain  []BookRead
 	LogID  string
+	// UntimedFrom, when not 0, is the first place of the other side's book
+	// whose link time is not used: a fact names a record there that is not
+	// counted.
+	UntimedFrom uint64
 }
 
 // CaseRecordTimes times a side's book read: a record its own book holds at
@@ -655,7 +666,7 @@ func CaseRecordTimes(book []BookRead, own, holder *SideTimes) []CaseRecord {
 			t, ok, err := own.Times.RecordTimeByKey(own.BookID, b.Seq, own.Keys)
 			at(t, ok, err, TimedByOwnStamp)
 		}
-		if on(holder, b) {
+		if on(holder, b) && (holder.UntimedFrom == 0 || b.Seq < holder.UntimedFrom) {
 			t, ok, err := holder.Times.ReceivedRecordTimeByKey(holder.BookID, holder.LogID, b.Seq, holder.Keys)
 			at(t, ok, err, TimedByHolderLink)
 		}
@@ -689,7 +700,7 @@ func TrimBookEvidence(e evidencebook.BookEvidence, f FullCopy) evidencebook.Book
 			break
 		}
 		if r := link.LastReceived; r != nil {
-			if _, ok := f.holdsReceived(r); !ok {
+			if _, ok := f.holdsReceived(r); !ok && !slices.Contains(f.NotCounted, r.RecordDigest) {
 				break
 			}
 		}
