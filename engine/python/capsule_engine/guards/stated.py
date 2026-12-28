@@ -7,7 +7,7 @@ import re
 from collections.abc import Mapping
 from datetime import datetime
 
-__all__ = ["INSTRUCTION_SOURCES", "USER_CONTROL_STATES", "UNREADABLE", "one_of", "refund_terms", "sealed_terms", "sealed_site", "sealed_time", "site", "rfc3339"]
+__all__ = ["INSTRUCTION_SOURCES", "USER_CONTROL_STATES", "UNREADABLE", "one_of", "refund_terms", "sealed_terms", "sealed_site", "site", "rfc3339"]
 
 #: The values a host may report; any other is free text, neither compared nor
 #: sealed.
@@ -23,6 +23,7 @@ UNREADABLE = "unreadable"
 
 GRANTED_BY = ("seller", "site", "law_as_stated")
 _MAX_SAFE = 2**53 - 1
+_TOO_FINE = re.compile(r"\.\d{7}")
 
 
 def site(domain: str | None) -> str | None:
@@ -51,7 +52,8 @@ def refund_terms(value: object) -> list[dict] | None:
         if not isinstance(term, Mapping) or set(term) != {"until", "cost_minor", "granted_by"}:
             return None
         until, cost, by = term["until"], term["cost_minor"], term["granted_by"]
-        if not (isinstance(until, str) and rfc3339(until) and _instant(until)):
+        # Finer than a microsecond cannot be compared the same way in both engines.
+        if not (isinstance(until, str) and rfc3339(until) and _instant(until)) or _TOO_FINE.search(until):
             return None
         if type(cost) is not int or not 0 <= cost <= _MAX_SAFE or one_of(by, GRANTED_BY) is None:
             return None
