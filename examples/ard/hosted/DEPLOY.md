@@ -180,12 +180,12 @@ overlapping (DESIGN.md, which also names one narrow stall case); an instance tha
      case $(printf '%s\n' "$all" | grep -cxF "$B/$1") in 1) ;; 0) echo "none $1"; return ;; *) return 1 ;; esac
      gen=$(gcloud storage objects describe "$B/$1" --format='value(generation)') && [ -n "$gen" ] || return 1
      md5=$(gcloud storage objects describe "$B/$1#$gen" --format='value(md5_hash)') && [ -n "$md5" ] || return 1
-     echo "moving $1, hash $md5, to $2"
      gcloud storage cp --if-generation-match=0 "$B/$1#$gen" "$B/$2" || return 1
      copy=$(gcloud storage objects describe "$B/$2" --format='value(md5_hash)') || return 1
      new=$(gcloud storage objects describe "$B/$2" --format='value(generation)') && [ -n "$new" ] || return 1
      [ "$copy" = "$md5" ] || { echo "the copy of $1 differs: the original is kept"; return 1; }
-     gcloud storage rm --if-generation-match="$gen" "$B/$1" && echo "moved $1 to $2, hash $md5, generation $new"
+     echo "copied $1 to $2, hash $md5, generation $new"
+     gcloud storage rm --if-generation-match="$gen" "$B/$1" && echo "moved $1"
    }
 
    SELLER=alder RUN=$(date +%Y%m%d-%H%M%S)
@@ -193,17 +193,17 @@ overlapping (DESIGN.md, which also names one narrow stall case); an instance tha
    ```
 
    Go on only when it says `moved base/...` and `moved live/...`, or `none live/...` for a seller that never served. Keep all its lines.
-   If it stops after `moving ...`, its answer may have been lost: list the bucket. The original is listed: it was not moved, and a
-   copy beside it is not the book. Only the copy is listed, and its `md5_hash` is the hash printed: it was moved.
+   If `copied ...` has no `moved ...` after it, the answer may have been lost: list the bucket. The original is listed: it was not
+   moved, and a new try takes a new `RUN`. Only the copy is listed: it was moved.
 
-   The person who runs the replacement deletes the retired copies the same day, by their exact names and the generations
-   printed (`gcloud storage rm --if-generation-match=GENERATION`), once the new seller has answered: its signed check passes, a guest's deal went through and its listing shows its prices. They hold the old key. If the
+   The person who runs the replacement deletes the retired copies the same day, one command for each
+   `copied` line of every try (`gcloud storage rm --if-generation-match=GENERATION`, with its name and generation), once the new seller has answered: its signed check passes, a guest's deal went through and its listing shows its prices. They hold the old key. If the
    new seller has not answered after 7 days, delete nothing: undo the replacement, or ask the coordinator how long to keep
    them. With them go any `fork/SELLER/` objects (only the first design wrote them) and any `backup/SELLER-*` objects of section 9.
 
    **To undo** before that, with no seed execution running and no workflow run active, and the service at scaling 0 for 180 s: if
    step 5 made a new base, move it and its `live/SELLER.tar` to `retired/RUN/new/...`; then move back every object step 4
-   moved, to its old name, and check that the hash printed is the one step 4 printed. Never start a seller whose `live/` object was
+   moved, to its old name, and check that `copied` prints the hash step 4 printed. Never start a seller whose `live/` object was
    retired and is not back: its older base would be refused by the witness. Then run the workflow for this seller with `ref` set
    to the commit it served before. A guest on a newer release cannot buy from it (section 6), so a fix forward usually serves them better.
 5. Execute the seed job (the second command of section 3; do not create it again): a new key, a new chain, a new base.
