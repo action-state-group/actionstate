@@ -36,6 +36,10 @@ func TestTheOtherSidesOperatorLabelIsNotAPrivateValue(t *testing.T) {
 	// A record of this party's own is not the other side's.
 	assert.Error(t, gate(`{"records":[{"operator":"ard-tallbrook"}]}`))
 	assert.Error(t, gate(`{"records":[{"operator":"ard-tallbrook","seq":1}],`+received("ard-tallbrook")+`}`), "also with the same label")
+	// A label is matched as written, escaped or not.
+	for _, label := range []string{"ard-tallbrook&co", `ard-tallbrook\u0026co`} {
+		assert.NoError(t, gate("{"+received(label)+"}"), label)
+	}
 	// The other side's other books are theirs too.
 	assert.NoError(t, gate(`{"extensions":{"x-deal-v1":{"book":{"received_other":[{"records":{"d":{"record":{"operator":"ard-tallbrook"}}}}]}}}}`))
 }
