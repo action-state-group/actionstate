@@ -378,11 +378,13 @@ function caseBundleHeader(
 }
 
 /**
- * The payloads a bundle's case_bundle headers commit to. Each is checked against its commitment as its case is
+ * The payloads a bundle's case_bundle headers commit to, each with the case it names. Each is checked against its commitment as its case is
  * opened (openCase), so one that does not match drops that case and not the page (actionstate#3799).
  */
-export function caseBundleCommitments(bundle: unknown): ReadonlySet<string> {
-  const out = new Set<string>();
+export function caseBundleCommitments(
+  bundle: unknown,
+): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
   const disclosures = isObject(bundle) ? bundle["disclosures"] : undefined;
   if (!isObject(disclosures)) return out;
   for (const entry of Object.values(disclosures)) {
@@ -390,7 +392,11 @@ export function caseBundleCommitments(bundle: unknown): ReadonlySet<string> {
     if (!isObject(header) || header.record_type !== "case_bundle") continue;
     const commitments = header.payload_commitments;
     if (Array.isArray(commitments) && typeof commitments[0] === "string")
-      out.add(commitments[0]);
+      out.set(
+        commitments[0],
+        (isObject(header.statement) ? str(header.statement.case) : undefined) ??
+          "a case it does not name",
+      );
   }
   return out;
 }

@@ -378,6 +378,11 @@ import {
   isDealReceipt,
 } from "./deal-failure-notice.js";
 
+const alteredCasesLine = (cases: readonly string[], of: number): string =>
+  cases.length === 1
+    ? `1 of ${of} carried cases does not match what its record sealed, so it is not shown: ${cases[0]}.`
+    : `${cases.length} of ${of} carried cases do not match what their records sealed, so they are not shown: ${cases.join(", ")}.`;
+
 /** A sentence that a producer or library wrote without its first capital (#1316). */
 function startWithCapital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -8751,11 +8756,11 @@ async function drawVerifiedContext(
   // do not stop it: the receipt names the step and still shows the others.
   // Only a deal receipt, whose module names the step: every other page with such contents is refused as before.
   // A nested case is checked against its commitment as it is opened, and one that fails is dropped on its own,
-  // so it does not refuse the case set's page.
+  // so it does not refuse the case set's page: the banner fails and names it (below).
   const cases = caseBundleCommitments(bundle);
-  const altered = (await payloadsMismatched(bundle)).names.some(
-    (name) => !cases.has(name),
-  );
+  const mismatched = (await payloadsMismatched(bundle)).names;
+  const altered = mismatched.some((name) => !cases.has(name));
+  const alteredCases = mismatched.flatMap((name) => cases.get(name) ?? []);
   const drawable =
     bundleDrawable(verification) &&
     reportFailed.length === 0 &&
@@ -8896,6 +8901,16 @@ async function drawVerifiedContext(
     (c) => `${c.id}: ${c.failure ?? "verification failed"}`,
   );
   let countedLine: string | undefined;
+  // A carried case whose bytes are not the ones its record sealed (#3799) fails the page and is named; the case
+  // itself shows nothing, and the others are read.
+  if (alteredCases.length > 0 && bannerModel.state !== "failed")
+    bannerModel = {
+      ...bannerModel,
+      state: "failed",
+      verdict: "invalid",
+      line: VERIFICATION_BANNER_LINES.failed,
+      detail: alteredCasesLine(alteredCases, cases.size),
+    };
   if (unreadableLines.length > 0 && bannerModel.state !== "failed")
     bannerModel = {
       ...bannerModel,
