@@ -24,7 +24,7 @@ def test_disclosure_yes_record(case):
     assert err.value.stage == case["stage"], str(err.value)
 
 COPIES = json.loads((VECTORS / "copies.json").read_text())
-DEFINITION = (Path(__file__).parents[2] / "go/readiness/pack.json").read_bytes()
+DEFINITION = (Path(__file__).parents[3] / "testdata/deal-v1/dispute-copy/definition.json").read_bytes()
 
 
 @pytest.mark.parametrize("case", COPIES, ids=[c["name"] for c in COPIES])

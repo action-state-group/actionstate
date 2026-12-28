@@ -535,7 +535,7 @@ mod tests {
     /// Replays Go's copies: each is accepted or refused for the same reason.
     #[test]
     fn dispute_copies_match_go() {
-        let definition = include_bytes!("../../../go/readiness/pack.json");
+        let definition = include_bytes!("../../../../testdata/deal-v1/dispute-copy/definition.json");
         let cases: Vec<serde_json::Value> = serde_json::from_slice(include_bytes!(
             "../../../../testdata/deal-v1/dispute-copy/copies.json"
         ))

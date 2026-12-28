@@ -332,7 +332,9 @@ const disputeEdition = "Visa Core Rules and Visa Product and Service Rules, 24 O
 
 func disputeDefinition(t *testing.T) []byte {
 	t.Helper()
-	raw, err := os.ReadFile("../../readiness/pack.json")
+	// The definition the vectors were written with: a yes names its digest, so
+	// the shipped pack may change without them.
+	raw, err := os.ReadFile("../../../../testdata/deal-v1/dispute-copy/definition.json")
 	require.NoError(t, err)
 	return raw
 }
