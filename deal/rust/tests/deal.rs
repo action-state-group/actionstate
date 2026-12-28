@@ -1085,8 +1085,12 @@ fn the_reserved_number_member_is_refused() {
 // a full one does not, on the vectors Go and Python also read.
 #[test]
 fn account_form_vectors() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../testdata/deal-account-form.json");
-    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/deal-account-form.json"
+    );
+    let v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     for (member, refused) in [("passes", false), ("refused", true)] {
         let accounts = v[member].as_array().unwrap();
         assert!(!accounts.is_empty());
@@ -1096,7 +1100,11 @@ fn account_form_vectors() {
                 "body": {"terms": {"conditions": {"bank_account": account}}},
             });
             let err = deal::encode(record.to_string().as_bytes(), &[]).unwrap_err();
-            let expected = if refused { deal::STAGE_PERSONAL_DATA } else { deal::STAGE_SCHEMA };
+            let expected = if refused {
+                deal::STAGE_PERSONAL_DATA
+            } else {
+                deal::STAGE_SCHEMA
+            };
             assert_eq!(stage_of(&err), expected, "{account}");
         }
     }
