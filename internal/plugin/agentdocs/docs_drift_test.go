@@ -21,7 +21,8 @@ import (
 
 // R4.2 (evidencebook#2427): the command lists in the SKILL.md and AGENTS.md
 // files of the products whose files live in this repository must match the
-// CLI's own --help (the core capsulectl skill is capsule-evidence's, checked there). The skill files are checked docs -> CLI only: every
+// CLI's own --help (the core capsulectl skill is capsule-evidence's). The skill
+// files are checked docs -> CLI only: every
 // command path and flag a file names must exist in the CLI's help; the CLI may
 // have commands the skill chooses not to teach (the four-verb split).
 //
