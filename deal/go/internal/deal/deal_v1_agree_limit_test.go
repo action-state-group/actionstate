@@ -254,7 +254,7 @@ func TestAgreeTakesAnOfferWithNoTotalWhereNoLimitIsNoted(t *testing.T) {
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
 }
 
-func TestOrderTotal(t *testing.T) {
+func TestOrderTotalOfAnOffer(t *testing.T) {
 	price := int64(6000)
 	for _, c := range []struct {
 		quantity, want int64
