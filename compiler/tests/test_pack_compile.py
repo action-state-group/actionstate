@@ -457,7 +457,7 @@ class JudgeInputRefs(unittest.TestCase):
         )
 
     def test_the_refund_and_checkout_inputs_are_registered_as_in_the_engine(self):
-        fields = ["refund_fee_minor", "cancel_by", "shop_domain", "checkout_domain"]
+        fields = ["refund_terms", "shop_domain", "checkout_domain"]
         self.assertEqual(validate_source(self._source_with(judge_input_refs=fields)), [])
         schema = (REPO_ROOT / "engine/python/capsule_engine/packs/schema.py").read_text()
         for field in fields:

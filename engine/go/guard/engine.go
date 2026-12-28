@@ -82,7 +82,7 @@ var portedDefinitions = map[string]string{
 	"material_fields_changed/1.1.0":      "e8cd02743203d17cd0de9d548f85ec5b6b6135e80aba63136ae507ac84660042",
 	"offer_fields_changed/1.1.0":         "f62c034140827beaa4b8ee13da8b56e4583994a973bc789d4a11812f9727a953",
 	"refundability/1.1.0":                "1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811",
-	"refundability/1.2.0":                "4b5a172087c5d22044f55a242ab0ba14ee2a0b5120640ac5d0225868356564fb",
+	"refundability/1.2.0":                "3fa07fd17056587381d2cc8b8f79d8f3d7244ae982ca86ece2d83996e4547958",
 	"checkout_domain/1.0.0":              "47515f0deae5ba6636acbb6be8fce7c5fc1650aa0d03b8f560e3e2cbb3286ba8",
 	"instruction_source/1.0.0":           "31134682cadc5ed9eac57c645498811acaf750f451a1a3663fa6e62847049580",
 	"user_control_state/1.0.0":           "36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361",

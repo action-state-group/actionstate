@@ -61,7 +61,7 @@ from agent_action_capsule.canonical import CANONICALIZATION_JCS
 from .action import Action
 from .signing import Signer
 
-from .stated import INSTRUCTION_SOURCES, USER_CONTROL_STATES, one_of, sealed_site, sealed_time
+from .stated import INSTRUCTION_SOURCES, USER_CONTROL_STATES, one_of, sealed_site, sealed_terms
 
 __all__ = [
     "ALLOW",
@@ -268,8 +268,7 @@ def _payload_extension(action: Action, checkpoint: dict, manifest_digest: str | 
     scalars = (
         ("recipient_role", action.recipient_role),
         ("refundable", action.refundable),
-        ("refund_fee_minor", action.refund_fee_minor),
-        ("cancel_by", sealed_time(action.cancel_by)),
+        ("refund_terms", sealed_terms(action.refund_terms)),
         ("shop_domain", sealed_site(action.shop_domain)),
         ("checkout_domain", sealed_site(action.checkout_domain)),
         ("instruction_source", one_of(action.instruction_source, INSTRUCTION_SOURCES)),

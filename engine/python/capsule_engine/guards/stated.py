@@ -4,8 +4,10 @@ text, which is neither compared nor sealed."""
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
+from datetime import datetime
 
-__all__ = ["INSTRUCTION_SOURCES", "USER_CONTROL_STATES", "one_of", "sealed_site", "sealed_time", "site", "rfc3339"]
+__all__ = ["INSTRUCTION_SOURCES", "USER_CONTROL_STATES", "UNREADABLE", "one_of", "refund_terms", "sealed_terms", "sealed_site", "sealed_time", "site", "rfc3339"]
 
 #: The values a host may report; any other is free text, neither compared nor
 #: sealed.
@@ -18,6 +20,9 @@ _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]
 #: What is sealed in place of a time that cannot be read, so a replay of the
 #: record still reads it as unreadable.
 UNREADABLE = "unreadable"
+
+GRANTED_BY = ("seller", "site", "law_as_stated")
+_MAX_SAFE = 2**53 - 1
 
 
 def site(domain: str | None) -> str | None:
@@ -36,8 +41,40 @@ def sealed_site(domain: str | None) -> str | None:
     return site(domain)
 
 
-def sealed_time(value: str | None) -> str | None:
-    return None if value is None else rfc3339(value) or UNREADABLE
+def refund_terms(value: object) -> list[dict] | None:
+    """``value`` as a list of refund terms, each exactly {until, cost_minor,
+    granted_by}, or None when it cannot be read as one."""
+    if not isinstance(value, (list, tuple)):
+        return None
+    terms = []
+    for term in value:
+        if not isinstance(term, Mapping) or set(term) != {"until", "cost_minor", "granted_by"}:
+            return None
+        until, cost, by = term["until"], term["cost_minor"], term["granted_by"]
+        if not (isinstance(until, str) and rfc3339(until) and _instant(until)):
+            return None
+        if type(cost) is not int or not 0 <= cost <= _MAX_SAFE or one_of(by, GRANTED_BY) is None:
+            return None
+        terms.append({"until": until, "cost_minor": cost, "granted_by": by})
+    return terms
+
+
+def sealed_terms(value: object) -> list[dict] | str | None:
+    """What a record keeps of stated refund terms: the terms, "unreadable",
+    or nothing when none were stated."""
+    if value is None:
+        return None
+    terms = refund_terms(value)
+    if terms is None:
+        return UNREADABLE
+    return terms or None
+
+
+def _instant(value: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
 
 
 def one_of(value: object, allowed: tuple[str, ...]) -> str | None:

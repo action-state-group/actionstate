@@ -22,9 +22,10 @@ var (
 	compileOnCodeFail  = []string{"judge"}
 	compileOnCodeNA    = []string{"judge", "rule_not_applicable"}
 	periodPolicyKeys   = []string{"epoch", "length_s", "min_length_s", "floor", "suppression"}
-	compileInputFields = []string{"amount_minor", "cancel_by", "checkout_domain", "cited_mandate_capsule_id",
-		"counterparty_account_ref", "currency", "equivalence_key", "instruction_source", "model_id", "outgoing_content",
-		"provider", "rail", "recurrence", "refund_fee_minor", "shop_domain", "target", "user_control_state"}
+	compileInputFields = []string{"amount_minor", "checkout_domain", "cited_mandate_capsule_id", "counterparty_account_ref", "currency",
+		"equivalence_key", "instruction_source", "model_id", "outgoing_content", "provider",
+		"rail", "recurrence", "refund_terms", "shop_domain", "target",
+		"user_control_state"}
 
 	refForbidden = regexp.MustCompile(`[@\s\v\x{1c}-\x{1f}\x{85}\p{Z}]`)
 	isoDate      = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)

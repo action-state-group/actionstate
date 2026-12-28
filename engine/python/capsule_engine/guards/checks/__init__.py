@@ -112,7 +112,7 @@ CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = 
         closed_values=config.get("closed_values", False),
     ),
     "refundability": lambda action, history, config: check_refundability(
-        action, action_classes=config["action_classes"], notice_hours=config.get("notice_hours"),
+        action, action_classes=config["action_classes"], min_cancel_hours=config.get("min_cancel_hours"),
         large=config.get("large")
     ),
     "material_fields_changed": lambda action, history, config: check_material_fields_changed(

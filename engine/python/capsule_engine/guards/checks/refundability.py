@@ -6,21 +6,24 @@ value it read and the rail beside it (``None`` when the action names none);
 it does not read the refund terms themselves. Applies only to the configured
 ``action_classes``.
 
-refundability/1.2.0 also fails, whatever ``refundable`` says, on a recorded
-refund fee above 0, on a ``cancel_by`` passed or closer than ``notice_hours``
-to the action's own timestamp (one that cannot be read fails too), and on a
+refundability/1.2.0 also fails, whatever ``refundable`` says, on the stated
+``refund_terms``: for each owner the applying term is the one with the earliest
+``until`` not before the action's own timestamp, and it fails when an applying
+term costs anything or ends within ``min_cancel_hours``, when all of an owner's
+terms have passed, or when the terms cannot be read. It also fails on a
 purchase whose authorised maximum is at or above ``large.minor``. Another
 currency is not compared.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import TypedDict
 
 from ..action import Action
 from ..capsule import ConstraintOutcome, NotApplicableEvidence, not_applicable_evidence
-from ..stated import rfc3339, sealed_time
+from ..history import parse_instant
+from ..stated import refund_terms, sealed_terms
 from .base import CheckOutcome
 
 __all__ = ["check_refundability"]
@@ -42,24 +45,31 @@ def _outcome(result: str, reason: str, evidence: RefundabilityEvidence | NotAppl
     )
 
 
-def _closes_soon(cancel_by: str, at: str, hours: int) -> bool:
-    try:
-        if rfc3339(cancel_by) is None:
-            return True
-        until = datetime.fromisoformat(cancel_by.replace("Z", "+00:00"))
-        return until - datetime.fromisoformat(at.replace("Z", "+00:00")) < timedelta(hours=hours)
-    except (ValueError, TypeError):
-        # Not a time with an offset: the term cannot be read.
-        return True
+def _term_reasons(stated: object, at: str, hours: int) -> list[str]:
+    terms = refund_terms(stated)
+    now = parse_instant(at)
+    if terms is None or (terms and now is None):
+        return ["terms_unreadable"]
+    reasons = set()
+    for owner in {t["granted_by"] for t in terms}:
+        ahead = [(parse_instant(t["until"]), t["cost_minor"]) for t in terms if t["granted_by"] == owner]
+        ahead = [t for t in ahead if t[0] >= now]
+        if not ahead:
+            reasons.add("term_passed")
+            continue
+        until = min(t[0] for t in ahead)
+        # Terms ending at the same time: the dearest is read.
+        if max(cost for end, cost in ahead if end == until) > 0:
+            reasons.add("refund_cost")
+        if until - now < timedelta(hours=hours):
+            reasons.add("term_ending")
+    return sorted(reasons)
 
 
-def _term_reasons(action: Action, notice_hours: int | None, large: Mapping | None) -> list[str]:
+def _reasons(action: Action, min_cancel_hours: int | None, large: Mapping | None) -> list[str]:
     reasons = []
-    if notice_hours is not None:
-        if action.refund_fee_minor is not None and action.refund_fee_minor > 0:
-            reasons.append("refund_fee")
-        if action.cancel_by is not None and _closes_soon(action.cancel_by, action.resolved_timestamp(), notice_hours):
-            reasons.append("cancel_by")
+    if min_cancel_hours is not None and action.refund_terms is not None:
+        reasons += _term_reasons(action.refund_terms, action.resolved_timestamp(), min_cancel_hours)
     if large is not None and action.action_class in large["action_classes"] and action.currency == large["currency"]:
         amounts = [a for a in (action.amount_minor, action.spend_authorized_minor) if a is not None]
         if amounts and max(amounts) >= large["minor"]:
@@ -68,20 +78,21 @@ def _term_reasons(action: Action, notice_hours: int | None, large: Mapping | Non
 
 
 def check_refundability(
-    action: Action, *, action_classes: list[str], notice_hours: int | None = None, large: Mapping | None = None
+    action: Action, *, action_classes: list[str], min_cancel_hours: int | None = None, large: Mapping | None = None
 ) -> CheckOutcome:
     if action.action_class not in action_classes:
         return _outcome("n/a", "the rule is not configured for this action class",
                         not_applicable_evidence(_CHECK_ID, in_scope=False))
-    reasons = _term_reasons(action, notice_hours, large)
+    reasons = _reasons(action, min_cancel_hours, large)
+    # Under the newer versions the record says what terms it read.
+    terms = {} if min_cancel_hours is None else {"refund_terms": sealed_terms(action.refund_terms) or "none_stated"}
     if reasons:
-        evidence = {"refundable": action.refundable, "rail": action.rail, "reasons": reasons,
-                    "refund_fee_minor": action.refund_fee_minor, "cancel_by": sealed_time(action.cancel_by)}
+        evidence = {"refundable": action.refundable, "rail": action.rail, "reasons": reasons, **terms}
         return _outcome("fail", "the refund terms or the size of the purchase need a yes", evidence)
     if action.refundable is None:
         return _outcome("n/a", "the action carries no refundable; whether it can be undone could not be checked",
                         not_applicable_evidence(_CHECK_ID, in_scope=True, missing_field="refundable"))
-    evidence = RefundabilityEvidence(refundable=action.refundable, rail=action.rail)
+    evidence = {**RefundabilityEvidence(refundable=action.refundable, rail=action.rail), **terms}
     if action.refundable:
         return _outcome("pass", "the payment is refundable", evidence)
     return _outcome("fail", "the payment is not refundable", evidence)

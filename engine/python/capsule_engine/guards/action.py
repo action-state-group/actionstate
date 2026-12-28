@@ -318,12 +318,11 @@ class Action:
     states_act: bool = True
     ignored_inputs: tuple[str, ...] = ()
     # Added last, so positional arguments of earlier fields keep their place.
-    #: What cancelling costs in minor units and until when it can be done
-    #: (RFC 3339), read by refundability/1.2.0; the shop's own website and the
+    #: The refund terms, each {until, cost_minor, granted_by}, read by
+    #: refundability/1.2.0; the shop's own website and the
     #: website the payment is entered on, read by checkout_domain/1.0.0. All
     #: as the agent stated them.
-    refund_fee_minor: int | None = None
-    cancel_by: str | None = None
+    refund_terms: list | str | None = None
     shop_domain: str | None = None
     checkout_domain: str | None = None
     #: Where the instruction came from and the state the user put the agent
@@ -443,8 +442,7 @@ class Action:
             recipient_role=payload.get("recipient_role"),
             disclosed_classes=disclosed_classes_of(payload.get("disclosed_classes")),
             refundable=payload.get("refundable"),
-            refund_fee_minor=payload.get("refund_fee_minor"),
-            cancel_by=payload.get("cancel_by"),
+            refund_terms=payload.get("refund_terms"),
             shop_domain=payload.get("shop_domain"),
             checkout_domain=payload.get("checkout_domain"),
             instruction_source=payload.get("instruction_source"),

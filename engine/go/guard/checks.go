@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"regexp"
@@ -825,12 +826,12 @@ func checkRecurringCharge(a Action, c recurringConfig) (out Constraint) {
 
 // checkRefundability: fail when the payment declares it cannot be refunded,
 // recording the rail beside the value (refundability.py at 365eb92).
-// refundConfig is refundability's config; notice_hours and large are
+// refundConfig is refundability's config; min_cancel_hours and large are
 // 1.2.0's (refundability.v1.2.yaml).
 type refundConfig struct {
-	ActionClasses []string     `yaml:"action_classes" json:"action_classes"`
-	NoticeHours   *int         `yaml:"notice_hours" json:"notice_hours"`
-	Large         *largeConfig `yaml:"large" json:"large"`
+	ActionClasses  []string     `yaml:"action_classes" json:"action_classes"`
+	MinCancelHours *int         `yaml:"min_cancel_hours" json:"min_cancel_hours"`
+	Large          *largeConfig `yaml:"large" json:"large"`
 }
 
 type largeConfig struct {
@@ -842,13 +843,8 @@ type largeConfig struct {
 // termReasons is refundability.py _term_reasons.
 func (c refundConfig) termReasons(a Action) []string {
 	var reasons []string
-	if c.NoticeHours != nil {
-		if a.RefundFeeMinor != nil && *a.RefundFeeMinor > 0 {
-			reasons = append(reasons, "refund_fee")
-		}
-		if a.CancelBy != nil && closesSoon(*a.CancelBy, a.Timestamp, *c.NoticeHours) {
-			reasons = append(reasons, "cancel_by")
-		}
+	if c.MinCancelHours != nil && statesTerms(a.RefundTerms) {
+		reasons = append(reasons, termsReasons(a.RefundTerms, a.Timestamp, *c.MinCancelHours)...)
 	}
 	if l := c.Large; l != nil && slices.Contains(l.ActionClasses, a.class()) && stated(a.Currency) == l.Currency {
 		amount, _ := a.engineAmount()
@@ -861,15 +857,108 @@ func (c refundConfig) termReasons(a Action) []string {
 	return reasons
 }
 
-// closesSoon is whether cancel_by is passed or under hours from at, the
-// action's own timestamp; a value that cannot be read counts as closing.
-func closesSoon(cancelBy, at string, hours int) bool {
-	until, err := parseInstant(cancelBy)
-	if err != nil || !statedTime.MatchString(cancelBy) {
-		return true
+type refundTerm struct {
+	until time.Time
+	text  string
+	cost  int64
+	by    string
+}
+
+var (
+	grantedBy = []string{"seller", "site", "law_as_stated"}
+	wholeCost = regexp.MustCompile(`^(0|[1-9][0-9]*)$`)
+)
+
+func statesTerms(raw json.RawMessage) bool {
+	v := strings.TrimSpace(string(raw))
+	return v != "" && v != "null"
+}
+
+// refundTerms is stated.py refund_terms: the list, or false when the value
+// cannot be read as one.
+func refundTerms(raw json.RawMessage) ([]refundTerm, bool) {
+	var list []map[string]json.RawMessage
+	if json.Unmarshal(raw, &list) != nil {
+		return nil, false
 	}
-	now, err := parseInstant(at)
-	return err != nil || until.Sub(now) < time.Duration(hours)*time.Hour
+	var out []refundTerm
+	for _, m := range list {
+		text, okUntil := stringOf(m["until"])
+		by, okBy := stringOf(m["granted_by"])
+		cost := string(m["cost_minor"])
+		if len(m) != 3 || !okUntil || !okBy || !slices.Contains(grantedBy, by) || !wholeCost.MatchString(cost) {
+			return nil, false
+		}
+		n, err := strconv.ParseInt(cost, 10, 64)
+		until, terr := parseInstant(text)
+		if err != nil || n > 1<<53-1 || terr != nil || !statedTime.MatchString(text) {
+			return nil, false
+		}
+		out = append(out, refundTerm{until: until, text: text, cost: n, by: by})
+	}
+	return out, true
+}
+
+// termsReasons is refundability.py _term_reasons.
+func termsReasons(raw json.RawMessage, at string, hours int) []string {
+	terms, ok := refundTerms(raw)
+	now, err := historyInstant(at)
+	if !ok || (len(terms) > 0 && err != nil) {
+		return []string{"terms_unreadable"}
+	}
+	found := map[string]bool{}
+	for _, owner := range grantedBy {
+		var until time.Time
+		var cost int64
+		stated, open := false, false
+		for _, t := range terms {
+			if t.by != owner {
+				continue
+			}
+			stated = true
+			if t.until.Before(now) {
+				continue
+			}
+			// The earliest still open; of two ending together, the dearest.
+			if !open || t.until.Before(until) || (t.until.Equal(until) && t.cost > cost) {
+				open, until, cost = true, t.until, t.cost
+			}
+		}
+		switch {
+		case !stated:
+		case !open:
+			found["term_passed"] = true
+		default:
+			if cost > 0 {
+				found["refund_cost"] = true
+			}
+			if until.Sub(now) < time.Duration(hours)*time.Hour {
+				found["term_ending"] = true
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(found))
+}
+
+// keptTerms is what the evidence records of stated terms (stated.py
+// sealed_terms): the terms, "unreadable", or "none_stated".
+func keptTerms(raw json.RawMessage) canon.Value {
+	if !statesTerms(raw) {
+		return canon.Str("none_stated")
+	}
+	terms, ok := refundTerms(raw)
+	if !ok {
+		return canon.Str("unreadable")
+	}
+	if len(terms) == 0 {
+		return canon.Str("none_stated")
+	}
+	var list []canon.Value
+	for _, t := range terms {
+		list = append(list, canon.Obj(canon.M("cost_minor", canon.Int(t.cost)), canon.M("granted_by", canon.Str(t.by)),
+			canon.M("until", canon.Str(t.text))))
+	}
+	return canon.Arr(list)
 }
 
 func boolOrNull(b *bool) canon.Value {
@@ -877,6 +966,15 @@ func boolOrNull(b *bool) canon.Value {
 		return canon.Null()
 	}
 	return canon.Bool(*b)
+}
+
+// termsMember is the evidence of the terms read, under the versions that read
+// them.
+func (c refundConfig) termsMember(a Action) []canon.Member {
+	if c.MinCancelHours == nil {
+		return nil
+	}
+	return []canon.Member{canon.M("refund_terms", keptTerms(a.RefundTerms))}
 }
 
 func checkRefundability(a Action, c refundConfig) (out Constraint) {
@@ -887,10 +985,9 @@ func checkRefundability(a Action, c refundConfig) (out Constraint) {
 		return outOfScope(id, method)
 	}
 	if reasons := c.termReasons(a); len(reasons) > 0 {
-		rd = append(rd, "refundable", "refund_fee_minor", "cancel_by", "currency", "amount_minor")
-		evidence := canon.Obj(canon.M("refundable", boolOrNull(a.Refundable)), canon.M("rail", strOrNull(a.Rail)),
-			canon.M("reasons", canon.Strs(reasons)), canon.M("refund_fee_minor", intOrNull(a.RefundFeeMinor)),
-			canon.M("cancel_by", strOrNull(keptTime(a.CancelBy))))
+		rd = append(rd, "refundable", "refund_terms", "currency", "amount_minor")
+		evidence := canon.Obj(append([]canon.Member{canon.M("refundable", boolOrNull(a.Refundable)),
+			canon.M("rail", strOrNull(a.Rail)), canon.M("reasons", canon.Strs(reasons))}, c.termsMember(a)...)...)
 		c := decided(id, method, Fail, evidence)
 		c.failNote = "the refund terms or the size of the purchase need a yes"
 		return c
@@ -902,7 +999,8 @@ func checkRefundability(a Action, c refundConfig) (out Constraint) {
 	if a.Rail != nil {
 		rd = append(rd, "rail")
 	}
-	evidence := canon.Obj(canon.M("refundable", canon.Bool(*a.Refundable)), canon.M("rail", strOrNull(a.Rail)))
+	evidence := canon.Obj(append([]canon.Member{canon.M("refundable", canon.Bool(*a.Refundable)),
+		canon.M("rail", strOrNull(a.Rail))}, c.termsMember(a)...)...)
 	r := Fail
 	if *a.Refundable {
 		r = Pass
@@ -1214,19 +1312,10 @@ func site(domain *string) string {
 	return host
 }
 
-// sealedSite and keptTime are what a record keeps of a stated website and
-// time (stated.py): a time that cannot be read is kept as "unreadable".
+// sealedSite is what a record keeps of a stated website (stated.py).
 func sealedSite(domain *string) *string {
 	if h := site(domain); h != "" {
 		return &h
 	}
 	return nil
-}
-
-func keptTime(value *string) *string {
-	if value == nil || statedTime.MatchString(*value) {
-		return value
-	}
-	unreadable := "unreadable"
-	return &unreadable
 }

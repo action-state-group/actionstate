@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"encoding/json"
 	"testing"
 )
 
@@ -8,7 +9,7 @@ import (
 // engine/python/tests/test_refundability_v1_2.py, test_checkout_domain.py.
 func TestTheNewRefundTerms(t *testing.T) {
 	hours := 24
-	c := refundConfig{ActionClasses: []string{"money.purchase", "money.transfer"}, NoticeHours: &hours,
+	c := refundConfig{ActionClasses: []string{"money.purchase", "money.transfer"}, MinCancelHours: &hours,
 		Large: &largeConfig{ActionClasses: []string{"money.purchase"}, Minor: 20000, Currency: "USD"}}
 	base := func(change func(*Action)) Result {
 		class := "money.purchase"
@@ -21,17 +22,63 @@ func TestTheNewRefundTerms(t *testing.T) {
 		change func(*Action)
 		want   Result
 	}{
-		"open":              {func(*Action) {}, Pass},
-		"fee":               {func(a *Action) { a.RefundFeeMinor = ptr(int64(500)) }, Fail},
-		"under a day":       {func(a *Action) { a.CancelBy = ptr("2026-11-01T11:59:59Z") }, Fail},
-		"a day":             {func(a *Action) { a.CancelBy = ptr("2026-11-01T12:00:00Z") }, Pass},
-		"unreadable":        {func(a *Action) { a.CancelBy = ptr("next week") }, Fail},
-		"an offset of 24h":  {func(a *Action) { a.CancelBy = ptr("2026-11-04T12:00:00+24:00") }, Fail},
-		"a space, no T":     {func(a *Action) { a.CancelBy = ptr("2026-11-02 12:00:00+00:00") }, Fail},
+		"none":  {func(*Action) {}, Pass},
+		"empty": {func(a *Action) { a.RefundTerms = json.RawMessage(`[]`) }, Pass},
+		"free and open": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":0,"granted_by":"seller"}]`)
+		}, Pass},
+		"a cost": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":500,"granted_by":"seller"}]`)
+		}, Fail},
+		"under a day": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-11-01T11:59:59Z","cost_minor":0,"granted_by":"seller"}]`)
+		}, Fail},
+		"a day": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-11-01T12:00:00Z","cost_minor":0,"granted_by":"seller"}]`)
+		}, Pass},
+		"passed": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-10-30T00:00:00Z","cost_minor":0,"granted_by":"seller"}]`)
+		}, Fail},
+		"free now, dearer later": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":0,"granted_by":"seller"},{"until":"2027-01-01T00:00:00Z","cost_minor":900,"granted_by":"seller"}]`)
+		}, Pass},
+		"first passed, then dear": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-10-30T00:00:00Z","cost_minor":0,"granted_by":"seller"},{"until":"2026-12-01T00:00:00Z","cost_minor":900,"granted_by":"seller"}]`)
+		}, Fail},
+		"two ending together": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":0,"granted_by":"seller"},{"until":"2026-12-01T00:00:00Z","cost_minor":900,"granted_by":"seller"}]`)
+		}, Fail},
+		"law free beside a cost": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":900,"granted_by":"seller"},{"until":"2026-12-01T00:00:00Z","cost_minor":0,"granted_by":"law_as_stated"}]`)
+		}, Fail},
+		"law with a cost": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":0,"granted_by":"seller"},{"until":"2026-12-01T00:00:00Z","cost_minor":1,"granted_by":"law_as_stated"}]`)
+		}, Fail},
+		"not a list": {func(a *Action) { a.RefundTerms = json.RawMessage(`"14 days"`) }, Fail},
+		"no time": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"next week","cost_minor":0,"granted_by":"seller"}]`)
+		}, Fail},
+		"offset of 24h": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-11-04T12:00:00+24:00","cost_minor":0,"granted_by":"seller"}]`)
+		}, Fail},
+		"a space, no T": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-02 12:00:00+00:00","cost_minor":0,"granted_by":"seller"}]`)
+		}, Fail},
+		"a fraction": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":1.0,"granted_by":"seller"}]`)
+		}, Fail},
+		"below zero": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":-1,"granted_by":"seller"}]`)
+		}, Fail},
+		"another owner": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":0,"granted_by":"the agent"}]`)
+		}, Fail},
+		"a fourth member": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00Z","cost_minor":0,"granted_by":"seller","note":"call Jane"}]`)
+		}, Fail},
 		"large":             {func(a *Action) { a.AmountMinor = ptr(int64(20000)) }, Fail},
 		"large authorised":  {func(a *Action) { a.SpendAuthorizedMinor = ptr(int64(25000)) }, Fail},
 		"other currency":    {func(a *Action) { a.AmountMinor, a.Currency = ptr(int64(90000)), ptr("EUR") }, Pass},
-		"fee, unstated":     {func(a *Action) { a.Refundable, a.RefundFeeMinor = nil, ptr(int64(5)) }, Fail},
 		"unstated, nothing": {func(a *Action) { a.Refundable = nil }, NotApplicable},
 	} {
 		if got := base(tc.change); got != tc.want {

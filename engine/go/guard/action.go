@@ -85,14 +85,11 @@ type Action struct {
 	// refundability (action.py refundable). On a deal record it comes from
 	// the body's recourse block (see DecodeRecord).
 	Refundable *bool `json:"refundable,omitempty"`
-	// RefundFeeMinor and CancelBy (RFC 3339) are what cancelling costs and
-	// until when it can be done, read by refundability/1.2.0; ShopDomain and
-	// CheckoutDomain are the shop's website and the one the payment is entered
-	// on, read by checkout_domain. All as the agent stated them.
-	RefundFeeMinor *int64  `json:"refund_fee_minor,omitempty"`
-	CancelBy       *string `json:"cancel_by,omitempty"`
-	ShopDomain     *string `json:"shop_domain,omitempty"`
-	CheckoutDomain *string `json:"checkout_domain,omitempty"`
+	// RefundTerms is the stated list of {until, cost_minor, granted_by}, as
+	// given: refundability/1.2.0 reads it (stated.py refund_terms).
+	RefundTerms    json.RawMessage `json:"refund_terms,omitempty"`
+	ShopDomain     *string         `json:"shop_domain,omitempty"`
+	CheckoutDomain *string         `json:"checkout_domain,omitempty"`
 	// InstructionSource and UserControlState are what the host reports.
 	InstructionSource *string `json:"instruction_source,omitempty"`
 	UserControlState  *string `json:"user_control_state,omitempty"`

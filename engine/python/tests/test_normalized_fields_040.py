@@ -12,7 +12,7 @@ from capsule_engine.packs.schema import NORMALIZED_ACTION_FIELDS
 GO_LIST = Path(__file__).parents[2] / "go" / "pack" / "compile_validate.go"
 
 
-@pytest.mark.parametrize("field", ["refund_fee_minor", "cancel_by", "shop_domain", "checkout_domain"])
+@pytest.mark.parametrize("field", ["refund_terms", "shop_domain", "checkout_domain"])
 def test_the_new_inputs_are_registered(field):
     assert field in NORMALIZED_ACTION_FIELDS
     text = GO_LIST.read_text()
