@@ -1,1 +1,2 @@
 - In the ARD demo, a seller window's next watch now says what the owner's answer on the offer-terms file did (approved or not), which the window did not show; and with narration on, a second warranty-claim answer is no longer dropped for reading like the first (#3871).
+- The adjudicator's window is told to call the ruling tool again on every request, not repeat its earlier answer (#2187).
