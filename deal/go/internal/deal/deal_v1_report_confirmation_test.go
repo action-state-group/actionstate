@@ -1,0 +1,58 @@
+package deal
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
+	assert.Equal(t, []string{v1NoConfirmation}, v1ConfirmationLines(nil))
+
+	all := func(total, quantity, date, duplicate string) []comparedValue {
+		return []comparedValue{{What: "total", Result: total}, {What: "quantity", Result: quantity},
+			{What: "charged_before_cancel_by", Result: date}, {What: "duplicate_charge", Result: duplicate}}
+	}
+	assert.Equal(t, []string{"The shop's email was compared and agrees on: total, quantity, charge date, duplicate charge (none found)."},
+		v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: all("match", "match", "match", "none_found")}}))
+
+	differs := all("differs", "within_limit", "not_compared", "none_found")
+	differs[0].Detail = "Approved $48.00; the shop's email says $64.00"
+	assert.Equal(t, []string{
+		"The shop's email differs on total: Approved $48.00; the shop's email says $64.00.",
+		"The shop's email was compared and agrees on: quantity (within your limit), duplicate charge (none found).",
+		"The shop's email, not compared: charge date.",
+	}, v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: differs}}))
+
+	// Nothing compared never reads as agreement, and neither does a deal that
+	// could not be read.
+	assert.Equal(t, []string{
+		"An email from other.example, not signed by the shop (email 1 of 2), not compared: total, quantity, charge date, duplicate charge.",
+		"The shop's email (email 2 of 2): nothing could be compared with this deal.",
+	}, v1ConfirmationLines([]v1Confirmation{
+		{From: "other.example", Compared: all("not_compared", "not_compared", "not_compared", "not_compared")},
+		{SignedByShop: true},
+	}))
+}
+
+// On a real x-deal-v1 deal, each recorded email is one confirmation.
+func TestAV1DealsRecordedEmailsBecomeItsConfirmations(t *testing.T) {
+	h := everydayBuyer(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	read := func() (got []v1Confirmation) {
+		withSession(t, func(s *dealSession) {
+			events, err := s.v1StoredEvents(t.Context(), h.dealID)
+			require.NoError(t, err)
+			got = v1Confirmations(events)
+		})
+		return got
+	}
+	assert.Empty(t, read())
+	out := dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+	got := read()
+	require.Len(t, got, 1)
+	assert.Equal(t, "shop.example", got[0].From)
+	assert.Len(t, got[0].Compared, len(out["compared"].([]any)))
+}
