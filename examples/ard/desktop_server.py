@@ -2188,6 +2188,8 @@ _B_KEPT = "open-negotiations.json"
 _b_keep_lock = threading.Lock()  # one writer: tools run on their own threads
 #: The sellers whose agreed deal a payment was approved for: no longer open, so never brought back to be paid again.
 _b_paying: set[str] = set()
+#: The negotiations taken back from the file and not yet assessed in this window, each with the person's ask it was under.
+_b_restored: dict[str, str] = {}
 
 
 def _b_keep(s) -> bool:
@@ -2198,7 +2200,7 @@ def _b_keep(s) -> bool:
     with _b_keep_lock:
         doc = {key: {"thread": thread, "answer": asdict(a), "held": asdict(_b_held[key]) if key in _b_held else None,
                      "unconfirmed": key in _b_unconfirmed, "asked": dict(_b_asked.get(key, {})), "words": _b_words.get(key, ""),
-                     "product": _b_product(key)} for key, (thread, a) in list(_b_offers.items()) if key not in _b_paying}
+                     "product": _b_product(key), "ask": _b_restored.get(key, getattr(s, "ask", ""))} for key, (thread, a) in list(_b_offers.items()) if key not in _b_paying}
         try:
             path = s.maya.dir / _B_KEPT
             new = path.with_suffix(".new")
@@ -2217,14 +2219,14 @@ def _b_restore(maya: pt.Party) -> None:
     try:
         doc = json.loads((maya.dir / _B_KEPT).read_text())
         kept = [(key, n["thread"], buyer_b.Answer(**n["answer"]), buyer_b.Answer(**n["held"]) if n["held"] else None,
-                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"]) for key, n in doc.items() if key in SELLERS]
+                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"], n["ask"]) for key, n in doc.items() if key in SELLERS]
     except FileNotFoundError:
         return
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         _log(f"reading the open negotiations: {exc!r}")
         return
-    for key, thread, answer, held, unconfirmed, asked, words, product in kept:
-        _b_offers[key], _b_products[key] = (thread, answer), product
+    for key, thread, answer, held, unconfirmed, asked, words, product, ask in kept:
+        _b_offers[key], _b_products[key], _b_restored[key] = (thread, answer), product, ask
         _b_asked[key], _b_words[key] = asked, words
         if held:
             _b_held[key] = held
@@ -2232,8 +2234,39 @@ def _b_restore(maya: pt.Party) -> None:
             _b_unconfirmed.add(key)
 
 
+def _b_resume(s, key: str) -> None:
+    """A reopened window has its negotiations back but not its search, the seller's card or its assessment: they are lost
+    with the window's memory only, so they are made again here, under the ask the negotiation was under, with nothing for
+    the person to say. A search or an assessment made in this window since it was opened is kept as it is."""
+    ask = _b_restored.get(key)
+    if ask is None:
+        return
+    with _search_run:
+        if not s.entries:
+            seen = finder.find(_home(), s.maya)
+            buyer.record_search(s.maya, seen.registry, stage.QUERY, seen.entries)
+            seen.keep()
+            _commit_search(s, [e for e in seen.entries if _window_running(e)], ask, seen.use)
+    entry = next((e for e in s.entries if e["id"] == key), None)
+    if entry is None:
+        raise RuntimeError(screens.REOPENED)
+    if s.assessed.get(key) is None:
+        with _state_lock:
+            gen, routes = _generation, link.links.get(getattr(s.maya, "name", BUYER))
+        ev = buyer.gather(s.home, s.maya, entry, buyer.agreed_deals(s.maya, s.deals), **({"routes": routes} if routes else {}))
+        s.pack = s.pack or packs.starting()
+        a = buyer.assess(s.maya, ev, entry["commitment"]["key_id"], entry["offer"]["price_msat"], s.pack) if ev.card else None
+        with _state_lock:
+            _still(s, gen)
+            s.evidence[key] = ev
+            if a is not None:
+                s.assessed[key] = a
+    _b_restored.pop(key, None)
+
+
 def _b_found(s, key: str) -> None:
-    """A reopened window has its negotiations back but not its search: what needs the seller's key asks for the search."""
+    """Before a step that needs the seller's key: what a reopened window lost is made again (:func:`_b_resume`)."""
+    _b_resume(s, key)
     if key not in getattr(s, "keys", {key: ""}):  # (a test's stand-in session has no search)
         raise RuntimeError(screens.REOPENED)
 
@@ -2317,6 +2350,7 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     _b_words[key] = said.strip()
     _b_unconfirmed.discard(key)
     _b_paying.discard(key)
+    _b_restored.pop(key, None)
     _b_keep(s)
     _b_answer_lines(key, a)
 
@@ -2339,6 +2373,7 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
     if key in _b_held:  # one answer at a time (Codex on #1920)
         raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Check for its answer first. "
                            "Nothing was sent.")
+    _b_resume(s, key)
     a = s.assessed.get(key)
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
@@ -2396,6 +2431,7 @@ def ard_counter_answer(seller: str) -> None:
     held = _b_held.get(key)
     if held is None:
         raise RuntimeError(f"No counter is waiting for {SELLERS[key]['label']}'s owner.")
+    _b_resume(s, key)  # before the answer is read: an agreement is confirmed under an assessment
     answer = buyer_b.answer_to(s.home, s.maya, key, held.under, held.mine, seconds=30)
     if answer.kind != "held":
         _b_held.pop(key, None)
@@ -2409,6 +2445,7 @@ def ard_accept(seller: str) -> None:
     s = session()
     key = _seller_key(seller)
     thread, offer = _b_negotiation(key)
+    _b_resume(s, key)
     if key in _b_unconfirmed:  # the seller agreed to his counter and he has not: confirmed now, if his limits allow
         return _b_after(s, key, thread, offer, offer)
     if offer.kind != "offer":

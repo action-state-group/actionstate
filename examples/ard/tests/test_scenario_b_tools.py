@@ -42,9 +42,11 @@ def becket(world, monkeypatch):  # noqa: F811
         monkeypatch.setattr(ds, name, {})
     monkeypatch.setattr(ds, "_b_unconfirmed", set())
     monkeypatch.setattr(ds, "_b_paying", set())
+    monkeypatch.setattr(ds, "_b_restored", {})
     s = type("S", (), {})()
     s.home, s.maya, s.ask = home, p, "a USB4 dock by Friday"
     s.keys = {n: x.p.key_id for n, x in sellers.items()}
+    s.entries = [_entry(n, s.keys[n]) for n in sellers]
     s.assessed = {n: _assessed(1500 if n == "tallbrook" else 8490) for n in sellers}
     s.evidence, s.pack, s.reassessed = {n: f"ev-{n}" for n in sellers}, "pack", []
 
@@ -547,9 +549,31 @@ def test_a_return_to_a_different_payee_is_still_held_and_sends_nothing(becket, m
     assert "return sent" not in out and not s.maya.notes(ds.buyer_b.RETURN_SENT)
 
 
+def _entry(seller, key_id):
+    return {"id": seller, "commitment": {"key_id": key_id}, "offer": {"price_msat": 1500 if seller == "tallbrook" else 8490}}
+
+
+def _new_window(s, monkeypatch, found=None):
+    """A window that has searched nothing: its search, card read and assessment are stand-ins that record what was asked."""
+    calls, keys = [], s.keys
+    entries = [_entry(n, k) for n, k in keys.items() if found is None or n in found]
+    s.entries, s.keys, s.assessed, s.evidence, s.ask, s.deals = [], {}, {}, {}, "", getattr(s, "deals", [])
+    seen = type("Seen", (), {"entries": entries, "registry": "r", "keep": lambda self: None, "use": lambda self: None})()
+    monkeypatch.setattr(ds.finder, "find", lambda *a: seen)
+    monkeypatch.setattr(buyer, "record_search", lambda *a: None)
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+
+    def commit(s, found, ask, use):
+        calls.append(("search", ask))
+        s.entries, s.ask, s.keys = found, ask, {e["id"]: e["commitment"]["key_id"] for e in found}
+    monkeypatch.setattr(ds, "_commit_search", commit)
+    monkeypatch.setattr(buyer, "gather", lambda home, maya, e, deals, **k: type("Ev", (), {"card": {"seller": e["id"]}})())
+    return calls
+
+
 def _reopen(s):
     """The buyer's window closed and opened again: the negotiations come back from the buyer's folder alone."""
-    for kept in (ds._b_offers, ds._b_held, ds._b_products, ds._b_asked, ds._b_words, ds._b_unconfirmed):
+    for kept in (ds._b_offers, ds._b_held, ds._b_products, ds._b_asked, ds._b_words, ds._b_unconfirmed, ds._b_restored):
         kept.clear()
     ds._b_restore(s.maya)
 
@@ -571,16 +595,16 @@ def test_a_reopened_window_keeps_an_offer_and_a_counter_still_waiting(becket, mo
     assert ds._b_offers["sparrow"][1].kind == "agree" and "sparrow" not in ds._b_held
 
 
-def test_a_reopened_window_pays_an_accepted_deal_after_the_search_and_never_offers_it_twice(becket, monkeypatch):
+def test_a_reopened_window_searches_and_assesses_again_itself_and_never_offers_a_paid_deal_twice(becket, monkeypatch):
     s, _ = becket
     monkeypatch.setattr(ds, "SCENARIO", "b")
     s.pay_lock, s.deals = threading.Lock(), []
     ds.ard_ask_offer("Tallbrook")
-    ds.ard_accept("Tallbrook")
     _reopen(s)
-    keys, s.keys = s.keys, {}  # nothing searched yet in the new window
-    assert "find the sellers again" in ds.ard_pay("Tallbrook")
-    s.keys = keys
+    calls = _new_window(s, monkeypatch)
+    assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook")
+    assert calls == [("search", "a USB4 dock by Friday")] and s.assessed["tallbrook"] is not None
+    _reopen(s)
     monkeypatch.setattr(ds, "gate_off", lambda: True)
 
     def closed_mid_payment(*a, **k):
@@ -610,7 +634,7 @@ def test_nothing_is_paid_when_the_approved_deal_cannot_be_taken_out_of_the_file(
     assert "You already paid the deal with Tallbrook." in ds.ard_pay("Tallbrook")
 
 
-def test_a_counter_the_owner_accepted_is_shown_by_a_window_with_no_assessment(becket, monkeypatch):
+def test_a_reopened_window_confirms_a_counter_the_owner_accepted(becket, monkeypatch):
     s, sellers = becket
     ds.ard_ask_offer("Sparrow")
     ds.ard_counter("Sparrow", warranty_days=60)
@@ -618,14 +642,19 @@ def test_a_counter_the_owner_accepted_is_shown_by_a_window_with_no_assessment(be
     monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
     ds.ard_seller_watch()
     _reopen(s)
-    assessed, s.assessed = s.assessed, {}
+    calls = _new_window(s, monkeypatch)
     out = ds.ard_counter_answer("Sparrow")
-    assert "Sparrow Refurb agreed:" in out and "You have not agreed yet." in out and "Both sides signed" not in out
+    assert "Sparrow Refurb agreed:" in out and "Both sides signed" in out and "not agreed" not in out
+    assert [c[0] for c in calls] == ["search"] and ds._b_unconfirmed == set() and ds._b_restored == {}
+
+
+def test_a_seller_the_new_search_does_not_find_is_said(becket, monkeypatch):
+    s, _ = becket
+    ds.ard_ask_offer("Tallbrook")
     _reopen(s)
-    s.assessed = assessed
-    assert ds._b_unconfirmed == {"sparrow"}
-    ds.ard_accept("Sparrow")
-    assert ds._b_unconfirmed == set() and ds._b_offers["sparrow"][1].kind == "agree"
+    _new_window(s, monkeypatch, found=("sparrow",))
+    assert "find the sellers again" in ds.ard_accept("Tallbrook")
+    assert ds._b_offers["tallbrook"][1].kind == "offer" and "tallbrook" in ds._b_restored
 
 
 def test_an_unconfirmed_agreement_is_still_unconfirmed_after_a_reopen(becket):
