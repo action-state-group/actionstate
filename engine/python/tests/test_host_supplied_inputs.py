@@ -8,13 +8,14 @@ from pathlib import Path
 import pytest
 
 import capsule_engine
-from capsule_engine.guards import Action
+from capsule_engine.guards import Action, GuardEngine, LocalSigner
 from capsule_engine.guards.checks import CONFIGURED_CHECKS, RUNNABLE_CHECKS
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.guards.stated import INSTRUCTION_SOURCES, USER_CONTROL_STATES, one_of
 from capsule_engine.guards.wickets import load_definition_text
 from capsule_engine.packs.schema import NORMALIZED_ACTION_FIELDS
 
+SIGNER = LocalSigner(key_id="host-inputs", secret=b"host-inputs-fixed-key")
 DEFS = Path(capsule_engine.__file__).parent / "guards" / "wickets" / "catalog_defs"
 
 
@@ -39,3 +40,27 @@ def test_free_text_is_not_sealed_as_a_reported_value():
     assert one_of("web", INSTRUCTION_SOURCES) == "web"
     assert one_of("call Jane", INSTRUCTION_SOURCES) is None
     assert one_of(["halted"], USER_CONTROL_STATES) is None
+
+
+@pytest.mark.parametrize("check", ["instruction_source", "user_control_state"])
+def test_what_is_missing_is_named_and_other_classes_are_out_of_scope(check):
+    definition = load_definition_text((DEFS / f"{check}.yaml").read_text())
+    base = dict(operator="op", developer="dev", action_type="decide", action_id="a/1", verb="pay",
+                timestamp="2026-10-31T12:00:00Z")
+    run = CONFIGURED_CHECKS[check]
+    missing = run(Action(**base, action_class="money.purchase"), MemoryHistory(), definition.config).constraint
+    assert missing.evidence["missing_field"] == check
+    outside = run(Action(**base, action_class="information.read"), MemoryHistory(), definition.config).constraint
+    assert outside.result == "n/a" and outside.evidence["missing_field"] is None
+
+
+@pytest.mark.parametrize("source,sealed", [("web", "web"), ("call Jane", None)])
+def test_only_a_reported_value_is_sealed_and_it_reads_back(source, sealed, caps_fold):
+    action = Action(operator="op", developer="dev", action_type="decide", action_id="a/1", verb="pay",
+                    timestamp="2026-10-31T12:00:00Z", action_class="money.purchase", instruction_source=source,
+                    user_control_state="halted")
+    capsule = GuardEngine(history=MemoryHistory(), caps_fold=caps_fold, signer_provider=lambda: SIGNER).check(action).capsule
+    assert capsule["asg_payload"].get("instruction_source") == sealed
+    back = Action.from_capsule(capsule)
+    assert (back.instruction_source, back.user_control_state) == (sealed, "halted")
+    assert "call Jane" not in str(capsule)

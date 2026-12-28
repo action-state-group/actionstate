@@ -19,10 +19,23 @@ func TestHostReportedInputs(t *testing.T) {
 	} {
 		a := Action{ActionClass: &class}
 		if tc.value != "" {
-			a.InstructionSource, a.UserControlState = &tc.value, &tc.value
+			// Only the report's own field is set, so a swapped reader shows.
+			if tc.report.id == "instruction_source" {
+				a.InstructionSource = &tc.value
+			} else {
+				a.UserControlState = &tc.value
+			}
 		}
 		if got := checkHostReport(a, c, tc.report).Result; got != tc.want {
 			t.Errorf("%s %q: %s, want %s", tc.report.id, tc.value, got, tc.want)
 		}
+	}
+	missing := checkHostReport(Action{ActionClass: &class}, c, controlReport)
+	if missing.MissingField() != "user_control_state" {
+		t.Errorf("missing field %q", missing.MissingField())
+	}
+	other := "information.read"
+	if got := checkHostReport(Action{ActionClass: &other}, c, controlReport); got.Result != NotApplicable || got.MissingField() != "" {
+		t.Errorf("out of scope: %s %q", got.Result, got.MissingField())
 	}
 }
