@@ -266,6 +266,10 @@ def _payload_extension(action: Action, checkpoint: dict, manifest_digest: str | 
     scalars = (
         ("recipient_role", action.recipient_role),
         ("refundable", action.refundable),
+        ("refund_fee_minor", action.refund_fee_minor),
+        ("cancel_by", action.cancel_by),
+        ("shop_domain", action.shop_domain),
+        ("checkout_domain", action.checkout_domain),
         ("material_fields_changed", action.material_fields_changed),
         ("material_fields_basis", action.material_fields_basis),
         ("offer_fields_changed", action.offer_fields_changed),

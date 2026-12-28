@@ -85,6 +85,14 @@ type Action struct {
 	// refundability (action.py refundable). On a deal record it comes from
 	// the body's recourse block (see DecodeRecord).
 	Refundable *bool `json:"refundable,omitempty"`
+	// RefundFeeMinor and CancelBy (RFC 3339) are what cancelling costs and
+	// until when it can be done, read by refundability/1.2.0; ShopDomain and
+	// CheckoutDomain are the shop's website and the one the payment is entered
+	// on, read by checkout_domain. All as the agent stated them.
+	RefundFeeMinor *int64  `json:"refund_fee_minor,omitempty"`
+	CancelBy       *string `json:"cancel_by,omitempty"`
+	ShopDomain     *string `json:"shop_domain,omitempty"`
+	CheckoutDomain *string `json:"checkout_domain,omitempty"`
 	// UpfrontAmountMinor is the stated deposit, in the same minor units as
 	// amount_minor, read by upfront_amount (action.py upfront_amount_minor).
 	UpfrontAmountMinor *int64 `json:"upfront_amount_minor,omitempty"`
@@ -521,6 +529,10 @@ type Record struct {
 	// Recurrence is asg_payload.recurrence, sealed only when set: what a
 	// repeat of a declared repeating payment is read against (dedupe/1.1.0).
 	Recurrence *string
+	// ShopDomain and CheckoutDomain are asg_payload's, sealed only when set:
+	// the pair checkout_domain has seen.
+	ShopDomain     *string
+	CheckoutDomain *string
 	// Unchecked marks a history act capsulectl sealed as taken without
 	// authority (DecodeHistoryAct: an x-deal-v0 body.unchecked, or a typed
 	// action-outcome/v0 body.attempted; capsule-cli rule no_sealed_approval
@@ -609,6 +621,8 @@ type capsuleJSON struct {
 		RepresentationClass    *string `json:"representation_class"`
 		EquivalenceKeyDigest   *string `json:"equivalence_key_digest"`
 		Recurrence             *string `json:"recurrence"`
+		ShopDomain             *string `json:"shop_domain"`
+		CheckoutDomain         *string `json:"checkout_domain"`
 		Stated                 *struct {
 			Class      string `json:"class"`
 			SourceKind string `json:"source_kind"`

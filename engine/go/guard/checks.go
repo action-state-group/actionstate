@@ -815,12 +815,75 @@ func checkRecurringCharge(a Action, c recurringConfig) (out Constraint) {
 
 // checkRefundability: fail when the payment declares it cannot be refunded,
 // recording the rail beside the value (refundability.py at 365eb92).
-func checkRefundability(a Action, c classConfig) (out Constraint) {
+// refundConfig is refundability's config; notice_hours and large are
+// 1.2.0's (refundability.v1.2.yaml).
+type refundConfig struct {
+	ActionClasses []string     `yaml:"action_classes" json:"action_classes"`
+	NoticeHours   *int         `yaml:"notice_hours" json:"notice_hours"`
+	Large         *largeConfig `yaml:"large" json:"large"`
+}
+
+type largeConfig struct {
+	ActionClasses []string `yaml:"action_classes" json:"action_classes"`
+	Minor         int64    `yaml:"minor" json:"minor"`
+	Currency      string   `yaml:"currency" json:"currency"`
+}
+
+// termReasons is refundability.py _term_reasons.
+func (c refundConfig) termReasons(a Action) []string {
+	var reasons []string
+	if c.NoticeHours != nil {
+		if a.RefundFeeMinor != nil && *a.RefundFeeMinor > 0 {
+			reasons = append(reasons, "refund_fee")
+		}
+		if a.CancelBy != nil && closesSoon(*a.CancelBy, a.Timestamp, *c.NoticeHours) {
+			reasons = append(reasons, "cancel_by")
+		}
+	}
+	if l := c.Large; l != nil && slices.Contains(l.ActionClasses, a.class()) && stated(a.Currency) == l.Currency {
+		amount, _ := a.engineAmount()
+		for _, n := range []*int64{amount, a.SpendAuthorizedMinor} {
+			if n != nil && *n >= l.Minor {
+				return append(reasons, "large_purchase")
+			}
+		}
+	}
+	return reasons
+}
+
+// closesSoon is whether cancel_by is passed or under hours from at, the
+// action's own timestamp; a value that cannot be read counts as closing.
+func closesSoon(cancelBy, at string, hours int) bool {
+	until, err := parseInstant(cancelBy)
+	if err != nil {
+		return true
+	}
+	now, err := parseInstant(at)
+	return err != nil || until.Sub(now) < time.Duration(hours)*time.Hour
+}
+
+func boolOrNull(b *bool) canon.Value {
+	if b == nil {
+		return canon.Null()
+	}
+	return canon.Bool(*b)
+}
+
+func checkRefundability(a Action, c refundConfig) (out Constraint) {
 	const id, method = "refundability", "declared_boolean_v0"
 	rd := []string{"action_class"}
 	defer func() { out.reads = rd }()
 	if !slices.Contains(c.ActionClasses, a.class()) {
 		return outOfScope(id, method)
+	}
+	if reasons := c.termReasons(a); len(reasons) > 0 {
+		rd = append(rd, "refundable", "refund_fee_minor", "cancel_by", "currency", "amount_minor")
+		evidence := canon.Obj(canon.M("refundable", boolOrNull(a.Refundable)), canon.M("rail", strOrNull(a.Rail)),
+			canon.M("reasons", canon.Strs(reasons)), canon.M("refund_fee_minor", intOrNull(a.RefundFeeMinor)),
+			canon.M("cancel_by", strOrNull(a.CancelBy)))
+		c := decided(id, method, Fail, evidence)
+		c.failNote = "the refund terms or the size of the purchase need a yes"
+		return c
 	}
 	rd = append(rd, "refundable")
 	if a.Refundable == nil {
@@ -1030,4 +1093,39 @@ func (e *Engine) perActionBasis(a Action, capture int64) PerActionBasis {
 		return PerActionBasis{Field: "spend_minor", FellBack: true, ObservedMinor: capture}
 	}
 	return PerActionBasis{Field: "spend_authorized_minor", FellBack: false, ObservedMinor: *authorized}
+}
+
+// checkCheckoutDomain is checkout_domain.py check_checkout_domain: the first
+// time a shop takes payment on a given other website fails; a pair on an
+// earlier accepted record passes.
+func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constraint) {
+	const id, method = "checkout_domain", "first_pair_v0"
+	rd := []string{"action_class"}
+	defer func() { out.reads = rd }()
+	if !slices.Contains(c.ActionClasses, a.class()) {
+		return outOfScope(id, method)
+	}
+	rd = append(rd, "shop_domain", "checkout_domain")
+	shop, paidOn := site(a.ShopDomain), site(a.CheckoutDomain)
+	if shop == "" {
+		return missingField(id, method, "shop_domain")
+	}
+	if paidOn == "" {
+		return missingField(id, method, "checkout_domain")
+	}
+	evidence := []canon.Member{canon.M("shop_domain", canon.Str(shop)), canon.M("checkout_domain", canon.Str(paidOn))}
+	if shop == paidOn {
+		return decided(id, method, Pass, canon.Obj(evidence...))
+	}
+	for _, r := range h.find(Query{}) {
+		if r.accepted() && site(r.ShopDomain) == shop && site(r.CheckoutDomain) == paidOn {
+			return decided(id, method, Pass, canon.Obj(append(evidence, canon.M("prior_capsule_id", canon.Str(r.CapsuleID)))...))
+		}
+	}
+	return decided(id, method, Fail, canon.Obj(evidence...))
+}
+
+// site is a stated website as it is compared: "" when unstated.
+func site(domain *string) string {
+	return strings.ToLower(strings.TrimRight(strings.TrimSpace(stated(domain)), "."))
 }

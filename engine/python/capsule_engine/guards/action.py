@@ -291,6 +291,14 @@ class Action:
     repeat_disclosures: tuple[str, ...] | None = None
     recipient_told_before: bool | None = None
     refundable: bool | None = None
+    #: What cancelling costs in minor units and until when it can be done
+    #: (RFC 3339), read by refundability/1.2.0; the shop's own website and the
+    #: website the payment is entered on, read by checkout_domain/1.0.0. All
+    #: as the agent stated them.
+    refund_fee_minor: int | None = None
+    cancel_by: str | None = None
+    shop_domain: str | None = None
+    checkout_domain: str | None = None
     material_fields_changed: int | None = None
     material_fields_basis: str | None = None
     offer_fields_changed: int | None = None
@@ -430,6 +438,10 @@ class Action:
             recipient_role=payload.get("recipient_role"),
             disclosed_classes=disclosed_classes_of(payload.get("disclosed_classes")),
             refundable=payload.get("refundable"),
+            refund_fee_minor=payload.get("refund_fee_minor"),
+            cancel_by=payload.get("cancel_by"),
+            shop_domain=payload.get("shop_domain"),
+            checkout_domain=payload.get("checkout_domain"),
             material_fields_changed=payload.get("material_fields_changed"),
             material_fields_basis=payload.get("material_fields_basis"),
             offer_fields_changed=payload.get("offer_fields_changed"),

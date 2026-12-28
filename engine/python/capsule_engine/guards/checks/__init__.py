@@ -15,6 +15,7 @@ from collections.abc import Callable, Mapping
 
 from ..action import Action
 from ..history import History
+from .checkout_domain import check_checkout_domain
 from .action_class_gate import check_action_class_gate
 from .base import CheckOutcome
 from .caps import LimitSources, cap_for, check_caps, require_per_action_reads, resolve_caps_minor
@@ -63,6 +64,9 @@ from .upfront_amount import check_upfront_amount
 from .verify_before_dispatch import check_verify_before_dispatch
 
 CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = {
+    "checkout_domain": lambda action, history, config: check_checkout_domain(
+        action, history, action_classes=config["action_classes"]
+    ),
     "destination_rail": lambda action, history, config: check_destination_rail(
         action,
         watched_rails=config.get("watched_rails", []),

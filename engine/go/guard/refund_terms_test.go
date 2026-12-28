@@ -1,0 +1,57 @@
+package guard
+
+import (
+	"testing"
+)
+
+// refundability/1.2.0 and checkout_domain/1.0.0. Python twins:
+// engine/python/tests/test_refundability_v1_2.py, test_checkout_domain.py.
+func TestTheNewRefundTerms(t *testing.T) {
+	hours := 24
+	c := refundConfig{ActionClasses: []string{"money.purchase", "money.transfer"}, NoticeHours: &hours,
+		Large: &largeConfig{ActionClasses: []string{"money.purchase"}, Minor: 20000, Currency: "USD"}}
+	base := func(change func(*Action)) Result {
+		class := "money.purchase"
+		a := Action{ActionClass: &class, Timestamp: "2026-10-31T12:00:00Z", AmountMinor: ptr(int64(1000)),
+			Currency: ptr("USD"), Refundable: ptr(true)}
+		change(&a)
+		return checkRefundability(a, c).Result
+	}
+	for name, tc := range map[string]struct {
+		change func(*Action)
+		want   Result
+	}{
+		"open":              {func(*Action) {}, Pass},
+		"fee":               {func(a *Action) { a.RefundFeeMinor = ptr(int64(500)) }, Fail},
+		"under a day":       {func(a *Action) { a.CancelBy = ptr("2026-11-01T11:59:59Z") }, Fail},
+		"a day":             {func(a *Action) { a.CancelBy = ptr("2026-11-01T12:00:00Z") }, Pass},
+		"unreadable":        {func(a *Action) { a.CancelBy = ptr("next week") }, Fail},
+		"large":             {func(a *Action) { a.AmountMinor = ptr(int64(20000)) }, Fail},
+		"large authorised":  {func(a *Action) { a.SpendAuthorizedMinor = ptr(int64(25000)) }, Fail},
+		"other currency":    {func(a *Action) { a.AmountMinor, a.Currency = ptr(int64(90000)), ptr("EUR") }, Pass},
+		"fee, unstated":     {func(a *Action) { a.Refundable, a.RefundFeeMinor = nil, ptr(int64(5)) }, Fail},
+		"unstated, nothing": {func(a *Action) { a.Refundable = nil }, NotApplicable},
+	} {
+		if got := base(tc.change); got != tc.want {
+			t.Errorf("%s: %s, want %s", name, got, tc.want)
+		}
+	}
+}
+
+func TestCheckoutDomain(t *testing.T) {
+	class := "money.purchase"
+	c := classConfig{ActionClasses: []string{class}}
+	a := Action{ActionClass: &class, ShopDomain: ptr("lamp.example"), CheckoutDomain: ptr("pay.example")}
+	seen := func(decision string) MemoryHistory {
+		return MemoryHistory{{CapsuleID: "earlier", Decision: &decision, ShopDomain: ptr("lamp.example"),
+			CheckoutDomain: ptr("Pay.Example.")}}
+	}
+	for name, tc := range map[string]struct {
+		ledger MemoryHistory
+		want   Result
+	}{"first": {nil, Fail}, "accepted": {seen("accept"), Pass}, "only asked": {seen("escalate"), Fail}} {
+		if got := checkCheckoutDomain(a, &historyReader{h: tc.ledger}, c).Result; got != tc.want {
+			t.Errorf("%s: %s, want %s", name, got, tc.want)
+		}
+	}
+}

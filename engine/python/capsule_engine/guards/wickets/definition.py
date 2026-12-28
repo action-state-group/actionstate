@@ -86,6 +86,7 @@ KNOWN_CHECKS = frozenset(
         "rate_cap",
         "recipient_role",
         "refundability",
+        "checkout_domain",
         "material_fields_changed",
         "offer_fields_changed",
         "recipient_seen_before",

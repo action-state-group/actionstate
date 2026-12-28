@@ -82,6 +82,8 @@ var portedDefinitions = map[string]string{
 	"material_fields_changed/1.1.0":      "e8cd02743203d17cd0de9d548f85ec5b6b6135e80aba63136ae507ac84660042",
 	"offer_fields_changed/1.1.0":         "f62c034140827beaa4b8ee13da8b56e4583994a973bc789d4a11812f9727a953",
 	"refundability/1.1.0":                "1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811",
+	"refundability/1.2.0":                "4b5a172087c5d22044f55a242ab0ba14ee2a0b5120640ac5d0225868356564fb",
+	"checkout_domain/1.0.0":              "47515f0deae5ba6636acbb6be8fce7c5fc1650aa0d03b8f560e3e2cbb3286ba8",
 	"upfront_amount/1.1.0":               "2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10",
 	"task_authority/1.1.0":               "5d4e54d3a243be2cde9e64c99c1ce351b0dc04e46ed80aaadc2ba147fa9960ab",
 	"task_authority/1.2.0":               "b3c7511b37c37e9b2a7d2722ab3ec1dd4263088f154db11cc63960687047cdfc",
@@ -307,7 +309,7 @@ func (e *Engine) AskWickets() []string {
 // citing any other check reaches that fallback.
 var implementedChecks = []string{"caps", "dedupe", "destination_rail", "counterparty_identity_change", "credential_pattern",
 	"recurring_charge", "refundability", "upfront_amount", "recipient_role", "task_authority", "counterparty_seen_before",
-	"channel_change", "material_fields_changed", "offer_fields_changed", "recipient_seen_before", "action_class_gate",
+	"channel_change", "checkout_domain", "material_fields_changed", "offer_fields_changed", "recipient_seen_before", "action_class_gate",
 	"verify_before_dispatch", "offer_expiry", "price_floor", "single_commitment", "promise_never", "promise_requires_approval",
 	"required_disclosure", "release_on_acceptance", "counterparty_list", "rate_cap", effortCheck}
 
@@ -570,7 +572,8 @@ type Engine struct {
 	// spacedContent is credentialConfig.NormaliseSpaces.
 	spacedContent bool
 	recurring     recurringConfig
-	refund        classConfig
+	refund        refundConfig
+	checkout      classConfig
 	effort        classConfig
 	upfront       upfrontConfig
 	role          roleConfig
@@ -775,7 +778,9 @@ func NewEngine(p pack.Pack) (*Engine, error) {
 		case "recurring_charge":
 			e.recurring, err = decodeConfig[recurringConfig](w)
 		case "refundability":
-			e.refund, err = decodeConfig[classConfig](w)
+			e.refund, err = decodeConfig[refundConfig](w)
+		case "checkout_domain":
+			e.checkout, err = decodeConfig[classConfig](w)
 		case "upfront_amount":
 			e.upfront, err = decodeConfig[upfrontConfig](w)
 		case "recipient_role":
@@ -1337,6 +1342,8 @@ func (e *Engine) runCheck(check string, a Action, r *historyReader, in checkInpu
 		return checkRecurringCharge(a, e.recurring), nil
 	case "refundability":
 		return checkRefundability(a, e.refund), nil
+	case "checkout_domain":
+		return checkCheckoutDomain(a, r, e.checkout), nil
 	case "upfront_amount":
 		return checkUpfrontAmount(a, e.upfront), nil
 	case "recipient_role":
