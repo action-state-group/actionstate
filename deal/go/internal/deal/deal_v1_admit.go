@@ -120,7 +120,11 @@ func dealAdmitCommand() *cobra.Command {
 				// With no profile selected, the built-in words are used.
 				p, _ := cli.Selected(c)
 				s := &dealSession{p: p}
-				return sayRulesRefusal(c, p, s.refusedByRules("retail.refused.wrong_command", "this capsule-engine output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
+				key := "retail.refused.wrong_command"
+				if slices.ContainsFunc(packs, func(n namedPack) bool { return isBusinessDigest(n.Digest) }) {
+					key = businessKeyPrefix + key
+				}
+				return sayRulesRefusal(c, p, s.refusedByRules(key, "this capsule-engine output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
 			}
 			for _, p := range packs {
 				if digest, ok := publishedAdmissionPacks[p.ID]; strings.HasPrefix(p.ID, "asg/") && (!ok || digest != p.Digest) {

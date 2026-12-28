@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -31,12 +32,16 @@ import (
 // action records; only the person's signed answer, checked again on every
 // read, makes an approval stand.
 
-// retailPacks are the admission packs whose rows read the deal (the `deal`
-// row source), the retail and the business rules: their pack ids and the definition digests this plugin embeds,
-// as packs/catalog.json lists them. A pack under one of these ids at another
-// digest is refused, so an edited copy is never put to the person.
+// retailPacks and businessPacks are the admission packs whose rows read the
+// deal (the `deal` row source), the retail and the business rules: their pack
+// ids and the definition digests this plugin embeds, as packs/catalog.json
+// lists them. A pack under one of these ids at another digest is refused, so
+// an edited copy is never put to the person.
 var retailPacks = map[string]string{
-	"asg/admission_retail/1.0.0":   "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
+	"asg/admission_retail/1.0.0": "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
+}
+
+var businessPacks = map[string]string{
 	"asg/admission_business/1.0.0": "2e7c3e994fc307934d3ee35511dbb45e3486402d7f4a5a457c6095c60b2285e3",
 }
 
@@ -52,22 +57,13 @@ func isBusinessPack(p *admission.Pack) bool { return strings.HasPrefix(p.ID, bus
 
 // isBusinessDigest is whether digest is a business pack's this plugin embeds.
 func isBusinessDigest(digest string) bool {
-	for id, d := range retailPacks {
-		if d == digest && strings.HasPrefix(id, businessPackPrefix) {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(slices.Collect(maps.Values(businessPacks)), digest)
 }
 
-// isRetailDigest is whether digest is a retail pack's this plugin embeds.
+// isRetailDigest is whether digest is one of the admission packs', the
+// retail or the business rules, that this plugin embeds.
 func isRetailDigest(digest string) bool {
-	for _, d := range retailPacks {
-		if d == digest {
-			return true
-		}
-	}
-	return false
+	return isBusinessDigest(digest) || slices.Contains(slices.Collect(maps.Values(retailPacks)), digest)
 }
 
 // Action names of the pack records in the check log.
@@ -117,6 +113,9 @@ func retailPackOf(raw []byte) (*admission.Pack, error) {
 		return nil, cli.InputError("--pack is not an admission pack: " + err.Error())
 	}
 	want, ok := retailPacks[p.ID]
+	if !ok {
+		want, ok = businessPacks[p.ID]
+	}
 	switch {
 	case !ok && (strings.HasPrefix(p.ID, retailPackPrefix) || strings.HasPrefix(p.ID, businessPackPrefix)):
 		return nil, cli.InputError("--pack names " + p.ID + ", a pack this plugin does not carry: update capsulectl-deal")
@@ -715,10 +714,10 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return err
 	}
 	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
-		return s.refusedByRules("retail.refused.no_approver", noApproverStop)
+		return s.refusedByRules(packKey(p, "retail.refused.no_approver"), noApproverStop)
 	}
 	if fault := payablePinFault(checker.Pin); fault != "" {
-		return s.refusedByRules("retail.refused.unpayable_pin", unpayablePinStop(fault, false))
+		return s.refusedByRules(packKey(p, "retail.refused.unpayable_pin"), unpayablePinStop(fault, false))
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {
@@ -760,7 +759,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		if _, _, err := checker.SealActionRecord(ctx, actionDigest, record); err != nil {
 			return err
 		}
-		return s.refusedByRules("retail.refused.answered_no", "the person refused the retail rules: no approval was sealed, and no retail order can be admitted")
+		return s.refusedByRules(packKey(p, "retail.refused.answered_no"), "the person refused the retail rules: no approval was sealed, and no retail order can be admitted")
 	}
 	// Checked before anything is sealed as run, so a stale answer leaves no
 	// record of an approval.
@@ -768,7 +767,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return err
 	}
 	if askedBeforeWithdrawal(entries, appr.AnswerID, p.Digest) {
-		return s.refusedByRules("retail.refused.old_answer", "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
+		return s.refusedByRules(packKey(p, "retail.refused.old_answer"), "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
 	}
 	record["decision"], record["ran"] = "allow_by_human", true
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)

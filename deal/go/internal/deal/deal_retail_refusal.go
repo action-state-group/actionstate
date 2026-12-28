@@ -3,6 +3,7 @@ package deal
 import (
 	"context"
 	"errors"
+	"maps"
 	"strconv"
 	"strings"
 	"time"
@@ -36,11 +37,48 @@ type rulesRefusal struct {
 
 func (r *rulesRefusal) Unwrap() error { return r.error }
 
+// businessKeyPrefix marks a wording key said under the business rules.
+const businessKeyPrefix = "business."
+
+// packKey is key as said under p: refusedByRules and refusedOrder read the
+// mark, so their callers name the pack once.
+func packKey(p *admission.Pack, key string) string {
+	if isBusinessPack(p) {
+		return businessKeyPrefix + key
+	}
+	return key
+}
+
+// admissionKey is packKey for the pack an admission ran under.
+func admissionKey(ev *dealAdmission, key string) string {
+	if ev != nil && isBusinessDigest(ev.PackDigest) {
+		return businessKeyPrefix + key
+	}
+	return key
+}
+
+// packWords is w as said under the business rules when business: each
+// "business." entry stands in for the entry it is named after.
+func packWords(w cli.Wording, business bool) cli.Wording {
+	if !business {
+		return w
+	}
+	entries := maps.Clone(w.Entries)
+	for key, text := range w.Entries {
+		if plain, ok := strings.CutPrefix(key, businessKeyPrefix); ok {
+			entries[plain] = text
+		}
+	}
+	w.Entries = entries
+	return w
+}
+
 // refusedByRules is a refusal by the retail rules: msg is the error's text, key
 // the wording entry of the sentence for the person.
 func (s *dealSession) refusedByRules(key, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
-	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: w.Line(key, nil)}
+	key, business := strings.CutPrefix(key, businessKeyPrefix)
+	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: packWords(w, business).Line(key, nil)}
 }
 
 // refusedOrder is refusedByRules for an order, with what the person needs to
@@ -49,6 +87,8 @@ func (s *dealSession) refusedByRules(key, msg string) error {
 // was, or when that cannot be read, it says neither.
 func (s *dealSession) refusedOrder(ctx context.Context, d *v1Deal, key, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
+	key, business := strings.CutPrefix(key, businessKeyPrefix)
+	w = packWords(w, business)
 	reason := w.Line(key, nil) + s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")
 	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: reason}
 }
@@ -72,7 +112,14 @@ func (s *dealSession) moneyLine(ctx context.Context, w cli.Wording, d *v1Deal, n
 // when the schedule has stopped (as a report's staleness line reads it), that
 // waiting alone does not help.
 func (s *dealSession) waitingOrder(ctx context.Context, d *v1Deal, err error) error {
+	return s.waitingOrderUnder(ctx, d, false, err)
+}
+
+// waitingOrderUnder is waitingOrder in the words of the business rules when
+// business.
+func (s *dealSession) waitingOrderUnder(ctx context.Context, d *v1Deal, business bool, err error) error {
 	w, _ := cli.ActiveWording(s.p)
+	w = packWords(w, business)
 	msg := "this order is not decided yet: " + err.Error()
 	line := ""
 	now := cli.Clock()
@@ -173,6 +220,8 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 			default:
 				add("retail.refused.refundable_card_in", "retail.refused.next.refundable_card", map[string]string{"currency": order.Currency})
 			}
+		case "invoice-with-term":
+			add("retail.refused.invoice_with_term", "retail.refused.next.invoice", nil)
 		case "card-verified", cardFreshRow, "disputes-against":
 			if cardSaid || card == nil || card.Reason == "" {
 				continue

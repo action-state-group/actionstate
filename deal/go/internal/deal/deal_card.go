@@ -1042,6 +1042,9 @@ func contactChanged(d dealDifference) bool {
 
 // checkCard builds the card a paused or denied check shows.
 func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, events []sealedEvent) cli.Ask {
+	// Under the business rules their words stand in for the retail ones.
+	ev := admittingEvent(events)
+	w = packWords(w, ev != nil && isBusinessDigest(ev.PackDigest))
 	ask := markedCheckCard(w, state, snap, r, events)
 	// The question takes the facts line's unit: the amount reads as the
 	// limit beside it does (#2868).

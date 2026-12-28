@@ -1,10 +1,15 @@
 package deal
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // The money line states the quantity and unit price when more than one is
@@ -29,4 +34,44 @@ func TestMoneyLineBreaksDownByQuantity(t *testing.T) {
 	assert.Equal(t, money(4330000), line(50, 4330000, nil, nil))
 	total := int64(4000000)
 	assert.Equal(t, money(4330000), line(50, 4330000, &total, nil))
+}
+
+// The embedded business pack ids and digests are the catalog's.
+func TestBusinessPacksAreTheCatalogs(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "packs", "catalog.json"))
+	require.NoError(t, err)
+	var catalog struct {
+		Packs []struct {
+			PackID           string `json:"id"`
+			DefinitionDigest string `json:"definition_digest"`
+		} `json:"packs"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &catalog))
+	found := map[string]string{}
+	for _, p := range catalog.Packs {
+		if strings.HasPrefix(p.PackID, businessPackPrefix) {
+			found[p.PackID] = p.DefinitionDigest
+		}
+	}
+	assert.Equal(t, found, businessPacks, "every business pack of the catalog is embedded, at its digest")
+}
+
+// Every business wording entry stands in for an entry the retail rules have,
+// and under the business rules it is the one said.
+func TestBusinessWordingStandsIn(t *testing.T) {
+	w, _ := evidencecli.ActiveWording(evidencecli.Profile{})
+	n := 0
+	for key, text := range w.Entries {
+		plain, ok := strings.CutPrefix(key, businessKeyPrefix)
+		if !ok {
+			continue
+		}
+		n++
+		assert.Contains(t, w.Entries, plain)
+		assert.Equal(t, text, packWords(w, true).Entries[plain])
+		assert.NotEqual(t, text, packWords(w, false).Entries[plain], plain)
+		assert.NotContains(t, strings.ToLower(text), "shop", plain)
+		assert.NotContains(t, strings.ToLower(text), "retail", plain)
+	}
+	assert.Positive(t, n)
 }
