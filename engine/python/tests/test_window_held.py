@@ -111,11 +111,12 @@ def test_a_carried_taxonomy_with_the_engines_classes_is_the_same_classes():
 def test_a_failing_per_purchase_limit_still_stands_under_a_held_window():
     envelope = json.loads((REPO_ROOT.parent / "vectors" / "engine" / "guard" / "v0" / "inputs" / "caps-held"
                            / "short-history-over-limit.json").read_text())
-    # The input pays 30.00, under caps/5.2.0's default, so the person's own
-    # 25.00 limit is what fails.
+    # The input pays over caps/5.2.0's default too, so the reason says which
+    # limit failed: the person's own 25.00.
     lower = accept_thresholds(PACK, {}, accepted_per_action={"money.purchase": 2_500})
     decision, caps = _caps(envelope, lower)
     assert caps.result == "fail"
+    assert "per_action limit 2500" in caps.reason
     assert decision.outcome == "escalate"
 
 
