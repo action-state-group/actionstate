@@ -1032,15 +1032,16 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   amount owed then lists in `relied_on`, once each, every refund of a payment the row's `owed_by`
   side made, with the payment leg it reverses, and every remedy payment (a `settle` with
   `remedy_for` and no `reverses`) whose `remedy_for` names a row of the offer. No record says which
-  of two such rows a refund is for, so each of them lists it; it is one refund, the one record,
-  however many rows list it. The conditions are those of the rule above, with the Capsule id of the
-  offer as sent standing for the offer's terms leg. Who paid is read from the reversed leg's `leg`
-  and the side whose book holds it, never from the refund's own `leg`. This rule lists no `settle`
-  whose settlement member does not state both `leg` and `status` as text, and nothing on any copy
-  for a holder that does not hold the offer's sent pair, since it cannot read which terms a leg
-  answers; a row still lists what its statement, the records it names and its remedy already list. A
-  verifier checks a listed leg as under the rule above, from the pairs the copy carries, whether or
-  not the copy carries the offer. A verifier from before this rule reads such a copy as valid.
+  of two such rows a refund is for, so each of them lists it; it is one refund and one record,
+  however many rows list it, and a reader that adds up refunds counts it once. The conditions are
+  those of the rule above, with the Capsule id of the offer as sent standing for the offer's terms
+  leg. Who paid is read from the reversed leg's `leg` and the side whose book holds it, never from
+  the refund's own `leg`. This rule lists no `settle` whose settlement member does not state both
+  `leg` and `status` as text. A holder that does not hold the offer's sent pair lists nothing under
+  this rule on any copy, since it cannot read which terms a leg answers; a row still lists what its
+  statement, the records it names and its remedy already list. A verifier checks a listed leg as
+  under the rule above, from the pairs the copy carries, whether or not the copy carries the offer.
+  A verifier from before this rule reads such a copy as valid.
 - **What a page must not misread** (Sherlock2, evidencebook#526 and #528):
   - `rests_on.counterparty_kind` is the status value's, the class the one payer `settle` record
     that carries `counterparty_class` states, as the buyer's own statement and not as checked by

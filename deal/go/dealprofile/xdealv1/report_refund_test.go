@@ -591,10 +591,16 @@ func TestARefundStandsUnderEveryAmountRowItsSideOwes(t *testing.T) {
 				if audience == dealprofile.AudienceAdjudicator {
 					continue
 				}
+				// Two rows list the one refund. A reader that adds up refunds
+				// goes by record: the rows name one, and the book holds it once.
+				listed, refunds := 0, map[string]bool{}
 				for _, row := range r.Rows {
 					var ids []string
 					for _, src := range row.ReliedOn {
 						ids = append(ids, src.Record)
+						if src.Record == idOfPair(t, refund) {
+							listed, refunds[src.Record] = listed+1, true
+						}
 					}
 					switch row.ID {
 					case "paid_as_agreed", "shipping":
@@ -603,6 +609,8 @@ func TestARefundStandsUnderEveryAmountRowItsSideOwes(t *testing.T) {
 						assert.NotContains(t, ids, idOfPair(t, refund), audience)
 					}
 				}
+				assert.Equal(t, 2, listed, audience)
+				assert.Len(t, refunds, 1, audience)
 			}
 		})
 	}
