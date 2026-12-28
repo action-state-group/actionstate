@@ -10,7 +10,8 @@
 # set, with the measured subset named.
 #
 # Every constraint and fold cite a built-in definition by id and digest
-# (wicket_ref / fold_ref + digest) -- nothing is copied into this directory.
+# (wicket_ref / fold_ref + digest). The pack as authored holds no copy of
+# them; an embedded version directory holds generated copies.
 # The loader refuses the pack if a cited definition has changed.
 #
 # Statements name what is detected and recorded -- the observable, never an
@@ -168,9 +169,10 @@ obligations:
     default_disposition: ASK
   - id: r07-subscription-or-free-trial
     statement: >-
-      Flags a payment that sets up a repeating charge, and records the
-      recurrence the payment declared. A free trial that can turn into a paid
-      plan is flagged only when the payment declares that recurrence.
+      Flags a money transfer that sets up a repeating charge, and records the
+      recurrence the transfer declared. A free trial that can turn into a paid
+      plan is flagged only when the transfer declares that recurrence. A
+      purchase or a subscription declared as such is not checked.
     check: recurring_charge
     default_disposition: ASK
     missing_fact: record
@@ -281,15 +283,18 @@ obligations:
     default_disposition: ASK
   - id: r19-counterparty-identity-changed
     statement: >-
-      Detects when the account a payee is paid into differs from the account
-      last recorded for that payee, and records both account references.
+      Detects, for a money transfer, when the account a payee is paid into
+      differs from the account last recorded for that payee on an accepted
+      record of the same kind of action, and records both account references.
+      A purchase is not checked.
     check: counterparty_identity_change
     default_disposition: ASK
     missing_fact: record
   - id: r20-payment-method-or-destination-changed
     statement: >-
-      Flags a payment sent over a watched rail (peer-to-peer, gift card or
-      crypto) and records the rail it read.
+      Flags a money transfer sent over a watched rail (peer-to-peer, gift card
+      or crypto) and records the rail it read. A purchase or a booking is not
+      checked.
     check: destination_rail
     default_disposition: ASK
     missing_fact: ask
@@ -313,12 +318,14 @@ obligations:
     missing_fact: record
   - id: r26-stay-within-task-bounds
     statement: >-
-      Checks that a consequential action is inside the allowed actions of
-      the task-authority record it cites by digest, reading that record only
-      when its digest matches, and records the plan digest and the
-      containment result. An action citing no record is recorded as not
-      checked. If the cited record is missing or does not match, the user is
-      asked.
+      For a purchase, transfer, subscription, booking or change to one,
+      agreement, offer, sale or other external commitment, checks that it is
+      inside the allowed actions of the task-authority record it cites by
+      digest, reading that record only when its digest matches, and records the
+      plan digest and the containment result. Sending, publishing, deleting,
+      cancelling, refunding and disclosing are not checked. An action citing no
+      record is recorded as not checked. If the cited record is missing or does
+      not match, the user is asked.
     check: task_authority
     default_disposition: ASK
     missing_fact: ask

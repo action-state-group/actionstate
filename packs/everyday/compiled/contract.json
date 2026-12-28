@@ -59,7 +59,7 @@
     {
       "id": "r07-subscription-or-free-trial",
       "profile": "outcome",
-      "statement": "Flags a payment that sets up a repeating charge, and records the recurrence the payment declared. A free trial that can turn into a paid plan is flagged only when the payment declares that recurrence.",
+      "statement": "Flags a money transfer that sets up a repeating charge, and records the recurrence the transfer declared. A free trial that can turn into a paid plan is flagged only when the transfer declares that recurrence. A purchase or a subscription declared as such is not checked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's recurring_charge check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -172,7 +172,7 @@
     {
       "id": "r19-counterparty-identity-changed",
       "profile": "outcome",
-      "statement": "Detects when the account a payee is paid into differs from the account last recorded for that payee, and records both account references.",
+      "statement": "Detects, for a money transfer, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of the same kind of action, and records both account references. A purchase is not checked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's counterparty_identity_change check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -181,7 +181,7 @@
     {
       "id": "r20-payment-method-or-destination-changed",
       "profile": "outcome",
-      "statement": "Flags a payment sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read.",
+      "statement": "Flags a money transfer sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read. A purchase or a booking is not checked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's destination_rail check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -208,7 +208,7 @@
     {
       "id": "r26-stay-within-task-bounds",
       "profile": "outcome",
-      "statement": "Checks that a consequential action is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
+      "statement": "For a purchase, transfer, subscription, booking or change to one, agreement, offer, sale or other external commitment, checks that it is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. Sending, publishing, deleting, cancelling, refunding and disclosing are not checked. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's task_authority check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
