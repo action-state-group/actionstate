@@ -1067,10 +1067,15 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 	}
 }
 
+// business is whether the admission ran under the business rules.
+func (cov *retailCoverage) business() bool {
+	return cov.ev != nil && isBusinessDigest(cov.ev.PackDigest)
+}
+
 // holdText is the hold's own text: what changed, that the checkout can't be
 // paid, and the advice for its cause.
 func (cov *retailCoverage) holdText(w cli.Wording) string {
-	w = packWords(w, isBusinessDigest(cov.ev.PackDigest))
+	w = packWords(w, cov.business())
 	return w.Line("retail.hold", map[string]string{"changes": strings.Join(cov.changes, "; "), "next": w.Line(cov.next, nil)})
 }
 
@@ -1110,7 +1115,7 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 	if a := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Event.Admission == cov.ev }); a > i {
 		return s.refusedByRules(admissionKey(cov.ev, "retail.refused.check_before"), "check "+check+" was made before this deal was admitted under the retail rules. Nothing was sent: run deal check again, and tell the person what it says")
 	}
-	w = packWords(w, isBusinessDigest(cov.ev.PackDigest))
+	w = packWords(w, cov.business())
 	if len(cov.changes) > 0 {
 		text := capitalized(w.Line("card.why.admission_not_covering", nil)) + ". " + cov.holdText(w) + " Nothing was sent."
 		// The person's sentence is said only here, before the payment is
@@ -1120,7 +1125,7 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 	// Under the business rules a payment is referenced only by the seller's
 	// order number: a card or Lightning reference is not an invoice.
 	if ev := admittingEvent(events); ev != nil && isBusinessDigest(ev.PackDigest) && refType != merchantOrderType {
-		return s.refusedByRules(admissionKey(cov.ev, "retail.refused.check_other_payment"), "check "+check+" was admitted for a payment by invoice, and a "+refType+" reference is not one. Nothing was sent: run deal check again with the rail the payment will run on")
+		return s.refusedByRules(admissionKey(cov.ev, "retail.refused.check_other_payment"), "check "+check+" was admitted for a payment by invoice, which is referenced only by the seller's order number, not by a "+refType+" reference. Nothing was sent")
 	}
 	// A card check is sent only as a card payment: under a reference type
 	// a card checkout takes (an order number), never another rail's.
@@ -1200,7 +1205,7 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 	if cov == nil || len(cov.changes) > 0 {
 		return nil
 	}
-	w = packWords(w, isBusinessDigest(cov.ev.PackDigest))
+	w = packWords(w, cov.business())
 	refundable := w.Line("retail.pay.not_refundable", nil)
 	if cov.refundable != nil && *cov.refundable {
 		refundable = w.Line(refundableKey(cov.rail, "retail.pay.refundable"), nil)

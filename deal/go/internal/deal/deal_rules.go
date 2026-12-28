@@ -4016,7 +4016,8 @@ func (s dealState) splitDelegated(picks []dealcheck.MaterialityAttribute) (agent
 // question, in the order evaluateDeal asks them. A test keeps it equal to the
 // rules evaluateDeal emits.
 // ruleTermsNotCompared is an agreed condition a business payment check does
-// not give.
+// not give. It comes from the deal's admission, so it is outside the built-in
+// rule table, as ruleAdmissionNotCovering is.
 const ruleTermsNotCompared = "terms_not_compared"
 
 // bankAccountCondition is the condition the skill agrees a bank account as.
@@ -4031,7 +4032,7 @@ var dealBuiltinRules = []struct {
 }{
 	{"asked", []string{"promised_ask", ruleAgentPicked, ruleUnattributedPick, "not_asked", "over_limit", "under_floor"}},
 	{"who", []string{"payee_or_contact_changed", "first_disclosure"}},
-	{"terms", []string{"terms_changed", ruleTermsNotCompared}},
+	{"terms", []string{"terms_changed"}},
 	{"recourse", []string{"recourse_changed", "irreversible_rail"}},
 	{"safety", []string{"pay_before_seeing", "credentials_requested", "verification_code_request", "off_platform_early", "domain_recent", "materiality_changed", "acceptance_called_off"}},
 }
