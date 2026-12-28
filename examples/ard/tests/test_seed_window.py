@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 import feeds
-import folders
 import party as pt
+import folders
 import seed
 
 needs_binaries = pytest.mark.skipif(not all(os.environ.get(v) for v in ("CAPSULECTL_DEAL", "CAPSULE_ENGINE")),
