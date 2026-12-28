@@ -66,3 +66,26 @@ func TestARepeatedPaymentAsks(t *testing.T) {
 		}
 	}
 }
+
+// A class the repeat rule does not cover is judged as 1.0.0 judges it, but
+// 1.1.0 reads a time with no offset.
+func TestAnotherClassUnderTheRepeatRuleReadsOffsetlessTimes(t *testing.T) {
+	at := time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC)
+	key := "k1"
+	sealed, err := sealedEquivalenceKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := Action{Operator: "op", Developer: "dev", ActionType: "commit", EquivalenceKey: &key}
+	h := &historyReader{h: MemoryHistory{{CapsuleID: "earlier", ActionType: "commit", Operator: "op", Developer: "dev",
+		Timestamp: "2026-10-31T11:00:00", EquivalenceKeyDigest: &sealed}}}
+	for _, tc := range []struct {
+		repeats *repeatConfig
+		want    Result
+	}{{nil, Pass}, {&repeatConfig{ActionClasses: []string{"money.transfer"}}, Fail}} {
+		c, err := (&Engine{dedupeWindowDays: 30, repeats: tc.repeats}).checkDedupe(a, h, at)
+		if err != nil || c.Result != tc.want {
+			t.Errorf("repeats %v: %s %v, want %s", tc.repeats != nil, c.Result, err, tc.want)
+		}
+	}
+}

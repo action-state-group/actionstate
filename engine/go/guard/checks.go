@@ -183,6 +183,12 @@ func (e *Engine) checkDedupe(a Action, h *historyReader, at time.Time) (c Constr
 	if a.TaxonomyVersion == nil {
 		q.Where = map[string]string{FieldActionType: a.ActionType}
 	}
+	// dedupe/1.1.0 reads a history time as Python does, for every class;
+	// 1.0.0 keeps RFC 3339 only.
+	readTime := parseInstant
+	if e.repeats != nil {
+		readTime, q.Since = historyInstant, time.Time{}
+	}
 	ledger := h.find(q)
 	var other *Record
 	// dedupe.py check_dedupe (f334dd5): an act stated against a pinned
@@ -204,7 +210,7 @@ func (e *Engine) checkDedupe(a Action, h *historyReader, at time.Time) (c Constr
 		if a.TaxonomyVersion == nil && r.ActionType != a.ActionType {
 			continue
 		}
-		ts, err := parseInstant(r.Timestamp)
+		ts, err := readTime(r.Timestamp)
 		if err != nil || ts.Before(since) {
 			continue
 		}
