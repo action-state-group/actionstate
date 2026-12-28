@@ -889,7 +889,8 @@ deal_page() { # want, paths...
   done
 }
 deal_page true deal/go/internal/deal/deal_v1_page.go deal/go/internal/deal/deal_report_judged_test.go deal/go/go.mod \
-  examples/tau2-live/report.py examples/ard/tests/test_e2e.py examples/deal_page.py .github/workflows/skills.yml \
+  examples/tau2-live/report.py examples/ard/tests/test_e2e.py examples/ard/tests/test_e2e_b.py examples/deal_page.py \
+  .github/workflows/skills.yml \
   report/viewer/go/receipt/receipt.go report/viewer/ts/src/receipt.ts deal/go/internal/deal/deal_v1_agree.go \
   deal/go/internal/deal/deal_v1_agree_limit.go deal/go/internal/deal/deal_v1_events.go deal/go/internal/deal/deal.go \
   deal/go/internal/deal/deal_rules.go

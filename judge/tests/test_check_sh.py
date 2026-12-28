@@ -534,7 +534,7 @@ class Light(Stubbed):
 
     FILES = ["judge/rollup.py", "judge/tests/test_rollup.py", "judge/tests/test_check_sh.py", "examples/ard/pages.py",
              "examples/ard/goose/open-windows.py", "examples/ard/tests/test_testbed.py", "examples/ard/tests/test_e2e.py",
-             "examples/tau2-live/run.py", "examples/ard/hosted/server.py", "examples/backfill/strip_labels.py", "judge/tests/tau2_book.sh", "scripts/skills-requirements.txt",
+             "examples/ard/tests/test_e2e_b.py", "examples/tau2-live/run.py", "examples/ard/hosted/server.py", "examples/backfill/strip_labels.py", "judge/tests/tau2_book.sh", "scripts/skills-requirements.txt",
              "README.md", "examples/ard/RUNBOOK.md", "examples/ard/tests/test_runbook.py", "docs/ROLLUP.md"]
 
     def setUp(self):
@@ -593,8 +593,9 @@ class Light(Stubbed):
         self.assertEqual(self.runs("examples/ard/goose/open-windows.py"),
                          self.ALWAYS + ["ard-touched: runs (examples/ard/tests/test_testbed.py)"])
 
-    def test_the_end_to_end_test_is_not_taken(self):
-        self.assertEqual(self.runs("examples/ard/tests/test_e2e.py"), self.ALWAYS)
+    def test_the_end_to_end_tests_are_not_taken(self):
+        for name in ("test_e2e.py", "test_e2e_b.py"):
+            self.assertEqual(self.runs(f"examples/ard/tests/{name}"), self.ALWAYS, name)
 
     def test_the_small_demo_suites_run_whole(self):
         self.assertEqual(self.runs("examples/tau2-live/run.py", "examples/ard/hosted/server.py"),
@@ -1009,6 +1010,10 @@ class PullRequestCoverage(unittest.TestCase):
         self.assertEqual([leg for leg in otherwise if leg["witness"] == "local"], on_pr)
         self.assertEqual([leg["witness"] for leg in otherwise if leg not in on_pr], ["hosted"])
         steps = {s.split("\n", 1)[0]: s for s in workflow.split("\n      - name: ")[1:]}
+        # each leg runs what its matrix entry names, and the hosted leg runs both files
+        self.assertIn('pytest -v --durations=0 "${{ matrix.e2e }}"', steps["both deals end to end (the local witness)"])
+        self.assertIn("pytest -v -rf examples/ard/tests/test_e2e.py examples/ard/tests/test_e2e_b.py ",
+                      steps["both deals end to end (Action State's hosted witness)"])
         for name in ("the demo's tests", "unit tests"):
             self.assertNotIn("github.event_name", steps[name].split("run:", 1)[0], name)
         for name in ("the witness this job starts (local leg)", "both deals end to end (the local witness)",
