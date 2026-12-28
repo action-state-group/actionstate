@@ -2557,6 +2557,10 @@ def _pay_b(s, key: str) -> None:
     with s.pay_lock:
         if any(d.deal_id == agreed.deal_id for d in getattr(s, "deals", ())):  # a second call that waited on the lock
             raise Said(f"You already paid the deal with {name}. Nothing was paid again.")
+        started = vars(s).setdefault("started_payments", set())  # approved, and not known to have moved nothing (#3970)
+        if agreed.deal_id in started:
+            raise Said(f"A payment to {name} was started and its outcome was not recorded, so nothing was paid again. Check "
+                       f"with {name} whether it arrived before you do anything else with this deal.")
 
         def ask(q: buyer.Question) -> str:
             how = "yes" if gate_off() else dialog_answer(q.title, q.text, q.yes, q.no)
@@ -2567,9 +2571,16 @@ def _pay_b(s, key: str) -> None:
                 if not _b_keep(s):  # the file still holds the deal as open, so nothing may be sent
                     _b_paying.discard(key)
                     raise Said(f"This could not be saved, so nothing was paid to {name}. Try the payment again.")
+                started.add(agreed.deal_id)
             return how
-        payment = buyer_b.pay_agreed(s.home, s.maya, deal, item, name, s.rail, summary, ask, simulated=not _real(),
-                                     payee=buyer.payee(BUYER, key), rail_words=words)
+        try:
+            payment = buyer_b.pay_agreed(s.home, s.maya, deal, item, name, s.rail, summary, ask, simulated=not _real(),
+                                         payee=buyer.payee(BUYER, key), rail_words=words)
+        except pay.PaymentFailed:  # the rail says no money moved: the deal is open again, and can be paid
+            started.discard(agreed.deal_id)
+            _b_paying.discard(key)
+            _b_keep(s)
+            raise
         if payment is None:
             raise Said(f"You did not approve the payment, so nothing was paid to {name}.")
         s.deals.append(deal)

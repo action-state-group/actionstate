@@ -702,3 +702,27 @@ def test_a_search_made_while_an_offer_is_awaited_does_not_become_its_ask(becket,
     monkeypatch.setattr(ds.buyer_b, "ask_offer", meanwhile)
     ds.ard_ask_offer("Tallbrook")
     assert ds._b_words["tallbrook"] == "a USB4 dock by Friday"
+
+
+@pytest.mark.parametrize("failure", ["recording", "rail"])
+def test_a_payment_that_may_have_gone_out_is_never_made_twice(becket, monkeypatch, failure):
+    s, _ = becket
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    s.pay_lock, s.deals = threading.Lock(), []
+    ds.ard_ask_offer("Tallbrook")
+    ds.ard_accept("Tallbrook")
+    monkeypatch.setattr(ds, "gate_off", lambda: True)
+    monkeypatch.setattr(ds, "_assess_again", lambda *a: None)
+    sent = []
+
+    def pay_agreed(*a, **k):
+        a[7](type("Q", (), {"title": "t", "text": "x", "yes": "y", "no": "n"})())  # the person says yes
+        sent.append(1)
+        raise ds.pay.PaymentFailed("no route") if failure == "rail" else RuntimeError("the book could not be written")
+    monkeypatch.setattr(ds.buyer_b, "pay_agreed", pay_agreed)
+    ds.ard_pay("Tallbrook")
+    again = ds.ard_pay("Tallbrook")
+    if failure == "rail":  # nothing moved: paying again is what they should be able to do
+        assert len(sent) == 2 and "tallbrook" not in ds._b_paying
+    else:
+        assert len(sent) == 1 and "its outcome was not recorded, so nothing was paid again" in again
