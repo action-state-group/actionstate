@@ -34,10 +34,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from capsule_anchor.anchoring.service import AnchorerService
 from capsule_anchor.anchoring.service import build_cose_receipt as _build_cose_receipt
 from capsule_anchor.attestation.service import AttestorService
-from capsule_countersign.bundle import Bundle
-from capsule_countersign.results import CheckResult
-from capsule_countersign.signer import countersign_signing_input, sign_countersignature
-from capsule_countersign.statement import Scope, Statement
+from actionstate_countersign.bundle import Bundle
+from actionstate_countersign.results import CheckResult
+from actionstate_countersign.signer import countersign_signing_input, sign_countersignature
+from actionstate_countersign.statement import Scope, Statement
 from capsule_anchor.signing_key import LoadedSigningKey, StaticKeyProvider
 
 from ..conftest import TEST_LEDGER_ID, base_bundle_raw

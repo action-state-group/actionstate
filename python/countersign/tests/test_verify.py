@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from capsule_countersign.bundle import Bundle, parse_bundle
-from capsule_countersign.signer import COUNTERSIGN_ENTRY_TYPE, countersign_signing_input
-from capsule_countersign.verify import resolve_entry_state, verify_entry
+from actionstate_countersign.bundle import Bundle, parse_bundle
+from actionstate_countersign.signer import COUNTERSIGN_ENTRY_TYPE, countersign_signing_input
+from actionstate_countersign.verify import resolve_entry_state, verify_entry
 
 from .conftest import base_bundle_raw
 

@@ -23,10 +23,10 @@ from pydantic import BaseModel, ValidationError
 
 from .limiter import SlidingWindowLimiter as _SlidingWindowLimiter
 MAX_STATEMENT_BYTES = 64 * 1024  # this extension owns its own request cap
-from capsule_countersign.bundle import BundleRefused, accept_bundle
-from capsule_countersign.config import disclosable_kinds
-from capsule_countersign.issuers import IssuerAllowlist
-from capsule_countersign.policy import (
+from actionstate_countersign.bundle import BundleRefused, accept_bundle
+from actionstate_countersign.config import disclosable_kinds
+from actionstate_countersign.issuers import IssuerAllowlist
+from actionstate_countersign.policy import (
     DisclosureRefused,
     ModuleResultInvalid,
     NullPolicyModule,
@@ -34,9 +34,9 @@ from capsule_countersign.policy import (
     default_registry,
     reads_disclosed_kinds,
 )
-from capsule_countersign.recompute import recompute_statement
-from capsule_countersign.signer import Attestor, Registrar, StatementRefused, sign_countersignature
-from capsule_countersign.webhooks import (
+from actionstate_countersign.recompute import recompute_statement
+from actionstate_countersign.signer import Attestor, Registrar, StatementRefused, sign_countersignature
+from actionstate_countersign.webhooks import (
     WebhookSubscription,
     WebhookURLRefused,
     deliver_webhook,

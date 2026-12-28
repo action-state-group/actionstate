@@ -23,10 +23,10 @@ attempt".
 
 from __future__ import annotations
 
-from capsule_countersign.bundle import Bundle
-from capsule_countersign.policy import PolicyModule
-from capsule_countersign.policy import module_results as validated_module_results
-from capsule_countersign.results import CheckResult
+from actionstate_countersign.bundle import Bundle
+from actionstate_countersign.policy import PolicyModule
+from actionstate_countersign.policy import module_results as validated_module_results
+from actionstate_countersign.results import CheckResult
 
 
 def chain_consistency(bundle: Bundle) -> CheckResult:

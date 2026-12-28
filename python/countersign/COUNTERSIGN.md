@@ -204,7 +204,7 @@ raised during it, and is also HTTP 422):
    module declares it reads (its `reads_disclosed_kinds`), so a request naming no profile,
    or a kind that module does not read, is refused (HTTP 422): nothing is disclosed that
    nothing reads. A module refuses a payload it must not read by raising a subclass of
-   `capsule_countersign.policy.DisclosureRefused`.
+   `actionstate_countersign.policy.DisclosureRefused`.
 
 The witness's other surfaces (`/checkpoints`, `/register`) make none of these four
 claims: they accept a self-asserted key for any unenrolled identity, by design, and

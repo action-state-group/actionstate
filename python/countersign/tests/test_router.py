@@ -8,15 +8,15 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-import capsule_countersign.router as router_module
-from capsule_countersign.limiter import SlidingWindowLimiter as _SlidingWindowLimiter
+import actionstate_countersign.router as router_module
+from actionstate_countersign.limiter import SlidingWindowLimiter as _SlidingWindowLimiter
 from capsule_anchor.app import create_app
-from capsule_countersign.issuers import IssuerAllowlist
-from capsule_countersign.router import configure_issuers
+from actionstate_countersign.issuers import IssuerAllowlist
+from actionstate_countersign.router import configure_issuers
 
 from .conftest import base_bundle_raw, sign_submission
-from capsule_countersign.policy import DisclosureRefused as _BaseDisclosureRefused
-from capsule_countersign.results import CheckResult
+from actionstate_countersign.policy import DisclosureRefused as _BaseDisclosureRefused
+from actionstate_countersign.results import CheckResult
 
 
 def _submission(raw, key, *, profile_id="test/v0", **extra):
@@ -159,8 +159,8 @@ def test_webhook_delivery_runs_as_a_background_task(monkeypatch, requester_key, 
     response is built. Patch deliver_webhook to record the call rather than
     hitting the network, and the DNS resolver so the SSRF guard's host
     check resolves to a public address without real network access."""
-    import capsule_countersign.router as router_module
-    import capsule_countersign.webhooks as webhooks_module
+    import actionstate_countersign.router as router_module
+    import actionstate_countersign.webhooks as webhooks_module
 
     calls = []
 
@@ -189,8 +189,8 @@ def test_webhook_url_targeting_metadata_ip_is_refused_before_scheduling(
     metadata address is refused with 422 BEFORE deliver_webhook is ever
     scheduled -- an enrolled issuer cannot use this endpoint to make the
     service fetch 169.254.169.254 on their behalf."""
-    import capsule_countersign.router as router_module
-    import capsule_countersign.webhooks as webhooks_module
+    import actionstate_countersign.router as router_module
+    import actionstate_countersign.webhooks as webhooks_module
 
     calls = []
     monkeypatch.setattr(
@@ -358,7 +358,7 @@ class _ReadsDisclosure:
 
 
 def _registry_with(module):
-    from capsule_countersign.policy import PolicyRegistry
+    from actionstate_countersign.policy import PolicyRegistry
 
     registry = PolicyRegistry()
     registry.register("pack/v1", module)

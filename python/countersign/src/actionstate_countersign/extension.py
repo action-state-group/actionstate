@@ -1,6 +1,6 @@
 """Mounts countersign into a capsule-anchor witness through its extension hook.
 
-Entry point: ``capsule_anchor.extensions`` -> ``capsule_countersign.extension:mount``.
+Entry point: ``capsule_anchor.extensions`` -> ``actionstate_countersign.extension:mount``.
 Active only when BOTH ``CAPSULE_ANCHOR_REGISTRATION_POLICY=strict`` and
 ``CAPSULE_ANCHOR_COUNTERSIGN=1`` are set; otherwise it mounts nothing. A malformed issuer
 allowlist file stops startup (``IssuerAllowlist.from_env_or_default`` raises).

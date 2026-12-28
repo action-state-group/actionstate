@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import pytest
 
-import capsule_countersign.webhooks as webhooks_module
-from capsule_countersign.webhooks import (
+import actionstate_countersign.webhooks as webhooks_module
+from actionstate_countersign.webhooks import (
     ENV_WEBHOOK_ALLOWED_HOSTS,
     WebhookSubscription,
     WebhookURLRefused,

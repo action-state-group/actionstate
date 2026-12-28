@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from capsule_countersign.issuers import IssuerAllowlist, IssuerConfigError
+from actionstate_countersign.issuers import IssuerAllowlist, IssuerConfigError
 
 _GOOD_PUBKEY_HEX = "11" * 32
 

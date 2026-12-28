@@ -15,15 +15,15 @@ import copy
 
 import pytest
 
-from capsule_countersign.bundle import parse_bundle
-from capsule_countersign.checks import (
+from actionstate_countersign.bundle import parse_bundle
+from actionstate_countersign.checks import (
     cadence,
     chain_consistency,
     key_hygiene,
     profile_conformance,
     range_membership,
 )
-from capsule_countersign.policy import NullPolicyModule
+from actionstate_countersign.policy import NullPolicyModule
 
 from .conftest import bundle_with_records, make_capsule
 
@@ -143,7 +143,7 @@ def test_profile_conformance_not_checked_with_null_module(valid_bundle_raw):
 
 
 def test_profile_conformance_established_with_full_coverage():
-    from capsule_countersign.results import CheckResult
+    from actionstate_countersign.results import CheckResult
 
     class FullCoverageModule:
         def check(self, bundle, profile_id):
@@ -156,7 +156,7 @@ def test_profile_conformance_established_with_full_coverage():
 
 
 def test_profile_conformance_inconclusive_with_partial_coverage():
-    from capsule_countersign.results import CheckResult
+    from actionstate_countersign.results import CheckResult
 
     class PartialCoverageModule:
         def check(self, bundle, profile_id):

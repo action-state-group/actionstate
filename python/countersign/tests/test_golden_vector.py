@@ -21,8 +21,8 @@ from scitt_cose.receipt import verify_receipt
 
 from capsule_anchor.anchoring.service import AnchorerService
 from capsule_anchor.attestation.service import AttestorService
-from capsule_countersign.bundle import Bundle, parse_bundle
-from capsule_countersign.signer import countersign_signing_input, sign_countersignature
+from actionstate_countersign.bundle import Bundle, parse_bundle
+from actionstate_countersign.signer import countersign_signing_input, sign_countersignature
 from capsule_anchor.signing_key import LoadedSigningKey, StaticKeyProvider
 
 from .vectors import generate_countersign_v1

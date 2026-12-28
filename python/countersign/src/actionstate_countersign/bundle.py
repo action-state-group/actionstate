@@ -31,7 +31,7 @@ from agent_action_capsule.bundle import BundleVerificationResult, bundle_digest,
 from agent_action_capsule.canonical import json_digest
 
 if TYPE_CHECKING:
-    from capsule_countersign.issuers import IssuerAllowlist
+    from actionstate_countersign.issuers import IssuerAllowlist
 
 
 _DISCLOSABLE_MEMBER = "agent_input"

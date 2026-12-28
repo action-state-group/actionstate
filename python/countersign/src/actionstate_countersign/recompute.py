@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from capsule_countersign.bundle import Bundle
-from capsule_countersign.checks import (
+from actionstate_countersign.bundle import Bundle
+from actionstate_countersign.checks import (
     cadence,
     chain_consistency,
     key_hygiene,
@@ -21,9 +21,9 @@ from capsule_countersign.checks import (
     range_membership,
 )
 # ModuleResultInvalid lived here in v0.1.5 and v0.1.6; still importable from here.
-from capsule_countersign.policy import ModuleResultInvalid, PolicyModule, module_results  # noqa: F401
-from capsule_countersign.results import CheckResult
-from capsule_countersign.statement import Scope, Statement
+from actionstate_countersign.policy import ModuleResultInvalid, PolicyModule, module_results  # noqa: F401
+from actionstate_countersign.results import CheckResult
+from actionstate_countersign.statement import Scope, Statement
 
 #: Always present on a statement -- named every time, never implied by
 #: absence. Capture coverage and outcome correctness are exactly what this
