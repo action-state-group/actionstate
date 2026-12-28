@@ -118,6 +118,11 @@ func (s *dealSession) refuseInStep(ctx context.Context, dealID string, events []
 			return err
 		}
 	}
+	if e := ev.Evidence; e != nil && e.Wrapped != nil {
+		if err := add("", map[string]any{"object type": e.Wrapped.Type}); err != nil {
+			return err
+		}
+	}
 	if a := ev.Approval; a != nil {
 		for name, label := range a.ShownOptions {
 			fields = append(fields, accountField{label: "the name of an option", value: name}, accountField{label: "the " + printableTerm(name) + " option", value: label})
@@ -150,7 +155,10 @@ func membersOf(label string, v any) ([]accountField, error) {
 		return nil, err
 	}
 	var tree any
-	if err := json.Unmarshal(raw, &tree); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	// An amount or a quantity is read as written.
+	dec.UseNumber()
+	if err := dec.Decode(&tree); err != nil {
 		return nil, err
 	}
 	var out []accountField
@@ -159,6 +167,8 @@ func membersOf(label string, v any) ([]accountField, error) {
 		switch t := v.(type) {
 		case string:
 			out = append(out, accountField{path, label, t})
+		case json.Number:
+			out = append(out, accountField{path, label, t.String()})
 		case []any:
 			for _, m := range t {
 				walk(path, label, m)
@@ -345,11 +355,12 @@ func (g *accountGate) check(data []byte) error {
 	return walk(v)
 }
 
-// wholeJSON decodes data into v when the whole of it is one object or array.
-// Anything else is read as text: a number's first digits decode as JSON too.
+// wholeJSON decodes data into v when the whole of it is one object, as a
+// record is. Anything else is read as text: a number's first digits, and some
+// account numbers, decode as JSON too.
 func wholeJSON(data []byte, v *any) bool {
 	data = bytes.TrimSpace(data)
-	if len(data) == 0 || (data[0] != '{' && data[0] != '[') || !json.Valid(data) {
+	if len(data) == 0 || data[0] != '{' || !json.Valid(data) {
 		return false
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))

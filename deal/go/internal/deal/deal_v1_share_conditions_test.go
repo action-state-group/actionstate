@@ -677,6 +677,8 @@ func TestAnotherFieldNamingTheAccountIsNotRecorded(t *testing.T) {
 		note(`{"bank_` + account + `":"confirmed"}`),
 		{"note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"bank","terms":{"place":"office","conditions":{"place":"`+account+`"}}}`)},
 		{"note", "--deal", id, "--kind", "evidence", "--input", writeJSON(t, `{"about":"payment","source":"bank_`+account+`"}`)},
+		{"note", "--deal", id, "--kind", "evidence", "--object", writeFile(t, "proof", []byte("paid")), "--object-type", "receipt." + account},
+		{"note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"bank","terms":{"price_minor":`+account+`}}`)},
 	} {
 		refusal = v1Err(t, args...)
 		assert.Contains(t, refusal, "bank account number")
@@ -740,6 +742,10 @@ func TestASendReadsPastOnlyThePaymentReference(t *testing.T) {
 	}
 	m := &accountGate{key: key, pastRefs: true, forms: map[string]bool{accountForm(key, "m123456a"): true, accountForm(key, "M123456A"): true}, endings: map[string]bool{"456a": true, "456A": true}}
 	assert.ErrorContains(t, m.check([]byte(`{"tracking":"M123456A"}`)), "bank account number")
+	// An account number that is also base64 of a JSON array is read as text.
+	const coded = "WzE0MDA0M10"
+	a := &accountGate{key: key, pastRefs: true, forms: map[string]bool{accountForm(key, strings.ToUpper(coded)): true}, endings: map[string]bool{"0M10": true}}
+	assert.ErrorContains(t, a.check([]byte(`{"tracking":"`+coded+`"}`)), "bank account number")
 	for _, refused := range []string{
 		`{"payment_ref":"771100","rail":"wire_771100"}`, `{"payment_ref":{"value":"771100","origin":"https://shop771100.example"}}`,
 		`{"record":"` + b64(`{"body":{"payment_ref":"771100","note":"771100"}}`) + `"}`, `{"tracking":771100}`,
