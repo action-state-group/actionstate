@@ -2,6 +2,7 @@ package deal
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,7 +30,7 @@ func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
 	// Nothing compared never reads as agreement, and neither does a deal that
 	// could not be read.
 	assert.Equal(t, []string{
-		"An email from other.example, not signed by the shop (email 1 of 2), not compared: total, quantity, charge date, duplicate charge.",
+		"An email from other.example, not confirmed as the shop's (email 1 of 2), not compared: total, quantity, charge date, duplicate charge.",
 		"The shop's email (email 2 of 2): nothing could be compared with this deal.",
 	}, v1ConfirmationLines([]v1Confirmation{
 		{From: "other.example", Compared: all("not_compared", "not_compared", "not_compared", "not_compared")},
@@ -55,4 +56,37 @@ func TestAV1DealsRecordedEmailsBecomeItsConfirmations(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.Equal(t, "shop.example", got[0].From)
 	assert.Len(t, got[0].Compared, len(out["compared"].([]any)))
+}
+
+// Three orders for the same amount: the third differs from each of the first
+// two, and each is its own line.
+func TestEveryDuplicateChargeIsItsOwnLine(t *testing.T) {
+	h := everydayBuyer(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1StoredEvents(t.Context(), h.dealID)
+		require.NoError(t, err)
+		// Two more orders for the same amount, made from the sealed email.
+		first := events[len(events)-1]
+		for i, order := range []string{"B-2", "C-3"} {
+			next := first
+			evidence := *first.Event.Evidence
+			email := *evidence.Email
+			email.Parsed.OrderID = order
+			email.Raw = append(slices.Clone(email.Raw), order...) // other bytes: another email
+			evidence.Email = &email
+			next.Event.Evidence, next.CapsuleID, next.Event.N = &evidence, order, first.Event.N+int64(i)+1
+			events = append(events, next)
+		}
+		got := v1Confirmations(events)
+		require.Len(t, got, 3)
+		var duplicates int
+		for _, v := range got[2].Compared {
+			if v.What == "duplicate_charge" && v.Result == "differs" {
+				duplicates++
+			}
+		}
+		assert.Equal(t, 2, duplicates, "%v", got[2].Compared)
+	})
 }

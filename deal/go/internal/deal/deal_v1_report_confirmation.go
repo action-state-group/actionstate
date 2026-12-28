@@ -2,6 +2,7 @@ package deal
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -33,8 +34,35 @@ func v1Confirmations(events []sealedEvent) []v1Confirmation {
 			Step:         se.CapsuleID,
 			From:         e.Email.DKIM.signer(),
 			SignedByShop: signedByShop(e.Email.DKIM, shopAt(events, se)),
-			Compared:     confirmationCompared(events[:i], *e),
+			Compared:     everyDifference(confirmationCompared(events[:i], *e), events[:i+1], se.CapsuleID),
 		})
+	}
+	return out
+}
+
+// everyDifference gives each difference its own entry: confirmationCompared
+// keeps one sentence a kind, and an email can differ from several (the same
+// amount on two earlier orders). through ends with the email's own step.
+func everyDifference(compared []comparedValue, through []sealedEvent, step string) []comparedValue {
+	state, err := foldDeal(through)
+	if compared == nil || err != nil {
+		return compared
+	}
+	_, anomalies := merchantReport(through, state)
+	kind := map[string]string{"total": "charged_differs", "quantity": "quantity_differs",
+		"charged_before_cancel_by": "charged_before_cancel_by", "duplicate_charge": "duplicate_charge"}
+	var out []comparedValue
+	for _, v := range compared {
+		if v.Result != "differs" {
+			out = append(out, v)
+			continue
+		}
+		for _, a := range anomalies {
+			if a.Kind == kind[v.What] && slices.Contains(a.Steps, step) {
+				v.Detail = a.Text
+				out = append(out, v)
+			}
+		}
 	}
 	return out
 }
@@ -58,9 +86,11 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 	for i, c := range confirmations {
 		who := "The shop's email"
 		if !c.SignedByShop {
-			who = "An email not signed by the shop"
+			// Not confirmed is all that is known: the deal may name no
+			// domain for the shop.
+			who = "An email not confirmed as the shop's"
 			if c.From != "" {
-				who = "An email from " + c.From + ", not signed by the shop"
+				who = "An email from " + c.From + ", not confirmed as the shop's"
 			}
 		}
 		if len(confirmations) > 1 {
