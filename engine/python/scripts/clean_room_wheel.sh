@@ -32,7 +32,7 @@ cd "$work"
 # The installed command runs, and reports the wheel's own version.
 want="$("$work/venv/bin/python" -c 'from importlib.metadata import version; print(version("capsule-engine"))')"
 "$work/venv/bin/capsule-engine" --help >/dev/null
-test "$("$work/venv/bin/capsule-engine" --version)" = "$want"
+test "$("$work/venv/bin/capsule-engine" --version 2>/dev/null)" = "capsule-engine-py $want (Python)"
 # The capsulectl plugin answers its handshake, and checks with the schemas the
 # wheel carries.
 "$work/venv/bin/capsulectl-engine" cli-plugin-metadata | grep -q '"plugin_api": "cli-plugin/v1"'
