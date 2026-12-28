@@ -285,8 +285,9 @@ obligations:
     statement: >-
       Detects, for a money transfer, when the account a payee is paid into
       differs from the account last recorded for that payee on an accepted
-      record of any kind of action, and records both account references.
-      A purchase is not checked.
+      record of any kind of action, and records both account references. A
+      purchase is not checked. The payment command and the agent plugin pass no
+      account, so a changed account is not seen there.
     check: counterparty_identity_change
     default_disposition: ASK
     missing_fact: record
@@ -294,7 +295,8 @@ obligations:
     statement: >-
       Flags a money transfer sent over a watched rail (peer-to-peer, gift card
       or crypto) and records the rail it read. A purchase or a booking is not
-      checked.
+      checked by this rule: the payment command holds a gift card or crypto
+      payment itself, and a program that calls the check directly gets no hold.
     check: destination_rail
     default_disposition: ASK
     missing_fact: ask

@@ -1,6 +1,6 @@
 {
   "pack_id": "asg/everyday/0.3.13",
-  "definition_digest": "47d700c6c151c8b788c035db78531dd76c7228308a509412e1a90068b2536ad0",
+  "definition_digest": "2c305a87d59895fa49017409504c145074779538d0a45cce7294055f767e85f5",
   "definition": {
     "pack_id": "asg/everyday/0.3.13",
     "obligations": [
@@ -136,14 +136,14 @@
       },
       {
         "id": "r19-counterparty-identity-changed",
-        "statement": "Detects, for a money transfer, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. A purchase is not checked.",
+        "statement": "Detects, for a money transfer, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. A purchase is not checked. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
         "check": "counterparty_identity_change",
         "default_disposition": "ASK",
         "missing_fact": "record"
       },
       {
         "id": "r20-payment-method-or-destination-changed",
-        "statement": "Flags a money transfer sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read. A purchase or a booking is not checked.",
+        "statement": "Flags a money transfer sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read. A purchase or a booking is not checked by this rule: the payment command holds a gift card or crypto payment itself, and a program that calls the check directly gets no hold.",
         "check": "destination_rail",
         "default_disposition": "ASK",
         "missing_fact": "ask"

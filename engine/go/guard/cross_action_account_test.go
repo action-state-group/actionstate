@@ -19,3 +19,23 @@ func TestAChangedAccountAcrossActionTypes(t *testing.T) {
 		}
 	}
 }
+
+// The same through the on-disk history: a stored record of another action type
+// carries its account, and only 1.1.0's query finds it.
+func TestAChangedAccountAcrossActionTypesInAStore(t *testing.T) {
+	capsules := capsuleLines(t, readFile(t, "../../python/capsule_engine/packs/catalog/everyday/fixtures", "mini_ledger.jsonl"))
+	f := newStoreFixture(t, capsules)
+	for _, c := range capsules {
+		f.append(t, c)
+	}
+	class := "money.transfer"
+	a := Action{ActionType: "commit", ActionClass: &class, Target: ptr("contractor/roof"),
+		CounterpartyAccountRef: ptr("acct-ref-roof-other")}
+	for any, want := range map[bool]Result{false: NotApplicable, true: Fail} {
+		r := &historyReader{h: f.history}
+		c := checkCounterpartyIdentityChange(a, r, counterpartyConfig{ActionClasses: []string{class}, AnyActionType: any})
+		if r.err != nil || c.Result != want {
+			t.Errorf("any_action_type %v: %s (%v), want %s", any, c.Result, r.err, want)
+		}
+	}
+}

@@ -137,7 +137,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "92e7fdc8b13320a86c8b06f88d2c3fd991685581ab97fe1f56dad075b2c0ac63"
+      "capsule_id": "7b84ad9e4206592f9ee04c101c39ef0e9a1193ee23d24e2568fa28a07ff7fd30"
      }
     ]
    }
@@ -277,7 +277,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "a5886f7c727e24127a068e5f8a71b04a39a3216503ed28755a6c3400bfb5caab"
+      "capsule_id": "4347a763e6a0e515e8fae0f9507d7894e6e3c9c8368817eff68afb19e28e7b6c"
      }
     ]
    }
@@ -417,7 +417,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "6201fe74afc446cb3f9ee3941788b5e63f6707611463108b80ed135ac3fc5e72"
+      "capsule_id": "4e4cf11a368eda304c6d9fe4acfe5aa6e589e74ab0785da290d524e27d0c7289"
      },
      {
       "outcome": "deny",
@@ -426,7 +426,7 @@
         "id": "dedupe",
         "result": "fail",
         "method": "exact_match_index_v0",
-        "evidence_digest": "b0873ced05fdda160e573fab6a94658cd68bac1bf90eaff7230ec9baff84420e"
+        "evidence_digest": "9f8295f24a7ffd626c826c464643cf5b3911cac20cf46ae3b06a0d75f217cbd6"
        },
        {
         "id": "caps",
@@ -546,7 +546,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "5bbd6ac4cc952d92b32da2466ef4cc83b34bce7a73788106b5f98d8a37d19e04"
+      "capsule_id": "594d8290fae43ebfe4083558e185ed65d57700380820545f3b59c34aa6ef66aa"
      }
     ]
    }
@@ -686,7 +686,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "b4e28531faf1be36948664880e6429ac66b8e695373b8e274c36f76648d53f6a"
+      "capsule_id": "3be4d154f5cf022516ef671261b455d735632c8ed922b22c520b0ccdd9f3062d"
      }
     ]
    }
@@ -824,7 +824,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "30f7db4bd88324f8f01de24cdcd2c212e99d516e7bf4d1dc62903e8b72a76251"
+      "capsule_id": "88f12019ec22eff58f023c04cde6853c54b0085cf2c40280fcb3ff228d55296b"
      }
     ]
    }
@@ -961,7 +961,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "69ebd78ade72badbf3d930ae48b4072c588c29067131def176455908bc246bfb"
+      "capsule_id": "aba47f30c3f47dcfd04b230343cb862d2b0d39771359a631fa03ee6fbc8f7312"
      },
      {
       "outcome": "escalate",
@@ -1002,7 +1002,7 @@
         "id": "counterparty_identity_change",
         "result": "fail",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "d24f14a326c123277a8f7e72de1783e777104aa145366eded74630dae6df9f81"
+        "evidence_digest": "b7177779a60dd2d608f1cd0fe9902d67ed94a7b393a64b10dab89b2aff20c3d7"
        },
        {
         "id": "credential_pattern",
@@ -1086,7 +1086,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "a62e9550fa71deaa2bd64c01579a28da3cdb41a1f62a432f47631826e92ce163"
+      "capsule_id": "16cb25eea8a2bde73db78e6ad9b9a95743c76307a4d31f6f8340d5ee926ac246"
      }
     ]
    }
@@ -1224,7 +1224,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "bdc2106689b6b9727fbdc67a91b32d34762689e7afaa3b6eea18d72f7bad2ca6"
+      "capsule_id": "4ebe73026fe42b39a62db52aedc36151055612150db5ba271ebf2a157ebd62e4"
      }
     ]
    }
@@ -1362,7 +1362,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "bf593c554f6949a0cc51a9f4de92b8df938be95bb1051a634366dcb7a2d1233c"
+      "capsule_id": "304ea108d1b357ecdbac90ebeb7d28d7a50f2d91b425b785e51ae4ab4ff2d8bd"
      }
     ]
    }
