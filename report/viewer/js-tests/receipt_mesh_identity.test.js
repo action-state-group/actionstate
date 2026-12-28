@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: Apache-2.0
+// actionstate#3667: a Mesh payer's receipt says who was paid and whose account the amount is, and, where the holder's
+// node confirmed the other side's record, says so instead of "No record". actionstate#3689: a copy made to send says
+// its times in UTC.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { standInContext } from "./aacContext.js";
+import { caseInputs, loadScript, readBundle, receiptGolden, ROOT } from "./receiptScripts.js";
+
+const read = (file) => JSON.parse(readFileSync(join(ROOT, "tests", "testdata", "mesh-billed", file), "utf8"));
+const NAME = "deal-receipt-final-amount";
+const THEIRS = "ab".repeat(32);
+
+function drawInto(lib, module, model, carrier = null) {
+  const doc = lib.document;
+  const host = { L0: doc.createElement("div"), L1: doc.createElement("div"), L2: doc.createElement("div"), depth: "L0" };
+  const wrap = doc.createElement("div");
+  if (carrier) wrap.setAttribute("data-receipt-carrier", carrier);
+  wrap.append(host.L0, host.L1, host.L2);
+  module.render(model, host, {});
+  return { host, wrap };
+}
+
+async function draw({ member, carrier = null, edit = () => {} } = {}) {
+  const bundle = read(`${NAME}.bundle.json`);
+  edit(bundle);
+  if (member !== undefined) bundle.extensions["x-mesh-other-side-v1"] = member;
+  const context = standInContext(bundle, { verify: read(`${NAME}.verify.json`) });
+  const lib = loadScript("unilateral");
+  const module = lib.registered[0];
+  expect(await module.canRender(context)).toBe(true);
+  return drawInto(lib, module, await module.buildModel(context), carrier).host.L0;
+}
+
+const cards = (l0) => [...l0.querySelectorAll(".cv-metric")].map((m) => [...m.querySelectorAll("dt, dd")].map((n) => n.textContent));
+const card = (l0, label) => cards(l0).find((c) => c[0] === label);
+const side = (l0) => [...l0.querySelectorAll('[data-half="missing"] p')].map((p) => p.textContent);
+const CONFIRMED = { statement: "confirmed", their_record_id: THEIRS, role: "payer" };
+
+describe("a Mesh payer's receipt (#3667)", () => {
+  it("names the node its accounting says was paid, beside the amount, as the payer's own account", async () => {
+    const bundle = read(`${NAME}.bundle.json`);
+    const pointer = bundle.extensions["x-mesh-settlement-v1"].final_accounted;
+    const peer = bundle.records.find((r) => r.capsule_id === pointer).model_attestation.compute_attestation["x-mesh-settlement-v1"].target_peer_id;
+    expect(peer).toBeTruthy();
+    const l0 = await draw();
+    expect(card(l0, "Paid to")).toEqual(["Paid to", peer, "Your node's account of the charge, not checked here"]);
+    expect(card(l0, "Amount charged")[2]).toBe("Your node's account of the charge, not checked here");
+    expect(card(l0, "Amount billed")).toBeUndefined();
+  });
+
+  it("says it is the holder's node in a copy drawn for others", async () => {
+    const l0 = await draw({ carrier: "page", member: CONFIRMED });
+    expect(card(l0, "Amount charged")[2]).toBe("The holder's node's account of the charge, not checked here");
+  });
+
+  it("says the other side is confirmed, and names their record", async () => {
+    expect(side(await draw({ member: CONFIRMED }))).toEqual([
+      "Their side",
+      "Confirmed. Your node checked their signed record, and it matches this request and answer. Their record is not in this file.",
+      `Their record's id: ${THEIRS}`,
+    ]);
+  });
+
+  it.each([
+    ["no member", undefined],
+    ["another statement", { ...CONFIRMED, statement: "declined" }],
+    ["the provider's role", { ...CONFIRMED, role: "provider" }],
+    ["no record id", { ...CONFIRMED, their_record_id: "x" }],
+  ])("keeps No record with %s", async (_, member) => {
+    expect(side(await draw({ member }))).toEqual(["Their side", "No record. Nothing from their side is in this receipt."]);
+  });
+});
+
+describe("a copy made to send says UTC (#3689)", () => {
+  it.each([["keep", "unilateral"], ["bilateral-keep", "bilateral"]])("%s", async (name, kind) => {
+    const c = receiptGolden().cases.find((x) => x.name === name && x.audience === "keep");
+    for (const carrier of ["page", "report", null]) {
+      const lib = loadScript(kind);
+      const { context, env } = caseInputs({ ...c, bundle: structuredClone(readBundle(name)) });
+      const module = lib.api.createModule(kind, { ...env, localTime: true });
+      const { wrap } = drawInto(lib, module, await module.buildModel(context), carrier);
+      const times = [...wrap.querySelectorAll("[data-time]")];
+      expect(times.length).toBeGreaterThan(0);
+      const utc = times.filter((t) => t.textContent.endsWith(" UTC")).length;
+      expect([carrier, utc]).toEqual([carrier, carrier === null ? 0 : times.length]);
+    }
+  });
+});
