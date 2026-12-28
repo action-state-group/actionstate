@@ -1005,9 +1005,10 @@ core_run() {  # core_run <commit go says it took>: prints "<exit> <what go get a
   local d rc=0
   d=$(mktemp -d)
   printf '#!/bin/sh\nprintf "%%s\\trefs/heads/main\\n" %040d\n' 1 >"$d/git"
-  printf '#!/bin/sh\ncase "$1" in get) echo "${3##*@}" >"%s/asked" ;; list) echo v0.0.0 ;; mod) echo "{\\"Origin\\":{\\"Hash\\":\\"%s\\"}}" ;; build) : >"%s/built" ;; esac\n' "$d" "$1" "$d" >"$d/go"
+  printf '#!/bin/sh\ncase "$1" in env) echo corp.example ;; get) echo "$GONOPROXY $GONOSUMDB" >"%s/direct"; echo "${3##*@}" >"%s/asked" ;; list) echo v0.0.0 ;; mod) echo "{\\"Origin\\":{\\"Hash\\":\\"%s\\"}}" ;; build) : >"%s/built" ;; esac\n' "$d" "$d" "$1" "$d" >"$d/go"
   chmod +x "$d/git" "$d/go"
   PATH="$d:$PATH" bash "$here/../../scripts/build-core-main.sh" "$d/out" >/dev/null 2>&1 || rc=$?
+  [[ -z "${2:-}" ]] || cp "$d/direct" "$2"
   printf '%s %s %s\n' "$rc" "$(cat "$d/asked" 2>/dev/null)" "$([[ -e "$d/built" ]] && echo built || echo not-built)"
   rm -rf "${d:?}"
 }
@@ -1015,6 +1016,13 @@ head=$(printf '%040d' 1)
 got=$(core_run "$head")
 if [[ "$got" == "0 $head built" ]]; then printf 'ok   build-core-main: go is asked for the commit main is at\n'; else
   printf 'FAIL build-core-main: main at %s gave: %s\n' "$head" "$got"; fails=$((fails + 1)); fi
+# our own repository skips the module proxy and the checksum database, and what go already skips is kept (actionstate#3874)
+kept=$(mktemp)
+core_run "$head" "$kept" >/dev/null
+own=github.com/action-state-group/capsule-evidence
+if [[ "$(cat "$kept")" == "$own,corp.example $own,corp.example" ]]; then printf 'ok   build-core-main: our own repository is fetched directly\n'; else
+  printf 'FAIL build-core-main: go get ran with GONOPROXY and GONOSUMDB: %s\n' "$(cat "$kept")"; fails=$((fails + 1)); fi
+rm -f "$kept"
 got=$(core_run "$(printf '%040d' 2)")
 if [[ "$got" == "1 $head not-built" ]]; then printf 'ok   build-core-main: another commit than main builds nothing\n'; else
   printf 'FAIL build-core-main: another commit gave: %s\n' "$got"; fails=$((fails + 1)); fi

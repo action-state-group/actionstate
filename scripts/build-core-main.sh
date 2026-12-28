@@ -26,7 +26,9 @@ fi
 # the proxy can time out on a commit version, and go then takes the root module and reports the package as missing.
 # The commit is still checked below. Third-party modules come from the proxy as before.
 own=github.com/action-state-group/capsule-evidence
-export GONOPROXY="$own${GONOPROXY:+,$GONOPROXY}" GONOSUMDB="$own${GONOSUMDB:+,$GONOSUMDB}"
+# `go env` gives the values in effect (GOPRIVATE's and `go env -w`'s too), which are kept.
+noproxy=$(go env GONOPROXY) nosumdb=$(go env GONOSUMDB)
+export GONOPROXY="$own${noproxy:+,$noproxy}" GONOSUMDB="$own${nosumdb:+,$nosumdb}"
 # the package that is built, not the module: only then does go.sum get what it imports (capsule-evidence#1173)
 go get -modfile="$work/ctl.mod" "$ce/cmd/capsulectl@$want" >&2
 version=$(go list -modfile="$work/ctl.mod" -m -f '{{.Version}}' "$ce")
