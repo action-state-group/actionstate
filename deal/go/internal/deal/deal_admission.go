@@ -251,6 +251,9 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		result := admissionResult(dealID, ev, dec.Verdict, "")
 		w, _ := cli.ActiveWording(s.p)
 		result["requirement"], result["reason"] = retailRequirement, refusedOrderReason(packWords(w, isBusinessPack(p)), dec, facts.wire, card)
+		if facts.offerOwes != "" {
+			result["reason"] = cli.Lines(result["reason"].(string), w.Line("retail.refused.offer_owes", cli.V{"owed": facts.offerOwes}))
+		}
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
@@ -641,8 +644,11 @@ type retailDealFacts struct {
 	// business is set under a business rules pack.
 	business bool
 	wire     retailWire
-	shop     []string
-	intent   string
+	// offerOwes is what the offer says the buyer pays when only the listed
+	// price is over the limit, "" otherwise.
+	offerOwes string
+	shop      []string
+	intent    string
 	// domain is the shop's own website, "" when the opening names none or a
 	// marketplace's.
 	domain string
@@ -705,6 +711,10 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 	f.wire.Payment.Refundable = st.open.Recourse.Refundable
 	if term, ok := prop.Terms.Conditions["payment_term"]; ok && business {
 		f.wire.Payment.Term = &term
+	}
+	if limit := st.intent.MaxTotalMinor; limit != nil && *total > *limit && onlyListedOver(prop, *limit) {
+		rows, _, _ := buyerRows(prop)
+		f.offerOwes = formatMoney(*rows, cur)
 	}
 	if st.intent.MaxTotalMinor != nil {
 		bound := strings.ToUpper(st.boundCurrency())

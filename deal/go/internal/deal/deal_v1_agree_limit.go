@@ -204,3 +204,39 @@ func onlyListedOver(prop *xdealv1.ProposeBody, limit int64) bool {
 	rows, _, mixed := buyerRows(prop)
 	return !mixed && rows != nil && *rows <= limit && (prop.Terms.DepositMinor == nil || *prop.Terms.DepositMinor <= limit)
 }
+
+// listedOverOwed speaks both totals of an offer whose buyer rows owe less
+// than its price times its quantity, nil for any other: the pay check passes
+// a charge up to the listed total, so the person hears the two figures when
+// they agree.
+func (s *dealSession) listedOverOwed(ctx context.Context, offerDigest string) (func(map[string]any) map[string]any, error) {
+	offer, err := s.offerByDigest(ctx, offerDigest)
+	if err != nil || offer == nil {
+		return nil, err
+	}
+	prop, ok := proposeOf(offer.Record)
+	if !ok {
+		return nil, nil
+	}
+	total, owed, currency := rowsUnderListed(prop)
+	if owed == nil {
+		return nil, nil
+	}
+	return func(res map[string]any) map[string]any {
+		return cli.Speak(res, s.p, func(w cli.Wording) cli.Narration {
+			return line(w.Line("agree.note.rows_below", cli.V{"total": formatMoney(*total, currency), "owed": formatMoney(*owed, currency)}))
+		})
+	}, nil
+}
+
+// rowsUnderListed is the listed total of two or more (price times quantity)
+// and what the buyer's rows owe, when the rows owe less; nils otherwise.
+func rowsUnderListed(prop *xdealv1.ProposeBody) (total, owed *int64, currency string) {
+	rows, currency, mixed := buyerRows(prop)
+	q := statedQuantity(prop.Terms.Quantity)
+	total, ok := orderTotal(prop.Terms.PriceMinor, q)
+	if mixed || !ok || q < 2 || rows == nil || total == nil || *rows >= *total {
+		return nil, nil, ""
+	}
+	return total, rows, strings.ToUpper(currency)
+}

@@ -375,3 +375,30 @@ func TestAgreementReadsTheLargerOfPriceAndRows(t *testing.T) {
 		})
 	}
 }
+
+// Where the rows owe less than the listed total, both figures are said: on a
+// refused admission, and as a note on an agreement the limit allows.
+func TestBothFiguresAreSaidWhenTheRowsOweLess(t *testing.T) {
+	for _, c := range []struct {
+		limit    int64
+		admitted bool
+	}{{10000, false}, {15000, true}} {
+		approvedRetail(t)
+		offer := strings.Replace(retailOffer(6000), `"price_minor": 6000`, `"quantity": 2, "price_minor": 6000`, 1)
+		offer = strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 10000`, 1)
+		res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
+		dealID := res["deal_id"].(string)
+		dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
+			writeJSON(t, fmt.Sprintf(`{"verbatim":"two lamps","max_total_minor":%d}`, c.limit)), "--opening", writeJSON(t, v1Opening))
+		if !c.admitted {
+			out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+			require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+			assert.Contains(t, out, "This costs $120.00")
+			assert.Contains(t, out, "The offer says you pay $100.00.")
+			continue
+		}
+		require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+		agreed := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
+		assert.Contains(t, agreed["say"], "At the listed price the order comes to $120.00; the offer says you pay $100.00.")
+	}
+}
