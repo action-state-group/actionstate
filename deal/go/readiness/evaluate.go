@@ -360,6 +360,47 @@ func (a *Answer) oneOf(names []string, answers map[string]string) {
 	}
 }
 
+// SayNotCheckable is the required row's word for a side that neither holds a
+// whole answer nor is seen to lack one.
+const SayNotCheckable = "not checkable yet"
+
+// OneAnswer is the pack contract's required row for a reason and side that has
+// alternative answers (actionstate#3465): its requirement id and verdict. It is
+// met when every row of one named answer is met, not met when each answer has a
+// row the file does not meet, and otherwise not evaluable, never met. ok is
+// false where the answer holds no alternative rows.
+func (a Answer) OneAnswer() (r RowAnswer, ok bool) {
+	states := map[string]string{}
+	var names []string
+	for _, row := range a.Rows {
+		if row.Answer == "" {
+			continue
+		}
+		if _, seen := states[row.Answer]; !seen {
+			names, states[row.Answer] = append(names, row.Answer), Ready
+		}
+		states[row.Answer] = worse(states[row.Answer], row.Verdict)
+	}
+	if len(names) == 0 {
+		return RowAnswer{}, false
+	}
+	r = RowAnswer{
+		ID:        "r" + strings.ReplaceAll(a.Reason, ".", "_") + "_" + a.Side + "_one_answer",
+		Statement: "One whole answer is held: " + strings.Join(names, ", or "),
+		Verdict:   NotMet,
+	}
+	for _, name := range names {
+		switch states[name] {
+		case Ready:
+			r.Verdict, r.Say = Met, SayAnswer+name
+			return r, true
+		case NotEvaluable:
+			r.Verdict, r.Say = NotEvaluable, SayNotCheckable
+		}
+	}
+	return r, true
+}
+
 // A cancelled order may never have arrived: its day is then the one expected.
 const (
 	checkDateReceived = "date_received"

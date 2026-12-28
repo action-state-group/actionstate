@@ -117,6 +117,12 @@ class DisputePackFormat(unittest.TestCase):
         optional = pack([row(check="return_details", proves=["return_details"])])
         self.assertEqual(deal_pack.from_deal(optional)["requirements"][0]["tier"], "informational")
 
+    def test_a_side_with_answers_gets_one_required_row(self):
+        requirements = deal_pack.from_deal(pack([row(answer="refunded")]))["requirements"]
+        self.assertEqual([r["tier"] for r in requirements], ["informational", "must_have"])
+        self.assertTrue(requirements[1]["id"].endswith("_one_answer"))
+        self.assertEqual(requirements[1]["statement"], "One whole answer is held: refunded")
+
     def test_the_vocabulary_matches_the_schema(self):
         defs = pack_schema.schema()["$defs"]["dispute_readiness"]["properties"]["rows"]["items"]["properties"]
         self.assertEqual(tuple(defs["check"]["enum"]), dispute_readiness.FACTS)

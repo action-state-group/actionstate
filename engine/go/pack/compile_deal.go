@@ -564,6 +564,41 @@ func dealRequirements(source *pyMap) []any {
 		out = append(out, newMap("id", r.get("id"), "profile", "outcome", "statement", r.get("statement"), "tier", tier,
 			"evidence_rule", rule, "forward_verdict", forward, "backward_verdict", backward))
 	}
+	if isDispute(source) {
+		out = append(out, oneAnswerRequirements(source)...)
+	}
+	return out
+}
+
+// oneAnswerRequirements is one_answer_requirements: one required row per
+// reason and side that has alternative answers. Its own rows are
+// informational, so without it the side would count nothing
+// (actionstate#3465). deal/go/readiness decides it (Answer.OneAnswer).
+func oneAnswerRequirements(source *pyMap) []any {
+	var sides [][2]string
+	answers := map[[2]string][]string{}
+	for _, v := range source.get("rows").([]any) {
+		r := v.(*pyMap)
+		if !r.has("answer") {
+			continue
+		}
+		side := [2]string{text(r, "reason"), text(r, "side")}
+		if _, seen := answers[side]; !seen {
+			sides = append(sides, side)
+		}
+		if name := text(r, "answer"); !slices.Contains(answers[side], name) {
+			answers[side] = append(answers[side], name)
+		}
+	}
+	var out []any
+	for _, side := range sides {
+		reason, party := side[0], side[1]
+		rule := fmt.Sprintf("Recomputed with no model from the deal's own records, for reason %s, %s side: every row of one answer is met (edition %s). A side that cannot be checked yet is never met.",
+			reason, party, text(source, "rulebook_edition"))
+		out = append(out, newMap("id", "r"+strings.ReplaceAll(reason, ".", "_")+"_"+party+"_one_answer", "profile", "outcome",
+			"statement", "One whole answer is held: "+strings.Join(answers[side], ", or "), "tier", "must_have",
+			"evidence_rule", rule, "forward_verdict", "DETERMINISTIC", "backward_verdict", "DETERMINISTIC"))
+	}
 	return out
 }
 
