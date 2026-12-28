@@ -26,6 +26,7 @@ func TestTheNewRefundTerms(t *testing.T) {
 		"under a day":       {func(a *Action) { a.CancelBy = ptr("2026-11-01T11:59:59Z") }, Fail},
 		"a day":             {func(a *Action) { a.CancelBy = ptr("2026-11-01T12:00:00Z") }, Pass},
 		"unreadable":        {func(a *Action) { a.CancelBy = ptr("next week") }, Fail},
+		"a space, no T":     {func(a *Action) { a.CancelBy = ptr("2026-11-02 12:00:00+00:00") }, Fail},
 		"large":             {func(a *Action) { a.AmountMinor = ptr(int64(20000)) }, Fail},
 		"large authorised":  {func(a *Action) { a.SpendAuthorizedMinor = ptr(int64(25000)) }, Fail},
 		"other currency":    {func(a *Action) { a.AmountMinor, a.Currency = ptr(int64(90000)), ptr("EUR") }, Pass},
@@ -53,5 +54,15 @@ func TestCheckoutDomain(t *testing.T) {
 		if got := checkCheckoutDomain(a, &historyReader{h: tc.ledger}, c).Result; got != tc.want {
 			t.Errorf("%s: %s, want %s", name, got, tc.want)
 		}
+	}
+}
+
+// The record a decision leaves keeps what a later decision reads, and no
+// free text.
+func TestRecordForKeepsTheNewFields(t *testing.T) {
+	r := RecordFor(Action{Recurrence: ptr("weekly"), ShopDomain: ptr("Lamp.example."),
+		CheckoutDomain: ptr("https://pay.example/c?token=abc")}, Decision{Outcome: Allow})
+	if stated(r.Recurrence) != "weekly" || stated(r.ShopDomain) != "lamp.example" || r.CheckoutDomain != nil {
+		t.Errorf("record %q %q %v", stated(r.Recurrence), stated(r.ShopDomain), r.CheckoutDomain)
 	}
 }

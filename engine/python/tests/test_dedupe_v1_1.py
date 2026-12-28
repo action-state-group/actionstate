@@ -4,6 +4,7 @@ engine/go/guard/repeat_payment_test.go."""
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +13,7 @@ from capsule_engine.guards import Action
 from capsule_engine.guards.checks.dedupe import check_dedupe
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.guards.wickets import load_definition_text
+from capsule_engine.packs.install import repeat_rule
 
 DEFS = Path(capsule_engine.__file__).parent / "guards" / "wickets" / "catalog_defs"
 REPEATS = load_definition_text((DEFS / "dedupe.v1.1.yaml").read_text()).config["repeats"]
@@ -77,3 +79,17 @@ def test_only_the_latest_earlier_payment_covers():
 
 def test_without_the_repeat_rule_a_new_key_still_clears_it():
     assert _judge(_action(equivalence_key="new"), _earlier(3), repeats=None) == ("pass", False)
+
+
+def test_a_later_record_and_the_same_key_of_another_type_are_not_read():
+    later = {**_earlier(3), "capsule_id": "later", "timestamp": "2026-11-02T12:00:00Z"}
+    assert _judge(_action(), later) == ("pass", False)
+    keyed = _action(equivalence_key="k1", amount_minor=999)
+    other_type = {**_earlier(3, equivalence_key_digest=keyed.sealed_equivalence_key), "action_type": "commit"}
+    assert _judge(keyed, other_type) == ("pass", False)
+
+
+@pytest.mark.parametrize("version,want", [("dedupe.v1.1.yaml", True), ("dedupe.yaml", False)])
+def test_every_engine_of_a_pack_takes_its_repeat_rule(version, want):
+    pack = SimpleNamespace(constraints=(load_definition_text((DEFS / version).read_text()),))
+    assert (repeat_rule(pack) is not None) is want

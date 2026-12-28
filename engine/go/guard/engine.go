@@ -1541,7 +1541,8 @@ func RecordFor(a Action, d Decision) Record {
 		CounterpartyAccountRef: a.CounterpartyAccountRef, ActionClass: a.ActionClass, TaxonomyVersion: a.TaxonomyVersion,
 		ReturnedMinor: a.ReturnedMinor, ReversesRef: a.ReversesRef, DealID: a.DealID, Currency: a.Currency,
 		TaskAuthorityRef: a.TaskAuthorityRef, ItemRef: a.ItemRef, RepresentationClass: a.RepresentationClass,
-		EquivalenceKeyDigest: sealedKeyOf(a)}
+		EquivalenceKeyDigest: sealedKeyOf(a), Recurrence: a.Recurrence,
+		ShopDomain: sealedSite(a.ShopDomain), CheckoutDomain: sealedSite(a.CheckoutDomain)}
 }
 
 // sealedKeyOf is the equivalence key digest the engine's decision on a seals

@@ -9,7 +9,9 @@ import pytest
 
 import capsule_engine
 from capsule_engine.guards import Action
+from capsule_engine.guards.checks import CONFIGURED_CHECKS
 from capsule_engine.guards.checks.refundability import check_refundability
+from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.guards.wickets import load_definition_text
 
 DEFS = Path(capsule_engine.__file__).parent / "guards" / "wickets" / "catalog_defs"
@@ -31,6 +33,7 @@ def _judge(config=NEW, **fields) -> str:
     ({"cancel_by": "2026-11-01T12:00:00Z"}, "pass"),
     ({"cancel_by": "2026-10-30T00:00:00Z"}, "fail"),
     ({"cancel_by": "next week"}, "fail"),
+    ({"cancel_by": "2026-11-02 12:00:00+00:00"}, "fail"),
     ({"amount_minor": 19999}, "pass"),
     ({"amount_minor": 20000}, "fail"),
     ({"spend_authorized_minor": 25000}, "fail"),
@@ -48,3 +51,10 @@ def test_the_new_terms(fields, want):
 def test_the_earlier_version_reads_none_of_them():
     old = load_definition_text((DEFS / "refundability.v1.1.yaml").read_text()).config
     assert _judge(old, refund_fee_minor=500, cancel_by="next week", amount_minor=90000) == "pass"
+
+
+def test_the_dispatcher_passes_the_new_settings_to_the_check():
+    action = Action(operator="op", developer="dev", action_type="decide", action_id="pay/1", verb="pay",
+                    timestamp="2026-10-31T12:00:00Z", action_class="money.purchase", amount_minor=20000,
+                    currency="USD", refundable=True)
+    assert CONFIGURED_CHECKS["refundability"](action, MemoryHistory(), NEW).constraint.result == "fail"

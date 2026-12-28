@@ -20,6 +20,7 @@ caller (the CLI, an integration, a test) is expected to read and honor.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -157,6 +158,14 @@ def install_pack(
     )
 
 
+def repeat_rule(pack: PackDefinition | None) -> Mapping | None:
+    """dedupe/1.1.0's repeat rule as ``pack`` cites it, or None. Every engine
+    built for a pack takes it: the check runs whether or not it is a
+    configured wicket."""
+    cited = pack.constraints if pack is not None else ()
+    return next((w.config["repeats"] for w in cited if w.check == "dedupe" and "repeats" in w.config), None)
+
+
 def build_engine(
     installed: InstalledPack,
     *,
@@ -192,8 +201,7 @@ def build_engine(
         signer_provider=signer_provider,
         manifest_digest=installed.resolved.manifest_digest,
         wickets=wickets,
-        repeats=next((w.config["repeats"] for w in installed.resolved.configured_wickets(frozenset({"dedupe"}))
-                      if "repeats" in w.config), None),
+        repeats=repeat_rule(installed.pack),
         ask_gate_selectors=gate_selectors,
         ask_wickets=checks,
         missing_fact_asks=missing_fact_asks(installed.pack),

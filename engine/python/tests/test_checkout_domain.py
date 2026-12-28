@@ -8,6 +8,7 @@ import capsule_engine
 from capsule_engine.guards import Action
 from capsule_engine.guards.checks import CONFIGURED_CHECKS, RUNNABLE_CHECKS
 from capsule_engine.guards.history import MemoryHistory
+from capsule_engine.guards.stated import sealed_time, site
 from capsule_engine.guards.wickets import load_definition_text
 
 DEFS = Path(capsule_engine.__file__).parent / "guards" / "wickets" / "catalog_defs"
@@ -45,3 +46,9 @@ def test_the_shops_own_website_passes_and_a_missing_one_is_not_judged():
     assert _judge(checkout_domain=None) == "n/a"
     assert _judge(shop_domain=None) == "n/a"
     assert _judge(action_class="money.transfer") == "n/a"
+
+
+def test_free_text_in_a_website_or_time_is_not_sealed():
+    assert site("https://pay.example/c?token=abc") is None
+    assert sealed_time("call Jane") == "unreadable"
+    assert _judge(checkout_domain="https://pay.example/c?token=abc") == "n/a"

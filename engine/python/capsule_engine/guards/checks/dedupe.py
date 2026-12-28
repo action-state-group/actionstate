@@ -255,7 +255,12 @@ def _check_repeat_payment(action: Action, history: History, repeats: Mapping, si
         if not counts_as_act(record.capsule):
             continue
         payload = record.capsule.get("asg_payload") or {}
-        if own_key is not None and payload.get("equivalence_key_digest") == own_key:
+        if _instant(record.capsule["timestamp"]) > _instant(action.resolved_timestamp()):
+            continue
+        # The same key as 1.0.0 matches it: under no pinned taxonomy, only
+        # among records of the action's own type.
+        same_type = action.taxonomy_version is not None or record.capsule.get("action_type") == action.action_type
+        if own_key is not None and same_type and payload.get("equivalence_key_digest") == own_key:
             same_key.append(_EarlierAct.of(record))
             continue
         earlier = _paid(operator=record.capsule.get("operator", ""), developer=record.capsule.get("developer", ""),

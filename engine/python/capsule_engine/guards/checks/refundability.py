@@ -20,6 +20,7 @@ from typing import TypedDict
 
 from ..action import Action
 from ..capsule import ConstraintOutcome, NotApplicableEvidence, not_applicable_evidence
+from ..stated import rfc3339, sealed_time
 from .base import CheckOutcome
 
 __all__ = ["check_refundability"]
@@ -43,6 +44,8 @@ def _outcome(result: str, reason: str, evidence: RefundabilityEvidence | NotAppl
 
 def _closes_soon(cancel_by: str, at: str, hours: int) -> bool:
     try:
+        if rfc3339(cancel_by) is None:
+            return True
         until = datetime.fromisoformat(cancel_by.replace("Z", "+00:00"))
         return until - datetime.fromisoformat(at.replace("Z", "+00:00")) < timedelta(hours=hours)
     except (ValueError, TypeError):
@@ -73,7 +76,7 @@ def check_refundability(
     reasons = _term_reasons(action, notice_hours, large)
     if reasons:
         evidence = {"refundable": action.refundable, "rail": action.rail, "reasons": reasons,
-                    "refund_fee_minor": action.refund_fee_minor, "cancel_by": action.cancel_by}
+                    "refund_fee_minor": action.refund_fee_minor, "cancel_by": sealed_time(action.cancel_by)}
         return _outcome("fail", "the refund terms or the size of the purchase need a yes", evidence)
     if action.refundable is None:
         return _outcome("n/a", "the action carries no refundable; whether it can be undone could not be checked",

@@ -264,10 +264,13 @@ func (e *Engine) checkRepeatPayment(a Action, h *historyReader, at time.Time, am
 	since := at.AddDate(0, 0, -e.dedupeWindowDays)
 	for _, r := range h.find(Query{Since: since}) {
 		ts, err := parseInstant(r.Timestamp)
-		if r.Unchecked || r.Stated != nil || err != nil || ts.Before(since) {
+		if r.Unchecked || r.Stated != nil || err != nil || ts.Before(since) || ts.After(at) {
 			continue
 		}
-		if keyed && r.EquivalenceKeyDigest != nil && *r.EquivalenceKeyDigest == key {
+		// The same key as 1.0.0 matches it: under no pinned taxonomy, only
+		// among records of the action's own type.
+		sameType := a.TaxonomyVersion != nil || r.ActionType == a.ActionType
+		if keyed && sameType && r.EquivalenceKeyDigest != nil && *r.EquivalenceKeyDigest == key {
 			if !inAnotherDeal(a, r) {
 				c := decided(id, method, Fail, canon.Obj(canon.M("equivalence_key", canon.Str(key)), canon.M("matched_capsule_id", canon.Str(r.CapsuleID))))
 				c.matched = r.CapsuleID
@@ -855,7 +858,7 @@ func (c refundConfig) termReasons(a Action) []string {
 // action's own timestamp; a value that cannot be read counts as closing.
 func closesSoon(cancelBy, at string, hours int) bool {
 	until, err := parseInstant(cancelBy)
-	if err != nil {
+	if err != nil || !statedTime.MatchString(cancelBy) {
 		return true
 	}
 	now, err := parseInstant(at)
@@ -880,7 +883,7 @@ func checkRefundability(a Action, c refundConfig) (out Constraint) {
 		rd = append(rd, "refundable", "refund_fee_minor", "cancel_by", "currency", "amount_minor")
 		evidence := canon.Obj(canon.M("refundable", boolOrNull(a.Refundable)), canon.M("rail", strOrNull(a.Rail)),
 			canon.M("reasons", canon.Strs(reasons)), canon.M("refund_fee_minor", intOrNull(a.RefundFeeMinor)),
-			canon.M("cancel_by", strOrNull(a.CancelBy)))
+			canon.M("cancel_by", strOrNull(keptTime(a.CancelBy))))
 		c := decided(id, method, Fail, evidence)
 		c.failNote = "the refund terms or the size of the purchase need a yes"
 		return c
@@ -1125,7 +1128,35 @@ func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constra
 	return decided(id, method, Fail, canon.Obj(evidence...))
 }
 
-// site is a stated website as it is compared: "" when unstated.
+// statedHost and statedTime are stated.py's forms: anything else is the
+// agent's free text, neither compared nor kept.
+var (
+	statedHost = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
+	statedTime = regexp.MustCompile(`^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$`)
+)
+
+// site is a stated website as it is compared: a bare host name, or "".
 func site(domain *string) string {
-	return strings.ToLower(strings.TrimRight(strings.TrimSpace(stated(domain)), "."))
+	host := strings.ToLower(strings.TrimRight(strings.TrimSpace(stated(domain)), "."))
+	if !statedHost.MatchString(host) {
+		return ""
+	}
+	return host
+}
+
+// sealedSite and keptTime are what a record keeps of a stated website and
+// time (stated.py): a time that cannot be read is kept as "unreadable".
+func sealedSite(domain *string) *string {
+	if h := site(domain); h != "" {
+		return &h
+	}
+	return nil
+}
+
+func keptTime(value *string) *string {
+	if value == nil || statedTime.MatchString(*value) {
+		return value
+	}
+	unreadable := "unreadable"
+	return &unreadable
 }
