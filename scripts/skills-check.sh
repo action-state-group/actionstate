@@ -50,6 +50,7 @@
 # At its end a run removes the cache's src/ checkouts and bin/ binaries that no run has used for 3 days
 # (cache_days, prune_cache below; evidencebook-skills#988), and its modfile/ entries, each with a worktree of the viewer,
 # that no run has used for 6 hours (evidencebook#2925). venv/ and viewer-main/ stay.
+# Under the gate the removal runs after the run's own end, in a process group of its own (prune.log in the cache).
 #
 # Needs: git, gh (signed in: the checkouts are action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
 # Chrome (the report pages' check), openssl, Docker with its daemon running when hosted-image runs (a change under
@@ -1264,7 +1265,19 @@ while ((${#pid_of[@]})); do
     pid_of=()
   fi
 done
-prune_cache
+# The gate (bin/asg-gate) counts a run until its process group ends. A gated run's prune therefore goes to a group of
+# its own, so the run's place is free while files are deleted (actionstate#3811). The prune keeps this run's lease
+# locked, and writes to prune.log in the cache: nothing of it holds the run's output open.
+prune_log=$deps/prune.log
+if [[ -n "${ASG_GATE_TICKET:-}" && ! -L "$prune_log" ]]; then
+  set -m
+  (unset TMPDIR; prune_cache) </dev/null >>"$prune_log" 2>&1 &
+  set +m
+  disown
+  echo "check.sh: the cache is pruned after this run (log: $prune_log)"
+else
+  prune_cache
+fi
 printf '\n'
 for job in "${jobs[@]}"; do printf '%-22s %s\n' "$job" "${result[$job]}"; done
 left=$(leaks "$tmp/tmp")
