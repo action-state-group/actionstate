@@ -9,7 +9,7 @@
   | A record with an unknown `domain` or `provenance` value | passes | passes, with a note that names the unknown value |
   | A record signature where the record declares a `digest_alg` that does not fit its id, or one the draft does not define (`SHA-256` written out, `SHA-512`, null) | the signature check alone passes | the signature check fails |
   | A checkpoint whose issuer claim is not a plain identifier | refused by Go, taken by Python | taken by both |
-  | A deal copy, a card or a page whose checkpoint is in the earlier claims form of draft -01, as older releases wrote it | no remark | the same verdict; the checkpoint, the coverage and the membership of each record carry the finding `checkpoint_earlier_form` |
+  | A deal copy, a card or a page whose checkpoint is in the earlier claims form of draft -01, as older releases wrote it | no remark | the same verdict; the checkpoint, the coverage, the membership of each record and a passing witness claim carry the finding `checkpoint_earlier_form`. An older Mesh receipt is admitted as before |
   | A MySQL book opened under a log name that matches the stored one only without upper and lower case | opened | refused, and the message names both |
 
   **Bytes that change:** a page made again from a copy in the earlier form differs from the one made before by that finding in the verifier's report it carries, and by the hash of that script in its content policy. The four sample pages under `plugin/go/testdata/presentation` show it. A page made from a copy in the current form is the same as before.

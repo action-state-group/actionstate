@@ -396,11 +396,18 @@ func TestDealVerifyAdmitsOnlyAProducerSelection(t *testing.T) {
 		return r
 	}
 	assert.True(t, base().producerSelection())
+	earlier := base()
+	earlier.IntervalCoverage.Findings = []string{"selection_not_checkable", "checkpoint_earlier_form"}
+	earlier.PerRecordMembership.Findings = []string{"checkpoint_earlier_form"}
+	earlier.Checkpoint.Findings = []string{"checkpoint_earlier_form"}
+	earlier.Extensions = append(earlier.Extensions, dealVerifyExtension{Kind: "x-cadence-witness/v0", Status: "pass", Findings: []string{"checkpoint_earlier_form"}})
+	assert.True(t, earlier.producerSelection(), "an older log's receipt")
 
 	cases := map[string]func(*dealVerifyResult){
 		"INVALID":                func(r *dealVerifyResult) { r.Verdict = "INVALID" },
 		"other coverage finding": func(r *dealVerifyResult) { r.IntervalCoverage.Findings = []string{"range_proof_missing"} },
 		"two coverage findings":  func(r *dealVerifyResult) { r.IntervalCoverage.Findings = []string{"selection_not_checkable", "x"} },
+		"only the earlier form":  func(r *dealVerifyResult) { r.IntervalCoverage.Findings = []string{"checkpoint_earlier_form"} },
 		"graph closure":          func(r *dealVerifyResult) { r.GraphClosure.Status = "fail" },
 		"membership":             func(r *dealVerifyResult) { r.PerRecordMembership.Status = "fail" },
 		"checkpoint":             func(r *dealVerifyResult) { r.Checkpoint.Status = "fail" },

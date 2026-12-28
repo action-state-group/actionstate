@@ -95,6 +95,11 @@ func TestReceiptsOverAnEarlierFormCheckpoint(t *testing.T) {
 				assert.Equal(t, c.state == "witnessed", receiptsAssertContinuity(entries, statement, directory))
 				claim, _ := receiptsClaim(entries, statement, &directory, "")
 				assert.Equal(t, c.claim, claim.Status, "%v", claim.Findings)
+				if form == "earlier" && c.claim == "pass" {
+					assert.Equal(t, []string{checkpointEarlierForm}, claim.Findings)
+				} else {
+					assert.NotContains(t, claim.Findings, checkpointEarlierForm)
+				}
 			})
 		}
 	}
