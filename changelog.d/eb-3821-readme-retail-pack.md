@@ -1,1 +1,2 @@
 - The README's install block now brings the retail purchase rules pack and prints what to tell the agent, so a first purchase no longer stops for lack of one (#3821).
+- The README's install block names v0.47.0 with capsulectl v0.1.27, the published release; the v0.49.0 it named has none, so the block failed on its first download. The release restamps it (#3821).
