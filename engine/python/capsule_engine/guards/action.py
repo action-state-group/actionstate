@@ -317,6 +317,9 @@ class Action:
     counterparty_malformed: bool = False
     states_act: bool = True
     ignored_inputs: tuple[str, ...] = ()
+    #: The buyer's payments of the offer on the check, as (amount_minor,
+    #: currency), read by dedupe/1.2.0 (report/replay.py with_offer).
+    listed_payments: tuple[tuple[int, str], ...] = ()
     # Added last, so positional arguments of earlier fields keep their place.
     #: The refund terms, each {until, cost_minor, granted_by}, read by
     #: refundability/1.2.0; the shop's own website and the

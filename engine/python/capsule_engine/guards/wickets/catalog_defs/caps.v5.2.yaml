@@ -1,0 +1,39 @@
+# Caps wicket, version 5.2: caps/5.1.0 with higher limits, 200.00 per action
+# and 500.00 over seven days (actionstate#3812). caps/5.1.0 (caps.v5.1.yaml)
+# stays as it was for the records and packs that pin it.
+wicket_id: caps/5.2.0
+check: caps
+semantics: >-
+  For an action in caps_minor, two limits. The per-action limit compares the
+  action's authorised maximum, or its capture when it declares none or one
+  below the capture, with per_action_minor. The window limit compares the
+  operator's spend over the rolling 7 days plus the action's capture with
+  caps_minor. The window counts each act that was executed once, at the
+  spend its record seals and 0 when money moved in, and each accepted
+  decision that was not a dry run, less the cancels and refunds that cite a
+  charge it counted. Exceeding either limit fails. When an executed act in the
+  window has a spend that cannot be read, the total is not known: the check is
+  not applicable, in scope, and the action is asked about rather than allowed,
+  unless the per-action limit fails.
+config:
+  per_action_reads: spend_authorized_minor
+  fold_id: spend.weekly/3.1.0
+  fold_digest: f379cd4b2b12284fa5d682845f23bcd7ab1ae8b8d1dd827cd9b5dd7069735997
+  caps_minor:
+    money.purchase: 50000
+    money.transfer: 50000
+    money.subscription: 50000
+    booking.create: 50000
+    booking.modify: 50000
+    agreement.accept: 50000
+    marketplace.offer: 50000
+    external_commitment.other: 50000
+  per_action_minor:
+    money.purchase: 20000
+    money.transfer: 20000
+    money.subscription: 20000
+    booking.create: 20000
+    booking.modify: 20000
+    agreement.accept: 20000
+    marketplace.offer: 20000
+    external_commitment.other: 20000

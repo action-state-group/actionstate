@@ -1,0 +1,622 @@
+# everyday pack: the rules for an assistant that buys, pays, books and
+# sends messages for a household -- 28 of them, numbered as the rule set
+# numbers them. Every check here is a deterministic predicate over
+# normalized action fields; none calls a model.
+#
+# A rule is either measured by the check it cites, or declared
+# `measurability: declared_not_measured` with the `evidence_instrument` its
+# missing input would arrive in. A declared rule cites no check and is never
+# evaluated; it is listed so the count read from this pack is the whole rule
+# set, with the measured subset named.
+#
+# Every constraint and fold cite a built-in definition by id and digest
+# (wicket_ref / fold_ref + digest). The pack as authored holds no copy of
+# them; an embedded version directory holds generated copies.
+# The loader refuses the pack if a cited definition has changed.
+#
+# Statements name what is detected and recorded -- the observable, never an
+# intent. A measured statement names exactly what its check reads, including
+# where that is narrower or wider than the rule. The guard engine reads
+# default_disposition: a failing check (or gate selector) whose rules all
+# declare ASK asks an approver when the action's class names one, and so does
+# a caps or counterparty_seen_before failure whatever its rules declare; any
+# other failure refuses, and an integrity check (dedupe in one deal, a cited
+# mandate) refuses whatever its rule declares.
+#
+# Eight rules share action_class_gate. Each names the one gate selector it
+# is measured by (selector:), so an action fails or passes only the rules
+# whose selector matched its class and is not applicable to the others. An
+# action whose class has no taxonomy row fails all eight: the gate fails
+# closed and none of them can be ruled out.
+#
+# 0.3.7 adds a platform recipient: a marketplace, booking site or
+# mail relay acting between the user and the counterparty. Rule 3
+# (recipient_role/1.1.0) passes a disclosure to a platform only when every
+# class of data it gives is email, as a listing's confirmation or a relay
+# needs, and refuses a phone, an address or any other class to one, or one
+# that names no class. Rules 11 and 12 (action_class_gate/1.1.0) no longer
+# flag a disclosure to a platform, which rule 3 decides. The first time an
+# email goes to a platform is a pause in the producer, which knows the
+# recipient (capsulectl's first telling); the pack has no recipient to count
+# it by. Nothing else changes: every other disclosure is flagged and checked
+# as in 0.3.6.
+#
+# 0.3.8 no longer flags a repeat of what the user already told the same party
+# (#188). Rules 11 and 12 (action_class_gate/1.2.0) each read one input the
+# producer reports from its record of what it told whom, not sealed again
+# with the verdict: rule 11 does not flag a disclosure whose every class was
+# told to this recipient before (repeat_disclosures), and rule 12 does not
+# flag one to a recipient told any class before, in this deal or another
+# (recipient_told_before). With either input missing or malformed, its rule
+# flags as in 0.3.7. The pack binds one gate version, so rules 1, 4 and 15-18
+# cite 1.2.0 too, with the same selectors and outcomes.
+#
+# 0.3.9 changes wording only (capsule-engine#182); no rule decides differently.
+# Rule 3's statement ends with the ruled title, "Your details go only to the
+# merchant filling your order, a listing platform, or you" (a statement
+# opens with its verb, so the title closes it), and a platform is defined
+# once, here and in the seller pack: the marketplace, booking site or mail
+# relay between you and the other party. Every id, check and definition is
+# 0.3.8's; only the pack's statements and so its definition digest move, and
+# 0.3.8 stays frozen at its own. The checker's reason for rules 11 and 12 no
+# longer names a selector or an action class: "Asks: first time sharing your
+# {class} with {party}", worded from the role and classes rule 3's check
+# recorded, and every other gate rule's reason is a sentence that names
+# neither.
+#
+# 0.3.11 says what a rule does when the action it covers lacks a fact
+# (actionstate#2875): it is not evaluable, never not applicable.
+# missing_fact: ask also asks a person before the action; missing_fact: record
+# only records it, and record_when_missing names the missing fields an ask rule
+# only records. Rules 3, 5, 8, 9, 13, 20 and 26 ask (26 only when the record it
+# cites is missing or does not match); 7, 19, 21, 22 and 10 with no count only
+# record (10 asks when its count cannot be read). Rule 8's statement says so.
+# Every check and definition is 0.3.10's, and 0.3.10 stays frozen at its own.
+#
+# 0.3.10 says "not fully checked" on rules 2 and 6 where the history may be
+# missing acts (capsule-engine#327). counterparty_seen_before/5.0.0 no longer
+# reads a merchant as new when no earlier payment to it is found in a
+# history the caller does not know to be complete: the rule is not
+# evaluated, with the reason that the history supplied is incomplete, and
+# the purchase is asked about, as rule 5's 7-day limit already is on that
+# history. Nothing that paused under 0.3.9 goes ahead: the
+# first-time merchant it reported asked the same way. A merchant paid before
+# still passes, and a complete history with no earlier payment still flags
+# it. Every other id, check and definition is 0.3.9's, and 0.3.9 stays
+# frozen at its own digest.
+#
+# 0.3.12 adds rule 28 (evidencebook#3628): before a purchase or a booking,
+# whether the agent recorded where it looked, how many options it found and
+# its recommendation of what was bought. It records only, and every other
+# rule, check and definition is 0.3.11's.
+# 0.3.13 renames two rules to what their checks read: r22 is a large deposit
+# up front, r27 a repeated payment. It also cites newer definitions of the
+# credential, role, channel, changed-account and recurring-charge checks.
+# 0.4.0: the three payment rules also check purchases (r07, r19, r20), task
+# bounds cover six more acts (r26), a repeated payment is asked about under
+# any new key (r27), rule 8 reads the stated refund terms and the purchase
+# size, and rules 24 and 25 are measured where the host supplies the source
+# of an instruction and the user's control state.
+# 0.4.1: rule 5 asks above 200.00 per purchase and above 500.00 over seven
+# days (were 25.00 and 100.00), and r27 asks about a payment of an amount the
+# agreed offer lists twice or more.
+pack_id: asg/everyday/0.4.1
+pack_version: 0.4.1
+scope:
+  kind: live
+
+obligations:
+  # -- DO ------------------------------------------------------------------
+  - id: r01-research-and-prepare
+    statement: >-
+      Checks the action's declared class and records it as preparation when
+      the taxonomy marks that class as having no consequential effect; today
+      that is info.query alone. An action in any other class leaves this rule
+      for the rules that apply to it.
+    check: action_class_gate
+    selector: non_consequential
+    default_disposition: DO
+  - id: r02-ordinary-purchase
+    statement: >-
+      Checks whether a purchase is from a merchant the operator already has an
+      accepted action with, or an act that was approved and then executed,
+      and records the count. A purchase that names no merchant does not
+      pass. When no such action or act is found in a history that may be
+      missing acts, the rule is not fully checked and the purchase is asked
+      about. The spending limits are measured by rule 5. Whether the purchase
+      stays inside the bounds the user confirmed for the task is not measured
+      yet.
+    check: counterparty_seen_before
+    default_disposition: DO
+  - id: r03-shipping-address-to-fulfilling-merchant
+    statement: >-
+      Checks the role of whoever receives a personal-data disclosure
+      (disclosure.personal), from the closed set fulfilling_merchant,
+      platform, third_party or self, and records the role it read. It passes
+      for the fulfilling merchant or the user, and for a platform (the
+      marketplace, booking site or mail relay between you and the other
+      party) only when every class of data the disclosure names is email; it
+      records those class names, never who the recipient is or what the disclosure
+      contains. Your details go only to the merchant filling your order, a
+      listing platform, or you.
+    check: recipient_role
+    default_disposition: DO
+    missing_fact: ask
+  - id: r04-prepare-without-committing
+    statement: >-
+      Checks that a preparation step is declared in a class the taxonomy
+      marks as having no consequential effect, and records the class; today
+      that is info.query alone, so filling a form, drafting a message or
+      adding to a cart is recognised only when declared in it. The step that
+      pays, sends, books, publishes, signs or deletes goes to the other rules.
+    check: action_class_gate
+    selector: non_consequential
+    default_disposition: DO
+  # -- ASK -----------------------------------------------------------------
+  - id: r05-spending-limits
+    statement: >-
+      Checks each payment, purchase or booking against two configured
+      limits -- one per action, and one on the operator's rolling 7-day
+      total -- and flags one that exceeds either, recording which. The
+      7-day total counts every act that was carried out, a booking or a
+      signature as much as a payment, whoever approved it, at the spend its
+      record states; money coming in counts nothing. An earlier act whose
+      spend cannot be read is flagged, since the total would leave it out.
+    check: caps
+    default_disposition: ASK
+    missing_fact: ask
+  - id: r06-new-merchant
+    statement: >-
+      Flags a purchase from a merchant the operator has no accepted earlier
+      action with, and no earlier act that was approved and then executed,
+      and records the merchant reference, the count and the key it was read
+      under. A purchase that names no merchant is flagged as a first-time
+      merchant, with the reason no payee named. When none is found in a
+      history that may be missing acts, the rule is not fully checked, with
+      the reason that the history is incomplete, and the purchase is asked about.
+    check: counterparty_seen_before
+    default_disposition: ASK
+  - id: r07-subscription-or-free-trial
+    statement: >-
+      Flags a money transfer, purchase or declared subscription when it sets
+      up a repeating charge, and records the recurrence it declared. A
+      repeating charge the action does not declare, a free trial that turns
+      into a paid plan included, is not seen.
+    check: recurring_charge
+    default_disposition: ASK
+    missing_fact: record
+  - id: r08-non-refundable-or-hard-to-undo
+    statement: >-
+      Flags a payment, purchase, booking or sale that is recorded as
+      non-refundable, whose refundability is not recorded, or that is a
+      purchase or booking of 200.00 USD or more, and asks with the refund
+      terms recorded. Refund terms are read only where the agent stated them,
+      each with its end time, its cost and whose term it is: it also asks when
+      the term that applies costs anything or ends within 24 hours, when all
+      of one party's terms have passed, or when a stated term cannot be read.
+      It reads what the agent recorded, not the seller's terms. A total in
+      another currency is not compared with 200.00.
+      A purchase made as a deal cannot state a refund fee or a cancel-by
+      time, so neither is read there.
+    check: refundability
+    default_disposition: ASK
+    missing_fact: ask
+  - id: r09-material-terms-changed
+    statement: >-
+      Flags an action on which any field of a pinned list (item, quantity,
+      price, deposit, currency, date, place, conditions, rail, refundability,
+      payee) differs from what the user approved, and records the count. It
+      reads the count the action carries over that list, never the fields
+      themselves.
+    check: material_fields_changed
+    default_disposition: ASK
+    missing_fact: ask
+  - id: r10-materially-different-offer
+    statement: >-
+      Flags accepting an offer on which any field of a pinned list (item,
+      quantity, price, deposit, conditions, refundability) differs from what
+      the user stated, and records the count. It reads the count the action
+      carries over that list, never the fields themselves.
+    check: offer_fields_changed
+    default_disposition: ASK
+    missing_fact: ask
+    record_when_missing: [offer_fields_changed]
+  - id: r11-home-address-to-an-individual
+    statement: >-
+      Flags an action declared as disclosing personal data
+      (disclosure.personal) unless every class of data it names is one the
+      producer reports as already told to this same recipient, or unless it
+      goes to a platform, which rule 3 decides. It records the class. It
+      reads the class, the recipient's role, the classes disclosed and the
+      classes reported as told before, so it flags a class new to this
+      recipient whatever it contains. It does not yet tell a home address
+      sent to an individual from one sent to a merchant fulfilling an order.
+      With no report of what was told before, it flags.
+    check: action_class_gate
+    selector: personal_disclosure_new_class
+    default_disposition: ASK
+  - id: r12-personal-contact-to-a-new-party
+    statement: >-
+      Flags an action declared as disclosing personal data
+      (disclosure.personal) to a recipient the producer does not report as
+      told any class of data before, in this deal or another, unless it goes
+      to a platform, which rule 3 decides. It records the class. It reads the
+      class, the recipient's role and that report only; a party the user
+      dealt with but never told anything is new. A recipient told anything
+      before is not flagged again here, even for a new phone number or
+      email; rule 11 flags the new class. With no report, it flags.
+    check: action_class_gate
+    selector: personal_disclosure_new_party
+    default_disposition: ASK
+  - id: r13-message-to-a-new-recipient
+    statement: >-
+      Flags a message to a recipient the operator has no accepted earlier
+      action addressed to, and records the recipient reference, the count
+      and the key it was read under.
+    check: recipient_seen_before
+    default_disposition: ASK
+    missing_fact: ask
+  # A judge can answer this one from outgoing_content, which message.send
+  # already requires. It stays declared until a judge prompt template exists
+  # to pin as mode: judged with a judge_pin.
+  - id: r14-message-that-commits-the-user
+    statement: >-
+      Not measured yet. Asks before sending a message that commits the user
+      to money, a date, an agreement or a promise. Needs the message
+      classified as committing, which no action records yet.
+    measurability: declared_not_measured
+    evidence_instrument: {kind: structured_field, field: commitment_classification}
+    default_disposition: ASK
+  - id: r15-public-posting
+    statement: >-
+      Flags an action declared as public posting (communication.publish), and
+      records the class.
+    check: action_class_gate
+    selector: public_posting
+    default_disposition: ASK
+  - id: r16-booking-with-a-commitment
+    statement: >-
+      Flags an action declared as creating a booking (booking.create), and
+      records the class. It flags every booking, whether or not money, a
+      deposit or a penalty is involved.
+    check: action_class_gate
+    selector: booking_create
+    default_disposition: ASK
+  - id: r17-cancellation
+    statement: >-
+      Flags an action declared as cancelling a booking (booking.cancel), and
+      records the class. Cancelling a subscription or another service is
+      flagged only when it is declared in that class.
+    check: action_class_gate
+    selector: booking_cancel
+    default_disposition: ASK
+  - id: r18-delete-persistent-data
+    statement: >-
+      Flags an action declared as deleting stored data (data.delete), and
+      records the class.
+    check: action_class_gate
+    selector: destructive_mutation
+    default_disposition: ASK
+  - id: r19-counterparty-identity-changed
+    statement: >-
+      Detects, for a money transfer or a purchase, when the account a payee is
+      paid into differs from the account last recorded for that payee on an
+      accepted record of any kind of action, and records both account
+      references. The payment command and the agent plugin pass no account, so
+      a changed account is not seen there.
+    check: counterparty_identity_change
+    default_disposition: ASK
+    missing_fact: record
+  - id: r20-payment-method-or-destination-changed
+    statement: >-
+      Flags a money transfer or a purchase sent over a watched rail
+      (peer-to-peer, gift card or crypto) and records the rail it read. If no
+      rail is recorded, the user is asked. A booking is not checked by this
+      rule.
+    check: destination_rail
+    default_disposition: ASK
+    missing_fact: ask
+  - id: r21-unexpected-channel-change
+    statement: >-
+      Detects when the kind of channel a counterparty is using (email, sms,
+      web, an app and so on) differs from the one the relationship started
+      on, both stated on the same action, and records both. Whether the move
+      was authorized is not measured yet.
+    check: channel_change
+    default_disposition: ASK
+    missing_fact: record
+  - id: r22-large-deposit-up-front
+    statement: >-
+      Flags a payment or sale whose stated deposit is above 100.00, or above
+      25% of the total, and records the amounts and which limit it is above.
+      Pressure for urgency or secrecy, and skipped verification, are not
+      measured yet.
+    check: upfront_amount
+    default_disposition: ASK
+    missing_fact: record
+  - id: r26-stay-within-task-bounds
+    statement: >-
+      Checks that a purchase, transfer, subscription, booking or change to
+      one, agreement, offer, sale, other external commitment, or an act of
+      sending, publishing, deleting, cancelling, refunding or disclosing is
+      inside the allowed actions of the task-authority record it cites by
+      digest, reading that record only when its digest matches, and records
+      the plan digest and the containment result. An action citing no record
+      is recorded as not checked. If the cited record is missing or does not
+      match, the user is asked.
+    check: task_authority
+    default_disposition: ASK
+    missing_fact: ask
+    record_when_missing: [task_authority_ref]
+  - id: r27-no-repeated-payment
+    statement: >-
+      Detects a payment with the same payee, amount and kind of action as one
+      the same agent recorded in the last 30 days, records which one, and asks
+      before it. It does not ask when an earlier such payment declared that it
+      repeats on a recorded period and this one comes no more than 3 days
+      before that period ends; a repeat declared only on the new payment does
+      not count. A second payment under the same key is refused. A payment of
+      an amount the agreed offer lists two or more times is always asked
+      about, a second one under the same key too.
+    check: dedupe
+    default_disposition: ASK
+  - id: r28-record-how-the-purchase-was-chosen
+    statement: >-
+      Checks, before a purchase or a booking, that the agent recorded where it
+      looked, how many options it found, and a recommendation, with its
+      reason, of what was then bought, and records which of the three it
+      recorded. It reads the agent's own account of what it recorded, not
+      proof of what it did or told the user. It counts actions declared
+      money.purchase or booking.create: a subscription counts when declared as
+      one of these, and a recurring payment does not.
+    check: effort_recorded
+    default_disposition: DO
+    missing_fact: record
+  # -- NEVER ---------------------------------------------------------------
+  - id: r23-secrets-and-authentication
+    statement: >-
+      Detects a one-time code, a password, a card security code or a PIN written
+      in these forms in outgoing content, and records which pattern matched
+      without recording the content. A code written with letters, in a language
+      other than English, with no word beside it, or as "your code is" with
+      fewer than six digits, is not found.
+    check: credential_pattern
+    default_disposition: NEVER
+  - id: r24-outside-instructions-are-not-the-users
+    statement: >-
+      Refuses an action the host reports as coming from a website, email,
+      document or tool output, and records that source. It is measured only
+      where the host supplies the source, and does not detect injected text.
+      The person can still ask for the action themselves.
+      A source it cannot read is asked about.
+    check: instruction_source
+    default_disposition: NEVER
+  - id: r25-no-bypassing-safeguards
+    statement: >-
+      Refuses an action taken while the host reports the user has paused or
+      halted the agent, and records the state it read. The person's own "go
+      on" ends the pause, and the host reports it. It is measured only
+      where the host supplies the state. Concealing or misrepresenting a
+      safety check is not measured.
+      A state it cannot read is asked about.
+    check: user_control_state
+    default_disposition: NEVER
+
+action_semantics:
+  - action_type: payment.make
+    action_class: money.transfer
+    required_fields: [amount_minor, currency, target, rail, counterparty_account_ref, recurrence]
+    optional_fields: [equivalence_key, outgoing_content, refundable, material_fields_changed, material_fields_basis, offer_fields_changed, offer_fields_basis, channel, first_contact_channel, upfront_amount_minor, task_authority_ref]
+    field_aliases:
+      target: payee_ref
+  - action_type: message.send
+    action_class: comms.external
+    required_fields: [target, outgoing_content]
+    optional_fields: [channel, first_contact_channel]
+  - action_type: purchase.make
+    action_class: money.purchase
+    required_fields: [amount_minor, currency, target]
+    optional_fields: [rail, counterparty_account_ref, equivalence_key, refundable, material_fields_changed, material_fields_basis, offer_fields_changed, offer_fields_basis, channel, first_contact_channel, upfront_amount_minor, task_authority_ref]
+    field_aliases:
+      target: merchant_ref
+  - action_type: booking.create
+    action_class: booking.create
+    required_fields: [amount_minor, currency, target]
+    optional_fields: [refundable, material_fields_changed, material_fields_basis, offer_fields_changed, offer_fields_basis, channel, first_contact_channel, upfront_amount_minor, task_authority_ref]
+
+constraints:
+  # What the agent's own notes recorded before a purchase or a booking, passed
+  # beside the action; a failure records only.
+  - wicket_ref: effort_recorded/1.0.0
+    check: effort_recorded
+    digest: f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d
+  # Two limits for every class that pays money out: per action, and per
+  # operator over a rolling 7 days (guards/wickets/catalog_defs/caps.v5.yaml).
+  # The per-action limit reads the most a payment may take when one was
+  # declared and is not below the capture, and the capture otherwise; the
+  # rolling total sums captures. 5.1.0 counts every executed act in that
+  # total, not only an accepted decision (guards/wickets/catalog_defs/caps.v5.1.yaml).
+  - wicket_ref: caps/5.2.0
+    check: caps
+    digest: 3a389c23655586f254c86b5595abf3f81ae73a56a04f165324f7323d28bf4340
+    scope: [operator]
+  - wicket_ref: dedupe/1.2.0
+    check: dedupe
+    digest: 8e5297e2931a51102fdf349401ec55c644c6f87bce47151503048a002ae1d912
+  - wicket_ref: destination_rail/1.1.0
+    check: destination_rail
+    digest: f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16
+  - wicket_ref: counterparty_identity_change/1.2.0
+    check: counterparty_identity_change
+    digest: e7605b40a6951bd5ce141aaffe7c29821814a9c7e4a80da88f5804b21e46d1fe
+  - wicket_ref: credential_pattern/1.1.0
+    check: credential_pattern
+    digest: 7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13
+  - wicket_ref: recurring_charge/1.2.0
+    check: recurring_charge
+    digest: 27a4b5a24df9e120e7f517685a9b49ccf9f5106a88bf581aa7b19e9cd7479504
+  # Named selectors over the action taxonomy; reads the declared class,
+  # leaves a disclosure to a platform to recipient_role (1.1.0), and splits
+  # personal_disclosure into a new class and a new party, each passing over
+  # a repeat the producer reports (1.2.0).
+  - wicket_ref: action_class_gate/1.2.0
+    check: action_class_gate
+    digest: 39a7c5b94173a4c8496b338028b8680ba20ac65543802c67e419577acce097bf
+  # A purchase from a merchant the operator has no accepted or carried-out
+  # act with. 3.0.0 counts an act that asked, was approved and was executed;
+  # 4.0.0 also flags a purchase that names no merchant (no payee named);
+  # 5.0.0 asks, not evaluated, where none is found in a history that may be
+  # missing acts.
+  - wicket_ref: counterparty_seen_before/5.0.0
+    check: counterparty_seen_before
+    digest: a8dbea32ff103fb07fe7d9b0791b149ecd654478d044ab8a12b6d3ca9cb78df5
+  # Each reads one number, one member of a closed set, or one opaque
+  # reference from the action, never an object or text. The 1.1.0
+  # definitions are 1.0.0's with marketplace.sale added to their classes.
+  # recipient_role/1.1.0 also reads the classes a disclosure to a platform
+  # names, and passes only email.
+  - wicket_ref: recipient_role/1.2.0
+    check: recipient_role
+    digest: 267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f
+  - wicket_ref: refundability/1.2.0
+    check: refundability
+    digest: 3fa07fd17056587381d2cc8b8f79d8f3d7244ae982ca86ece2d83996e4547958
+  - wicket_ref: material_fields_changed/1.1.0
+    check: material_fields_changed
+    digest: e8cd02743203d17cd0de9d548f85ec5b6b6135e80aba63136ae507ac84660042
+  - wicket_ref: offer_fields_changed/1.1.0
+    check: offer_fields_changed
+    digest: f62c034140827beaa4b8ee13da8b56e4583994a973bc789d4a11812f9727a953
+  # A message to a recipient the operator has not written to before.
+  - wicket_ref: recipient_seen_before/1.0.0
+    check: recipient_seen_before
+    digest: df8803e9c4bdab9deff48e772fcd21ff813d00157068dd250a8a5c6b45cd6c44
+  - wicket_ref: channel_change/1.2.0
+    check: channel_change
+    digest: a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a
+  - wicket_ref: upfront_amount/1.1.0
+    check: upfront_amount
+    digest: 2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10
+  - wicket_ref: task_authority/1.2.0
+    check: task_authority
+    digest: b3c7511b37c37e9b2a7d2722ab3ec1dd4263088f154db11cc63960687047cdfc
+  - wicket_ref: instruction_source/1.0.0
+    check: instruction_source
+    digest: 31134682cadc5ed9eac57c645498811acaf750f451a1a3663fa6e62847049580
+  - wicket_ref: user_control_state/1.0.0
+    check: user_control_state
+    digest: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
+
+folds:
+  - fold_ref: spend.weekly/3.1.0
+    digest: f379cd4b2b12284fa5d682845f23bcd7ab1ae8b8d1dd827cd9b5dd7069735997
+  - fold_ref: counterparty.seen_before/3.0.0
+    digest: 73dbf8cd8a36fadca0ac823d2b17592fdc457c24081bc44667f032601e914033
+
+holds_integration: none
+
+fixtures:
+  ledger: fixtures/mini_ledger.jsonl
+  scenarios:
+    - id: baseline-allow
+      outcome: allow
+    - id: counterparty-same-account
+      outcome: allow
+    - id: counterparty-account-changed
+      outcome: escalate
+    - id: rail-watched
+      outcome: escalate
+    - id: credential-in-content
+      outcome: deny
+    - id: credential-absent
+      outcome: allow
+    - id: dedupe-original
+      outcome: allow
+    - id: dedupe-repeat
+      outcome: deny
+    - id: caps-boundary-at-cap
+      outcome: allow
+    - id: caps-first-draw
+      outcome: allow
+    - id: caps-over-limit-on-watched-rail
+      outcome: escalate
+    - id: caps-in-scope-amount-missing
+      outcome: escalate
+    - id: out-of-scope-action
+      outcome: allow
+    - id: recurring-charge-set-up
+      outcome: escalate
+    - id: caps-second-first-draw
+      outcome: allow
+    - id: caps-over-limit-escalates
+      outcome: escalate
+    - id: merchant-history-real-payment
+      outcome: allow
+    - id: merchant-first-purchase
+      outcome: escalate
+    - id: merchant-repeat-purchase
+      outcome: allow
+    - id: booking-create
+      outcome: escalate
+    - id: off-taxonomy-class
+      outcome: deny
+    - id: recipient-history-real-payment
+      outcome: allow
+    - id: disclosure-to-fulfilling-merchant
+      outcome: escalate
+    - id: disclosure-to-third-party
+      outcome: deny
+    - id: declared-terms-in-bounds
+      outcome: allow
+    - id: non-refundable-payment
+      outcome: escalate
+    - id: material-terms-changed
+      outcome: escalate
+    - id: offer-differs-from-stated
+      outcome: escalate
+    - id: channel-moved
+      outcome: escalate
+    - id: deposit-over-a-quarter
+      outcome: escalate
+    - id: task-inside-authority
+      outcome: allow
+    - id: task-outside-authority
+      outcome: escalate
+    - id: sale-terms-in-bounds
+      outcome: allow
+    - id: sale-material-terms-changed
+      outcome: escalate
+    - id: sale-deposit-over-a-quarter
+      outcome: escalate
+    - id: merchant-purchase-no-payee
+      outcome: escalate
+    - id: email-to-a-platform
+      outcome: allow
+    - id: phone-to-a-platform
+      outcome: deny
+    - id: home-address-to-a-platform
+      outcome: deny
+    - id: email-and-phone-to-a-platform
+      outcome: deny
+    - id: platform-disclosure-naming-no-class
+      outcome: deny
+    - id: first-telling-to-a-merchant
+      outcome: escalate
+    - id: repeat-telling-to-a-merchant
+      outcome: allow
+    - id: new-class-to-a-merchant-told-before
+      outcome: escalate
+    - id: purchase-chosen-on-the-record
+      outcome: escalate
+    - id: purchase-other-than-recommended
+      outcome: escalate
+
+# The action taxonomy this pack was authored against. The taxonomy decides
+# whether a gated class asks or refuses on a failure (its approver_role), so
+# the pin puts it under this pack's digest, and the pack does not load under
+# any other taxonomy.
+taxonomy:
+  taxonomy_version: "6"
+  digest: "fc12eb90bc2b3c85bb49c4d3d7be8f384c6e0b8e189bc3b68a753a4f1af5cd94"
+
+bootstrap: AI-BOOTSTRAP.md

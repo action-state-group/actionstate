@@ -33,7 +33,7 @@ from ..packs.schema import PackDefinition
 from ..policy.limits import read_caps_limits
 from ..policy.profile import PolicyProfile
 from .live_history import HistoryLedger, history_ledger
-from .replay import action_for_check_input
+from .replay import action_for_check_input, with_offer
 
 __all__ = ["LiveCheck", "decide_check_input", "decide_sale_bundle", "decide_steps", "live_engine"]
 
@@ -89,7 +89,7 @@ def decide_check_input(
         written = history_ledger(envelope, store, caps_fold=caps_fold) if with_history else HistoryLedger(True, 0, 0, 0)
         ledger = [r.capsule for r in store.find()]
         record = envelope["record"]
-        action = action_for_check_input(record, item_ref=envelope.get("item_ref"))
+        action = with_offer(action_for_check_input(record, item_ref=envelope.get("item_ref")), envelope.get("offer"))
         decision = engine.check(
             action,
             task_authority_record=envelope.get("task_authority_record"),

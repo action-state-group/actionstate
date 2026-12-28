@@ -1,0 +1,11 @@
+# destination_rail wicket: destination_rail/1.0.0's config with money.purchase added to
+# action_classes. destination_rail/1.0.0 (destination_rail.yaml) stays as it was for the packs that pin it.
+wicket_id: destination_rail/1.1.0
+check: destination_rail
+semantics: >-
+  An action in action_classes whose rail is one of watched_rails fails. One
+  that carries no rail is not applicable, in scope; any other action class is
+  out of scope.
+config:
+  action_classes: [money.transfer, money.purchase]
+  watched_rails: [crypto, gift_card, p2p]
