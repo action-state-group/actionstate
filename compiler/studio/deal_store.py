@@ -180,13 +180,13 @@ PAYLOADS_EXTENSION = "evidencebook/payloads"
 
 
 def no_duplicate_keys(pairs):
-    """A json.loads object_pairs_hook that refuses contents listed twice under one digest: readers differ on
-    which one they keep."""
+    """A json.loads object_pairs_hook that refuses a name given twice: readers differ on which value they keep."""
     seen = set()
     for key, _ in pairs:
-        if key in seen and re.fullmatch(r"[0-9a-f]{64}", key):
-            raise ValueError(f"the file lists contents under {key[:8]} twice. Do not rely on this file: "
-                             "ask whoever sent it for the original.")
+        if key in seen:
+            said = (f"the file lists contents under {key[:8]} twice." if re.fullmatch(r"[0-9a-f]{64}", key)
+                    else f"the file has the name {json.dumps(key)} twice.")
+            raise ValueError(f"{said} Do not rely on this file: ask whoever sent it for the original.")
         seen.add(key)
     return dict(pairs)
 

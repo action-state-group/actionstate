@@ -1376,6 +1376,8 @@ class V1StoreRead(unittest.TestCase):
         self.assertNotIn("accepted_price", deal_store.sale_from_bundle("d", bundle))  # withheld, as before
         with self.assertRaisesRegex(ValueError, "contents under aaaaaaaa twice"):
             json.loads('{"%s": 1, "%s": 2}' % ("a" * 64, "a" * 64), object_pairs_hook=deal_store.no_duplicate_keys)
+        with self.assertRaisesRegex(ValueError, 'the file has the name "extensions" twice'):
+            json.loads('{"extensions": {}, "extensions": {}}', object_pairs_hook=deal_store.no_duplicate_keys)
 
     def test_a_bundle_gives_the_sale_members_the_fold_reads(self):
         import deal_store

@@ -202,6 +202,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from evidence_contract import grants_out_of_scope  # noqa: E402
 import deal_store  # noqa: E402
+import file_check  # noqa: E402
 import pack_compile  # noqa: E402
 import instrument_pin  # noqa: E402
 import jev_judge  # noqa: E402
@@ -317,14 +318,22 @@ def select_clauses(pack, rule_ids):
     return [by_rule_id[r] for r in rule_ids]
 
 
-def load_bundle(path):
+def bundle_as_sent(raw):
+    """The bundle as the file has it, before load_bundle takes anything out."""
+    return json.loads(raw.decode("utf-8"))
+
+
+def load_bundle(path, raw=None):
     """The bundle at path, its carried payloads checked (actionstate#3799): one that does not hash to its name, or
     a key given twice, is refused before anything reads it; one no record names is dropped, and said, so the judge
     never reads it."""
     try:
-        bundle = load_json(path, "bundle", object_pairs_hook=deal_store.no_duplicate_keys)
-    except json.JSONDecodeError:
-        raise
+        if raw is None:
+            bundle = load_json(path, "bundle", object_pairs_hook=deal_store.no_duplicate_keys)
+        else:
+            bundle = json.loads(raw.decode("utf-8"), object_pairs_hook=deal_store.no_duplicate_keys)
+    except json.JSONDecodeError as e:
+        raise BadInput(f"bundle {path!r} is not valid JSON: {e}")
     except ValueError as e:
         raise BadInput(f"bundle {path!r}: {e}")
     if not isinstance(bundle, dict) or bundle.get("bundle_kind") != BUNDLE_KIND:
@@ -1112,6 +1121,8 @@ def main(argv):
     ap.add_argument("--sidecar", type=pathlib.Path, default=None,
                     help="write the judge sidecar here (default: <out>.judge.json next to --out; "
                          "required when the Result goes to stdout)")
+    ap.add_argument("--skip-verify", action="store_true",
+                    help="judge a file capsulectl has not verified; the run says it was not checked")
     args = ap.parse_args(argv)
     if args.out is None and args.sidecar is None:
         # Refused before the judge is consulted: a Result on stdout with no
@@ -1147,7 +1158,13 @@ def main(argv):
 
     try:
         pack = load_pack(args.pack)
-        bundle = load_bundle(args.bundle)
+        # Read once: the bytes verified are the bytes judged.
+        raw = args.bundle.read_bytes()
+        bundle = load_bundle(args.bundle, raw)
+        checked = file_check.skipped() if args.skip_verify else file_check.check(raw, bundle_as_sent(raw))
+        print(file_check.words(checked), file=sys.stderr)
+        if checked["output"]:
+            print(checked["output"].rstrip(), file=sys.stderr)
         command = CommandJudge(args.judge_cmd, judge_model_id, args.judge_timeout) if args.judge_cmd is not None else None
         prefix = pack.get("code_check_ruleset") if isinstance(pack, dict) else None
         supplied = code_checks(bundle, prefix) if prefix else None
@@ -1159,6 +1176,9 @@ def main(argv):
     except jev_judge.JudgeError as e:  # e.g. an unknown JEV_JUDGE_BACKEND, before any call
         print(f"judge backend failure: {e}", file=sys.stderr)
         return 2
+    except file_check.Refused as e:
+        print(str(e), file=sys.stderr)
+        return 1
     except (BadInput, RollupError, EvidenceUnavailable, OSError) as e:
         print(f"bad input: {e}", file=sys.stderr)
         return 1
