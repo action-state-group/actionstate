@@ -636,9 +636,9 @@ the body MUST be valid under v0's closed `body_check`.
 A check records an account number in `terms.conditions.bank_account` as `ending <last four>
 sha256-<64 hex>`: HMAC-SHA-256, under a key of the deal kept in the holder's store, of
 `x-deal/bank-account`, a zero byte and the number without spaces, hyphens, dots and slashes, letters
-upper case. Within one party's records of a deal the same number always gives the same value; except
-for a number an offer carries, below, the buyer's value and the seller's differ, so the two cannot be
-compared. Values from different deals cannot be compared. It is not a plain hash, and the number alone
+upper case. Except for a number an offer carries, below, the same number always gives the same value
+within one party's records of a deal, and the buyer's value and the seller's differ, so the two cannot
+be compared. Values from different deals cannot be compared. It is not a plain hash, and the number alone
 does not reproduce it: except for a number an offer carries, for another party to compare, the holder
 discloses the number and that key. A value that gives only the last four digits ("ending 4471") is
 recorded as written.
@@ -650,9 +650,9 @@ no record or copy. Whoever holds both can recompute the form. A receiver recompu
 number and value in the file and refuses the offer where it differs. Where the receiver has had no
 file carrying the number, the account is not checked and never reads as a match. A check that gives
 the offer's number, by a holder of that number and value, records it as the offer did and needs no key
-of the deal for it; a check that gives another number records it under the deal's key. An account
-recorded before the number arrived stays under the deal's key, so that one number then has two
-recorded values; a holder of both reads them as the same account.
+of the deal for it; a check that gives another number records it under the deal's key. The request a buyer's
+intent states and the terms a change states are recorded under the deal's key, so the offer's number
+then has two recorded values; a holder of the number and value reads them as the same account.
 
 The request a buyer's intent states and the terms a change states record an account the same way.
 Once an account was recorded under the deal's key, a check that has to record or compare an account
