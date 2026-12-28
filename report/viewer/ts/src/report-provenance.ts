@@ -377,8 +377,17 @@ export async function tallyJudges(
     else entry.parts.set(new TextDecoder().decode(jcs(parts)), parts);
     pins.set(digest, entry);
   };
-  const said = new Set(claims.map((claim) => approvals.get(claim)));
-  const approval = APPROVALS.find((a) => said.has(a));
+  // Where any claim states a status, a judged claim that states none is not approved.
+  const said = new Set(
+    claims
+      .filter((c) => c.type !== "calibration" && c.tier !== "recomputed")
+      .map((c) => approvals.get(c)),
+  );
+  const approval = claims.some((c) => approvals.has(c))
+    ? APPROVALS.find(
+        (a) => said.has(a) || (a === "not_approved" && said.has(undefined)),
+      )
+    : undefined;
   for (const claim of claims) {
     // A claim with no evidence cites no report; one whose report is not in
     // the bundle still counts toward "N of M", as not carried.
