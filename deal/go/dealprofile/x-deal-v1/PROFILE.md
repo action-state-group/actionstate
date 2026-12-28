@@ -638,7 +638,8 @@ sha256-<64 hex>`: HMAC-SHA-256, under a key of the deal kept in the holder's sto
 `x-deal/bank-account`, a zero byte and the number without spaces, hyphens, dots and slashes, letters
 upper case. It is not a plain hash, and the number alone does not reproduce it: for another party to
 compare, the holder discloses the number and that key. A value that gives only the last four digits
-("ending 4471") is recorded as written. Once an account was recorded in this form, a check that has
+("ending 4471") is recorded as written. The request a
+buyer's intent states and the terms a change states record an account the same way. Once an account was recorded in this form, a check that has
 to record or compare an account number when the store no longer has the deal's key is refused, and no
 account is reported as unchanged.
 

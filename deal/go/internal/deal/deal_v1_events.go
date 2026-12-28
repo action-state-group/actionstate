@@ -442,6 +442,9 @@ func (s *dealSession) openV1(ctx context.Context, dealID string, raw, opening []
 	if d == nil {
 		return nil, cli.InputError("deal " + dealID + " is not an x-deal-v1 deal this profile holds")
 	}
+	if err := s.notedAccounts(ctx, dealID, nil, &intentIn.Asked); err != nil {
+		return nil, err
+	}
 	role := d.Role
 	if intentIn.PartyRole != "" && intentIn.PartyRole != role {
 		return nil, cli.InputError("intent.party_role is " + intentIn.PartyRole + ", but this profile is the " + role + " in deal " + dealID)

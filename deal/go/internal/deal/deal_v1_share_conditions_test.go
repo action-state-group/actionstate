@@ -425,3 +425,77 @@ func TestTheOwnPageSaysSoBeforeYouNoteAnything(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, withoutViewerRuntime(page), "full number is in the offer record inside this file.")
 }
+
+// actionstate#3827: an account the request states is in no record and in no
+// file by its number, the holder's own included.
+func TestANotedAccountIsInNoFileByItsNumber(t *testing.T) {
+	const account = "482913"
+	usePluginVerify(t)
+	h := &handshakeV1{seller: newV1Side(t), buyer: newV1Side(t)}
+	dir := t.TempDir()
+	offerFile, agreement := filepath.Join(dir, "offer.json"), filepath.Join(dir, "agreement.json")
+	res := dealRun(t, "offer", "--input", writeJSON(t, oneForum(h.seller.party.signer)), "--out", offerFile)
+	h.dealID, h.offer = res["deal_id"].(string), res["offer"].(string)
+	h.seller.act(t)
+	dealRun(t, "receive", offerFile)
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", agreement)
+	h.buyer.act(t)
+	dealRun(t, "receive", agreement)
+	intent := strings.Replace(strings.Replace(v1BuyerIntent, "5000", "9000", 1), `{`, `{"asked":{"conditions":{"bank_account":"`+account+`"}},`, 1)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, intent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(dir, "buyer.json"))
+	dealRun(t, "tick", "--now")
+
+	withSession(t, func(s *dealSession) {
+		journal, err := s.v1DealJournal(t.Context(), h.dealID)
+		require.NoError(t, err)
+		raw, err := json.Marshal(journal)
+		require.NoError(t, err)
+		assert.NotContains(t, string(raw), account, "the intent record")
+		assert.Contains(t, string(raw), "ending 2913 sha256-", "the intent record")
+	})
+	for name, args := range map[string][]string{
+		"own bundle":   {"report", "--deal", h.dealID, "--bundle"},
+		"own page":     {"report", "--deal", h.dealID, "--html"},
+		"counterparty": {"report", "--deal", h.dealID, "--share", "counterparty", "--to", "the reader", "--bundle"},
+		"audit":        {"report", "--deal", h.dealID, "--share", "audit", "--to", "the reader", "--bundle"},
+		"adjudicator":  {"report", "--deal", h.dealID, "--share", "adjudicator", "--to", "the reader", "--bundle"},
+		"dispute":      {"dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out"},
+	} {
+		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "-"))
+		dealRun(t, append(args, path)...)
+		assert.NotContains(t, string(mustRead(t, path)), account, name)
+	}
+}
+
+// The same on an x-deal-v0 deal, for the request and for a change, and a
+// value that cannot be recorded safely is refused without being repeated.
+func TestANotedAccountOnAV0Deal(t *testing.T) {
+	const account = "482913"
+	id := stickerDeal(t, "card", false)
+	note := func(kind, in string) []string {
+		return []string{"note", "--deal", id, "--kind", kind, "--input", writeJSON(t, in)}
+	}
+	dealRun(t, note("intent", `{"verbatim":"buy the sticker","asked":{"conditions":{"bank_account":"`+account+`"}}}`)...)
+	dealRun(t, note("change", `{"source":"the shop","terms":{"conditions":{"bank_account":"`+account+`"}}}`)...)
+	for _, kind := range [][2]string{
+		{"intent", `{"verbatim":"buy it","asked":{"conditions":{"bank_account":"12345:67890"}}}`},
+		{"change", `{"source":"the shop","terms":{"conditions":{"bank_account":"12345:67890"}}}`},
+	} {
+		refusal := v1Err(t, note(kind[0], kind[1])...)
+		assert.Contains(t, refusal, "terms.conditions.bank_account", kind[0])
+		assert.NotContains(t, refusal, "12345:67890", kind[0])
+	}
+	_, export := exportRecords(t, id)
+	assert.NotContains(t, string(mustRead(t, export)), account, "the records")
+	dir := t.TempDir()
+	for name, args := range map[string][]string{
+		"own bundle":   {"report", "--deal", id, "--bundle"},
+		"own page":     {"report", "--deal", id, "--html"},
+		"counterparty": {"report", "--deal", id, "--share", "counterparty", "--to", "the reader", "--html"},
+	} {
+		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "-"))
+		dealRun(t, append(args, path)...)
+		assert.NotContains(t, string(mustRead(t, path)), account, name)
+	}
+}
