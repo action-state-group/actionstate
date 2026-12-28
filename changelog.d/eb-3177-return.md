@@ -1,0 +1,1 @@
+- The deal skill's selling steps say how to record a return the user received (#3177).
