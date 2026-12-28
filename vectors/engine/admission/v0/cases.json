@@ -7959,6 +7959,155 @@
     "tier": "T0",
     "block_sha256": "12911656d97defc4d4a13ce60cde86450c2264573e2edcb8462f3416a389fe69"
    }
+  },
+  {
+   "case": "it-invoice-with-term-goes",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "invoice",
+     "term": "30 days after invoice"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "fd0b6181bddf48b4becb558ee1a311f5f156e0dd7c69d07615f07e5ff9aa0060"
+   }
+  },
+  {
+   "case": "it-invoice-without-term-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "invoice"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-invoice-blank-term-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "invoice",
+     "term": " \t"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-card-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "card",
+     "refundable": true,
+     "term": "30 days after invoice"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-rail-case-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "rail": "Invoice",
+     "term": "30 days after invoice"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "1f710d987a45ae88d60018aa61e63d03fc4597fb9cd28694ed651e33fa13c1dd"
+   }
+  },
+  {
+   "case": "it-no-rail-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    },
+    "payment": {
+     "term": "30 days after invoice"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "aca9fcaf30b114959b57b9696b80bd962a04e9eb31aa069f4728e5e2086de4af"
+   }
+  },
+  {
+   "case": "it-no-payment-limits",
+   "pack": "packs/invoice-term.json",
+   "input": {
+    "now": "2026-12-28T12:00:00Z",
+    "amount": "40000",
+    "currency": "USD",
+    "operator": {
+     "deny_listed": false
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "aca9fcaf30b114959b57b9696b80bd962a04e9eb31aa069f4728e5e2086de4af"
+   }
   }
  ]
 }

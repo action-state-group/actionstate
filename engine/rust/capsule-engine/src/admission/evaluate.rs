@@ -10,7 +10,7 @@ use super::decision::{AskOut, Coverage, Decision, Effect, NotCounted, PackRef, R
 use super::pack::{OnFail, Pack, Row, SOURCE_JUDGED};
 use super::{
     Card, Checkpoint, Inputs, Pin, Served, ServedPeriod, Timestamp, Verdict, CARD_UNVERIFIABLE, CARD_VERIFIED,
-    INFERENCE_SERVICE_HISTORY_PROPERTIES, LABEL_UNKNOWN_WITNESS, LABEL_UNWITNESSED, LABEL_WITNESSED, RAIL_CARD,
+    INFERENCE_SERVICE_HISTORY_PROPERTIES, LABEL_UNKNOWN_WITNESS, LABEL_UNWITNESSED, LABEL_WITNESSED, RAIL_CARD, RAIL_INVOICE,
     REASON_NO_DISPUTE_TALLY, SUPPRESSED_BELOW_FLOOR, SUPPRESSED_COMPLEMENTARY,
 };
 use crate::canon;
@@ -359,6 +359,16 @@ fn refundable_card(input: &Inputs) -> Option<bool> {
         (Some(RAIL_CARD), Some(true)) => Some(true),
         _ => None,
     }
+}
+
+/// evaluate.go invoiceWithTerm (actionstate#3836): whether the deal is to be
+/// paid by invoice with a stated payment term. false for another rail, or for
+/// an invoice with no term or a blank one; None (not_read) when no rail is
+/// recorded.
+fn invoice_with_term(input: &Inputs) -> Option<bool> {
+    let pay = &input.payment;
+    let rail = pay.rail.as_deref()?;
+    Some(rail == RAIL_INVOICE && pay.term.as_deref().is_some_and(|t| !t.trim().is_empty()))
 }
 
 /// evaluate.go bandDecadeMax: a card band outside it is not counted.
@@ -743,6 +753,7 @@ fn read_row(r: &Row, input: &Inputs, p: &Pack) -> RowResult {
         "stake.covers_deal" => stake_covers(input, p).map_or_else(not_read, |c| result(of(c))),
         "deal.within_buyer_limit" => within_buyer_limit(input, p).map_or_else(not_read, |c| result(of(c))),
         "deal.refundable_card" => refundable_card(input).map_or_else(not_read, |c| result(of(c))),
+        "deal.invoice_with_term" => invoice_with_term(input).map_or_else(not_read, |c| result(of(c))),
         "card.band_history_or_stake" => ladder(r, input, p),
         // Open disputes stand beside the ladder, never inside its adverse
         // share (evidencebook-skills#87).

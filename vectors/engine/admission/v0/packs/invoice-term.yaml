@@ -1,0 +1,36 @@
+# A test admission pack for deal.invoice_with_term (profile section 5,
+# actionstate#3836). Every number is a placeholder.
+pack_id: asg/admission_invoice_term_test/0.1.0
+pack_version: 0.1.0
+scope:
+  kind: admission
+source: actionstate#3836
+outcomes: ["GO", "LIMIT", "NO"]
+missing: "LIMIT"
+accept:
+  USD: {band: USD, scale: 0}
+tiers:
+  - id: T0
+    max_decade: {}
+  - id: T1
+    max_decade: {USD: 9}
+budget:
+  max_asks: 0
+  deadline_s: 3600
+trust_roots:
+  controllers: []
+  witnesses: []
+  judges: []
+rows:
+  - id: deny-list
+    statement: The counterparty is not on the operator's deny list.
+    source: operator
+    check: operator.not_deny_listed
+    from: T0
+    on_fail: "NO"
+  - id: invoice-with-term
+    statement: The order is to be paid by invoice, and the offer states a payment term.
+    source: deal
+    check: deal.invoice_with_term
+    from: T1
+    on_fail: "LIMIT"

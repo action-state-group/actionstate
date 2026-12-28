@@ -194,6 +194,7 @@ records its count, and its denominator where one exists.
 | `card.witness_receipts` | card | `min` | witness receipts the verifier counted on the card's checkpoints ≥ `min` (§3.5) | card not verified, or the verifier counted none | receipts / checkpoints |
 | `deal.within_buyer_limit` | deal | | the deal's amount is at most the buyer's limit for the purchase, in the same currency, compared exactly (§3); a limit in another currency fails, never converted | no limit stated, or the limit's or the deal's amount does not read | |
 | `deal.refundable_card` | deal | | the rail is `card` and the payment is recorded as refundable; fails when the rail is recorded as another (the token is compared exactly) or the payment as not refundable | the rail or the refundability is not recorded, and what is recorded could still be a refundable card payment | |
+| `deal.invoice_with_term` | deal | | the rail is `invoice` and the payment term is stated (not blank); fails for another rail (the token is compared exactly) or for no or a blank term. It does not read the term's text, a due date or an invoice (actionstate#3836) | no rail is recorded | |
 | `judged` | judged | | the judge met the row | not judged, or judged by a judge outside `trust_roots.judges` (reported, not counted) | |
 
 **A missing input versus nothing to read.** `not_read` has two causes. The
@@ -606,9 +607,10 @@ The evaluator's input is the deal and what was received:
   - verified vouches (by controller) and the counterparty's own controller;
   - any stake posted on the deal, with its rail's pin `{id, digest}`;
   - judged rows' results, each with its judge.
-- **The deal source** (#1715): `payment`, `{rail, refundable}`, each absent
-  when the holder recorded none (`rail` a token such as `card` or
-  `lightning`, `refundable` true or false); and `buyer_limit`,
+- **The deal source** (#1715): `payment`, `{rail, refundable, term}`, each absent
+  when the holder recorded none (`rail` a token such as `card`, `invoice` or
+  `lightning`, `refundable` true or false, `term` the payment term the offer
+  states, actionstate#3836); and `buyer_limit`,
   `{amount, currency}` in the deal's amount form, absent or null when the
   buyer stated none.
 - **Asks:** the asks already made (by derivation, with their state) and the
@@ -726,7 +728,8 @@ Added after the first v0 compile (#79, #87, capsule-engine#273):
 - **Disputes decided against the counterparty** (§3.3), `card.disputes_against`,
   and the row field `on_unread` (§4, step 4) (#280).
 - **The deal source** (§2), `deal.within_buyer_limit` and
-  `deal.refundable_card` with the inputs `payment` and `buyer_limit`;
+  `deal.refundable_card` with the inputs `payment` and `buyer_limit`, and
+  `deal.invoice_with_term` (actionstate#3836);
   `on_unread: "no_card"` on card rows and the decision's `card_received`
   (§4, step 4; §5); and a tier that names no unit (§3). The retail pack
   `asg/admission_retail/1.0.0` uses them (#1715).

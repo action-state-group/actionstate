@@ -286,10 +286,11 @@ fn decode_input(raw: &Value) -> Inputs {
     };
     // The deal source (evidencebook#1715): how it is paid, each member absent
     // when not recorded, and the buyer's limit, null when none was stated.
-    let payment = object(v.get("payment").unwrap_or(&empty), &["rail", "refundable"], "payment");
+    let payment = object(v.get("payment").unwrap_or(&empty), &["rail", "refundable", "term"], "payment");
     input.payment = Payment {
         rail: null_or(payment, "rail").map(|r| r.as_str().unwrap().to_string()),
         refundable: opt_bool(payment, "refundable"),
+        term: null_or(payment, "term").map(|r| r.as_str().unwrap().to_string()),
     };
     input.buyer_limit = null_or(v, "buyer_limit").map(|l| {
         let l = object(l, &["amount", "currency"], "buyer_limit");

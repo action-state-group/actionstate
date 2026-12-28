@@ -55,17 +55,22 @@ type Inputs struct {
 	BuyerLimit *BuyerLimit
 }
 
-// Payment is how a deal is paid, as the holder recorded it: the rail token
-// and whether the payment is refundable, each nil when not recorded. Only
-// the rail RailCard recorded refundable is a refundable card payment; a rail
-// token is never read as a refund promise by itself.
+// Payment is how a deal is paid, as the holder recorded it: the rail token,
+// whether the payment is refundable, and the payment term the offer states,
+// each nil when not recorded. Only the rail RailCard recorded refundable is a
+// refundable card payment; a rail token is never read as a refund promise by
+// itself.
 type Payment struct {
 	Rail       *string
 	Refundable *bool
+	Term       *string
 }
 
 // RailCard is the rail token of a card payment.
 const RailCard = "card"
+
+// RailInvoice is the rail token of a payment by invoice.
+const RailInvoice = "invoice"
 
 // BuyerLimit is the limit a buyer stated for a purchase: a plain decimal in
 // its currency, the form of the deal's Amount. It is never converted: a
@@ -852,6 +857,7 @@ var predicates = map[string]predicate{
 	"card.not_stapled":                  {SourceCard, nil},
 	"deal.within_buyer_limit":           {SourceDeal, nil},
 	"deal.refundable_card":              {SourceDeal, nil},
+	"deal.invoice_with_term":            {SourceDeal, nil},
 	"judged":                            {SourceJudged, nil},
 }
 
@@ -903,6 +909,16 @@ func refundableCard(p Payment) (card, read bool) {
 		return true, true
 	}
 	return false, false
+}
+
+// invoiceWithTerm reports whether the deal is to be paid by invoice with a
+// stated payment term (actionstate#3836): false for another rail, or for an
+// invoice with no term or a blank one; not read when no rail is recorded.
+func invoiceWithTerm(p Payment) (invoice, read bool) {
+	if p.Rail == nil {
+		return false, false
+	}
+	return *p.Rail == RailInvoice && p.Term != nil && strings.TrimSpace(*p.Term) != "", true
 }
 
 // bandDecadeMax bounds a card band's decade; a band outside it is not
@@ -1327,6 +1343,12 @@ func readRow(r Row, in Inputs, accept map[string]Unit, roots TrustRoots) RowResu
 				return RowResult{Result: NotRead}
 			}
 			return RowResult{Result: of(card)}
+		case "deal.invoice_with_term":
+			invoice, read := invoiceWithTerm(in.Payment)
+			if !read {
+				return RowResult{Result: NotRead}
+			}
+			return RowResult{Result: of(invoice)}
 		case "card.band_history_or_stake":
 			return ladder(r, in, accept, roots)
 		case "card.open_disputes":

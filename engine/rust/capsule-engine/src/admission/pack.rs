@@ -43,7 +43,7 @@ const MAY_DECIDE_NO: [&str; 3] = [SOURCE_PLATFORM, SOURCE_OWN_HISTORY, SOURCE_OP
 
 /// evaluate.go predicates: each admission check, the source it reads and
 /// the params it takes. The list is closed and versioned with the evaluator.
-pub(crate) const PREDICATES: [(&str, &str, &[&str]); 41] = [
+pub(crate) const PREDICATES: [(&str, &str, &[&str]); 42] = [
     ("platform.attestation_not_invalid", SOURCE_PLATFORM, &[]),
     ("platform.owner_signed", SOURCE_PLATFORM, &[]),
     ("card.verified", SOURCE_CARD, &[]),
@@ -84,6 +84,7 @@ pub(crate) const PREDICATES: [(&str, &str, &[&str]); 41] = [
     ("card.not_stapled", SOURCE_CARD, &[]),
     ("deal.within_buyer_limit", SOURCE_DEAL, &[]),
     ("deal.refundable_card", SOURCE_DEAL, &[]),
+    ("deal.invoice_with_term", SOURCE_DEAL, &[]),
     ("judged", SOURCE_JUDGED, &[]),
 ];
 
