@@ -618,12 +618,12 @@ var closeKeys = map[string]string{"completed": "say.close.received", "not_select
 // only when a passing signature fits it, and the shop only for a signature of
 // its own domain (evidencebook#3588), read from the leg's first contact,
 // which a change the agent reports does not move.
-func emailLines(w cli.Wording, m *merchantEmail, state dealState) []string {
+func emailLines(w cli.Wording, m *merchantEmail, state dealState, compared []comparedValue) []string {
 	if m.DKIM.Result != "pass" || !m.DKIM.Merchant {
-		return []string{
+		return append([]string{
 			w.Line("say.email.added", cli.V{"sender": "an unconfirmed sender"}),
 			w.Line("say.verify_email.failed", cli.V{"sender": unconfirmedSender}),
-		}
+		}, comparedLines(w, compared)...)
 	}
 	sender := ""
 	if signedByShop(m.DKIM, state.legFirst) {
@@ -632,10 +632,45 @@ func emailLines(w cli.Wording, m *merchantEmail, state dealState) []string {
 	if sender == "" {
 		sender = m.DKIM.FromDomain
 	}
-	return []string{
+	return append([]string{
 		w.Line("say.email.added", cli.V{"sender": sender}),
 		w.Line("say.verify_email.ok", cli.V{"sender": sender, "domain": m.DKIM.signer()}),
+	}, comparedLines(w, compared)...)
+}
+
+// comparedLines say what of a confirmation was compared with the deal
+// (actionstate#3816): what matched, named; each difference; a total checked
+// only against the person's limit; and what was not compared. Never that
+// everything matches. A duplicate charge or an early charge that was not
+// found is not said.
+func comparedLines(w cli.Wording, compared []comparedValue) []string {
+	var matched, missing, differs []string
+	limit := ""
+	for _, v := range compared {
+		agreed := v.What == "total" || v.What == "quantity"
+		switch {
+		case v.Result == "differs":
+			differs = append(differs, v.Detail+".")
+		case v.Result == "match":
+			matched = append(matched, w.Line("say.compared."+v.What, nil))
+		case v.Result == "within_limit":
+			limit = w.Line("say.compared.within_limit", nil)
+		case v.Result == "not_compared" && agreed:
+			missing = append(missing, w.Line("say.compared."+v.What, nil))
+		}
 	}
+	var lines []string
+	if len(matched) > 0 {
+		lines = append(lines, w.Line("say.compared.matches", cli.V{"what": strings.Join(matched, ", ")}))
+	}
+	lines = append(lines, differs...)
+	if limit != "" {
+		lines = append(lines, limit)
+	}
+	if len(missing) > 0 {
+		lines = append(lines, w.Line("say.compared.not", cli.V{"what": strings.Join(missing, ", ")}))
+	}
+	return lines
 }
 
 // unconfirmedSender stands for a From line no passing signature fits.

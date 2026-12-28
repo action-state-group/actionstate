@@ -366,7 +366,7 @@ func TestNoLineIsSpokenHalfFilled(t *testing.T) {
 	assert.Equal(t, "An unconfirmed sender's email did not check out, so I'm not relying on it.", verifyEmailLine(w, "", "shop.example", false, "").Say)
 	unsigned := &merchantEmail{DKIM: merchantEmailVerdict{Result: "none", FromDomain: "shop.example"}}
 	assert.Equal(t, []string{"Added an unconfirmed sender's email to our receipt.", "An unconfirmed sender's email did not check out, so I'm not relying on it."},
-		emailLines(w, unsigned, dealState{legFirst: dealWho{Name: "Shop", Domain: "shop.example"}}))
+		emailLines(w, unsigned, dealState{legFirst: dealWho{Name: "Shop", Domain: "shop.example"}}, nil))
 }
 
 // Two answers that read the same are said once on the receipt.
@@ -524,4 +524,22 @@ func TestFormatMoneyWritesTheCurrencysDecimals(t *testing.T) {
 	} {
 		assert.Equal(t, want, formatMoney(1500, currency), currency)
 	}
+}
+
+// The line after a confirmation names what was compared, and never says that
+// everything matches (actionstate#3816).
+func TestComparedLinesNameWhatWasCompared(t *testing.T) {
+	w := cli.BuiltinWording()
+	v := func(what, result, detail string) comparedValue {
+		return comparedValue{What: what, Result: result, Detail: detail}
+	}
+	assert.Equal(t, []string{"The confirmation matches what you agreed on: total, quantity."},
+		comparedLines(w, []comparedValue{v("total", "match", ""), v("quantity", "match", ""), v("charged_before_cancel_by", "not_compared", ""), v("duplicate_charge", "none_found", "")}))
+	assert.Equal(t, []string{"The confirmation matches what you agreed on: quantity.", "The total is within your limit. No agreed total was recorded to compare it with."},
+		comparedLines(w, []comparedValue{v("total", "within_limit", ""), v("quantity", "match", "")}))
+	assert.Equal(t, []string{"Approved $48.00; the shop's email says $64.00.", "Not compared: quantity."},
+		comparedLines(w, []comparedValue{v("total", "differs", "Approved $48.00; the shop's email says $64.00"), v("quantity", "not_compared", "")}))
+	assert.Equal(t, []string{"Not compared: total, quantity."},
+		comparedLines(w, []comparedValue{v("total", "not_compared", ""), v("quantity", "not_compared", "")}))
+	assert.Empty(t, comparedLines(w, nil))
 }
