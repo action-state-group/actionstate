@@ -1158,6 +1158,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
+	// What a business check could not compare comes first: it is never
+	// dropped for another line. No other deal's card changes for it.
+	if line := notComparedLine(w, r); state.business && line != "" {
+		ask.GoodToKnow = line
+	}
 	// Said once, under good to know, never in the reasons. A line that ends in a link is followed by a
 	// line break, not a period (a period would read as part of the link).
 	extra := pickNoteList(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false)
@@ -1826,15 +1831,20 @@ func outsideValue(a dealcheck.MaterialityAttribute) string {
 	return a.Value
 }
 
+// notComparedLine names everything a check could not compare, "" when there
+// is nothing.
+func notComparedLine(w cli.Wording, r dealCheckResult) string {
+	skipped := slices.DeleteFunc(slices.Clone(r.Unverified), func(u string) bool { return !isNotCompared(u) })
+	if len(skipped) == 0 {
+		return ""
+	}
+	return w.Line("card.good_to_know.unverified", cli.V{"claim": strings.Join(skipped, "; ")})
+}
+
 // cardGoodToKnow is at most one line: a choice the agent made that did not
 // pause (never a default: quantity 1, free shipping), or else a claim the
 // decision rests on that nobody checked.
 func cardGoodToKnow(w cli.Wording, r dealCheckResult, itemAsked bool) string {
-	// What a business check could not compare comes first, all of it: it is
-	// never dropped for another line.
-	if skipped := slices.DeleteFunc(slices.Clone(r.Unverified), func(u string) bool { return !isNotCompared(u) }); len(skipped) > 0 {
-		return w.Line("card.good_to_know.unverified", cli.V{"claim": strings.Join(skipped, "; ")})
-	}
 said:
 	for i, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		key := []string{"card.good_to_know.picked", "card.good_to_know.unattributed"}[i]

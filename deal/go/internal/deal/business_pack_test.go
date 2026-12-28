@@ -192,14 +192,14 @@ func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 	assert.NotEmpty(t, shared)
 }
 
-// What was not compared is said on a card whatever else it has to say, and
-// no other unverified line is moved for it.
-func TestNotComparedIsNeverDroppedFromACard(t *testing.T) {
+// What was not compared is named on a business card whatever else it has to
+// say; another deal's card keeps the first unverified claim.
+func TestNotComparedIsNamedOnACard(t *testing.T) {
 	w, _ := evidencecli.ActiveWording(evidencecli.Profile{})
 	r := dealCheckResult{Unverified: []string{"Listed at $3.00", "Delivery, not compared", "the agreed bank account, not compared", noneAgreed}}
-	line := cardGoodToKnow(w, r, true)
+	line := notComparedLine(w, r)
 	assert.Contains(t, line, "the agreed bank account, not compared; "+noneAgreed)
 	assert.NotContains(t, line, "Listed")
-	r.Unverified = r.Unverified[:2]
+	assert.NotContains(t, line, "Delivery")
 	assert.Contains(t, cardGoodToKnow(w, r, true), "Listed at $3.00")
 }
