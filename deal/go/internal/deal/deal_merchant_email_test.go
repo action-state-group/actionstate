@@ -919,15 +919,18 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 		approve                      int
 		total, basis                 string
 	}{
-		{name: "approved amount differs", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", approve: 4800, total: "differs", basis: "the amount checked against what you already allowed"},
-		{name: "approved amount matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", approve: 6400, total: "match", basis: "the amount checked against what you already allowed"},
-		{name: "only a limit", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", total: "differs", basis: "the agreed price"},
-		{name: "a limit and the agreed price matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the agreed price"},
+		{name: "approved amount differs", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", approve: 4800, total: "differs", basis: "the deal's price"},
+		{name: "approved amount matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", approve: 6400, total: "match", basis: "the deal's price"},
+		{name: "only a limit", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", total: "differs", basis: "the deal's price"},
+		{name: "a limit and the agreed price matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the deal's price"},
 		{name: "a limit in another currency", limit: `"max_total_minor": 9000,`, currency: "EUR", total: "differs", basis: dealBasisYourLimit},
 		{name: "only a limit, no agreed price", limit: `"max_total_minor": 9000,`, currency: "USD", total: "within_limit", basis: dealBasisYourLimit},
-		{name: "the agreed price", price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the agreed price"},
+		{name: "no price, another amount checked", limit: `"max_total_minor": 9000,`, currency: "USD", approve: 4800, total: "differs", basis: "an earlier check"},
+		{name: "no price, the checked amount", limit: `"max_total_minor": 9000,`, currency: "USD", approve: 6400, total: "match", basis: "an earlier check"},
+		{name: "over the limit", limit: `"max_total_minor": 5000,`, currency: "USD", total: "differs", basis: dealBasisYourLimit},
+		{name: "the agreed price", price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the deal's price"},
 		{name: "nothing to compare with", currency: "USD", total: "not_compared"},
-		{name: "another currency", price: `"price_minor": 6400,`, currency: "EUR", total: "differs", basis: "the agreed price"},
+		{name: "another currency", price: `"price_minor": 6400,`, currency: "EUR", total: "differs", basis: "the deal's price"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dealFixture(t)
@@ -948,7 +951,7 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 			basis, _ := got["total"]["basis"].(string)
 			assert.Equal(t, tc.basis, basis)
 			if basis == dealBasisYourLimit {
-				assert.Nil(t, got["total"]["agreed"], "a limit is not an agreed total")
+				assert.Nil(t, got["total"]["recorded"], "a limit is not a recorded total")
 				detail, _ := got["total"]["detail"].(string)
 				assert.NotContains(t, detail, "Approved")
 			}
@@ -991,9 +994,9 @@ func TestAnotherSendersConfirmationIsNotAMatch(t *testing.T) {
 	}
 }
 
-// A price the agent accepted alone (agent_card) is not the user's agreement:
-// only the limit is said.
-func TestAPriceTheAgentAcceptedAloneIsNotCalledAgreed(t *testing.T) {
+// A price the agent accepted alone (agent_card) is the deal's record: the line
+// says the deal, never that the user agreed.
+func TestAPriceTheAgentAcceptedAloneIsSaidAsTheDeals(t *testing.T) {
 	dealFixture(t)
 	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
 	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
@@ -1008,9 +1011,8 @@ func TestAPriceTheAgentAcceptedAloneIsNotCalledAgreed(t *testing.T) {
 	_, err := answer(t, dealID, check["check_id"].(string), "", shownCard(t, check["card"].(string)))
 	require.NoError(t, err)
 	got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
-	assert.Equal(t, "within_limit", got["total"]["result"], "%v", got["total"])
-	assert.Equal(t, dealBasisYourLimit, got["total"]["basis"])
-	assert.Equal(t, "not_compared", got["quantity"]["result"], "nor is the quantity after that card")
+	assert.Equal(t, "match", got["total"]["result"], "%v", got["total"])
+	assert.Equal(t, "the deal's price", got["total"]["basis"])
 }
 
 // Only an email that confirms is compared: not a cancellation, nor a quote
