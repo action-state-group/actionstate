@@ -36,6 +36,22 @@ def _append(home: Path, role: str, event: dict) -> None:
         pass
 
 
+def drop_parties(home: Path, parties: list[str]) -> None:
+    """Take these parties' lines out of the witness screen's feed: the seed makes them again, with new keys (#3801)."""
+    f = path(home, "witness")
+    if not f.is_file():
+        return
+    kept = []
+    for line in f.read_text().splitlines(keepends=True):
+        try:
+            if json.loads(line).get("party") in parties:
+                continue
+        except (ValueError, AttributeError):
+            pass  # a line that is no event is the reader's to judge
+        kept.append(line)
+    f.write_text("".join(kept))
+
+
 def stamp(home: Path, party: str, witness: str, tick: dict, kind: str = "routine", every: str = "") -> None:
     """One ``deal tick`` a party ran, as capsulectl reports it: the stamp it cut, if any, and each stamp it delivered to
     the witness or still has waiting, each by its checkpoint's size and, where capsulectl names it, its number.
