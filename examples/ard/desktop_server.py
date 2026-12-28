@@ -37,6 +37,7 @@ import functools
 from decimal import Decimal
 import inspect
 import itertools
+import json
 import io
 import math
 import os
@@ -46,6 +47,7 @@ import sys
 import threading
 import time
 import html
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -623,6 +625,7 @@ class Session:
         self.picked: dict[str, str] = {}
         self.deals: list[buyer.Deal] = buyer.deals_from_notes(self.maya)  # a reopened window keeps its deals
         _restore_b_products(self.maya, self.deals)  # and the product each scenario B deal was for (evidencebook#2146)
+        _b_restore(self.maya)  # and the negotiations still open when the window was closed (evidencebook#3967)
         self.pay_lock = threading.Lock()
         self.active = time.monotonic()  # the window's start; her book's last write is party.wrote_at (:meth:`tick`)
         self.ticked_at = float("-inf")  # when the loop last polled the cadence
@@ -2180,6 +2183,52 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
         print(f"Why: {seller_b.reason_words(a.why['reason'])}.")
 
 
+#: The open negotiations, kept in the buyer's folder so a reopened window carries them on (evidencebook#3967).
+_B_KEPT = "open-negotiations.json"
+
+
+def _b_keep(s) -> None:
+    """Write every open negotiation as it stands. A failure to write never hides the answer just read: it is said beside it."""
+    doc = {key: {"thread": thread, "answer": asdict(a), "held": asdict(_b_held[key]) if key in _b_held else None,
+                 "unconfirmed": key in _b_unconfirmed, "asked": _b_asked.get(key, {}), "words": _b_words.get(key, ""),
+                 "product": _b_product(key)} for key, (thread, a) in _b_offers.items()}
+    try:
+        path = s.maya.dir / _B_KEPT
+        new = path.with_suffix(".new")
+        new.touch(mode=0o600)
+        new.write_text(json.dumps(doc))
+        os.replace(new, path)
+    except OSError as exc:
+        _log(f"keeping the open negotiations: {exc!r}")
+        print("Note: this negotiation could not be saved, so closing this window would lose it.")
+
+
+def _b_restore(maya: pt.Party) -> None:
+    """Take back the negotiations a closed window left open (:func:`_b_keep`). A file that cannot be read restores nothing."""
+    try:
+        doc = json.loads((maya.dir / _B_KEPT).read_text())
+        kept = [(key, n, buyer_b.Answer(**n["answer"]), buyer_b.Answer(**n["held"]) if n["held"] else None)
+                for key, n in doc.items() if key in SELLERS]
+    except FileNotFoundError:
+        return
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        _log(f"reading the open negotiations: {exc!r}")
+        return
+    for key, n, answer, held in kept:
+        _b_offers[key], _b_products[key] = (n["thread"], answer), n["product"]
+        _b_asked[key], _b_words[key] = n["asked"], n["words"]
+        if held:
+            _b_held[key] = held
+        if n["unconfirmed"]:
+            _b_unconfirmed.add(key)
+
+
+def _b_found(s, key: str) -> None:
+    """A reopened window has its negotiations back but not its search: what needs the seller's key asks for the search."""
+    if key not in s.keys:
+        raise RuntimeError(screens.REOPENED)
+
+
 def _b_negotiation(key: str) -> tuple[str, "buyer_b.Answer"]:
     if key not in _b_offers:
         raise RuntimeError(f"No offer from {SELLERS[key]['label']} yet. Ask it for its offer first. Nothing was sent.")
@@ -2258,6 +2307,7 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     _b_asked[key] = {}  # a new negotiation: only what the person asks in it
     _b_words[key] = said.strip()
     _b_unconfirmed.discard(key)
+    _b_keep(s)
     _b_answer_lines(key, a)
 
 
@@ -2292,6 +2342,13 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
 
 
 def _b_after(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.Answer") -> None:
+    try:
+        _b_take(s, key, thread, offer, answer)
+    finally:
+        _b_keep(s)  # also when the confirm is refused: the seller's agreement is kept for later
+
+
+def _b_take(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.Answer") -> None:
     if answer.kind == "agree" and answer.mine:
         # the seller's agreement is kept before Becket confirms it, so a confirm his limits or the rules refuse now can be
         # made later, with ard_accept, once they allow it (Sherlock2 on #1920, Buzz fbfa0a47); nothing pays it until then
@@ -2344,6 +2401,7 @@ def ard_accept(seller: str) -> None:
     if key in _b_held:  # one answer at a time: the seller's owner may still agree to the counter (Codex on #1920)
         raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Check for its answer first. "
                            "Nothing was agreed.")
+    _b_found(s, key)
     try:
         answer = buyer_b.accept(s.home, s.maya, key, s.keys[key], thread, offer,
                                 _b_opening(s, key, offer.terms["price_msat"]))
@@ -2421,6 +2479,9 @@ def _pay_b(s, key: str) -> None:
         raise RuntimeError(f"{SELLERS[key]['label']} does not have your agreement yet, so nothing was paid. "
                            "Try the payment again in a moment.")
     name = SELLERS[key]["label"]
+    if any(d.deal_id == agreed.deal_id for d in getattr(s, "deals", ())):  # a reopened window keeps the paid negotiation too
+        raise Said(f"You already paid the deal with {name}. Nothing was paid again.")
+    _b_found(s, key)
     if os.environ.get("ARD_RAIL") == "ucp":  # the dollar run: the agreed price is ordered through the seller's UCP checkout
         return _pay_b_ucp(s, key, name, agreed, product)
     item = seller_b.catalog()[key][product]["title"]  # the agreed offer's item, by the product asked about
