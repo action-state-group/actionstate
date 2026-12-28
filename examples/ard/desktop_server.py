@@ -2159,13 +2159,13 @@ def _b_terms(terms: dict) -> str:
     return seller_b.terms_words(terms)
 
 
-def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
+def _b_answer_lines(key: str, a: "buyer_b.Answer", unsigned: bool = False) -> None:
     """The seller's answer as the buyer reads it: the terms, and what the seller said it relied on."""
     name = SELLERS[key]["label"]
     if a.kind == "offer":
         print(f"{name} offers: {_b_terms(a.terms)}.")
     elif a.kind == "agree":
-        print(f"{name} agreed: {_b_terms(a.terms)}. Both sides signed the agreement.")
+        print(f"{name} agreed: {_b_terms(a.terms)}." + ("" if unsigned else " Both sides signed the agreement."))
     elif a.kind == "decline":
         print(f"{name} declined your counter, signed. Its offer still stands: {_b_terms((a.stands or {}).get('terms', {}))}.")
     elif a.kind == "held":
@@ -2190,10 +2190,11 @@ _b_keep_lock = threading.Lock()  # one writer: tools run on their own threads
 _b_paying: set[str] = set()
 
 
-def _b_keep(s) -> None:
-    """Write every open negotiation as it stands. A failure to write never hides the answer just read: it is said beside it."""
+def _b_keep(s) -> bool:
+    """Write every open negotiation as it stands. A failure to write never hides the answer just read: it is said beside it.
+    False when it could not be written: the file then still holds what it held before."""
     if getattr(s.maya, "dir", None) is None:  # a test's stand-in session, with no folder to write in
-        return
+        return True
     with _b_keep_lock:
         doc = {key: {"thread": thread, "answer": asdict(a), "held": asdict(_b_held[key]) if key in _b_held else None,
                      "unconfirmed": key in _b_unconfirmed, "asked": dict(_b_asked.get(key, {})), "words": _b_words.get(key, ""),
@@ -2207,6 +2208,8 @@ def _b_keep(s) -> None:
         except OSError as exc:
             _log(f"keeping the open negotiations: {exc!r}")
             print("Note: this negotiation could not be saved, so closing this window would lose it.")
+            return False
+        return True
 
 
 def _b_restore(maya: pt.Party) -> None:
@@ -2362,7 +2365,7 @@ def _b_take(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.
         _b_offers[key] = (thread, answer)
         _b_unconfirmed.add(key)
         if getattr(s, "assessed", {}).get(key) is None:  # a reopened window has no assessment yet: the answer is still shown
-            _b_answer_lines(key, answer)
+            _b_answer_lines(key, answer, unsigned=True)
             print("You have not agreed yet. Ask me to find the sellers again, show their History cards and assess them, "
                   "then accept.")
             return
@@ -2462,7 +2465,9 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
         if agreed.deal_id in spent or any(d.deal_id == agreed.deal_id for d in s.deals):
             raise Said(f"{ucp_shopper.CODE_WORDS['discount_code_used'].format(seller=name)} {ucp_demo.NOTE}")
         _b_paying.add(key)  # before the order: a window closed mid-order must not offer to order again
-        _b_keep(s)
+        if not _b_keep(s):
+            _b_paying.discard(key)
+            raise Said(f"This could not be saved, so nothing was ordered from {name}. Try the payment again.")
         try:
             got = _ucp().buy_agreed(key, name, product, agreed.terms["price_msat"], agreed.code, agreed.deal_id,
                                     seller_b.terms_words({k: v for k, v in agreed.terms.items() if k != "price_msat"}))
@@ -2505,13 +2510,18 @@ def _pay_b(s, key: str) -> None:
     deal.product = product
     summary = f"Pay {name} {screens.msat(deal.price_msat)} {words}."
     with s.pay_lock:
+        if any(d.deal_id == agreed.deal_id for d in getattr(s, "deals", ())):  # a second call that waited on the lock
+            raise Said(f"You already paid the deal with {name}. Nothing was paid again.")
+
         def ask(q: buyer.Question) -> str:
             how = "yes" if gate_off() else dialog_answer(q.title, q.text, q.yes, q.no)
             q.shown = how in ("yes", "no")
             if how == "yes":
                 _assess_again(s, key, deal.price_msat)
                 _b_paying.add(key)  # before anything is sent: a window closed mid-payment must not offer to pay again
-                _b_keep(s)
+                if not _b_keep(s):  # the file still holds the deal as open, so nothing may be sent
+                    _b_paying.discard(key)
+                    raise Said(f"This could not be saved, so nothing was paid to {name}. Try the payment again.")
             return how
         payment = buyer_b.pay_agreed(s.home, s.maya, deal, item, name, s.rail, summary, ask, simulated=not _real(),
                                      payee=buyer.payee(BUYER, key), rail_words=words)

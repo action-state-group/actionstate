@@ -593,6 +593,23 @@ def test_a_reopened_window_pays_an_accepted_deal_after_the_search_and_never_offe
     assert "tallbrook" not in ds._b_offers  # it may be paid: nothing offers to pay it again
 
 
+def test_nothing_is_paid_when_the_approved_deal_cannot_be_taken_out_of_the_file(becket, monkeypatch):
+    s, _ = becket
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    s.pay_lock, s.deals = threading.Lock(), []
+    ds.ard_ask_offer("Tallbrook")
+    ds.ard_accept("Tallbrook")
+    monkeypatch.setattr(ds, "gate_off", lambda: True)
+    monkeypatch.setattr(ds, "_assess_again", lambda *a: None)
+    monkeypatch.setattr(ds.buyer_b, "pay_agreed", lambda *a, **k: a[7](type("Q", (), {"title": "t", "text": "x", "yes": "y", "no": "n"})()))
+    (s.maya.dir / ds._B_KEPT).unlink()
+    (s.maya.dir / ds._B_KEPT).mkdir()
+    assert "nothing was paid to Tallbrook" in ds.ard_pay("Tallbrook")
+    assert "tallbrook" not in ds._b_paying
+    s.deals = [type("Paid", (), {"deal_id": ds._b_offers["tallbrook"][1].deal_id})()]
+    assert "You already paid the deal with Tallbrook." in ds.ard_pay("Tallbrook")
+
+
 def test_a_counter_the_owner_accepted_is_shown_by_a_window_with_no_assessment(becket, monkeypatch):
     s, sellers = becket
     ds.ard_ask_offer("Sparrow")
@@ -603,7 +620,7 @@ def test_a_counter_the_owner_accepted_is_shown_by_a_window_with_no_assessment(be
     _reopen(s)
     assessed, s.assessed = s.assessed, {}
     out = ds.ard_counter_answer("Sparrow")
-    assert "Sparrow Refurb agreed:" in out and "You have not agreed yet." in out
+    assert "Sparrow Refurb agreed:" in out and "You have not agreed yet." in out and "Both sides signed" not in out
     _reopen(s)
     s.assessed = assessed
     assert ds._b_unconfirmed == {"sparrow"}
