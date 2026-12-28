@@ -370,9 +370,11 @@ it. `capsulectl book backfill run` makes the books with import records only
 the conversation itself (what the judge reads) into its case book.
 
 The shipped file recorded all 50 conversations on one day, 5 June 2025, and
-the reader moves none of them: every time it states is the results file's own
-(read as UTC, since tau2 writes no zone). So the demo shows one day because the
-source recorded one day, and the reports below cover that day. If you booked a
+the reader moves none of them: every source time it states is the results file's
+own. tau2 writes no zone, so `source_asserted_at` and the rows' `at` read it as
+UTC (a case record's timestamp is the import time), and each record's
+`occurred_at` keeps the file's own text, which its page shows marked "timezone
+not stated". So the demo shows one day because the source recorded one day, and the reports below cover that day. If you booked a
 profile with an earlier version of this guide, which spread the conversations
 over other days, start again with a new profile and a new `--out`: the reader
 refuses a `./tau2` folder it wrote that way.
