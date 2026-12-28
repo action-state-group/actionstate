@@ -23,6 +23,7 @@
     "limit.failed": "Failed",
     "limit.not-run": "Not checked here",
     "limit.missing": "Not in this file",
+    "limit.approval": "Judge criteria",
     "limit.witness.missing": "Outside witness receipt",
     "limit.witness.not-run": "Outside witness: this page did not check the receipt",
     "limit.witness.failed": "Outside witness: its receipt failed this page's check",

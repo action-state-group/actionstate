@@ -1255,7 +1255,7 @@ async function ruleReportFirstScreen(
   // A yes is said on the Judged by line only; anything short of one is said here too (actionstate#3944).
   if (tally.approval !== undefined && tally.approval !== "approved")
     limits.push({
-      kind: "missing",
+      kind: "approval",
       text: firstScreenWord(`limit.judge.approval.${tally.approval}`),
     });
   const models = [

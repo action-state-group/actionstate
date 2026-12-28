@@ -224,7 +224,7 @@ describe("a rule report's page (actionstate#3307)", () => {
       approval.forced = "criteria_only";
       const short = await page();
       expect(short.querySelector(".cv-first")!.textContent).toContain(
-        "The approval covers the criteria only",
+        "Judge criteria · The approval covers the criteria only",
       );
       approval.forced = "approved";
       const yes = await page();
