@@ -38,7 +38,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		t.Fatalf("never-arrived: %v\n%s", err, text)
 	}
 	for _, want := range []string{
-		"the money is simulated", "the shop says nothing", "the shop refunds", "No money moved", "It is not recorded as sent", "a shop you have not bought from before", "not a person's", "can still answer until", "1 to 4: as above",
+		"the money is simulated", "the shop says nothing", "the shop refunds", "No money moved", "It is not recorded as sent", "a shop you have not bought from before", "not a person's", "The dispute window of your agreement for this delivery ends ", "1 to 4: as above",
 		"no dispute can be opened", "Silence is not recorded as a refusal", "nothing shows the shop named that payment",
 		"not the words of your request or your yes", "not a bank's or card issuer's copy", "not all of it",
 	} {

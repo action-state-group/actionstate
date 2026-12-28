@@ -198,7 +198,7 @@ func playNeverArrived(ctx context.Context, ending, keep string, again bool, now 
 			// When a refund can name the payment it answers (actionstate#3565), this line and the record change here.
 			text.WriteString("5 The shop's refund: recorded as money you say you received back, pointing at your payment's record. The shop recorded nothing, and nothing shows the shop named that payment.\n")
 		} else {
-			fmt.Fprintf(text, "5 The shop says nothing. Silence is not recorded as a refusal. The shop can still answer until %s.\n", arrivedTime(end))
+			fmt.Fprintf(text, "5 The shop says nothing. Silence is not recorded as a refusal. The dispute window of your agreement for this delivery ends %s.\n", arrivedTime(end))
 		}
 
 		if _, err := s.step("tick", "--now"); err != nil {
