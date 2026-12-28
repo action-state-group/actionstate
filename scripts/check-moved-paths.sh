@@ -7,6 +7,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 status=0
 moved=$(git ls-files -- ':(glob)*.go' go.mod adapter cli cmd/evidencebook cmd/capsule-adapt store evidenceplan \
+  internal/detrand internal/shelfscript test/interop/shelf \
   inferencehistory personalhistorybasic personalhistoryoutcome witness)
 if [ -n "$moved" ]; then
   printf '%s\n' "$moved" | sed 's/$/: this code moved to capsule-evidence; depend on it there/'
