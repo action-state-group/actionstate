@@ -889,7 +889,9 @@ it("says whether a person's yes is on record, the worst any claim states (#3944)
     "approval of these criteria is not on record",
   );
   // A status the page does not know is no yes.
-  expect(await read(3)).toContain("approval of these criteria is not on record");
+  expect(await read(3)).toContain(
+    "approval of these criteria is not on record",
+  );
   expect(judgeLine(await tallyJudges(new Map(), [])).text).not.toContain(
     "approv",
   );
