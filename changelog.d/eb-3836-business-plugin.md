@@ -1,0 +1,1 @@
+- `deal admit` takes the business rules pack `asg/admission_business/1.0.0`: an order paid by invoice with a stated payment term is admitted and agreed, a payment check on another rail is held, and an agreed condition a payment check does not give again is asked about rather than passed (actionstate#3836).

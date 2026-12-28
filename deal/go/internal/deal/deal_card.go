@@ -182,6 +182,7 @@ var cardReasons = []cardReason{
 	{key: "card.why.check_item", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return uncheckedItem(r) != "" }},
 	{key: "card.why.agent_picked", rules: []string{ruleAgentPicked}},
 	{key: "card.why.unattributed_pick", rules: []string{ruleUnattributedPick}},
+	{key: "card.why.terms_not_compared", rules: []string{ruleTermsNotCompared}},
 	{key: "card.why.terms_changed", rules: []string{"terms_changed"}},
 	{key: "card.why.no_way_back", rules: []string{"recourse_changed"}},
 	{key: "card.why.no_protection", rules: []string{"irreversible_rail"}},
@@ -266,7 +267,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// cannot do is always said (Sherlock on evidencebook#2981).
 		owed := stop || row.key == "card.why.no_protection" && len(stops) > 0 || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
 		// An unknown refund is always said on a card that asks (Sherlock, #2875).
-		owed = owed || row.key == "card.why.refund_unknown"
+		owed = owed || row.key == "card.why.refund_unknown" || row.key == "card.why.terms_not_compared"
 		if !applies || (skip && !owed) {
 			continue
 		}
@@ -288,6 +289,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		what := f.picked
 		if row.key == "card.why.check_item" {
 			what = uncheckedItem(r)
+		}
+		if row.key == "card.why.terms_not_compared" {
+			what = notComparedWords(r)
 		}
 		if row.key == "card.why.unattributed_pick" {
 			what = f.unnamed
@@ -1427,6 +1431,17 @@ func amountWithParts(w cli.Wording, amount int64, terms dealTerms, money func(in
 		return w.Line("card.facts.units", v)
 	}
 	return money(amount)
+}
+
+// notComparedWords names the agreed conditions this payment does not give.
+func notComparedWords(r dealCheckResult) string {
+	var names []string
+	for _, d := range r.Differences {
+		if d.Rule == ruleTermsNotCompared {
+			names = append(names, agreedWords(strings.TrimPrefix(d.Field, "conditions.")))
+		}
+	}
+	return listWords(names, "and")
 }
 
 // cardFactsLine is the money line: the amount (with what it adds to the price),

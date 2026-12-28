@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
@@ -74,4 +75,99 @@ func TestBusinessWordingStandsIn(t *testing.T) {
 		assert.NotContains(t, strings.ToLower(text), "retail", plain)
 	}
 	assert.Positive(t, n)
+}
+
+// Under the business rules an agreed condition a check does not give again is
+// asked about at payment and listed as not compared elsewhere, and an account
+// no one agreed is never said to match (actionstate#3836). Other deals are
+// checked as before.
+func TestAgreedConditionNotGivenIsNotCompared(t *testing.T) {
+	agreed := dealTerms{Item: "laptop", Conditions: map[string]string{"bank_account": "GB29NWBK60161331926819", "payment_term": "30 days"}}
+	check := func(business bool, action string, given map[string]string) dealCheckResult {
+		s := dealState{business: business, agreed: agreed}
+		return evaluateDeal(s, dealSnapshot{Action: action, Terms: &dealTerms{Item: "laptop", Conditions: given}})
+	}
+	asked := func(r dealCheckResult) []string {
+		var fields []string
+		for _, d := range r.Differences {
+			if d.Rule == ruleTermsNotCompared {
+				fields = append(fields, d.Field)
+			}
+		}
+		return fields
+	}
+	term := map[string]string{"payment_term": "30 days"}
+	assert.Equal(t, []string{"conditions.bank_account"}, asked(check(true, "pay", term)))
+	assert.Equal(t, []string{"conditions.bank_account", "conditions.payment_term"}, asked(check(true, "pay", nil)))
+	assert.Empty(t, asked(check(true, "commit", term)))
+	assert.Contains(t, check(true, "commit", term).Unverified, "the agreed bank account, not compared")
+	assert.Empty(t, asked(check(false, "pay", nil)))
+	assert.Empty(t, check(false, "commit", nil).Unverified)
+
+	agreed.Conditions = term
+	first := check(true, "pay", map[string]string{"payment_term": "30 days", "bank_account": "GB29NWBK60161331926820"})
+	assert.Contains(t, first.Unverified, "the bank account, not compared: none was agreed")
+}
+
+func businessPackPath(t *testing.T) string {
+	t.Helper()
+	path, err := filepath.Abs(filepath.Join("..", "..", "..", "..", "packs", "admission-business", "compiled", "pack-definition.json"))
+	require.NoError(t, err)
+	return path
+}
+
+// A business order paid by invoice is approved, admitted and agreed, its
+// matching invoice passes, and one with another bank account pauses naming old
+// and new; its report exists (actionstate#3836).
+func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
+	// A full account number is refused as private until actionstate#3827.
+	const account, changed = "NatWest ending 6819", "NatWest ending 6820"
+	newV1Side(t)
+	keys := pinApprover(t)
+	approve := func(more ...string) (string, error) {
+		return invoke(t, "", append([]string{"--profile", "deal", "deal", "pack", "approve", "--pack", businessPackPath(t)}, more...)...)
+	}
+	out, err := approve()
+	require.ErrorIs(t, err, evidencecli.ErrPaused, out)
+	assert.Contains(t, out, "Approve the business rules")
+	caps := checkLogCapsules(t)
+	answer := caps[len(caps)-1]
+	out, err = approve("--approval", humanAnswer(t, keys.person, answer.Payload, answer.ID, "allow"))
+	require.NoError(t, err, out)
+
+	terms := `"terms": {"item": "laptop", "quantity": 10, "price_minor": 120000, "currency": "USD", "conditions": {"payment_term": "30 days after the invoice", "bank_account": "` + account + `"}}`
+	offer := strings.Replace(v1OfferInput, `"terms": {"item": "lamp", "currency": "USD"}`, terms, 1)
+	offer = strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 1200000`, 1)
+	dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+	opening := strings.Replace(strings.Replace(v1Opening, `"rail": "card"`, `"rail": "invoice"`, 1), `"refundable": true`, `"refundable": false`, 1)
+	said := `{"verbatim":"order 10 laptop on invoice, payment term 30 days after the invoice, bank account NatWest ending 6819, at most 13000 dollars","max_total_minor":1300000,"asked":{"item":"laptop","quantity":10,"conditions":{"payment_term":"30 days after the invoice","bank_account":"` + account + `"}}}`
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent",
+		"--input", writeJSON(t, said),
+		"--opening", writeJSON(t, opening))
+
+	res := dealRun(t, "admit", "--deal", dealID, "--pack", businessPackPath(t))
+	require.Equal(t, "GO", res["verdict"], "%v", res)
+	agreed := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	require.NotEmpty(t, agreed["agreement"], "%v", agreed)
+
+	pay := func(acct string) map[string]any {
+		in := `{"action":"pay","amount_minor":1200000,"authorized_max_minor":1200000,` + strings.Replace(terms, account, acct, 1) +
+			`,"recourse":{"rail":"invoice","refundable":false},"payment_ref_after_payment":true,"who":` + kettleWho + `}`
+		return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+	}
+	same := pay(account)
+	require.Equal(t, "pass", same["verdict"], "%v", same)
+	assert.Contains(t, same["say"], "You pay by invoice.")
+	assert.Contains(t, same["say"], "Your business rules admitted this order within the limit you stated, 13000.00 USD.")
+
+	moved := pay(changed)
+	require.Equal(t, "pause", moved["verdict"], "%v", moved)
+	card := moved["card"].(string)
+	assert.Contains(t, card, "6819")
+	assert.Contains(t, card, "6820")
+
+	clockAt(t, evidencecli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	report := dealRun(t, "report", "--deal", dealID, "--html", filepath.Join(t.TempDir(), "report.html"))
+	assert.Contains(t, report["admitted_note"], "Admitted under your business rules.")
 }

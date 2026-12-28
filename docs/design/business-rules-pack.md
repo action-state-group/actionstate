@@ -56,8 +56,8 @@ total quantity.
 An agreed condition that a check does not pass again must not pass in silence. At a pay check the
 check asks and names each omitted agreed condition; at other checks it lists them as not compared
 without asking. Either way the readable result says "not compared", never that the papers match, and the
-machine output lists the conditions asked about. The plugin does not do this yet (`termFieldDiffs` skips
-an omitted value). A bank account that first appears on the invoice and was never agreed is reported as
+machine output lists the conditions asked about. Only a deal admitted under the business rules does this;
+`termFieldDiffs` still skips an omitted value for every other deal. A bank account that first appears on the invoice and was never agreed is reported as
 not compared; the skill agrees the account as a condition as soon as an offer or confirmation states one,
 and passes it at every check, payment included. An order over the buyer's limit is refused at admission
 as in retail, and the refusal names the limit, the amount and what the person can do.
