@@ -2200,7 +2200,7 @@ def _b_keep(s) -> bool:
     with _b_keep_lock:
         doc = {key: {"thread": thread, "answer": asdict(a), "held": asdict(_b_held[key]) if key in _b_held else None,
                      "unconfirmed": key in _b_unconfirmed, "asked": dict(_b_asked.get(key, {})), "words": _b_words.get(key, ""),
-                     "product": _b_product(key), "ask": _b_restored.get(key, getattr(s, "ask", ""))} for key, (thread, a) in list(_b_offers.items()) if key not in _b_paying}
+                     "product": _b_product(key)} for key, (thread, a) in list(_b_offers.items()) if key not in _b_paying}
         try:
             path = s.maya.dir / _B_KEPT
             new = path.with_suffix(".new")
@@ -2219,15 +2219,15 @@ def _b_restore(maya: pt.Party) -> None:
     try:
         doc = json.loads((maya.dir / _B_KEPT).read_text())
         kept = [(key, n["thread"], buyer_b.Answer(**n["answer"]), buyer_b.Answer(**n["held"]) if n["held"] else None,
-                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"], n["ask"]) for key, n in doc.items() if key in SELLERS]
+                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"]) for key, n in doc.items() if key in SELLERS]
     except FileNotFoundError:
         return
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         _log(f"reading the open negotiations: {exc!r}")
         return
-    for key, thread, answer, held, unconfirmed, asked, words, product, ask in kept:
-        _b_offers[key], _b_products[key], _b_restored[key] = (thread, answer), product, ask
-        _b_asked[key], _b_words[key] = asked, words or ask  # this negotiation's own ask, whatever is searched next
+    for key, thread, answer, held, unconfirmed, asked, words, product in kept:
+        _b_offers[key], _b_products[key], _b_restored[key] = (thread, answer), product, words
+        _b_asked[key], _b_words[key] = asked, words
         if held:
             _b_held[key] = held
         if unconfirmed:
@@ -2247,7 +2247,8 @@ def _b_resume(s, key: str) -> None:
             buyer.record_search(s.maya, seen.registry, stage.QUERY, seen.entries)
             seen.keep()
             _commit_search(s, [e for e in seen.entries if _window_running(e)], ask, seen.use)
-    with _state_lock:  # the seller's entry, the search it is from and that search's routes, read together
+    with _state_lock:  # the seller's entry and card, the search they are from and that search's routes, read together
+        before = s.evidence.get(key)
         gen, routes = _generation, link.links.get(getattr(s.maya, "name", BUYER))
         entry = next((e for e in s.entries if e["id"] == key), None)
     if entry is None:
@@ -2257,11 +2258,13 @@ def _b_resume(s, key: str) -> None:
         s.pack = s.pack or packs.starting()
         a = buyer.assess(s.maya, ev, entry["commitment"]["key_id"], entry["offer"]["price_msat"], s.pack) if ev.card else None
         with _state_lock:
-            _still(s, gen, key, assessed=None)  # not over an assessment made while this one was
+            _still(s, gen, key, evidence=before, assessed=None)  # not over a card or assessment made meanwhile
             s.evidence[key] = ev
-            if a is None:  # no card to assess from: the next step tries again
-                return
-            s.assessed[key] = a
+            if a is not None:
+                s.assessed[key] = a
+        if a is None:  # no card to assess from: nothing for the person to do but the same step again, which tries again
+            raise RuntimeError(f"I could not check {SELLERS[key]['label']}'s History card just now, so nothing was sent "
+                               "or paid. Try that again.")
     _b_restored.pop(key, None)
 
 
@@ -2348,7 +2351,7 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     _b_offers[key], _b_products[key] = (thread, a), product
     _b_held.pop(key, None)
     _b_asked[key] = {}  # a new negotiation: only what the person asks in it
-    _b_words[key] = said.strip()
+    _b_words[key] = said.strip() or getattr(s, "ask", "")  # this negotiation's own ask, whatever is searched next
     _b_unconfirmed.discard(key)
     _b_paying.discard(key)
     _b_restored.pop(key, None)

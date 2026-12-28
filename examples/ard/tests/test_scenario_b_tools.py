@@ -650,6 +650,18 @@ def test_a_reopened_window_confirms_a_counter_the_owner_accepted(becket, monkeyp
     assert [c[0] for c in calls] == ["search"] and ds._b_unconfirmed == set() and ds._b_restored == {}
 
 
+def test_a_card_that_cannot_be_read_asks_for_the_same_step_again(becket, monkeypatch):
+    s, _ = becket
+    ds.ard_ask_offer("Tallbrook")
+    _reopen(s)
+    _new_window(s, monkeypatch)
+    monkeypatch.setattr(buyer, "gather", lambda *a, **k: type("Ev", (), {"card": None})())
+    assert "Try that again." in ds.ard_accept("Tallbrook")
+    assert "tallbrook" in ds._b_restored
+    monkeypatch.setattr(buyer, "gather", lambda *a, **k: type("Ev", (), {"card": {"seller": "tallbrook"}})())
+    assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook")
+
+
 def test_a_seller_the_new_search_does_not_find_is_said(becket, monkeypatch):
     s, _ = becket
     ds.ard_ask_offer("Tallbrook")
