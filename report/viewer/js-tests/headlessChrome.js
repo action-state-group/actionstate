@@ -269,7 +269,13 @@ async function launchOnce(chromePath) {
   if (stopping) throw new Error("not starting a browser: this process is being stopped");
   arm();
   // The owner's pid is in the name from the folder's first moment.
-  const profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX + process.pid + "-"));
+  let profile;
+  try {
+    profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX + process.pid + "-"));
+  } catch (err) {
+    disarm();
+    throw err;
+  }
   const args = [
     "--headless=new",
     "--remote-debugging-port=0",

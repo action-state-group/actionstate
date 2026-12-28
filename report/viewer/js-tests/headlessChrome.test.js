@@ -1,7 +1,7 @@
 // The kit leaves no Chromium and no profile behind, however its process ends
 // (actionstate#3708). Each case runs under its own TMPDIR.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -174,6 +174,20 @@ describe.skipIf(!chrome)("the kit's Chromium never outlives it", () => {
     const ended = await new Promise((resolve) => child.once("exit", (c, signal) => resolve(signal || c)));
     expect(ended).toBe("SIGTERM");
     expect(profiles()).toEqual([]);
+  }, WAIT_MS);
+
+  it("a profile folder that cannot be made leaves no handler behind", async () => {
+    chmodSync(dir, 0o500);
+    try {
+      const child = starter(`const counts = () => ["SIGINT", "SIGTERM", "SIGHUP", "disconnect", "exit"].map((e) => process.listenerCount(e));
+        const before = counts();
+        await launch(process.argv[1]).catch((e) => console.log(JSON.stringify({ message: e.message, before, after: counts() })));`);
+      const { message, before, after } = await report(child);
+      expect(message).toContain("EACCES");
+      expect(after).toEqual(before);
+    } finally {
+      chmodSync(dir, 0o700);
+    }
   }, WAIT_MS);
 
   it("a path that is not a browser fails naming it and leaves nothing", async () => {
