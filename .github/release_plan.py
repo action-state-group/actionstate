@@ -877,7 +877,9 @@ def go_tag_state(name: str, repo: Path, tag: str, commit: str) -> State:
     found = release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
     if found.returncode != 0:
         return State(name, ABSENT)
-    return State(name, SAME) if found.stdout.strip() == commit else State(name, OTHER, f"{tag} is on {found.stdout.strip()}")
+    if tag_holds_release(repo, tag, commit):  # this commit, or a module tagged ahead that is unchanged (#3491)
+        return State(name, SAME)
+    return State(name, OTHER, f"{tag} is on {found.stdout.strip()}")
 
 
 _PEP440 = re.compile(

@@ -1515,6 +1515,9 @@ def test_a_tag_holds_the_release_on_the_same_commit_or_with_the_same_module(tmp_
     assert rp.tag_holds_release(repo, tag, tagged)  # the same commit
     later = change(repo, "docs/x.md", "x\n")
     assert rp.tag_holds_release(repo, tag, later)  # earlier, the module byte for byte the same
+    # the state read of a dry run and of the tag run agrees with it
+    assert rp.go_tag_state("report/viewer/go", repo, tag, later).state == rp.SAME
+    assert rp.go_tag_state("report/viewer/go", repo, tag, sha).state == rp.OTHER
     assert not rp.tag_holds_release(repo, tag, sha)  # a tag after the release commit is not an earlier one
     assert not rp.tag_holds_release(repo, "report/go/v1.1.0", later)  # no tag
     assert not rp.tag_holds_release(repo, tag, change(repo, "LICENSE", "two\n"))  # the module zip carries it
