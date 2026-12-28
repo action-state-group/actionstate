@@ -1380,6 +1380,87 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 	return nil, currency, "", nil, false
 }
 
+// comparedValue is one of the values a confirmation is compared on, as the
+// answer to recording it says it. Result is "match", "differs",
+// "within_limit" (no agreed total, only the person's limit), "none_found" (no
+// likely duplicate) or "not_compared", which is never a match.
+type comparedValue struct {
+	What      string `json:"what"`
+	Result    string `json:"result"`
+	Agreed    string `json:"agreed,omitempty"`
+	Confirmed string `json:"confirmed,omitempty"`
+	Basis     string `json:"basis,omitempty"`
+	Detail    string `json:"detail,omitempty"`
+}
+
+// confirmationCompared sets the merchant email just sealed on a deal beside
+// what was approved, with merchantReport's own comparisons: total, quantity,
+// a charge before the email's cancel-by date and a likely duplicate charge.
+// before are the deal's steps without this one. Only the shop's own signed
+// email can match: another sender's is named where it differs and is not
+// compared where it does not. nil when the deal's state cannot be read.
+func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue {
+	if e.Email == nil {
+		return nil
+	}
+	const this = "this step"
+	se := sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &e}, CapsuleID: this}
+	events := append(slices.Clone(before), se)
+	state, err := foldDeal(events)
+	if err != nil {
+		return nil
+	}
+	rows, anomalies := merchantReport(events, state)
+	var row dealMerchantRow
+	for _, r := range rows {
+		if slices.Contains(r.Steps, this) {
+			row = r
+		}
+	}
+	differs := map[string]string{}
+	for _, a := range anomalies {
+		if slices.Contains(a.Steps, this) {
+			differs[a.Kind] = a.Text
+		}
+	}
+	p := e.Email.Parsed
+	p.TotalMinor, p.Currency = e.Email.total(state.terms.Currency)
+	own := signedByShop(e.Email.DKIM, shopAt(events, se))
+	_, _, _, _, limit := approvedAmount(events, state)
+	value := func(what, kind, same string, comparable bool) comparedValue {
+		v := comparedValue{What: what, Result: "not_compared"}
+		if text, ok := differs[kind]; ok {
+			v.Result, v.Detail = "differs", text
+		} else if own && comparable {
+			v.Result = same
+		}
+		return v
+	}
+	sameTotal := "match"
+	if limit {
+		sameTotal = "within_limit"
+	}
+	total := value("total", "charged_differs", sameTotal, p.TotalMinor != nil && row.Approved != "")
+	total.Agreed, total.Confirmed, total.Basis = row.Approved, row.Charged, row.ApprovedBasis
+	var qty int64
+	for _, it := range p.Items {
+		qty += it.Quantity
+	}
+	quantity := value("quantity", "quantity_differs", "match", qty > 0 && state.agreed.Quantity > 0)
+	if state.agreed.Quantity > 0 {
+		quantity.Agreed = strconv.FormatInt(state.agreed.Quantity, 10)
+	}
+	if qty > 0 {
+		quantity.Confirmed = strconv.FormatInt(qty, 10)
+	}
+	return []comparedValue{
+		total,
+		quantity,
+		value("charged_before_cancel_by", "charged_before_cancel_by", "match", p.ChargeAfterCancelBy && row.ChargedOn != ""),
+		value("duplicate_charge", "duplicate_charge", "none_found", p.TotalMinor != nil),
+	}
+}
+
 // merchantReport sets every sealed merchant email beside what was approved,
 // and names the mismatches: charged more (or other) than approved, a likely
 // duplicate charge, a charge dated before the email's own cancel-by date, and

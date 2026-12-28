@@ -89,6 +89,9 @@ func evidenceOutput(out map[string]any, e dealEvidence, events []sealedEvent) {
 		out["merchant_says"] = emailVerdictWordsFor(m.DKIM, dealShop(events))
 		out["we_say"] = ourSealWords
 		out["parsed"] = m.Parsed
+		if compared := confirmationCompared(events, e); compared != nil {
+			out["compared"] = compared
+		}
 		if hint := obligationHint(m.Parsed); hint != nil && e.Obligation == nil {
 			// Proposed, never sealed by itself: the agent checks it
 			// against the email and seals it as evidence.
