@@ -10397,10 +10397,12 @@ async function drawVerifiedContext(
     selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
     strip !== undefined &&
     checkTotals !== undefined &&
-    // Outcomes has no first screen, so only its month report draws one.
+    // Outcomes has no first screen, so only its month report draws one; a file
+    // that failed draws no month page (its figures would read as checked).
     (chrome === COMPLIANCE_CHROME ||
-      monthLayoutOf(plan?.drawn?.frame.words, strip.result, options) !==
-        undefined)
+      (reportFailed.length === 0 &&
+        monthLayoutOf(plan?.drawn?.frame.words, strip.result, options) !==
+          undefined))
   ) {
     const model = await ruleReportFirstScreen(root, {
       result: strip.result,
@@ -10442,11 +10444,10 @@ async function drawVerifiedContext(
       ),
     });
     const own = bundleRecord(bundle, strip.result.capsuleId);
-    const month = monthLayoutOf(
-      plan?.drawn?.frame.words,
-      strip.result,
-      options,
-    );
+    const month =
+      reportFailed.length === 0
+        ? monthLayoutOf(plan?.drawn?.frame.words, strip.result, options)
+        : undefined;
     const screen =
       month === undefined
         ? renderFirstScreen(root.ownerDocument, model)
