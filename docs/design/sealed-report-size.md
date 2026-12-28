@@ -110,9 +110,8 @@ the target and are dropped from this issue's first steps.
    (`CheckCaseSet`, `report/caseset.go:445-453`). `bundle_digest` excludes
    countersignatures and differs from the payload commitment, so digest equality
    alone is not the check. The holder must keep the case bundles and answer
-   requests. For the public demo pages ASG is the holder; the owner of the
-   endpoint that keeps answering is not named yet and is an open item for the
-   coordinator before any demo page ships.
+   requests. For the public demo pages ASG is the holder, and it runs no public
+   endpoint (below).
 
 ### Which cases go on the page (Steven chose option (a), Buzz 27b0ce18210c; Sherlock's record f5499faa8177)
 
@@ -169,11 +168,10 @@ Case selection is checked by tests: every available (rule, verdict) pair, `not_m
 tie between candidates is resolved by decoded size, then case id; a case is carried once; the rule is stable under input order; and the
 refusal at 3,000,000 bytes, equality included.
 
-**Open item: who keeps the Evidence Request endpoint answering.** Every case not
-carried is fetched from the holder; for the public demo pages ASG is the holder.
-The owner of that endpoint is not named, and must be named and the endpoint
-running before any demo page ships. The coordinator names it; this issue's PRs do
-not ship a page that points to an endpoint no one owns.
+**Who answers for the cases a page leaves out.** The holder, with `capsulectl book
+serve`. For the public demo pages ASG is the holder, and it hosts no endpoint
+(decided 2026-12-27): no page of ours names a public address for these cases,
+and a page that leaves cases out is for local use, not a public demo page.
 
 Carried versus fetched: a carried case is checked offline with `CheckCaseBundle`
 and the period check, and the page shows its own result; an unselected case shows

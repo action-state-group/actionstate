@@ -125,3 +125,34 @@ def test_generation_reads_do_not_race_writes(tmp_path):
     stop.set()
     w.join()
     assert not errs
+
+
+def test_the_bucket_calls_are_bounded_and_keep_the_librarys_retries(monkeypatch):
+    import sys
+    import types
+    calls = []
+    changed = type("PreconditionFailed", (Exception,), {})
+
+    class Blob:
+        generation = 7
+
+        def download_as_bytes(self, **kw):
+            calls.append(kw)
+            return b"{}"
+
+        def upload_from_string(self, data, if_generation_match, **kw):
+            calls.append(kw)
+            if if_generation_match != 7:
+                raise changed()
+
+    bucket = types.SimpleNamespace(get_blob=lambda name, **kw: calls.append(kw) or Blob(), blob=lambda name: Blob())
+    storage = types.SimpleNamespace(Client=lambda: types.SimpleNamespace(bucket=lambda b: bucket))
+    for name, module in {"google": types.ModuleType("google"), "google.cloud": types.SimpleNamespace(storage=storage),
+                         "google.cloud.storage": storage, "google.api_core": types.ModuleType("google.api_core"),
+                         "google.api_core.exceptions": types.SimpleNamespace(PreconditionFailed=changed)}.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    store = state.GcsStore("b")
+    assert store.get("x") == (b"{}", 7) and store.generation("x") == 7 and store.put("x", b"{}", 7) == 7
+    with pytest.raises(state.Conflict):
+        store.put("x", b"{}", 6)
+    assert len(calls) == 5 and all(kw["timeout"] == state.GCS_TIMEOUT_S and "retry" not in kw for kw in calls)

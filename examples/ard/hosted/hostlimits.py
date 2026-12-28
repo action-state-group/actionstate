@@ -55,16 +55,6 @@ class RateLimiter:
         with self._mu:
             return self._allow(key)
 
-    def retry_after(self, key: str) -> float:
-        """Seconds until ``key`` may send again (0 when it may now): when its oldest event in the window leaves it."""
-        with self._mu:
-            q = self._seen.get(key)
-            if q is None:  # an unseen key waits only while the table is full: until its oldest key expires
-                return 0.0 if len(self._seen) < self.max_keys else self._front_expiry()
-            if len(q) < self.limit:
-                return 0.0
-            return max(0.0, q[len(q) - self.limit] + self.window - self.clock())
-
     def release(self, key: str) -> None:
         """Give back the newest token of ``key`` (a reservation that was not used)."""
         with self._mu:
@@ -72,10 +62,6 @@ class RateLimiter:
                 self._seen[key].pop()
                 if not self._seen[key]:
                     del self._seen[key]
-
-    def _front_expiry(self) -> float:
-        first = next(iter(self._seen.values()))
-        return max(0.0, (first[-1] if first else self.clock()) + self.window - self.clock())
 
     def _allow(self, key: str) -> bool:
         now = self.clock()

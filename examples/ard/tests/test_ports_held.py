@@ -10,10 +10,9 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE.parent / "hosted"), str(HERE.parent / "ucp"), str(HERE)]
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "ucp"), str(HERE)]
 
 import countersigner  # noqa: E402
-import server  # noqa: E402
 
 
 def _take(port: int) -> None:
@@ -70,49 +69,3 @@ def test_the_inherited_socket_is_one_uvicorn_serves_on():
     finally:
         child.kill()
         child.wait()
-
-
-def test_book_serve_is_tried_again_on_another_port_when_the_first_is_taken(tmp_path):
-    taken, holders = [], []
-
-    class Cases:
-        def start_serve(self, home, port, endpoint):
-            if not taken:  # another process takes the port first
-                holders.append(socket.socket())
-                holders[0].bind(("127.0.0.1", port))
-                holders[0].listen()
-            taken.append(port)
-            try:
-                _take(port)
-            except OSError:
-                raise SystemExit("book serve stopped at start (exit 1)")
-            return "child"
-
-    try:
-        child, port = server.start_serve_on_a_free_port(Cases(), tmp_path, "https://cases.example")
-    finally:
-        for h in holders:
-            h.close()
-    assert child == "child" and len(taken) == 2 and port == taken[1] != taken[0]
-
-
-def test_book_serve_that_never_starts_is_reported(tmp_path):
-    class Cases:
-        def start_serve(self, home, port, endpoint):
-            raise SystemExit("book serve stopped at start (exit 2)")
-
-    with pytest.raises(SystemExit, match="exit 2"):
-        server.start_serve_on_a_free_port(Cases(), tmp_path, "https://cases.example")
-
-
-def test_book_serve_that_never_answers_is_not_waited_for_again(tmp_path):
-    calls = []
-
-    class Cases:
-        def start_serve(self, home, port, endpoint):
-            calls.append(port)
-            raise SystemExit("book serve did not answer its manifest within 120 s")
-
-    with pytest.raises(SystemExit, match="did not answer"):
-        server.start_serve_on_a_free_port(Cases(), tmp_path, "https://cases.example")
-    assert len(calls) == 1
