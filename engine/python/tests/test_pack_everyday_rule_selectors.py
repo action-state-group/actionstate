@@ -30,7 +30,7 @@ from capsule_engine.packs import (
 
 PACK_DIR = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog" / "everyday"
 PACK = load_pack_dir(PACK_DIR)
-PACK_DIGEST = "2c305a87d59895fa49017409504c145074779538d0a45cce7294055f767e85f5"
+PACK_DIGEST = "2cf4d7e7f704d3498a4f9be5542bfafd18e6c75959f5c1c3804f52ccd60a70dc"
 
 SELECTOR = {
     "r01-research-and-prepare": "non_consequential",

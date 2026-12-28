@@ -638,7 +638,7 @@ func checkCredentialPattern(a Action, patterns []compiledPattern, normaliseSpace
 	}
 	content := *a.OutgoingContent
 	if normaliseSpaces {
-		content = plainSpaces(content)
+		content = plainText(content)
 	}
 	var matched, all []string
 	for _, p := range patterns {
@@ -666,15 +666,35 @@ func checkCredentialPattern(a Action, patterns []compiledPattern, normaliseSpace
 // not know.
 const unrecognisedRole = "unrecognised"
 
-// plainSpaces makes every non-ASCII space a plain one, so a pattern's \s
-// reads "password\u00a0is" as it reads "password is".
-func plainSpaces(s string) string {
+// plainText makes every space a plain one and every decimal digit an ASCII
+// one, so a pattern's \s and \d read "password\u00a0is" and full-width digits
+// as they read "password is" and 123.
+func plainText(s string) string {
 	return strings.Map(func(r rune) rune {
-		if r > unicode.MaxASCII && unicode.IsSpace(r) {
+		if unicode.IsSpace(r) {
 			return ' '
+		}
+		if r > unicode.MaxASCII && unicode.IsDigit(r) {
+			return '0' + digitValue(r)
 		}
 		return r
 	}, s)
+}
+
+// digitValue is the value of the decimal digit r: every range of unicode.Nd
+// starts at a zero and runs in blocks of ten.
+func digitValue(r rune) rune {
+	for _, rg := range unicode.Nd.R16 {
+		if r >= rune(rg.Lo) && r <= rune(rg.Hi) {
+			return (r - rune(rg.Lo)) % 10
+		}
+	}
+	for _, rg := range unicode.Nd.R32 {
+		if r >= rune(rg.Lo) && r <= rune(rg.Hi) {
+			return (r - rune(rg.Lo)) % 10
+		}
+	}
+	return 0
 }
 
 // checkRecurringCharge: fail when the declared recurrence is not a one-time

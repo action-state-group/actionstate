@@ -1,6 +1,6 @@
 {
   "pack_id": "asg/everyday/0.3.13",
-  "definition_digest": "2c305a87d59895fa49017409504c145074779538d0a45cce7294055f767e85f5",
+  "definition_digest": "2cf4d7e7f704d3498a4f9be5542bfafd18e6c75959f5c1c3804f52ccd60a70dc",
   "definition": {
     "pack_id": "asg/everyday/0.3.13",
     "obligations": [
@@ -332,7 +332,7 @@
       {
         "wicket_id": "credential_pattern/1.1.0",
         "check": "credential_pattern",
-        "digest": "21db6be2c1d689f0bc3e9ec1552e4ae09537b8e88f1eb3dc10ad5a5e142f9181"
+        "digest": "7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13"
       },
       {
         "wicket_id": "recurring_charge/1.1.0",

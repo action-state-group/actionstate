@@ -12,6 +12,7 @@ same digest by design.
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import TypedDict
 
 from ..action import Action
@@ -36,9 +37,21 @@ class CredentialEvidence(TypedDict):
     pattern_ids: list[str]
 
 
-#: The non-ASCII characters read as a plain space under ``normalise_spaces``:
-#: the same set as the Go check's (unicode.IsSpace above U+007F).
-_WIDE_SPACES = {c: " " for c in (0x85, 0xA0, 0x1680, *range(0x2000, 0x200B), 0x2028, 0x2029, 0x202F, 0x205F, 0x3000)}
+#: The characters read as a plain space under ``normalise_spaces``: the Go
+#: check's set (unicode.IsSpace).
+_SPACES = frozenset(map(chr, (*range(0x09, 0x0E), 0x20, 0x85, 0xA0, 0x1680, *range(0x2000, 0x200B), 0x2028,
+                              0x2029, 0x202F, 0x205F, 0x3000)))
+
+
+def _plain_text(content: str) -> str:
+    """Every space a plain one, every decimal digit an ASCII one."""
+    def plain(c: str) -> str:
+        if c in _SPACES:
+            return " "
+        value = unicodedata.decimal(c, None)
+        return c if value is None else str(value)
+
+    return "".join(map(plain, content))
 
 
 def check_credential_pattern(
@@ -58,8 +71,8 @@ def check_credential_pattern(
     content, flags = action.outgoing_content, 0
     if normalise_spaces:
         # \s, \d and \b then mean what they mean in Go: ASCII, after every
-        # other space has been made a plain one.
-        content, flags = content.translate(_WIDE_SPACES), re.ASCII
+        # space and digit has been made an ASCII one.
+        content, flags = _plain_text(content), re.ASCII
     matched = sorted(p["id"] for p in patterns if re.search(p["regex"], content, flags))
     evidence = CredentialEvidence(matched_pattern_ids=matched, pattern_ids=sorted(p["id"] for p in patterns))
     if matched:

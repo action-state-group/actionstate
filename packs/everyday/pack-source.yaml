@@ -90,7 +90,8 @@
 # its recommendation of what was bought. It records only, and every other
 # rule, check and definition is 0.3.11's.
 # 0.3.13 renames two rules to what their checks read: r22 is a large deposit
-# up front, r27 a repeated payment. No check, definition or outcome changes.
+# up front, r27 a repeated payment. It also cites newer definitions of the
+# credential, role, channel, changed-account and recurring-charge checks.
 pack_id: asg/everyday/0.3.13
 pack_version: 0.3.13
 scope:
@@ -432,7 +433,7 @@ constraints:
     digest: 47af791bad27c8073ae26da8c91cf3ad457de05bba617522aeb8f495efead6c7
   - wicket_ref: credential_pattern/1.1.0
     check: credential_pattern
-    digest: 21db6be2c1d689f0bc3e9ec1552e4ae09537b8e88f1eb3dc10ad5a5e142f9181
+    digest: 7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13
   - wicket_ref: recurring_charge/1.1.0
     check: recurring_charge
     digest: b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b

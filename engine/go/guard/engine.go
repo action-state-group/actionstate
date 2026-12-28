@@ -63,7 +63,7 @@ var portedDefinitions = map[string]string{
 	"recurring_charge/1.1.0":             "b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b",
 	"recipient_role/1.2.0":               "267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f",
 	"channel_change/1.2.0":               "a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a",
-	"credential_pattern/1.1.0":           "21db6be2c1d689f0bc3e9ec1552e4ae09537b8e88f1eb3dc10ad5a5e142f9181",
+	"credential_pattern/1.1.0":           "7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13",
 	"recurring_charge/1.0.0":             "ea4ae204e5dc33f3a28e5e15471f404f20d4f8fca193d355a099a4a7e08b082e",
 	"action_class_gate/1.0.0":            "fcc352838832e13f5e87662f0194ec4a7065bc989bbe624b43ac5d9d1b638ae2",
 	"counterparty_seen_before/3.0.0":     "9cfab71d142ca7af8912218f4c4ea194f60fb02784d8536233cb7e18eddc24a8",
