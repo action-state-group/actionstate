@@ -127,6 +127,20 @@ func TestAV1ReportSaysWhatTheConfirmationShows(t *testing.T) {
 		assert.NotContains(t, line, "agrees")
 	}
 
+	// The sealed report, the withheld form and the seller's own report say
+	// nothing of the email.
+	sealed := filepath.Join(t.TempDir(), "report.json")
+	mine := dealRun(t, "report", "--deal", h.dealID, "--out", sealed)
+	assert.Contains(t, mine, "confirmation")
+	payload, err := json.Marshal(mine["report"])
+	require.NoError(t, err)
+	assert.NotContains(t, string(payload), "not confirmed as the shop")
+	withheld := dealRun(t, "report", "--deal", h.dealID, "--bundle", filepath.Join(t.TempDir(), "withheld.json"), "--withheld")
+	assert.NotContains(t, withheld, "confirmation")
+	h.seller.act(t)
+	assert.NotContains(t, dealRun(t, "report", "--deal", h.dealID), "confirmation")
+	h.buyer.act(t)
+
 	bundle := filepath.Join(t.TempDir(), "shared.json")
 	out := dealRun(t, "report", "--deal", h.dealID, "--bundle", bundle, "--share", "counterparty", "--to", "the shop")
 	assert.NotContains(t, out, "confirmation")
