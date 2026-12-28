@@ -3,6 +3,7 @@ package deal
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 func init() { requireNotedRequest = false }
@@ -126,24 +129,18 @@ func TestABuyerAgreesToAnOfferThatStatesTheHandover(t *testing.T) {
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
 }
 
-// Under the retail rules the limit read at admission stands: a yes to a higher
-// one afterwards would agree a deal whose payment the pay check holds.
-func TestAgreeKeepsTheLimitTheRetailRulesAdmittedAgainst(t *testing.T) {
+// The retail rules judge the larger of the price and what the buyer's rows
+// owe, so an offer that agreement would hold over the limit is not admitted.
+func TestRetailAdmitJudgesWhatTheRowsOwe(t *testing.T) {
 	approvedRetail(t)
 	offer := strings.Replace(retailOffer(4000), `"amount_minor": 4000`, `"amount_minor": 6000`, 1)
 	require.Contains(t, offer, `"amount_minor": 6000`)
 	res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
 	dealID := res["deal_id"].(string)
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"a lamp, at most 50","max_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
-	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
-	agree := []string{"agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json")}
-	assert.Contains(t, v1Err(t, agree...), "A new limit does not change this deal")
-	asked := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"up to 60","max_total_minor":6000}`))
-	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
-	assert.Contains(t, v1Err(t, agree...), "admitted this deal against, $50.00")
-	// A limit lowered since is the person's own, and a yes raises it again.
-	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"at most 40","max_total_minor":4000}`))
-	assert.Contains(t, v1Err(t, agree...), "admitted this deal against, $50.00", "over what was admitted, whatever was said since")
+	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+	assert.Contains(t, out, `"verdict":"LIMIT"`)
 }
 
 // What the person is told when an agreement is refused: why, and what to
@@ -255,4 +252,224 @@ func TestAgreeTakesAnOfferWithNoTotalWhereNoLimitIsNoted(t *testing.T) {
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--opening", writeJSON(t, v1Opening),
 		"--input", writeJSON(t, `{"verbatim":"buy the lamp, there is no limit"}`))
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
+}
+
+func TestOrderTotal(t *testing.T) {
+	price := int64(6000)
+	for _, c := range []struct {
+		quantity, want int64
+		ok             bool
+	}{
+		{0, 6000, true}, {1, 6000, true}, {2, 12000, true},
+		{-1, math.MaxInt64, false}, {math.MaxInt64 / 2, math.MaxInt64, false},
+	} {
+		got, ok := orderTotal(&price, c.quantity)
+		require.NotNil(t, got)
+		assert.Equal(t, c.want, *got, "quantity %d", c.quantity)
+		assert.Equal(t, c.ok, ok, "quantity %d", c.quantity)
+	}
+	got, ok := orderTotal(nil, 2)
+	assert.Nil(t, got)
+	assert.True(t, ok)
+}
+
+func TestACheckoutStatingNoWholeUnitIsRefused(t *testing.T) {
+	for _, in := range []string{`{"terms":{"quantity":0}}`, `{"terms":{"quantity":-1}}`} {
+		assert.ErrorContains(t, checkStatedQuantity([]byte(in)), "quantity below one", in)
+	}
+	for _, in := range []string{`{}`, `{"terms":{}}`, `{"terms":{"quantity":2}}`} {
+		assert.NoError(t, checkStatedQuantity([]byte(in)), in)
+	}
+}
+
+// twoLamps is an offer of two lamps at 60.00 whose buyer row states one.
+func twoLamps() string {
+	return strings.Replace(retailOffer(6000), `"price_minor": 6000`, `"quantity": 2, "price_minor": 6000`, 1)
+}
+
+// The retail rules and the agreement read a limit against the order's total.
+func TestTheLimitIsReadAgainstTheOrdersTotal(t *testing.T) {
+	approvedRetail(t)
+	res := dealRun(t, "offer", "--input", writeJSON(t, twoLamps()), "--out", filepath.Join(t.TempDir(), "offer.json"))
+	dealID := res["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
+		writeJSON(t, `{"verbatim":"two lamps, at most 100","max_total_minor":10000}`), "--opening", writeJSON(t, v1Opening))
+	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+	assert.Contains(t, out, `"verdict":"LIMIT"`)
+}
+
+func TestAgreementReadsTheLimitAgainstTheOrdersTotal(t *testing.T) {
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	seller, _ := newV1Side(t), newV1Side(t)
+	offer := strings.Replace(offerTo(seller.party.signer), `"terms": {"item": "lamp", "currency": "USD"}`,
+		`"terms": {"item": "lamp", "quantity": 2, "price_minor": 6000, "currency": "USD"}`, 1)
+	require.Contains(t, offer, `"quantity": 2`)
+	sent := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
+	dealRun(t, "note", "--deal", sent["deal_id"].(string), "--kind", "intent", "--input",
+		writeJSON(t, fmt.Sprintf(`{"verbatim":"two lamps, at most 100","max_total_minor":%d}`, 10000)), "--opening", writeJSON(t, v1Opening))
+	assert.Contains(t, v1Err(t, "agree", sent["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")), "$120.00")
+}
+
+// An order past any amount is not agreed, limit noted or not; rows above the
+// order (shipping, tax) are what the limit is read against.
+func TestAgreedTotalAboveTheProductAndPastAnyAmount(t *testing.T) {
+	var prop xdealv1.ProposeBody
+	require.NoError(t, json.Unmarshal([]byte(`{"terms":{"currency":"USD","quantity":2,"price_minor":6000},"terms_rows":{"rows":[{"id":"r","owed_by":"buyer","owed":{"amount_minor":14000,"currency":"USD"}}]}}`), &prop))
+	held, _, _ := agreedTotal(&prop, "buyer")
+	require.NotNil(t, held)
+	assert.Equal(t, int64(14000), *held)
+
+	approvedRetail(t)
+	past := strings.Replace(retailOffer(6000), `"price_minor": 6000`, `"quantity": 9007199254740991, "price_minor": 9007199254740991`, 1)
+	res := dealRun(t, "offer", "--input", writeJSON(t, past), "--out", filepath.Join(t.TempDir(), "offer.json"))
+	assert.Contains(t, v1Err(t, "agree", res["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")), "no amount an order can come to")
+}
+
+// The limit is read against the larger of price x quantity and what the
+// buyer's rows owe: understated rows do not hide the price, shipping on top
+// counts, a discount within the limit is agreed, and one over it only by the
+// listed price is refused with both figures. A deposit and a balance are two
+// rows.
+func TestAgreementReadsTheLargerOfPriceAndRows(t *testing.T) {
+	row := func(id string, amount int64) string {
+		return fmt.Sprintf(`{"id":%q,"owed_by":"buyer","owed":{"amount_minor":%d,"currency":"USD"},"due":{"at":"2099-12-01T00:00:00Z"},"window_end":{"at":"2099-12-05T00:00:00Z"}}`, id, amount)
+	}
+	for _, c := range []struct {
+		name         string
+		price, limit int64
+		rows         []string
+		refused      []string
+	}{
+		{"understated", 6000, 10000, []string{row("pay", 6000)}, []string{"at the listed price the order comes to $120.00", "owe $60.00"}},
+		{"shipping on top", 4000, 8500, []string{row("pay", 9000)}, []string{"$90.00"}},
+		{"discount within the limit", 6000, 13000, []string{row("pay", 10000)}, nil},
+		{"discount over it by list price", 6000, 10000, []string{row("pay", 10000)}, []string{"at the listed price the order comes to $120.00", "owe $100.00"}},
+		{"deposit and balance", 4000, 10000, []string{row("deposit", 4000), row("balance", 4000)}, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			requireNotedRequest = true
+			t.Cleanup(func() { requireNotedRequest = false })
+			newV1Side(t)
+			var in map[string]any
+			require.NoError(t, json.Unmarshal([]byte(v1OfferInput), &in))
+			in["terms"] = map[string]any{"item": "lamp", "quantity": 2, "price_minor": c.price, "currency": "USD"}
+			var rows []any
+			require.NoError(t, json.Unmarshal([]byte("["+strings.Join(c.rows, ",")+"]"), &rows))
+			in["terms_rows"].(map[string]any)["rows"] = rows
+			b, err := json.Marshal(in)
+			require.NoError(t, err)
+			sent := dealRun(t, "offer", "--input", writeJSON(t, string(b)), "--out", filepath.Join(t.TempDir(), "offer.json"))
+			dealRun(t, "note", "--deal", sent["deal_id"].(string), "--kind", "intent", "--input",
+				writeJSON(t, fmt.Sprintf(`{"verbatim":"two lamps","max_total_minor":%d}`, c.limit)), "--opening", writeJSON(t, v1Opening))
+			agree := []string{"agree", sent["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")}
+			if c.refused == nil {
+				assert.NotEmpty(t, dealRun(t, agree...)["agreement"])
+				return
+			}
+			said := v1Err(t, agree...)
+			for _, want := range c.refused {
+				assert.Contains(t, said, want)
+			}
+		})
+	}
+}
+
+// Where the rows owe less than the listed total, both figures are said: on a
+// refused admission, and as a note on an agreement the limit allows.
+func TestBothFiguresAreSaidWhenTheRowsOweLess(t *testing.T) {
+	for _, c := range []struct {
+		limit    int64
+		admitted bool
+	}{{10000, false}, {15000, true}} {
+		approvedRetail(t)
+		offer := strings.Replace(retailOffer(6000), `"price_minor": 6000`, `"quantity": 2, "price_minor": 6000`, 1)
+		offer = strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 10000`, 1)
+		res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
+		dealID := res["deal_id"].(string)
+		dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
+			writeJSON(t, fmt.Sprintf(`{"verbatim":"two lamps","max_total_minor":%d}`, c.limit)), "--opening", writeJSON(t, v1Opening))
+		if !c.admitted {
+			out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+			require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+			assert.Contains(t, out, "At the listed price this comes to $120.00, more than the $100.00 you set.")
+			assert.Contains(t, out, "The offer says you pay $100.00.")
+			continue
+		}
+		require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+		agreed := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
+		assert.Contains(t, agreed["say"], "At the listed price the order comes to $120.00; the offer says you pay $100.00. I will ask you before I pay.")
+	}
+}
+
+// A charge within the limit on an order whose listed total is over it names
+// the listed figure beside the limit.
+func TestAPayCardOverOnlyByTheListedPriceSaysSo(t *testing.T) {
+	w, _ := evidencecli.ActiveWording(evidencecli.Profile{})
+	money := func(m int64) string { return formatMoney(m, "USD") }
+	price, limit, charge := int64(6000), int64(10000), int64(10000)
+	state := dealState{}
+	state.intent.MaxTotalMinor = &limit
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "over_limit"}}}
+	line := cardFactsLine(w, state, dealSnapshot{Action: "pay", AmountMinor: &charge}, r, dealTerms{Quantity: 2, PriceMinor: &price}, money, money, true, true, nil)
+	assert.Contains(t, line, "At the listed price the order comes to $120.00, over your $100.00 per-order limit")
+	// A charge over the limit is said as before.
+	charge = 12000
+	line = cardFactsLine(w, state, dealSnapshot{Action: "pay", AmountMinor: &charge}, r, dealTerms{Quantity: 2, PriceMinor: &price}, money, money, true, true, nil)
+	assert.NotContains(t, line, "listed price")
+	// The listed total is said once.
+	charge = 10000
+	r.Differences = append(r.Differences, dealDifference{Rule: "promised_ask", Field: offerOwesField, Text: "at the listed price it comes to $120" + offerFactsSep + "the offer says you pay $90"})
+	line = cardFactsLine(w, state, dealSnapshot{Action: "pay", AmountMinor: &charge}, r, dealTerms{Quantity: 2, PriceMinor: &price}, money, money, true, true, nil)
+	assert.NotContains(t, line, "it comes to $120 · ")
+	assert.Contains(t, line, "the offer says you pay $90")
+}
+
+// A payment on an offer whose rows owe less than its listed total is asked
+// about with both figures; one that owes the listed total is not.
+func TestAPaymentUnderTheListedTotalAsks(t *testing.T) {
+	for _, owed := range []int64{4000, 8000} {
+		approvedRetail(t)
+		offer := strings.Replace(retailOffer(4000), `"price_minor": 4000`, `"quantity": 2, "price_minor": 4000`, 1)
+		offer = strings.Replace(offer, `"amount_minor": 4000`, fmt.Sprintf(`"amount_minor": %d`, owed), 1)
+		dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+		dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
+			writeJSON(t, `{"verbatim":"two lamps","max_total_minor":10000,"asked":{"item":"lamp","quantity":2}}`), "--opening", writeJSON(t, v1Opening))
+		require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+		dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
+		input := fmt.Sprintf(`{"action":"pay","amount_minor":%d,"authorized_max_minor":%[1]d,"terms":{"item":"lamp","quantity":2,"price_minor":4000,"currency":"USD"},"who":%s,"recourse":{"rail":"card","refundable":true},"payment_ref_after_payment":true}`, owed, kettleWho)
+		out, _ := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, input), "--summary")
+		if owed == 4000 {
+			assert.Contains(t, out, "I said I'd check with you before paying")
+			assert.Contains(t, out, "at the listed price it comes to $80 · the offer says you pay $40")
+		} else {
+			assert.NotContains(t, out, "the offer says you pay")
+		}
+	}
+}
+
+// Both figures over the limit are both said, and a seller is told nothing
+// about what they pay.
+func TestBothFiguresOverTheLimitAreSaidAndOnlyToTheBuyer(t *testing.T) {
+	prop := &xdealv1.ProposeBody{}
+	price := int64(6000)
+	two := int64(2)
+	prop.Terms.PriceMinor, prop.Terms.Quantity, prop.Terms.Currency = &price, &two, "USD"
+	require.NoError(t, json.Unmarshal([]byte(`{"rows":[{"owed_by":"buyer","owed":{"amount_minor":11000,"currency":"USD"}}]}`), &prop.TermsRows))
+	total, owed := listedOverLimit(prop, 10000)
+	require.NotNil(t, owed)
+	assert.Equal(t, []int64{12000, 11000}, []int64{*total, *owed})
+	_, owed = listedOverLimit(prop, 12000)
+	assert.Nil(t, owed)
+
+	newV1Side(t)
+	offer := strings.Replace(retailOffer(6000), `"price_minor": 6000`, `"quantity": 2, "price_minor": 6000`, 1)
+	offer = strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 10000`, 1)
+	offer = strings.Replace(offer, `"role": "buyer"`, `"role": "seller"`, 1)
+	dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
+		writeJSON(t, `{"verbatim":"sell two lamps, at least 50 dollars","min_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
+	agreed := dealRun(t, "agree", offerOf(t, dealID), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
+	assert.NotContains(t, fmt.Sprint(agreed["say"]), "you pay")
 }

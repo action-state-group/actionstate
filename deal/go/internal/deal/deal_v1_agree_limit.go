@@ -39,6 +39,9 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	} else if d != nil && d.OwnAgreementID != "" {
 		return nil
 	}
+	if _, ok := orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity)); !ok {
+		return cli.InputError("the offer's quantity times its price_minor is no amount an order can come to: check both, and ask for an offer that states them")
+	}
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {
 		return err
@@ -125,11 +128,16 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	// The person hears the amounts and what to answer; the agent reads the
 	// commands in the error.
 	said := cli.V{"limit": formatMoney(*limit, limitCur), "price": formatMoney(*price, priceCur)}
+	listed, owed := listedOverLimit(prop, *limit)
 	switch {
 	case mixed:
 		return s.notAgreed("agree.refused.two_currencies", said, fmt.Sprintf("not agreed: the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
 	case limitCur != priceCur:
 		return s.notAgreed("agree.refused.other_currency", said, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
+	case role != xdealv1.RoleSeller && listed != nil:
+		// The listed total, not a larger deposit the limit also reads.
+		said["total"], said["owed"] = formatMoney(*listed, priceCur), formatMoney(*owed, priceCur)
+		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", said["total"], bound, formatMoney(*limit, limitCur), said["owed"])+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
 		return s.notAgreed("agree.refused.over", said, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	case role == xdealv1.RoleSeller && *price < *limit:
@@ -146,15 +154,28 @@ func (s *dealSession) notAgreed(key string, v cli.V, msg string) error {
 }
 
 // agreedTotal is what the offer has the buyer pay, as role is held to it: the
-// terms' price_minor and the sum of the amounts the buyer's rows owe, which an
+// terms' price_minor times their quantity (orderTotal) and the sum of the amounts the buyer's rows owe, which an
 // offer may state instead or besides. Where the two differ, a buyer is held to
 // the larger and a seller to the smaller. A buyer is also held to a deposit
 // larger than both. A row that owes less than nothing takes nothing off. nil
 // when the offer states no amount; mixed says it states
 // amounts in two currencies, which no limit can be held against.
 func agreedTotal(prop *xdealv1.ProposeBody, role string) (held *int64, currency string, mixed bool) {
+	rows, currency, mixed := buyerRows(prop)
+	held, _ = orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity))
+	if rows != nil && (held == nil || role == xdealv1.RoleSeller && *rows < *held || role != xdealv1.RoleSeller && *rows > *held) {
+		held = rows
+	}
+	if dep := prop.Terms.DepositMinor; role != xdealv1.RoleSeller && dep != nil && (held == nil || *dep > *held) {
+		held = dep
+	}
+	return held, currency, mixed
+}
+
+// buyerRows is the sum of the amounts the buyer's rows owe, nil when they owe
+// none, in the terms' currency or else the rows'; mixed says they are not one.
+func buyerRows(prop *xdealv1.ProposeBody) (rows *int64, currency string, mixed bool) {
 	currency = prop.Terms.Currency
-	var rows *int64
 	for _, r := range prop.TermsRows.Rows {
 		var owed struct {
 			AmountMinor *int64 `json:"amount_minor"`
@@ -175,12 +196,96 @@ func agreedTotal(prop *xdealv1.ProposeBody, role string) (held *int64, currency 
 		}
 		rows = &sum
 	}
-	held = prop.Terms.PriceMinor
-	if rows != nil && (held == nil || role == xdealv1.RoleSeller && *rows < *held || role != xdealv1.RoleSeller && *rows > *held) {
-		held = rows
+	return rows, currency, mixed
+}
+
+// listedOverLimit is the listed total and what the buyer's rows owe, when the
+// rows owe less and the listed total is over limit, nils otherwise: a refusal
+// then says both figures.
+func listedOverLimit(prop *xdealv1.ProposeBody, limit int64) (total, owed *int64) {
+	if total, owed, _ := rowsUnderListed(prop); owed != nil && *total > limit {
+		return total, owed
 	}
-	if dep := prop.Terms.DepositMinor; role != xdealv1.RoleSeller && dep != nil && (held == nil || *dep > *held) {
-		held = dep
+	return nil, nil
+}
+
+// listedOverOwed speaks both totals of an offer whose buyer rows owe less
+// than its price times its quantity, nil for any other: the pay check passes
+// a charge up to the listed total, so the person hears the two figures when
+// they agree.
+func (s *dealSession) listedOverOwed(ctx context.Context, offerDigest string) (func(map[string]any) map[string]any, error) {
+	offer, err := s.offerByDigest(ctx, offerDigest)
+	if err != nil || offer == nil {
+		return nil, err
 	}
-	return held, currency, mixed
+	prop, ok := proposeOf(offer.Record)
+	// Only the buyer is told what they pay.
+	if !ok || (prop.Role == xdealv1.RoleBuyer) != offer.Own {
+		return nil, nil
+	}
+	total, owed, currency := rowsUnderListed(prop)
+	if owed == nil {
+		return nil, nil
+	}
+	return func(res map[string]any) map[string]any {
+		return cli.Speak(res, s.p, func(w cli.Wording) cli.Narration {
+			return line(w.Line("agree.note.rows_below", cli.V{"total": formatMoney(*total, currency), "owed": formatMoney(*owed, currency)}))
+		})
+	}, nil
+}
+
+// rowsUnderListed is the listed total (price times quantity) and what the buyer's rows owe, when the rows owe less; nils otherwise.
+func rowsUnderListed(prop *xdealv1.ProposeBody) (total, owed *int64, currency string) {
+	rows, currency, mixed := buyerRows(prop)
+	q := statedQuantity(prop.Terms.Quantity)
+	total, ok := orderTotal(prop.Terms.PriceMinor, q)
+	if mixed || !ok || rows == nil || total == nil || *rows >= *total {
+		return nil, nil, ""
+	}
+	return total, rows, strings.ToUpper(currency)
+}
+
+// offerOwesField marks the promised_ask difference raised for an offer whose
+// rows owe less than its listed total: its text is what the card says.
+const offerOwesField = "offer_owes"
+
+// offerFactsSep separates the card's facts.
+const offerFactsSep = " · "
+
+// offerUnderListed is what the card of a payment on a v1 deal says the offer
+// has the buyer pay, when that is less than the listed total; "" otherwise.
+func (s *dealSession) offerUnderListed(ctx context.Context, dealID, action string) (string, error) {
+	if !s.v1 || action != "pay" {
+		return "", nil
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.OfferDigest == "" {
+		return "", err
+	}
+	offer, err := s.offerByDigest(ctx, d.OfferDigest)
+	if err != nil || offer == nil {
+		return "", libErr(err)
+	}
+	prop, ok := proposeOf(offer.Record)
+	if !ok {
+		return "", nil
+	}
+	total, owed, currency := rowsUnderListed(prop)
+	if owed == nil {
+		return "", nil
+	}
+	w, _ := cli.ActiveWording(s.p)
+	// Both figures, written as the card writes money.
+	// Two facts, so the card can drop the listed total when it has said it.
+	return w.Line("card.facts.offer_listed", cli.V{"total": markedMoney(*total, currency)}) + offerFactsSep +
+		w.Line("card.facts.offer_owes", cli.V{"owed": markedMoney(*owed, currency)}), nil
+}
+
+// sayOfferOwes puts the offer's figure on the difference that paused for it.
+func sayOfferOwes(r *dealCheckResult, owes string) {
+	for i := range r.Differences {
+		if d := &r.Differences[i]; owes != "" && d.Rule == "promised_ask" && d.Field == "" {
+			d.Field, d.Text = offerOwesField, owes
+		}
+	}
 }

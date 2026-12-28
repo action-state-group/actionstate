@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -410,6 +409,10 @@ type retailWire struct {
 	Operator   struct {
 		DenyListed bool `json:"deny_listed"`
 	} `json:"operator"`
+	// offerListed and offerOwes are the listed total and what the offer says
+	// the buyer pays, when that is less and the listed total is over the
+	// limit, "" otherwise: said, never evaluated.
+	offerListed, offerOwes string
 }
 
 type retailPayment struct {
@@ -683,20 +686,20 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		return f, cli.InputError("deal " + d.DealID + "'s offer is priced in " + strconv.Quote(prop.Terms.Currency) + ", a currency with no known scale: the retail rules cannot read its amount")
 	}
 	f.wire.Now = cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339)
-	amount := *prop.Terms.PriceMinor
-	// The business rules' limit binds the whole order, not one unit of it.
-	if q := prop.Terms.Quantity; business && q != nil && *q > 1 {
-		if amount > math.MaxInt64 / *q {
-			return f, cli.InputError("deal " + d.DealID + "'s offer totals more than any amount can hold: check its quantity and price_minor")
-		}
-		amount *= *q
+	// The limit is read against the order's total, not one unit's price.
+	total, ok := orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity))
+	if !ok {
+		return f, cli.InputError("deal " + d.DealID + "'s offer totals more than any amount can hold: check its quantity and price_minor")
 	}
+	amount := *total
 	// Nor less than what `deal agree` holds the buyer to: the amounts its rows
 	// owe, or a larger deposit.
-	if business {
-		if held, _, mixed := agreedTotal(prop, xdealv1.RoleBuyer); !mixed && held != nil && *held > amount {
-			amount = *held
-		}
+	held, _, mixed := agreedTotal(prop, xdealv1.RoleBuyer)
+	if mixed {
+		return f, cli.InputError("deal " + d.DealID + "'s offer states amounts in two currencies, so the rules cannot read its total: ask for an offer in one currency")
+	}
+	if held != nil && *held > amount {
+		amount = *held
 	}
 	f.wire.Amount, f.wire.Currency = minorDecimal(amount, scale), cur
 	if r := st.open.Recourse; r.Rail != "" {
@@ -706,6 +709,11 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 	f.wire.Payment.Refundable = st.open.Recourse.Refundable
 	if term, ok := prop.Terms.Conditions["payment_term"]; ok && business {
 		f.wire.Payment.Term = &term
+	}
+	if limit := st.intent.MaxTotalMinor; limit != nil {
+		if listed, owed := listedOverLimit(prop, *limit); owed != nil {
+			f.wire.offerListed, f.wire.offerOwes = formatMoney(*listed, cur), formatMoney(*owed, cur)
+		}
 	}
 	if st.intent.MaxTotalMinor != nil {
 		bound := strings.ToUpper(st.boundCurrency())
@@ -1014,6 +1022,12 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 		bound := *snap.AmountMinor
 		if m := snap.AuthorizedMaxMinor; m != nil && *m > bound {
 			bound, cov.authorized = *m, true
+		}
+		// Nor less than the checkout's own price times its quantity.
+		if t := snap.Terms; t != nil {
+			if total, _ := orderTotal(t.PriceMinor, t.Quantity); total != nil && *total > bound {
+				bound = *total
+			}
 		}
 		in.Amount, in.Currency = minorDecimal(bound, scale), cur
 	}

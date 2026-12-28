@@ -1,0 +1,1 @@
+- A buyer's limit is read against the order's total: price times quantity, or what the buyer's rows owe when that is more (a seller's floor keeps the smaller). When the rows owe less than the listed total, the buyer hears both figures and each payment asks first (actionstate#3894).

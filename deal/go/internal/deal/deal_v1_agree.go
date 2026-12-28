@@ -95,7 +95,11 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 				if err != nil {
 					return libErr(err)
 				}
-				return writeAgreement(c, ag, out)
+				said, err := s.listedOverOwed(ctx, offerDigest)
+				if err != nil {
+					return err
+				}
+				return writeAgreement(c, ag, out, said)
 			})
 		},
 	}
@@ -244,7 +248,7 @@ func (s *dealSession) openingIntent(ctx context.Context, offerDigest string) (st
 
 // writeAgreement writes the holder's agreement as the file to send, with its
 // stamp proof, taken right after the agreement (design §7.2).
-func writeAgreement(c *cobra.Command, ag dealapi.Agreement, out string) error {
+func writeAgreement(c *cobra.Command, ag dealapi.Agreement, out string, said func(map[string]any) map[string]any) error {
 	proof := ag.StampProof
 	push := v1Push{Record: ag.Pair, StampProof: &proof}
 	if ag.NotWitnessed {
@@ -278,6 +282,9 @@ func writeAgreement(c *cobra.Command, ag dealapi.Agreement, out string) error {
 	res := map[string]any{"deal_id": ag.DealID, "agreement": ag.Digest, "side": ag.Side, "file": out, "stamp_proof": push.StampProof != nil}
 	if ag.NoLayer {
 		res["note"] = "the other side keeps no signed records of its own: your agreement opens your deal book, the file written is your own copy with no one to send it to, and your first act goes ahead without their stamp proof, marked so"
+	}
+	if said != nil {
+		res = said(res)
 	}
 	return cli.Output(c, res)
 }

@@ -1465,6 +1465,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if amount == nil {
 		return ""
 	}
+	listedSaid := false
 	parts := []string{amountWithParts(w, *amount, terms, money)}
 	// What may be taken, when more than the charge: it is what a limit binds.
 	if m := snap.AuthorizedMaxMinor; m != nil && *m > *amount && (state.intent.MaxTotalMinor == nil || !sameCur || *m != *state.intent.MaxTotalMinor) {
@@ -1504,7 +1505,15 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		switch {
 		case hasRule(r, "over_limit"):
 			over := append([]limitSaid{{limitPhrase(limitMoney(*m), perOrderKind), capMine}}, broken...)
-			parts = append(parts, w.Line("card.facts.over", limitValues(over)))
+			key, values := "card.facts.over", limitValues(over)
+			// A payment within the limit for an order whose listed total is over
+			// it says which figure is over, or the sum reads as wrong.
+			if total, _ := orderTotal(terms.PriceMinor, terms.Quantity); total != nil && *total > *m && *amount <= *m &&
+				(snap.AuthorizedMaxMinor == nil || *snap.AuthorizedMaxMinor <= *m) {
+				key, values["total"] = "card.facts.listed_over", money(*total)
+				listedSaid = true
+			}
+			parts = append(parts, w.Line(key, values))
 		case len(broken) > 0:
 			parts = append(parts, w.Line("card.facts.over", limitValues(broken)))
 		case !sameCur:
@@ -1514,6 +1523,16 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		}
 	} else if len(broken) > 0 {
 		parts = append(parts, w.Line("card.facts.over", limitValues(broken)))
+	}
+	for _, d := range r.Differences {
+		if d.Field == offerOwesField {
+			text := d.Text
+			// Not twice: the listed total is already said beside the limit.
+			if _, owes, ok := strings.Cut(text, offerFactsSep); ok && listedSaid {
+				text = owes
+			}
+			parts = append(parts, text)
+		}
 	}
 	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), " · ")
 }

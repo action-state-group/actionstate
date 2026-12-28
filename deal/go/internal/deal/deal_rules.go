@@ -1980,7 +1980,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// The floor: the lowest total the user will take. Below it, ask. Only
 	// the card shows the amount; records seal the rule (under_floor).
 	if intent.MinTotalMinor != nil && comparable {
-		total := proposed.PriceMinor
+		total, _ := orderTotal(proposed.PriceMinor, proposed.Quantity)
 		if total == nil {
 			total = snap.AmountMinor
 		}
@@ -2186,7 +2186,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 // amount, or the authorized maximum when it is more (the most that may be
 // taken), and which field that is.
 func limitBound(proposed dealTerms, snap dealSnapshot) (*int64, string) {
-	total, field := proposed.PriceMinor, "price"
+	total, _ := orderTotal(proposed.PriceMinor, proposed.Quantity)
+	field := "price"
 	// The amount charged binds when it is more than the price: tax and
 	// fees are in the amount, never hidden behind a lower price.
 	if a := snap.AmountMinor; a != nil && (total == nil || *a > *total) {
