@@ -200,6 +200,8 @@ def test_scenario_b_story(tmp_path_factory):
             # the 7-day limit counts the run's own two payments, 9,990 of 10,000, never the operator's backfilled sample
             # purchases (#1818's run read 16,990 msat: 1,500 + 8,490 + 7 backfilled at 1,000, over this limit)
             assert "7-day limit" not in shown[-1][1] and "· refundable ·" in shown[-1][1], shown[-1]
+            # the battery floor he accepted in Sparrow's counter is said as accepted (#3660)
+            assert "you asked for 90; the counter you accepted says 88" in shown[-1][1], shown[-1]
             assert "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%." in out, out
             out = watch("sparrow", lambda o: "shipped to the buyer" in o)
             assert "shipped to the buyer: 1 used laptop, battery at 91%" in out

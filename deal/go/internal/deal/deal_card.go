@@ -439,6 +439,13 @@ func notAskedWords(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 			changes = append(changes, line)
 		}
 	}
+	// A counter the holder accepted that differs from the request the same way is said as accepted.
+	accepted := map[string]string{}
+	if state.accepted != nil {
+		for _, d := range termFieldDiffs(state.intent.Asked, *state.accepted) {
+			accepted[d.key] = d.b
+		}
+	}
 	for _, d := range termFieldDiffs(state.intent.Asked, proposed) {
 		if !fields[d.key] {
 			continue
@@ -475,6 +482,9 @@ func notAskedWords(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 		}
 		v := cli.V{"label": label, "asked": asked, "this": this}
 		key := "card.why.not_asked.change"
+		if said, ok := accepted[d.key]; ok && strings.EqualFold(strings.TrimSpace(said), strings.TrimSpace(d.b)) {
+			key = "card.why.not_asked.accepted"
+		}
 		if asked == this {
 			// Cut to the same text: say it differs rather than show it twice.
 			key = "card.why.not_asked.change.long"

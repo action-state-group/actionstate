@@ -1236,6 +1236,9 @@ type dealState struct {
 	// offerConditions are the conditions of the x-deal-v1 offer this deal rests on, read from this
 	// device's held offer when a card is drawn; display only, never sealed from here.
 	offerConditions map[string]string
+	// accepted are the terms of the other side's counter the holder agreed to, or nil; set when a
+	// card is drawn, display only (actionstate#3660).
+	accepted        *dealTerms
 	who             dealWho
 	whoSource       map[string]string
 	terms           dealTerms
