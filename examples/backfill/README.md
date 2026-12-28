@@ -7,7 +7,8 @@ removes hand labels from a record before it is sealed. Both are
 operator-side data-prep scripts, not a compiler input.
 
 Both readers (`provenance_builder.py` and `examples/quickstart/tau2_reader.py`) keep the source's own time
-as given in the record's `occurred_at`: a time with no zone stays one, and the record's page shows it as
+as given in the record's `occurred_at`: a date with no time stays a date (the RFC 3339 fields below read it as
+midnight UTC), a time with no zone stays one, and the record's page shows it as
 "timezone not stated" (a stated zone written in a spelling the page does not read, such as a space for `T`, is
 respelled with the same clock time and offset). `source_asserted_at` and the times in the rows must be RFC 3339, which needs a zone, so
 they read a time with no zone as UTC; so does the record's `timestamp` from `provenance_builder.py` (a tau2 case

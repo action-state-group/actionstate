@@ -450,6 +450,12 @@ class RecordedTimes(unittest.TestCase):
         self.assertEqual(req["capsule"]["Extensions"], [{"Name": "occurred_at", "Value": given}])
         self.assertEqual([r["at"] for r in rows], ["2025-06-07T01:02:03.500000Z"])
 
+    def test_a_date_without_a_time_is_kept_as_the_date_it_is(self):
+        sim = next(dict(s) for s in json.loads(self.AIRLINE.read_text())["simulations"])
+        sim["timestamp"] = "2025-06-05"
+        request = tau2_reader.build_request(sim, {}, "results.json", "airline")
+        self.assertEqual(request["capsule"]["Extensions"], [{"Name": "occurred_at", "Value": "2025-06-05"}])
+
     def test_a_time_finer_than_a_microsecond_is_refused_never_truncated(self):
         for ts in ("2025-06-05T16:06:20.485639999", "2025-06-05T16:06:20,485639999"):
             with self.subTest(ts=ts), self.assertRaisesRegex(SystemExit, "six fraction digits"):

@@ -171,7 +171,8 @@ class ProvenanceBuilderTest(unittest.TestCase):
     def test_the_sources_own_time_is_kept_as_given_and_no_zone_stays_no_zone(self):
         mapper = default_mapper(source_type=SOURCE_TYPE)
         zoned = "2026-03-01T10:11:12+02:00"
-        for given, kept, utc in (("2026-03-01T10:11:12.5", "2026-03-01T10:11:12.5", "2026-03-01T10:11:12Z"),
+        for given, kept, utc in (("2026-03-01", "2026-03-01", "2026-03-01T00:00:00Z"),  # a date gains no time
+                                 ("2026-03-01T10:11:12.5", "2026-03-01T10:11:12.5", "2026-03-01T10:11:12Z"),
                                  ("2026-03-01 10:11:12", "2026-03-01 10:11:12", "2026-03-01T10:11:12Z"),
                                  (zoned, zoned, "2026-03-01T08:11:12Z"),
                                  ("2026-03-01t10:11:12+02:00", "2026-03-01t10:11:12+02:00", "2026-03-01T08:11:12Z"),
