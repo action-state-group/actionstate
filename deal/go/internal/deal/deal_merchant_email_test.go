@@ -923,6 +923,7 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 		{name: "approved amount matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", approve: 6400, total: "match", basis: "the amount checked against what you already allowed"},
 		{name: "only a limit", limit: `"max_total_minor": 9000,`, price: `"price_minor": 4800,`, currency: "USD", total: "differs", basis: "the agreed price"},
 		{name: "a limit and the agreed price matches", limit: `"max_total_minor": 9000,`, price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the agreed price"},
+		{name: "a limit in another currency", limit: `"max_total_minor": 9000,`, currency: "EUR", total: "differs", basis: dealBasisYourLimit},
 		{name: "only a limit, no agreed price", limit: `"max_total_minor": 9000,`, currency: "USD", total: "within_limit", basis: dealBasisYourLimit},
 		{name: "the agreed price", price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the agreed price"},
 		{name: "nothing to compare with", currency: "USD", total: "not_compared"},
@@ -948,6 +949,8 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 			assert.Equal(t, tc.basis, basis)
 			if basis == dealBasisYourLimit {
 				assert.Nil(t, got["total"]["agreed"], "a limit is not an agreed total")
+				detail, _ := got["total"]["detail"].(string)
+				assert.NotContains(t, detail, "Approved")
 			}
 			assert.Equal(t, "match", got["quantity"]["result"])
 			assert.Equal(t, "not_compared", got["charged_before_cancel_by"]["result"], "the email does not say nothing is charged before")
@@ -1010,7 +1013,10 @@ func TestAPriceTheAgentAcceptedAloneIsNotCalledAgreed(t *testing.T) {
 	assert.Equal(t, "not_compared", got["quantity"]["result"], "nor is the quantity after that card")
 }
 
-// A shop's email that cancels confirms nothing.
-func TestACancellationEmailIsNotCompared(t *testing.T) {
-	assert.Nil(t, confirmationCompared(nil, dealEvidence{Email: &merchantEmail{Parsed: merchantEmailParsed{Kind: "cancellation"}}}))
+// Only an email that confirms is compared: not a cancellation, nor a quote
+// that says neither.
+func TestOnlyAConfirmationIsCompared(t *testing.T) {
+	for _, kind := range []string{"cancellation", ""} {
+		assert.Nil(t, confirmationCompared(nil, dealEvidence{Email: &merchantEmail{Parsed: merchantEmailParsed{Kind: kind}}}), kind)
+	}
 }

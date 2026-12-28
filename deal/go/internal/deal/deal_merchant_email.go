@@ -1409,8 +1409,9 @@ type comparedValue struct {
 // email can match: another sender's is named where it differs and is not
 // compared where it does not. nil when the deal's state cannot be read.
 func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue {
-	// An email that cancels confirms nothing: it has no comparisons.
-	if e.Email == nil || e.Email.Parsed.Kind == "cancellation" {
+	// Only an email that confirms has comparisons: a quote, a cancellation or
+	// one that says neither confirms nothing.
+	if e.Email == nil || e.Email.Parsed.Kind != "confirmation" {
 		return nil
 	}
 	const this = "this step"
@@ -1459,6 +1460,11 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	total.Agreed, total.Confirmed, total.Basis = row.Approved, row.Charged, row.ApprovedBasis
 	if limit {
 		total.Agreed = ""
+		// A limit is nothing approved, also where the report's words say so.
+		if p.TotalMinor != nil && !sameCurrency(p.Currency, boundCur) {
+			total.Result = "differs"
+			total.Detail = "Your limit is " + formatMoney(*bound, boundCur) + "; " + emailSays(own, e.Email.DKIM, shopAt(events, se)) + formatMoney(*p.TotalMinor, p.Currency)
+		}
 	}
 	// A limit is not what was agreed: an agreed price is compared first, then
 	// the limit, and the detail says which of the two the total is beyond.
@@ -1469,11 +1475,7 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 		total.Agreed, total.Basis = formatMoney(*agreed, cur), "the agreed price"
 		switch {
 		case !sameCurrency(p.Currency, cur) || *p.TotalMinor != *agreed:
-			says := "the shop's email says "
-			if !own {
-				says = emailNamedUnsigned(e.Email.DKIM, shopAt(events, se)) + " gives "
-			}
-			detail := "The agreed price was " + total.Agreed + "; " + says + row.Charged
+			detail := "The agreed price was " + total.Agreed + "; " + emailSays(own, e.Email.DKIM, shopAt(events, se)) + row.Charged
 			if sameCurrency(p.Currency, boundCur) {
 				where := "within"
 				if *p.TotalMinor > *bound {
@@ -1518,6 +1520,15 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && row.ChargedOn != ""),
 		duplicate,
 	}
+}
+
+// emailSays opens what an email gives: the shop's own is stated as the shop's,
+// another is named for what it is.
+func emailSays(own bool, v merchantEmailVerdict, shop dealWho) string {
+	if own {
+		return "the shop's email says "
+	}
+	return emailNamedUnsigned(v, shop) + " gives "
 }
 
 // sameCurrency is whether two amounts are in one currency: one that names none
