@@ -25,13 +25,8 @@ GO_LIBRARIES = {
 }
 RUST_LIBRARIES = ("agent-action-capsule", "capsule-evidence-artifact", "capsule-evidence-store", "checkpointed-local-log")
 
-LAG = "moving it changes shipped pack or page bytes, a change of its own (actionstate#3517)"
 # (file, library, version): why it may stay behind.
-EXCEPTIONS = {
-    ("engine/go/go.mod", "agent-action-capsule", "0.31.0"): "stays behind until agent-action-capsule go/v0.39.0 (actionstate#3517)",
-    ("engine/go/go.mod", "capsule-evidence", "0.8.0"): LAG,
-    ("engine/go/go.mod", "checkpointed-local-log", "0.8.0"): "stays behind until agent-action-capsule go/v0.39.0 (actionstate#3517)",
-}
+EXCEPTIONS = {}
 
 DOCS = ("README.md", "docs/GUIDE.md")
 DOC_PIN = re.compile(r"^[ \t]*go get github\.com/action-state-group/capsule-evidence/go/store@v([0-9][0-9A-Za-z.+-]*)", re.M)
