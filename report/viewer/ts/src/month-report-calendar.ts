@@ -198,11 +198,43 @@ function caseLine(entry: DayCase, group: string): string {
 
 export { MONTH_CALENDAR_CSS } from "./month-report-styles.js";
 
+/**
+ * Whether every day of the period reads the same: conversations on each, the
+ * same checks with the same results, no day that did not run and no blind
+ * mark (actionstate#2374). Such a grid says nothing the report's figures do not.
+ */
+function everyDayTheSame(model: CalendarModel): boolean {
+  const seen = new Set<string>();
+  const to = Date.parse(`${model.period.to}T00:00:00Z`);
+  for (
+    let ms = Date.parse(`${model.period.from}T00:00:00Z`);
+    ms <= to;
+    ms += DAY
+  ) {
+    const day = iso(ms);
+    if (model.notRun?.has(day) === true || (model.blind?.get(day) ?? 0) > 0)
+      return false;
+    const cases = model.cases.filter((c) => c.day === day);
+    if (cases.length === 0) return false;
+    const checks = cases
+      .flatMap((c) => c.checks)
+      .map((c) => JSON.stringify([c.group, c.rule, c.tier, c.state]))
+      .sort();
+    seen.add(JSON.stringify([cases.length, checks]));
+  }
+  return seen.size === 1;
+}
+
 export function renderMonthCalendar(
   doc: Document,
   model: CalendarModel,
 ): HTMLElement {
   const root = make(doc, "section", "cv-month-cal");
+  // A conversation dated outside the period is still said below a grid.
+  const inside = model.cases.every(
+    (c) => c.day >= model.period.from && c.day <= model.period.to,
+  );
+  if (inside && everyDayTheSame(model)) return root;
   const picker = make(doc, "select");
   picker.setAttribute("aria-label", monthWord("month-calendar.focus"));
   picker.append(make(doc, "option", "", monthWord("month-calendar.focus.all")));

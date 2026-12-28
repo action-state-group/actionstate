@@ -312,6 +312,10 @@ describe.skipIf(executablePath === undefined)(
       readonly conversation: Readonly<Record<string, string>>;
       readonly proofs: Readonly<Record<string, string>>;
       readonly violations: readonly string[];
+      /** Whether a month page was drawn in front of the record. */
+      readonly month: boolean;
+      /** Whether the ordinary first screen was drawn. */
+      readonly firstScreen: boolean;
       /** In-page links whose target is not on the page. */
       readonly deadLinks: readonly string[];
     }
@@ -449,6 +453,9 @@ describe.skipIf(executablePath === undefined)(
             text: document.getElementById("app")!.textContent ?? "",
             conversation: by("[data-conversation]", "conversation"),
             proofs: by("[data-proofs-for]", "proofsFor"),
+            firstScreen:
+              document.querySelector("#app [data-first-screen]") !== null,
+            month: document.querySelector("#app [class^='cv-month']") !== null,
           };
         });
         return { ...seen, violations };
@@ -1212,6 +1219,10 @@ describe.skipIf(executablePath === undefined)(
         expect(has(seen.proofs[bad], "not stated by the reports")).toBe(true);
         // The honest neighbour is unaffected.
         expect(has(seen.conversation[good], said(good))).toBe(true);
+        // A file that failed draws no month page (#3655); a sound one does.
+        expect(seen.month).toBe(fault !== "commitment");
+        // The Outcomes report has no first screen of its own, failed or not.
+        expect(seen.firstScreen).toBe(false);
         // Contents that are not the ones sealed fail the page, which names the case (#3799).
         if (fault === "commitment")
           expect(

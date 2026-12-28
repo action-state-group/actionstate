@@ -39,9 +39,13 @@ export interface MonthReportModel {
   readonly period: Period;
   /** Obligations cite articles and count requirements; rules do not. */
   readonly kind: "obligations" | "rules";
+  /** `x-deployment`'s deployer, the producer's own statement. */
+  readonly deployer?: string;
   readonly evaluation?: string;
   readonly frozenRules?: string;
   readonly judge?: string;
+  /** `judge` rests in part on the producer's own `x-judge-pin`. */
+  readonly judgeStated?: boolean;
   readonly cases: number;
   readonly records: number;
   readonly checks?: ReportChecks;
@@ -51,6 +55,8 @@ export interface MonthReportModel {
   readonly witness: WitnessStatus;
   /** The sentence that nobody but the record holder stands behind the file (#3440), in the first screen's words. */
   readonly alone?: string;
+  /** "Mock judge:" and its like, where every counted judged verdict is a placeholder's. */
+  readonly qualifier?: string;
   readonly groups: readonly Group[];
 }
 
@@ -321,7 +327,12 @@ export function renderMonthReport(
   for (const [key, value] of [
     ["meta.evaluation", model.evaluation],
     ["meta.rules", model.frozenRules],
-    ["meta.judge", model.judge],
+    [
+      "meta.judge",
+      model.judge !== undefined && model.judgeStated === true
+        ? monthWord("meta.judge.stated", { model: model.judge })
+        : model.judge,
+    ],
   ] as const)
     if (value !== undefined)
       meta.append(
@@ -368,11 +379,21 @@ export function renderMonthReport(
           "div",
           "cv-month-period",
           make(doc, "b", "", `${model.period.from} – ${model.period.to} UTC`),
-          make(doc, "div", "", monthWord("deployer.absent")),
+          make(
+            doc,
+            "div",
+            "",
+            model.deployer === undefined
+              ? monthWord("deployer.absent")
+              : monthWord("deployer.stated", { name: model.deployer }),
+          ),
         ),
       ),
       meta,
     ),
+    model.qualifier === undefined
+      ? undefined
+      : make(doc, "p", "cv-month-headline", model.qualifier),
     tiles,
     limitsLine(model) === ""
       ? undefined

@@ -2,9 +2,10 @@
 /** The month page's styles (actionstate#3655). Every colour follows the page's own, so dark works. */
 
 export const MONTH_REPORT_CSS = `
+.cv-month>.cv-first-check{display:none;}
 .cv-month{box-sizing:border-box;max-width:1080px;margin:0 auto;padding:16px;color:var(--aac-fg,inherit);text-align:left;overflow-wrap:anywhere;}
 .cv-month *{box-sizing:border-box;}
-.cv-month h1{margin:0;font-size:20px;}
+.cv-month h1,.cv-month h2.cv-month-title{margin:0;font-size:20px;}
 .cv-month h2{margin:24px 0 10px;font-size:17px;}
 .cv-month-card{border:1px solid rgba(107,114,128,.3);border-radius:12px;padding:16px;margin:0 0 10px;}
 .cv-month-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;}
@@ -61,3 +62,6 @@ button.cv-month-day{cursor:pointer;}
 @media screen and (max-width:600px){.cv-month-dot{width:5px;height:5px;}.cv-month-band{gap:2px;padding:2px 0;}.cv-month-day{padding:2px;}}
 @media print{.cv-month-tray{display:none;}}
 `;
+
+/** Everything the month page's one <style> holds, registered in core-runtime-styles.ts. */
+export const MONTH_PAGE_CSS = `${MONTH_REPORT_CSS}${MONTH_CALENDAR_CSS}`;

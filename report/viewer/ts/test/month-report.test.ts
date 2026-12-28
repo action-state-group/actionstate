@@ -12,6 +12,7 @@ import {
   groupsOfLines,
   groupsOfObligations,
   isMonthSize,
+  monthWitnessFacts,
   monthWitness,
   noCounts,
   periodDays,
@@ -69,6 +70,8 @@ describe("which reports are month pages", () => {
     expect(isMonthSize(to("2026-12-21"), 10)).toBe(true);
     expect(isMonthSize(to("2026-12-20"), 10)).toBe(false);
     expect(isMonthSize(to("2026-12-21"), 9)).toBe(false);
+    expect(isMonthSize(to("2027-12-01"), 10)).toBe(true);
+    expect(isMonthSize(to("9999-12-31"), 10)).toBe(false);
   });
 });
 
@@ -431,5 +434,41 @@ describe("the page", () => {
     expect(fold.open).toBe(false);
     expect(fold.querySelector("summary")!.textContent).toBe("Full record");
     expect(fold.textContent).toContain("as it was");
+  });
+});
+
+describe("the witness a month page states", () => {
+  it("says the holder stands alone only where no witness is in effect", () => {
+    expect(monthWitnessFacts("absent", "Only the holder.")).toEqual({
+      witness: "absent",
+      alone: "Only the holder.",
+    });
+    // A verified parent chain reads "verified" (monthWitness).
+    expect(monthWitnessFacts("verified", "Only the holder.")).toEqual({
+      witness: "verified",
+    });
+  });
+});
+
+describe("what a month page says the producer states", () => {
+  it("names a stated deployer, in the producer's name", () => {
+    expect(draw(model({ deployer: "Acme Air" })).textContent).toContain(
+      "Deployer: Acme Air, as the producer states",
+    );
+  });
+
+  it("says a deployer is not named when none is stated", () => {
+    const text = draw(model()).textContent!;
+    expect(text).toContain("Deployer: not named");
+    expect(text).not.toContain("as the producer states");
+  });
+
+  it("attributes a judge model that rests on the producer's pin", () => {
+    expect(
+      draw(model({ judge: "m-1", judgeStated: true })).textContent,
+    ).toContain("m-1, as the producer states");
+    expect(draw(model({ judge: "m-1" })).textContent).not.toContain(
+      "as the producer states",
+    );
   });
 });

@@ -16,6 +16,11 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { composedDigest } from "@action-state-group/agent-action-capsule";
 import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
+import {
+  caseBundleId,
+  conversationsOf,
+  makeCaseSet,
+} from "./helpers/case-set.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { packifyEuPage } from "./helpers/eu-pack.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
@@ -238,6 +243,30 @@ describe.skipIf(executablePath === undefined)(
         bundle: fixture(charts),
         bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify({ audience: "*", charts: fixture(join("charts", "specs.json")), format: "html" })});`,
         selector: "figure.cv-chart",
+      });
+      // The month page's stylesheets: a case set of 21 days, with the
+      // builder's case days (actionstate#3655).
+      const month = fixture("outcome-report-bundle.json") as Obj;
+      const conversations = conversationsOf(month);
+      makeCaseSet(month, { from: "2026-12-01", to: "2026-12-21" });
+      const sealedMonth = await sealEvidenceBundle(month);
+      const caseDays = Object.fromEntries(
+        conversations.map((c, i) => [
+          sealedMonth.ids[caseBundleId(c)]!,
+          `2026-12-${String((i % 20) + 1).padStart(2, "0")}`,
+        ]),
+      );
+      const packed = packifyEuPage(
+        sealedMonth.bundle as Obj,
+        {
+          caseDays,
+        } as Obj,
+      );
+      pages.push({
+        name: "month report",
+        bundle: packed.bundle,
+        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(packed.options)});`,
+        selector: ".cv-month",
       });
       return pages;
     }

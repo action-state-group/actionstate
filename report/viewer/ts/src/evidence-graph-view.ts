@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { monthLayoutOf, renderMonthPage } from "./month-report-page.js";
+import { monthWitness, monthWitnessFacts } from "./month-report-rows.js";
 import { paintCaseGlyphs } from "./report-levels.js";
 import { derivedText, expandMarksIn } from "./report-marks.js";
 import {
@@ -1060,6 +1062,44 @@ function oneRuleOneCase(result: ResultRoot): boolean {
 }
 
 /** A rule report's first-screen model, from the Result and what the page's own checks said. */
+/**
+ * A month report under a layout the month page draws (actionstate#3655), with
+ * the Result dated by the page's case days.
+ */
+/** The trust rows counted beyond the listed checks (`withTrustRows`), by label. */
+function trustRowNames(
+  root: HTMLElement,
+  which: "failed" | "notChecked",
+): readonly string[] {
+  return [
+    ...root.querySelectorAll<HTMLElement>(
+      '[data-section="trust"] [data-trust-row]',
+    ),
+  ]
+    .filter((row) => {
+      // A row the list already names is counted once (`withTrustRows`).
+      const list = which === "failed" ? "failed" : "not-checked";
+      return (
+        beyondRung(root, row) === which &&
+        root.querySelector(
+          `ul[data-checks="${list}"] > li[data-check="${row.dataset.trustRow}"]`,
+        ) === null
+      );
+    })
+    .map((row) => row.querySelector(".trust-label")!.textContent!.trim());
+}
+
+/** The checks the page lists under one heading, in its own words. */
+function checkNames(root: HTMLElement, which: string): readonly string[] {
+  return [...root.querySelectorAll(`ul[data-checks="${which}"] > li`)].map(
+    (item) => {
+      const own = item.cloneNode(true) as HTMLElement;
+      own.querySelector("details")?.remove();
+      return own.textContent!.trim();
+    },
+  );
+}
+
 async function ruleReportFirstScreen(
   root: HTMLElement,
   input: {
@@ -10157,7 +10197,9 @@ async function drawVerifiedContext(
       if (gap?.nodeType === 3 && gap.textContent === " ") gap.remove();
     } else summary.textContent = checked.line;
   }
-  let checkTotals: { passed: number; failed: number } | undefined;
+  let checkTotals:
+    | { passed: number; failed: number; notChecked: number }
+    | undefined;
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined) {
     const outcomePage =
@@ -10345,16 +10387,23 @@ async function drawVerifiedContext(
       ...(owns ? { address: view, page: root } : {}),
     });
   }
+  // A file that failed draws no month page: its figures would read as checked.
+  const month =
+    strip !== undefined && reportFailed.length === 0
+      ? monthLayoutOf(plan?.drawn?.frame.words, strip.result, options)
+      : undefined;
   // A rule report opens on the first screen, the page behind a fold
   // (actionstate#3307). Every other page is as it was.
   if (
     verified &&
     refusal === undefined &&
     receipt === undefined &&
-    chrome === COMPLIANCE_CHROME &&
+    (chrome === COMPLIANCE_CHROME || chrome === OUTCOME_CHROME) &&
     selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
     strip !== undefined &&
-    checkTotals !== undefined
+    checkTotals !== undefined &&
+    // Outcomes has no first screen, so only its month report draws one.
+    (chrome === COMPLIANCE_CHROME || month !== undefined)
   ) {
     const model = await ruleReportFirstScreen(root, {
       result: strip.result,
@@ -10396,7 +10445,72 @@ async function drawVerifiedContext(
       ),
     });
     const own = bundleRecord(bundle, strip.result.capsuleId);
-    foldBehind(root, renderFirstScreen(root.ownerDocument, model), {
+    const screen =
+      month === undefined
+        ? renderFirstScreen(root.ownerDocument, model)
+        : await renderMonthPage(root.ownerDocument, {
+            result: month.result,
+            period: month.period,
+            bundle,
+            resultDocument: resultDocument(context, strip.result),
+            ...(month.kind === "obligations" && plan?.drawn !== undefined
+              ? {
+                  presentation: bodyInput(
+                    plan.drawn,
+                    plan.dropHostPack ? undefined : choice,
+                    month.result,
+                    [],
+                  ).presentation,
+                }
+              : {}),
+            facts: {
+              title:
+                root.querySelector("h1")?.textContent ??
+                firstScreenWord("units.case"),
+              records: coverage.total,
+              checks: {
+                ...checkTotals,
+                failedNames: [
+                  ...checkNames(root, "failed"),
+                  ...trustRowNames(root, "failed"),
+                ],
+                notRunNames: [
+                  ...checkNames(root, "not-checked"),
+                  ...trustRowNames(root, "notChecked"),
+                ],
+              },
+              // As the seal reads it (`trustGlyphState`): records outside
+              // the checkpoint, or anything else left open, is not passed.
+              passed:
+                checkTotals.failed === 0 &&
+                coverage.uncheckpointed === 0 &&
+                (bannerModel.state === "verified" ||
+                  onlyWitnessMissing(bannerModel, coverage.uncheckpointed)),
+              failed: bannerModel.state === "failed" || checkTotals.failed > 0,
+              ...monthWitnessFacts(
+                monthWitness(
+                  bundle,
+                  withStrict(context),
+                  context.strict?.parentWitness ?? undefined,
+                ),
+                model.alone,
+              ),
+              ...(strip.judge === undefined
+                ? {}
+                : {
+                    qualifier: strip.words.t(`front.headline.${strip.judge}`),
+                  }),
+            },
+          });
+    // A case-set page's header already holds the page's one h1, folded with the
+    // rest (capsule-viewer#868): the month page's title is then an h2.
+    const heading = coreTitle ? screen.querySelector("h1") : null;
+    if (month !== undefined && heading !== null) {
+      const title = element("h2", heading.textContent ?? "");
+      title.className = "cv-month-title";
+      heading.replaceWith(title);
+    }
+    foldBehind(root, screen, {
       result: strip.result.capsuleId,
       ...(typeof own?.["key_id"] === "string" ? { signer: own["key_id"] } : {}),
     });

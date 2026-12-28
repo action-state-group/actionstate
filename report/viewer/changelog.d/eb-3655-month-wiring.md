@@ -1,0 +1,2 @@
+- A case-set report over 21 days to a year with 10 or more conversations (EU obligations and Outcomes layouts) opens on a month page: rule rows with verdict bars, a calendar with a dot per rule and tier, and the blind checks, in front of the full record (#3655).
+- Month report: a period whose days all read the same draws no calendar grid (#2374).
