@@ -926,6 +926,9 @@ two items of capsule-viewer#1300 and #1302 (Sherlock, on actionstate#2374):
 - **Page skeleton.** These pages follow that first-screen model, not the blocks of `page-skeleton.json`,
   which the deal receipt and the History page draw.
 
+A month report (obligations or outcomes) draws its month page in front of the full record instead,
+with its limits in one line (`month-report.ts`), so neither item above describes that page.
+
 The outcomes report and the History card are not covered: their first screen is step 3 of
 actionstate#3308. The calendar item of the same issue stands: the month page draws no grid when every
 day of its period reads the same.
