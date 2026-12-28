@@ -276,7 +276,7 @@ tag and that commit's full SHA; a reviewer of the `engine-go-release` environmen
 is not on main or has no successful `engine.yml` run on main of its own (re-run a cancelled one), a version not above the newest engine tag or
 already held by a company tag, and a major version of 2 or more (a new module path). It then fetches the module through
 the proxy and the checksum database. An engine-only tag uses up that version for the company release: the next one takes a
-version above it, since a company release refuses a Go tag that already sits on another commit. A company tag push shares its concurrency group, so the two never run at once. It also refuses to run while the
+version above it, since a company release refuses an engine/go tag that already sits on another commit. A company tag push shares its concurrency group, so the two never run at once. It also refuses to run while the
 `engine-go-release` environment is missing or lacks its reviewers: GitHub would create the environment unprotected.
 
 `engine/go/CHANGELOG.md` has the version's entry (its pack and definition lists come from the diff of
