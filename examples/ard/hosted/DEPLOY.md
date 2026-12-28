@@ -169,14 +169,24 @@ overlapping (DESIGN.md, which also names one narrow stall case); an instance tha
    image (section 2) and set it: `gcloud run jobs update seed-SELLER --region us-central1 --image $IMAGE`.
 3. Scale the service to 0 (`gcloud run services update SELLER --region us-central1 --scaling=0`), then wait 180 s so no request is still writing state.
 4. Retire the old book: copy `base/SELLER.tar`, and `live/SELLER.tar` if there is one, to a name of its own inside the same private
-   bucket, check the copy, then delete the original. `OBJ` is `base/SELLER.tar`, then `live/SELLER.tar`; `DATE` is today; `GENERATION` is what
-   the first command printed. A copy that exists already, or an original written since, is refused. Note which of the two existed:
+   bucket, and delete an original only once its copy has the same hash. Set `SELLER`, and `RUN` to a name no earlier
+   replacement used (the date and time), then paste the whole block. Any line but `retired OBJ` or `none OBJ` for an object
+   means that its original is still there: find out why before you go on, and do not run step 5.
 
    ```
-   gcloud storage objects describe gs://fluxxom-ard-demo-state/OBJ --format='value(generation,md5_hash)'
-   gcloud storage cp --if-generation-match=0 "gs://fluxxom-ard-demo-state/OBJ#GENERATION" gs://fluxxom-ard-demo-state/retired/DATE/OBJ
-   gcloud storage objects describe gs://fluxxom-ard-demo-state/retired/DATE/OBJ --format='value(generation,md5_hash)'   # the same hash
-   gcloud storage rm --if-generation-match=GENERATION gs://fluxxom-ard-demo-state/OBJ
+   SELLER=alder RUN=$(date +%Y%m%d-%H%M%S) B=gs://fluxxom-ard-demo-state
+   retire() {
+     local obj=$1 all gen md5 copy
+     all=$(gcloud storage ls "$B/**") || return 1
+     printf '%s\n' "$all" | grep -qxF "$B/$obj" || { echo "none $obj"; return; }
+     gen=$(gcloud storage objects describe "$B/$obj" --format='value(generation)') && [ -n "$gen" ] || return 1
+     md5=$(gcloud storage objects describe "$B/$obj#$gen" --format='value(md5_hash)') && [ -n "$md5" ] || return 1
+     gcloud storage cp --if-generation-match=0 "$B/$obj#$gen" "$B/retired/$RUN/$obj" || return 1
+     copy=$(gcloud storage objects describe "$B/retired/$RUN/$obj" --format='value(md5_hash)') || return 1
+     [ "$copy" = "$md5" ] || { echo "the copy of $obj differs: the original is kept"; return 1; }
+     gcloud storage rm --if-generation-match="$gen" "$B/$obj" && echo "retired $obj as $RUN"
+   }
+   retire "base/$SELLER.tar" && retire "live/$SELLER.tar"
    ```
 
    The person who runs the replacement deletes the retired copies the same day, once the new seller has answered: its signed check
@@ -261,12 +271,19 @@ publication, not for this one).
 Alder and Kestrel list and take US dollars, payment simulated. The image sets its own rail (`ARD_RAIL=ucp`; any other is refused),
 for the seed and for serving, so no job or workflow variable changes. A seed marks the book as a dollar one, and the
 server does not start on a book of either seller without the mark, `live/` included. So the first image with this change
-serves only a seller that was replaced; on an old book its health check fails and the workflow rolls back.
+serves only a seller that was replaced; on an old book its health check fails and the workflow rolls back. It also refuses a
+`live/` book under another key than the base's, one left from the seller before.
 
 A guest's demo files follow main, and a buyer and a seller in different currencies refuse each other's listing before any
-payment. So the change is merged right before this deploy, with nothing else waiting between them:
+payment. A guest who sets up between the merge and this deploy finds both sellers with "listing refused: the listing's offer is not the
+one the catalog lists for this seller", cannot buy, and has paid nothing; once the deploy is done, a new search works. So
+the change is merged right before this deploy, with nothing else waiting between them:
 
-1. What asks and verifies is on the release already (section 11, step 1).
+1. What asks and verifies is on the release already (section 11, step 1), and `examples/release-set.pin` at the merge commit names the
+   release set of `actionstate/v0.49.0` or a later one: `examples/ard/release_set.sh pinned set.json`, then
+   `examples/ard/release_set.sh get set.json components.capsulectl.tag` prints the tag. The image of the seed jobs and the redeploy
+   both install that set. With an older set the new books would have to be replaced again (section 11). The approval
+   names the merge commit, the set and its capsulectl tag.
 2. No **hosted sellers deploy** run is active or waiting for approval. One that waits from before the merge is rejected, and none is
    approved until step 5: it would put the old code on the new books.
 3. Note, for each seller, the commit (`/build.json`), the serving revision and its image digest.

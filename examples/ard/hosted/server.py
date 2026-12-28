@@ -125,21 +125,45 @@ def offer_terms_file(seller: str) -> Path:
 RAIL_FILE = "rail"
 
 
-def check_rail(store: state.ObjectStore, seller: str) -> None:
-    """Refuse a stored alder or kestrel book that was not seeded in dollars (#2133), before anything restores or stamps it: the
-    live book is what a request restores, so a dollar base beside an older live book is refused too. Scenario B's sellers have
-    always counted in dollars and are not asked."""
-    if os.environ.get("ARD_SCENARIO") == "b":
-        return
-    for obj in (f"base/{seller}.tar", f"live/{seller}.tar"):
-        got = store.get(obj)
-        if got is None:
-            continue
-        with tarfile.open(fileobj=io.BytesIO(got[0])) as t:
-            name = f"{seller}/{RAIL_FILE}"
-            rail = t.extractfile(name).read().decode() if name in t.getnames() else None
+class WrongBook(RuntimeError):
+    """A stored alder or kestrel book this server must not serve."""
+
+
+class DollarBooks:
+    """The store of a serving alder or kestrel. Every read of the base or the live book, the one a request restores included, is refused
+    unless the book was seeded in dollars (#2133) and has the base's own key, so neither an old msat book nor a live book left
+    from the seller before a replacement is ever stamped or written. Scenario B's sellers have always counted in dollars and
+    are served from their store as it is."""
+
+    def __init__(self, store: state.ObjectStore, seller: str):
+        self.store, self.seller, self.key = store, seller, None
+        for obj in (f"base/{seller}.tar", f"live/{seller}.tar"):  # both now, before anything starts; the base's key first
+            self.get(obj)
+
+    def get(self, name: str) -> tuple[bytes, int] | None:
+        got = self.store.get(name)
+        if got is not None and name in (f"base/{self.seller}.tar", f"live/{self.seller}.tar"):
+            self._check(name, got[0])
+        return got
+
+    def generation(self, name: str) -> int:
+        return self.store.generation(name)
+
+    def put(self, name: str, data: bytes, if_generation_match: int) -> int:
+        return self.store.put(name, data, if_generation_match)
+
+    def _check(self, name: str, data: bytes) -> None:
+        import publish
+
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            mark = f"{self.seller}/{RAIL_FILE}"
+            rail = t.extractfile(mark).read().decode() if mark in t.getnames() else None
         if rail != RAIL:
-            raise SystemExit(f"{obj} was not seeded in US dollars: replace the seller (DEPLOY.md 8)")
+            raise WrongBook(f"{name} was not seeded in US dollars: replace the seller (DEPLOY.md 8)")
+        key = publish._key_id(data, self.seller)
+        self.key = self.key or key
+        if key != self.key:
+            raise WrongBook(f"{name} holds another identity than the seller's base: retire it (DEPLOY.md 8)")
 
 
 def seller_agent_class():
@@ -518,7 +542,11 @@ def main(argv: list[str]) -> None:
         raise SystemExit("ARD_HOSTED_BOOK is shared: books forked from one seller share one witness chain, and the witness refuses "
                          "all but the first fork to stamp (409), so only a shared book is served (DESIGN.md 3)")
     adj.enable()
-    check_rail(store, seller)
+    if os.environ.get("ARD_SCENARIO") != "b":
+        try:
+            store = DollarBooks(store, seller)
+        except WrongBook as exc:
+            raise SystemExit(str(exc)) from None
     app = build_app(seller, store, root, os.environ["ARD_HOSTED_ORIGIN"], mode)
     if adj.public_url():  # a dispute's ruling arrives when no buyer is calling: rounds are run for it (evidencebook#1744)
         threading.Thread(target=dispute_timer, args=(app.provider, root), daemon=True).start()
