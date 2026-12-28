@@ -97,4 +97,17 @@ threads already open (see [LEGACY-X-DEAL-V0.md](../LEGACY-X-DEAL-V0.md)).
     --observed carrier_scan --out perform.json
   ```
 
+- **A return the user received** is the seller's own act, with what they
+  found, used or unused:
+
+  ```sh
+  capsulectl --profile deal deal perform --deal ID --act return_received_unused \
+    --observed carrier_scan --answers RECORD_ID --out receipt.json
+  ```
+
+  Use `return_received_used` when they found it used. It needs no commit check
+  and no words sealed first. `RECORD_ID` is the `record_id` of the buyer's
+  return: keep their file with `deal receive` first, and the two count as one
+  return. With no return from the buyer yet, leave `--answers` off. Never
+  decide the condition yourself: ask the user. Send the file to the buyer.
 - Send each file, and state how the rows went ([Purchase](purchase.md#purchase), step 10).
