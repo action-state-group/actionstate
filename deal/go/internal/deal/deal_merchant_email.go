@@ -1702,7 +1702,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			qty += it.Quantity
 		}
 		if qty > 0 && state.agreed.Quantity > 0 && qty != state.agreed.Quantity {
-			flag("quantity_differs", fmt.Sprintf("The deal's quantity was %d; %s lists %d", state.agreed.Quantity, named, qty), dealTermsSteps(events, se)...)
+			flag("quantity_differs", fmt.Sprintf("The deal's quantity was %d; %s says %d", state.agreed.Quantity, named, qty), dealTermsSteps(events, se)...)
 		}
 		rows = append(rows, row)
 	}

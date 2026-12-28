@@ -1105,6 +1105,7 @@ func TestTheDealsPriceIsNotAnApproval(t *testing.T) {
 	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
 	require.NoError(t, err)
 	assert.Contains(t, string(report), "The deal's total was $48.00; the shop's email says $64.00")
+	assert.Contains(t, string(report), "The deal's quantity was 2; the shop's email says 1")
 	assert.NotContains(t, string(report), "Approved $")
 	assert.NotContains(t, string(report), "You approved (")
 	assert.NotContains(t, string(report), `"approved":`)
