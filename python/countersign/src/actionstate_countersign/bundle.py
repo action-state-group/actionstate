@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
+from agent_action_capsule._ed25519_strict import verify_strict
 from agent_action_capsule.bundle import BundleVerificationResult, bundle_digest, verify_bundle
 from agent_action_capsule.canonical import json_digest
 
@@ -308,13 +309,11 @@ def accept_bundle(
             f"requester key_id={requester_key_hex!r} does not match the key this instance's "
             f"registration policy pins for issuer {requester_id!r}"
         )
-    from cryptography.exceptions import InvalidSignature
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-
+    refused = "requester_signature does not verify under the issuer's pinned key"
     try:
-        Ed25519PublicKey.from_public_bytes(entry.pubkey).verify(
-            bytes.fromhex(requester_signature_hex), bundle.digest.encode("ascii")
-        )
-    except (InvalidSignature, ValueError) as exc:
-        raise BundleRefused("requester_signature does not verify under the issuer's pinned key") from exc
+        signature = bytes.fromhex(requester_signature_hex)
+    except ValueError as exc:
+        raise BundleRefused(refused) from exc
+    if not verify_strict(entry.pubkey, bundle.digest.encode("ascii"), signature):
+        raise BundleRefused(refused)
     return bundle
