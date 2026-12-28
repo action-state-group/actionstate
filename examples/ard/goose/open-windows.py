@@ -98,7 +98,8 @@ PARTIES = {
         # that waits, so the agent says in chat that it may take a while, in Sherlock2's words, before it calls
         "prompt": "Show me the case. To show a case call ard_case only; call ard_case_activity only when I ask whether "
                   "each party entered the ruling. "
-                  "When I ask to see the ruling (\"Show the ruling.\"), call ard_ruling only, writing nothing before it. When I ask to see the case as a page or in the browser, call "
+                  "Each time I ask to see the ruling (\"Show the ruling.\"), call ard_ruling again, even if you showed it before, "
+                  "and only that, writing nothing before it. When I ask to see the case as a page or in the browser, call "
                   "ard_open_case_page only, writing nothing before it, then copy every line it printed and write nothing "
                   "else; no other rule here applies to that reply. For this first message call the tool at once, writing nothing before it. "
                   "Later, each time I ask to see the case, first write exactly this line and only then call ard_case: "

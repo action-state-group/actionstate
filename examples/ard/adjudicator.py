@@ -681,6 +681,12 @@ def name_parties(home: Path, deal_id: str, buyer: str, seller: str, buyer_key: s
     wire.send_json(home, ADJUDICATOR, deal_id, "parties", {"buyer": buyer, "seller": seller})
 
 
+#: How ``deal respond``'s refusals begin when the share gate holds back the copy (capsulectl-deal's deal_share_gate.go and
+#: deal_v1_report.go: a private value, a card number, a code, a personal detail): final for that request. Any other
+#: refusal is raised.
+SHARE_REFUSALS = ("refusing to write the shared copy", "refusing to write the audit copy")
+
+
 def answer_requests(home: Path, p: pt.Party, me: str, side: str, say,
                     requester: Callable[[str], str] | None = None) -> list[str]:
     """Answer each request the adjudicator sent this party, in full (``deal respond``): its whole deal book and the copy it
@@ -725,9 +731,13 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say,
         try:
             got = p.run("respond", "--request", str(f), "--requester", key or named_key(home), "--output", out)
         except pt.Refused as exc:
-            if "after its last checkpoint" not in str(exc):
+            if "after its last checkpoint" in str(exc):
+                continue  # a record sealed since the stamp: stamped again on the next round
+            if not any(said in str(exc) for said in SHARE_REFUSALS):
                 raise
-            continue  # a record sealed since the stamp: stamped again on the next round
+            # this party's records refuse to give the copy: its answer to the request, not the end of the run; the
+            # adjudicator rules on what it has
+            got = {"outcome": "refused", "error": str(exc)}
         if got.get("outcome") != "artifact":
             p.log(f"the adjudicator's request for deal {deal_id}: deal respond said {json.dumps(got)}")
             say(f"the adjudicator's request for deal {deal_id[5:13]} was not answered: your records refused it for your "

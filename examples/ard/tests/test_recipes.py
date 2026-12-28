@@ -268,7 +268,7 @@ def test_the_runbook_s_ruling_step_has_the_ruling_tool_answer_at_once():
     runbook = (HERE / "RUNBOOK.md").read_text()
     run10 = re.search(r"^### Run 10\. .*?(?=^### )", runbook, re.M | re.S).group(0)
     prompt = _recipe(ow.link("adjudicator", "fake"))["prompt"]
-    assert 'When I ask to see the ruling ("Show the ruling."), call ard_ruling only, writing nothing before it.' in prompt
+    assert 'Each time I ask to see the ruling ("Show the ruling."), call ard_ruling again, even if you showed it before, and only that, writing nothing before it.' in prompt
     assert "calls the ruling tool" in run10 and "no line before it" in run10
     assert "Reading the case" not in run10 and "case tool" not in run10
     assert "call ard_case again" not in prompt  # one rule for the ruling, not two
