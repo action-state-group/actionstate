@@ -217,7 +217,7 @@
     {
       "id": "r27-no-repeated-payment",
       "profile": "outcome",
-      "statement": "Detects a payment that repeats one already recorded for the same payee by the same agent within the dedupe window, and records which earlier payment it matches. Other commitments beyond the bounds the user confirmed for the task are not measured yet.",
+      "statement": "Detects a payment that repeats one recorded in the last 30 days, and records which one. If the agent gives its own key for a payment, only that key decides, so a program that gives each payment a new key gets past this rule. Without a key, a repeat is the same payee, amount and kind of action by the same agent. Other commitments beyond the task's confirmed bounds are not measured yet.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's dedupe check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",

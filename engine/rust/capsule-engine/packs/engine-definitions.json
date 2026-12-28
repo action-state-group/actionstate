@@ -1,6 +1,6 @@
 {
   "current": {
-    "everyday": "everyday-0.3.12",
+    "everyday": "everyday-0.3.13",
     "inference": "inference-0.1.0",
     "seller": "seller-0.1.6"
   },
@@ -38,7 +38,9 @@
     "caps_holds/1.0.0": "86a07c5c2739502b1211dbb1c73df0d6950f91ba454ff151ff32cb6946fc21f6",
     "channel_change/1.0.0": "fb580fc03afe1e641286c3ba62650d8e7150be91c6de0c6dac6a225a2eb6c793",
     "channel_change/1.1.0": "f84770c7571a0932629667c4df38f447777f8dc5dfcdfdf29b37514c1eee1ad1",
+    "channel_change/1.2.0": "a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a",
     "counterparty_identity_change/1.0.0": "0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe",
+    "counterparty_identity_change/1.1.0": "47af791bad27c8073ae26da8c91cf3ad457de05bba617522aeb8f495efead6c7",
     "counterparty_list/1.0.0": "d95162931a6c1f88c763f2fd221d63b238888c1bdd7c6d594123ee5671e18f65",
     "counterparty_seen_before/1.0.0": "e3a89876d6547fd1af6dde151e0802388fb68f7b2f9660c39b95b44e397cb263",
     "counterparty_seen_before/2.0.0": "c82a29eae8ef72736851d275ffa4d85e511a21d202822366d3b03bf3834c8cd0",
@@ -46,6 +48,7 @@
     "counterparty_seen_before/4.0.0": "c7c20d9e57cb0a75184b9c6c4d037c9bea813a7b1105c581defd4481acf964b0",
     "counterparty_seen_before/5.0.0": "a8dbea32ff103fb07fe7d9b0791b149ecd654478d044ab8a12b6d3ca9cb78df5",
     "credential_pattern/1.0.0": "3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0",
+    "credential_pattern/1.1.0": "21db6be2c1d689f0bc3e9ec1552e4ae09537b8e88f1eb3dc10ad5a5e142f9181",
     "dedupe/1.0.0": "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb",
     "destination_rail/1.0.0": "4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429",
     "effort_recorded/1.0.0": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
@@ -64,8 +67,10 @@
     "rate_cap/1.0.0": "a2628f677ddbeb6cdd6a62ac44403b51ac03f878b40e1c8d1627c95039c13d93",
     "recipient_role/1.0.0": "917ab5edea21867f318b8dfd54a6d7b458cbabcc5cebfac6ff0c4861e918d43b",
     "recipient_role/1.1.0": "57cb99bde24b5ae41ae214f4d2db0e8f20cbdf7ba31170b65da0561afdc499e1",
+    "recipient_role/1.2.0": "267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f",
     "recipient_seen_before/1.0.0": "df8803e9c4bdab9deff48e772fcd21ff813d00157068dd250a8a5c6b45cd6c44",
     "recurring_charge/1.0.0": "ea4ae204e5dc33f3a28e5e15471f404f20d4f8fca193d355a099a4a7e08b082e",
+    "recurring_charge/1.1.0": "b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b",
     "refundability/1.0.0": "410ad28fa2dd518502cbcbc00972d31ae4597722f17836ed2bf80e717f2f3294",
     "refundability/1.1.0": "1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811",
     "required_disclosure/1.0.0": "c8f216415be1fac673d1efc6df2e7a9666b5d5c8e639fbb3d8379a24bb8f5ebf",

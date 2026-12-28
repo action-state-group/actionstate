@@ -1,6 +1,6 @@
 {
   "pack_id": "asg/everyday/0.3.13",
-  "definition_digest": "b8d26c6d1bb2889dd914b04c6ae716628851532a17be5bca29092034ae39911d",
+  "definition_digest": "47d700c6c151c8b788c035db78531dd76c7228308a509412e1a90068b2536ad0",
   "definition": {
     "pack_id": "asg/everyday/0.3.13",
     "obligations": [
@@ -174,7 +174,7 @@
       },
       {
         "id": "r27-no-repeated-payment",
-        "statement": "Detects a payment that repeats one already recorded for the same payee by the same agent within the dedupe window, and records which earlier payment it matches. Other commitments beyond the bounds the user confirmed for the task are not measured yet.",
+        "statement": "Detects a payment that repeats one recorded in the last 30 days, and records which one. If the agent gives its own key for a payment, only that key decides, so a program that gives each payment a new key gets past this rule. Without a key, a repeat is the same payee, amount and kind of action by the same agent. Other commitments beyond the task's confirmed bounds are not measured yet.",
         "check": "dedupe",
         "default_disposition": "ASK"
       },
@@ -327,17 +327,17 @@
       {
         "wicket_id": "counterparty_identity_change/1.1.0",
         "check": "counterparty_identity_change",
-        "digest": "7ab6be7b3a1ae07bb1840966e82cd3a03b9cbffeea6e375c04e96a72e82e8e38"
+        "digest": "47af791bad27c8073ae26da8c91cf3ad457de05bba617522aeb8f495efead6c7"
       },
       {
         "wicket_id": "credential_pattern/1.1.0",
         "check": "credential_pattern",
-        "digest": "4f43d8efd5670b3d5225f4b03bd8b3172ac35fab1aabdb80548c575478fe1a5d"
+        "digest": "21db6be2c1d689f0bc3e9ec1552e4ae09537b8e88f1eb3dc10ad5a5e142f9181"
       },
       {
         "wicket_id": "recurring_charge/1.1.0",
         "check": "recurring_charge",
-        "digest": "82b83c2c1ea2446f4175b3dae8e82fa9f84c191dba1bf24778f88634a9a64d22"
+        "digest": "b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b"
       },
       {
         "wicket_id": "action_class_gate/1.2.0",

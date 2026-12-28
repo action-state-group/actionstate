@@ -331,6 +331,7 @@ var sampleMet = map[string]string{
 	"r09-material-terms-changed":           "the terms are the ones agreed",
 	"r21-unexpected-channel-change":        "no unexpected change of channel",
 	"r27-no-commitment-beyond-task-bounds": "not a repeat of an earlier purchase",
+	"r27-no-repeated-payment":              "not a repeat of an earlier purchase",
 }
 
 // sampleText is what the reader sees: the result, the pack that decided, one

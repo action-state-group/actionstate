@@ -753,9 +753,10 @@ func checkRecipientRole(a Action, c roleConfig) (out Constraint) {
 	}
 	// A role outside the closed set is the caller's own text, which may say
 	// who the recipient is: closed_values (1.2.0) keeps it out of the record.
-	// given is what the sentence is chosen from, and is printed only for a
-	// role the report has words for.
-	given, withheld := role, c.ClosedValues && !recognised
+	// A fixed role word the report has words for (a sale's buyer) is not free
+	// text, so it is kept.
+	_, fixedWord := partyWords[role]
+	withheld := c.ClosedValues && !recognised && !fixedWord
 	if withheld {
 		role = unrecognisedRole
 	}
@@ -779,7 +780,7 @@ func checkRecipientRole(a Action, c roleConfig) (out Constraint) {
 		out := decided(id, method, r, evidence)
 		out.read = &Read{Field: "recipient_role", Value: role}
 		if c.RoleClasses != nil {
-			out.recorded = &recordedShare{role: given, classes: slices.Clone(a.DisclosedClasses)}
+			out.recorded = &recordedShare{role: role, classes: slices.Clone(a.DisclosedClasses)}
 		}
 		if r == Fail {
 			out.failNote = note

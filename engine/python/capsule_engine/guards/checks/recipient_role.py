@@ -52,6 +52,8 @@ def _outcome(
 
 #: What is recorded in place of a recipient_role this rule does not know.
 _UNRECOGNISED = "unrecognised"
+#: The role words obligation_results.py words a sentence from.
+_ROLE_WORDS = frozenset({"fulfilling_merchant", "platform", "buyer", "third_party", "self"})
 
 
 def _either(words: list[str]) -> str:
@@ -97,7 +99,9 @@ def check_recipient_role(
     allowed = sorted(allowed_roles)
     # A role outside the closed set is the caller's own text, which may say who
     # the recipient is: closed_values keeps it out of what is recorded.
-    withheld = closed_values and not recognised
+    # A fixed role word the report has words for (a sale's buyer) is not free
+    # text, so it is kept.
+    withheld = closed_values and not recognised and role not in _ROLE_WORDS
     if withheld:
         role = _UNRECOGNISED
     evidence: RoleEvidence | RoleClassesEvidence = RoleEvidence(
