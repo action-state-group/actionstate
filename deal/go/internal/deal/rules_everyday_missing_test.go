@@ -119,7 +119,7 @@ func TestAPayCheckReadsTheAgreedRecourse(t *testing.T) {
 	})
 }
 
-// Under asg/everyday/0.3.12 a payment whose terms say nothing about a refund
+// From asg/everyday/0.3.12 a payment whose terms say nothing about a refund
 // asks once, in the refund's own words; the rules that only record a missing
 // fact hold nothing (actionstate#2875).
 func TestEverydayMissingFactsOnAV1Deal(t *testing.T) {
@@ -133,7 +133,7 @@ func TestEverydayMissingFactsOnAV1Deal(t *testing.T) {
 	pinEverydayLimits(t, 7000, 10000)
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"recourse":{"rail":"card"},"payment_ref":%q}`, v1LnHash)))
 	rules := out["rules"].(map[string]any)
-	require.Equal(t, "asg/everyday/0.3.12", rules["ruleset_id"])
+	require.Equal(t, engineEveryday, rules["ruleset_id"])
 	refund := rulesFinding(t, out, "r08-non-refundable-or-hard-to-undo")
 	assert.Equal(t, "not_evaluable", refund["verdict"])
 	assert.Equal(t, "ask", refund["disposition"])
@@ -154,7 +154,7 @@ func TestEverydayMissingFactsOnAV1Deal(t *testing.T) {
 	assert.NotContains(t, stated["card"], "whether you can get your money back")
 	// It still holds, on the first-time seller alone: what is still missing is
 	// only recorded.
-	for _, id := range []string{"r10-materially-different-offer", "r22-unusual-counterparty-behaviour", "r26-stay-within-task-bounds"} {
+	for _, id := range []string{"r10-materially-different-offer", "r22-large-deposit-up-front", "r26-stay-within-task-bounds"} {
 		assert.Equal(t, "not_evaluable", rulesFinding(t, stated, id)["verdict"])
 		assert.Nil(t, rulesFinding(t, stated, id)["disposition"])
 		assert.NotContains(t, differenceTexts(stated), id)

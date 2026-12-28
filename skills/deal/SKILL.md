@@ -25,7 +25,7 @@ profile, never the deal profile, and only after you have read
 
 | Verb | Step | Command |
 |---|---|---|
-| check | before agreeing: the other side's admission | `deal admit` with capsule-engine's `admission evaluate --admit` output, or `deal admit --pack` under the retail rules |
+| check | before agreeing: the other side's admission | `deal admit` with `deal admission evaluate --admit` output, or `deal admit --pack` under the retail rules |
 | record | the person's approval of the retail rules, its withdrawal, the shops they deny | `deal pack approve`, `deal pack withdraw`, `deal pack deny` |
 | check | before any act: the final review | `deal check` |
 | record | the offer, a counter-offer, a withdrawal or a decline | `deal offer`, `deal offer cancel`, `deal offer decline` |
@@ -541,9 +541,7 @@ store to a new version, and setting or changing the materiality predicate
 (which of your own picks pause a check). When a command says a plugin is not
 installed, that the store must be moved, or that the predicate changed since
 it was pinned, stop and show the user its message as it is; never run the
-command it names yourself. capsule-engine is its own program: if
-`capsule-engine` is not installed, stop at the admission step and tell the
-user.
+command it names yourself.
 
 ## Command reference
 
@@ -556,7 +554,7 @@ without `--json` and `deal report --dispute-readiness` print lines). `--help` on
 | `deal offer --input FILE --out FILE [--counter-to OFFER] [--item-ref REF]` | Seals your offer and writes the file to send. Prints `deal_id` and `offer` (its digest). An offer with `"to": null` is to a party that keeps no signed records: nothing to send. When selling, `--item-ref` is the user's own name for the single item: see [Sale](references/sale.md). |
 | `deal offer cancel OFFER --out FILE` / `deal offer decline OFFER --out FILE` | Withdraws your offer, or declines one sent to you, before the deal starts; writes the file to send. |
 | `deal receive FILE [--item-ref REF]` | Keeps a file the other side sent (an offer, a decline or cancellation, an agreement, a statement, a payment leg, a dispute, a stamp proof, a ruling, or the other side's copy) and says whether it counts yet. A ruling is entered in the user's book: `--out FILE` writes the statement to send, and the output gives `stamped_at` and, when it applies, `"independence": "not independent (shared operator)"` (`--binding`, `--revocation` add the user's own). Otherwise it seals nothing. |
-| `deal admit --deal ID --input FILE` | Seals capsule-engine's admission decision (`capsule-engine admission evaluate --admit FILE`) for the deal; only `"admits_deal": true` is accepted. |
+| `deal admit --deal ID --input FILE` | Seals your admission decision (`capsulectl deal admission evaluate --admit FILE`) for the deal; only `"admits_deal": true` is accepted. |
 | `deal admit --deal ID --pack PACK`<br>`deal admit --deal ID --pack PACK --card FILE --card-anchor FILE` | Under the retail rules ([Purchase](references/purchase.md#purchase), steps 1 and 5): the plugin decides from the deal's sealed facts, the person's own records and their deny list, and seals the admit only when the rules admit the order. Needs the person's standing approval of the pack. A History card the shop shows is passed with `--card FILE --card-anchor FILE` and never left out: the plugin checks it against the keys on the shop's own website. |
 | `deal pack approve --pack PACK [--approval FILE]` | Without `--approval`, prints the card the person approves and the `check_answer` they answer on their own profile; with it, seals their approval. Never answer for the person. |
 | `deal pack withdraw --pack PACK` / `deal pack deny --domain D` | Withdraws the approval; puts a shop on the person's deny list (`--remove` takes it off, with their own answer). |

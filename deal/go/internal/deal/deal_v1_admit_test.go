@@ -104,7 +104,7 @@ func TestDealAdmitFollowsTheEnginesAdmitsDeal(t *testing.T) {
 	}{{"ASK", false}, {"LIMIT", false}, {"GO", false}} {
 		msg := v1Err(t, "admit", "--deal", h.dealID, "--input", engineOutput(t, c.verdict, c.admits, nil))
 		assert.Contains(t, msg, "does not admit the deal", c.verdict)
-		assert.Contains(t, msg, "capsule-engine admission evaluate --admit FILE", "the refusal says where to go next")
+		assert.Contains(t, msg, "capsulectl deal admission evaluate --admit FILE", "the refusal says where to go next")
 	}
 	res := dealRun(t, "admit", "--deal", h.dealID, "--input", engineOutput(t, "LIMIT", true, nil))
 	assert.Len(t, res["admit"], 64)
