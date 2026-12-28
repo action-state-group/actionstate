@@ -20,8 +20,9 @@ import (
 // `deal sample never-arrived` plays one lamp purchase that is paid and never
 // arrives (actionstate#3587), with the same `deal` verbs an agent uses, in a
 // store that is deleted afterwards. The shop keeps no records of its own. The
-// money is simulated. It ends once with the shop silent and once with a refund,
-// and every step says what it recorded and what it did not.
+// money is simulated. It ends once with the shop silent, once with the shop
+// refusing and once with a refund, and every step says what it recorded and what
+// it did not.
 
 const (
 	arrivedPrice    = 6000
@@ -29,20 +30,26 @@ const (
 	arrivedShop     = "Lamp Shop"
 	endingSilence   = "silence"
 	endingRefund    = "refund"
+	endingRefusal   = "refusal"
 	arrivedRefundRf = "sample-refund-1"
 )
+
+// arrivedNoted is given the file the shop's refusal was kept from and the result
+// of keeping it; a test reads them, since the copy for the shop does not hold
+// that note.
+var arrivedNoted = func(string, map[string]any) {}
 
 func neverArrivedCommand() *cobra.Command {
 	var ending, out string
 	cmd := &cobra.Command{Use: "never-arrived", Short: "A scripted lamp that is paid and never arrives, to the file about it (simulated money)", Args: cli.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			endings := []string{endingSilence, endingRefund}
+			endings := []string{endingSilence, endingRefusal, endingRefund}
 			switch ending {
 			case "":
-			case endingSilence, endingRefund:
+			case endingSilence, endingRefusal, endingRefund:
 				endings = []string{ending}
 			default:
-				return cli.InputError("--ending must be silence or refund")
+				return cli.InputError("--ending must be silence, refusal or refund")
 			}
 			var keep string
 			if out != "" {
@@ -67,11 +74,11 @@ func neverArrivedCommand() *cobra.Command {
 					return err
 				}
 			}
-			text.WriteString("\nThis is one staged case, not all of it: there is no refusal by the shop and no file for a bank here.\n")
+			text.WriteString("\nThis is one staged case, not all of it: there is no file for a bank here.\n")
 			_, err := io.WriteString(c.OutOrStdout(), text.String())
 			return err
 		}}
-	cmd.Flags().StringVar(&ending, "ending", "", "silence or refund; default both")
+	cmd.Flags().StringVar(&ending, "ending", "", "silence, refusal or refund; default all three")
 	cmd.Flags().StringVar(&out, "out", "", "keep each ending's copy for the shop and statement file in this folder (default: nothing is kept)")
 	return cmd
 }
@@ -178,7 +185,7 @@ func playNeverArrived(ctx context.Context, ending, keep string, again bool, now 
 		}
 		fmt.Fprintf(text, "4 The lamp was due %s and did not arrive: your statement is recorded, with a file of it for you to email to the shop. It is not recorded as sent. There is no referee in this deal, so no dispute can be opened.\n", arrivedTime(due))
 
-		fmt.Fprintf(all, "\n== Ending: %s\n", map[string]string{endingSilence: "the shop says nothing", endingRefund: "the shop refunds"}[ending])
+		fmt.Fprintf(all, "\n== Ending: %s\n", map[string]string{endingSilence: "the shop says nothing", endingRefusal: "the shop refuses", endingRefund: "the shop refunds"}[ending])
 		if again {
 			all.WriteString("1 to 4: as above\n")
 		} else {
@@ -197,6 +204,17 @@ func playNeverArrived(ctx context.Context, ending, keep string, again bool, now 
 			}
 			// When a refund can name the payment it answers (actionstate#3565), this line and the record change here.
 			text.WriteString("5 The shop's refund: recorded as money you say you received back, pointing at your payment's record. The shop recorded nothing, and nothing shows the shop named that payment.\n")
+		} else if ending == endingRefusal {
+			refusal, err := s.file("refusal.json", `{"from":"counterparty","text":"We will not refund this order. (demo sample)"}`)
+			if err != nil {
+				return err
+			}
+			noted, err := s.step("note", "--deal", dealID, "--kind", "message", "--input", refusal)
+			if err != nil {
+				return err
+			}
+			arrivedNoted(refusal, noted)
+			text.WriteString("5 The shop refuses. What it wrote is kept as your note of it: the shop signed nothing, and nothing shows the note is the shop's own words.\n")
 		} else {
 			fmt.Fprintf(text, "5 The shop says nothing. Silence is not recorded as a refusal. The dispute window of your agreement for this delivery ends %s.\n", arrivedTime(end))
 		}
