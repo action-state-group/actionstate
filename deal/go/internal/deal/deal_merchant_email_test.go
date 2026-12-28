@@ -1160,7 +1160,7 @@ func TestACancellationIsNotACharge(t *testing.T) {
 		"type": "purchase", "channel": "web",
 		"intent": {"verbatim": "Buy the sticker pack", "allowed": ["pay"]},
 		"who": {"name": "Shop Example", "domain": "shop.example"},
-		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 6400, "currency": "USD"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 4800, "currency": "USD"},
 		"recourse": {"rail": "card", "refundable": true}
 	}`))["deal_id"].(string)
 	raw, err := os.ReadFile(filepath.Join(merchantFixture, "confirmation.eml"))
@@ -1172,6 +1172,11 @@ func TestACancellationIsNotACharge(t *testing.T) {
 	parsed, err := json.Marshal(first["parsed"])
 	require.NoError(t, err)
 	require.Contains(t, string(parsed), `"kind":"cancellation"`)
+
+	// Cancelled at $64.00 on a $48.00 deal: no different charge either.
+	alone, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.NotContains(t, string(alone), "charged_differs")
 
 	got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
 	assert.Equal(t, "none_found", got["duplicate_charge"]["result"], "%v", got["duplicate_charge"])
