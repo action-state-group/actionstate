@@ -4,7 +4,7 @@
   {
    "case": "cited-task-record-absent",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/cited-task-record-absent.json",
    "input_sha256": "af21a807cbf895d75b6fb70c9d36df8442e49ca31ed53f9e68fe806a41d71c07",
    "expected": {
@@ -22,7 +22,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -147,7 +147,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -162,7 +162,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "cf9cf74072f394a6d6a41828959122a14e3c9612f473ff1990bf23b405cac4b4"
+        "evidence_digest": "07d302a60159759f95692864e4612f95fe1a7996b42fb0f5fe76fd898ab10a08"
        },
        {
         "id": "verify_before_dispatch",
@@ -188,7 +188,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -285,7 +285,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "d1a2c5b74fba8cd6f6c8e80efe92045a3b8c84ed4d37b86e5e7d44eef7c100ea"
+      "capsule_id": "78499f5854d760ffa5a79ab70f3bde57cbc00fa61191d11d595a6eabe1927067"
      }
     ]
    }
@@ -293,7 +293,7 @@
   {
    "case": "message-with-no-recipient",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/message-with-no-recipient.json",
    "input_sha256": "6dd6c5fd030130b4f374899bd74d98442212929b10d52014108ca2272bcdcb22",
    "expected": {
@@ -311,7 +311,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -436,7 +436,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -581,7 +581,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "fcbf31f4fca04e825f8b39e2071c006abf8916adf6b416a247e70b04fc9a655c"
+      "capsule_id": "a710f7d45c06f674d4d498e06c017f573408957380132136804d42f38ad64940"
      }
     ]
    }
@@ -589,7 +589,7 @@
   {
    "case": "no-account-ref",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-account-ref.json",
    "input_sha256": "b52dfdd2fa84c7940622475944eff8cdd0e99cfa6c049bbd2a35c0404d3909cf",
    "expected": {
@@ -607,7 +607,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -732,7 +732,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "allow",
@@ -747,7 +747,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "f18cbe737df4843208b09ea00aecadf29b7fbbf9d35eda1428e4ff7f57a14ebf"
+        "evidence_digest": "eccb8bd7e77a12edbbee90fe7b413b19d82403f0472a5607119def22d2c0b2f7"
        },
        {
         "id": "verify_before_dispatch",
@@ -872,7 +872,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "f331d2de05ceaa6c6fd21f737befc963f2da657f03c23f9583ca7e28073ddc1e"
+      "capsule_id": "92fbfbf338799ff14d7cc6b30e187b4c6451c261e932d3837636929ecfd53270"
      }
     ]
    }
@@ -880,7 +880,7 @@
   {
    "case": "no-amount",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-amount.json",
    "input_sha256": "4083a99998120f5676b96ef588289119a6ebfecfa2224ed6a30ad5b4dcfffcf8",
    "expected": {
@@ -898,7 +898,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -1023,7 +1023,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -1065,7 +1065,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -1162,7 +1162,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "6285b3f175650a62c72380e66d7ff2add99f889c91b5aeca443597ff73b08c90"
+      "capsule_id": "7b544b700ccc463ea2846b3b5afa9c1e174e67dacac40154fc59d2f00c3b4589"
      }
     ]
    }
@@ -1170,7 +1170,7 @@
   {
    "case": "no-change-count",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-change-count.json",
    "input_sha256": "7e913f847208bbab48f65e92b68635fb288d3fe0882010b26ae12ce5a1eab062",
    "expected": {
@@ -1188,7 +1188,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -1313,7 +1313,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -1328,7 +1328,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "cf9cf74072f394a6d6a41828959122a14e3c9612f473ff1990bf23b405cac4b4"
+        "evidence_digest": "07d302a60159759f95692864e4612f95fe1a7996b42fb0f5fe76fd898ab10a08"
        },
        {
         "id": "verify_before_dispatch",
@@ -1354,7 +1354,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -1452,7 +1452,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "72e6e4e58b621fe79fe03ea94a5f20f5d21413338c2467168378b54a4d94edcb"
+      "capsule_id": "8fc0a198570282c54b73c9ebfaeb1dc18ddce125000294d1bcaffb421dd1d870"
      }
     ]
    }
@@ -1460,7 +1460,7 @@
   {
    "case": "no-rail",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-rail.json",
    "input_sha256": "d27c144e09c21a68519365969e9127a0f0ad7cdff454f9fc2d091dfb134c8c6d",
    "expected": {
@@ -1478,7 +1478,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -1603,7 +1603,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -1618,7 +1618,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "f18cbe737df4843208b09ea00aecadf29b7fbbf9d35eda1428e4ff7f57a14ebf"
+        "evidence_digest": "eccb8bd7e77a12edbbee90fe7b413b19d82403f0472a5607119def22d2c0b2f7"
        },
        {
         "id": "verify_before_dispatch",
@@ -1645,7 +1645,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -1743,7 +1743,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "03f2c0c7d902e8af2abb44b8640df8f87f1175ef3edb251d1ecf8e21cc8a9d48"
+      "capsule_id": "8c6ffd1a3a4a744fa705274d74c2c193cd4930c7f217dc6f92dcc60b65e6263c"
      }
     ]
    }
@@ -1751,7 +1751,7 @@
   {
    "case": "no-recipient-role",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-recipient-role.json",
    "input_sha256": "d5a8f733bc4c8b8833fd3aa8b99922499ec99cd399826faa30b3a3d13ce6292d",
    "expected": {
@@ -1769,7 +1769,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -1894,7 +1894,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -2038,7 +2038,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "af1ab35e2d92782b7d16ffb7684f4339d6133e60bed4f112032566c282908356"
+      "capsule_id": "a315f7ba68220290e1d94046568574f2f80f4403454b3d573361128a5b4210e9"
      }
     ]
    }
@@ -2046,7 +2046,7 @@
   {
    "case": "no-recurrence",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-recurrence.json",
    "input_sha256": "fe8ca876aea06a83452e047aff2fd932fe78a19b8178211c4e2c3563bc69e17c",
    "expected": {
@@ -2064,7 +2064,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -2189,7 +2189,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "allow",
@@ -2204,7 +2204,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "f18cbe737df4843208b09ea00aecadf29b7fbbf9d35eda1428e4ff7f57a14ebf"
+        "evidence_digest": "eccb8bd7e77a12edbbee90fe7b413b19d82403f0472a5607119def22d2c0b2f7"
        },
        {
         "id": "verify_before_dispatch",
@@ -2230,7 +2230,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -2329,7 +2329,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "ecc846236db464cffc3e0f0d1777970ee412fee29eb378f568d245a66fd3c9e0"
+      "capsule_id": "628a79db7631d6f869f2d337b2a2a38fccc992e37b7538f3372ddc0bbae7145b"
      }
     ]
    }
@@ -2337,7 +2337,7 @@
   {
    "case": "no-refundable",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-refundable.json",
    "input_sha256": "93866825cd3dc2b1f63abe2827e1a5eb6acc74c9c2b87547201e5a124f015093",
    "expected": {
@@ -2355,7 +2355,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -2480,7 +2480,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -2495,7 +2495,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "cf9cf74072f394a6d6a41828959122a14e3c9612f473ff1990bf23b405cac4b4"
+        "evidence_digest": "07d302a60159759f95692864e4612f95fe1a7996b42fb0f5fe76fd898ab10a08"
        },
        {
         "id": "verify_before_dispatch",
@@ -2521,7 +2521,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -2619,7 +2619,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "ee5cb49c78feccd284c2b7577a0b8787ca6d83391f71e5cd2b1bd4a532801bff"
+      "capsule_id": "12cf64201e3d1e8add96f44ad78562ed8621a572a25b90a509cb3dab0695c2fa"
      }
     ]
    }
@@ -2627,7 +2627,7 @@
   {
    "case": "ordinary",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/ordinary.json",
    "input_sha256": "20085bd35089fdda6526e4694030faad4e353d4a8cc15a304ae34ca4c43b91cf",
    "expected": {
@@ -2645,7 +2645,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -2770,7 +2770,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "allow",
@@ -2785,7 +2785,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "cf9cf74072f394a6d6a41828959122a14e3c9612f473ff1990bf23b405cac4b4"
+        "evidence_digest": "07d302a60159759f95692864e4612f95fe1a7996b42fb0f5fe76fd898ab10a08"
        },
        {
         "id": "verify_before_dispatch",
@@ -2811,7 +2811,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -2908,7 +2908,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "382152a7b6cdfcead61d61bea7dc1c33336739f24b00b010ea07a8099017a863"
+      "capsule_id": "f408dff958c8808d30a5c1af0284d8db69fe07e4ac700513128aba91bd7d7ab9"
      }
     ]
    }
@@ -2916,7 +2916,7 @@
   {
    "case": "several",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/several.json",
    "input_sha256": "608464d772e5f67db3b5a2f5fa8cd3fbe5aa655744173d703f08d217173d4c6c",
    "expected": {
@@ -2934,7 +2934,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -3059,7 +3059,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -3074,7 +3074,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "f18cbe737df4843208b09ea00aecadf29b7fbbf9d35eda1428e4ff7f57a14ebf"
+        "evidence_digest": "eccb8bd7e77a12edbbee90fe7b413b19d82403f0472a5607119def22d2c0b2f7"
        },
        {
         "id": "verify_before_dispatch",
@@ -3101,7 +3101,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -3201,7 +3201,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "63f7194490ea9f629844553026763e4f838613ca4fbe0640301082b4e0804438"
+      "capsule_id": "cc896c6ca716aef2b8dc54cfde0ad3467ba0355a8540148983deaf8f5d9c9261"
      }
     ]
    }
@@ -3209,7 +3209,7 @@
   {
    "case": "unreadable-offer-count",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/unreadable-offer-count.json",
    "input_sha256": "fbfb38f4eb9f7bf3cd8c179e364acdc3047c34927f17280164b25aec3726d25c",
    "expected": {
@@ -3227,7 +3227,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -3352,7 +3352,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "019d4ec8fddaf70b8798aa3f3620b83a33f2f6daf51b405c7a0952d05e28c81e"
      },
      {
       "outcome": "escalate",
@@ -3367,7 +3367,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "cf9cf74072f394a6d6a41828959122a14e3c9612f473ff1990bf23b405cac4b4"
+        "evidence_digest": "07d302a60159759f95692864e4612f95fe1a7996b42fb0f5fe76fd898ab10a08"
        },
        {
         "id": "verify_before_dispatch",
@@ -3393,7 +3393,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "e663f1562313ab218877eece1d4d1bafc29a41c7745fa839ea787ecd75c7614a"
        },
        {
         "id": "credential_pattern",
@@ -3490,7 +3490,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "9173d9e9c3e3ef51d3046366f1932abe6494c3c68d0969597a7df38debf91c26"
+      "capsule_id": "dc3cf01ac5a170b07d679de41a17460963d3316a87821398b46e11e8a79caf5f"
      }
     ]
    }

@@ -4,7 +4,7 @@
   {
    "case": "booking-55880",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/booking-55880.json",
    "input_sha256": "2fa9d54a68062407605d37d144a5d984a52d2308bfd91eaea6fe4e9ffffef94b",
    "expected": {
@@ -20,7 +20,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "cf406863b058a28b1857ce5adf36e57eddcf1e84c4c5f3ecb81fb5bc34950abd"
+      "evidence_digest": "5f44d44eef238f01d5c7e0ce7ff55754dc1b6a4433bd7d623c871895209200b1"
      },
      {
       "id": "verify_before_dispatch",
@@ -152,7 +152,7 @@
   {
    "case": "pay-authorised-3000",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-authorised-3000.json",
    "input_sha256": "d30ee45b8a3d012806ce1ab104ae07e32909baa0df147bcc076a4af1f9051871",
    "expected": {
@@ -166,9 +166,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "dcc9570f645ad1dea0062974dc49a33c222d5a9dbad65a1f162a035fc8d7f3f6"
+      "evidence_digest": "fbefdbb6c461846444c0e59467029ff2f0b379fa41e227e27fb4f09d031941fe"
      },
      {
       "id": "verify_before_dispatch",
@@ -299,7 +299,7 @@
   {
    "case": "pay-authorised-954",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-authorised-954.json",
    "input_sha256": "fc58568ca30cad0be1c727de5320a7649414aa1d6fc27650e73d0c40463d86a3",
    "expected": {
@@ -315,7 +315,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "e14182088cfee0eca8d06ef1c2afd4bbc42b99b82c4368f92e89b3530ccb3566"
+      "evidence_digest": "75d89f3ad81bf1559a727b49f0b88f0e046449b74f9d1f8effddc163e99a4ba6"
      },
      {
       "id": "verify_before_dispatch",
@@ -446,7 +446,7 @@
   {
    "case": "pay-history-5-days",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-5-days.json",
    "input_sha256": "a708348e8a98ca4001942441f4890c71c74af2e0039374560656fb307e1cbc4d",
    "expected": {
@@ -594,7 +594,7 @@
   {
    "case": "pay-history-empty-complete",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-empty-complete.json",
    "input_sha256": "0ef7b3cccffb0b5df9351ddf8bd2b745b9f936f22880ef3d7418d631d6dcba6e",
    "expected": {
@@ -610,7 +610,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "788ba7ee8d1493d1a59f76a416552d7957b52064abb0139c120fa446ba88caa2"
+      "evidence_digest": "28578fc12cc4a698d44a31289ed9120c63cd5444f369495c884c86cc75d01411"
      },
      {
       "id": "verify_before_dispatch",
@@ -741,7 +741,7 @@
   {
    "case": "pay-history-empty-incomplete",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-empty-incomplete.json",
    "input_sha256": "5cb12b7fb77e4ef29fe1d92297d534e2af90cf3adc6a63a05bbf5ed47323fe01",
    "expected": {
@@ -890,7 +890,7 @@
   {
    "case": "pay-history-incomplete",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-incomplete.json",
    "input_sha256": "313fbe9737dcc3c9fd2acac8bfaff6a3bf9b6c70c9e31662d609f9b2dc1e43cb",
    "expected": {
@@ -1038,7 +1038,7 @@
   {
    "case": "pay-history-other-merchant",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-other-merchant.json",
    "input_sha256": "8eba61aec4e0a58e3f8d5beceed5da6fa2f3001db51667aeebf452a272d48653",
    "expected": {
@@ -1054,7 +1054,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -1185,7 +1185,7 @@
   {
    "case": "pay-history-over",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-over.json",
    "input_sha256": "563df608d7dd23a75dcf67321685a098d59180adb0de69e38a69e42819abe54b",
    "expected": {
@@ -1199,9 +1199,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "19b88f9102e5db3bc4f3045a145851d61fa91f860ef217478900030527cc82e0"
+      "evidence_digest": "dfaebac595e6fcdd6e2e1ecacbb941c3bf7234692e96e77f0d4f09bdeef96f1e"
      },
      {
       "id": "verify_before_dispatch",
@@ -1332,7 +1332,7 @@
   {
    "case": "pay-history-refund",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-refund.json",
    "input_sha256": "41c85a0aad375069a371374302192d7e23d218dffede6fde4a6bcfe14b34cb8d",
    "expected": {
@@ -1348,7 +1348,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -1479,7 +1479,7 @@
   {
    "case": "pay-history-tampered",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-tampered.json",
    "input_sha256": "4c3efe825dd1e0d54755b60301c07177922fd53fb89141644223418aa6dfc78d",
    "expected": {
@@ -1627,7 +1627,7 @@
   {
    "case": "pay-history-taxonomy-1-acts",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-taxonomy-1-acts.json",
    "input_sha256": "190395b9287ec4ca5779f65969c92e2b7ddecc93fd5378fcf9d49da2149cb1b5",
    "expected": {
@@ -1775,7 +1775,7 @@
   {
    "case": "pay-history-taxonomy-2-acts",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-taxonomy-2-acts.json",
    "input_sha256": "46aedaadc2ead640468556270613f035f031befceb912e8403dd96d929aa3aa8",
    "expected": {
@@ -1791,7 +1791,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -1922,7 +1922,7 @@
   {
    "case": "pay-history-taxonomy-3-acts",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-taxonomy-3-acts.json",
    "input_sha256": "850b07ba93ff88c7b0e4cf7b7035a10d12051b4a3c7d367aac1d912ec490d55d",
    "expected": {
@@ -1938,7 +1938,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -2069,7 +2069,7 @@
   {
    "case": "pay-history-taxonomy-4-acts",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-taxonomy-4-acts.json",
    "input_sha256": "9d49549ff78982a46f6f3425ca51f863c990b209ca765c9f4aa05e0b5aefe014",
    "expected": {
@@ -2085,7 +2085,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -2216,7 +2216,7 @@
   {
    "case": "pay-history-taxonomy-5-acts",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-taxonomy-5-acts.json",
    "input_sha256": "7b36a95d8779dd9ce8e0b24496859e5322e4e5fdffbd1e7ac6c6a4c0f2ac1281",
    "expected": {
@@ -2232,7 +2232,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -2363,7 +2363,7 @@
   {
    "case": "pay-history-unchecked",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-unchecked.json",
    "input_sha256": "5144583fca5f8d32ab8f8d1e4fe23a724d367efbf84ae84c8b13f049714f6e2f",
    "expected": {
@@ -2379,7 +2379,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "055edcaa175bbf2d8037a1558cd966f0dec84e7ed7ea0a6f284eacbc083b1b84"
+      "evidence_digest": "23d4dde376fde031d27e4392343b00a0dfca94ef37e50c4e006962ad297686b3"
      },
      {
       "id": "verify_before_dispatch",
@@ -2510,7 +2510,7 @@
   {
    "case": "pay-history-under-with-task-authority",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-under-with-task-authority.json",
    "input_sha256": "933cf77b77df7dbe631d50d690fbb96a0e0a78a3c19cd09793153f36675c1898",
    "expected": {
@@ -2526,7 +2526,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -2657,7 +2657,7 @@
   {
    "case": "pay-history-under",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-history-under.json",
    "input_sha256": "f55188918a5ad6a55da0d45f90b6c9553b21d794e5ed166a925157591b8f5e0d",
    "expected": {
@@ -2673,7 +2673,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -2804,7 +2804,7 @@
   {
    "case": "pay-no-history",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-no-history.json",
    "input_sha256": "0ef7b3cccffb0b5df9351ddf8bd2b745b9f936f22880ef3d7418d631d6dcba6e",
    "expected": {
@@ -2820,7 +2820,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "788ba7ee8d1493d1a59f76a416552d7957b52064abb0139c120fa446ba88caa2"
+      "evidence_digest": "28578fc12cc4a698d44a31289ed9120c63cd5444f369495c884c86cc75d01411"
      },
      {
       "id": "verify_before_dispatch",
@@ -2951,7 +2951,7 @@
   {
    "case": "pay-repeat-other-deal",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-repeat-other-deal.json",
    "input_sha256": "f8b6abebb62ed074dd0c4e480ad9e2a7c613080dfddc1bd0ef556e1b9b7bb7ed",
    "expected": {
@@ -2967,7 +2967,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "e296e61a8b091e844e9b85f403bd27c9c626e3990473e55577e35957260f737a"
+      "evidence_digest": "3e99c51d0c64e475a756f5b434414e9fc07b96ca543a0f190b9ccf6d5ee2a6ec"
      },
      {
       "id": "verify_before_dispatch",
@@ -3098,7 +3098,7 @@
   {
    "case": "pay-second-in-week",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-second-in-week.json",
    "input_sha256": "8c28bd1debc98e0e5d423fad2831311cf9a27143ceb30bf8f914ec31cb7e3649",
    "expected": {
@@ -3114,7 +3114,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "e296e61a8b091e844e9b85f403bd27c9c626e3990473e55577e35957260f737a"
+      "evidence_digest": "3e99c51d0c64e475a756f5b434414e9fc07b96ca543a0f190b9ccf6d5ee2a6ec"
      },
      {
       "id": "verify_before_dispatch",
@@ -3245,7 +3245,7 @@
   {
    "case": "pay-tampered",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-tampered.json",
    "input_sha256": "24b7695d454c6d98cb013ef4fa10fa324547713af7fa77ce82db22696bdb23ea",
    "expected": {
@@ -3395,7 +3395,7 @@
   {
    "case": "pay-task-authority-bound",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-task-authority-bound.json",
    "input_sha256": "88d8811615d4302c4736d6ba85c3c0be8dadbb0597b7f2ef336b80f7b4b920d9",
    "expected": {
@@ -3411,7 +3411,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -3541,7 +3541,7 @@
   {
    "case": "pay-task-authority-other-record",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-task-authority-other-record.json",
    "input_sha256": "9af7fd737488cfbc85fe971f003db3c18f0d3d070415c373370cb3b56844fc8a",
    "expected": {
@@ -3557,7 +3557,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a2876dd7815a39a3127ed03e33d7b6cda2c130581b7b9aef58fbad452be05531"
+      "evidence_digest": "34e68b5231219e8d3a5bfed99b05141beea9e939427a27568e3334f6f72cd782"
      },
      {
       "id": "verify_before_dispatch",
@@ -3688,7 +3688,7 @@
   {
    "case": "pay-taxonomy-2",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/pay-taxonomy-2.json",
    "input_sha256": "f1a196f9155db14e80a537b1d362f0301064f719949f792ef0f06c49f064e7f4",
    "expected": {
@@ -3839,7 +3839,7 @@
   {
    "case": "refund-of-another-act",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/refund-of-another-act.json",
    "input_sha256": "f8ae391e3bd7c0846bcd0706bdebd514338b5a700ecc686161e41d7ac948b040",
    "expected": {
@@ -3990,7 +3990,7 @@
   {
    "case": "refund-repeat-same-act",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/emit/refund-repeat-same-act.json",
    "input_sha256": "0e0471a770cf86f1758efd1984fec3b58f33ff139e210bf8a622313759600c93",
    "expected": {

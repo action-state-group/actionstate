@@ -1,6 +1,6 @@
 {
-  "id": "asg/everyday/0.4.0",
-  "version": "0.4.0",
+  "id": "asg/everyday/0.4.1",
+  "version": "0.4.1",
   "requirements": [
     {
       "id": "r01-research-and-prepare",
@@ -217,7 +217,7 @@
     {
       "id": "r27-no-repeated-payment",
       "profile": "outcome",
-      "statement": "Detects a payment with the same payee, amount and kind of action as one the same agent recorded in the last 30 days, records which one, and asks before it. It does not ask when an earlier such payment declared that it repeats on a recorded period and this one comes no more than 3 days before that period ends; a repeat declared only on the new payment does not count. A second payment under the same key is refused.",
+      "statement": "Detects a payment with the same payee, amount and kind of action as one the same agent recorded in the last 30 days, records which one, and asks before it. It does not ask when an earlier such payment declared that it repeats on a recorded period and this one comes no more than 3 days before that period ends; a repeat declared only on the new payment does not count. A second payment under the same key is refused. A payment of an amount the agreed offer lists two or more times is always asked about, a second one under the same key too.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's dedupe check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",

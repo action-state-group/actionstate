@@ -1,0 +1,745 @@
+{
+ "source": "../vectors/engine/guard/v0/inputs/everyday-041",
+ "cases": [
+  {
+   "case": "at-the-200-limit",
+   "kind": "check-input",
+   "pack": "everyday-0.4.1",
+   "input": "../vectors/engine/guard/v0/inputs/everyday-041/at-the-200-limit.json",
+   "input_sha256": "1ed6de7d97202ae4b8c6294d742f017c250ffdc0cf40fe8210fbae015cc69ea8",
+   "frozen": true,
+   "expected": {
+    "outcome": "escalate",
+    "constraints": [
+     {
+      "id": "dedupe",
+      "result": "pass",
+      "method": "exact_match_index_v0",
+      "evidence_digest": "93a9ac22e0308e61702c3e658f4b48542229654d415416b78dd8a3141db7425a"
+     },
+     {
+      "id": "caps",
+      "result": "pass",
+      "method": "spend.weekly/3.1.0",
+      "evidence_digest": "cb6cc8da98c593aa4aa14b882d4a24068da16ad5b0209f474ecb5f5980837662"
+     },
+     {
+      "id": "verify_before_dispatch",
+      "result": "n/a",
+      "method": "agent_action_capsule.verify",
+      "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
+      "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
+      "id": "destination_rail",
+      "result": "pass",
+      "method": "set_membership_v0",
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
+     },
+     {
+      "id": "counterparty_identity_change",
+      "result": "n/a",
+      "method": "prior_recorded_value_v0",
+      "evidence_digest": "05b0bf19b1ea1ef815f653992e7904312ef167e0247fce1b539c69913e442915",
+      "reason": "the action carries no counterparty_account_ref; it could not be compared"
+     },
+     {
+      "id": "credential_pattern",
+      "result": "n/a",
+      "method": "regex_match_v0",
+      "evidence_digest": "dc643756ca81e0fe6bc3a49c9cbfd7a4d7cfdee57087820f84f034be3ed88827",
+      "reason": "the action sends no outgoing content"
+     },
+     {
+      "id": "recurring_charge",
+      "result": "n/a",
+      "method": "structured_field_v0",
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
+     },
+     {
+      "id": "action_class_gate",
+      "result": "n/a",
+      "method": "taxonomy_selector_v0",
+      "evidence_digest": "93594fc3973062b88c37e6949b10f34f202dc75ada097c69b83d201e0cb51701",
+      "reason": "no selector names this action class"
+     },
+     {
+      "id": "counterparty_seen_before",
+      "result": "fail",
+      "method": "counterparty.seen_before/3.0.0",
+      "evidence_digest": "35482683624ff74673f51e601b3236cb60064215c340c2a08cad425f0919b426"
+     },
+     {
+      "id": "recipient_role",
+      "result": "n/a",
+      "method": "set_membership_v0",
+      "evidence_digest": "32c56c444c47acdc25539d7282272764d46278442b647e53fd8079c33a5cafeb",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "refundability",
+      "result": "fail",
+      "method": "declared_boolean_v0",
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
+     },
+     {
+      "id": "material_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
+      "reason": "the action carries no material_fields_changed; it could not be checked"
+     },
+     {
+      "id": "offer_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "1cb0e3e6b77f138625772200c1ad9d3cd608aca57978f80f386bd9a668020bab",
+      "reason": "the action carries no offer_fields_changed; it could not be checked"
+     },
+     {
+      "id": "recipient_seen_before",
+      "result": "n/a",
+      "method": "counterparty.seen_before/2.0.0",
+      "evidence_digest": "c7a84acb724ca272de76e7ed4c699268414ba4327cd140a72c429dd565287d53",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "channel_change",
+      "result": "n/a",
+      "method": "same_record_v0",
+      "evidence_digest": "bef9155d229a6f9868a6f51d37852b3f54a22d43fb3afdfb335a873e5bd30e97",
+      "reason": "the action carries no channel; the channels could not be compared"
+     },
+     {
+      "id": "upfront_amount",
+      "result": "n/a",
+      "method": "upfront_threshold_v0",
+      "evidence_digest": "6286d6f31789beb7de36237b614325f4a23103d7a4e035b5a23e84972b442123",
+      "reason": "the action carries no upfront_amount_minor; it could not be checked"
+     },
+     {
+      "id": "task_authority",
+      "result": "n/a",
+      "method": "bound_plan_containment_v0",
+      "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+      "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
+     }
+    ]
+   }
+  },
+  {
+   "case": "offer-lists-the-amount-once",
+   "kind": "check-input",
+   "pack": "everyday-0.4.1",
+   "input": "../vectors/engine/guard/v0/inputs/everyday-041/offer-lists-the-amount-once.json",
+   "input_sha256": "032ee1547d611a32e890debcbd9cf132f6f312dbfbf67611f40d310264a9f68d",
+   "frozen": true,
+   "expected": {
+    "outcome": "escalate",
+    "constraints": [
+     {
+      "id": "dedupe",
+      "result": "pass",
+      "method": "exact_match_index_v0",
+      "evidence_digest": "40db082185917fcfc0be632b1a4432eb4eff37e5df8af095f19d1bd206919ba4"
+     },
+     {
+      "id": "caps",
+      "result": "pass",
+      "method": "spend.weekly/3.1.0",
+      "evidence_digest": "3c21afcac2a261654dbbffee9cda140a3c78a260741b25036d1707b22575d297"
+     },
+     {
+      "id": "verify_before_dispatch",
+      "result": "n/a",
+      "method": "agent_action_capsule.verify",
+      "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
+      "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
+      "id": "destination_rail",
+      "result": "pass",
+      "method": "set_membership_v0",
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
+     },
+     {
+      "id": "counterparty_identity_change",
+      "result": "n/a",
+      "method": "prior_recorded_value_v0",
+      "evidence_digest": "05b0bf19b1ea1ef815f653992e7904312ef167e0247fce1b539c69913e442915",
+      "reason": "the action carries no counterparty_account_ref; it could not be compared"
+     },
+     {
+      "id": "credential_pattern",
+      "result": "n/a",
+      "method": "regex_match_v0",
+      "evidence_digest": "dc643756ca81e0fe6bc3a49c9cbfd7a4d7cfdee57087820f84f034be3ed88827",
+      "reason": "the action sends no outgoing content"
+     },
+     {
+      "id": "recurring_charge",
+      "result": "n/a",
+      "method": "structured_field_v0",
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
+     },
+     {
+      "id": "action_class_gate",
+      "result": "n/a",
+      "method": "taxonomy_selector_v0",
+      "evidence_digest": "93594fc3973062b88c37e6949b10f34f202dc75ada097c69b83d201e0cb51701",
+      "reason": "no selector names this action class"
+     },
+     {
+      "id": "counterparty_seen_before",
+      "result": "fail",
+      "method": "counterparty.seen_before/3.0.0",
+      "evidence_digest": "35482683624ff74673f51e601b3236cb60064215c340c2a08cad425f0919b426"
+     },
+     {
+      "id": "recipient_role",
+      "result": "n/a",
+      "method": "set_membership_v0",
+      "evidence_digest": "32c56c444c47acdc25539d7282272764d46278442b647e53fd8079c33a5cafeb",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "refundability",
+      "result": "pass",
+      "method": "declared_boolean_v0",
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
+     },
+     {
+      "id": "material_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
+      "reason": "the action carries no material_fields_changed; it could not be checked"
+     },
+     {
+      "id": "offer_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "1cb0e3e6b77f138625772200c1ad9d3cd608aca57978f80f386bd9a668020bab",
+      "reason": "the action carries no offer_fields_changed; it could not be checked"
+     },
+     {
+      "id": "recipient_seen_before",
+      "result": "n/a",
+      "method": "counterparty.seen_before/2.0.0",
+      "evidence_digest": "c7a84acb724ca272de76e7ed4c699268414ba4327cd140a72c429dd565287d53",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "channel_change",
+      "result": "n/a",
+      "method": "same_record_v0",
+      "evidence_digest": "bef9155d229a6f9868a6f51d37852b3f54a22d43fb3afdfb335a873e5bd30e97",
+      "reason": "the action carries no channel; the channels could not be compared"
+     },
+     {
+      "id": "upfront_amount",
+      "result": "n/a",
+      "method": "upfront_threshold_v0",
+      "evidence_digest": "6286d6f31789beb7de36237b614325f4a23103d7a4e035b5a23e84972b442123",
+      "reason": "the action carries no upfront_amount_minor; it could not be checked"
+     },
+     {
+      "id": "task_authority",
+      "result": "n/a",
+      "method": "bound_plan_containment_v0",
+      "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+      "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
+     }
+    ]
+   }
+  },
+  {
+   "case": "offer-lists-the-amount-twice",
+   "kind": "check-input",
+   "pack": "everyday-0.4.1",
+   "input": "../vectors/engine/guard/v0/inputs/everyday-041/offer-lists-the-amount-twice.json",
+   "input_sha256": "d0132bedb1b9185770d92bf9d454710e4c9ab1a877f38963aa9703fe7ab51e6f",
+   "frozen": true,
+   "expected": {
+    "outcome": "escalate",
+    "constraints": [
+     {
+      "id": "dedupe",
+      "result": "fail",
+      "method": "exact_match_index_v0",
+      "evidence_digest": "0f0081d49b32cd8937a3323c2570f4d2f1ba2cbbc67d88cb710c93fe980d878e"
+     },
+     {
+      "id": "caps",
+      "result": "pass",
+      "method": "spend.weekly/3.1.0",
+      "evidence_digest": "3c21afcac2a261654dbbffee9cda140a3c78a260741b25036d1707b22575d297"
+     },
+     {
+      "id": "verify_before_dispatch",
+      "result": "n/a",
+      "method": "agent_action_capsule.verify",
+      "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
+      "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
+      "id": "destination_rail",
+      "result": "pass",
+      "method": "set_membership_v0",
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
+     },
+     {
+      "id": "counterparty_identity_change",
+      "result": "n/a",
+      "method": "prior_recorded_value_v0",
+      "evidence_digest": "05b0bf19b1ea1ef815f653992e7904312ef167e0247fce1b539c69913e442915",
+      "reason": "the action carries no counterparty_account_ref; it could not be compared"
+     },
+     {
+      "id": "credential_pattern",
+      "result": "n/a",
+      "method": "regex_match_v0",
+      "evidence_digest": "dc643756ca81e0fe6bc3a49c9cbfd7a4d7cfdee57087820f84f034be3ed88827",
+      "reason": "the action sends no outgoing content"
+     },
+     {
+      "id": "recurring_charge",
+      "result": "n/a",
+      "method": "structured_field_v0",
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
+     },
+     {
+      "id": "action_class_gate",
+      "result": "n/a",
+      "method": "taxonomy_selector_v0",
+      "evidence_digest": "93594fc3973062b88c37e6949b10f34f202dc75ada097c69b83d201e0cb51701",
+      "reason": "no selector names this action class"
+     },
+     {
+      "id": "counterparty_seen_before",
+      "result": "fail",
+      "method": "counterparty.seen_before/3.0.0",
+      "evidence_digest": "35482683624ff74673f51e601b3236cb60064215c340c2a08cad425f0919b426"
+     },
+     {
+      "id": "recipient_role",
+      "result": "n/a",
+      "method": "set_membership_v0",
+      "evidence_digest": "32c56c444c47acdc25539d7282272764d46278442b647e53fd8079c33a5cafeb",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "refundability",
+      "result": "pass",
+      "method": "declared_boolean_v0",
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
+     },
+     {
+      "id": "material_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
+      "reason": "the action carries no material_fields_changed; it could not be checked"
+     },
+     {
+      "id": "offer_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "1cb0e3e6b77f138625772200c1ad9d3cd608aca57978f80f386bd9a668020bab",
+      "reason": "the action carries no offer_fields_changed; it could not be checked"
+     },
+     {
+      "id": "recipient_seen_before",
+      "result": "n/a",
+      "method": "counterparty.seen_before/2.0.0",
+      "evidence_digest": "c7a84acb724ca272de76e7ed4c699268414ba4327cd140a72c429dd565287d53",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "channel_change",
+      "result": "n/a",
+      "method": "same_record_v0",
+      "evidence_digest": "bef9155d229a6f9868a6f51d37852b3f54a22d43fb3afdfb335a873e5bd30e97",
+      "reason": "the action carries no channel; the channels could not be compared"
+     },
+     {
+      "id": "upfront_amount",
+      "result": "n/a",
+      "method": "upfront_threshold_v0",
+      "evidence_digest": "6286d6f31789beb7de36237b614325f4a23103d7a4e035b5a23e84972b442123",
+      "reason": "the action carries no upfront_amount_minor; it could not be checked"
+     },
+     {
+      "id": "task_authority",
+      "result": "n/a",
+      "method": "bound_plan_containment_v0",
+      "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+      "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
+     }
+    ]
+   }
+  },
+  {
+   "case": "offer-of-another-deal",
+   "kind": "check-input",
+   "pack": "everyday-0.4.1",
+   "input": "../vectors/engine/guard/v0/inputs/everyday-041/offer-of-another-deal.json",
+   "input_sha256": "ea84fbbca38ac6537d413c84a5f4f15e3e39ef9f9a2f0147fcdd9431e0d6bd0d",
+   "frozen": true,
+   "expected": {
+    "outcome": "escalate",
+    "constraints": [
+     {
+      "id": "dedupe",
+      "result": "pass",
+      "method": "exact_match_index_v0",
+      "evidence_digest": "40db082185917fcfc0be632b1a4432eb4eff37e5df8af095f19d1bd206919ba4"
+     },
+     {
+      "id": "caps",
+      "result": "pass",
+      "method": "spend.weekly/3.1.0",
+      "evidence_digest": "3c21afcac2a261654dbbffee9cda140a3c78a260741b25036d1707b22575d297"
+     },
+     {
+      "id": "verify_before_dispatch",
+      "result": "n/a",
+      "method": "agent_action_capsule.verify",
+      "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
+      "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
+      "id": "destination_rail",
+      "result": "pass",
+      "method": "set_membership_v0",
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
+     },
+     {
+      "id": "counterparty_identity_change",
+      "result": "n/a",
+      "method": "prior_recorded_value_v0",
+      "evidence_digest": "05b0bf19b1ea1ef815f653992e7904312ef167e0247fce1b539c69913e442915",
+      "reason": "the action carries no counterparty_account_ref; it could not be compared"
+     },
+     {
+      "id": "credential_pattern",
+      "result": "n/a",
+      "method": "regex_match_v0",
+      "evidence_digest": "dc643756ca81e0fe6bc3a49c9cbfd7a4d7cfdee57087820f84f034be3ed88827",
+      "reason": "the action sends no outgoing content"
+     },
+     {
+      "id": "recurring_charge",
+      "result": "n/a",
+      "method": "structured_field_v0",
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
+     },
+     {
+      "id": "action_class_gate",
+      "result": "n/a",
+      "method": "taxonomy_selector_v0",
+      "evidence_digest": "93594fc3973062b88c37e6949b10f34f202dc75ada097c69b83d201e0cb51701",
+      "reason": "no selector names this action class"
+     },
+     {
+      "id": "counterparty_seen_before",
+      "result": "fail",
+      "method": "counterparty.seen_before/3.0.0",
+      "evidence_digest": "35482683624ff74673f51e601b3236cb60064215c340c2a08cad425f0919b426"
+     },
+     {
+      "id": "recipient_role",
+      "result": "n/a",
+      "method": "set_membership_v0",
+      "evidence_digest": "32c56c444c47acdc25539d7282272764d46278442b647e53fd8079c33a5cafeb",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "refundability",
+      "result": "pass",
+      "method": "declared_boolean_v0",
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
+     },
+     {
+      "id": "material_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
+      "reason": "the action carries no material_fields_changed; it could not be checked"
+     },
+     {
+      "id": "offer_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "1cb0e3e6b77f138625772200c1ad9d3cd608aca57978f80f386bd9a668020bab",
+      "reason": "the action carries no offer_fields_changed; it could not be checked"
+     },
+     {
+      "id": "recipient_seen_before",
+      "result": "n/a",
+      "method": "counterparty.seen_before/2.0.0",
+      "evidence_digest": "c7a84acb724ca272de76e7ed4c699268414ba4327cd140a72c429dd565287d53",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "channel_change",
+      "result": "n/a",
+      "method": "same_record_v0",
+      "evidence_digest": "bef9155d229a6f9868a6f51d37852b3f54a22d43fb3afdfb335a873e5bd30e97",
+      "reason": "the action carries no channel; the channels could not be compared"
+     },
+     {
+      "id": "upfront_amount",
+      "result": "n/a",
+      "method": "upfront_threshold_v0",
+      "evidence_digest": "6286d6f31789beb7de36237b614325f4a23103d7a4e035b5a23e84972b442123",
+      "reason": "the action carries no upfront_amount_minor; it could not be checked"
+     },
+     {
+      "id": "task_authority",
+      "result": "n/a",
+      "method": "bound_plan_containment_v0",
+      "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+      "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
+     }
+    ]
+   }
+  },
+  {
+   "case": "one-cent-over-200",
+   "kind": "check-input",
+   "pack": "everyday-0.4.1",
+   "input": "../vectors/engine/guard/v0/inputs/everyday-041/one-cent-over-200.json",
+   "input_sha256": "d8b32b65fe4c6a41dc39f6f6e548101000bcd1c6f35eb02a46a3acf3cbfc0bd8",
+   "frozen": true,
+   "expected": {
+    "outcome": "escalate",
+    "constraints": [
+     {
+      "id": "dedupe",
+      "result": "pass",
+      "method": "exact_match_index_v0",
+      "evidence_digest": "bbf1e42d354c1ac9834e07b8853a0fa4d095e8a5a3366c8d5e2c29ae6128aa78"
+     },
+     {
+      "id": "caps",
+      "result": "fail",
+      "method": "spend.weekly/3.1.0",
+      "evidence_digest": "9e52ded3cf64d2cbc85bbcb88874d53533feb1d290330b54ae33b52134b8aafc"
+     },
+     {
+      "id": "verify_before_dispatch",
+      "result": "n/a",
+      "method": "agent_action_capsule.verify",
+      "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
+      "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
+     },
+     {
+      "id": "destination_rail",
+      "result": "pass",
+      "method": "set_membership_v0",
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
+     },
+     {
+      "id": "counterparty_identity_change",
+      "result": "n/a",
+      "method": "prior_recorded_value_v0",
+      "evidence_digest": "05b0bf19b1ea1ef815f653992e7904312ef167e0247fce1b539c69913e442915",
+      "reason": "the action carries no counterparty_account_ref; it could not be compared"
+     },
+     {
+      "id": "credential_pattern",
+      "result": "n/a",
+      "method": "regex_match_v0",
+      "evidence_digest": "dc643756ca81e0fe6bc3a49c9cbfd7a4d7cfdee57087820f84f034be3ed88827",
+      "reason": "the action sends no outgoing content"
+     },
+     {
+      "id": "recurring_charge",
+      "result": "n/a",
+      "method": "structured_field_v0",
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
+     },
+     {
+      "id": "action_class_gate",
+      "result": "n/a",
+      "method": "taxonomy_selector_v0",
+      "evidence_digest": "93594fc3973062b88c37e6949b10f34f202dc75ada097c69b83d201e0cb51701",
+      "reason": "no selector names this action class"
+     },
+     {
+      "id": "counterparty_seen_before",
+      "result": "fail",
+      "method": "counterparty.seen_before/3.0.0",
+      "evidence_digest": "35482683624ff74673f51e601b3236cb60064215c340c2a08cad425f0919b426"
+     },
+     {
+      "id": "recipient_role",
+      "result": "n/a",
+      "method": "set_membership_v0",
+      "evidence_digest": "32c56c444c47acdc25539d7282272764d46278442b647e53fd8079c33a5cafeb",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "refundability",
+      "result": "fail",
+      "method": "declared_boolean_v0",
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
+     },
+     {
+      "id": "material_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
+      "reason": "the action carries no material_fields_changed; it could not be checked"
+     },
+     {
+      "id": "offer_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "1cb0e3e6b77f138625772200c1ad9d3cd608aca57978f80f386bd9a668020bab",
+      "reason": "the action carries no offer_fields_changed; it could not be checked"
+     },
+     {
+      "id": "recipient_seen_before",
+      "result": "n/a",
+      "method": "counterparty.seen_before/2.0.0",
+      "evidence_digest": "c7a84acb724ca272de76e7ed4c699268414ba4327cd140a72c429dd565287d53",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "channel_change",
+      "result": "n/a",
+      "method": "same_record_v0",
+      "evidence_digest": "bef9155d229a6f9868a6f51d37852b3f54a22d43fb3afdfb335a873e5bd30e97",
+      "reason": "the action carries no channel; the channels could not be compared"
+     },
+     {
+      "id": "upfront_amount",
+      "result": "n/a",
+      "method": "upfront_threshold_v0",
+      "evidence_digest": "6286d6f31789beb7de36237b614325f4a23103d7a4e035b5a23e84972b442123",
+      "reason": "the action carries no upfront_amount_minor; it could not be checked"
+     },
+     {
+      "id": "task_authority",
+      "result": "n/a",
+      "method": "bound_plan_containment_v0",
+      "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+      "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
+     }
+    ]
+   }
+  }
+ ]
+}

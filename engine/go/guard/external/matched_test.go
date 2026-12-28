@@ -92,7 +92,7 @@ func TestMatchedCapsuleIDAbsent(t *testing.T) {
 			}
 			// Each repeat still fails dedupe: the member is left out, not the match.
 			failed := slices.ContainsFunc(res.Findings, func(f Finding) bool {
-				return f.Check == "dedupe/1.1.0" && f.Verdict == guard.VerdictFail
+				return f.Check == "dedupe/1.2.0" && f.Verdict == guard.VerdictFail
 			})
 			if failed != (name != "no repeat") {
 				t.Fatalf("dedupe failed = %v: %+v", failed, res.Findings)

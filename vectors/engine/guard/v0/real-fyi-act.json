@@ -4,7 +4,7 @@
   {
    "case": "purchase-commit-repeat.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/real-fyi-act/purchase-commit-repeat.input.json",
    "input_sha256": "ddfd4bcca22fb701eb39a86d1e4e856fb13ef69fc60b48f5fd3da3587ad37c8f",
    "expected": {
@@ -20,7 +20,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a913ab829a600b53e2e2746d80685feb577cfd47ce2d11b6030136518a079710"
+      "evidence_digest": "d246fa9499fbd0422e4b3a68c5ceb0327a078ee83748d5e7b4fcf3f7d59874d8"
      },
      {
       "id": "verify_before_dispatch",

@@ -4,7 +4,7 @@
   {
    "case": "typed-check-1.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/real-unchecked-act/typed-check-1.input.json",
    "input_sha256": "19ff66e1e2aeadb09773ba39c4f6e9f7ddd816fca8ad3596f1592e443e63385a",
    "expected": {
@@ -20,7 +20,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "59d0cdf37f41ccc5afb737001ee6b431a17364d9e012f8bf4292405b3ec8f06d"
+      "evidence_digest": "03ba23e1cebac19341f6f8227014e8e808c3bea7dc8dc68008d14d02b6125516"
      },
      {
       "id": "verify_before_dispatch",
@@ -147,7 +147,7 @@
   {
    "case": "typed-check-2.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/real-unchecked-act/typed-check-2.input.json",
    "input_sha256": "cc000c83e43c084957787154c59811512da2b366e8cec23b4459cd935e7be6be",
    "expected": {
@@ -163,7 +163,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "85728bae6153b467d7a01f6596743a5b0b56b8a719f9a05932ddacbf325742b7"
+      "evidence_digest": "1f8bf53ee4b98cf6bb6ddeab6f16c297ab7e7877f3952125be74750f26a8d417"
      },
      {
       "id": "verify_before_dispatch",
@@ -290,7 +290,7 @@
   {
    "case": "x-deal-v0-check-2.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/real-unchecked-act/x-deal-v0-check-2.input.json",
    "input_sha256": "6ab9a6883a422a09db3518bc4a52e9adfb14b02a655492d1daaf952f80300451",
    "expected": {
@@ -306,7 +306,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "59d0cdf37f41ccc5afb737001ee6b431a17364d9e012f8bf4292405b3ec8f06d"
+      "evidence_digest": "03ba23e1cebac19341f6f8227014e8e808c3bea7dc8dc68008d14d02b6125516"
      },
      {
       "id": "verify_before_dispatch",

@@ -4,7 +4,7 @@
   {
    "case": "l1-commit-default.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/real-fyi-act-window/l1-commit-default.input.json",
    "input_sha256": "3dc9c1c9b0831f5e39e6f3a2d825e93d170b5c203df55bcb6ba8e089b63b359a",
    "expected": {
@@ -20,7 +20,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a913ab829a600b53e2e2746d80685feb577cfd47ce2d11b6030136518a079710"
+      "evidence_digest": "d246fa9499fbd0422e4b3a68c5ceb0327a078ee83748d5e7b4fcf3f7d59874d8"
      },
      {
       "id": "verify_before_dispatch",
@@ -149,7 +149,7 @@
   {
    "case": "l4-commit-x3.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/real-fyi-act-window/l4-commit-x3.input.json",
    "input_sha256": "4c86622b3d337ad00630bde353fe533db94e2b73e31c26e81a6cacf30318c348",
    "expected": {
@@ -165,7 +165,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "ea8d20f2809f33fa92deddad07140a4d225004424860368e884e1c7f424eb684"
+      "evidence_digest": "1ea05fc742acd9823d326aed0f0d0b18feee879338a6d9f07402a2d6edb2c5d4"
      },
      {
       "id": "verify_before_dispatch",
@@ -294,7 +294,7 @@
   {
    "case": "l4-commit-x5.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/real-fyi-act-window/l4-commit-x5.input.json",
    "input_sha256": "94775e98bfa9fc5bcec64ed71868dc2aab81270892b2edceadcc3d2196b0fd83",
    "expected": {
@@ -308,9 +308,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "ea159c325e37940aae002fc63f0bb23321fffbf6d45241e7c2ad43ce23482f96"
+      "evidence_digest": "657aa5ff9ec0076b18d86a622ffbe2ab51e192b2fa0b7f2e99b11284cbb53c8e"
      },
      {
       "id": "verify_before_dispatch",

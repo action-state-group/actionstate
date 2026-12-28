@@ -4,7 +4,7 @@
   {
    "case": "incomplete-history-over-limit",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/incomplete-history-over-limit.json",
    "input_sha256": "145f203f6073c0120aab5ab03df2b635e49bac4c1a7ef94175543c2695df30d2",
    "expected": {
@@ -18,9 +18,10 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "n/a",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "179ea5d912bbc2c110a0ec1454ab638761e802a393d6d167c3c9925e03d1d1a7"
+      "evidence_digest": "306cbe702bf8108912dcdfcc47af77628c97570517ffc2193a614f9f097a5f24",
+      "reason": "the history supplied is incomplete (more acts than it holds, or some could not be read), so the 7d total cannot be computed"
      },
      {
       "id": "verify_before_dispatch",
@@ -151,7 +152,7 @@
   {
    "case": "short-history-over-limit",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/short-history-over-limit.json",
    "input_sha256": "9c314d9767212351c693aa34d24a23100356f97ae5d41d9bd319c31dc1285a1e",
    "expected": {
@@ -165,9 +166,10 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "n/a",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b9cddd86fb2fd98db54d129818d9271739a2c13390df87ff1f6654bb3a1871d6"
+      "evidence_digest": "306cbe702bf8108912dcdfcc47af77628c97570517ffc2193a614f9f097a5f24",
+      "reason": "the history supplied reaches back 5 day(s); the 7d total needs 7d"
      },
      {
       "id": "verify_before_dispatch",
@@ -298,7 +300,7 @@
   {
    "case": "unchecked-act-foreign-taxonomy",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/unchecked-act-foreign-taxonomy.json",
    "input_sha256": "8ec7ea9fe3fc113fd1c7d7df00e84b118ca4cac43e13a01ece89b1c7d4e9134d",
    "expected": {

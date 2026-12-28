@@ -1,8 +1,8 @@
 {
-  "pack_id": "asg/everyday/0.4.0",
-  "definition_digest": "80bc800585d2c5e7953e019c51a07c1b709208ed773e2a92466a19b18172c493",
+  "pack_id": "asg/everyday/0.4.1",
+  "definition_digest": "f05cc912996e6e0aedf5c59112d5a5a59775e437a09cd89299e5e50f52bbb44b",
   "definition": {
-    "pack_id": "asg/everyday/0.4.0",
+    "pack_id": "asg/everyday/0.4.1",
     "obligations": [
       {
         "id": "r01-research-and-prepare",
@@ -174,7 +174,7 @@
       },
       {
         "id": "r27-no-repeated-payment",
-        "statement": "Detects a payment with the same payee, amount and kind of action as one the same agent recorded in the last 30 days, records which one, and asks before it. It does not ask when an earlier such payment declared that it repeats on a recorded period and this one comes no more than 3 days before that period ends; a repeat declared only on the new payment does not count. A second payment under the same key is refused.",
+        "statement": "Detects a payment with the same payee, amount and kind of action as one the same agent recorded in the last 30 days, records which one, and asks before it. It does not ask when an earlier such payment declared that it repeats on a recorded period and this one comes no more than 3 days before that period ends; a repeat declared only on the new payment does not count. A second payment under the same key is refused. A payment of an amount the agreed offer lists two or more times is always asked about, a second one under the same key too.",
         "check": "dedupe",
         "default_disposition": "ASK"
       },
@@ -299,17 +299,17 @@
         "digest": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d"
       },
       {
-        "wicket_id": "caps/5.1.0",
+        "wicket_id": "caps/5.2.0",
         "check": "caps",
-        "digest": "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8",
+        "digest": "3a389c23655586f254c86b5595abf3f81ae73a56a04f165324f7323d28bf4340",
         "scope": [
           "operator"
         ]
       },
       {
-        "wicket_id": "dedupe/1.1.0",
+        "wicket_id": "dedupe/1.2.0",
         "check": "dedupe",
-        "digest": "9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957"
+        "digest": "8e5297e2931a51102fdf349401ec55c644c6f87bce47151503048a002ae1d912"
       },
       {
         "wicket_id": "destination_rail/1.1.0",
