@@ -783,7 +783,7 @@ const EARLIER_LOCKED_WORDS: Readonly<Record<string, readonly string[]>> = {
   ],
   "prov.judge.nothing": ["not stated in this bundle"],
   "prov.judge.approval.approved": [
-    "A person's yes to these criteria is on record. The judge's general instructions have not changed since.",
+    "The producer states that a person's yes to these criteria is on record and that the judge's general instructions have not changed since.",
   ],
   "prov.judge.approval.criteria_only": [
     "The approval covers the criteria only: the judge's general instructions changed after the approval.",

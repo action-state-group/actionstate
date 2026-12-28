@@ -140,11 +140,11 @@ function approvalNoted(
   judge: string | undefined,
 ): string | undefined {
   const approval = model.judgeApproval;
-  return judge === undefined ||
-    approval === undefined ||
-    approval === "approved"
-    ? judge
-    : `${judge}. ${monthWord(`meta.judge.approval.${approval}`)}`;
+
+  if (approval === undefined || approval === "approved") return judge;
+  const note = monthWord(`meta.judge.approval.${approval}`);
+  // No one model to name (two judge pins) still says it.
+  return judge === undefined ? note : `${judge}. ${note}`;
 }
 
 export function monthHeadline(counts: Counts): string | undefined {

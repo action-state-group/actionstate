@@ -878,7 +878,7 @@ it("says whether a person's yes is on record, the worst any claim states (#3944)
     registerStatedJudgePins(result, doc);
     return judgeLine(await tallyJudges(new Map(), result.claims)).text;
   };
-  expect(await read(1)).toContain("A person's yes to these criteria");
+  expect(await read(1)).toContain("a person's yes to these criteria");
   expect(await read(2)).toContain("Not approved: nobody was asked.");
   // A judged claim with no status beside an approved one is no yes.
   const mixed = [claims[0]!.id, "unstated"].map(

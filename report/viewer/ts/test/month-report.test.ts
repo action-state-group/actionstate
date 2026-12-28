@@ -486,4 +486,7 @@ it("says beside the judge what is short of a yes to its criteria (#3944)", () =>
   expect(read("not_approved")).toContain("m-1. Not approved");
   expect(read("skipped")).toContain("nobody was asked");
   expect(read("approved")).not.toContain("approv");
+  expect(draw(model({ judgeApproval: "not_approved" })).textContent).toContain(
+    "Not approved",
+  );
 });
