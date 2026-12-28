@@ -32,15 +32,33 @@ import (
 // read, makes an approval stand.
 
 // retailPacks are the admission packs whose rows read the deal (the `deal`
-// row source): their pack ids and the definition digests this plugin embeds,
+// row source), the retail and the business rules: their pack ids and the definition digests this plugin embeds,
 // as packs/catalog.json lists them. A pack under one of these ids at another
 // digest is refused, so an edited copy is never put to the person.
 var retailPacks = map[string]string{
-	"asg/admission_retail/1.0.0": "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
+	"asg/admission_retail/1.0.0":   "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
+	"asg/admission_business/1.0.0": "2e7c3e994fc307934d3ee35511dbb45e3486402d7f4a5a457c6095c60b2285e3",
 }
 
-// retailPackPrefix is the id family of the retail packs.
-const retailPackPrefix = "asg/admission_retail/"
+// retailPackPrefix and businessPackPrefix are the id families of those packs.
+const (
+	retailPackPrefix   = "asg/admission_retail/"
+	businessPackPrefix = "asg/admission_business/"
+)
+
+// isBusinessPack is whether p is a business rules pack: an order paid by
+// invoice with a stated term (actionstate#3836).
+func isBusinessPack(p *admission.Pack) bool { return strings.HasPrefix(p.ID, businessPackPrefix) }
+
+// isBusinessDigest is whether digest is a business pack's this plugin embeds.
+func isBusinessDigest(digest string) bool {
+	for id, d := range retailPacks {
+		if d == digest && strings.HasPrefix(id, businessPackPrefix) {
+			return true
+		}
+	}
+	return false
+}
 
 // isRetailDigest is whether digest is a retail pack's this plugin embeds.
 func isRetailDigest(digest string) bool {
@@ -100,16 +118,20 @@ func retailPackOf(raw []byte) (*admission.Pack, error) {
 	}
 	want, ok := retailPacks[p.ID]
 	switch {
-	case !ok && strings.HasPrefix(p.ID, retailPackPrefix):
-		return nil, cli.InputError("--pack names " + p.ID + ", a retail pack this plugin does not carry: update capsulectl-deal")
+	case !ok && (strings.HasPrefix(p.ID, retailPackPrefix) || strings.HasPrefix(p.ID, businessPackPrefix)):
+		return nil, cli.InputError("--pack names " + p.ID + ", a pack this plugin does not carry: update capsulectl-deal")
 	case !ok:
-		return nil, cli.InputError("--pack is " + p.ID + ", not a retail rules pack (" + retailPackPrefix + "*)")
+		return nil, cli.InputError("--pack is " + p.ID + ", not a retail or business rules pack (" + retailPackPrefix + "* or " + businessPackPrefix + "*)")
 	case p.Digest != want:
 		return nil, cli.InputError("--pack is " + p.ID + " at digest " + p.Digest + ", which is not the published pack (" + want +
 			"): an edited copy is never put to you for approval; use the pack as published")
 	}
+	words := retailCardRows
+	if isBusinessPack(p) {
+		words = businessCardRows
+	}
 	for _, r := range p.Rows {
-		if _, ok := retailCardRows[r.ID]; !ok {
+		if _, ok := words[r.ID]; !ok {
 			return nil, cli.InputError("--pack has a row " + r.ID + " this capsulectl-deal has no words for: update capsulectl-deal")
 		}
 	}
@@ -140,6 +162,9 @@ var retailCardRows = map[string]string{
 // not in the words (a person cannot read it); it stays in the request (approvalRequest), so the signed
 // answer still binds this exact pack. loadRetailPack refuses a pack with a row it has no words for.
 func retailPackCard(p *admission.Pack) string {
+	if isBusinessPack(p) {
+		return businessPackCard(p)
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "Approve the shopping rules %s?\n", p.ID)
 	b.WriteString("Once approved, your agent may place an order with a shop under these rules, until you withdraw them:\n")
@@ -149,6 +174,32 @@ func retailPackCard(p *admission.Pack) string {
 	b.WriteString("A shop that shows no History card can still be allowed. Its record is then not checked.\n")
 	b.WriteString("An order priced in dollars and paid by a refundable card is allowed up to the limit you stated. Any other payment, or one not recorded as refundable, is allowed only under $10. An order priced in bitcoin is allowed only under 0.0001 BTC (10,000 sat), however it is paid. An order in any other currency always needs a refundable card.\n")
 	b.WriteString("Before each payment, your agent is told to show you how it pays, whether that is refundable, and the limit it checked. If the order is within these rules and your other limits, it may then pay without asking you again.")
+	return b.String()
+}
+
+// businessCardRows are the business pack's card words, where they differ
+// from retailCardRows.
+var businessCardRows = map[string]string{
+	"deny-list":            "The seller is not on your deny list.",
+	"adverse-adjudication": "No final ruling in your own records went against the seller in the last 180 days.",
+	"no-conflicting-deal":  "You have no deal with the seller where your records and the seller's disagree.",
+	"buyer-limit":          "The order is within the limit you stated for it, in the same currency. If you stated no limit, the order is not allowed.",
+	"card-verified":        "If the seller shows a History card, the card verifies.",
+	"card-fresh":           "If the seller shows a History card, a witness you trust time-stamped the seller's records behind it at most 7 days ago.",
+	"disputes-against":     "If the seller shows a History card, it reports the seller's disputes, and none was decided against the seller.",
+	"invoice-with-term":    "The order is to be paid by invoice, and the offer states a payment term.",
+}
+
+// businessPackCard is retailPackCard for the business rules.
+func businessPackCard(p *admission.Pack) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Approve the business rules %s?\n", p.ID)
+	b.WriteString("Once approved, your agent may place an order with a seller under these rules, until you withdraw them:\n")
+	for _, r := range p.Rows {
+		fmt.Fprintf(&b, "- %s\n", businessCardRows[r.ID])
+	}
+	b.WriteString("A seller that shows no History card can still be allowed. Its record is then not checked.\n")
+	b.WriteString("Before each payment, your agent is told to show you how it pays and the limit it checked. If the order is within these rules and your other limits, it may then pay without asking you again.")
 	return b.String()
 }
 

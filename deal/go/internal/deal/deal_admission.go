@@ -172,7 +172,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if !list.held {
 		return s.refusedOrder(ctx, d, "retail.refused.deny_unreadable", "the person's deny list cannot be read (none is held), so no retail order is admitted: run `deal pack approve --pack PACK` again")
 	}
-	facts, err := s.retailFacts(ctx, d, events)
+	facts, err := s.retailFacts(ctx, d, events, isBusinessPack(p))
 	if err != nil {
 		return err
 	}
@@ -414,6 +414,9 @@ type retailWire struct {
 type retailPayment struct {
 	Rail       *string `json:"rail"`
 	Refundable *bool   `json:"refundable"`
+	// Term is the offer's payment term, sent only under a business pack
+	// (actionstate#3836).
+	Term *string `json:"term,omitempty"`
 }
 
 type retailLimit struct {
@@ -638,7 +641,7 @@ type retailDealFacts struct {
 // retailFacts reads the deal's sealed facts: the offer's price and currency,
 // the opening's recourse and counterparty, and the limit in force from the
 // intents (the asked currency, else the opening's, each at its own scale).
-func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []sealedEvent) (retailDealFacts, error) {
+func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []sealedEvent, business bool) (retailDealFacts, error) {
 	var f retailDealFacts
 	st, err := foldDeal(events)
 	if err != nil {
@@ -674,6 +677,9 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		f.wire.Payment.Rail = &rail
 	}
 	f.wire.Payment.Refundable = st.open.Recourse.Refundable
+	if term, ok := prop.Terms.Conditions["payment_term"]; ok && business {
+		f.wire.Payment.Term = &term
+	}
 	if st.intent.MaxTotalMinor != nil {
 		bound := strings.ToUpper(st.boundCurrency())
 		if bs, ok := dealprofile.AssetScale(bound); ok && bound != "" {
@@ -965,7 +971,8 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 		}
 		in.Amount, in.Currency = minorDecimal(bound, scale), cur
 	}
-	in.Payment = retailPayment{}
+	// The checkout names no payment term: the one sealed at admission stands.
+	in.Payment = retailPayment{Term: in.Payment.Term}
 	if r := snap.Recourse; r != nil {
 		if r.Rail != "" {
 			rail := r.Rail
@@ -1091,6 +1098,11 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 		// The person's sentence is said only here, before the payment is
 		// handed over: a later step of it can't say that it was not paid.
 		return &rulesRefusal{error: cli.Hint(cli.ErrRefused, text), reason: cov.holdText(w) + " " + w.Line("retail.refused.stopped", nil)}
+	}
+	// Under the business rules a payment is referenced only by the seller's
+	// order number: a card or Lightning reference is not an invoice.
+	if ev := admittingEvent(events); ev != nil && isBusinessDigest(ev.PackDigest) && refType != merchantOrderType {
+		return s.refusedByRules("retail.refused.check_other_payment", "check "+check+" was admitted for a payment by invoice, and a "+refType+" reference is not one. Nothing was sent: run deal check again with the rail the payment will run on")
 	}
 	// A card check is sent only as a card payment: under a reference type
 	// a card checkout takes (an order number), never another rail's.
