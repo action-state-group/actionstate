@@ -1,0 +1,1 @@
+- The release set cut no longer refuses a release whose engine/go differs from the pinned tag only in the module's README.md.
