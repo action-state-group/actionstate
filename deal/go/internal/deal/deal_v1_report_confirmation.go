@@ -41,8 +41,8 @@ func v1Confirmations(events []sealedEvent) []v1Confirmation {
 }
 
 // everyDifference gives each difference its own entry: confirmationCompared
-// keeps one sentence a kind, and an email can differ from several (the same
-// amount on two earlier orders). through ends with the email's own step.
+// joins a kind's findings (the same amount on two earlier orders) into one
+// sentence. through ends with the email's own step.
 func everyDifference(compared []comparedValue, through []sealedEvent, step string) []comparedValue {
 	state, err := foldDeal(through)
 	if compared == nil || err != nil {
