@@ -206,9 +206,10 @@ import file_check  # noqa: E402
 import pack_compile  # noqa: E402
 import instrument_pin  # noqa: E402
 import jev_judge  # noqa: E402
+import pack_approval  # noqa: E402
 from result_v0 import build_result_v0, contract_dates, report_title  # noqa: E402
 from rollup import RollupError  # noqa: E402
-from run_daily import _call_judge, effective_tier, judged_answer, valid_verdicts  # noqa: E402
+from run_daily import _call_judge, effective_claim, effective_tier, judged_answer, valid_verdicts  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT  # noqa: E402
 
 BUNDLE_KIND = "evidence-bundle/v2"
@@ -1069,6 +1070,20 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     return document, selection
 
 
+def state_approval(document, pack, pack_raw, args, command):
+    """Each claim says whether a person approved what this run judged (#3944). This judge sends each clause's
+    base claim, so a pack whose switches select other wording was not approved as judged."""
+    stated = {"status": pack_approval.NOT_APPROVED}
+    switches = pack.get("switches") or {}
+    as_shown = all(effective_claim(c, switches) == c["claim"] for c in pack["clauses"])
+    if args.profile and as_shown:
+        template = (jev_judge.instruction_template_digest("disclosed_facts") if command is None
+                    else command.instruction_template_digest)
+        stated = pack_approval.status(args.capsulectl, args.profile, pack_approval.spec_digest_of(pack_raw), template)
+    for claim in document["claims"]:
+        claim[pack_approval.MEMBER] = dict(stated)
+
+
 def judged_selection(clauses, criterion_verdicts, allow_out_of_scope):
     """What this call put in front of the judge, recorded in the judge sidecar: the
     selected rows (rule_ids and requirement_refs, in the order sent) and which
@@ -1136,6 +1151,10 @@ def main(argv):
                          "required when the Result goes to stdout)")
     ap.add_argument("--skip-verify", action="store_true",
                     help="judge a file capsulectl has not verified; the run says it was not checked")
+    ap.add_argument("--profile", default=None,
+                    help="the book holding the person's approval of this pack (judge/pack_approval.py); without it "
+                         "every claim reads not_approved")
+    ap.add_argument("--capsulectl", default="capsulectl")
     args = ap.parse_args(argv)
     if args.out is None and args.sidecar is None:
         # Refused before the judge is consulted: a Result on stdout with no
@@ -1170,6 +1189,7 @@ def main(argv):
     rule_ids = [r.strip() for r in args.rule_ids.split(",") if r.strip()] if args.rule_ids else None
 
     try:
+        pack_raw = args.pack.read_bytes()
         pack = load_pack(args.pack)
         # Read once: the bytes verified are the bytes judged.
         raw = args.bundle.read_bytes()
@@ -1186,6 +1206,7 @@ def main(argv):
         document, selection = run_judged(pack, bundle, rule_ids, args.capsule_id, judge_model_id,
                                          args.generated_at, command=command,
                                          other_reader=args.for_another_party)
+        state_approval(document, pack, pack_raw, args, command)
     except jev_judge.JudgeError as e:  # e.g. an unknown JEV_JUDGE_BACKEND, before any call
         print(f"judge backend failure: {e}", file=sys.stderr)
         return 2
