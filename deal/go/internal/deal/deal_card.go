@@ -214,7 +214,7 @@ func refundUnknown(r dealCheckResult) bool {
 }
 
 func isRefundUnknown(f dealRulesFinding) bool {
-	return f.Check == "refundability/1.1.0" && f.Verdict == "not_evaluable" && f.Disposition == "ask"
+	return strings.HasPrefix(f.Check, "refundability/1.") && f.Verdict == "not_evaluable" && f.Disposition == "ask"
 }
 
 // refundUnknownAlone reports whether that is the only thing the rules ask

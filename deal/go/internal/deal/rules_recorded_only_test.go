@@ -200,3 +200,16 @@ func TestFrom040R24AndR25NameTheirCheck(t *testing.T) {
 		assert.Error(t, checkerUnnamed(answer("asg/everyday/0.4.0")), id)
 	}
 }
+
+// The unknown refund is the card's own question under every refundability/1.x
+// that asks it, so a new pack version keeps the words.
+func TestRefundUnknownAtEveryRefundabilityVersion(t *testing.T) {
+	ask := func(check string) dealRulesFinding {
+		return dealRulesFinding{Check: check, Verdict: "not_evaluable", Disposition: "ask"}
+	}
+	for _, check := range []string{"refundability/1.1.0", "refundability/1.2.0"} {
+		assert.True(t, isRefundUnknown(ask(check)), check)
+	}
+	assert.False(t, isRefundUnknown(ask("refundability/2.0.0")))
+	assert.False(t, isRefundUnknown(ask("dedupe/1.1.0")))
+}
