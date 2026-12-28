@@ -1,0 +1,2 @@
+- A receipt says a step's carried contents do not match what the step sealed, not that they are absent, and the Extensions table no longer calls such a block covered ([#3799](https://github.com/action-state-group/actionstate/issues/3799)).
+- A case set with a carried case that does not match what its record sealed fails the page and names the case; the case is not shown and the others are ([#3799](https://github.com/action-state-group/actionstate/issues/3799)).

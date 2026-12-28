@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Runs in node with its own JSDOM document: signed fixtures do not verify
+// under vitest's jsdom environment.
+// actionstate#3722: a receipt under an earlier-form checkpoint never reads
+// "Verified", and says why in the open. The finding is added by hand: the
+// pinned agent-action-capsule release does not emit it yet.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { JSDOM } from "jsdom";
+import { describe, expect, it, vi } from "vitest";
+
+const earlier = vi.hoisted(() => ({ on: false, unchecked: false }));
+
+vi.mock("@action-state-group/agent-action-capsule", async (original) => {
+  const actual =
+    await original<typeof import("@action-state-group/agent-action-capsule")>();
+  return {
+    ...actual,
+    buildVerifiedBundleContext: async (
+      ...args: Parameters<typeof actual.buildVerifiedBundleContext>
+    ) => {
+      const context = await actual.buildVerifiedBundleContext(...args);
+      if (!earlier.on || context.strict === undefined) return context;
+      const claims = context.strict.claims.map((c) =>
+        c.name === "checkpoint"
+          ? {
+              ...c,
+              findings: ["checkpoint_earlier_form"],
+              ...(earlier.unchecked ? { status: "withheld" as const } : {}),
+            }
+          : c,
+      );
+      return { ...context, strict: { ...context.strict, claims } };
+    },
+  };
+});
+
+import { renderReceipt } from "../src/receipt.js";
+
+const page = new JSDOM().window;
+globalThis.document = page.document;
+globalThis.HTMLElement = page.HTMLElement;
+globalThis.MutationObserver = page.MutationObserver;
+globalThis.Node = page.Node;
+
+const dir = join(process.cwd(), "..", "tests", "testdata", "receipt");
+const json = (name: string): Record<string, unknown> =>
+  JSON.parse(readFileSync(join(dir, name), "utf8")) as Record<string, unknown>;
+
+async function draw(name: string): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  await renderReceipt(json(`${name}.bundle.json`), host, { depth: "L2" });
+  return host;
+}
+
+const WHY =
+  "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
+
+describe("a receipt under an earlier-form checkpoint (#3722)", () => {
+  it.each(["bilateral-keep", "keep"])(
+    "does not say Verified and says why: %s",
+    async (name) => {
+      earlier.on = false;
+      const before = (await draw(name)).querySelector(
+        ".cv-verification__outcome",
+      )?.textContent;
+      expect(before).toBeDefined();
+      earlier.on = true;
+      const host = await draw(name);
+      const pill = host.querySelector(".cv-verification__outcome");
+      expect(pill?.textContent).toBe(
+        before === "Verified" ? "Checkpointed, earlier form" : before,
+      );
+      expect(host.querySelector("[data-earlier-form-why]")?.textContent).toBe(
+        WHY,
+      );
+      expect(pill?.className).toContain("cv-tone--neutral");
+      const note = pill?.closest("[data-checked]")?.textContent;
+      expect(note).toContain("(checked; the witness check was not run)");
+      expect(note).not.toContain("(verified");
+    },
+  );
+});
+
+describe("an unchecked checkpoint beside an earlier form (#3722)", () => {
+  it("never says the signature was checked", async () => {
+    earlier.on = true;
+    earlier.unchecked = true;
+    const host = await draw("keep");
+    earlier.unchecked = false;
+    expect(
+      host.querySelector(".cv-verification__outcome")?.textContent,
+    ).not.toBe("Verified");
+    expect(host.querySelector("[data-earlier-form-why]")).toBeNull();
+  });
+});
+
+describe("a v1 deal receipt under an earlier-form checkpoint (#3722)", () => {
+  it("says why in the open, outside any closed section", async () => {
+    earlier.on = true;
+    const v1 = (name: string): Record<string, unknown> =>
+      JSON.parse(
+        readFileSync(join(dir, "..", "deal-v1", name), "utf8"),
+      ) as Record<string, unknown>;
+    const host = document.createElement("div");
+    await renderReceipt(v1("keep-copy.bundle.json"), host, {
+      verifierReport: v1("keep-copy.verify.json"),
+    });
+    const why = host.querySelector(
+      "[data-receipt-surface] [data-earlier-form-why]",
+    );
+    expect(why?.textContent).toBe(WHY);
+    expect(why?.closest("details")).toBeNull();
+  });
+});

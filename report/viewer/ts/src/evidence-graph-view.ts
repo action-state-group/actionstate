@@ -24,7 +24,10 @@ import {
   withOtherSide,
   signedWith,
 } from "./reader-keys.js";
-import { checkCounterpartyHalfLines } from "./counterparty-half.js";
+import {
+  checkCounterpartyHalfLines,
+  payloadsMismatched,
+} from "./counterparty-half.js";
 import {
   checkCountersignedCopy,
   type CountersignedCopyInput,
@@ -324,6 +327,8 @@ import {
   signedEvidence,
   resultHasNotCarried,
   withNestedCases,
+  carriedCaseRecords,
+  payloadNamesOutsideCases,
 } from "./case-nested.js";
 import {
   checkedValue,
@@ -373,6 +378,39 @@ import {
   dealHolderRole,
   isDealReceipt,
 } from "./deal-failure-notice.js";
+
+/** The banner's line for carried cases that do not match their records (#3799), in the page's word for them. */
+export const alteredCasesLine = (
+  names: readonly string[],
+  of: number,
+  noun: string,
+): string =>
+  names.length === 1
+    ? `1 of ${of} carried ${noun} does not match what its record sealed, so it is not shown: ${names[0]}.`
+    : `${names.length} of ${of} carried ${noun} do not match what their records sealed, so they are not shown: ${names.join(", ")}.`;
+
+/**
+ * The word the page's tiles count in, from the pack that draws them; "case records" where one judged unit is not one
+ * case, as the page then drops the share column (#3496).
+ */
+export function caseNoun(
+  words: Pick<Words, "t"> | undefined,
+  oneUnitPerCase: boolean,
+): string {
+  if (!oneUnitPerCase) return "case records";
+  for (const key of [
+    "groups.count.session.other",
+    "lines.meta.covers.conversations.other",
+  ]) {
+    try {
+      const noun = words?.t(key, { n: "" }).trim();
+      if (noun !== undefined && noun !== "") return noun;
+    } catch {
+      /* this pack does not count in that key */
+    }
+  }
+  return "conversations";
+}
 
 /** A sentence that a producer or library wrote without its first capital (#1316). */
 function startWithCapital(text: string): string {
@@ -3111,6 +3149,7 @@ type PageReportFailure =
   | "deal"
   | "countersign"
   | "unbound"
+  | "payloads"
   | "other-side-signature";
 /** capsulectl's reading, not a check this page ran: never under "Failed on this page" (Sherlock2). */
 const REPORTED_BY_CAPSULECTL = "Reported by the verifier";
@@ -3151,7 +3190,12 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   // A carried check report naming another file (#1135).
   unbound:
     "Didn't verify: the check report this page carries does not match this file.",
+  // Carried payloads that miss their hash (#3799).
+  payloads:
+    "Didn't verify: this file holds contents that do not match what a step sealed.",
 };
+/** The one module that draws under a failed banner (#3799). */
+const DEAL_RECEIPT = "capsuleviewer.receipt.deal/v1";
 const STANDALONE_REPORT_CHECK = "deal-report-";
 /** The other side's signatures, checked or not (actionstate#2566). */
 // Not one of AAC's ids: the list words it itself.
@@ -3498,7 +3542,20 @@ async function renderVerificationPage(
   // its refusal rows over AAC's extension rows (the integrity words from
   // each row's own integrity) and adds a notice for each refused module
   // with no row (presentation contract section 3.2).
-  const extensions = presentationExtensionRows(model.extensions, refused);
+  const { bad, of } = await payloadsMismatched(bundle);
+  const extensions = presentationExtensionRows(model.extensions, refused).map(
+    (row): PresentationExtensionRow =>
+      bad > 0 && row.id === "evidencebook/payloads"
+        ? {
+            ...row,
+            integrity: "does not match",
+            semantics:
+              bad === 1
+                ? `1 of ${of} contents here does not match what its step sealed.`
+                : `${bad} of ${of} contents here do not match what their steps sealed.`,
+          }
+        : row,
+  );
   const summary = element("dl");
   // On a report page each identifier says what it identifies, without
   // JSON's quote marks (#756); a value that is not there says so plainly.
@@ -3717,8 +3774,11 @@ async function renderVerificationPage(
     page.append(tdStyle);
     // An Outcomes or EU report ends with Technical details (#693): the same
     // renderer the receipt's ladder uses, for sections 1, 2 and 4 (3, Terms,
-    // is a deal's).
-    if (l3 !== undefined && passed && ladderIds.length > 0) {
+    // is a deal's). A report that fails only for altered nested cases still draws, so its details are kept (#3799).
+    const drawsDetails =
+      passed ||
+      (bundleDrawable(verified) && reportFailed.every((f) => f === "payloads"));
+    if (l3 !== undefined && drawsDetails && ladderIds.length > 0) {
       const w = l3.words;
       const check = contract.checked;
       const unread = contract.refused;
@@ -7861,7 +7921,12 @@ export function drawJudged(
     judged === null
   )
     return;
-  const { model, rows } = judged as { model?: unknown; rows?: unknown };
+  const { model, rows, records, same_book } = judged as {
+    model?: unknown;
+    rows?: unknown;
+    records?: unknown;
+    same_book?: unknown;
+  };
   const headline = root.querySelector<HTMLElement>("[data-headline]");
   if (
     !Array.isArray(rows) ||
@@ -7906,7 +7971,25 @@ export function drawJudged(
     }
     if (list.childElementCount > 0) box.append(element("h3", heading), list);
   }
-  if (drawn > 0) root.append(box);
+  if (drawn === 0) return;
+  // What was checked, beside the model's answers and outside their box, so
+  // the "valid" never reads as theirs (evidencebook#3799).
+  // Never on the page data's word alone: the page's own bound reading of the
+  // verifier's report passed too.
+  if (records === "valid" && receipt.reading?.verdict === "VALID") {
+    const lines = [
+      "The records on this page were checked: valid. That check covers this copy only. The model's answers are not part of it: its result does not say which file the model read.",
+      ...(same_book === true
+        ? ["The model's result names the same deal book as this copy."]
+        : []),
+    ];
+    for (const line of lines) {
+      const said = element("p", line);
+      said.dataset["judgedScope"] = "";
+      root.append(said);
+    }
+  }
+  root.append(box);
 }
 
 /**
@@ -8701,14 +8784,41 @@ async function drawVerifiedContext(
           : []),
       ]
     : [];
-  const verified = bundleDrawable(verification) && reportFailed.length === 0;
+  // Whether a receipt module may draw the file. Carried contents that miss their hash (#3799) fail the page but
+  // do not stop it: the receipt names the step and still shows the others.
+  // Only a deal receipt, whose module names the step: every other page with such contents is refused as before.
+  // A nested case is checked against its commitment as it is opened, and one that fails is dropped on its own,
+  // so it does not refuse the case set's page: the page fails and the banner names it (below).
+  const mismatched = new Set((await payloadsMismatched(bundle)).names);
+  const cases =
+    mismatched.size === 0
+      ? []
+      : carriedCaseRecords(bundle, await resultRootOf(context));
+  // A payload any other record names too is not only a case's, so it is not excused.
+  const shared = payloadNamesOutsideCases(bundle);
+  const caseNames = new Set(
+    cases.map((c) => c.commitment).filter((name) => !shared.has(name)),
+  );
+  const altered = [...mismatched].some((name) => !caseNames.has(name));
+  const alteredCases = cases
+    .filter((c) => mismatched.has(c.commitment))
+    .map((c) => c.name);
+  const drawable =
+    bundleDrawable(verification) &&
+    reportFailed.length === 0 &&
+    (!altered || isDealReceipt(bundle));
+  // The only page failure is in nested cases: the page fails and still draws.
+  const onlyCases =
+    !altered && alteredCases.length > 0 && reportFailed.length === 0;
+  if (altered || alteredCases.length > 0) reportFailed.push("payloads");
+  const verified = drawable && !altered;
   const registry = options.registry ?? defaultRegistry;
   let refusal: keyof typeof PRESENTATION_REFUSALS | undefined;
   let selected: { module: PresentationModule; model: unknown } | undefined;
   let resolution: PresentationResolution;
   try {
     resolution =
-      reportFailed.length > 0
+      reportFailed.length > 0 && !(altered && drawable) && !onlyCases
         ? { kind: "refusal" }
         : await registry.resolve(
             moduleContext,
@@ -8725,12 +8835,19 @@ async function drawVerifiedContext(
   // verification page shows the contract's words in the extension rows
   // (presentationRefusalRow) or, for a module requiring no extension, in a
   // line after them (presentationRefusalLine).
+  // Under a failed banner only the deal receipt draws: it names the step (#3799). Any other module is refused.
+  if (
+    altered &&
+    resolution.kind === "module" &&
+    resolution.module.manifest.id !== DEAL_RECEIPT
+  )
+    resolution = { kind: "refusal" };
   const refused: PresentationRefusal[] =
     resolution.kind === "refusal" ? [] : [...resolution.refused];
 
   if (resolution.kind === "refusal" && verified)
     throw new Error("resolver refused a bundle that verified");
-  if (resolution.kind === "module" && !verified)
+  if (resolution.kind === "module" && !drawable)
     throw new Error("resolver selected a module for an unverified bundle");
   // A module's model is built before the page is written, so a model that
   // cannot be built rejects with nothing drawn (as it always has).
@@ -8790,7 +8907,8 @@ async function drawVerifiedContext(
           line: VERIFICATION_BANNER_LINES.refused,
           verdict: "invalid" as const,
           detail: "",
-          refusal: UNVERIFIED_BUNDLE_REFUSAL,
+          // A file whose only failure is carried contents keeps its records on the page (#3799).
+          ...(drawable ? {} : { refusal: UNVERIFIED_BUNDLE_REFUSAL }),
         }
       : verificationBanner(context, stamps);
   // The checks ran and the records show, so the state is not `unable` (#1214);
@@ -8896,6 +9014,22 @@ async function drawVerifiedContext(
             },
             choice?.internal === true,
           );
+    // A carried case whose bytes are not the ones its record sealed (#3799) is named under the banner, its id as
+    // written; the case itself shows nothing and the others are read.
+    if (alteredCases.length > 0 && result !== undefined) {
+      let oneUnitPerCase = false;
+      try {
+        oneUnitPerCase = shareTotalOf(result) !== null;
+      } catch {
+        /* not a Result the unit count reads */
+      }
+      countedLine = alteredCasesLine(
+        alteredCases,
+        cases.length,
+        caseNoun(words, oneUnitPerCase),
+      );
+      bannerModel = { ...bannerModel, detail: countedLine };
+    }
     // The case-set label of the title band, on a report whose page carries
     // the case-set notice. It is shown only by the rule that draws the band
     // (core-strip.ts, under REPORT_ROOT), so the two show together: not on
@@ -9149,7 +9283,9 @@ async function drawVerifiedContext(
     l2Wrap = L2;
     // On a failed bundle L0 and L1 are not created (presentation contract
     // section 9.1, I1): no module renders, and a notice goes before L2.
-    if (verified) {
+    // A deal receipt with replaced contents keeps its regions under the failed
+    // banner (#3799).
+    if (drawable) {
       regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
       // A refused report draws no lines, so the card says nothing of them.
       stripNode =
@@ -9190,7 +9326,7 @@ async function drawVerifiedContext(
   };
   /** A page-level notice: first in L1, or before L2 on a failed bundle. */
   const notice = (note: HTMLElement): void => {
-    if (verified) regions.L1.append(note);
+    if (drawable) regions.L1.append(note);
     else root.insertBefore(note, regions.core.parentElement);
   };
   drawFrame();
@@ -9773,7 +9909,7 @@ async function drawVerifiedContext(
   }
   // A deal receipt that did not verify (#557): the page is AAC's refusal and
   // its checks, so the buyer gets the plain statement first, above the banner.
-  if (!verified && isDealReceipt(bundle)) {
+  if (!verified && selected === undefined && isDealReceipt(bundle)) {
     const checks = buildVerificationPageModel(
       bundle,
       context.verification,

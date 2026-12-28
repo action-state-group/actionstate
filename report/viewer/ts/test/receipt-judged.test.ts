@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { drawJudged } from "../src/evidence-graph-view.js";
 
-const RECEIPT = { dealV1: true, ownPage: true, shared: false } as never;
+const RECEIPT = {
+  dealV1: true,
+  ownPage: true,
+  shared: false,
+  reading: { verdict: "VALID" },
+} as never;
 const JUDGED = {
   model: "claude-cli:m",
   rows: [
@@ -66,6 +71,42 @@ describe("the judged rows of a receipt page (#2876)", () => {
     ] as const) {
       drawJudged(root, receipt, judged);
       expect(root.querySelector("[data-judged]")).toBeNull();
+    }
+  });
+
+  it("says beside the box what was checked, and the same book only where it holds (#3799)", () => {
+    const said = (judged: object) => {
+      const root = page();
+      drawJudged(root, RECEIPT, judged);
+      expect(
+        root.querySelector("[data-judged] [data-judged-scope]"),
+      ).toBeNull();
+      return [...root.querySelectorAll("[data-judged-scope]")].map(
+        (p) => p.textContent,
+      );
+    };
+    const checked =
+      "The records on this page were checked: valid. That check covers this copy only. The model's answers are not part of it: its result does not say which file the model read.";
+    expect(said({ ...JUDGED, records: "valid", same_book: false })).toEqual([
+      checked,
+    ]);
+    expect(said({ ...JUDGED, records: "valid", same_book: true })).toEqual([
+      checked,
+      "The model's result names the same deal book as this copy.",
+    ]);
+    expect(said({ ...JUDGED, records: "invalid", same_book: true })).toEqual(
+      [],
+    );
+    expect(said(JUDGED)).toEqual([]);
+    // Page data that says valid where the bound reading did not pass says nothing.
+    for (const reading of [null, { verdict: "INCOMPLETE" }]) {
+      const root = page();
+      drawJudged(
+        root,
+        { dealV1: true, ownPage: true, shared: false, reading } as never,
+        { ...JUDGED, records: "valid", same_book: true },
+      );
+      expect(root.querySelector("[data-judged-scope]")).toBeNull();
     }
   });
 });

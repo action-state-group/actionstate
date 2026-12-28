@@ -1,0 +1,5 @@
+# #3798: the provider receipt says "This file carries no witness time-stamp".
+receipt-provider-1280-light
+receipt-provider-1280-dark
+receipt-provider-393-light
+receipt-provider-393-dark

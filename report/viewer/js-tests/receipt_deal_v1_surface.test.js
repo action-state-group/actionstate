@@ -1149,7 +1149,7 @@ describe("what happened, step by step", () => {
     expect(text).not.toMatch(/#\d+/);
   });
 
-  it("the agreement no term relies on is a step too, and a record whose payload is not the sealed one is withheld", async () => {
+  it("the agreement no term relies on is a step too, and a record whose payload is not the sealed one says so", async () => {
     const b = bundleOf(SELLER, asKeep, (x) => {
       const payloads = x.extensions["evidencebook/payloads"];
       const key = Object.keys(payloads).find(
@@ -1178,13 +1178,13 @@ describe("what happened, step by step", () => {
     ]);
     expect(host.L0.textContent).not.toContain("forged");
     expect(host.L0.textContent).toContain(
-      "A sealed step whose contents are not in this copy",
+      "This copy holds contents for this step that do not match what the step sealed.",
     );
     // The record line's own pill says so too (#826), as its own box.
-    const pill = host.L0.querySelector('[data-record-words="absent"]');
+    const pill = host.L0.querySelector('[data-record-words="altered"]');
     expect(pill).not.toBeNull();
     expect(pill.classList.contains("cv-rcpt-record__pill")).toBe(true);
-    expect(pill.textContent).toBe(" · not in this copy");
+    expect(pill.textContent).toBe(" · contents in this copy do not match");
   });
 
   it("a shared copy, or the holder's copy shown to others, shows no record time (Sherlock2, u239)", async () => {

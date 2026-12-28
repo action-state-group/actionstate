@@ -237,7 +237,8 @@ export function presentationRefusalLine(refusal: PresentationRefusal): string {
  */
 export interface PresentationExtensionRow {
   readonly id: string;
-  readonly integrity: "covered" | "not covered";
+  /** "does not match": bytes carried in the block are not what their records sealed (actionstate#3799). */
+  readonly integrity: "covered" | "not covered" | "does not match";
   /** The interpreter that applied the block; never set on a refusal row. */
   readonly interpreter?: string;
   /**

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -64,10 +65,27 @@ func TestTheJudgedSectionIsOnYourOwnPageOnly(t *testing.T) {
 	dealRun(t, "report", "--deal", h.dealID, "--bundle", file)
 	bundle, err := os.ReadFile(file)
 	require.NoError(t, err)
-	judged := map[string]interface{}{"model": "claude-cli:m", "rows": []interface{}{}}
+	judged := map[string]interface{}{"model": "claude-cli:m", "rows": []interface{}{}, "same_book": true}
 	for own, want := range map[bool]bool{true: true, false: false} {
 		page, err := v1ReportPageJudged(t.Context(), judged, nil, bundle, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, own, nil, false, nil)
 		require.NoError(t, err)
 		assert.Equal(t, want, strings.Contains(string(page), `"judged":{`), "own %v", own)
+		// What the page's own check answered goes with it, and the book answer as given.
+		for _, said := range []string{`"records":"valid"`, `"same_book":true`} {
+			assert.Equal(t, want, strings.Contains(string(page), said), "own %v %s", own, said)
+		}
+	}
+}
+
+func TestTheSectionSaysWhetherTheResultNamesThisCopysBook(t *testing.T) {
+	book := map[string]interface{}{"deal_id": "d"}
+	b := judgedBundle()
+	b["extensions"].(map[string]interface{})["x-deal-v1"] = map[string]interface{}{"book": book}
+	digest, err := canonical.JSONDigest(book)
+	require.NoError(t, err)
+	for named, want := range map[string]bool{`,"x-judged-book":"` + digest + `"`: true, `,"x-judged-book":"00"`: false, "": false} {
+		section, err := judgedSection(b, []byte(`{"claims":[`+judgedClaim("a.one", "judged", "abc", named)+`]}`), []byte(judgedPackJSON))
+		require.NoError(t, err)
+		assert.Equal(t, want, section["same_book"], named)
 	}
 }

@@ -70,7 +70,7 @@ const NOT_CHECKED = "not-checked";
 const FAILED = "failed";
 const EARLIER_ROW = "checkpointed, earlier form";
 const EARLIER_TITLE =
-  "The checkpoint's signature was checked. It is written in the format of an earlier draft, so this page does not call it verified.";
+  "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
 const watching = new WeakMap<HTMLElement, MutationObserver>();
 
 const isRelabelled = (mark: string): boolean =>
@@ -87,6 +87,15 @@ const unverifiedMark = (node: Element): string | null => {
   const mark = host.getAttribute(ROWS);
   return mark !== null && isRelabelled(mark) ? mark : null;
 };
+
+/** The sentence in the open, once, under the count list or else the first row: a phone never shows a title. */
+function explainInOpen(node: HTMLElement, at: Element | undefined): void {
+  if (at === undefined || node.querySelector("[data-earlier-form-why]")) return;
+  const why = node.ownerDocument.createElement("p");
+  why.dataset.earlierFormWhy = "true";
+  why.textContent = EARLIER_TITLE;
+  (at.closest("ul, table") ?? at).after(why);
+}
 
 function relabelRows(node: HTMLElement): void {
   const own = (selector: string): HTMLElement[] =>
@@ -121,6 +130,11 @@ function relabelRows(node: HTMLElement): void {
   // which holds under a checked one in an earlier form.
   for (const line of own('[data-coverage="uncheckpointed"][data-count="0"]'))
     if (unverifiedMark(line) !== EARLIER_FORM) line.remove();
+  explainInOpen(
+    node,
+    own('[data-coverage-status="earlier_form"]')[0] ??
+      own('[data-seal="earlier_form"], [data-record-status="earlier_form"]')[0],
+  );
 }
 
 /**
@@ -130,6 +144,9 @@ function relabelRows(node: HTMLElement): void {
 function setMark(host: HTMLElement, mark: string | null, now = true): void {
   watching.get(host)?.disconnect();
   watching.delete(host);
+  if (mark !== EARLIER_FORM)
+    for (const why of host.querySelectorAll(":scope p[data-earlier-form-why]"))
+      why.remove();
   if (mark === null) {
     host.removeAttribute(ROWS);
     return;

@@ -452,11 +452,18 @@
     // the strict result says so, else not checked here.
     if (meshBundle(map(context).bundle)) {
       [["checkpoint", "checkpoint"], ["producer signatures", "signatures"]].forEach(function (pair) {
+        // "The log's checkpoint verifies" says more than an earlier form allows; the sentence in the open says what was checked.
+        if (pair[1] === "checkpoint" && seq(strict.claims).map(map).some(function (c) { return c.name === "checkpoint" && seq(c.findings).indexOf("checkpoint_earlier_form") >= 0; })) return;
         checks.push({ name: pair[0], outcome: claimPassed(pair[1]) ? "verified" : "not_checked", detail: "" });
       });
     }
     // `not_yet` carries the count and the bundle's record total so a two-sided receipt sums the same records the sentence names (#1551).
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, records_total: seq(get(map(map(context).bundle), "records")).length, ...(notYet ? { not_yet_checkpointed: true, not_yet: { unbound: unboundCount, total: seq(get(map(map(context).bundle), "records")).length } } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") }, strict_fail: { signatures: strictClaim("signatures", "fail") } };
+    // A checkpoint in the draft -01 form passes with this finding (agent-action-capsule#1203): checked, and never said
+    // to be verified (actionstate#3722).
+    var earlier = [claim(v.intervalCoverage), claim(v.perRecordMembership)].concat(seq(strict.claims).map(map))
+      .some(function (c) { return seq(c.findings).indexOf("checkpoint_earlier_form") >= 0; });
+    if (earlier && outcome !== "failed") out.earlier_form = true;
     // The witness check ran only where the strict result checked a receipt, to a pass or a fail.
     var receipts = seq(map(map(strict).witnesses).receipts).map(map);
     if (!receipts.some(function (r) { return r.status === "pass" || r.status === "fail"; })) out.witness_not_run = true;
@@ -484,6 +491,8 @@
   // the whole receipt from reading "Verified" (capsule-viewer#1398, #1390).
   function withCopies(own_, copies) {
     if (own_.outcome !== "verified" && own_.outcome !== "incomplete") return own_;
+    // Nor does it say more than its weakest copy's checkpoint allows.
+    if (copies.some(function (c) { return c.earlier_form; })) own_ = Object.assign({}, own_, { earlier_form: true });
     var all = [own_].concat(copies);
     var some = function (k) { return all.some(function (c) { return c[k]; }); };
     // A copy's failed signature, or a failed check on one side beside an unchecked signature on another.
@@ -2038,6 +2047,18 @@
     // own book's witness time (u219) and the countersign rung (line 9).
     // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
     if (payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; })) model.mesh_payment = true;
+    // The software a Mesh payment's records name themselves (their `developer` member, with a version), for where their
+    // content records no producer (#3798): one only where every record names it, several where they name more than one.
+    if (model.mesh_payment) {
+      var developerOf = function (cid) { var name = str(get(reader.headers.get(cid), "developer")); return name !== null && name.indexOf("/") > 0 ? name : null; };
+      var named = v.records.filter(function (cid) { return developerOf(cid) !== null; });
+      var developers = distinct(named.map(developerOf));
+      if (developers.length > 1 || (developers.length === 1 && named.length === v.records.length)) {
+        Object.defineProperty(model, "developers", { value: developers.map(function (name) {
+          return { name: name, src: inRecord(named.find(function (cid) { return developerOf(cid) === name; }), "/record/developer") };
+        }) });
+      }
+    }
     var closing = model.mesh_payment ? steps.find(function (s) { return s.record_type === "close"; }) : undefined;
     var closingBlock = closing === undefined || reader.payload(closing.capsule_id) === null ? null : map(get(reader.payload(closing.capsule_id), "x-deal-v0"));
     var closedAt = closingBlock === null ? "" : str(get(closingBlock, "at"));
@@ -2053,6 +2074,11 @@
       var texts = comparedAmountTexts(figures.map(function (f) { return f.msat; }).concat(String(accounted.amount_msat)));
       figures.forEach(function (f, i) { f.value = texts[i]; });
       accounted.text = texts[figures.length];
+    }
+    // A term of the agreement, read only from its record where this receipt carries it and the disclosure was checked (#3783).
+    var terms = model.mesh_payment ? steps.find(function (s) { return s.section === "authorized"; }) : undefined;
+    if (terms !== undefined && terms.disclosure === "disclosed" && get(map(get(map(get(reader.payload(terms.capsule_id), "body")), "recourse")), "refundable") === false) {
+      Object.defineProperty(model, "not_refundable", { value: true });
     }
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
@@ -2090,6 +2116,13 @@
   var V1_REMEDIES = ["none", "due", "made", "not_honoured", "not_counted"];
   var V1_SIDES = ["buyer", "seller"];
   var V1_CHECKS = ["passed", "failed", "not_run", "not_recomputed"];
+  // The currencies with a known assetScale (dealprofile.AssetScale: BTC and internal/plugin/currency); a test holds the two together.
+  var PAYMENT_CURRENCIES = " AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BOV BRL BSD BTC BTN BWP BYN BZD CAD CDF CHE CHF CHW CLF CLP CNY COP COU CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MXV MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD USN UYI UYU UYW UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG ";
+  // xdealv1's owedAmount: exactly {amount_minor, currency}, a whole amount of zero or more, in one of those currencies.
+  var owesMoney = function (owed) {
+    var amount = int(get(owed, "amount_minor")), currency = str(get(owed, "currency"));
+    return Object.keys(owed).sort().join() === "amount_minor,currency" && amount !== null && amount >= 0 && currency !== null && currency.length === 3 && PAYMENT_CURRENCIES.indexOf(" " + currency + " ") >= 0;
+  };
 
   function closedWord(list, value, what) {
     if (typeof value !== "string" || list.indexOf(value) < 0) throw new Unavailable("the v1 report's " + what + " is not one of " + list.join(", "));
@@ -2220,6 +2253,8 @@
     return {
       id: id,
       owed_by: or(str(get(r, "owed_by")), ""),
+      // Whether this is a payment row (xdealv1 PaymentRows): recomputed, and owing exactly {amount_minor, currency}.
+      payment_row: get(r, "check") !== "not_recomputed" && owesMoney(map(get(r, "owed"))),
       // What the term owes, as the report states it ({amount_minor, currency}; both null for a term that owes no money).
       owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str(get(get(r, "owed"), "currency")) },
       due: rowDate(get(r, "due"), "due"),
@@ -3097,7 +3132,10 @@
           ? get(pair, "payload")
           : committedPayload(header, payloads);
       }
-      return { id: id, record: record, header: header, payload: payload, commitment: commitment, where: own(bundled, id) ? bundled[id].where : pairs[id].where, bundled: own(bundled, id) };
+      // Contents carried for this step that are not the ones it sealed: said as such, not as absent (#3799).
+      var carried = commitment !== null && HEX64.test(commitment) && own(payloads, commitment) ? base64Bytes(payloads[commitment]) : undefined;
+      var altered = carried !== undefined && (carried === null || sha256Hex(carried) !== commitment);
+      return { id: id, record: record, header: header, payload: payload, commitment: commitment, altered: altered, where: own(bundled, id) ? bundled[id].where : pairs[id].where, bundled: own(bundled, id) };
     });
     var agreement = raw.find(function (r) { return r.id === agreementId; });
     var agreementBody = agreement && agreement.payload !== null ? map(get(agreement.payload, "body")) : {};
@@ -3131,6 +3169,7 @@
         leaf: sourced(int(get(coords, "leaf_index")), { checked: "memberships", path: "/" + id + "/log_coordinates/leaf_index" }),
         kind: sourced(kind, inRecord(id, "/payload/" + EXTENSION_V1 + "/record_type")),
         shown: shown,
+        altered: r.altered,
         role: shown ? sourced(str(get(body, "role")), inRecord(id, "/payload/body/role")) : null,
         leg: sourced(leg, inRecord(id, "/record/settlement")),
         rail: rail,
@@ -4577,8 +4616,11 @@
     return d.el("dd", { "data-fact": f.name, "data-token": f.value }, [say, " ", d.el("span", { class: "cv-mono cv-muted", "data-code": "true" }, [shown])]);
   };
   // `plain` (a mesh payment receipt) names each check by what it shows (Sherlock2, #1356).
+  var earlierFormSaid = function (result) { return result.earlier_form === true && seq(result.unchecked).indexOf("checkpoint") < 0; };
   P.checkedNote = function (result, plain) {
-    var pill = this.kit.outcome(result.outcome, "cv-verification__outcome cv-pill", verSrc("/outcome"));
+    var pill = result.earlier_form && result.outcome === "verified"
+      ? this.d.el("span", { class: "cv-verification__outcome cv-pill cv-tone--neutral", "data-outcome": result.outcome, "data-checkpoint": "earlier-form" }, [w("verify.earlier_form.pill")])
+      : this.kit.outcome(result.outcome, "cv-verification__outcome cv-pill", verSrc("/outcome"));
     var ran = [];
     result.checks.forEach(function (c, i) { if (c.name !== WITNESS_CHECK) ran.push({ c: c, i: i }); });
     var nameSrc = function (r) { return verSrc("/checks/" + r.i + "/name"); };
@@ -4603,7 +4645,10 @@
     if (ran.length && ran.every(same) && !plain) {
       // The witness check is left out of the list; where it was not run, the line says so.
       var skipped = result.witness_not_run === true;
-      tested = ran.length > 1
+      // Under an earlier form the line says "checked", never "verified" (#3722).
+      tested = ran.length > 1 && skipped && earlierFormSaid(result)
+        ? WW("verify.earlier_form.checks_witness_not_run", { checks: VL(ran.map(named), ", ") }, verSrc(""))
+        : ran.length > 1
         ? WW(skipped ? "verify.checks_all_witness_not_run" : "verify.checks_all", { checks: VL(ran.map(named), ", "), outcome: said(ran[0]) }, verSrc(""))
         : WW("verify.check_one", { name: named(ran[0]), outcome: said(ran[0]) }, verSrc(""));
     } else {
@@ -4638,6 +4683,12 @@
         : WW("verify.unchecked." + unchecked, { n: count("records"), total: count("total") }, state);
     }
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
+    // In the open, inside the note so it moves with it: a phone never shows a title.
+    // Never beside "did not check the checkpoint signature": a copy may carry both (two sides).
+    if (earlierFormSaid(result)) {
+      note.appendChild(this.d.doc.createTextNode(" "));
+      note.appendChild(this.d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")]));
+    }
     if (!plain || !ran.length) return note;
     // "✓ 4 passed · 1 not checked here" (Sherlock2, #1356): no tick on a zero.
     var d = this.d;
@@ -4756,15 +4807,25 @@
     if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
     // A mesh payment's close carries no amount (#2909): the card says the invoiced amount the deal was agreed at, a
     // signed term, never a figure read from prose.
-    var agreed = model.mesh_payment && h.amount === "not_present" ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
+    var agreed = model.mesh_payment ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
     var price = agreed === undefined ? "not_present" : partOf(agreed, "price");
-    if (typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
+    if (h.amount === "not_present" && typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
     if (model.accounted !== undefined || model.mesh_payment) cards.push(this.accountedCard(model.accounted));
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
     var closed = model.closed_at;
     cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
-    return [dealType, this.kit.metricGrid(cards)];
+    return [dealType, this.kit.metricGrid(cards)].concat(this.restNotes(model, price));
+  };
+  // Where less was billed than agreed: the two signed figures, and that the receipt does not say what happens to the rest
+  // (#3783). No figure is read from a sealed sentence.
+  P.restNotes = function (model, price) {
+    var accounted = model.accounted;
+    if (!model.mesh_payment || accounted === undefined || accounted.state !== "stated" || typeof price !== "object" || price === null || price.msat === undefined) return [];
+    if (BigInt(accounted.amount_msat) >= BigInt(price.msat)) return [];
+    var notes = [this.p(w("l0.rest", { billed: VS(accounted.text, accounted.source), agreed: VS(price.value, price.src) }), { "data-rest": "" })];
+    if (model.not_refundable !== undefined) notes.push(this.p(w("l0.rest.not_refundable"), { "data-not-refundable": "" }));
+    return notes;
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,
   // #556 V1), so copyNotes leaves it out there; the other modules keep it in their notes.
@@ -5012,6 +5073,19 @@
       return d.el("li", { "data-step": cid }, [kit.disclosureBadge(step.disclosure, disclosureSrc(cid)), " ", d.el("span", {}, [at, line])]);
     }));
   };
+  // The note over the summary lines says only what was checked: where a step listed under them is "not carried", its record was not (#3783).
+  P.summaryLinesKey = function (model) {
+    if (!this.byDesignOmitted) return "summary.lines";
+    var listed = 0, missing = 0;
+    model.report.did.forEach(function (it) {
+      it.steps.forEach(function (cid) {
+        var step = stepIn(model, cid);
+        listed++;
+        if (step === null || step.disclosure === "not_present") missing++;
+      });
+    });
+    return missing === 0 ? "summary.lines" : missing === listed ? "summary.lines.none_carried" : "summary.lines.some_carried";
+  };
   P.item = function (model, it, prefix) {
     var shown = VS(it.text, itemSrc(it, "/text"));
     var text = it.at ? [prefix || "", this.timeEl(it.at, itemSrc(it, "/at")), " · ", shown] : [prefix || "", shown];
@@ -5200,7 +5274,7 @@
     });
     if (r.merchant.length || !mesh) out.push(kit.section(w("section.merchant"), this.merchant(model)));
 
-    var acted = [this.note(w("summary.lines", { producer: this.producer(model) }))];
+    var acted = [this.note(w(this.summaryLinesKey(model), { producer: this.producer(model) }))];
     var did = r.did.map(function (i) { return self.item(model, i); });
     acted = acted.concat(did.length ? did : [this.note(w("acted.nothing"))]);
     if (r.money) acted.push(this.p(VS(r.money, r.sources && r.sources.money), { "data-sealed-text": "money" }));
@@ -5307,7 +5381,14 @@
     ], 3)]));
     var producerSrc = model.sources.producers;
     var producers = VLW(model.producers.map(function (p) { return p !== null ? VS(p, producerSrc) : w("provenance.unrecorded"); }), w("provenance.then"));
-    var prov = [this.note(w("provenance.by", { producers: producers }), { "data-provenance": "true" })];
+    var producedBy = w("provenance.by", { producers: producers });
+    if (model.mesh_payment && model.producers.every(function (p) { return p === null; })) {
+      var names = (model.developers || []).map(function (d) { return VS(d.name, d.src); });
+      producedBy = names.length === 0 ? w("provenance.records_silent")
+        : names.length === 1 ? w("provenance.records_name", { developer: names[0] })
+        : w("provenance.records_several", { developers: VL(names, ", ") });
+    }
+    var prov = [this.note(producedBy, { "data-provenance": "true" })];
     if (model.report.instructions) prov.push(this.note(VS(model.report.instructions, model.report.sources && model.report.sources.instructions), { "data-sealed-text": "instructions" }));
     prov.push(this.note(w("wording.provenance", { id: V(PACK.id, { pack: "id" }, "text"), sha: PACK.sha256 ? V(PACK.sha256, { pack: "sha256" }, "text") : "-" })));
     out.push(kit.section(w("section.provenance"), prov, 3));
@@ -5827,6 +5908,11 @@
     var book = this.ownPage(model) ? model.book_witnessed : null;
     return book !== null && book !== undefined && book.status === "verified" ? (book.reported === true && book.via !== null ? "deal.local.stamped.host" : "deal.local.stamped") : "deal.local";
   };
+  // The payment check does not run where the terms have two or more payment rows (rows that owe an amount): say why (actionstate#3476).
+  var severalPayments = function (model, row) {
+    var payments = model.rows.filter(function (r) { return r.payment_row; });
+    return row.payment_row && payments.length > 1 && payments.every(function (r) { return r.check === "not_run"; });
+  };
   P.rowDetail = function (row, model) {
     var bits = [];
     // A ruled term shows the ruling's value, not a statement value: a statement's value is not the ruling's.
@@ -5842,7 +5928,9 @@
       // The ruling record's digest, the same on both parties' receipts (PRD v5 :241, :362).
       if (row.ruling.digest !== null) bits.push(w("deal.row.ruling.digest", { digest: this.val(row.ruling.digest, at(row.src, "/ruling/digest"), "short", { class: "cv-mono", title: row.ruling.digest, "data-ruling-digest": row.ruling.digest }) }));
     }
-    bits.push(w("deal.row.check", { check: this.token("deal.check", row.check, at(row.src, "/check")) }));
+    bits.push(severalPayments(model, row)
+      ? w("deal.row.check.several_payments")
+      : w("deal.row.check", { check: this.token("deal.check", row.check, at(row.src, "/check")) }));
     if (row.local) bits.push(w(this.localKey(model)));
     return this.joined(bits, "list");
   };
@@ -5897,7 +5985,7 @@
       if (step.seq !== null && vof(step.seq) !== null) place.push(w("deal.drawer.entry", { n: self.val(vof(step.seq), step.seq.src) }));
       var facts = [[w("deal.col.kind"), vof(step.kind) !== null ? self.val(vof(step.kind), step.kind.src) : self.dash()],
         [w("deal.col.place"), self.joined([vof(step.seq) !== null ? self.val(vof(step.seq), step.seq.src) : self.dash(), vof(step.leaf) !== null ? self.val(vof(step.leaf), step.leaf.src) : self.dash()], "dot")],
-        [w("deal.col.shown"), w(step.shown ? "deal.inventory.shown" : "deal.inventory.withheld")]];
+        [w("deal.col.shown"), w(step.shown ? "deal.inventory.shown" : step.altered ? "deal.inventory.altered" : "deal.inventory.withheld")]];
       var leg = vof(step.leg);
       if (leg !== null) {
         facts.push([w("deal.drawer.leg"), self.joined([self.val(leg.leg, at(leg.src, "/leg")), self.val(leg.status, at(leg.src, "/status"))], "dot")]);
@@ -6351,6 +6439,8 @@
     if (model.counterparty_half === "failed") causes.push("half");
     if (model.book_witnessed !== null && model.book_witnessed.status === "failed") causes.push("witness");
     if (causes.length === 0 && model.verdict === "INVALID") causes.push("other");
+    // Carried contents that are not what a step sealed (#3799): deal verify calls such a file invalid.
+    if ((model.sealed_steps || []).some(function (s) { return s.altered; })) causes.push("altered");
     return causes;
   }
   function dealVerdictBase(model) {
@@ -6527,6 +6617,22 @@
     var side = model.role === "buyer" ? "seller" : model.role === "seller" ? "buyer" : "other";
     var line = [d.el("h2", { class: "cv-rcpt-headline cv-rcpt-headline--against", "data-top-line": "failed", "data-headline": "" }, [w("deal.top.failed")])];
     verdict.causes.forEach(function (cause) {
+      if (cause === "altered") {
+        // The steps named (Sherlock, #3799), and that the rest passed only where nothing else failed.
+        var bad = model.sealed_steps.filter(function (s) { return s.altered; });
+        var numbers = bad.map(function (s) { return vof(s.seq) !== null ? self.val(vof(s.seq), s.seq.src) : self.dash(); });
+        var said = [numbers.length === 1 ? w("deal.failed.altered", { n: numbers[0] }) : w("deal.failed.altered.several", { n: self.joined(numbers, "comma") })];
+        var rest = model.sealed_steps.filter(function (s) { return !s.altered; });
+        // Affirmed only: the checkpoint and every record's membership passed, and the checkpoint is known to cover the
+        // whole book (an unknown size affirms nothing).
+        var ok = function (name) { return model.checks !== null && own(model.checks, name) && model.checks[name].status === "pass"; };
+        var leaves = mmrLeaves(model.checkpoint_size), own_size = model.rests_on.own_size;
+        var covered = ok("checkpoint") && ok("per_record_membership") && leaves !== null && own_size !== null && leaves >= own_size;
+        var passed = rest.length > 0 && covered && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
+        if (verdict.causes.length === 1 && passed) said.push(" ", w(rest.length === 1 ? "deal.failed.altered.rest.one" : "deal.failed.altered.rest"));
+        line.push(self.p(said, { class: "cv-rcpt-lede", "data-failure-cause": cause }));
+        return;
+      }
       line.push(self.p(w(cause === "half" ? "deal.failed.half." + side : "deal.failed." + cause), { class: "cv-rcpt-lede", "data-failure-cause": cause }));
     });
     line.push(this.p(w("deal.failed.next"), { class: "cv-rcpt-lede", "data-failure-next": "" }));
@@ -7098,7 +7204,7 @@
   // A record's own Capsule id, where the copy holds it.
   function idSrc(id) { return inRecord(id, "/record/capsule_id"); }
   P.stepTitle = function (model, step) {
-    if (!step.shown) return w("deal.step.withheld");
+    if (!step.shown) return w(step.altered ? "deal.step.altered" : "deal.step.withheld");
     var kind = vof(step.kind), leg = vof(step.leg), self = this;
     // A shop that signed nothing agreed to nothing (Sherlock, Buzz 093ddb09); nor has a shop whose half this copy does not carry.
     if (kind === "agree") return w(model.shop_unsigned || this.bothSides(model).state !== "filled" ? "deal.step.agree.recorded" : "deal.step.agree");
@@ -7373,7 +7479,7 @@
     // Whether the full words are in this copy is the line's pill (v14/v11); the separator before it stays with the text it follows.
     // The separator is in the pill's text (so the line's text still reads "· full words in this copy") and hidden by the CSS, so a
     // wrapped line never starts or ends with a "·".
-    parts.push(d.el("span", { class: "cv-rcpt-record__pill", "data-record-words": step.shown ? "here" : "absent" }, [w("deal.sep.dot"), w(step.shown ? "deal.drawer.words.here" : "deal.drawer.words.absent")]));
+    parts.push(d.el("span", { class: "cv-rcpt-record__pill", "data-record-words": step.shown ? "here" : step.altered ? "altered" : "absent" }, [w("deal.sep.dot"), w(step.shown ? "deal.drawer.words.here" : step.altered ? "deal.drawer.words.altered" : "deal.drawer.words.absent")]));
     return d.el("p", { class: "cv-rcpt-record", "data-step-record-line": "" }, parts);
   };
   // The agreement's own terms for its Sealed words box, where the copy states them: what was agreed, the price, when each term
@@ -8198,6 +8304,16 @@
     if (failedPage || list.some(function (c) { return c.state === "failed"; })) lede = "deal.proof.lede.failed";
     else if (lede === "deal.proof.lede.none" && (signed === "reported" || witnessed === "reported" || witnessed === "passed")) lede = "deal.proof.lede.answers.some";
     if (lede === "deal.proof.lede.failed") lede = "deal.proof.lede.answers.failed";
+    // The page found the fault itself, and nothing else failed (#3799): it says what it compared, not the verifier.
+    var ledeWords = {};
+    var verifierToo = false;
+    if (verdict.causes && verdict.causes.indexOf("altered") >= 0) {
+      verifierToo = verdict.causes.length > 1;
+      var self = this;
+      var numbers = model.sealed_steps.filter(function (s) { return s.altered; }).map(function (s) { return vof(s.seq) !== null ? self.val(vof(s.seq), s.seq.src) : self.dash(); });
+      lede = numbers.length === 1 ? "deal.proof.lede.altered" : "deal.proof.lede.altered.several";
+      ledeWords = { n: numbers.length === 1 ? numbers[0] : this.joined(numbers, "comma") };
+    }
     // On the holder's own copy the verifier is the holder's own capsulectl, so the legend lines (the ones that say which marks this page ran) use the History page's rule (#794).
     if (ownCopy && /^deal\.proof\.lede\.(passed|partial)\.here$/.test(lede)) lede += ".own";
     var parts = [
@@ -8206,7 +8322,7 @@
       failedPage ? null : this.note(w("deal.trust.legend"), { "data-trust-legend": "" }),
       // The plain case (the verifier passed what it ran) is said by the legend and the one line below; the longer sentence stays for the
       // cases that need it: no answer, a failure, only some answers.
-      this.p(w(lede), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
+      this.p(verifierToo ? [w(lede, ledeWords), " ", w("deal.proof.lede.answers.failed")] : w(lede, ledeWords), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
     ];
     // The one disclaimer line, as the mocks have it; the core's own list ("How this page was checked") stays under Technical details.
     // "Intact, not true" is said once, in the closing (Sherlock2, #713 step 6b). Only the closing that checked nothing does not carry it, so
@@ -8662,6 +8778,8 @@
         d.el("div", { class: "cv-rcpt-block cv-rcpt-hero" }, [dr.topLine(model, verdict, warnings)]),
         dr.tiles(model, verdict),
         callout,
+        // This receipt draws no checked note: under an earlier-form checkpoint the sentence stands on the card (#3722).
+        earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")])]) : null,
       ].concat(notices, [
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict),

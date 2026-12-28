@@ -1212,6 +1212,22 @@ describe.skipIf(executablePath === undefined)(
         expect(has(seen.proofs[bad], "not stated by the reports")).toBe(true);
         // The honest neighbour is unaffected.
         expect(has(seen.conversation[good], said(good))).toBe(true);
+        // Contents that are not the ones sealed fail the page, which names the case (#3799).
+        if (fault === "commitment")
+          expect(
+            has(
+              seen.text,
+              `1 of 2 carried conversations does not match what its record sealed, so it is not shown: urn:${bad}.`,
+            ),
+          ).toBe(true);
+        if (fault === "commitment") {
+          expect(seen.text).not.toMatch(/checks passed/u);
+          // The failed report keeps its details: the Extensions row says which contents do not match.
+          expect(seen.text).toMatch(
+            /contents here does not match what its step sealed/u,
+          );
+          expect(seen.text).toMatch(/\b1 (check on this page )?failed/u);
+        }
       },
     );
 

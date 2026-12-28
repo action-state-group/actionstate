@@ -383,6 +383,55 @@ function holdsPayload(outer: Obj, commitment: string): boolean {
   return isObject(carried) && str(carried[commitment]) !== undefined;
 }
 
+/**
+ * The case records the Result cites whose payload the file carries, each with its commitment and the case its header
+ * names. Only a well-formed, disclosed case_bundle header counts (caseBundleHeader); each such payload is checked
+ * against its commitment as its case is opened, so one that does not match drops that case and not the page
+ * (actionstate#3799).
+ */
+export function carriedCaseRecords(
+  bundle: unknown,
+  result: ResultRoot | undefined,
+): readonly { readonly commitment: string; readonly name: string }[] {
+  const outer: Obj =
+    isObject(bundle) && isObject(bundle.extensions) ? bundle.extensions : {};
+  if (result === undefined) return [];
+  const out: { commitment: string; name: string }[] = [];
+  for (const record of new Set(result.records.values())) {
+    const header = caseBundleHeader(record);
+    if (header === undefined || !holdsPayload(outer, header.commitment))
+      continue;
+    out.push({
+      commitment: header.commitment,
+      name: str(header.statement.case) ?? "a case it does not name",
+    });
+  }
+  return out;
+}
+
+/**
+ * The payload names that records other than case records commit to, in their disclosed inputs or their record
+ * headers.
+ */
+export function payloadNamesOutsideCases(bundle: unknown): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (!isObject(bundle)) return out;
+  // Each header is read by its own type: a record's inline header and its disclosed input can differ, and either
+  // one naming a payload for something else is enough.
+  const add = (header: unknown): void => {
+    if (!isObject(header) || header.record_type === "case_bundle") return;
+    const named = header.payload_commitments;
+    if (Array.isArray(named))
+      for (const name of named) if (typeof name === "string") out.add(name);
+  };
+  const disclosures = isObject(bundle.disclosures) ? bundle.disclosures : {};
+  for (const entry of Object.values(disclosures))
+    add(isObject(entry) ? entry.agent_input : undefined);
+  for (const record of Array.isArray(bundle.records) ? bundle.records : [])
+    if (isObject(record)) add(record.evidence_record_header);
+  return out;
+}
+
 /** Open one case bundle: every check above, or undefined. */
 async function openCase(
   outer: Obj,

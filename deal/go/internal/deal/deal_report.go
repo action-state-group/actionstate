@@ -20,6 +20,7 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
 	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 )
@@ -55,6 +56,7 @@ func judgedSection(b map[string]interface{}, result, pack []byte) (map[string]in
 					Model string `json:"model_id"`
 				} `json:"pin"`
 			} `json:"x-judge-pin"`
+			Book string `json:"x-judged-book"`
 		} `json:"claims"`
 	}
 	var p struct {
@@ -113,7 +115,18 @@ func judgedSection(b map[string]interface{}, result, pack []byte) (map[string]in
 		}
 		rows = append(rows, map[string]interface{}{"label": labels[c.Requirement], "verdict": c.Verdict, "answered_by": by, "rationale": c.Rationale})
 	}
-	return map[string]interface{}{"contract_ref": p.Ref, "model": model, "rows": rows}, nil
+	// Whether every claim names this copy's own deal book (judge/judge_bundle.py, judged_book_digest). Payloads are
+	// outside the book, so the page says no more than that (evidencebook#3799).
+	block, _ := exts["x-deal-v1"].(map[string]interface{})
+	same := false
+	if book, ok := block["book"].(map[string]interface{}); ok {
+		digest, err := canonical.JSONDigest(book)
+		same = err == nil
+		for _, c := range r.Claims {
+			same = same && c.Book == digest
+		}
+	}
+	return map[string]interface{}{"contract_ref": p.Ref, "model": model, "rows": rows, "same_book": same}, nil
 }
 
 // dealSellerExtension is the bundle extension kind every copy of a deal the
