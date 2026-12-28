@@ -60,20 +60,20 @@ def test_the_rail_flag_decides_the_run_and_ucp_is_a_choice_of_both_commands():
     assert 'os.environ["ARD_RAIL"] = args.rail' in (ARD / "goose" / "open-windows.py").read_text()
 
 
-def test_ucp_is_the_default_rail_and_hosted_without_a_rail_is_fake():
-    """The main run is the dollar run (design note section 5): no ``--rail`` is ``ucp``; the hosted sellers take the simulated msat
-    rail only, so ``--hosted`` alone is ``fake`` (an explicit ``--hosted --rail ucp`` stays refused: tests/test_hosted_buyer.py; evidencebook#2133)."""
+def test_ucp_is_the_default_rail_with_or_without_hosted():
+    """The main run is the dollar run (design note section 5): no ``--rail`` is ``ucp``, with ``--hosted`` too, whose sellers
+    price in dollars (any other rail is refused: tests/test_hosted_buyer.py; evidencebook#2133)."""
     import demo
 
     p = demo.parser()
     assert p.parse_args(["run"]).rail is None and demo.resolve_rail(p.parse_args(["run"])) == "ucp"
     assert demo.resolve_rail(p.parse_args(["seed"])) == "ucp"
-    assert demo.resolve_rail(p.parse_args(["run", "--hosted"])) == "fake"
+    assert demo.resolve_rail(p.parse_args(["run", "--hosted"])) == "ucp"
     for rail in ("fake", "lightning", "local"):
         assert demo.resolve_rail(p.parse_args(["run", "--rail", rail])) == rail
 
 
-def test_open_windows_defaults_to_ucp_and_hosted_to_fake(monkeypatch, tmp_path):
+def test_open_windows_defaults_to_ucp_with_and_without_hosted(monkeypatch, tmp_path):
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("open_windows_default", ARD / "goose" / "open-windows.py")
@@ -87,7 +87,23 @@ def test_open_windows_defaults_to_ucp_and_hosted_to_fake(monkeypatch, tmp_path):
     monkeypatch.setattr(ow.reset, "goose_running", lambda: True)  # refuses before anything starts
     for argv in ([], ["--hosted"], ["--rail", "lightning"]):
         ow.main(argv)
-    assert seen == ["ucp", "fake", "lightning"]
+    assert seen == ["ucp", "ucp", "lightning"]
+
+
+@pytest.mark.parametrize("rail", ["fake", "lightning", "local"])
+def test_the_hosted_seed_refuses_an_msat_rail_before_anything_is_looked_up_or_made(rail, monkeypatch, capsys, tmp_path):
+    import demo
+
+    def never(*a, **k):
+        raise AssertionError("refused before this")
+
+    monkeypatch.setattr(demo.finder, "hosted_build_problem", never)
+    monkeypatch.setattr(demo.seeding, "seed_hosted", never)
+    monkeypatch.setenv("ARD_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ARD_RAIL", rail)  # demo.main sets it from --rail: registered first so the teardown restores it
+    assert demo.main(["seed", "--hosted", "--rail", rail]) == 2
+    assert "the hosted sellers take US dollars" in capsys.readouterr().out and not (tmp_path / "home").exists()
+
 
 
 def test_a_retry_names_the_runs_rail(monkeypatch):
