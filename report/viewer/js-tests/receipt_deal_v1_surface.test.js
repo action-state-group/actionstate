@@ -2560,7 +2560,7 @@ describe("the paid buyer's own receipt (#512)", () => {
     ]);
   });
 
-  it("the page: an order receipt naming the item, quantity and total, the amount paid, and the seller as the other side", async () => {
+  it("the page: an order receipt naming the item, quantity and price, the amount paid, and the seller as the other side", async () => {
     const { host } = await draw(page.bundle(), {
       assurance: page.assurance,
       depth: "L0",
@@ -2579,7 +2579,7 @@ describe("the paid buyer's own receipt (#512)", () => {
       "Oak desk lamp",
     );
     expect(item.querySelector(".cv-rcpt-card__note").textContent).toBe(
-      "Quantity: 1 · Total: $45.00",
+      "Quantity: 1 · Price: $45.00",
     );
     const paid = q(host.L0, '[data-tile="amount"]');
     expect(paid.querySelector(".cv-rcpt-card__label").textContent).toBe(
@@ -3987,7 +3987,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
     ).toBe("-");
     expect(
       q(host.L0, '[data-tile="item"] .cv-rcpt-card__note').textContent,
-    ).toBe("Quantity: 200 · Total: $60.00");
+    ).toBe("Quantity: 200 · Price each: $60.00");
   });
 });
 
