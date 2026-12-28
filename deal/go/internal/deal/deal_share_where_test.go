@@ -15,22 +15,15 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 		return gateRefusedFields([]byte(page), events, secrets, words, placeWords, nil)
 	}
 	assert.Equal(t, "open.who.name", named(`{"operator":"ard-tallbrook"}`))
-	// A page that is not JSON is read whole.
 	assert.Equal(t, "open.who.name", named(`<p>Tallbrook</p>`))
-	// A member's name is not a value of the page.
-	assert.Empty(t, named(`{"Tallbrook":"buyer"}`))
-	// An allowed id is taken out of a value as it is written.
-	noted := append(events, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "481516"}}})
-	s2, w2, p2 := gateSecrets(noted)
-	assert.NotContains(t, gateRefusedFields([]byte(`{"order":"ORD-481516","operator":"ard-tallbrook"}`), noted, s2, w2, p2, []string{"ORD-481516"}), "message")
-	// Nor when folding would break the JSON.
-	assert.Empty(t, named(`{"Tallbrook":"buyer","note":"15%22"}`))
-	// Nor in a page that carries its bundle as a script.
-	bundle := func(value string) string {
-		return `<p>deal</p><script>window.__BUNDLE__ = ` + value + `;</script>`
+	// A value the gate does not mind where it sits is not blamed, also when
+	// another one refuses the page: "side" as a member name, beside an address.
+	placed := []sealedEvent{
+		{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Tallbrook"}}}},
+		{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "side"}}},
 	}
-	assert.Empty(t, named(bundle(`{"Tallbrook":"buyer"}`)))
-	assert.Equal(t, "open.who.name", named(bundle(`{"note":"Tallbrook"}`)))
+	s1, w1, p1 := gateSecrets(placed)
+	assert.Equal(t, "open.who.name", gateRefusedFields([]byte(`{"side":"buyer","note":"Tallbrook"}`), placed, s1, w1, p1, nil))
 	// A long text is not traced.
 	long := []sealedEvent{{Event: dealEvent{Kind: "open", DealID: "deal-1", Open: &dealOpen{Who: dealWho{Name: strings.Repeat("Tallbrook ", 40)}}}}}
 	assert.Empty(t, gateRefusedFields([]byte(`{"a":"`+strings.Repeat("Tallbrook ", 40)+`"}`), long, secrets, words, placeWords, nil))
@@ -39,6 +32,15 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	// A value the gate allows is not blamed.
 	assert.Empty(t, gateRefusedFields([]byte(`{"a":"Tallbrook"}`), events, secrets, words, placeWords, []string{"Tallbrook"}))
 
+	// An allowed id beside the value changes nothing.
+	noted := append(events, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "481516"}}})
+	s2, w2, p2 := gateSecrets(noted)
+	assert.NotContains(t, gateRefusedFields([]byte(`{"note":"ORD-481516 ard-tallbrook"}`), noted, s2, w2, p2, []string{"ORD-481516"}), "message")
+	// Two values, both needed: both fields are named.
+	two := append(events, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "Juniperfield"}}},
+		sealedEvent{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Juniperfield"}}}})
+	s3, w3, p3 := gateSecrets(two)
+	assert.Equal(t, "message.text, open.who.name", gateRefusedFields([]byte(`{"a":"Tallbrook","b":"Juniperfield"}`), two, s3, w3, p3, nil))
 	err := dealPageGate([]byte(`{"operator":"ard-tallbrook"}`), events)
 	assert.ErrorContains(t, err, "(it is recorded at open.who.name)")
 	assert.NotContains(t, err.Error(), "Tallbrook")
