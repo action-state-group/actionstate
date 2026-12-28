@@ -168,33 +168,44 @@ overlapping (DESIGN.md, which also names one narrow stall case); an instance tha
 2. While the seller still serves: the `seed-SELLER` job keeps the image it was last given, which no redeploy changes. Build an
    image (section 2) and set it: `gcloud run jobs update seed-SELLER --region us-central1 --image $IMAGE`.
 3. Scale the service to 0 (`gcloud run services update SELLER --region us-central1 --scaling=0`), then wait 180 s so no request is still writing state.
-4. Retire the old book: copy `base/SELLER.tar`, and `live/SELLER.tar` if there is one, to a name of its own inside the same private
-   bucket, and delete an original only once its copy has the same hash. Set `SELLER`, and `RUN` to a name no earlier
-   replacement used (the date and time), then paste the whole block. Any line but `retired OBJ` or `none OBJ` for an object
-   means that its original is still there: find out why before you go on, and do not run step 5.
+4. Retire the old book: move `base/SELLER.tar`, and `live/SELLER.tar` if there is one, to names of their own inside the same private
+   bucket. `move FROM TO` makes a copy that replaces nothing and deletes the original only once the copy has the same hash.
+   Paste the block, then the two moves with a `RUN` no earlier replacement used:
 
    ```
-   SELLER=alder RUN=$(date +%Y%m%d-%H%M%S) B=gs://fluxxom-ard-demo-state
-   retire() {
-     local obj=$1 all gen md5 copy
+   B=gs://fluxxom-ard-demo-state
+   move() {
+     local all gen md5 copy new
      all=$(gcloud storage ls "$B/**") || return 1
-     case $(printf '%s\n' "$all" | grep -cxF "$B/$obj") in 1) ;; 0) echo "none $obj"; return ;; *) return 1 ;; esac
-     gen=$(gcloud storage objects describe "$B/$obj" --format='value(generation)') && [ -n "$gen" ] || return 1
-     md5=$(gcloud storage objects describe "$B/$obj#$gen" --format='value(md5_hash)') && [ -n "$md5" ] || return 1
-     gcloud storage cp --if-generation-match=0 "$B/$obj#$gen" "$B/retired/$RUN/$obj" || return 1
-     copy=$(gcloud storage objects describe "$B/retired/$RUN/$obj" --format='value(md5_hash)') || return 1
-     [ "$copy" = "$md5" ] || { echo "the copy of $obj differs: the original is kept"; return 1; }
-     gcloud storage rm --if-generation-match="$gen" "$B/$obj" && echo "retired $obj as $RUN"
+     case $(printf '%s\n' "$all" | grep -cxF "$B/$1") in 1) ;; 0) echo "none $1"; return ;; *) return 1 ;; esac
+     gen=$(gcloud storage objects describe "$B/$1" --format='value(generation)') && [ -n "$gen" ] || return 1
+     md5=$(gcloud storage objects describe "$B/$1#$gen" --format='value(md5_hash)') && [ -n "$md5" ] || return 1
+     echo "moving $1, hash $md5, to $2"
+     gcloud storage cp --if-generation-match=0 "$B/$1#$gen" "$B/$2" || return 1
+     copy=$(gcloud storage objects describe "$B/$2" --format='value(md5_hash)') || return 1
+     new=$(gcloud storage objects describe "$B/$2" --format='value(generation)') && [ -n "$new" ] || return 1
+     [ "$copy" = "$md5" ] || { echo "the copy of $1 differs: the original is kept"; return 1; }
+     gcloud storage rm --if-generation-match="$gen" "$B/$1" && echo "moved $1 to $2, hash $md5, generation $new"
    }
-   retire "base/$SELLER.tar" && retire "live/$SELLER.tar"
+
+   SELLER=alder RUN=$(date +%Y%m%d-%H%M%S)
+   move "base/$SELLER.tar" "retired/$RUN/base/$SELLER.tar" && move "live/$SELLER.tar" "retired/$RUN/live/$SELLER.tar"
    ```
 
-   The person who runs the replacement deletes the retired copies the same day, once the new seller has answered: its signed check
-   passes, a guest's deal went through and its listing shows its prices. They hold the old key. If the new seller has not
-   answered after 7 days, delete nothing: undo the replacement, or ask the coordinator how long to keep them. With them go any
-   `fork/SELLER/` objects (only the first design wrote them) and any `backup/SELLER-*` objects of section 9.
-   **To undo** before that: scale the service to 0, wait 180 s, move the new `base/SELLER.tar` and `live/SELLER.tar` aside, move the
-   retired copies back (no `live` one if there was none), and run the workflow with `ref` set to the commit the seller served before.
+   Go on only when it says `moved base/...` and `moved live/...`, or `none live/...` for a seller that never served. Keep all its lines.
+   If it stops after `moving ...`, its answer may have been lost: list the bucket. The original is listed: it was not moved, and a
+   copy beside it is not the book. Only the copy is listed, and its `md5_hash` is the hash printed: it was moved.
+
+   The person who runs the replacement deletes the retired copies the same day, by their exact names and the generations
+   printed (`gcloud storage rm --if-generation-match=GENERATION`), once the new seller has answered: its signed check passes, a guest's deal went through and its listing shows its prices. They hold the old key. If the
+   new seller has not answered after 7 days, delete nothing: undo the replacement, or ask the coordinator how long to keep
+   them. With them go any `fork/SELLER/` objects (only the first design wrote them) and any `backup/SELLER-*` objects of section 9.
+
+   **To undo** before that, with no seed execution running and no workflow run active, and the service at scaling 0 for 180 s: if
+   step 5 made a new base, move it and its `live/SELLER.tar` to `retired/RUN/new/...`; then move back every object step 4
+   moved, to its old name, and check that the hash printed is the one step 4 printed. Never start a seller whose `live/` object was
+   retired and is not back: its older base would be refused by the witness. Then run the workflow for this seller with `ref` set
+   to the commit it served before. A guest on a newer release cannot buy from it (section 6), so a fix forward usually serves them better.
 5. Execute the seed job (the second command of section 3; do not create it again): a new key, a new chain, a new base.
 6. Run the redeploy workflow, choosing this seller only, not `both`, and approve what its `resolve` job shows (section 6). A build
    that differs from what that job showed fails the run before any Cloud Run change: start a new run. The workflow never lets two revisions run at once: it scales the service to 0, waits 180 s (a request is bounded to 100 s by the code, 120 s by Cloud Run, then the instance exits), deploys
