@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
@@ -107,6 +108,16 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, ownO
 		if report, err = stampOwnChecks(report, ranAt); err != nil {
 			return nil, err
 		}
+	}
+	// The judged section says what this page's own check of the copy answered, beside the model's answers (evidencebook#3799).
+	if judged != nil {
+		var checked struct {
+			Verdict string `json:"verdict"`
+		}
+		if err := json.Unmarshal(report, &checked); err != nil {
+			return nil, err
+		}
+		judged["records"] = strings.ToLower(checked.Verdict)
 	}
 	// Numbers stay json.Number: the emitter canonicalizes the bundle (JCS).
 	var b map[string]interface{}

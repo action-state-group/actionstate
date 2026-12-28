@@ -7883,7 +7883,12 @@ export function drawJudged(
     judged === null
   )
     return;
-  const { model, rows } = judged as { model?: unknown; rows?: unknown };
+  const { model, rows, records, same_book } = judged as {
+    model?: unknown;
+    rows?: unknown;
+    records?: unknown;
+    same_book?: unknown;
+  };
   const headline = root.querySelector<HTMLElement>("[data-headline]");
   if (
     !Array.isArray(rows) ||
@@ -7928,7 +7933,23 @@ export function drawJudged(
     }
     if (list.childElementCount > 0) box.append(element("h3", heading), list);
   }
-  if (drawn > 0) root.append(box);
+  if (drawn === 0) return;
+  // What was checked, beside the model's answers and outside their box, so
+  // the "valid" never reads as theirs (evidencebook#3799).
+  if (records === "valid") {
+    const lines = [
+      "The records on this page were checked: valid. That check covers this copy only. The model's answers are not part of it: its result does not say which file the model read.",
+      ...(same_book === true
+        ? ["The model's result names the same deal book as this copy."]
+        : []),
+    ];
+    for (const line of lines) {
+      const said = element("p", line);
+      said.dataset["judgedScope"] = "";
+      root.append(said);
+    }
+  }
+  root.append(box);
 }
 
 /**
