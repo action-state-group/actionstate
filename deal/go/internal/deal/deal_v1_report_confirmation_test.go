@@ -20,7 +20,8 @@ func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
 		return []comparedValue{{What: "total", Result: total}, {What: "quantity", Result: quantity},
 			{What: "charged_before_cancel_by", Result: date}, {What: "duplicate_charge", Result: duplicate}}
 	}
-	assert.Equal(t, []string{"The shop's email was compared and agrees on: total, quantity, charge date, duplicate charge (none found)."},
+	assert.Equal(t, []string{"The shop's email: no duplicate charge found among the recorded confirmations and payments.",
+		"The shop's email was compared and agrees on: total, quantity, charge date."},
 		v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: all("match", "match", "match", "none_found")}}))
 
 	differs := all("differs", "within_limit", "not_compared", "none_found")
@@ -28,7 +29,7 @@ func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
 	assert.Equal(t, []string{
 		"The shop's email differs on total: Approved $48.00; the shop's email says $64.00.",
 		"The shop's email: the quantity is within your limit; the deal records no price to compare it with.",
-		"The shop's email was compared and agrees on: duplicate charge (none found).",
+		"The shop's email: no duplicate charge found among the recorded confirmations and payments.",
 		"The shop's email, not compared: charge date.",
 	}, v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: differs}}))
 
@@ -63,15 +64,21 @@ func TestAV1DealsRecordedEmailsBecomeItsConfirmations(t *testing.T) {
 	assert.Len(t, got[0].Compared, len(out["compared"].([]any)))
 }
 
-// An email's date is not the date money was taken, and a total's own sentence
-// (price and limit) is not replaced by the limit's alone.
-func TestTheChargeDateIsNotComparedAndATotalKeepsItsSentence(t *testing.T) {
-	compared := []comparedValue{
-		{What: "total", Result: "differs", Detail: "The deal's price was $48.00; the shop's email says $64.00, over your limit of $60.00"},
-		{What: "charged_before_cancel_by", Result: "differs", Detail: "Charged on 2026-12-01"},
+// An email's date is not the date money was taken.
+func TestTheChargeDateIsNotCompared(t *testing.T) {
+	got := withoutChargeDate([]comparedValue{{What: "charged_before_cancel_by", Result: "differs", Detail: "Charged on 2026-12-01"}})
+	assert.Equal(t, []comparedValue{{What: "charged_before_cancel_by", Result: "not_compared"}}, got)
+}
+
+// An email that confirms nothing is not a charge to compare with.
+func TestOtherEmailsAreLeftOutOfTheComparison(t *testing.T) {
+	email := func(id, kind string) sealedEvent {
+		return sealedEvent{CapsuleID: id, Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{
+			Email: &merchantEmail{Parsed: merchantEmailParsed{Kind: kind}}}}}
 	}
-	got := withoutChargeDate(everyDifference(compared, nil, "step"))
-	assert.Equal(t, []comparedValue{compared[0], {What: "charged_before_cancel_by", Result: "not_compared"}}, got)
+	events := []sealedEvent{email("quote", "quote"), email("confirmation", "confirmation"), email("other", "")}
+	assert.Equal(t, []sealedEvent{events[1]}, withoutOtherEmails(events))
+	assert.Len(t, events, 3)
 }
 
 // A cancellation confirms nothing.
@@ -111,6 +118,26 @@ func TestEveryDuplicateChargeIsItsOwnLine(t *testing.T) {
 			}
 		}
 		assert.Equal(t, 2, duplicates, "%v", got[2].Compared)
+
+		// A total keeps its own sentence, which names the price as well as the
+		// limit, although the report also flags this step's total.
+		dearer := events[len(events)-1]
+		evidence := *dearer.Event.Evidence
+		email := *evidence.Email
+		amount := *email.Parsed.TotalMinor * 10 // over the limit
+		email.Parsed.TotalMinor, email.Parsed.OrderID = &amount, "D-4"
+		email.Raw = nil // so the parsed total is what is read
+		evidence.Email = &email
+		dearer.Event.Evidence, dearer.CapsuleID, dearer.Event.N = &evidence, "D-4", dearer.Event.N+1
+		events = append(events, dearer)
+		state, err := foldDeal(events)
+		require.NoError(t, err)
+		_, anomalies := merchantReport(events, state)
+		require.True(t, slices.ContainsFunc(anomalies, func(a dealReportItem) bool {
+			return a.Kind == "charged_differs" && slices.Contains(a.Steps, "D-4")
+		}), "%v", anomalies)
+		total := []comparedValue{{What: "total", Result: "differs", Detail: "the total's own sentence"}}
+		assert.Equal(t, total, everyDifference(total, events, "D-4"))
 	})
 }
 

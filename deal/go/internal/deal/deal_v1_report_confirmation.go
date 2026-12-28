@@ -31,14 +31,25 @@ func v1Confirmations(events []sealedEvent) []v1Confirmation {
 		if e == nil || e.Email == nil || e.Email.Parsed.Kind != "confirmation" {
 			continue
 		}
+		before := withoutOtherEmails(events[:i])
+		through := append(slices.Clip(before), se)
 		out = append(out, v1Confirmation{
 			Step:         se.CapsuleID,
 			From:         e.Email.DKIM.signer(),
 			SignedByShop: signedByShop(e.Email.DKIM, shopAt(events, se)),
-			Compared:     withoutChargeDate(everyDifference(confirmationCompared(events[:i], *e), events[:i+1], se.CapsuleID)),
+			Compared:     withoutChargeDate(everyDifference(confirmationCompared(before, *e), through, se.CapsuleID)),
 		})
 	}
 	return out
+}
+
+// withoutOtherEmails is events without the emails that confirm nothing: a
+// quote's total is not a charge to compare a confirmation with.
+func withoutOtherEmails(events []sealedEvent) []sealedEvent {
+	return slices.DeleteFunc(slices.Clone(events), func(se sealedEvent) bool {
+		e := se.Event.Evidence
+		return e != nil && e.Email != nil && e.Email.Parsed.Kind != "confirmation"
+	})
 }
 
 // withoutChargeDate leaves the charge date uncompared: the only date an email
@@ -142,7 +153,8 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 				// Under a limit is not agreement with a price.
 				lines = append(lines, who+": the "+what+" is within your limit; the deal records no price to compare it with.")
 			case "none_found":
-				agrees = append(agrees, what+" (none found)")
+				// Finding none is not agreement with anything.
+				lines = append(lines, who+": no "+what+" found among the recorded confirmations and payments.")
 			case "differs":
 				lines = append(lines, who+" differs on "+what+": "+strings.TrimSuffix(v.Detail, ".")+".")
 			default:
