@@ -194,6 +194,7 @@ export function moduleRegions(root: HTMLElement): HTMLElement[] {
 export async function editedDealPage(
   fixture: Fixture,
   edit: (model: Obj) => void,
+  trust?: Obj,
 ): Promise<HTMLElement> {
   const bundle = fixture.bundle();
   const mod = (
@@ -229,6 +230,7 @@ export async function editedDealPage(
     L1: document.createElement("div"),
     L2: document.createElement("div"),
     depth: "L2",
+    ...(trust === undefined ? {} : { trust }),
   };
   mod.render(model, host);
   const both = document.createElement("div");

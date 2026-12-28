@@ -374,7 +374,7 @@ describe("a refund of what the seller received net of its fee", () => {
       },
     );
     expect(el.textContent).toContain(
-      "You recorded refunding $59.70 · the buyer has not recorded receiving it",
+      "You recorded refunding $59.70 · this copy holds no record of the buyer receiving it",
     );
     expect(el.textContent).not.toContain("refunding it in full");
   });
@@ -617,7 +617,7 @@ describe("a payment and its refund", () => {
       "its own, settled",
       "holder",
       "settled",
-      " The payment and its refund are recorded as settled; this page checks no payment proof.",
+      " The payment is recorded as settled. You recorded a refund; this copy holds no record of the buyer receiving it; this page checks no payment proof.",
     ],
     [
       "its own, pending",

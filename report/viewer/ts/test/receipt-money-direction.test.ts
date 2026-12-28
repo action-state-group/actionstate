@@ -298,14 +298,15 @@ describe("a refund or remedy payment the payment check does not read", () => {
     expect(before.querySelector("[data-not-checked]")).toBeNull();
     const read = money(before);
     expect(read.length).toBeGreaterThan(0);
-    // The amount's own line states what each side recorded of its refund; every other reading is as without them.
+    // Both sides recorded the refund: the headline and the amount's own line state it, each as a record and not
+    // checked; every other reading is as without them.
     const stated =
       "The seller recorded refunding it in full and you recorded receiving it · not checked";
     const withThem = money(await page(vector(BOTH)));
-    expect(withThem.join("\n")).toContain(stated);
+    expect(withThem[0]).toBe(stated);
     expect(
-      withThem.map((t) => t?.replace(stated, "Recorded as settled")),
-    ).toEqual(read);
+      withThem.slice(1).map((t) => t?.replace(stated, "Recorded as settled")),
+    ).toEqual(read.slice(1));
   });
 
   // A copy that withholds the rows ties no record to a term, and the payment check reads no refund.

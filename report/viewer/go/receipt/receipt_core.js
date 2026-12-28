@@ -6796,6 +6796,8 @@
   P.refundLine = function (model, verdict) {
     if (["ruled_not_met", "in_dispute", "in_disagreement", "other_not_met"].indexOf(verdict.line) >= 0) return null;
     var self = this;
+    var records = this.refundRecords(model);
+    if (records !== null && records.sent !== null && records.got !== null) return this.refundNote(model);
     var paidBack = this.paidBackLine(model);
     if (paidBack !== null) return paidBack;
     var refunds = model.sealed_steps.filter(function (s) { return s.reverses && s.leg !== null && vof(s.leg).status === "settled"; });
@@ -6804,10 +6806,10 @@
     var money = self.rawMoney(step, payee ? "received" : "amount");
     if (money === null) return null;
     var values = { amount: self.val(money.value, money.src, "amount") };
-    if (!payee && side === "seller") return w(this.ownPage(model) && model.role === "seller" ? "deal.top.refund.sent.own" : "deal.top.refund.sent.shared", values);
+    if (!payee && side === "seller") return w(this.refundReader(model) === "seller" ? "deal.top.refund.sent.own" : "deal.top.refund.sent.shared", values);
     if (payee && side === "buyer") {
       var paid = ownLeg(model), settled = paid !== null && paid.status === "settled";
-      if (this.ownPage(model)) return model.role === "buyer" ? w(settled ? "deal.top.refund.received.paid" : "deal.top.refund.received.own", values) : null;
+      if (this.ownPage(model) && !drawShared) return model.role === "buyer" ? w(settled ? "deal.top.refund.received.paid" : "deal.top.refund.received.own", values) : null;
       var back = settled ? this.refundOf(model) : null;
       return back !== null ? w(back.full ? "deal.top.refund.shared.full" : "deal.top.refund.shared.part", values) : null;
     }
@@ -6917,7 +6919,7 @@
       var got = this.rawMoney(received[0], "received");
       if (got === null || get(got.value, "assetCode") !== get(money.value, "assetCode") || get(got.value, "assetScale") !== get(money.value, "assetScale") || settledTotal(got, received[0], true) !== String(get(money.value, "value"))) return null;
     }
-    var mine = this.ownPage(model);
+    var mine = this.ownPage(model) && !drawShared;
     var parts = [w(mine && model.role === "buyer" ? "deal.top.paid_back.own" : "deal.top.paid_back", { amount: this.val(money.value, money.src, "amount") })];
     if (!received.length) parts.push(" ", w("deal.top.paid_back.no_receipt"));
     else if (mine && model.role === "seller") {
@@ -6955,10 +6957,10 @@
     var all = total(paid, legs[0]);
     return { full: same && all !== null && total(money, refunds[0]) === all, money: money };
   };
-  // Under the amount of the page's one settled payment: what each side recorded of its refund. The seller records
-  // refunding it, the buyer records receiving it; each is that side's statement. Null with no such record, with two of
-  // one side, or where the copy does not say whose a record is.
-  P.refundNote = function (model) {
+  // What the copy holds of a refund of the page's one settled payment: the seller's record of refunding it (`sent`) and
+  // the buyer's of receiving it (`got`). Null with no such record, with two of one side, or where the copy does not say
+  // whose a record is.
+  P.refundRecords = function (model) {
     var self = this;
     var legs = ownLegs(model).filter(function (s) { return vof(s.leg).status === "settled"; });
     if (legs.length !== 1) return null;
@@ -6967,23 +6969,34 @@
     var sent = refunds.filter(function (s) { return !payee(s) && self.stepRole(model, s) === "seller"; });
     var got = refunds.filter(function (s) { return payee(s) && self.stepRole(model, s) === "buyer"; });
     if (!refunds.length || sent.length > 1 || got.length > 1 || sent.length + got.length !== refunds.length) return null;
+    return { paid: legs[0], sent: sent.length ? sent[0] : null, got: got.length ? got[0] : null };
+  };
+  // Whose page reads a refund sentence: "you" is said only to a side on its own page.
+  P.refundReader = function (model) {
+    return this.ownPage(model) && !drawShared && (model.role === "buyer" || model.role === "seller") ? model.role : "shared";
+  };
+  // Under the amount, and in the headline where both sides recorded it: each record is its side's statement.
+  P.refundNote = function (model) {
+    var self = this, records = this.refundRecords(model);
+    if (records === null) return null;
+    var payee = function (s) { return vof(s.leg).leg.indexOf("payee") === 0; };
     // What each record says, and what it settles (a payee's with its receive fee, #3502).
     var read = function (step) {
       var money = self.rawMoney(step, payee(step) ? "received" : "amount");
       if (money === null) return null;
       return { money: money, total: payee(step) ? settledTotal(money, step, true) : String(get(money.value, "value")) };
     };
-    var paid = read(legs[0]), out = sent.length ? read(sent[0]) : null, back = got.length ? read(got[0]) : null;
-    if (paid === null || (sent.length && out === null) || (got.length && back === null)) return null;
+    var paid = read(records.paid), out = records.sent !== null ? read(records.sent) : null, back = records.got !== null ? read(records.got) : null;
+    if (paid === null || (records.sent !== null && out === null) || (records.got !== null && back === null)) return null;
     var unit = function (a, b) { return get(a.money.value, "assetCode") === get(b.money.value, "assetCode") && get(a.money.value, "assetScale") === get(b.money.value, "assetScale"); };
     var size = function (r) { return paid.total !== null && r.total === paid.total && unit(r, paid) ? "full" : "part"; };
     var say = function (r) { return self.val(r.money.value, r.money.src, "amount"); };
-    // The reader's own side, on their own page only.
-    var reader = this.ownPage(model) && !drawShared && (model.role === "buyer" || model.role === "seller") ? model.role : "shared";
+    var reader = this.refundReader(model);
     var key = "deal.card.payment.refund.";
     if (out !== null && back !== null) {
-      // One figure only where both records state it: a receive fee makes the two differ, and then each is said.
-      if (unit(out, back) && String(get(out.money.value, "value")) === String(get(back.money.value, "value"))) return w(key + "both." + reader + "." + size(out), { amount: say(out) });
+      // One figure only where both records state it, of one transfer: with two amounts (a receive fee too) or two
+      // transfer references, each record is said on its own.
+      if (!otherTransfer(vof(records.sent.leg).payment_ref, vof(records.got.leg).payment_ref) && unit(out, back) && String(get(out.money.value, "value")) === String(get(back.money.value, "value"))) return w(key + "both." + reader + "." + size(out), { amount: say(out) });
       return w(key + "differ." + reader, { sent: say(out), received: say(back) });
     }
     if (out !== null) return w(key + "sent." + reader + "." + size(out), { amount: say(out) });
@@ -8761,6 +8774,10 @@
     // A payment and its refund both recorded as settled (#3457). The seller paid the refund, so on the seller's copy only
     // the seller's own record of it counts: the buyer's record of it, which this page does not check, changes nothing.
     var refunds = model.sealed_steps.filter(function (s) { return s.reverses && s.leg !== null && (model.role !== "seller" || vof(s.book) === "holder"); });
+    // With only the seller's record of the refund, the line says whose it is and what this copy does not hold.
+    var stated = words.length === 1 ? this.refundRecords(model) : null;
+    if (stated !== null && stated.got === null)
+      return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.refund_stated." + this.refundReader(model))]);
     if (words.length === 1 && this.refundOf(model, refunds) !== null && refunds.every(function (s) { return vof(s.leg).status === "settled"; }))
       return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.refunded")]);
     if (words.length === 1 && this.offerShown(model, model.price) && depositLeg(model) !== null) return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.deposit")]);

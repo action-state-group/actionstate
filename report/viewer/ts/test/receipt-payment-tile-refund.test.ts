@@ -17,59 +17,69 @@ async function draw(
   page: Page,
   sent: string | null,
   got: string | null,
+  where = '[data-tile="amount"]',
+  gotRef?: string,
+  asShared = false,
 ): Promise<string> {
-  const root = await editedDealPage(fixture, (model: Obj) => {
-    const role = page.endsWith("seller") ? "seller" : "buyer";
-    model["role"] = role;
-    if (page.startsWith("shared")) model["report"].audience = "counterparty";
-    model["rows"].forEach((r: Obj) => (r["legs"] = []));
-    const base = (model["sealed_steps"] as Obj[]).find((s) => s["leg"])!;
-    const src = base["leg"].src;
-    const record = (
-      id: string,
-      by: string,
-      leg: string,
-      value: string,
-      reverses: string | null,
-    ): Obj => {
-      const money = {
-        value: { assetCode: "USD", assetScale: 2, value },
-        src,
-      };
-      return {
-        ...base,
-        record: id,
-        book: { value: by === role ? "holder" : "other", src },
-        leg: {
-          value: {
-            leg,
-            status: "settled",
-            payment_ref: { type: "t", value: "r1", qualifiers: {} },
-            src,
-            money: leg === "payee" ? ["received"] : ["amount"],
-          },
+  const root = await editedDealPage(
+    fixture,
+    (model: Obj) => {
+      const role = page.endsWith("seller") ? "seller" : "buyer";
+      model["role"] = role;
+      if (page.startsWith("shared")) model["report"].audience = "counterparty";
+      model["rows"].forEach((r: Obj) => (r["legs"] = []));
+      const base = (model["sealed_steps"] as Obj[]).find((s) => s["leg"])!;
+      const src = base["leg"].src;
+      const record = (
+        id: string,
+        by: string,
+        leg: string,
+        value: string,
+        reverses: string | null,
+      ): Obj => {
+        const money = {
+          value: { assetCode: "USD", assetScale: 2, value },
           src,
-        },
-        money: leg === "payee" ? { received: money } : { amount: money },
-        refund: reverses !== null,
-        reverses: reverses !== null,
-        reversed: { record: reverses, digest: null },
+        };
+        return {
+          ...base,
+          record: id,
+          book: { value: by === role ? "holder" : "other", src },
+          leg: {
+            value: {
+              leg,
+              status: "settled",
+              payment_ref: { type: "t", value: "r1", qualifiers: {} },
+              src,
+              money: leg === "payee" ? ["received"] : ["amount"],
+            },
+            src,
+          },
+          money: leg === "payee" ? { received: money } : { amount: money },
+          refund: reverses !== null,
+          reverses: reverses !== null,
+          reversed: { record: reverses, digest: null },
+        };
       };
-    };
-    const paid = record(
-      "paid",
-      role,
-      role === "buyer" ? "payer" : "payee",
-      "4200",
-      null,
-    );
-    const steps = [paid];
-    if (sent !== null)
-      steps.push(record("sent", "seller", "payer", sent, "paid"));
-    if (got !== null) steps.push(record("got", "buyer", "payee", got, "paid"));
-    model["sealed_steps"] = steps;
-  });
-  return root.querySelector('[data-tile="amount"]')?.textContent ?? "";
+      const paid = record(
+        "paid",
+        role,
+        role === "buyer" ? "payer" : "payee",
+        "4200",
+        null,
+      );
+      const steps = [paid];
+      if (sent !== null)
+        steps.push(record("sent", "seller", "payer", sent, "paid"));
+      if (got !== null)
+        steps.push(record("got", "buyer", "payee", got, "paid"));
+      if (gotRef !== undefined)
+        steps.at(-1)!["leg"].value.payment_ref.value = gotRef;
+      model["sealed_steps"] = steps;
+    },
+    asShared ? { copy: "shared" } : undefined,
+  );
+  return root.querySelector(where)?.textContent ?? "";
 }
 
 const S = "The seller recorded refunding";
@@ -94,28 +104,28 @@ const CASES: [string, Page, string | null, string | null, string][] = [
     "shared-buyer",
     "4200",
     null,
-    `${S} it in full · the buyer has not recorded receiving it`,
+    `${S} it in full · this copy holds no record of the buyer receiving it`,
   ],
   [
     "seller only, shared page, part",
     "shared-seller",
     "1000",
     null,
-    `${S} $10.00 · the buyer has not recorded receiving it`,
+    `${S} $10.00 · this copy holds no record of the buyer receiving it`,
   ],
   [
     "seller only, seller's page, full",
     "seller",
     "4200",
     null,
-    "You recorded refunding it in full · the buyer has not recorded receiving it",
+    "You recorded refunding it in full · this copy holds no record of the buyer receiving it",
   ],
   [
     "seller only, seller's page, part",
     "seller",
     "1000",
     null,
-    "You recorded refunding $10.00 · the buyer has not recorded receiving it",
+    "You recorded refunding $10.00 · this copy holds no record of the buyer receiving it",
   ],
   [
     "buyer only, buyer's page, full",
@@ -209,4 +219,68 @@ describe("the line under a refunded payment's amount", () => {
       expect(tile).not.toMatch(/\$32\.00|\$0\.00/);
     },
   );
+});
+
+const HEADLINE = "[data-headline]";
+const CLOSING = '[data-surface="payment-note"]';
+const PAID = "The payment is recorded as settled.";
+const HELD = "this copy holds no record of the buyer receiving it";
+const PROOF = "this page checks no payment proof.";
+
+describe("the headline where both sides recorded the refund", () => {
+  it.each(CASES.filter(([, , sent, got]) => sent !== null && got !== null))(
+    "%s",
+    async (_name, page, sent, got, line) => {
+      expect(await draw(page, sent, got, HEADLINE)).toBe(line);
+    },
+  );
+
+  it.each(["buyer", "seller", "shared-buyer"] as const)(
+    "is not that sentence with one side's record only (%s)",
+    async (page) => {
+      expect(await draw(page, "4200", null, HEADLINE)).not.toContain(NOT);
+      expect(await draw(page, null, "4200", HEADLINE)).not.toContain(NOT);
+    },
+  );
+});
+
+describe("the closing line with only the seller's record of the refund", () => {
+  it.each<[Page, string]>([
+    [
+      "buyer",
+      `${PAID} The seller recorded a refund that you have not recorded receiving; ${PROOF}`,
+    ],
+    ["seller", `${PAID} You recorded a refund; ${HELD}; ${PROOF}`],
+    ["shared-buyer", `${PAID} The seller recorded a refund; ${HELD}; ${PROOF}`],
+    [
+      "shared-seller",
+      `${PAID} The seller recorded a refund; ${HELD}; ${PROOF}`,
+    ],
+  ])("on the %s page", async (page, line) => {
+    for (const sent of ["4200", "1000"])
+      expect((await draw(page, sent, null, CLOSING)).trim()).toBe(line);
+  });
+});
+
+describe("two records of different transfers", () => {
+  it("are each said, never as one refund received", async () => {
+    const root = await draw("buyer", "4200", "4200", undefined, "t9");
+    expect(root).toContain(
+      `${S} $42.00; you recorded receiving $42.00 · ${NOT}`,
+    );
+    expect(root).not.toContain("receiving it");
+  });
+});
+
+describe("a private copy drawn as a shared one", () => {
+  it.each([
+    ["4200", null],
+    [null, "4200"],
+    ["4200", "4200"],
+  ])("says no 'you' of a refund (%s, %s)", async (sent, got) => {
+    for (const where of [HEADLINE, CLOSING, undefined])
+      expect(
+        await draw("buyer", sent, got, where, undefined, true),
+      ).not.toMatch(/\b[Yy]ou (have not )?recorded/);
+  });
 });
