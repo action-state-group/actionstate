@@ -1063,3 +1063,27 @@ func TestAnUnusableQuantityIsSaid(t *testing.T) {
 	w, _ := cli.ActiveWording(dealProfile(t))
 	assert.Equal(t, []string{"The quantity on this deal could not be read, so the total was not compared."}, comparedLines(w, []comparedValue{total}))
 }
+
+// An approval for one merchant is not the approval for the next
+// (actionstate#3893): after a switch the report claims none for it.
+func TestAnEarlierMerchantsApprovalIsNotTheNewOnes(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker pack", "allowed": ["pay"]},
+		"who": {"name": "Alder Goods", "domain": "alder.example"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 4800, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":4800,"authorized_max_minor":4800,"description":"pay"}`))
+	require.Equal(t, "pass", check["verdict"], check["card"])
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Shop Example","who":{"name":"Shop Example","domain":"shop.example"}}`))
+	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+
+	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.Contains(t, string(report), "Shop Example")
+	assert.NotContains(t, string(report), "Approved $48.00")
+	assert.NotContains(t, string(report), `"approved":"$48.00"`)
+}
