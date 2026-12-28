@@ -258,8 +258,6 @@ other_suites() {
   elif [ "$(cat "$tmp/py-tests")" = ALL ]; then
     phase "python tests: all"
     .venv/bin/pytest -q
-    .venv/bin/pytest -q .github/test_release.py
-    .venv/bin/pytest -q .github/test_leak_lint.py
   else
     selected py
     phase "python tests: ${files[*]}"

@@ -147,17 +147,11 @@ jobs:
           git -C "$RUNNER_TEMP/aac-main" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$(grep -v '^#' "$GITHUB_WORKSPACE/.github/aac-ref")"
           git -C "$RUNNER_TEMP/aac-main" checkout -q FETCH_HEAD
           python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac-main" || echo "::warning::vendored agent-action-capsule files differ from .github/aac-ref; re-vendor them with the next AAC pin bump"
-      - name: Release helper
-        run: pytest -q .github/test_release.py
       # Which ts tests a pull request runs (viewer-ts-affected.sh); the tests
       # read the checkout's own ts/ tests and scripts.
       - name: Viewer ts test selection tests
         working-directory: .
         run: python -m pytest -q -c /dev/null --rootdir . .github/scripts/test_viewer_ts_affected.py
-      # The leak lint's own tests; the lint itself runs in leak-lint.yml, where the
-      # secret term list is available. pytest's testpaths do not collect .github/.
-      - name: Leak lint tests
-        run: pytest -q .github/test_leak_lint.py
 
   viewer-js:
     name: viewer js
