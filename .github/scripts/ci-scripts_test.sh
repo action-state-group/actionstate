@@ -220,7 +220,8 @@ plan_of() { # paths...
   local ch
   ch=$(mktemp)
   printf '%s\n' "$@" > "$ch"
-  PRE_PUSH_CHANGED=$ch ASG_GATE_CPUS=2 bash "$here/../../scripts/pre-push.sh" --plan
+  PRE_PUSH_CHANGED=$ch ASG_GATE_CPUS=2 env -u LEAK_LINT_TERMS -u LEAK_LINT_TERMS_FILE \
+    bash "$here/../../scripts/pre-push.sh" --plan
   local st=$?
   rm -f "$ch"
   return "$st"
@@ -278,6 +279,47 @@ prepush_stop() { # description, fragment step runs (0 or 1), pre-push.sh argumen
 prepush_stop "pre-push: a failed step stops the run and its tests are named last" 0
 prepush_stop "pre-push: --keep-going runs the steps after a failed one" 1 --keep-going
 rm -rf "$ff"
+# The word check (actionstate#3872), with made-up words only: the whole script on a small repository.
+wc=$(mktemp -d)
+mkdir -p "$wc/repo/scripts" "$wc/repo/.github" "$wc/repo/docs"
+cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/run-tmp.py" "$wc/repo/scripts/"
+cp "$here/../leak_lint.py" "$here/../leak_lint_push.py" "$wc/repo/.github/"
+mkdir -p "$wc/repo/.github/scripts"
+printf 'true\n' > "$wc/repo/.github/scripts/race-packages.sh"
+printf '{"made-up":["zzplanted"]}\n' > "$wc/terms.json"
+wc_git() { git -C "$wc/repo" -c user.name=t -c user.email=t@t "$@"; }
+(cd "$wc/repo" && git init -q && git config gc.auto 0 && git config maintenance.auto false) &&
+  wc_git add . && wc_git commit -qm base && wc_git update-ref refs/remotes/origin/main HEAD
+wc_case() { # description, exit status, a fixed line the output holds, environment assignments...
+  local what=$1 want=$2 line=$3 st=0 out
+  shift 3
+  out=$(cd "$wc/repo" && env -u ASG_CHECK_BASE -u PRE_PUSH_CHANGED -u LEAK_LINT_TERMS -u LEAK_LINT_TERMS_FILE "$@" \
+    bash scripts/pre-push.sh 2>&1) || st=$?
+  if [[ $st == "$want" ]] && grep -qF -- "$line" <<< "$out" && ! grep -q zzplanted <<< "$out"; then
+    printf 'ok   %s\n' "$what"
+  else
+    printf 'FAIL %s: exit %s\n%s\n' "$what" "$st" "$out"
+    fails=$((fails + 1))
+  fi
+}
+printf 'plain\n' > "$wc/repo/docs/a.md" && wc_git add . && wc_git commit -qm change
+wc_case "pre-push word check: without a list it says it did not run, and passes" 0 'word check not run: no list on this machine'
+wc_case "pre-push word check: a list file outside the repository, nothing found" 0 'word check' LEAK_LINT_TERMS_FILE="$wc/terms.json"
+printf 'plain\nzzplanted here\n' > "$wc/repo/docs/a.md" && wc_git commit -qam change
+wc_case "pre-push word check: a planted word in the tree fails, by file and line" 1 'FAIL word check: docs/a.md:2' \
+  LEAK_LINT_TERMS_FILE="$wc/terms.json"
+printf 'plain\n' > "$wc/repo/docs/a.md" && wc_git commit -qam 'remove zzplanted'
+wc_case "pre-push word check: a word a later commit removed is still found in the pushed lines" 1 ' docs/a.md:2' \
+  LEAK_LINT_TERMS="$(cat "$wc/terms.json")"
+wc_case "pre-push word check: and in a commit message" 1 'message:1' LEAK_LINT_TERMS_FILE="$wc/terms.json"
+wc_git update-ref refs/remotes/origin/main HEAD && echo x > "$wc/repo/docs/zzplanted.bin" && wc_git add . &&
+  wc_git commit -qm change
+wc_case "pre-push word check: a listed word in a file path is not printed" 1 "a changed file's path" \
+  LEAK_LINT_TERMS_FILE="$wc/terms.json"
+cp "$wc/terms.json" "$wc/repo/terms.json" && wc_git add . && wc_git commit -qm change
+wc_case "pre-push word check: a list file inside the repository is refused" 1 'outside the repository' \
+  LEAK_LINT_TERMS_FILE="$wc/repo/terms.json"
+rm -rf "$wc"
 prepush_plan "pre-push: the judge module's own checks run before what its change only reaches" \
   'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check' judge/go/x.go
 prepush_plan "pre-push: the judge schemas check, which a Go change does not make its own, stays behind the fragment" \

@@ -34,6 +34,9 @@
 #   - rust/ and deal/rust/: the vocabulary gate, rustfmt, Clippy, the touched crates' tests;
 #   - what the x-deal-v1 report code in Go, Rust or Python reads, or its vectors: the Go, Rust and Python differential
 #     (actionstate#3903);
+#   - every push, first: the word check of .github/leak_lint.py over the tree and the pushed commits' added lines and
+#     messages, when LEAK_LINT_TERMS or LEAK_LINT_TERMS_FILE (a file outside the repository) gives the list; without
+#     one the summary says it did not run (actionstate#3872);
 #   - a go.mod: the library version check and the release-set drift tests (actionstate#3907);
 #   - python/ and deal/python/ (not the Goose loop, which CI's goose job owns): the touched
 #     distribution's tests, in a throwaway clone of HEAD so nothing is written
@@ -442,6 +445,15 @@ done
 names=(${first_names[@]+"${first_names[@]}"} ${later_names[@]+"${later_names[@]}"})
 cmds=(${first_cmds[@]+"${first_cmds[@]}"} ${later_cmds[@]+"${later_cmds[@]}"})
 
+# The word check (actionstate#3872) runs on every push, first: a listed word is public once pushed. The list never
+# comes from the repository; a machine without one says so instead of reporting a result.
+words=0
+[[ -z "${LEAK_LINT_TERMS:-}" && -z "${LEAK_LINT_TERMS_FILE:-}" ]] || words=1
+if ((words)); then
+  names=("word check" ${names[@]+"${names[@]}"})
+  cmds=("python3 .github/leak_lint_push.py origin/main" ${cmds[@]+"${cmds[@]}"})
+fi
+
 if ((plan)); then
   for ((i = 0; i < ${#names[@]}; i++)); do printf '%s: %s\n' "${names[i]}" "${cmds[i]}"; done
   exit 0
@@ -478,6 +490,7 @@ for ((i = 0; i < ${#names[@]}; i++)); do
 done
 printf '\n== summary ==\n'
 if ((${#results[@]})); then printf '%s\n' "${results[@]}"; else echo "no local step for these changes; the pull request's CI checks them"; fi
+((words)) || echo "word check not run: no list on this machine"
 printf '%-24s %9ss\n' total $((SECONDS - start_all))
 if ((${#failing[@]})); then
   printf '\n== failing ==\n'
