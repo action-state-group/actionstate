@@ -1208,40 +1208,48 @@ func TestAnotherSendersDifferenceFromTheDealsPrice(t *testing.T) {
 // A charge date is what the email states, never the day it was sent: a free
 // trial's confirmation lists a total and takes nothing (actionstate#3953).
 func TestAChargeDateIsOnlyTheOneTheEmailStates(t *testing.T) {
-	trial := "Your free trial has started.\r\nTotal: $24.00\r\nCancel by December 10, 2026 to avoid being charged.\r\n"
-	for _, tc := range []struct{ line, want string }{
-		{"", ""},
-		{"Your card was charged on December 1, 2026.", "2026-12-01"},
-		{"You have been charged $24.00 on 2026-12-01.", "2026-12-01"},
-		{"Date paid: 1 December 2026", "2026-12-01"},
-		{"Paid on December 1, 2026", "2026-12-01"},
-		{"You have not been charged on December 1, 2026.", ""},
-		{"You haven't been charged yet.", ""},
-		{"You will be charged on December 10, 2026.", ""},
-		{"Your first payment is on December 10, 2026.", ""},
-		{"Your card was charged on file; renews December 10, 2026.", ""},
-	} {
-		p := parseMerchantEmailIn([]byte(simpleMessage("offers@shop.example", "Sat, 03 Oct 2026 21:20:00 +0000", "<t@shop.example>",
-			"Your trial has started", trial+tc.line+"\r\n")), "USD")
-		assert.Equal(t, tc.want, p.ChargeDate, tc.line)
-		require.True(t, p.ChargeAfterCancelBy, tc.line)
-		// The report flags a charge only on a date the email states.
-		rows, anomalies := merchantReport([]sealedEvent{{Event: dealEvent{Kind: "evidence",
-			Evidence: &dealEvidence{Email: &merchantEmail{Parsed: p}}}}}, dealState{})
-		var flagged []string
-		for _, a := range anomalies {
-			if a.Kind == "charged_before_cancel_by" {
-				flagged = append(flagged, a.Text)
+	trial := "Your free trial has started.\r\nCancel by December 10, 2026 to avoid being charged.\r\n"
+	for _, total := range []string{"Total: $24.00\r\n", ""} {
+		for _, tc := range []struct{ line, want string }{
+			{"", ""},
+			{"Your card was charged on December 1, 2026.", "2026-12-01"},
+			{"You have been charged $24.00 on 2026-12-01.", "2026-12-01"},
+			{"Date paid: 1 December 2026", "2026-12-01"},
+			{"Paid on December 1, 2026", "2026-12-01"},
+			{"You have not been charged on December 1, 2026.", ""},
+			{"You haven't been charged yet.", ""},
+			{"You will be charged on December 10, 2026.", ""},
+			{"Your first payment is on December 10, 2026.", ""},
+			{"Your card was charged on file; renews December 10, 2026.", ""},
+			{"Next charge date: December 11, 2026", ""},
+			{"Charge date: December 11, 2026", ""},
+			{"No payment was charged on December 1, 2026.", ""},
+			{"You haven’t been charged on December 1, 2026.", ""},
+			{"Nothing was billed on December 1, 2026.", ""},
+		} {
+			raw := []byte(simpleMessage("offers@shop.example", "Sat, 03 Oct 2026 21:20:00 +0000", "<t@shop.example>",
+				"Your trial has started", trial+total+tc.line+"\r\n"))
+			p := parseMerchantEmailIn(raw, "USD")
+			assert.Equal(t, tc.want, statedChargeDate(raw), tc.line)
+			require.True(t, p.ChargeAfterCancelBy, tc.line)
+			// The report flags a charge only on a date the email states.
+			rows, anomalies := merchantReport([]sealedEvent{{Event: dealEvent{Kind: "evidence",
+				Evidence: &dealEvidence{Email: &merchantEmail{Parsed: p, Raw: raw}}}}}, dealState{})
+			var flagged []string
+			for _, a := range anomalies {
+				if a.Kind == "charged_before_cancel_by" {
+					flagged = append(flagged, a.Text)
+				}
 			}
-		}
-		require.Len(t, rows, 1)
-		assert.Equal(t, tc.want, rows[0].ChargedOn, tc.line)
-		if tc.want == "" {
-			assert.Empty(t, flagged, tc.line)
-			assert.Equal(t, "2026-10-03", rows[0].EmailDated)
-		} else {
-			require.Len(t, flagged, 1, tc.line)
-			assert.Contains(t, flagged[0], "Charged on "+tc.want)
+			require.Len(t, rows, 1)
+			assert.Equal(t, tc.want, rows[0].ChargedOn, tc.line)
+			if tc.want == "" {
+				assert.Empty(t, flagged, tc.line)
+				assert.Equal(t, "2026-10-03", rows[0].EmailDated)
+			} else {
+				require.Len(t, flagged, 1, tc.line)
+				assert.Contains(t, flagged[0], "Charged on "+tc.want)
+			}
 		}
 	}
 }

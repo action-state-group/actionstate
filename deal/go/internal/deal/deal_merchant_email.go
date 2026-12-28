@@ -149,10 +149,6 @@ type merchantEmailParsed struct {
 	// Only then is a charge dated before it a mismatch.
 	ChargeAfterCancelBy bool   `json:"charge_after_cancel_by,omitempty"`
 	SentAt              string `json:"sent_at,omitempty"` // the Date header, UTC
-	// ChargeDate is the date the email itself says money was taken
-	// (YYYY-MM-DD). The Date header is when the email was sent, which is no
-	// charge: a free trial's confirmation lists a total and takes nothing.
-	ChargeDate string `json:"charge_date,omitempty"`
 	// Kind is what the email is about, read from its subject and text:
 	// "cancellation" (the merchant says something was cancelled),
 	// "confirmation" (an order, booking or subscription confirmed), or "".
@@ -703,9 +699,12 @@ var (
 	cancelLine       = regexp.MustCompile(`(?i)\bcancel(?:l?ation)?\b[^\n.]{0,40}?\b(?:by|before|until|no later than|deadline:?)\s+([^\n]{6,40})`)
 	cancelledMail    = regexp.MustCompile(`(?i)\b(?:has been|have been|was|is now|successfully|you(?:'ve| have))\s+cancell?ed\b|\bcancell?ation (?:is )?(?:confirmed|confirmation|complete)|\byour (?:\w+ )?(?:subscription|membership|plan|order|booking|reservation) (?:has been |was |is )?(?:cancell?ed|ended)\b`)
 	confirmedMail    = regexp.MustCompile(`(?i)\b(?:order|booking|reservation|subscription|membership|trial)\b[^\n]{0,40}\b(?:confirmed|confirmation|is active|has started|received)\b|\bthanks? (?:you )?for your (?:order|purchase|booking)\b`)
-	// chargedLine is a charge the email states as made: what follows it is
-	// the date. A negation before it is read as no statement.
-	chargedLine    = regexp.MustCompile(`(?i)(\bnot\s+(?:yet\s+)?|n't\s+(?:yet\s+)?)?(?:\b(?:was|were|been)\s+(?:charged|billed|debited)\b(?:\d\.\d|[^.\n]){0,40}?\bon|\bdate\s+(?:charged|paid)\s*:|\bcharge\s+date\s*:|(?:^|\n)[ \t]*paid\s+on:?)\s+([^\n]{6,40})`)
+	// chargedLine is a charge the email states as made, up to its date. A
+	// label such as "charge date" or "next charge date" may be a schedule, so
+	// only a past tense or a paid date counts.
+	chargedLine = regexp.MustCompile(`(?im)(?:\b(?:was|were|been)\s+(?:charged|billed|debited)\b(?:\d\.\d|[^.\n]){0,40}?\bon|\bdate\s+(?:charged|paid)\s*:|^[ \t]*paid\s+on:?)\s+`)
+	// notCharged, anywhere in the sentence before the date, is no statement.
+	notCharged     = regexp.MustCompile(`(?i)\b(?:no|not|never|nothing|none|if|unless|will|would)\b|n['’]t\b`)
 	recurringPrice = regexp.MustCompile(`(?i)([$€£])\s?([0-9]+)(?:\.([0-9]{2}))?\s*(?:/|per|a|an|every)\s*(week|wk|month|mo|year|yr)\b`)
 	chargeLater    = regexp.MustCompile(`(?i)avoid (being )?charged|before (you are|you're|you get|being) (charged|billed)|won'?t be (charged|billed)|will not be (charged|billed)|free trial|trial (ends|period)|first (charge|payment) (is|will be) on`)
 	itemQty        = regexp.MustCompile(`(?im)^\s*(.{2,80}?)\s+(?:qty|quantity)\s*[:x]?\s*(\d{1,4})\b`)
@@ -734,6 +733,37 @@ func (m *merchantEmail) total(dealCurrency string) (*int64, string) {
 		p.Currency = strings.ToUpper(dealCurrency)
 	}
 	return p.TotalMinor, p.Currency
+}
+
+// statedChargeDate is the date the email itself says money was taken
+// (YYYY-MM-DD), or "". The Date header is when the email was sent, which is no
+// charge: a free trial's confirmation lists a total and takes nothing. It is
+// read from the sealed bytes each time.
+func statedChargeDate(raw []byte) string {
+	msg, text := emailText(raw)
+	if msg == nil {
+		return ""
+	}
+	text = strings.ReplaceAll(text, "\r", "")
+	for _, at := range chargedLine.FindAllStringIndex(text, -1) {
+		start := 0
+		for _, end := range []string{". ", "! ", "? ", "\n"} {
+			if i := strings.LastIndex(text[:at[0]], end); i >= 0 {
+				start = max(start, i+len(end))
+			}
+		}
+		if notCharged.MatchString(text[start:at[1]]) {
+			continue
+		}
+		// The date follows the statement at once.
+		rest := text[at[1]:min(len(text), at[1]+40)]
+		if d := dateish.FindStringIndex(rest); d != nil && d[0] == 0 {
+			if date := parseLooseDate(rest); date != "" {
+				return date
+			}
+		}
+	}
+	return ""
 }
 
 // parseMerchantEmail reads the order id, total, cancel-by date, items and
@@ -805,13 +835,6 @@ func parseMerchantEmailIn(raw []byte, unnamed string) merchantEmailParsed {
 			if minor, ok := readMinor(strings.ReplaceAll(m[4], ",", ""), m[5], cli.FirstNonEmpty(p.Currency, unnamed)); ok {
 				p.TotalMinor = &minor
 			}
-		}
-	}
-	for _, m := range chargedLine.FindAllStringSubmatch(text, -1) {
-		// The date follows the statement: a later one in the line is another's.
-		if at := dateish.FindStringIndex(m[2]); m[1] == "" && at != nil && at[0] == 0 {
-			p.ChargeDate = parseLooseDate(m[2])
-			break
 		}
 	}
 	if m := cancelLine.FindStringSubmatch(text); m != nil {
@@ -1497,7 +1520,7 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 		// Both dates are the email's own, so a charge that is not early is
 		// nothing found, never something recorded. With no stated charge
 		// date there is nothing to compare.
-		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && p.TotalMinor != nil && p.ChargeDate != ""),
+		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && statedChargeDate(e.Email.Raw) != ""),
 		duplicate,
 	}
 }
@@ -1639,6 +1662,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		m := se.Event.Evidence.Email
 		p := m.Parsed
 		p.TotalMinor, p.Currency = m.total(state.terms.Currency)
+		chargedOn := statedChargeDate(m.Raw)
 		row := dealMerchantRow{
 			Steps: []string{se.CapsuleID}, OrderID: p.OrderID, Verified: signedByShop(m.DKIM, shopAt(events, se)),
 			MerchantSays: emailVerdictWordsFor(m.DKIM, shopAt(events, se)), WeSay: ourSealWords, CancelBy: p.CancelBy, KeySource: m.KeySource,
@@ -1666,12 +1690,15 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		// A cancellation's total is what was cancelled, not a charge: it is
 		// shown, and counted and compared as none (actionstate#3895).
 		cancels := p.Kind == "cancellation"
+		// A stated charge date is one with or without a total line.
+		if !cancels {
+			row.ChargedOn = chargedOn
+		}
+		if row.ChargedOn == "" && len(p.SentAt) >= 10 {
+			row.EmailDated = p.SentAt[:10]
+		}
 		if p.TotalMinor != nil {
 			row.Charged = spokenMoney(*p.TotalMinor, p.Currency)
-			row.ChargedOn = p.ChargeDate
-			if row.ChargedOn == "" && len(p.SentAt) >= 10 {
-				row.EmailDated = p.SentAt[:10]
-			}
 			if !cancels {
 				charges = append(charges, charge{*p.TotalMinor, p.Currency, p.OrderID, emailDigest(m.Raw), se.CapsuleID, own})
 			}
