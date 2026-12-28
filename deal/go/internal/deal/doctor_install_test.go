@@ -225,7 +225,7 @@ func TestInstallCheckNeedsTheProfilesPlugin(t *testing.T) {
 	dealPluginAt(t, "v0.1.0-rc2")
 	check, _, err = installCheckRun(t, dir)
 	require.ErrorIs(t, err, cli.ErrPartial)
-	assert.Contains(t, check["issues"], "capsulectl-deal is built for capsulectl v0.1.0-rc2, this capsulectl is v0.1.0-rc3: install the plugin file built for this release, then run capsulectl plugin install ./capsulectl-deal")
+	assert.Contains(t, check["issues"], "capsulectl-deal is built for capsulectl v0.1.0-rc2, this capsulectl is v0.1.0-rc3: use capsulectl v0.1.0-rc2 with it, or install a build of the plugin for v0.1.0-rc3 if one is published")
 
 	dealPluginAt(t, "")
 	check, _, err = installCheckRun(t, dir)
