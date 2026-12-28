@@ -166,7 +166,9 @@ Show them that text. On their yes, run the same command with `--yes` and the `sh
 `skip` instead of `approve`, which records that nobody approved. Never pass `--yes` without their yes to that text. Give it
 the `--judge-cmd` the runs will use when that is not the default: the yes covers the criteria and the judge's
 own instructions. The record names no person. A run of a pack nobody approved still runs, and each claim of its
-Result says what was approved. An edit to the criteria needs a new yes.
+Result says what was approved. An edit to the criteria needs a new yes. So does another judge command or a change to
+the judge's instructions; until then the report says the approval covers the criteria only. Run with the book
+that holds the yes.
 
 Then judge, with the command for where the runs are. Case books on a profile's shelf (`capsulectl book case
 list --profile BOOK` lists them):
