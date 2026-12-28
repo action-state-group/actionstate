@@ -635,8 +635,9 @@ def code_checks(bundle, prefix):
         return value["closed"], {}
     # With no check run there is no ruleset, and the only list there can be is rule 28's entry saying so.
     only = rules[0] if len(rules) == 1 and isinstance(rules[0], dict) else {}
-    unchecked = ruleset is None and (only.get("rule"), only.get("answer"), only.get("not_evaluable_reason")) == (
-        28, "not_evaluable", "purchase_not_checked")
+    unchecked = ruleset is None and value.get("definition_digest") is None and (
+        only.get("rule"), only.get("rule_id"), only.get("answer"), only.get("not_evaluable_reason"), only.get("verdict")
+    ) == (28, "r28-record-how-the-purchase-was-chosen", "not_evaluable", "purchase_not_checked", None)
     if not unchecked and (not isinstance(ruleset, str) or not ruleset.startswith(prefix)):
         raise BadInput(f"{CODE_CHECKS_EXTENSION}: ruleset_id {ruleset!r} is not one of the pack's {prefix!r} rulesets")
     held = {r["capsule_id"] for r in _bundle_records(bundle)

@@ -1949,8 +1949,10 @@ class CodeCheckAnswersFirst(CliRun):
         rule28 = next(c["id"] for c in pack["clauses"] if c["rule_id"] == "28")
         bundle = {**checked_bundle(True, r28="not_evaluable"), "root": CAPSULE_ID}
         checks = bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]
-        checks["ruleset_id"] = None
-        checks["rules"][0]["not_evaluable_reason"] = "purchase_not_checked"
+        checks["ruleset_id"] = checks["definition_digest"] = None
+        checks["rules"][0].pop("verdict", None)
+        checks["rules"][0].update(rule_id="r28-record-how-the-purchase-was-chosen",
+                                  not_evaluable_reason="purchase_not_checked")
         document, _ = judge_bundle.run_judged(pack, bundle, None, None, "m", GENERATED_AT,
                                               backend=fixed_backend("met"))
         RESULT_SCHEMA.validate(document)
@@ -1963,7 +1965,13 @@ class CodeCheckAnswersFirst(CliRun):
             checks["rules"] = rules
             with self.assertRaises(judge_bundle.BadInput):
                 judge_bundle.code_checks(bundle, "asg/everyday/")
-        checks["rules"] = [entry]
+        # Another rule id, a verdict or a digest is no such lone entry.
+        for rules, digest in (([{**entry, "rule_id": "r28-another-rule"}], None),
+                              ([{**entry, "verdict": CAPSULE_ID}], None), ([entry], "0" * 64)):
+            checks["rules"], checks["definition_digest"] = rules, digest
+            with self.assertRaises(judge_bundle.BadInput):
+                judge_bundle.code_checks(bundle, "asg/everyday/")
+        checks["rules"], checks["definition_digest"] = [entry], None
         # Any other entry still needs the ruleset that answered it.
         del checks["rules"][0]["not_evaluable_reason"]
         with self.assertRaises(judge_bundle.BadInput):
