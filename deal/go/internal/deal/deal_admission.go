@@ -691,6 +691,13 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		}
 		amount *= *q
 	}
+	// Nor less than what `deal agree` holds the buyer to: the amounts its rows
+	// owe, or a larger deposit.
+	if business {
+		if held, _, mixed := agreedTotal(prop, xdealv1.RoleBuyer); !mixed && held != nil && *held > amount {
+			amount = *held
+		}
+	}
 	f.wire.Amount, f.wire.Currency = minorDecimal(amount, scale), cur
 	if r := st.open.Recourse; r.Rail != "" {
 		rail := r.Rail

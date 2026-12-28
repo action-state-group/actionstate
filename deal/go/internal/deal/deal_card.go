@@ -1830,6 +1830,11 @@ func outsideValue(a dealcheck.MaterialityAttribute) string {
 // pause (never a default: quantity 1, free shipping), or else a claim the
 // decision rests on that nobody checked.
 func cardGoodToKnow(w cli.Wording, r dealCheckResult, itemAsked bool) string {
+	// What a business check could not compare comes first, all of it: it is
+	// never dropped for another line.
+	if skipped := slices.DeleteFunc(slices.Clone(r.Unverified), func(u string) bool { return !isNotCompared(u) }); len(skipped) > 0 {
+		return w.Line("card.good_to_know.unverified", cli.V{"claim": strings.Join(skipped, "; ")})
+	}
 said:
 	for i, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		key := []string{"card.good_to_know.picked", "card.good_to_know.unattributed"}[i]
@@ -1847,12 +1852,7 @@ said:
 		}
 	}
 	if len(r.Unverified) > 0 {
-		claim := r.Unverified[0]
-		// Everything not compared is named, never only the first.
-		if skipped := slices.DeleteFunc(slices.Clone(r.Unverified), func(u string) bool { return !strings.Contains(u, ", not compared") }); len(skipped) > 0 {
-			claim = strings.Join(skipped, "; ")
-		}
-		return w.Line("card.good_to_know.unverified", cli.V{"claim": claim})
+		return w.Line("card.good_to_know.unverified", cli.V{"claim": r.Unverified[0]})
 	}
 	return ""
 }

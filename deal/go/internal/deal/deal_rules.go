@@ -4036,13 +4036,25 @@ func notCompared(s dealState, snap dealSnapshot) []string {
 	var out []string
 	if snap.Action != "pay" {
 		for _, k := range omittedConditions(s, snap) {
-			out = append(out, "the agreed "+agreedWords(k)+", not compared")
+			out = append(out, agreedPrefix+agreedWords(k)+notComparedSuffix)
 		}
 	}
 	if snap.Terms != nil && strings.TrimSpace(snap.Terms.Conditions[bankAccountCondition]) != "" && strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" {
-		out = append(out, "the "+agreedWords(bankAccountCondition)+", not compared: none was agreed")
+		out = append(out, noneAgreed)
 	}
 	return out
+}
+
+// The words notCompared says a thing in, which isNotCompared reads.
+const (
+	agreedPrefix      = "the agreed "
+	notComparedSuffix = ", not compared"
+	noneAgreed        = "the bank account, not compared: none was agreed"
+)
+
+// isNotCompared is whether an unverified line is one of notCompared's.
+func isNotCompared(line string) bool {
+	return line == noneAgreed || strings.HasPrefix(line, agreedPrefix) && strings.HasSuffix(line, notComparedSuffix)
 }
 
 var dealBuiltinRules = []struct {
