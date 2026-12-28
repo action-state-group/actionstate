@@ -52,3 +52,23 @@ def test_a_watch_that_asked_nothing_logs_nothing(shop, monkeypatch):
     monkeypatch.setattr(ds, "_approval_asked", True)
     ds.ard_seller_watch()
     assert shop.log == []
+
+
+def test_two_claim_answers_worded_the_same_both_reach_the_activity(monkeypatch, tmp_path):
+    # under ARD_NARRATE the two answers read the same: each is its own deal's, so both come with a watch
+    import threading
+
+    import flow
+    import seller_b as sb
+
+    monkeypatch.setattr(sb, "NARRATE", True)
+    agent = object.__new__(flow.SellerAgent)
+    agent._lock, agent.log = threading.Lock(), []
+    b = object.__new__(sb.SellerB)
+    b.dir, b.lines, b.tell = tmp_path, [], agent.event
+    b.p = type("P", (), {"log": lambda self, line: None})()
+    (tmp_path / "claims").mkdir()
+    for deal_id in ("deal-aaaaaaaa1111", "deal-bbbbbbbb2222"):
+        (tmp_path / "claims" / f"{deal_id}.json").write_text('{"buyer": "becket"}')
+        b.claim_answer(deal_id, False)
+    assert len([line for line in agent.log if "I signed nothing" in line]) == 2
