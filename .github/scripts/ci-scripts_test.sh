@@ -257,7 +257,7 @@ rs='rust vocabulary|rust fmt|rust clippy|rust tests'
 # own files changed (the fragment) runs after the script one only because both are a step's own.
 ff=$(mktemp -d)
 mkdir -p "$ff/scripts" "$ff/.github/scripts" "$ff/changelog.d"
-cp "$here/../../scripts/pre-push.sh" "$ff/scripts/"
+cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/go-test-reads.py" "$ff/scripts/"
 printf 'true\n' > "$ff/.github/scripts/race-packages.sh"
 printf 'echo "test a::b ... FAILED"; echo "not ok stub-test"; exit 1\n' > "$ff/.github/scripts/ci-scripts_test.sh"
 printf 'print("fragments ran")\n' > "$ff/.github/changelog_fragments.py"
@@ -282,7 +282,7 @@ rm -rf "$ff"
 # The word check (actionstate#3872), with made-up words only: the whole script on a small repository.
 wc=$(mktemp -d)
 mkdir -p "$wc/repo/scripts" "$wc/repo/.github" "$wc/repo/docs"
-cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/run-tmp.py" "$wc/repo/scripts/"
+cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/go-test-reads.py" "$here/../../scripts/run-tmp.py" "$wc/repo/scripts/"
 cp "$here/../leak_lint.py" "$here/../leak_lint_push.py" "$wc/repo/.github/"
 mkdir -p "$wc/repo/.github/scripts"
 printf 'true\n' > "$wc/repo/.github/scripts/race-packages.sh"
@@ -328,11 +328,16 @@ prepush_plan "pre-push: the judge schemas check, which a Go change does not make
 prepush_plan "pre-push: a deal change runs the module checks, internal/deal and its browser tests" \
   "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
-  "deal browser tests" plugin/go/testdata/presentation/1-x/snapshot.json
+  "$dc|$bc|report tests|internal/deal 1/1|deal browser tests" plugin/go/testdata/presentation/1-x/snapshot.json
 prepush_plan "pre-push: a change to a package internal/deal imports runs its plain pass once, no browser or cmd step (actionstate#3262)" \
   "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a schema internal/deal reaches through an imported package runs it (actionstate#3262)" \
   "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
+# A test that reads another module's file by a relative path selects its package (actionstate#3933).
+check_plan "pre-push: an engine golden file internal/deal reads runs it (actionstate#3933)" 'internal/deal 1/1' \
+  engine/go/guard/testdata/emit/golden/booking-55880.out.json
+check_plan "pre-push: a skills file internal/deal reads runs it (actionstate#3933)" 'internal/deal 1/1' skills/deal/SKILL.md
+prepush_plan "pre-push: a file no Go test reads selects no Go package (actionstate#3933)" "" README.md
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
   "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
 prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests|library versions agree|release-set drift tests" plugin/go/go.mod
@@ -387,8 +392,8 @@ prepush_plan "pre-push: VECTORS.md alone runs the vector index check" "vector in
 prepush_plan "pre-push: the vector index script alone runs the vector index check" "vector index|CI scripts tests" scripts/check_vector_index.py
 prepush_plan "pre-push: the vector index tests alone run the vector index check" "vector index|CI scripts tests" scripts/test_check_vector_index.py
 prepush_plan "pre-push: a moved set's TS test file runs the TS tests" "TS tests" ts/test/card-registration-vectors.test.ts
-prepush_plan "pre-push: a moved set's corpus a TS test reads runs the TS tests and the vector index check" "AAC vectors|vector index|TS tests" testdata/card-registration-v0/vectors.json
-prepush_plan "pre-push: the standard-history-v0 corpus no TS test reads does not run the TS tests (capsule-viewer's checker covers it)" "AAC vectors|vector index" testdata/standard-history-v0/vectors-6.json
+prepush_plan "pre-push: a moved set's corpus a TS test reads runs the TS tests and the vector index check" "$bc|report tests|AAC vectors|vector index|TS tests" testdata/card-registration-v0/vectors.json
+prepush_plan "pre-push: the standard-history-v0 corpus no TS test reads does not run the TS tests (capsule-viewer's checker covers it)" "$bc|$ic|report tests|internal/plugin tests|AAC vectors|vector index" testdata/standard-history-v0/vectors-6.json
 prepush_plan "pre-push: the display terms spec runs the spec terms check" "spec terms" spec/verification-display-v0.md
 prepush_plan "pre-push: a judge schema fixture runs the judge schema check and the vector index check" \
   "AAC vectors|vector index|judge schemas" testdata/judge/x.json
@@ -397,7 +402,7 @@ prepush_plan "pre-push: another spec does not run the spec terms check" "" spec/
 prepush_plan "pre-push: a judge schema file runs the judge schema check" "judge schemas" schemas/judge/x.schema.json
 prepush_plan "pre-push: the judge schema checker alone runs only its check" "judge schemas" schemas/check_judge_record_examples.py
 prepush_plan "pre-push: the judge types alone run the judge schema check" "judge schemas" schemas/_judge_types.py
-prepush_plan "pre-push: a vendored schema runs the judge schema check" "judge schemas" schemas/vendor/epistemic-types.json
+check_plan "pre-push: a vendored schema runs the judge schema check" "judge schemas" schemas/vendor/epistemic-types.json
 prepush_plan "pre-push: an unrelated doc runs none of the three" "" docs/GUIDE.md
 # A list longer than a pipe's buffer, the matching paths first: no step is lost.
 many=()
@@ -520,7 +525,7 @@ pp=$(mktemp -d)
   set -e
   r=$pp/repo
   mkdir -p "$r/test/interop/verify" "$r/scripts" "$r/.github/scripts" "$r/plugin/go/scripts" "$r/plugin/go/cmd" "$r/deal/go/internal/deal" "$r/deal/go/cmd" "$r/report/go/internal/book" "$r/report/go/cmd"
-  cp "$here/../../scripts/pre-push.sh" "$r/scripts/"
+  cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/go-test-reads.py" "$r/scripts/"
   cp "$here/../../scripts/find-chrome.sh" "$r/scripts/"
   cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$here/helper-tests-changed.sh" "$r/.github/scripts/"
   cp "$here/../../plugin/go/scripts/test.sh" "$r/plugin/go/scripts/"

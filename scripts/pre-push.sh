@@ -34,6 +34,8 @@
 #   - rust/ and deal/rust/: the vocabulary gate, rustfmt, Clippy, the touched crates' tests;
 #   - what the x-deal-v1 report code in Go, Rust or Python reads, or its vectors: the Go, Rust and Python differential
 #     (actionstate#3903);
+#   - a file a Go test reads in another module by a relative path selects that test's package
+#     (scripts/go-test-reads.py, actionstate#3933);
 #   - every push, first: the word check of .github/leak_lint.py over the tree and the pushed commits' added lines and
 #     messages, when LEAK_LINT_TERMS or LEAK_LINT_TERMS_FILE (a file outside the repository) gives the list; without
 #     one the summary says it did not run (actionstate#3872);
@@ -211,13 +213,23 @@ capsulectl_pkgs=$(touched capsulectl) || { echo "race-packages.sh capsulectl fai
 deal_pkgs=$(touched deal-go) || { echo "race-packages.sh deal-go failed" >&2; exit 2; }
 report_pkgs=$(touched report-go) || { echo "race-packages.sh report-go failed" >&2; exit 2; }
 gomod='(\.go|(^|/)go\.(mod|sum))$'
+# A test that reads another module's file by a relative path is not in the import graph (actionstate#3933).
+reads=$(python3 scripts/go-test-reads.py < "$changed") || { echo "go-test-reads.py failed" >&2; exit 2; }
+also_read() { # module, its packages so far
+  { printf '%s\n' $2; awk -v m="$1" '$1 == m { print $2 }' <<<"$reads"; } | awk 'NF && !seen[$0]++' | paste -sd ' ' -
+}
+root_pkgs=$(also_read test/interop "$root_pkgs")
+capsulectl_pkgs=$(also_read plugin/go "$capsulectl_pkgs")
+deal_pkgs=$(also_read deal/go "$deal_pkgs")
+report_pkgs=$(also_read report/go "$report_pkgs")
+plugin_read=$(also_read internal/plugin "") judge_read=$(also_read judge/go "")
 # A module's checks also run for a change that only selects its tests (a fixture).
 if touches '^test/interop/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$root_pkgs" ]]; then go_checks test/interop; fi
 if touches '^plugin/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkgs" ]]; then go_checks plugin/go; fi
 if touches '^deal/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$deal_pkgs" ]]; then go_checks deal/go; fi
 if touches '^report/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$report_pkgs" ]]; then go_checks report/go; fi
-if touches '^internal/plugin/'; then go_checks internal/plugin; fi
-if touches '^judge/go/'; then go_checks judge/go; fi
+if touches '^internal/plugin/' || [[ -n "$plugin_read" ]]; then go_checks internal/plugin; fi
+if touches '^judge/go/' || [[ -n "$judge_read" ]]; then go_checks judge/go; fi
 if [[ -n "$root_pkgs" ]]; then
   step "interop go test" "cd test/interop && go test -count=1 $root_pkgs"
   step "interop go test -race" "cd test/interop && bash ../../.github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race --jobs $cpus -- $root_pkgs"
@@ -266,10 +278,10 @@ fi
 if touches '^report/go/internal/book/' && [[ " $report_pkgs " != *" ./cmd "* ]]; then
   step "report cmd tests" "$(module_test report/go ./cmd 1/1 plain)"
 fi
-if touches '^internal/plugin/'; then
+if touches '^internal/plugin/' || [[ -n "$plugin_read" ]]; then
   step "internal/plugin tests" "$(module_test internal/plugin ./... 1/1)"
 fi
-if touches '^judge/go/'; then
+if touches '^judge/go/' || [[ -n "$judge_read" ]]; then
   step "judge/go tests" "$(module_test judge/go ./... 1/1)"
 fi
 if ((deal)); then
