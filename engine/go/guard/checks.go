@@ -866,10 +866,14 @@ func (c refundConfig) termsReads(a Action) []string {
 		rd = append(rd, "refund_terms")
 	}
 	if c.Large != nil && slices.Contains(c.Large.ActionClasses, a.class()) {
-		_, amountFields := a.engineAmount()
-		rd = append(append(rd, "currency"), amountFields...)
-		if a.SpendAuthorizedMinor != nil {
-			rd = append(rd, "spend_authorized_minor")
+		rd = append(rd, "currency")
+		// As termReasons: an amount is compared only in the limit's currency.
+		if stated(a.Currency) == c.Large.Currency {
+			_, amountFields := a.engineAmount()
+			rd = append(rd, amountFields...)
+			if a.SpendAuthorizedMinor != nil {
+				rd = append(rd, "spend_authorized_minor")
+			}
 		}
 	}
 	return rd
