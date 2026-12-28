@@ -1062,7 +1062,7 @@ function oneRuleOneCase(result: ResultRoot): boolean {
   return result.claims.length > 0 && seen.size === result.claims.length;
 }
 
-/** A case set's period as calendar days (no time zone shift), the year said once where both days share it. */
+/** The selection period a case set states, as calendar days (no time zone shift), the year said once where both days share it. */
 function periodWords({ from, to }: { from: string; to: string }): string {
   const day = (iso: string, year: boolean): string =>
     new Intl.DateTimeFormat("en-US", {
@@ -1072,7 +1072,7 @@ function periodWords({ from, to }: { from: string; to: string }): string {
       timeZone: "UTC",
     }).format(new Date(`${iso}T00:00:00Z`));
   return from === to
-    ? day(to, true)
+    ? firstScreenWord("subject.period.day", { day: day(to, true) })
     : firstScreenWord("subject.period", {
         from: day(from, from.slice(0, 4) !== to.slice(0, 4)),
         to: day(to, true),

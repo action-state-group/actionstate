@@ -41,16 +41,16 @@ it("draws the stated deployer and period on a line under the pack's", async () =
   const got = await subject(withPeriod("2026-12-01", "2026-12-07"));
   expect(got.line).toBe(plain.line);
   expect(got.stated).toBe(
-    "Deployer: Acme Air, as the producer states · Dec 1 to Dec 7, 2026",
+    "Deployer: Acme Air, as the producer states · Selection period: Dec 1 to Dec 7, 2026",
   );
 });
 
 it("says both years for a period across a year's end, and one date for one day", async () => {
   expect((await subject(withPeriod("2026-12-28", "2027-01-03"))).stated).toBe(
-    "Deployer: Acme Air, as the producer states · Dec 28, 2026 to Jan 3, 2027",
+    "Deployer: Acme Air, as the producer states · Selection period: Dec 28, 2026 to Jan 3, 2027",
   );
   expect((await subject(withPeriod("2026-12-01", "2026-12-01"))).stated).toBe(
-    "Deployer: Acme Air, as the producer states · Dec 1, 2026",
+    "Deployer: Acme Air, as the producer states · Selection period: Dec 1, 2026",
   );
 });
 
