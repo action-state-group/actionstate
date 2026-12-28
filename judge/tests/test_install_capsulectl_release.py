@@ -456,6 +456,17 @@ class CompanyRelease(unittest.TestCase):
         (self.dl / f"capsulectl-judge-{COMPANY}-{P}").write_text("tampered\n")
         self.refused("nothing was installed")
 
+    def test_the_notice_comes_before_the_first_thing_it_downloads_or_replaces(self):
+        # A release that fails its first digest check replaces nothing, and the notice is already out.
+        target = self.home / ".local/bin/capsulectl"
+        write_exe(target, 'echo "capsulectl v9.9.9 (commit abc)"\n')
+        before = target.read_text()
+        (self.dl / f"capsulectl-{CORE}-{P}").write_text("tampered\n")
+        run = self.run_install()
+        self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn(f"found capsulectl v9.9.9 at {target}; replacing it with {CORE}", run.stdout)
+        self.assertEqual(target.read_text(), before)
+
     def test_a_plugin_built_for_another_core_is_refused(self):
         self.release(core_version_of={"judge": OLD_CORE})
         self.refused(f"capsulectl-judge was built for capsulectl {OLD_CORE}")
