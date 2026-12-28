@@ -178,7 +178,7 @@ overlapping (DESIGN.md, which also names one narrow stall case); an instance tha
    retire() {
      local obj=$1 all gen md5 copy
      all=$(gcloud storage ls "$B/**") || return 1
-     printf '%s\n' "$all" | grep -qxF "$B/$obj" || { echo "none $obj"; return; }
+     case $(printf '%s\n' "$all" | grep -cxF "$B/$obj") in 1) ;; 0) echo "none $obj"; return ;; *) return 1 ;; esac
      gen=$(gcloud storage objects describe "$B/$obj" --format='value(generation)') && [ -n "$gen" ] || return 1
      md5=$(gcloud storage objects describe "$B/$obj#$gen" --format='value(md5_hash)') && [ -n "$md5" ] || return 1
      gcloud storage cp --if-generation-match=0 "$B/$obj#$gen" "$B/retired/$RUN/$obj" || return 1
@@ -275,8 +275,10 @@ serves only a seller that was replaced; on an old book its health check fails an
 `live/` book under another key than the base's, one left from the seller before.
 
 A guest's demo files follow main, and a buyer and a seller in different currencies refuse each other's listing before any
-payment. A guest who sets up between the merge and this deploy finds both sellers with "listing refused: the listing's offer is not the
-one the catalog lists for this seller", cannot buy, and has paid nothing; once the deploy is done, a new search works. So
+payment. A guest who sets up between the merge and this deploy cannot buy and has paid nothing. Either `demo.py seed --hosted` or
+opening the window stops first, because the sellers run another build of the deal software ("The hosted demo sellers run the deal
+software built from evidencebook ..."): once the deploy is done, they do the set-up again. Or both sellers are found with
+"listing refused: the listing's offer is not the one the catalog lists for this seller": a new search works then. So
 the change is merged right before this deploy, with nothing else waiting between them:
 
 1. What asks and verifies is on the release already (section 11, step 1), and `examples/release-set.pin` at the merge commit names the
