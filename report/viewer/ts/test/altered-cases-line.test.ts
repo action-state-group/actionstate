@@ -88,16 +88,27 @@ describe("a payload another record names too (#3799)", () => {
       records: [
         {
           capsule_id: "c",
-          evidence_record_header: { payload_commitments: [mine] },
+          evidence_record_header: {
+            record_type: "case_bundle",
+            payload_commitments: [mine],
+          },
         },
       ],
     };
     expect([...payloadNamesOutsideCases(bundle)]).toEqual([theirs]);
-    const header = { payload_commitments: [mine] };
+    // The same record's inline header says it is something else: its names count.
     expect([
       ...payloadNamesOutsideCases({
         ...bundle,
-        records: [{ capsule_id: "other", evidence_record_header: header }],
+        records: [
+          {
+            capsule_id: "c",
+            evidence_record_header: {
+              record_type: "report",
+              payload_commitments: [mine],
+            },
+          },
+        ],
       }),
     ]).toEqual([theirs, mine]);
   });

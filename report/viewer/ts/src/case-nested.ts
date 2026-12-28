@@ -416,21 +416,19 @@ export function carriedCaseRecords(
 export function payloadNamesOutsideCases(bundle: unknown): ReadonlySet<string> {
   const out = new Set<string>();
   if (!isObject(bundle)) return out;
-  const disclosures = isObject(bundle.disclosures) ? bundle.disclosures : {};
-  const cases = new Set<string>();
+  // Each header is read by its own type: a record's inline header and its disclosed input can differ, and either
+  // one naming a payload for something else is enough.
   const add = (header: unknown): void => {
-    const named = isObject(header) ? header.payload_commitments : undefined;
+    if (!isObject(header) || header.record_type === "case_bundle") return;
+    const named = header.payload_commitments;
     if (Array.isArray(named))
       for (const name of named) if (typeof name === "string") out.add(name);
   };
-  for (const [id, entry] of Object.entries(disclosures)) {
-    const input = isObject(entry) ? entry.agent_input : undefined;
-    if (isObject(input) && input.record_type === "case_bundle") cases.add(id);
-    else add(input);
-  }
+  const disclosures = isObject(bundle.disclosures) ? bundle.disclosures : {};
+  for (const entry of Object.values(disclosures))
+    add(isObject(entry) ? entry.agent_input : undefined);
   for (const record of Array.isArray(bundle.records) ? bundle.records : [])
-    if (isObject(record) && !cases.has(str(record.capsule_id) ?? ""))
-      add(record.evidence_record_header);
+    if (isObject(record)) add(record.evidence_record_header);
   return out;
 }
 
