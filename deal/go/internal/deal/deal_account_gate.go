@@ -214,6 +214,10 @@ func (g *accountGate) named(file []byte, refused error) error {
 	return cli.InputError(refused.Error() + " (payment_ref)")
 }
 
+// maxAccountText is longer than any account number as typed, separators and
+// all.
+const maxAccountText = 80
+
 type accountGate struct {
 	key     []byte // not 32 bytes: the store no longer holds it
 	forms   map[string]bool
@@ -399,7 +403,8 @@ func (g *accountGate) readPastRefs(v any, depth int) error {
 	case json.Number:
 		return g.read(t.String(), depth)
 	case string:
-		if depth < 2 {
+		// A short string is no record, and may be the account itself.
+		if depth < 2 && len(t) > maxAccountText {
 			for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawURLEncoding} {
 				raw, err := enc.DecodeString(t)
 				var inner any

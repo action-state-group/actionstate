@@ -734,7 +734,10 @@ func TestALabelOrAHeldObjectNamingTheAccountIsRefused(t *testing.T) {
 func TestASendReadsPastOnlyThePaymentReference(t *testing.T) {
 	key := make([]byte, 32)
 	g := &accountGate{key: key, pastRefs: true, forms: map[string]bool{accountForm(key, "771100"): true}, endings: map[string]bool{"1100": true}}
-	b64 := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+	// Padded to a record's length: a short string is read as text.
+	b64 := func(s string) string {
+		return base64.StdEncoding.EncodeToString([]byte(s + strings.Repeat(" ", maxAccountText)))
+	}
 	for _, passes := range []string{
 		`{"payment_ref":"771100"}`, `{"settlement":{"payment_ref":{"value":"771100"}}}`, `{"record":"` + b64(`{"body":{"payment_ref":"771100"}}`) + `"}`,
 	} {
@@ -746,6 +749,9 @@ func TestASendReadsPastOnlyThePaymentReference(t *testing.T) {
 	const coded = "WzE0MDA0M10"
 	a := &accountGate{key: key, pastRefs: true, forms: map[string]bool{accountForm(key, strings.ToUpper(coded)): true}, endings: map[string]bool{"0M10": true}}
 	assert.ErrorContains(t, a.check([]byte(`{"tracking":"`+coded+`"}`)), "bank account number")
+	const object = "eyJpZCI6NDQ0NDQ0NDR9"
+	o := &accountGate{key: key, pastRefs: true, forms: map[string]bool{accountForm(key, strings.ToUpper(object)): true}, endings: map[string]bool{"NDR9": true}}
+	assert.ErrorContains(t, o.check([]byte(`{"tracking":"`+object+`"}`)), "bank account number")
 	for _, refused := range []string{
 		`{"payment_ref":"771100","rail":"wire_771100"}`, `{"payment_ref":{"value":"771100","origin":"https://shop771100.example"}}`,
 		`{"record":"` + b64(`{"body":{"payment_ref":"771100","note":"771100"}}`) + `"}`, `{"tracking":771100}`,
