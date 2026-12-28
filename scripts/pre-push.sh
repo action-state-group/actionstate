@@ -322,21 +322,22 @@ if [[ -n "$core_py" || -n "$deal_py" ]]; then
   fi
   step "python tests" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs$pins$tests"
 fi
+# The checkpoint reader comparison of ci.yml's Python job: the Python package, on the releases CI installs, against Go's
+# reader. It runs when either side, its library versions or the comparison changes.
+if [[ -n "$core_py" ]] || touches '^test/interop/(go\.(mod|sum)$|checkpoint-parity/|python-evidencebook/checkpoint_parity\.py$)'; then
+  step "checkpoint readers agree" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python$pins && p=test/interop/python-evidencebook/checkpoint_parity.py && \"\$t/venv/bin/python\" \$p cases \"\$t/cases.json\" && go -C test/interop run ./checkpoint-parity < \"\$t/cases.json\" > \"\$t/go.json\" && \"\$t/venv/bin/python\" \$p compare \"\$t/cases.json\" \"\$t/go.json\""
+fi
 # The x-deal-v1 differential (ci.yml's deal-v1-diff job, its seeds and inputs): Go, Rust and Python on the same
 # random records and reports. A change to the report code in one language passes that language's own tests and
 # fails only here (actionstate#3903).
 # What the three programs and diff.py read, broadly: the profile and report code of each language with its schemas
 # and tables, the shared parts they import, the vectors and the runner.
-deal_v1='^(deal/go/(dealprofile|rowstatus|test/interop/deal-v1)/|deal/go/go\.(mod|sum)$'
+deal_v1='^(deal/go/(dealprofile|rowstatus|standardhistory|internal/placeappend|test/interop/deal-v1)/|deal/go/go\.(mod|sum)$'
+deal_v1+='|internal/plugin/(standardhistory|currency)/|rust/evidencebook/'
 deal_v1+='|deal/rust/(src|schemas|vendor)/|deal/rust/Cargo\.toml$|rust/interop/src/bin/deal-v1\.rs$|rust/Cargo\.(toml|lock)$'
 deal_v1+='|deal/python/(actionstate_deal/|pyproject\.toml$)|testdata/(deal-v1|x-deal-v1-mldsa)/|test/interop/parallel\.py$)'
 if touches "$deal_v1" '\.md$|_test\.go$'; then
   step "deal-v1 differential" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && (cd \"\$t/repo\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python ./deal/python$pins) && go -C deal/go build -o \"\$t/deal-v1-go\" ./test/interop/deal-v1 && cargo build --locked --manifest-path rust/Cargo.toml -p evidencebook-interop --bin deal-v1 && for seed in 1 2 3 4 5; do \"\$t/venv/bin/python\" deal/go/test/interop/deal-v1/diff.py \"\$t/deal-v1-go\" rust/target/debug/deal-v1 --python \"\$t/venv/bin/python\" --n 4000 --seed \$seed --jobs $cpus || exit 1; done"
-fi
-# The checkpoint reader comparison of ci.yml's Python job: the Python package, on the releases CI installs, against Go's
-# reader. It runs when either side, its library versions or the comparison changes.
-if [[ -n "$core_py" ]] || touches '^test/interop/(go\.(mod|sum)$|checkpoint-parity/|python-evidencebook/checkpoint_parity\.py$)'; then
-  step "checkpoint readers agree" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python$pins && p=test/interop/python-evidencebook/checkpoint_parity.py && \"\$t/venv/bin/python\" \$p cases \"\$t/cases.json\" && go -C test/interop run ./checkpoint-parity < \"\$t/cases.json\" > \"\$t/go.json\" && \"\$t/venv/bin/python\" \$p compare \"\$t/cases.json\" \"\$t/go.json\""
 fi
 # The engine's own light check, which reads the changed paths itself against the
 # same base.

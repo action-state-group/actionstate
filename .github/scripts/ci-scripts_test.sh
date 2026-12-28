@@ -288,7 +288,7 @@ prepush_plan "pre-push: a deal change runs the module checks, internal/deal and 
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
   "deal browser tests" plugin/go/testdata/presentation/1-x/snapshot.json
 prepush_plan "pre-push: a change to a package internal/deal imports runs its plain pass once, no browser or cmd step (actionstate#3262)" \
-  "$dc|deal tests|internal/deal 1/1" deal/go/internal/placeappend/placeappend.go
+  "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a schema internal/deal reaches through an imported package runs it (actionstate#3262)" \
   "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
@@ -300,7 +300,8 @@ prepush_plan "pre-push: the x-deal-v1 Rust report code runs the differential (ac
   "$rs|deal-v1 differential" deal/rust/src/v1/report.rs
 for f in deal/go/dealprofile/xdealv1/report.go deal/go/dealprofile/report.go deal/python/actionstate_deal/v1/report.py \
   deal/python/actionstate_deal/report.py deal/python/actionstate_deal/_data/x-deal-v1-types.json \
-  deal/rust/schemas/vendor/x-deal-v1/x-deal-v1.schema.json testdata/deal-v1/x.json test/interop/parallel.py; do
+  deal/rust/schemas/vendor/x-deal-v1/x-deal-v1.schema.json testdata/deal-v1/x.json test/interop/parallel.py \
+  deal/go/standardhistory/standardhistory.go internal/plugin/currency/x.go rust/evidencebook/src/lib.rs; do
   check_plan "pre-push: $f runs the x-deal-v1 differential (actionstate#3903)" 'deal-v1 differential: ' "$f"
 done
 prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|internal/deal 1/1|deal browser tests|deal-v1 differential" deal/go/go.sum
@@ -334,7 +335,7 @@ prepush_plan "pre-push: engine vectors alone run the engine check and not the AA
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
   "$bc|report tests" report/go/internal/book/book.go report/go/cmd/help_groups_test.go
 prepush_plan "pre-push: a change outside internal/deal and internal/book runs no cmd step" \
-  "$dc|deal tests|internal/deal 1/1" deal/go/internal/placeappend/placeappend.go
+  "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a change outside those paths runs no browser step" "$bc|report tests|report cmd tests" report/go/internal/book/book.go
 prepush_plan "pre-push: the plan needs no Chrome" "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: a fixture alone runs its package and the module checks" \
