@@ -1,0 +1,1 @@
+- engine/go: raised to the library versions the rest of the repository uses. The referee now refuses a half or a Result capsule whose `decision_id` is not a string (#3892), and one with `digest_alg` `SHA-384` (#3517).
