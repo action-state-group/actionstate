@@ -999,7 +999,7 @@ job_neutrality() {
   fi
   if [[ ! -f "$terms" ]]; then
     # The summary line carries it too (a job's note file), so the run's last lines say the scan did not run.
-    echo "the scan NOT RUN: no term list at $terms" | tee "$tmp/neutrality.note"
+    echo "the scan NOT RUN: no term list at $terms (to run it, ask a maintainer of this repository for the list as JSON and save it there; the Actions secret cannot be read back)" | tee "$tmp/neutrality.note"
     return 0
   fi
   NEUTRALITY_TERMS=$(<"$terms") NEUTRALITY_REVEAL=true "$py/bin/python" "$scanner" .
