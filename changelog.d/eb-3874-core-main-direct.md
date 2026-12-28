@@ -1,1 +1,2 @@
 `scripts/build-core-main.sh` fetches capsule-evidence from GitHub, not through the Go module proxy and checksum database, so a proxy timeout on a commit version no longer fails the build (#3874).
+`.github/scripts/viewer-goproxy.sh` also reads a `go.mod` two folders down (`internal/plugin`), so the version of `report/viewer/go` it pins is served from the checkout; before, Go cloned the whole repository for it and a skills job ran past its time limit (#3873).

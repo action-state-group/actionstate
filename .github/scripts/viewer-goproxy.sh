@@ -144,7 +144,7 @@ def module_zip(sub, commit, prefix, dest):
 
 
 pins = {}
-for gomod in sorted(p for pat in ("go.mod", "*/go.mod", "*/go/go.mod", "*/*/go/go.mod") for p in root.glob(pat)):
+for gomod in sorted(p for pat in ("go.mod", "*/go.mod", "*/*/go.mod", "*/*/go/go.mod") for p in root.glob(pat)):
     for sub, version, short in PIN.findall(gomod.read_text()):
         pins[(sub, version)] = short
 for (sub, version), short in sorted(pins.items()):
