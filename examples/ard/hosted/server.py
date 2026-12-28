@@ -454,44 +454,7 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
     say(f"{seller}: base published (sample history {SAMPLE_DEALS[seller]} deals)")
 
 
-def start_serve_on_a_free_port(cases, home: Path, endpoint: str, tries: int = 3):
-    """``book serve`` on a free port of this machine, and that port. Serve takes a number, not a socket, so another
-    process can take it first (evidencebook#2835): a serve that stops at start is tried again on another port; one
-    that never answers is reported at once."""
-    import socket
-
-    for left in reversed(range(tries)):
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
-        try:
-            return cases.start_serve(home, port, endpoint), port
-        except SystemExit as err:
-            # Only a serve that stopped may have lost its port; one that never answered is reported at once.
-            if not left or "stopped at start" not in str(err):
-                raise
-            print(f"{err}; trying another port", flush=True)
-
-
-def serve_cases(store: state.ObjectStore, root: Path, port: int) -> None:
-    """The hosted cases endpoint (evidencebook#2125, DESIGN.md 10): restore the cases book, start ``book serve`` on this
-    machine, and serve the limited front (:mod:`cases`) on ``port``. If serve stops, the process stops, and Cloud Run
-    starts a new instance."""
-    import cases
-    import uvicorn
-
-    home = root / "cases"
-    cases.restore(store, home)
-    child, inner = start_serve_on_a_free_port(cases, home, os.environ["ARD_HOSTED_ORIGIN"])
-    threading.Thread(target=lambda: (child.wait(), print(f"book serve stopped (exit {child.returncode})", flush=True),
-                                     os._exit(3)), daemon=True).start()
-    ledger = cases.allowance_store(os.environ["ARD_HOSTED_BUCKET"]) if isinstance(store, state.GcsStore) else store
-    front = cases.CasesFront(f"127.0.0.1:{inner}", cases.Allowance(ledger))
-    uvicorn.run(front, host="0.0.0.0", port=port, log_level="warning", proxy_headers=False)
-
-
 USAGE = ("usage: server.py serve|seed <alder|kestrel>\n"
-         "       server.py cases | seed-cases\n"
          "       server.py publish <alder|kestrel> ...\n"
          "       server.py restore <alder|kestrel> <backup object> <generation>")
 
@@ -506,15 +469,6 @@ def main(argv: list[str]) -> None:
         import publish
 
         print(f"restored; base generation {publish.restore(store_from_env(), argv[2], argv[3], int(argv[4]))}")
-        return
-    if len(argv) == 2 and argv[1] in ("cases", "seed-cases"):
-        import cases
-
-        root = Path(os.environ.get("ARD_HOSTED_ROOT", "/srv/ard"))
-        if argv[1] == "seed-cases":
-            cases.seed(store_from_env(), root / "cases-seed", HERE.parents[2], os.environ["ARD_HOSTED_ORIGIN"])
-        else:
-            serve_cases(store_from_env(), root, int(os.environ.get("PORT", "8080")))
         return
     if len(argv) != 3 or argv[1] not in ("serve", "seed"):
         raise SystemExit(USAGE)
