@@ -1,0 +1,1 @@
+- Report pages: the Audit claims table has a header row and its cells line up at the top, and a count card over one check reads "of 1 rule check" (#3657).

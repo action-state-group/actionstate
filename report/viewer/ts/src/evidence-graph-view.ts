@@ -315,6 +315,7 @@ import {
   readCaseDays,
   registerCaseDays,
   type CaseDays,
+  casePeriodOf,
 } from "./case-day.js";
 import { datingStatement, outcomeModelOf } from "./outcome-report-view.js";
 import {
@@ -1061,6 +1062,23 @@ function oneRuleOneCase(result: ResultRoot): boolean {
   return result.claims.length > 0 && seen.size === result.claims.length;
 }
 
+/** The selection period a case set states, as calendar days (no time zone shift), the year said once where both days share it. */
+function periodWords({ from, to }: { from: string; to: string }): string {
+  const day = (iso: string, year: boolean): string =>
+    new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      ...(year ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    }).format(new Date(`${iso}T00:00:00Z`));
+  return from === to
+    ? firstScreenWord("subject.period.day", { day: day(to, true) })
+    : firstScreenWord("subject.period", {
+        from: day(from, from.slice(0, 4) !== to.slice(0, 4)),
+        to: day(to, true),
+      });
+}
+
 /** A rule report's first-screen model, from the Result and what the page's own checks said. */
 /**
  * A month report under a layout the month page draws (actionstate#3655), with
@@ -1127,6 +1145,11 @@ async function ruleReportFirstScreen(
   // A pack's plain name reads as words; a namespaced reference stays as it is.
   const spoken = (id: string): string =>
     id.includes(":") ? id : id.replaceAll("-", " ");
+  // The producer's own statement, and the period the Result's case set states (#3749).
+  const deployer = object(
+    object(resultDocument(input.context, result))["x-deployment"],
+  )["deployer"];
+  const period = casePeriodOf(result);
   const subject = [
     ...packRefs(result.claims).map((ref) => {
       const at = ref.lastIndexOf("@");
@@ -1135,6 +1158,12 @@ async function ruleReportFirstScreen(
         : ref;
     }),
     ...(typeof operator === "string" && operator !== "" ? [operator] : []),
+  ].join(" · ");
+  const stated = [
+    ...(typeof deployer === "string" && deployer.trim() !== ""
+      ? [firstScreenWord("subject.deployer", { name: deployer })]
+      : []),
+    ...(period === undefined ? [] : [periodWords(period)]),
   ].join(" · ");
   const limits: FirstScreenLimit[] = [];
   const witness = witnessStatus(input.bundle, withStrict(input.context));
@@ -1184,6 +1213,7 @@ async function ruleReportFirstScreen(
   const failed = input.failed || totals.failed > 0;
   const model: FirstScreenModel = {
     subject,
+    ...(stated === "" ? {} : { stated }),
     ...(headline === undefined ? {} : { headline }),
     limits,
     counts: tiles,
@@ -5631,6 +5661,17 @@ export const CARD_UNFIT_NOTE =
 // (`result.bucketCounts`); a producer figure the claims do not bear out
 // shows as a `count mismatch` marker beside it. Each claim keeps its own
 // tier and grade on its row.
+/** The claims table's columns, in order. */
+const CLAIM_COLUMNS = [
+  "claim",
+  "requirement",
+  "sufficiency",
+  "verdict",
+  "tier",
+  "grade",
+  "type",
+] as const;
+
 function renderResultPage(result: ResultRoot, root: HTMLElement): void {
   markCaseTextWithheld(result);
   const section = element("section");
@@ -5739,6 +5780,19 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
   table.setAttribute("role", "table");
   const plainWords = wordsOf(DEFAULT_PACKS.generic);
   const detail = element("section");
+  // Each column says which field it is (#3657), in the words the stacked
+  // phone rows use (report-page-styles.ts).
+  const head = document.createElement("tr");
+  head.setAttribute("role", "row");
+  for (const name of CLAIM_COLUMNS) {
+    const th = element("th", name);
+    th.setAttribute("role", "columnheader");
+    th.setAttribute("scope", "col");
+    head.append(th);
+  }
+  const thead = document.createElement("thead");
+  thead.append(head);
+  table.append(thead);
   for (const claim of result.claims) {
     const tr = document.createElement("tr");
     tr.dataset.claimRow = claim.id;

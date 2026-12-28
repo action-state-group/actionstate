@@ -212,7 +212,8 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
     // `groups.eu.cal.awaiting` (Sherlock2, #1225).
     "calendar.awaiting",
     // The coverage line counts each grouping's own unit: rule checks of rules, or evaluations of requirements.
-    "front.agg.of",
+    "front.agg.of.one",
+    "front.agg.of.other",
     "front.agg.calibration.one",
     "front.agg.calibration.other",
     "front.agg.later.one",
@@ -418,8 +419,8 @@ it("a pack that puts a percentage in a word the core strip draws is refused", ()
       entries: { [key]: text },
     });
     for (const [key, text] of [
-      ["front.agg.of", "of {n} (100%)"],
-      ["front.agg.of", "of {n}, 100％"],
+      ["front.agg.of.other", "of {n} (100%)"],
+      ["front.agg.of.other", "of {n}, 100％"],
       ["front.agg.excluded", "{excluded} excluded (per cent)"],
       ["front.agg.later.other", "{n} later (a percentage of the rest)"],
     ] as const)
@@ -427,7 +428,7 @@ it("a pack that puts a percentage in a word the core strip draws is refused", ()
         `test/strip@1: ${key} is drawn in the core strip, which shows counts and never a percentage`,
       );
     expect(
-      wordingProblems(pack("front.agg.of", "out of {n}"), defaults),
+      wordingProblems(pack("front.agg.of.other", "out of {n}"), defaults),
     ).toEqual([]);
   }
 });

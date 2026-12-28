@@ -694,6 +694,23 @@ describe("calibration claims are cited on their own line, not counted as evaluat
     expect(strip(root)!.querySelector("[data-count-mismatch]")).toBeNull();
   });
 
+  it.each([
+    [2, "of 1 rule check"],
+    [4, "of 3 rule checks"],
+  ])(
+    "counts the cards of %i sealed claims as %j (#3657)",
+    async (population, of) => {
+      const root = await render(withCalibration(population));
+      const cards = [...strip(root)!.querySelectorAll(".agg-buckets > *")];
+      expect(cards.length).toBeGreaterThan(0);
+      for (const card of cards) {
+        expect(card.textContent).toContain(of);
+        if (of.endsWith("check"))
+          expect(card.textContent).not.toContain(`${of}s`);
+      }
+    },
+  );
+
   it("draws no negative figure when the sealed population is below the calibration claims", async () => {
     const source = withCalibration(4);
     const doc = resultDoc(source);

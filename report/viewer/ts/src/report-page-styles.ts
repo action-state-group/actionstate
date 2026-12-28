@@ -29,7 +29,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, light-da
    width (#3104). The claim and requirement ids hold a set share of the table,
    so a long one wraps there and leaves the other columns their words. On a
    phone seven columns do not fit, so each claim's cells stack under it. */
-table[data-claims="rows"] td { overflow-wrap: break-word; }
+table[data-claims="rows"] td { overflow-wrap: break-word; vertical-align: top; }
+table[data-claims="rows"] th { text-align: start; vertical-align: bottom; }
 table[data-claims="rows"] td:nth-child(-n+2) { overflow-wrap: anywhere; }
 @media screen and (min-width: 601px) {
 table[data-claims="rows"] td:nth-child(1) { width: 14%; }
@@ -38,6 +39,7 @@ table[data-claims="rows"] td:nth-child(2) { width: 26%; }
 [data-page="result"] button { max-width: 100%; overflow-wrap: anywhere; }
 @media screen and (max-width: 600px) {
 table[data-claims="rows"], table[data-claims="rows"] tbody, table[data-claims="rows"] tr, table[data-claims="rows"] td { display: block; }
+table[data-claims="rows"] thead { display: none; }
 table[data-claims="rows"] tr { padding: 0.5rem 0; border-bottom: 1px solid var(--aac-line, #e3ded3); }
 table[data-claims="rows"] td { padding: 0.125rem 0; overflow-wrap: anywhere; }
 /* Each stacked cell says which field it is, in the words of the claim's own view. */
