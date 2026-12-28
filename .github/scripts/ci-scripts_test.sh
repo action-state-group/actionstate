@@ -288,16 +288,24 @@ prepush_plan "pre-push: a deal change runs the module checks, internal/deal and 
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
   "deal browser tests" plugin/go/testdata/presentation/1-x/snapshot.json
 prepush_plan "pre-push: a change to a package internal/deal imports runs its plain pass once, no browser or cmd step (actionstate#3262)" \
-  "$dc|deal tests|internal/deal 1/1" deal/go/internal/placeappend/placeappend.go
+  "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a schema internal/deal reaches through an imported package runs it (actionstate#3262)" \
-  "$dc|deal tests|internal/deal 1/1" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
+  "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
   "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
-prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests" plugin/go/go.mod
+prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests|library versions agree|release-set drift tests" plugin/go/go.mod
 prepush_plan "pre-push: deal/go's go.mod runs the module checks, its root package and the deal browser tests (the viewer pin)" \
-  "$dc|deal tests|internal/deal 1/1|deal browser tests|.github helper tests" deal/go/go.mod
-prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|internal/deal 1/1|deal browser tests" deal/go/go.sum
-prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors|.github helper tests" report/go/go.mod
+  "$dc|deal tests|internal/deal 1/1|deal browser tests|deal-v1 differential|.github helper tests|library versions agree|release-set drift tests" deal/go/go.mod
+prepush_plan "pre-push: the x-deal-v1 Rust report code runs the differential (actionstate#3903)" \
+  "$rs|deal-v1 differential" deal/rust/src/v1/report.rs
+for f in deal/go/dealprofile/xdealv1/report.go deal/go/dealprofile/report.go deal/python/actionstate_deal/v1/report.py \
+  deal/python/actionstate_deal/report.py deal/python/actionstate_deal/_data/x-deal-v1-types.json \
+  deal/rust/schemas/vendor/x-deal-v1/x-deal-v1.schema.json testdata/deal-v1/x.json test/interop/parallel.py \
+  deal/go/standardhistory/standardhistory.go internal/plugin/currency/x.go rust/evidencebook/src/lib.rs; do
+  check_plan "pre-push: $f runs the x-deal-v1 differential (actionstate#3903)" 'deal-v1 differential: ' "$f"
+done
+prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|internal/deal 1/1|deal browser tests|deal-v1 differential" deal/go/go.sum
+prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors|.github helper tests|library versions agree|release-set drift tests" report/go/go.mod
 check_plan "pre-push: the root AGENTS.md alone runs the skills check (test_skill_tree)" "skills check" AGENTS.md
 check_plan "pre-push: a bare root assets entry, a link say, runs the skills check" "skills check" assets
 check_plan "pre-push: a bare root references entry runs the skills check" "skills check" references
@@ -327,7 +335,7 @@ prepush_plan "pre-push: engine vectors alone run the engine check and not the AA
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
   "$bc|report tests" report/go/internal/book/book.go report/go/cmd/help_groups_test.go
 prepush_plan "pre-push: a change outside internal/deal and internal/book runs no cmd step" \
-  "$dc|deal tests|internal/deal 1/1" deal/go/internal/placeappend/placeappend.go
+  "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a change outside those paths runs no browser step" "$bc|report tests|report cmd tests" report/go/internal/book/book.go
 prepush_plan "pre-push: the plan needs no Chrome" "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: a fixture alone runs its package and the module checks" \
@@ -352,18 +360,18 @@ prepush_plan "pre-push: an unrelated doc runs none of the three" "" docs/GUIDE.m
 # A list longer than a pipe's buffer, the matching paths first: no step is lost.
 many=()
 for ((i = 0; i < 3000; i++)); do many+=("deal/rust/src/a-rather-long-file-name-$i.rs"); done
-prepush_plan "pre-push: a long change list loses no step" "$rs" "${many[@]}"
+prepush_plan "pre-push: a long change list loses no step" "$rs|deal-v1 differential" "${many[@]}"
 prepush_plan "pre-push: a deleted package runs the module checks and no test" "$dc" deal/go/internal/gone/gone.go
 prepush_plan "pre-push: an interop program change runs the interop checks and both passes" \
   "interop gofmt|interop go mod tidy|interop go vet|interop go test|interop go test -race" test/interop/verify/verify.go
 prepush_plan "pre-push: a report change" \
   "$bc|report tests|AAC Result vectors" report/go/report.go
-prepush_plan "pre-push: a rust change runs no Go step" "$rs" deal/rust/src/lib.rs
+prepush_plan "pre-push: a rust change runs no Go step" "$rs|deal-v1 differential" deal/rust/src/lib.rs
 check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p actionstate-deal" deal/rust/src/lib.rs
 check_plan "pre-push: a rust workspace file tests the workspace" "cargo test --locked --all-features --workspace" rust/Cargo.lock
 prepush_plan "pre-push: a core Python change runs the Python tests and the checkpoint reader comparison" "python tests|checkpoint readers agree" python/evidencebook/__init__.py
 check_plan "pre-push: a core Python change tests the core distribution" "pytest -q python/tests --ignore-glob=\"*_vectors.py\"" python/evidencebook/__init__.py
-prepush_plan "pre-push: a deal Python change runs the Python tests" "python tests" deal/python/actionstate_deal/x.py
+prepush_plan "pre-push: a deal Python change runs the Python tests" "python tests|deal-v1 differential" deal/python/actionstate_deal/x.py
 check_plan "pre-push: a deal Python change tests the deal distribution alone" "&& cd deal/python" deal/python/actionstate_deal/x.py
 check_plan "pre-push: a standard history vector generator change runs the deal tests that regenerate it" "&& cd deal/python" python/scripts/generate_standard_history_v0_vectors.py
 check_plan "pre-push: a reader vector generator change runs the deal tests that regenerate it" "&& cd deal/python" python/scripts/generate_standard_history_reader_vectors.py
