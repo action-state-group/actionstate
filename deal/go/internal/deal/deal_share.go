@@ -217,7 +217,7 @@ func ordinaryAmount(name, value string) bool {
 
 // conditionSpaceTime is a date and a time set apart by a space, which a record
 // scan reads as a phone number.
-var conditionSpaceTime = regexp.MustCompile(`\b(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})`)
+var conditionSpaceTime = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z\b|[+-]\d{2}:\d{2}\b)?`)
 
 // writeTermTimes rewrites "2026-12-28 21:30" in a condition the user gives, as
 // "2026-12-28T21:30", which released readers accept, and says so on w before
@@ -232,7 +232,7 @@ func writeTermTimes(w io.Writer, conditions map[string]string) {
 	for _, name := range names {
 		var written []string
 		conditions[name] = conditionSpaceTime.ReplaceAllStringFunc(conditions[name], func(m string) string {
-			if _, err := time.Parse("2006-01-02 15:04", m); err != nil {
+			if _, err := time.Parse("2006-01-02 15:04", m[:16]); err != nil {
 				return m
 			}
 			t := m[:10] + "T" + m[11:]
@@ -247,8 +247,13 @@ func writeTermTimes(w io.Writer, conditions map[string]string) {
 
 // writeIntentTimes is writeTermTimes for an intent note's input, read before
 // it is decoded: the first intent note of a v1 deal seals it from the bytes.
-// Input it cannot read, or with no time to write, is returned as it is.
+// Input the decoder of the note would refuse, or with no time to write, is
+// returned as it is, so the refusal stays the decoder's.
 func writeIntentTimes(w io.Writer, raw []byte) []byte {
+	var strict dealIntent
+	if cli.DecodeJSONAs("--input", raw, &strict) != nil {
+		return raw
+	}
 	var doc map[string]any
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()

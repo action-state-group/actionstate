@@ -67,15 +67,17 @@ func dealPageGate(page []byte, events []sealedEvent, allowed ...string) error {
 	if err == nil {
 		return nil
 	}
-	if names := gateRefusedTerms(events, secrets, words, placeWords, allowed); names != "" {
+	if names := gateRefusedTerms(data, events, secrets, words, placeWords, allowed); names != "" {
 		return cli.InputError(err.Error() + " (" + names + ")")
 	}
 	return err
 }
 
-// gateRefusedTerms names the conditions whose own value the gate refuses, so
-// the party can fix them; never a value.
-func gateRefusedTerms(events []sealedEvent, secrets, words, placeWords, allowed []string) string {
+// gateRefusedTerms names the conditions the refused page holds whose own value
+// the gate refuses, so the party can fix them; never a value. A condition the
+// page does not hold is not blamed, and the refusal then stays unnamed.
+func gateRefusedTerms(data []byte, events []sealedEvent, secrets, words, placeWords, allowed []string) string {
+	page := strings.ToLower(foldText(string(data)))
 	seen := map[string]bool{}
 	var names []string
 	for _, se := range events {
@@ -83,7 +85,7 @@ func gateRefusedTerms(events []sealedEvent, secrets, words, placeWords, allowed 
 			for name, v := range t.Conditions {
 				term := "terms.conditions." + printableTerm(name)
 				key := term
-				if !seen[key] && gateCheck(removeAllowed([]byte(foldText(v)), allowed), secrets, words, placeWords, allowed, 0) != nil {
+				if !seen[key] && pageHolds(page, v) && gateCheck(removeAllowed([]byte(foldText(v)), allowed), secrets, words, placeWords, allowed, 0) != nil {
 					seen[key] = true
 					if amountConditionNames[name] && isDigits(v) && len(v) > 6 {
 						term += " is an amount too long for this version (seven digits or more): write it with its currency, as \"$15,000.00\""
@@ -95,6 +97,21 @@ func gateRefusedTerms(events []sealedEvent, secrets, words, placeWords, allowed 
 	}
 	sort.Strings(names)
 	return strings.Join(names, ", ")
+}
+
+// pageHolds reports that page, folded and lower-cased, holds value as text or
+// as a JSON string.
+func pageHolds(page, value string) bool {
+	forms := []string{value}
+	if quoted, err := json.Marshal(value); err == nil {
+		forms = append(forms, string(quoted[1:len(quoted)-1]))
+	}
+	for _, f := range forms {
+		if strings.Contains(page, strings.ToLower(foldText(f))) {
+			return true
+		}
+	}
+	return false
 }
 
 // eventTerms are the terms a step carries.

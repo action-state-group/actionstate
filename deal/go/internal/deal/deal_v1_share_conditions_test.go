@@ -136,13 +136,13 @@ func TestOrdinaryTermsWithATimeReachTheCounterpartyCopy(t *testing.T) {
 func TestATimeInATermIsWrittenWithATBeforeSigning(t *testing.T) {
 	for given, written := range map[string]string{
 		"2026-12-28 21:30":       "2026-12-28T21:30",
-		"2026-12-28 21:30:05":    "2026-12-28T21:30",
-		"2026-12-28 21:30Z":      "2026-12-28T21:30",
-		"2026-12-28 21:30+01:00": "2026-12-28T21:30",
+		"2026-12-28 21:30:05":    "2026-12-28T21:30:05",
+		"2026-12-28 21:30Z":      "2026-12-28T21:30Z",
+		"2026-12-28 21:30+01:00": "2026-12-28T21:30+01:00",
 	} {
 		refusal, told := dealWithTerms(t, `{"check_in": "`+given+`"}`)
 		assert.Empty(t, refusal, given)
-		assert.Contains(t, told, "terms.conditions.check_in: written as "+written, given)
+		assert.Contains(t, told, "terms.conditions.check_in: written as "+written+"\n", given)
 	}
 	for _, given := range []string{"2026-12-28T21:30:05Z", "2026-12-28T21:30+01:00"} {
 		refusal, told := dealWithTerms(t, `{"check_in": "`+given+`"}`)
@@ -166,9 +166,19 @@ func TestAnIntentNotesTermTimeIsWrittenWithAT(t *testing.T) {
 	assert.JSONEq(t, `{"verbatim":"x 2026-12-28 21:30","asked":{"item":"room","conditions":{"check_in":"2026-12-28T21:30"}}}`, string(out))
 	assert.Contains(t, told.String(), "terms.conditions.check_in: written as 2026-12-28T21:30")
 
-	for _, raw := range []string{`not json`, `{"verbatim":"x"}`, `{"asked":{"conditions":{"a":"b"}}}`} {
+	for _, raw := range []string{`not json`, `{"verbatim":"x"}`, `{"asked":{"conditions":{"a":"b"}}}`,
+		`{"asked":{"conditions":{"a":"2026-12-28 21:30"}}} {"verbatim":"y"}`,
+		`{"asked":{"conditions":{"a":"2026-12-28 21:30"}}} trailing`} {
 		told.Reset()
 		assert.Equal(t, raw, string(writeIntentTimes(&told, []byte(raw))))
 		assert.Empty(t, told.String())
 	}
+}
+
+// A condition the refused page does not hold is not blamed for the refusal.
+func TestARefusalNamesOnlyTermsThePageHolds(t *testing.T) {
+	events := []sealedEvent{{Event: dealEvent{Intent: &dealIntent{Asked: dealTerms{Conditions: map[string]string{"door_code": "481516"}}}}}}
+	secrets := []string{"481516"}
+	assert.Equal(t, "terms.conditions.door_code", gateRefusedTerms([]byte(`{"door_code":"481516"}`), events, secrets, nil, nil, nil))
+	assert.Empty(t, gateRefusedTerms([]byte(`{"other":"999999"}`), events, secrets, nil, nil, nil))
 }
