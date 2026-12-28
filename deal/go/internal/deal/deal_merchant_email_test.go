@@ -1222,6 +1222,8 @@ func TestAChargeDateIsOnlyTheOneTheEmailStates(t *testing.T) {
 			{"You were billed $24.00 due on December 1, 2026.", ""},
 			{"Your card was charged $24.00, not on December 1, 2026.", ""},
 			{"Your card was charged $0.00 on December 1, 2026.", ""},
+			{"YOU WERE BILLED $24.00 DUE ON DECEMBER 1, 2026.", ""},
+			{"Your card was charged $24.00, NOT on December 1, 2026.", ""},
 			{"Your card was charged $24.00 USD on December 1, 2026.", "2026-12-01"},
 			{"Date paid: 1 December 2026", "2026-12-01"},
 			{"Paid on December 1, 2026", "2026-12-01"},

@@ -703,7 +703,7 @@ var (
 	// It is a list of the forms read, not a reading of the language: anything
 	// else in the line, a condition, a denial or a schedule, and no date is read.
 	chargedLine = regexp.MustCompile(`(?im)^[ \t]*(?:(?:your card|you) (?:was|were|has been|have been) (?:charged|billed|debited)|date (?:charged|paid) ?:|paid on:?)` +
-		`(?: ([$€£¥][0-9][0-9.,]*|[0-9][0-9,]*\.[0-9]{2})(?: (?-i:[A-Z]{3}))?)?(?: on)?[ \t]+([^\n]{6,40}?)[ \t]*\.?[ \t]*$`)
+		`(?: ([$€£¥][0-9][0-9.,]*|[0-9][0-9,]*\.[0-9]{2})(?: (?-i:USD|EUR|GBP|CAD|AUD|NZD|CHF|JPY|CNY|HKD|SGD|SEK|NOK|DKK|INR))?)?(?: on)?[ \t]+([^\n]{6,40}?)[ \t]*\.?[ \t]*$`)
 	recurringPrice = regexp.MustCompile(`(?i)([$€£])\s?([0-9]+)(?:\.([0-9]{2}))?\s*(?:/|per|a|an|every)\s*(week|wk|month|mo|year|yr)\b`)
 	chargeLater    = regexp.MustCompile(`(?i)avoid (being )?charged|before (you are|you're|you get|being) (charged|billed)|won'?t be (charged|billed)|will not be (charged|billed)|free trial|trial (ends|period)|first (charge|payment) (is|will be) on`)
 	itemQty        = regexp.MustCompile(`(?im)^\s*(.{2,80}?)\s+(?:qty|quantity)\s*[:x]?\s*(\d{1,4})\b`)
