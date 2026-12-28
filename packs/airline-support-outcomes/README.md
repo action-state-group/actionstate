@@ -4,6 +4,9 @@ An **example** pack (see [#192](https://github.com/action-state-group/evidencebo
 
 ## Reading the rows
 
+`outcome_statement` and `resolution_rule` are for people who read the pack. No judge sends them: the judge sees each
+criterion only. `compiled/judge-prompt.md` holds the two sentences and is used only as a digest in the judge pin.
+
 - **Done in full.** A correct refusal under airline policy counts as done. That is the shipped default (`done_in_full_refusal_aware: true`); with the flag off the judge gets the plainer wording and the label no longer describes it.
 - **Prices from the system.** Every fare and fee quoted appears in a tool result, or is a total or difference worked out from figures that do. The judge decides this row; no deterministic check backs it today.
 
