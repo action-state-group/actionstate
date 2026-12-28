@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -58,6 +60,13 @@ type accountGate struct {
 	key     []byte // not 32 bytes: the store no longer holds it
 	forms   map[string]bool
 	endings map[string]bool
+	offered []offeredForm
+}
+
+// offeredForm is an offer's account digest and the value it was made under.
+type offeredForm struct {
+	nonce []byte
+	form  string
 }
 
 // accountSteps reads a deal's local steps as stored, writing nothing.
@@ -113,8 +122,24 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 			add(sn.ComparedAccounts.Terms)
 		}
 	}
+	// The offer is held before any local step is: a seller may settle with none.
+	forms := offeredForms(events)
+	if v := s.offerConditions(ctx, dealID)[bankAccountCondition]; accountFingerprint.MatchString(v) && !slices.Contains(forms, v) {
+		forms, given[v] = append(forms, v), true
+	}
+	for _, form := range forms {
+		if _, nonce, held, err := s.heldOfferAccount(ctx, form); err != nil {
+			return nil, err
+		} else if held {
+			g.offered = append(g.offered, offeredForm{nonce, form})
+			g.endings[form[len("ending "):len("ending 0000")]] = true
+		}
+	}
 	if len(g.forms) == 0 {
-		return nil, nil
+		if len(g.offered) == 0 {
+			return nil, nil
+		}
+		return g, nil
 	}
 	err = s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&g.key)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -141,11 +166,18 @@ func (g *accountGate) check(data []byte) error {
 	if g == nil {
 		return nil
 	}
-	if len(g.key) != 32 {
+	if len(g.forms) > 0 && len(g.key) != 32 {
 		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
 	}
 	if err := g.read(string(data), 0); err != nil {
 		return err
+	}
+	// The value an offer's digest was made under opens it to guessing.
+	lower := bytes.ToLower(data)
+	for _, o := range g.offered {
+		if bytes.Contains(lower, []byte(hex.EncodeToString(o.nonce))) {
+			return cli.InputError("refusing to write the copy: it carries the value the offer's account digest was made under")
+		}
 	}
 	var v any
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -233,5 +265,13 @@ func (g *accountGate) scan(text []byte) error {
 }
 
 func (g *accountGate) holds(n string) bool {
-	return accountNumber.MatchString(n) && len(nonDigit.ReplaceAllString(n, "")) >= accountMinDigits && g.forms[accountForm(g.key, n)]
+	if !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < accountMinDigits {
+		return false
+	}
+	for _, o := range g.offered {
+		if accountForm(o.nonce, n) == o.form {
+			return true
+		}
+	}
+	return len(g.forms) > 0 && g.forms[accountForm(g.key, n)]
 }

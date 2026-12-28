@@ -1241,6 +1241,10 @@ type dealState struct {
 	// offerConditions are the conditions of the x-deal-v1 offer this deal rests on, read from this
 	// device's held offer when a card is drawn; display only, never sealed from here.
 	offerConditions map[string]string
+	// signedAccount is the account digest the offer signed, signedHeld that
+	// this store has the number behind it (actionstate#3842).
+	signedAccount string
+	signedHeld    bool
 	// accepted are the terms of the other side's counter the holder's agreement cites, or nil, and
 	// acceptedFrom that side ("seller" or "buyer"); set when a card is drawn, display only
 	// (actionstate#3660).
@@ -2111,7 +2115,16 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
 		if d.key == "conditions."+bankAccountCondition {
-			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
+			a, b := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
+			text = accountChanged(a, b, text)
+			if now, was, ok := s.notSigned(a, b); ok && s.signedHeld {
+				text = "Bank account does not match the number in the signed offer: ending " + now + " (the offer signed ending " + was + ")"
+				if now == was {
+					text = "Bank account does not match the number in the signed offer. Both end in " + now + ", but they are not the same account"
+				}
+			} else if ok {
+				text = "The offer carries only a fingerprint of the account (ending " + was + ") and the number did not arrive, so the account ending " + now + " could not be checked against it"
+			}
 		}
 		add("terms", "terms_changed", d.key, text)
 	}

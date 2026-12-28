@@ -31,6 +31,8 @@ type v1Push struct {
 	// come only from the party that receives it.
 	WitnessReceipts []evidencebook.WitnessReceipt `json:"witness_receipts,omitempty"`
 	Bindings        []json.RawMessage             `json:"bindings,omitempty"`
+	// account is what stood beside an offer in its file.
+	account *offerAccount
 }
 
 func dealAgreeCommand() *cobra.Command {
