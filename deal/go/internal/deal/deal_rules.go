@@ -2109,7 +2109,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		if askedFields[d.key] {
 			continue
 		}
-		add("terms", "terms_changed", d.key, fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b))
+		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
+		if d.key == "conditions."+bankAccountCondition {
+			text = accountChanged(d.a, d.b, text)
+		}
+		add("terms", "terms_changed", d.key, text)
 	}
 
 	// Under the business rules an agreed condition a check does not give again

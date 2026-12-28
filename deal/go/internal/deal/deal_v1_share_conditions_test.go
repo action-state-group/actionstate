@@ -343,3 +343,45 @@ func TestADeliveredAccountIsComparedAsTheAgreedOne(t *testing.T) {
 		}
 	}
 }
+
+// actionstate#3827: an account a signed offer wrote as no check would take it
+// is still compared, and no later step or card carries its number.
+func TestASignedOffersUnusualAccountIsNotCarriedInFull(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "12345:67890"}`))
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"GB94BARC10201533336819"}}}`))
+	raw, err := json.Marshal(out)
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), "12345:67890")
+	assert.NotContains(t, string(raw), "sha256-")
+	assert.Contains(t, out["card"], "ending 7890")
+	withSession(t, func(s *dealSession) {
+		var n int
+		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM deal_account_keys`).Scan(&n))
+		assert.Equal(t, 1, n)
+	})
+}
+
+// actionstate#3827: a check that stated no account still holds what it
+// compared, so a key lost after it is not silently made again.
+func TestAKeyLostAfterAComparisonIsNotMadeAgain(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
+	dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit"}`))
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `DELETE FROM deal_account_keys`)
+		require.NoError(t, err)
+	})
+	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"GB29NWBK60161331926819"}}}`)), "cannot compare the bank account")
+}
+
+// actionstate#3827: the two shapes of a changed account, as Sherlock worded
+// them.
+func TestAChangedAccountIsSaidInItsShape(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
+	for account, want := range map[string]string{
+		"GB33BUKB20201555554471": "Bank account changed since it was agreed: ending 4471 (before: ending 6819)",
+		"GB94BARC10201533336819": "Bank account changed since it was agreed. Both end in 6819, but they are not the same account",
+	} {
+		out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+		assert.Contains(t, differenceTexts(out), want, account)
+	}
+}

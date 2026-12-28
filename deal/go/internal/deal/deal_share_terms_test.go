@@ -391,9 +391,27 @@ func TestACheckRefusesAnAccountItCannotRecordSafely(t *testing.T) {
 	for _, v := range []string{"", "ending 4471", "NatWest ending 6819", "GB29 NWBK 6016 1331 9268 19", "1234/5678"} {
 		assert.NoError(t, input(v), v)
 	}
-	for _, v := range []string{"pay 12345 to NatWest, or ask", "ending 6819 sha256-" + strings.Repeat("a", 64)} {
+	for _, v := range []string{"pay 12345 to NatWest, or ask", "１２３４５６", "١٢٣٤٥٦", "12345:67890", "ending 6819 sha256-" + strings.Repeat("a", 64)} {
 		err := input(v)
 		assert.ErrorContains(t, err, "terms.conditions.bank_account", v)
 		assert.NotContains(t, err.Error(), v)
+	}
+}
+
+// actionstate#3827: two accounts that read alike by their last four are said
+// apart, and only two numbers are said to be two accounts.
+func TestShownAccountsNeverCarryADigest(t *testing.T) {
+	one := accountForm(make([]byte, 32), "GB29NWBK60161331926819")
+	two := accountForm(make([]byte, 32), "GB94BARC10201533336819")
+	for _, c := range []struct{ a, b, x, y string }{
+		{one, two, "ending 6819", "another account ending 6819"},
+		{"ending 6819", one, "ending 6819", "a full number ending 6819"},
+		{one, "ending 6819", "a full number ending 6819", "ending 6819"},
+		{"ending 4471", one, "ending 4471", "ending 6819"},
+	} {
+		x, y := shownAccounts(c.a, c.b)
+		assert.Equal(t, []string{c.x, c.y}, []string{x, y})
+		now, was := sayPair("conditions."+bankAccountCondition, c.b, c.a)
+		assert.NotContains(t, now+was, "sha256-")
 	}
 }

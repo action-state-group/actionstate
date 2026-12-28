@@ -3639,6 +3639,7 @@ var (
 	accountNumber      = regexp.MustCompile(`^(?:[A-Z]{2}[A-Z0-9]{3,32}|[0-9]{5,34})$`)
 	accountSeparators  = strings.NewReplacer(" ", "", "-", "", ".", "", "/", "")
 	accountFingerprint = regexp.MustCompile(`^ending [A-Z0-9]{4} sha256-[0-9a-f]{64}$`)
+	notASCIIAlnum      = regexp.MustCompile(`[^A-Z0-9]+`)
 )
 
 // normalizedAccount is value without spaces, hyphens, dots and slashes,
@@ -3652,12 +3653,34 @@ func normalizedAccount(value string) (string, bool) {
 	return n, true
 }
 
+// lastFour is what accountForm says of n: its last four letters or digits,
+// XXXX where it has fewer.
+func lastFour(n string) string {
+	n = notASCIIAlnum.ReplaceAllString(n, "")
+	if len(n) < 4 {
+		return "XXXX"
+	}
+	return n[len(n)-4:]
+}
+
 // accountForm is how a check records the account n under key: a keyed digest,
 // which cannot be made from the number alone, and the last four.
 func accountForm(key []byte, n string) string {
 	m := hmac.New(sha256.New, key)
 	_, _ = m.Write([]byte("x-deal/bank-account\x00" + n))
-	return "ending " + n[len(n)-4:] + " sha256-" + hex.EncodeToString(m.Sum(nil))
+	return "ending " + lastFour(n) + " sha256-" + hex.EncodeToString(m.Sum(nil))
+}
+
+// numbersIn counts the number characters of s, of any script, so that digits
+// written full-width are not taken for words.
+func numbersIn(s string) int {
+	n := 0
+	for _, r := range s {
+		if unicode.IsNumber(r) {
+			n++
+		}
+	}
+	return n
 }
 
 // checkAccountInput refuses, before anything is sealed, an account a check
@@ -3673,7 +3696,7 @@ func checkAccountInput(terms *dealTerms) error {
 	switch {
 	case accountFingerprint.MatchString(value):
 		return cli.InputError("terms.conditions.bank_account: give the account number itself, not a fingerprint of it")
-	case !ok && len(nonDigit.ReplaceAllString(value, "")) > 4:
+	case !ok && numbersIn(value) > 4:
 		return cli.InputError("terms.conditions.bank_account: give the account number alone, or only \"ending\" and its last four digits")
 	}
 	return nil
@@ -3685,6 +3708,13 @@ func sealedAccountForm(events []sealedEvent) bool {
 	for _, se := range events {
 		for _, t := range eventTerms(se.Event) {
 			if accountFingerprint.MatchString(t.Conditions[bankAccountCondition]) {
+				return true
+			}
+		}
+		// A check that stated no account keeps what it compared.
+		if sn := se.Event.Snapshot; sn != nil && sn.ComparedAccounts != nil {
+			c := sn.ComparedAccounts
+			if slices.ContainsFunc([]string{c.Asked, c.Agreed, c.Terms}, accountFingerprint.MatchString) {
 				return true
 			}
 		}
@@ -3726,9 +3756,15 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 	if terms == nil {
 		return nil
 	}
-	n, ok := normalizedAccount(terms.Conditions[bankAccountCondition])
+	value := terms.Conditions[bankAccountCondition]
+	n, ok := normalizedAccount(value)
 	if !ok {
-		return nil
+		// An offer signed with an account no check would take as input is
+		// compared as written, and never carried on in full.
+		if accountFingerprint.MatchString(value) || numbersIn(value) <= 4 {
+			return nil
+		}
+		n = strings.ToUpper(strings.TrimSpace(value))
 	}
 	key, err := s.accountKey(ctx, dealID, events)
 	if err != nil {
@@ -3785,9 +3821,29 @@ func shownAccounts(a, b string) (string, string) {
 	}
 	x, y := short(a), short(b)
 	if x == y {
-		y = "another account " + y
+		// With a number on one side only, nothing says the accounts differ.
+		switch {
+		case accountFingerprint.MatchString(a) && accountFingerprint.MatchString(b):
+			y = "another account " + y
+		case accountFingerprint.MatchString(b):
+			y = "a full number " + y
+		case accountFingerprint.MatchString(a):
+			x = "a full number " + x
+		}
 	}
 	return x, y
+}
+
+// accountChanged says a change of account between two shownAccounts, else
+// otherwise: where one side gives no number, nothing says they are two.
+func accountChanged(a, b, otherwise string) string {
+	if ending, same := strings.CutPrefix(b, "another account ending "); same {
+		return "Bank account changed since it was agreed. Both end in " + ending + ", but they are not the same account"
+	}
+	if strings.HasPrefix(a, "ending ") && strings.HasPrefix(b, "ending ") {
+		return "Bank account changed since it was agreed: " + b + " (before: " + a + ")"
+	}
+	return otherwise
 }
 
 // fingerprintState writes the accounts of the terms a check is compared with

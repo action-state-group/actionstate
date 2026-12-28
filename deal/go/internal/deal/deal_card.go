@@ -529,7 +529,7 @@ func sayTerm(key, v string) string {
 // when the month-first forms would read the same, so a change stays visible.
 func sayPair(key, a, b string) (string, string) {
 	// Two accounts stay two on the card when their last four read the same.
-	if key == "conditions."+bankAccountCondition && a != b && accountFingerprint.MatchString(a) && accountFingerprint.MatchString(b) {
+	if key == "conditions."+bankAccountCondition && a != b && (accountFingerprint.MatchString(a) || accountFingerprint.MatchString(b)) {
 		was, now := shownAccounts(b, a)
 		return now, was
 	}
