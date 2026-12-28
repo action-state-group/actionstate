@@ -586,13 +586,22 @@ func packRuleWords(r *dealRules, verdict string) []string {
 	if verdict == "" || r == nil || r.Status != "evaluated" || r.Kind != "deal" {
 		return nil
 	}
+	// A row that refused and says nothing is named by its id, and then only
+	// refusing rows are listed: a rule that only asks is never read as one
+	// that refused (actionstate#3897).
+	denies := map[string]bool{}
+	bare := false
+	for _, f := range denyingFindings(r) {
+		denies[f.ID] = true
+		bare = bare || verdict == "fail" && checkerLine(shownReason(f.Reason), packWordMax) == ""
+	}
 	var words []string
 	for _, f := range r.Findings {
-		if isDeclaredRule(f) || f.Verdict != verdict {
+		if isDeclaredRule(f) || f.Verdict != verdict || bare && !denies[f.ID] {
 			continue
 		}
 		reason := checkerLine(shownReason(f.Reason), packWordMax)
-		if reason == "" && slices.ContainsFunc(denyingFindings(r), func(d dealRulesFinding) bool { return d.ID == f.ID }) {
+		if reason == "" && denies[f.ID] {
 			// A row that refused and says nothing is named by its id
 			// (actionstate#3897).
 			id, _, _ := strings.Cut(f.ID, "#")
