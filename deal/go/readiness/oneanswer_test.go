@@ -26,6 +26,9 @@ func TestOneAnswerVerdicts(t *testing.T) {
 		assert.Equal(t, c.verdict, got.Verdict, name)
 		assert.Equal(t, c.said, got.Say, name)
 	}
+	with := Answer{Reason: "13.1", Side: "merchant", Rows: []RowAnswer{row("refunded", Met), {Answer: "refunded", Verdict: NotMet, optional: true}}}
+	got, _ := with.OneAnswer()
+	assert.Equal(t, Met, got.Verdict, "an optional row never counts against its answer")
 	_, ok := Answer{Reason: "13.6", Side: "merchant", Rows: []RowAnswer{row("", Met)}}.OneAnswer()
 	assert.False(t, ok, "a side with no alternatives has no such row")
 }

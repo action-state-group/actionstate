@@ -156,6 +156,8 @@ type RowAnswer struct {
 	Rule  string `json:"rule"`
 	// Answer names the answer the row is part of: any one answer is enough.
 	Answer string `json:"answer,omitempty"`
+	// optional is a row that never counts against its answer.
+	optional bool
 }
 
 // The cancellation counts as the attempt to resolve under these two reasons
@@ -300,7 +302,7 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 			say, get = asSaid, contactGet
 		}
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer,
-			Named: verdict == Met && named}
+			Named: verdict == Met && named, optional: optional}
 		if verdict != Met {
 			r.Get = get
 		}
@@ -373,7 +375,7 @@ func (a Answer) OneAnswer() (r RowAnswer, ok bool) {
 	states := map[string]string{}
 	var names []string
 	for _, row := range a.Rows {
-		if row.Answer == "" {
+		if row.Answer == "" || row.optional {
 			continue
 		}
 		if _, seen := states[row.Answer]; !seen {

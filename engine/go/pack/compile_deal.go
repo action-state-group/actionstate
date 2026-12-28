@@ -203,6 +203,9 @@ func dealRowIssues(i int, v any, seen map[string]bool, dispute bool) issueList {
 	switch {
 	case !ok || !dealID.MatchString(id):
 		issues.add("%s.id must be lowercase letters, digits and _", where)
+	case dispute && strings.HasSuffix(id, "_one_answer"):
+		// The contract's own required rows take these ids.
+		issues.add("%s.id must not end in _one_answer", where)
 	case seen[id]:
 		issues.add("%s.id is used twice", where)
 	default:

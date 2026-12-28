@@ -1,6 +1,9 @@
 package pack
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // A side with alternative answers gets one required row; a side without gets
 // none (actionstate#3465).
@@ -24,4 +27,14 @@ func TestDisputeSidesWithAnswersGetOneRequiredRow(t *testing.T) {
 			t.Errorf("%s = %q, want %q", key, text(r, key), want)
 		}
 	}
+}
+
+func TestARowCannotTakeARequiredRowsID(t *testing.T) {
+	row := newMap("id", "r13_1_merchant_one_answer")
+	for _, issue := range dealRowIssues(0, row, map[string]bool{}, true) {
+		if strings.Contains(issue, "must not end in _one_answer") {
+			return
+		}
+	}
+	t.Error("the reserved id was accepted")
 }

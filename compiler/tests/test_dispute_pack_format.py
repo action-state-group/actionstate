@@ -122,6 +122,8 @@ class DisputePackFormat(unittest.TestCase):
         self.assertEqual([r["tier"] for r in requirements], ["informational", "must_have"])
         self.assertTrue(requirements[1]["id"].endswith("_one_answer"))
         self.assertEqual(requirements[1]["statement"], "One whole answer is held: refunded")
+        taken = pack([row(id="r_one_answer")])
+        self.assertTrue(any("_one_answer" in i for i in deal_pack.validate_deal(taken)))
 
     def test_the_vocabulary_matches_the_schema(self):
         defs = pack_schema.schema()["$defs"]["dispute_readiness"]["properties"]["rows"]["items"]["properties"]

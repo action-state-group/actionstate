@@ -106,6 +106,8 @@ def validate_deal(source):
         issues += [f"{where}.{k} is not a row member (only {sorted(row_keys)})" for k in sorted(set(row) - row_keys, key=str)]
         if not _nonempty(row.get("id")) or not _ID.match(row["id"]):
             issues.append(f"{where}.id must be lowercase letters, digits and _")
+        elif source.get("evaluator") == DISPUTE and row["id"].endswith("_one_answer"):
+            issues.append(f"{where}.id must not end in _one_answer")  # the contract's own required rows
         elif row["id"] in seen:
             issues.append(f"{where}.id is used twice")
         else:
