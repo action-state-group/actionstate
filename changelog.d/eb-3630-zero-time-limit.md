@@ -1,0 +1,1 @@
+- ARD demo: a commitment whose time limit is zero (`PT0H`) shows it as written, not as "0 hours" (#3630).

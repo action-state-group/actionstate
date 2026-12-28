@@ -60,7 +60,7 @@ ROWS = {
 
 @pytest.mark.parametrize("duration,words", [("PT1H", "1 hour"), ("PT24H", "24 hours"), ("P2D", "2 days"), ("PT90S", "90 seconds"),
                                             ("P1DT2H", "1 day and 2 hours"), ("P1DT2H30M", "1 day, 2 hours and 30 minutes"),
-                                            ("P1W", "P1W"), ("P1DT", "P1DT"), ("PT", "PT"), ("P", "P"), ("soon", "soon")])
+                                            ("P1W", "P1W"), ("P1DT", "P1DT"), ("PT", "PT"), ("PT0H", "PT0H"), ("P0DT0S", "P0DT0S"), ("PT1H0M", "1 hour"), ("P", "P"), ("soon", "soon")])
 def test_the_time_limit_in_words(duration, words):
     assert wording.commitment_within(duration) == words
 
