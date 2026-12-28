@@ -6,17 +6,59 @@ import (
 	"strings"
 )
 
-// gateRefusedFieldsMax bounds the fields a refusal names.
-const gateRefusedFieldsMax = 5
+// gateRefusedFieldsMax bounds the fields a refusal names, and
+// gateRefusedValueMax the length of a value it traces: a longer one is a text
+// or a sealed file (a merchant's email runs to megabytes), not a value to name.
+const (
+	gateRefusedFieldsMax = 5
+	gateRefusedValueMax  = 256
+)
+
+// pageValues are the string values of a JSON page, its member names left out,
+// or the whole page when it is not JSON.
+func pageValues(data []byte) []string {
+	var doc any
+	if json.Unmarshal(data, &doc) != nil {
+		return []string{string(data)}
+	}
+	var out []string
+	var walk func(any)
+	walk = func(value any) {
+		switch v := value.(type) {
+		case map[string]any:
+			for _, member := range v {
+				walk(member)
+			}
+		case []any:
+			for _, member := range v {
+				walk(member)
+			}
+		case string:
+			out = append(out, v)
+		}
+	}
+	walk(doc)
+	return out
+}
 
 // gateRefusedFields names the record fields, as kind.member, that hold a value
-// the gate refuses and the refused page holds, so the party can see what to
+// the gate refuses and that a refused value of the page holds, so the party can see what to
 // change; never a value. A value the page holds only in part, in other words
 // or encoded is not traced, and the refusal then stays unnamed.
 func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeWords, allowed []string) string {
-	page := strings.ToLower(foldText(string(data)))
+	values := pageValues(data)
+	for i := range values {
+		values[i] = strings.ToLower(foldText(values[i]))
+	}
 	refused := func(v string) bool {
 		return gateCheck(removeAllowed([]byte(foldText(v)), allowed), secrets, words, placeWords, allowed, 0) != nil
+	}
+	// held reports that a value of the page the gate refuses holds v.
+	held := func(v string) bool {
+		low := strings.ToLower(foldText(v))
+		return slices.ContainsFunc(values, func(s string) bool {
+			return strings.Contains(s, low) && pageHolds(s, v) && refused(s)
+		})
 	}
 	found := map[string]bool{}
 	var walk func(path string, value any)
@@ -35,7 +77,7 @@ func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeW
 				walk(path, member)
 			}
 		case string:
-			if !found[path] && pageHolds(page, v) && refused(v) {
+			if !found[path] && len(v) <= gateRefusedValueMax && refused(v) && held(v) {
 				found[path] = true
 			}
 		}

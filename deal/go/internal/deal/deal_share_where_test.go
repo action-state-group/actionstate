@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -14,6 +15,13 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 		return gateRefusedFields([]byte(page), events, secrets, words, placeWords, nil)
 	}
 	assert.Equal(t, "open.who.name", named(`{"operator":"ard-tallbrook"}`))
+	// A page that is not JSON is read whole.
+	assert.Equal(t, "open.who.name", named(`<p>Tallbrook</p>`))
+	// A member's name is not a value of the page.
+	assert.Empty(t, named(`{"Tallbrook":"buyer"}`))
+	// A long text is not traced.
+	long := []sealedEvent{{Event: dealEvent{Kind: "open", DealID: "deal-1", Open: &dealOpen{Who: dealWho{Name: strings.Repeat("Tallbrook ", 40)}}}}}
+	assert.Empty(t, gateRefusedFields([]byte(`{"a":"`+strings.Repeat("Tallbrook ", 40)+`"}`), long, secrets, words, placeWords, nil))
 	// A page that does not hold the value blames no field.
 	assert.Empty(t, named(`{"note":"nothing here"}`))
 	// A value the gate allows is not blamed.
