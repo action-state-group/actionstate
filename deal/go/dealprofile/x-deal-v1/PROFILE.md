@@ -650,12 +650,13 @@ no record or copy. Whoever holds both can recompute the form. A receiver recompu
 number and value in the file and refuses the offer where it differs. Where the receiver has had no
 file carrying the number, the account is not checked and never reads as a match. A check that gives
 the offer's number, by a holder of that number and value, records it as the offer did and needs no key
-of the deal for it; a check that gives another number records it under the deal's key. The terms a change
-states record it as a check does. The request a buyer's intent states is recorded under the deal's key,
-so the offer's number can then have two recorded values; a holder of the number and value reads them as
-the same account.
+of the deal for it; a check that gives another number records it under the deal's key. The first intent noted
+for a deal records it under the deal's key, so the offer's number can then have two recorded values; a
+holder of the number and value reads them as the same account. Later intents and changes record it as a
+check does.
 
-The request a buyer's intent states and the terms a change states record an account the same way.
+Apart from an offer's number, as above, the request a buyer's intent states and the terms a change
+states record an account the same way.
 Once an account was recorded under the deal's key, a check that has to record or compare an account
 number, other than an offer's, when the store no longer has the deal's key is refused, and no account
 is reported as unchanged.
