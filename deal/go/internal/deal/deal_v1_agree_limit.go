@@ -267,12 +267,13 @@ func (s *dealSession) offerUnderListed(ctx context.Context, dealID, action strin
 	if !ok {
 		return "", nil
 	}
-	_, owed, currency := rowsUnderListed(prop)
+	total, owed, currency := rowsUnderListed(prop)
 	if owed == nil {
 		return "", nil
 	}
 	w, _ := cli.ActiveWording(s.p)
-	return w.Line("card.facts.offer_owes", cli.V{"owed": formatMoney(*owed, currency)}), nil
+	// Both figures, written as the card writes money.
+	return w.Line("card.facts.offer_owes", cli.V{"total": markedMoney(*total, currency), "owed": markedMoney(*owed, currency)}), nil
 }
 
 // sayOfferOwes puts the offer's figure on the difference that paused for it.

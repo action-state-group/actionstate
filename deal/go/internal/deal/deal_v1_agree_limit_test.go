@@ -418,6 +418,11 @@ func TestAPayCardOverOnlyByTheListedPriceSaysSo(t *testing.T) {
 	charge = 12000
 	line = cardFactsLine(w, state, dealSnapshot{Action: "pay", AmountMinor: &charge}, r, dealTerms{Quantity: 2, PriceMinor: &price}, money, money, true, true, nil)
 	assert.NotContains(t, line, "listed price")
+	// The listed total is said once.
+	charge = 10000
+	r.Differences = append(r.Differences, dealDifference{Rule: "promised_ask", Field: offerOwesField, Text: "the offer says you pay $100"})
+	line = cardFactsLine(w, state, dealSnapshot{Action: "pay", AmountMinor: &charge}, r, dealTerms{Quantity: 2, PriceMinor: &price}, money, money, true, true, nil)
+	assert.NotContains(t, line, "the offer says")
 }
 
 // A payment on an offer whose rows owe less than its listed total is asked
@@ -436,7 +441,7 @@ func TestAPaymentUnderTheListedTotalAsks(t *testing.T) {
 		out, _ := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, input), "--summary")
 		if owed == 4000 {
 			assert.Contains(t, out, "I said I'd check with you before paying")
-			assert.Contains(t, out, "the offer says you pay $40.00")
+			assert.Contains(t, out, "at the listed price it comes to $80; the offer says you pay $40")
 		} else {
 			assert.NotContains(t, out, "the offer says you pay")
 		}

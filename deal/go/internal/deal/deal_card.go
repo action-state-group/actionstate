@@ -1465,6 +1465,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if amount == nil {
 		return ""
 	}
+	listedSaid := false
 	parts := []string{amountWithParts(w, *amount, terms, money)}
 	// What may be taken, when more than the charge: it is what a limit binds.
 	if m := snap.AuthorizedMaxMinor; m != nil && *m > *amount && (state.intent.MaxTotalMinor == nil || !sameCur || *m != *state.intent.MaxTotalMinor) {
@@ -1510,6 +1511,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 			if total, _ := orderTotal(terms.PriceMinor, terms.Quantity); total != nil && *total > *m && *amount <= *m &&
 				(snap.AuthorizedMaxMinor == nil || *snap.AuthorizedMaxMinor <= *m) {
 				key, values["total"] = "card.facts.listed_over", money(*total)
+				listedSaid = true
 			}
 			parts = append(parts, w.Line(key, values))
 		case len(broken) > 0:
@@ -1523,7 +1525,8 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		parts = append(parts, w.Line("card.facts.over", limitValues(broken)))
 	}
 	for _, d := range r.Differences {
-		if d.Field == offerOwesField {
+		// Not twice: the listed total is already said beside the limit.
+		if d.Field == offerOwesField && !listedSaid {
 			parts = append(parts, d.Text)
 		}
 	}
