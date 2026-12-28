@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""A person's yes to an outcome pack's compiled judge spec, sealed, and what a run reads of it (#3944).
+
+    pack_approval.py approve --profile BOOK --spec packs/NAME/compiled/compiled.json \\
+        [--judge-cmd '<the run's judge command>'] --at RFC3339        # shows the criteria; seals nothing
+    ... --yes                                                         # seals the person's yes
+    pack_approval.py skip --profile BOOK --spec ... --at RFC3339      # seals that nobody was asked
+
+The yes covers two digests: of compiled.json (every criterion's question and "met means" text), and of what
+the judge command adds when it runs (its instruction_template_digest: template, verdict meanings, system
+prompt). No approver name is recorded. A run is never refused: its Result states on each claim what was
+approved (`x-spec-approval`).
+"""
+
+import argparse
+import json
+import pathlib
+import shlex
+import sys
+
+_ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_ROOT / "judge"))
+from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish, run,  # noqa: E402
+                              seal_request, sha256_file)
+from judge_pin import describe_judge  # noqa: E402
+
+RECORD_TYPE = "judge-spec-approval/v1"
+MEMBER = "x-spec-approval"
+APPROVED, CRITERIA_ONLY, NOT_APPROVED, SKIPPED = "approved", "criteria_only", "not_approved", "skipped"
+
+
+def template_digest_of(described):
+    """The judge's instruction_template_digest, from describe_judge's answer (a bare digest or an object)."""
+    return described if isinstance(described, str) else described["instruction_template_digest"]
+
+
+def status(ctl, profile, spec_path, template_digest):
+    """{status, record?} for a run of the compiled spec at `spec_path` whose judge adds `template_digest`
+    (None: no judge). Only records the profile sealed itself count, and the newest one for this spec wins."""
+    spec_digest = sha256_file(spec_path)
+    found = None
+    for entry in list_capsules(ctl, profile):
+        if entry.get("record_type") != "own_capsule":
+            continue
+        body = payload(ctl, profile, entry["capsule_id"])
+        if isinstance(body, dict) and body.get("record_type") == RECORD_TYPE and body.get("spec_digest") == spec_digest:
+            found = (entry["capsule_id"], body)
+    if found is None:
+        return {"status": NOT_APPROVED}
+    record_id, body = found
+    if body.get("decision") != APPROVED:
+        said = SKIPPED
+    elif template_digest is not None and body.get("instruction_template_digest") != template_digest:
+        said = CRITERIA_ONLY
+    else:
+        said = APPROVED
+    return {"status": said, "record": record_id}
+
+
+def annotate(document, stated):
+    """`stated` (status()'s answer) on every claim of a Result document."""
+    for claim in document["claims"]:
+        claim[MEMBER] = dict(stated)
+    return document
+
+
+def approval_request(decision, contract, spec_digest, template_digest, operator, at):
+    """The seal request of one approval or skip. Only a person's yes carries a Disposition: it is the one
+    `terms publish --deploy` seals (compiler/studio/terms.py decision), so a skip can never read as a yes."""
+    body = {"record_type": RECORD_TYPE, "contract": contract, "spec_digest": spec_digest, "decision": decision}
+    if template_digest is not None:
+        body["instruction_template_digest"] = template_digest
+    action_id = f"urn:evidencebook-skills:judge-spec-approval:{contract}:{spec_digest[:16]}:{at}"
+    request = seal_request(action_id, operator, "outcome-pack-author", at, body)
+    if decision == APPROVED:
+        sys.path.insert(0, str(_ROOT / "compiler" / "studio"))
+        sys.path.insert(0, str(_ROOT / "compiler"))
+        import terms  # noqa: PLC0415 (a skip needs none of its imports)
+
+        refs = [("pack_digest", spec_digest)]
+        if template_digest is not None:
+            refs.append(("instruction_template", template_digest))
+        sealed = terms.decision("approve", contract, spec_digest, "outcome-pack-author", refs, at)
+        request["capsule"].update({k: sealed[k] for k in ("ActionType", "Provenance", "Disposition", "References")})
+    return request
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("action", choices=("approve", "skip"))
+    ap.add_argument("--profile", required=True)
+    ap.add_argument("--spec", required=True, type=pathlib.Path, help="the pack's compiled/compiled.json")
+    ap.add_argument("--judge-cmd", default=shlex.join(["python3", str(_ROOT / "judge" / "judges" / "jev_judge.py")]),
+                    help="the judge command the runs use (default: the runs' own default)")
+    ap.add_argument("--yes", action="store_true", help="the person said yes (approve only)")
+    ap.add_argument("--at", required=True, help="RFC3339 UTC; the same --at re-run seals the same record")
+    ap.add_argument("--work", type=pathlib.Path, default=pathlib.Path(".skill-actions"))
+    ap.add_argument("--capsulectl", default="capsulectl")
+    args = ap.parse_args(argv)
+    try:
+        spec = json.loads(args.spec.read_text())
+        contract = spec["contract"]
+        spec_digest = sha256_file(args.spec)
+        template = template_digest_of(describe_judge(args.judge_cmd))
+        decision = APPROVED if args.action == "approve" else SKIPPED
+        answer = {"contract": contract, "spec_digest": spec_digest, "instruction_template_digest": template}
+        if decision == APPROVED and not args.yes:
+            print(json.dumps(dict(answer, sealed=False,
+                                  criteria=[{"id": c["id"], "claim": c["claim"]} for c in spec["clauses"]],
+                                  next="show the person these criteria; run again with --yes only on their yes"),
+                             indent=1))
+            return 0
+        operator = run(args.capsulectl, "profile", "show", args.profile)["Operator"]
+        args.work.mkdir(parents=True, exist_ok=True)
+        request = approval_request(decision, contract, spec_digest, template, operator, args.at)
+        record = publish(args.capsulectl, args.profile, request, args.work,
+                         f"spec-approval-{spec_digest[:16]}-{decision}")
+    except (EvidenceUnavailable, OSError, ValueError, KeyError) as e:
+        print(f"evidence unavailable: {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(dict(answer, sealed=True, decision=decision, record=record), indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

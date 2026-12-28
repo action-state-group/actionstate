@@ -155,6 +155,19 @@ python3 compiler/evidence_contract.py compile packs/NAME/pack-source.yaml
 `packs/catalog.json` records each pack's digest, so refresh it after a compile with
 `python3 compiler/check_catalog.py --write` (without `--write` it only checks).
 
+Before judging, ask the person to approve what the judge will be asked. This shows each criterion as the judge
+gets it and seals nothing:
+
+```sh
+python3 judge/pack_approval.py approve --profile BOOK --spec packs/NAME/compiled/compiled.json --at "$(date -u +%FT%TZ)"
+```
+
+Show them that text. On their yes, run the same command with `--yes`. If they do not want to be asked, run
+`skip` instead of `approve`, which records that nobody approved. Never pass `--yes` without their yes. Give it
+the `--judge-cmd` the runs will use when that is not the default: the yes covers the criteria and the judge's
+own instructions. The record names no person. A run of a pack nobody approved still runs, and each claim of its
+Result says what was approved. An edit to the criteria needs a new yes.
+
 Then judge, with the command for where the runs are. Case books on a profile's shelf (`capsulectl book case
 list --profile BOOK` lists them):
 

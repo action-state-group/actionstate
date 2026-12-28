@@ -77,6 +77,7 @@ from rollup import (RollupError, all_criteria_from_clauses, all_required_met,  #
                     checks_from_clauses, check_verdicts, informational_from_clauses,
                     never_out_of_scope_from_clauses)
 import calibration_claims  # noqa: E402
+import pack_approval  # noqa: E402
 import day_record  # noqa: E402
 import subject_history  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
@@ -720,6 +721,8 @@ def main(argv):
         expected_pin, expected_pin_input = resolve_pin(args.capsulectl, spec, judge_model_id, args.judge_cmd, root,
                                                        work, args.judge_timeout)
         require_pin_for_judged_clauses(spec, expected_pin)
+        template = ((expected_pin_input or {}).get("sampling_params") or {}).get("instruction_template_digest")
+        approval = pack_approval.status(args.capsulectl, args.profile, args.spec, template)
         by_case, bodies, own = collect_reports(args.capsulectl, args.profile, contract, expected_pin, expected_pack,
                                           conflicts)
         determinations = report_determinations(bodies)
@@ -798,6 +801,7 @@ def main(argv):
                 except RollupError as e:
                     print(json.dumps({"evidence_unavailable": str(e)}, indent=2))
                     return 2
+            pack_approval.annotate(day_doc, approval)
             out_path = args.out / f"result-v0-{safe_filename(day_label)}.json"
             out_path.write_text(json.dumps(day_doc, indent=2))
             entry.update(cases=headline_from_result(day_doc, informational)["cases"], claims=len(day_doc["claims"]),

@@ -1494,6 +1494,8 @@ class GoosePinInTheDayResult(unittest.TestCase):
         doc = json.loads(result.read_text())
         judged = [c for c in doc["claims"] if c["tier"] == "judged"]
         self.assertTrue(judged)
+        # #3944: nobody approved this spec, so the run goes on and every claim says so.
+        self.assertEqual({c["x-spec-approval"]["status"] for c in doc["claims"]}, {"not_approved"})
         for claim in judged:
             pin = claim["x-judge-pin"]["pin"]
             self.assertEqual(pin, self.pin)

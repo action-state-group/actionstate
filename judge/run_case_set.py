@@ -102,6 +102,7 @@ from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload, payloads,  # noqa: E402
                               provenance_mode_of, run, seal_request)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input, template_of  # noqa: E402
+import pack_approval  # noqa: E402
 from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contract_ref, TITLE_SEPARATOR  # noqa: E402
 from rollup import (RollupError, all_criteria_from_clauses, informational_from_clauses,  # noqa: E402
                     never_out_of_scope_from_clauses)
@@ -1419,6 +1420,10 @@ def main(argv):
         log["human_regrades"] = document["x-human-regrades"]["state"]
         # Who graded, from the ratings this Result cites and nowhere else (#36); not part of the sealed Result.
         log["graders"] = human_rating.statements([body for _, _, body in regrades])
+        # Whether a person approved the spec this run judged with (#3944); the run goes on either way.
+        template = ((pin_input or {}).get("sampling_params") or {}).get("instruction_template_digest")
+        log["spec_approval"] = pack_approval.status(args.capsulectl, args.profile, args.spec, template)
+        pack_approval.annotate(document, log["spec_approval"])
         result_path, presentation, card = wire(args, args.spec, document, work)
         log.update(publish_report(args.capsulectl, args, result_path, presentation, card or "outcome", work,
                                   args.out / "report.html", plan, window_before_seal=before_seal,
