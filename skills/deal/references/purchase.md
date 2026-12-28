@@ -89,6 +89,17 @@ A retail checkout is almost always the second shape.
    keep a list of shops never to buy from (`deal pack deny --domain DOMAIN`,
    or `--email`, `--phone`, `--profile-id`, `--relay-address`; taking one off
    the list needs their own answer, `--remove`).
+
+   **A business order: the business rules.** When the pack is the business
+   rules pack (`asg/admission_business/1.0.0`), approve and admit it as above
+   with `--pack`. It is for an order paid by invoice: state the rail as
+   `invoice` in the opening, and the payment term in the offer's
+   `terms.conditions.payment_term`. As soon as an offer or confirmation states
+   a bank account, agree it as `terms.conditions.bank_account`. Pass every
+   agreed condition again in the `terms.conditions` of every check, payment
+   included: one left out is reported as not compared, and at payment the check
+   asks. A payment under these rules is referenced only by the seller's order
+   number.
 2. **The offer.** Write the offer's members to a file (the role, the other
    side's key in `to`, the terms, the admission pack's digest, `agree_by`,
    the rows each side owes, who referees a dispute and where). The terms of a
