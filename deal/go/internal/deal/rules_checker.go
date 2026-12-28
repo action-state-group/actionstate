@@ -1149,9 +1149,14 @@ func agentEffortOf(capsuleID string, events []sealedEvent) agentEffort {
 		}
 	}
 	if item == "" {
-		// A check that states no item is about the one agreed.
-		if state, err := foldDeal(events); err == nil {
-			item = state.agreed.Item
+		// A check that states no item is about the deal's item as it stood at
+		// the check, a change since the agreement included.
+		upto := events
+		if i := slices.IndexFunc(events, func(se sealedEvent) bool { return se.CapsuleID == capsuleID }); i >= 0 {
+			upto = events[:i+1]
+		}
+		if state, err := foldDeal(upto); err == nil {
+			item = state.terms.Item
 		}
 	}
 	out.RecommendedBought = recommended != "" && sameItemName(recommended, item)

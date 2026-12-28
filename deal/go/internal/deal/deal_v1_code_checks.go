@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -100,10 +102,16 @@ func failedPayment(a dealAct) bool {
 	return a.Action == "pay" && a.AuthorizedBy != "" && a.AmountMinor == nil && a.Direction == ""
 }
 
+// returnAct says whether an act is a return sent: an x-deal-v1 return is kept
+// as a commit that names it (v1ActEvent).
+func returnAct(a dealAct) bool {
+	return a.Action == "commit" && (a.Description == xdealv1.ActReturnUsed || a.Description == xdealv1.ActReturnUnused)
+}
+
 // purchaseAct says whether an event of this deal is a purchase taken: a failed
-// payment is none.
+// payment is none, and neither is a return.
 func purchaseAct(events []sealedEvent, ev dealEvent) bool {
-	if len(events) == 0 || events[0].Event.Open == nil || ev.Kind != "act" || ev.Act == nil || ev.Act.Direction == "in" || failedPayment(*ev.Act) {
+	if len(events) == 0 || events[0].Event.Open == nil || ev.Kind != "act" || ev.Act == nil || ev.Act.Direction == "in" || failedPayment(*ev.Act) || returnAct(*ev.Act) {
 		return false
 	}
 	return slices.Contains(countedPurchases,
@@ -122,6 +130,9 @@ func everydayEvaluated(ev dealEvent) bool {
 // one before the purchase, not the worst.
 func replacedChecks(events []sealedEvent, permitted map[string]string) map[string]bool {
 	latest, out := map[string]string{}, map[string]bool{}
+	// failed are the checks whose payment failed: they bought nothing, so once
+	// the deal holds a purchase they answer nothing for it.
+	failed, bought := map[string]bool{}, false
 	for _, se := range events {
 		switch ev := se.Event; {
 		case everydayEvaluated(ev) && permitted[se.CapsuleID] != "":
@@ -129,9 +140,18 @@ func replacedChecks(events []sealedEvent, permitted map[string]string) map[strin
 				out[before] = true
 			}
 			latest[ev.Check.Action] = se.CapsuleID
+		case ev.Kind == "act" && ev.Act != nil && failedPayment(*ev.Act):
+			if check := latest[ev.Act.Action]; check != "" {
+				failed[check] = true
+			}
 		case purchaseAct(events, ev):
+			bought = true
+			delete(failed, latest[ev.Act.Action])
 			delete(latest, ev.Act.Action)
 		}
+	}
+	if bought {
+		maps.Copy(out, failed)
 	}
 	return out
 }
