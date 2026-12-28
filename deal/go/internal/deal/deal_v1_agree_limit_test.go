@@ -393,12 +393,52 @@ func TestBothFiguresAreSaidWhenTheRowsOweLess(t *testing.T) {
 		if !c.admitted {
 			out, err := invoke(t, "", admitPackArgs(dealID, t)...)
 			require.ErrorIs(t, err, evidencecli.ErrRefused, out)
-			assert.Contains(t, out, "This costs $120.00")
+			assert.Contains(t, out, "At the listed price this comes to $120.00, more than the $100.00 you set.")
 			assert.Contains(t, out, "The offer says you pay $100.00.")
 			continue
 		}
 		require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
 		agreed := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
-		assert.Contains(t, agreed["say"], "At the listed price the order comes to $120.00; the offer says you pay $100.00.")
+		assert.Contains(t, agreed["say"], "At the listed price the order comes to $120.00; the offer says you pay $100.00. I will ask you before I pay.")
+	}
+}
+
+// A charge within the limit on an order whose listed total is over it names
+// the listed figure beside the limit.
+func TestAPayCardOverOnlyByTheListedPriceSaysSo(t *testing.T) {
+	w, _ := evidencecli.ActiveWording(evidencecli.Profile{})
+	money := func(m int64) string { return formatMoney(m, "USD") }
+	price, limit, charge := int64(6000), int64(10000), int64(10000)
+	state := dealState{}
+	state.intent.MaxTotalMinor = &limit
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "over_limit"}}}
+	line := cardFactsLine(w, state, dealSnapshot{Action: "pay", AmountMinor: &charge}, r, dealTerms{Quantity: 2, PriceMinor: &price}, money, money, true, true, nil)
+	assert.Contains(t, line, "At the listed price the order comes to $120.00, over your $100.00 per-order limit")
+	// A charge over the limit is said as before.
+	charge = 12000
+	line = cardFactsLine(w, state, dealSnapshot{Action: "pay", AmountMinor: &charge}, r, dealTerms{Quantity: 2, PriceMinor: &price}, money, money, true, true, nil)
+	assert.NotContains(t, line, "listed price")
+}
+
+// A payment on an offer whose rows owe less than its listed total is asked
+// about with both figures; one that owes the listed total is not.
+func TestAPaymentUnderTheListedTotalAsks(t *testing.T) {
+	for _, owed := range []int64{4000, 8000} {
+		approvedRetail(t)
+		offer := strings.Replace(retailOffer(4000), `"price_minor": 4000`, `"quantity": 2, "price_minor": 4000`, 1)
+		offer = strings.Replace(offer, `"amount_minor": 4000`, fmt.Sprintf(`"amount_minor": %d`, owed), 1)
+		dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+		dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
+			writeJSON(t, `{"verbatim":"two lamps","max_total_minor":10000,"asked":{"item":"lamp","quantity":2}}`), "--opening", writeJSON(t, v1Opening))
+		require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+		dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
+		input := fmt.Sprintf(`{"action":"pay","amount_minor":%d,"authorized_max_minor":%[1]d,"terms":{"item":"lamp","quantity":2,"price_minor":4000,"currency":"USD"},"who":%s,"recourse":{"rail":"card","refundable":true},"payment_ref_after_payment":true}`, owed, kettleWho)
+		out, _ := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, input), "--summary")
+		if owed == 4000 {
+			assert.Contains(t, out, "I said I'd check with you before paying")
+			assert.Contains(t, out, "the offer says you pay $40.00")
+		} else {
+			assert.NotContains(t, out, "the offer says you pay")
+		}
 	}
 }

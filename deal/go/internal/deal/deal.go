@@ -2725,7 +2725,15 @@ func dealCheckCommand() *cobra.Command {
 			// pauses for it, so the user's answer is sealed (capsule-cli#344).
 			state.promisedAsk = promisedPay(events, state, snap)
 			state.saidNo = saidNoTo(events, snap.Action)
+			// An offer whose listed total is over what its rows have the buyer
+			// pay is asked about at each payment (actionstate#3894).
+			offerOwes, err := s.offerUnderListed(ctx, dealID, snap.Action)
+			if err != nil {
+				return err
+			}
+			state.promisedAsk = state.promisedAsk || offerOwes != ""
 			result := evaluateDeal(state, snap)
+			sayOfferOwes(&result, offerOwes)
 			result.Materiality = predicate.Ref()
 			if result.Remote, err = dealRemoteCheck(ctx, state, snap, result); err != nil {
 				return err

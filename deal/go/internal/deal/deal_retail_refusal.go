@@ -215,8 +215,12 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 			case l.Currency != order.Currency:
 				add("retail.refused.currency", "retail.refused.next.currency", map[string]string{"currency": order.Currency, "limit": l.Currency})
 			default:
-				add("retail.refused.limit", "retail.refused.next.limit",
-					map[string]string{"amount": wireMoney(order.Amount, order.Currency), "limit": wireMoney(l.Amount, l.Currency)})
+				key := "retail.refused.limit"
+				if order.offerOwes != "" {
+					key = "retail.refused.limit_listed"
+				}
+				add(key, "retail.refused.next.limit",
+					map[string]string{"amount": wireMoney(order.Amount, order.Currency), "limit": wireMoney(l.Amount, l.Currency), "owed": order.offerOwes})
 			}
 		case "refundable-card":
 			// The thresholds are the pack's (see checkoutCauses).

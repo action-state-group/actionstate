@@ -240,3 +240,42 @@ func rowsUnderListed(prop *xdealv1.ProposeBody) (total, owed *int64, currency st
 	}
 	return total, rows, strings.ToUpper(currency)
 }
+
+// offerOwesField marks the promised_ask difference raised for an offer whose
+// rows owe less than its listed total: its text is what the card says.
+const offerOwesField = "offer_owes"
+
+// offerUnderListed is what the card of a payment on a v1 deal says the offer
+// has the buyer pay, when that is less than the listed total; "" otherwise.
+func (s *dealSession) offerUnderListed(ctx context.Context, dealID, action string) (string, error) {
+	if !s.v1 || action != "pay" {
+		return "", nil
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.OfferDigest == "" {
+		return "", err
+	}
+	offer, err := s.offerByDigest(ctx, d.OfferDigest)
+	if err != nil || offer == nil {
+		return "", libErr(err)
+	}
+	prop, ok := proposeOf(offer.Record)
+	if !ok {
+		return "", nil
+	}
+	_, owed, currency := rowsUnderListed(prop)
+	if owed == nil {
+		return "", nil
+	}
+	w, _ := cli.ActiveWording(s.p)
+	return w.Line("card.facts.offer_owes", cli.V{"owed": formatMoney(*owed, currency)}), nil
+}
+
+// sayOfferOwes puts the offer's figure on the difference that paused for it.
+func sayOfferOwes(r *dealCheckResult, owes string) {
+	for i := range r.Differences {
+		if d := &r.Differences[i]; owes != "" && d.Rule == "promised_ask" && d.Field == "" {
+			d.Field, d.Text = offerOwesField, owes
+		}
+	}
+}
