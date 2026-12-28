@@ -226,6 +226,26 @@ class CompanyRelease(unittest.TestCase):
         self.assertIn(COMPANY, (self.home / ".local/lib/capsulectl/plugins/capsulectl-judge").read_text())
         self.assertEqual(keep.read_text(), "mine\n")
 
+    def test_it_says_what_it_found_and_what_it_installs_and_why_before_replacing(self):
+        target = self.home / ".local/bin/capsulectl"
+        write_exe(target, 'echo "capsulectl v9.9.9 (commit abc)"\n')
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        said = (f"found capsulectl v9.9.9 at {target}; replacing it with {CORE}, "
+                f"the version release actionstate/{COMPANY}'s plugins are built for\n")
+        self.assertEqual(run.stdout.count(said), 1, run.stdout)  # the trial install in the scratch HOME says nothing
+        self.assertLess(run.stdout.index(said), run.stdout.index(": installed"))
+        self.assertNotIn("on your PATH", run.stdout)
+
+    def test_a_fresh_install_replaces_nothing_and_another_capsulectl_on_the_path_is_named(self):
+        other = self.stub / "bin" / "capsulectl"
+        write_exe(other, "exit 1\n")
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn(f"no capsulectl at {self.home / '.local/bin/capsulectl'}; installing {CORE}, ", run.stdout)
+        self.assertNotIn("replacing", run.stdout)
+        self.assertIn(f"note: capsulectl on your PATH is {other} (of an unreadable version)", run.stdout)
+
     def test_an_engine_that_cannot_run_is_installed_again(self):
         self.assertEqual(self.run_install().returncode, 0)
         engine = self.home / ".local/bin/capsule-engine"
