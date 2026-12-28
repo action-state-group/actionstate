@@ -886,10 +886,10 @@ it("says whether a person's yes is on record, the worst any claim states (#3944)
   );
   registerStatedJudgePins({ claims: mixed }, doc);
   expect(judgeLine(await tallyJudges(new Map(), mixed)).text).toContain(
-    "nobody's approval of these criteria",
+    "approval of these criteria is not on record",
   );
   // A status the page does not know is no yes.
-  expect(await read(3)).toContain("nobody's approval of these criteria");
+  expect(await read(3)).toContain("approval of these criteria is not on record");
   expect(judgeLine(await tallyJudges(new Map(), [])).text).not.toContain(
     "approv",
   );

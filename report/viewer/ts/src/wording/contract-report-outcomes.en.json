@@ -414,7 +414,7 @@
     "prov.judge.nothing": "not stated in this file",
     "prov.judge.approval.approved": "The producer states that a person's yes to these criteria is on record and that the judge's general instructions have not changed since.",
     "prov.judge.approval.criteria_only": "The approval covers the criteria only: the judge's general instructions changed after the approval.",
-    "prov.judge.approval.not_approved": "Not approved: nobody's approval of these criteria is on record.",
+    "prov.judge.approval.not_approved": "Not approved: approval of these criteria is not on record for every judged result.",
     "prov.judge.approval.skipped": "Not approved: nobody was asked.",
     "prov.witness.label": "Witnessed by",
     "prov.witness.stated": "{witnesses}: stated by the file, not checked here.",

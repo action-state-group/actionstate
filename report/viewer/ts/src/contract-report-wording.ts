@@ -789,7 +789,7 @@ const EARLIER_LOCKED_WORDS: Readonly<Record<string, readonly string[]>> = {
     "The approval covers the criteria only: the judge's general instructions changed after the approval.",
   ],
   "prov.judge.approval.not_approved": [
-    "Not approved: nobody's approval of these criteria is on record.",
+    "Not approved: approval of these criteria is not on record for every judged result.",
   ],
   "prov.judge.approval.skipped": ["Not approved: nobody was asked."],
   "prov.witness.stated": [

@@ -7,7 +7,7 @@
     "deployer.stated": "Deployer: {name}, as the producer states",
     "meta.judge.stated": "{model}, as the producer states",
     "meta.judge.approval.criteria_only": "The approval covers the criteria only: the judge's general instructions changed after the approval.",
-    "meta.judge.approval.not_approved": "Not approved: nobody's approval of these criteria is on record.",
+    "meta.judge.approval.not_approved": "Not approved: approval of these criteria is not on record for every judged result.",
     "meta.judge.approval.skipped": "Not approved: nobody was asked.",
     "meta.evaluation": "Evaluation",
     "meta.rules": "Frozen rules",
