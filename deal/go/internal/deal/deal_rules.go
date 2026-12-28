@@ -1127,6 +1127,9 @@ type sealedEvent struct {
 	Digest    string // the x-deal-v0 record digest
 	Sequence  uint64
 	Event     dealEvent
+	// accounts, on the first step of a deal as loaded, is what the share gate
+	// reads an outgoing copy for the deal's accounts with.
+	accounts *accountGate
 }
 
 func (o dealOpen) validate() error {

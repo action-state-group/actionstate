@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
@@ -457,4 +458,30 @@ func TestOnlyTheOffersAccountCallsForThePageSentence(t *testing.T) {
 	assert.True(t, in(`"offer":`+full))
 	assert.False(t, in(`"other":`+full))
 	assert.False(t, in(`"offer":`+strings.Replace(full, "GB29NWBK60161331926819", "ending 6819", 1)))
+}
+
+// actionstate#3827: the gate holds no number, and still finds one the copy
+// writes: as an order number, spaced, in a sentence, in an encoded value.
+func TestTheShareGateFindsARecordedAccount(t *testing.T) {
+	key := make([]byte, 32)
+	form := accountForm(key, "GB29NWBK60161331926819")
+	short := accountForm(key, "482913")
+	g := &accountGate{key: key, forms: map[string]bool{form: true, short: true}, endings: map[string]bool{"6819": true, "2913": true}}
+	for _, text := range []string{
+		`{"payment_ref":{"value":"482913"}}`,
+		`ORDER482913`,
+		`pay account 48 29-13 today`,
+		`Send it to gb29 nwbk 6016 1331 9268 19, please.`,
+		`{"note":"` + base64.StdEncoding.EncodeToString([]byte(`account 482913 and nothing else`)) + `"}`,
+		`４８２９１３`,
+	} {
+		assert.ErrorContains(t, g.check([]byte(text)), "bank account number", text)
+	}
+	for _, text := range []string{`order 592913`, `4829,13`, `ending 6819`, form, `GB94BARC10201533336819`} {
+		assert.NoError(t, g.check([]byte(text)), text)
+	}
+	lost := &accountGate{forms: g.forms, endings: g.endings}
+	assert.ErrorContains(t, lost.check([]byte("anything")), "no longer holds the deal's account key")
+	var none *accountGate
+	assert.NoError(t, none.check([]byte("482913")))
 }

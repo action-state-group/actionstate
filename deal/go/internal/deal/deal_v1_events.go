@@ -82,7 +82,11 @@ func (s *dealSession) v1Events(ctx context.Context, dealID string) ([]sealedEven
 	if err != nil {
 		return nil, libErr(err)
 	}
-	return v1EventsOf(dealID, steps)
+	events, err := v1EventsOf(dealID, steps)
+	if err != nil {
+		return nil, err
+	}
+	return s.withAccountGate(ctx, dealID, events)
 }
 
 // v1StoredEvents reads a v1 deal's local event list in order, as stored,

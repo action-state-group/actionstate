@@ -470,7 +470,15 @@ func (s *dealSession) logEntries(ctx context.Context) ([]cll.Entry, error) {
 // chain of record digests. A last step that was indexed but never reached
 // the log (a crash between the two writes) is recovered by publishing it
 // from the stored step; its Capsule must come out identical.
-func (s *dealSession) load(ctx context.Context, dealID string) (_ []sealedEvent, err error) {
+func (s *dealSession) load(ctx context.Context, dealID string) ([]sealedEvent, error) {
+	events, err := s.loadSteps(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	return s.withAccountGate(ctx, dealID, events)
+}
+
+func (s *dealSession) loadSteps(ctx context.Context, dealID string) (_ []sealedEvent, err error) {
 	if s.onBook {
 		return s.loadBook(ctx, dealID)
 	}

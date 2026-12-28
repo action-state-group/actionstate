@@ -454,17 +454,21 @@ func TestANotedAccountIsInNoFileByItsNumber(t *testing.T) {
 		assert.NotContains(t, string(raw), account, "the intent record")
 		assert.Contains(t, string(raw), "ending 2913 sha256-", "the intent record")
 	})
-	for name, args := range map[string][]string{
-		"own bundle":   {"report", "--deal", h.dealID, "--bundle"},
-		"own page":     {"report", "--deal", h.dealID, "--html"},
-		"counterparty": {"report", "--deal", h.dealID, "--share", "counterparty", "--to", "the reader", "--bundle"},
-		"audit":        {"report", "--deal", h.dealID, "--share", "audit", "--to", "the reader", "--bundle"},
-		"adjudicator":  {"report", "--deal", h.dealID, "--share", "adjudicator", "--to", "the reader", "--bundle"},
-		"dispute":      {"dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out"},
+	// A dispute seals a record, so it goes last: a report rests on a checkpoint.
+	for _, c := range []struct {
+		name string
+		args []string
+	}{
+		{"own bundle", []string{"report", "--deal", h.dealID, "--bundle"}},
+		{"own page", []string{"report", "--deal", h.dealID, "--html"}},
+		{"counterparty", []string{"report", "--deal", h.dealID, "--share", "counterparty", "--to", "the reader", "--bundle"}},
+		{"audit", []string{"report", "--deal", h.dealID, "--share", "audit", "--to", "the reader", "--bundle"}},
+		{"adjudicator", []string{"report", "--deal", h.dealID, "--share", "adjudicator", "--to", "the reader", "--bundle"}},
+		{"dispute", []string{"dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out"}},
 	} {
-		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "-"))
-		dealRun(t, append(args, path)...)
-		assert.NotContains(t, string(mustRead(t, path)), account, name)
+		path := filepath.Join(dir, strings.ReplaceAll(c.name, " ", "-"))
+		dealRun(t, append(c.args, path)...)
+		assert.NotContains(t, string(mustRead(t, path)), account, c.name)
 	}
 }
 
@@ -497,5 +501,38 @@ func TestANotedAccountOnAV0Deal(t *testing.T) {
 		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "-"))
 		dealRun(t, append(args, path)...)
 		assert.NotContains(t, string(mustRead(t, path)), account, name)
+	}
+}
+
+// actionstate#3827: a copy for others that writes a noted account is refused,
+// though no step holds the number.
+func TestACopyWritingANotedAccountIsRefused(t *testing.T) {
+	const account = "482913"
+	usePluginVerify(t)
+	for item, refused := range map[string]bool{"lamp 482913": true, "lamp mk2": false} {
+		h := &handshakeV1{seller: newV1Side(t), buyer: newV1Side(t)}
+		dir := t.TempDir()
+		offerFile, agreement := filepath.Join(dir, "offer.json"), filepath.Join(dir, "agreement.json")
+		offer := strings.Replace(oneForum(h.seller.party.signer), `"item": "lamp"`, `"item": "`+item+`"`, 1)
+		require.Contains(t, offer, item)
+		res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", offerFile)
+		h.dealID, h.offer = res["deal_id"].(string), res["offer"].(string)
+		h.seller.act(t)
+		dealRun(t, "receive", offerFile)
+		dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", agreement)
+		h.buyer.act(t)
+		dealRun(t, "receive", agreement)
+		intent := strings.Replace(strings.Replace(v1BuyerIntent, "5000", "9000", 1), `{`, `{"asked":{"conditions":{"bank_account":"`+account+`"}},`, 1)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, intent), "--opening", writeJSON(t, v1Opening))
+		dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(dir, "buyer.json"))
+		dealRun(t, "tick", "--now")
+		args := []string{"report", "--deal", h.dealID, "--share", "counterparty", "--to", "the reader", "--bundle", filepath.Join(dir, "copy.json")}
+		if !refused {
+			dealRun(t, args...)
+			continue
+		}
+		refusal := v1Err(t, args...)
+		assert.Contains(t, refusal, "bank account number")
+		assert.NotContains(t, refusal, account)
 	}
 }
