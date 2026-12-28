@@ -34,10 +34,10 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	assert.Contains(t, blamed(`{"note":"side"}`), "message.text")
 	// A number taken off leaves the bundle JSON, so "side" as a member name
 	// stays unblamed.
-	numbered := append(placed, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "481516"}}})
+	numbered := append(slices.Clone(placed), sealedEvent{Event: dealEvent{Kind: "claim", Claim: &dealClaim{Text: "481516"}}})
 	s5, w5, p5 := gateSecrets(numbered)
 	page := []byte(`<p>deal</p><script>window.__BUNDLE__ = {"side":"buyer","price_minor":481516};</script>`)
-	assert.Equal(t, "message.text", gateRefusedFields(page, numbered, s5, w5, p5, nil))
+	assert.Equal(t, "claim.text", gateRefusedFields(page, numbered, s5, w5, p5, nil))
 	// More values than are tried: no field is named.
 	many := slices.Clone(events)
 	var text []string
