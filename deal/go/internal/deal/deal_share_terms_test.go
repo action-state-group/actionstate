@@ -470,6 +470,8 @@ func TestTheShareGateFindsARecordedAccount(t *testing.T) {
 	for _, text := range []string{
 		`{"payment_ref":{"value":"482913"}}`,
 		`ORDER482913`,
+		`482913X`,
+		`ORDERGB29NWBK60161331926819REF`,
 		`pay account 48 29-13 today`,
 		`Send it to gb29 nwbk 6016 1331 9268 19, please.`,
 		`{"note":"` + base64.StdEncoding.EncodeToString([]byte(`account 482913 and nothing else`)) + `"}`,
@@ -480,6 +482,11 @@ func TestTheShareGateFindsARecordedAccount(t *testing.T) {
 	for _, text := range []string{`order 592913`, `4829,13`, `ending 6819`, form, `GB94BARC10201533336819`} {
 		assert.NoError(t, g.check([]byte(text)), text)
 	}
+	lettered := accountForm(key, "AB482913")
+	l := &accountGate{key: key, forms: map[string]bool{lettered: true}, endings: map[string]bool{"2913": true}}
+	assert.ErrorContains(t, l.check([]byte(`{"value":"ORDERAB482913"}`)), "bank account number")
+	short16 := &accountGate{key: key[:16], forms: g.forms, endings: g.endings}
+	assert.ErrorContains(t, short16.check([]byte("anything")), "no longer holds the deal's account key")
 	lost := &accountGate{forms: g.forms, endings: g.endings}
 	assert.ErrorContains(t, lost.check([]byte("anything")), "no longer holds the deal's account key")
 	var none *accountGate

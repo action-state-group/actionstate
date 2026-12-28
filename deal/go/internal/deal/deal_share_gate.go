@@ -1477,7 +1477,7 @@ func luhn(digits string) bool {
 // every run of the copy that could be written as an account is digested under
 // the deal's key and compared.
 type accountGate struct {
-	key     []byte // nil: the store no longer holds it
+	key     []byte // not 32 bytes: the store no longer holds it
 	forms   map[string]bool
 	endings map[string]bool
 }
@@ -1534,7 +1534,6 @@ func (s *dealSession) withAccountGate(ctx context.Context, dealID string, events
 
 var (
 	accountRuns = regexp.MustCompile(`[A-Za-z0-9]+`)
-	digitRuns   = regexp.MustCompile(`[0-9]+`)
 	// accountGap is what normalizedAccount takes out of a number.
 	accountGap = regexp.MustCompile(`^[ \-./]+$`)
 )
@@ -1545,16 +1544,14 @@ const (
 )
 
 // check refuses data that writes one of the deal's accounts, spaced or glued
-// to other words, in the text or in an encoded value of it. Each run is read
-// with at most accountMaxLength characters of what follows it, so the work
-// grows with the text's length, not its square.
+// to other words, in the text or in an encoded value of it.
 func (g *accountGate) check(data []byte) error { return g.checkDepth(data, 0) }
 
 func (g *accountGate) checkDepth(data []byte, depth int) error {
 	if g == nil {
 		return nil
 	}
-	if g.key == nil {
+	if len(g.key) != 32 {
 		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
 	}
 	folded := []byte(foldText(string(data)))
@@ -1567,24 +1564,27 @@ func (g *accountGate) checkDepth(data []byte, depth int) error {
 			}
 		}
 	}
-	// Letters and digits together, then digits alone, for a number with a
-	// word written against it.
-	for _, runs := range []*regexp.Regexp{accountRuns, digitRuns} {
-		locs := runs.FindAllIndex(folded, -1)
-		n := make([]byte, 0, accountMaxLength)
-		for i := range locs {
-			n = n[:0]
-			for j := i; j < len(locs); j++ {
-				if j > i && !accountGap.Match(folded[locs[j-1][1]:locs[j][0]]) {
-					break
-				}
-				if len(n)+locs[j][1]-locs[j][0] > accountMaxLength {
-					break
-				}
-				n = append(n, bytes.ToUpper(folded[locs[j][0]:locs[j][1]])...)
-				if g.holds(string(n)) {
-					return cli.InputError("refusing to write the copy: it carries the deal's bank account number")
-				}
+	// The text's letters and digits, joined where only what
+	// normalizedAccount removes stands between them; a break elsewhere.
+	joined := make([]byte, 0, len(folded))
+	end := 0
+	for _, loc := range accountRuns.FindAllIndex(folded, -1) {
+		if len(joined) > 0 && !accountGap.Match(folded[end:loc[0]]) {
+			joined = append(joined, '\n')
+		}
+		joined = append(joined, bytes.ToUpper(folded[loc[0]:loc[1]])...)
+		end = loc[1]
+	}
+	// An account ends with its recorded last four, so only the runs ending
+	// there are digested, each at most accountMaxLength long: the work grows
+	// with the text's length, and a number glued to other words is found.
+	for e := accountMinDigits; e <= len(joined); e++ {
+		if !g.endings[string(joined[e-4:e])] {
+			continue
+		}
+		for b := e - 4; b >= 0 && e-b <= accountMaxLength && joined[b] != '\n'; b-- {
+			if g.holds(string(joined[b:e])) {
+				return cli.InputError("refusing to write the copy: it carries the deal's bank account number")
 			}
 		}
 	}
@@ -1592,8 +1592,5 @@ func (g *accountGate) checkDepth(data []byte, depth int) error {
 }
 
 func (g *accountGate) holds(n string) bool {
-	if !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < accountMinDigits {
-		return false
-	}
-	return g.endings[lastFour(n)] && g.forms[accountForm(g.key, n)]
+	return accountNumber.MatchString(n) && len(nonDigit.ReplaceAllString(n, "")) >= accountMinDigits && g.forms[accountForm(g.key, n)]
 }

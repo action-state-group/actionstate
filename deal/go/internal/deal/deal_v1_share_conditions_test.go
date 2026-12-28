@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"context"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -447,6 +448,11 @@ func TestANotedAccountIsInNoFileByItsNumber(t *testing.T) {
 	dealRun(t, "tick", "--now")
 
 	withSession(t, func(s *dealSession) {
+		for _, read := range []func(context.Context, string) ([]sealedEvent, error){s.v1Events, s.v1StoredEvents} {
+			events, err := read(t.Context(), h.dealID)
+			require.NoError(t, err)
+			assert.ErrorContains(t, v1GateScrubbed([]byte(`{"payment_ref":{"kind":"acp.order_id","value":"`+account+`"}}`), events, dealprofile.AudienceAudit), "bank account number")
+		}
 		journal, err := s.v1DealJournal(t.Context(), h.dealID)
 		require.NoError(t, err)
 		raw, err := json.Marshal(journal)

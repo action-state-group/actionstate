@@ -100,7 +100,11 @@ func (s *dealSession) v1StoredEvents(ctx context.Context, dealID string) ([]seal
 	if err != nil {
 		return nil, libErr(err)
 	}
-	return v1EventsOf(dealID, steps)
+	events, err := v1EventsOf(dealID, steps)
+	if err != nil {
+		return nil, err
+	}
+	return s.withAccountGate(ctx, dealID, events)
 }
 
 // v1EventsOf reads the store's steps as this plugin's events. A step written
