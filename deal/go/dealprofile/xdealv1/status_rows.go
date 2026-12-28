@@ -127,6 +127,11 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 	var rulingAt []int
 	if adj := own.Adjudicator; adj.V != nil {
 		for i, r := range b.CaseBook {
+			// A ruling with stepped_in under the referee's key is refused
+			// (PROFILE section 5), and the backup's is not read yet.
+			if rb, ok := bodyOf[RulingBody](r.Record.Body); ok && rb.SteppedIn != "" {
+				continue
+			}
 			if r.Record.Block.RecordType == TypeRuling && r.Record.Block.DealID == b.Offer.Block.DealID {
 				rulings = append(rulings, r)
 				rulingAt = append(rulingAt, i)

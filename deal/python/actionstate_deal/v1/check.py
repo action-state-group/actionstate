@@ -888,6 +888,14 @@ def check_ruling(ruling: Any, agreement: Any) -> None:
         raise _err(STAGE_AGREEMENT, "the ruling is of another deal")
     if r.body["forum"] not in (a.body["forums"] or ()):
         raise _err(STAGE_AGREEMENT, f"the ruling's forum {r.body['forum']} is not one the agreement accepts")
+    # Only the backup adjudicator signs a ruling with stepped_in (PROFILE
+    # section 5), and no reader takes the backup's key yet: signed by the
+    # referee, it is refused.
+    if r.body.get("stepped_in"):
+        raise _err(STAGE_AGREEMENT, "a ruling with stepped_in is the backup adjudicator's: "
+                                    "signed by the referee it is refused")
+    if isinstance(a.body.get("backup_adjudicator"), dict) and not r.body.get("dispute"):
+        raise _err(STAGE_AGREEMENT, "a ruling of a deal with a backup adjudicator carries dispute")
 
 
 def check_agreement(agreement: Any, offer: Any, held_acceptor_agreement: str) -> None:

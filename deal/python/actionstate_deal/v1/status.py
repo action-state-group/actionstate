@@ -390,6 +390,10 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
     rulings: list[tuple[TimedRecord, int]] = []
     if isinstance(own["adjudicator"], dict):
         for i, r in enumerate(b.case_book):
+            # A ruling with stepped_in under the referee's key is refused
+            # (PROFILE section 5), and the backup's is not read yet.
+            if r.record.record_type == TYPE_RULING and r.record.body.get("stepped_in"):
+                continue
             if r.record.record_type == TYPE_RULING and r.record.block["deal_id"] == b.offer.block["deal_id"]:
                 rulings.append((r, i))
 

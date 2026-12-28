@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package xdealv1
+
+import (
+	"encoding/json"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+)
+
+// The cases of rule 17 and the referee's ruling (actionstate#668), one file
+// each, which the Rust and Python ports replay.
+const disputeCaseDir = "../../../../testdata/deal-v1/dispute-copy/cases"
+
+type sharedCase struct {
+	Kind string `json:"kind"`
+	// copy
+	Bundle     json.RawMessage `json:"bundle,omitempty"`
+	Definition json.RawMessage `json:"definition,omitempty"`
+	Checked    []string        `json:"checked,omitempty"`
+	// facts
+	AgreementRole string         `json:"agreement_role,omitempty"`
+	Offered       []Row          `json:"offered,omitempty"`
+	Records       []sharedRecord `json:"records,omitempty"`
+	Facts         []string       `json:"facts,omitempty"`
+	// ruling
+	Ruling    json.RawMessage `json:"ruling,omitempty"`
+	Agreement json.RawMessage `json:"agreement,omitempty"`
+	// status
+	Books  json.RawMessage   `json:"books,omitempty"`
+	At     string            `json:"at,omitempty"`
+	Stamps json.RawMessage   `json:"stamps,omitempty"`
+	Rows   map[string]string `json:"rows,omitempty"`
+	Want   string            `json:"want,omitempty"`
+}
+
+type sharedRecord struct {
+	Role   string          `json:"role"`
+	Record json.RawMessage `json:"record"`
+}
+
+// shared writes c to its file (EB_WRITE_DEAL_V1_VECTORS=1) and gives what the
+// file holds; a bundle is built anew each run, so it is read from the file.
+func shared(t *testing.T, name string, c sharedCase) sharedCase {
+	t.Helper()
+	path := filepath.Join(disputeCaseDir, name+".json")
+	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1" {
+		require.NoError(t, os.MkdirAll(disputeCaseDir, 0o755))
+		require.NoError(t, os.WriteFile(path, append(extJSON(t, c), '\n'), 0o644))
+	}
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+	var out sharedCase
+	require.NoError(t, json.Unmarshal(raw, &out))
+	return out
+}
+
+func encoded(t *testing.T, r Record) json.RawMessage {
+	t.Helper()
+	payload, _, err := Encode(r)
+	require.NoError(t, err)
+	return payload
+}
+
+func TestDisputeRule17Copies(t *testing.T) {
+	const due = "r13_1_cardholder_expected_date_or_address"
+	dated := func() bundleDeal {
+		return newBundleDealWith(t, func(o *ProposeBody) {
+			o.TermsRows.Rows[1].Kind = RowKindDelivery
+			o.TermsRows.Rows[1].Due = Date{At: "2026-11-05T23:59:59Z"}
+		})
+	}
+	pack, err := os.ReadFile("../../readiness/pack.json")
+	require.NoError(t, err)
+	noID := map[string]any{}
+	require.NoError(t, json.Unmarshal(pack, &noID))
+	for _, one := range noID["rows"].([]any) {
+		if row := one.(map[string]any); row["id"] == due {
+			delete(row, "id")
+		}
+	}
+	for name, c := range map[string]sharedCase{
+		"copy-met-borne-out": {Bundle: disputeCopyOf(t, dated(), nil, nil), Checked: []string{due}},
+		"copy-not-met-contradicted": {Bundle: disputeCopyOf(t, dated(), func(c *disputeCase) {
+			c.report.Readiness.Rows[1].Verdict = "not_met"
+		}, nil), Want: "contradicts"},
+		"definition-row-without-id": {Bundle: disputeCopy(t, nil, nil), Definition: extJSON(t, noID), Want: "has no id"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c.Kind = "copy"
+			c = shared(t, name, c)
+			definition := []byte(c.Definition)
+			if definition == nil {
+				definition = pack
+			}
+			got, err := VerifyDisputeCopy(c.Bundle, definition)
+			if c.Want != "" {
+				require.ErrorContains(t, err, c.Want)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, c.Checked, got.Checked)
+			bare, err := VerifyDisputeCopy(c.Bundle, nil)
+			require.NoError(t, err)
+			assert.Empty(t, bare.Checked, "nothing is checked without the definition")
+		})
+	}
+}
+
+func TestDisputeRule17Facts(t *testing.T) {
+	a := buildAppendixA(t)
+	record := func(role, path string, body Body) sharedRecord {
+		r := a.record(path)
+		r.Body = body
+		r.Block.RecordType = body.RecordType()
+		return sharedRecord{Role: role, Record: encoded(t, r)}
+	}
+	delivery := []Row{a.record("appendix-a/buyer-journal/05-offer.json").Body.(*ProposeBody).TermsRows.Rows[1]}
+	delivery[0].Kind, delivery[0].Due = RowKindDelivery, Date{At: "2026-11-05T23:59:59Z"}
+	perform := *a.record("appendix-a/seller-book/03-delivery.json").Body.(*PerformBody)
+	perform.Act, perform.Carrier, perform.Tracking = "return_unused", "Parcel Co", "PC123"
+	perform.Statements = statements()
+	bare := perform
+	bare.Carrier, bare.Tracking = "", ""
+	cancel := *a.record("appendix-a/buyer-book/04-not-as-described.json").Body.(*StatementBody)
+	cancel.CancelRequest = true
+	cancel.Statements = statements(StatementItem{Row: delivery[0].ID, Value: "met"})
+	refund := *a.record("appendix-a/seller-book/07-refund.json").Body.(*SettleBody)
+	for name, c := range map[string]sharedCase{
+		"facts-offer-states-a-date": {AgreementRole: RoleBuyer, Offered: delivery, Facts: []string{"expected_date_or_address"}},
+		"facts-buyer-return": {AgreementRole: RoleBuyer, Records: []sharedRecord{
+			record(RoleBuyer, "appendix-a/seller-book/03-delivery.json", &perform)},
+			Facts: []string{"return_details", "return_made"}},
+		"facts-buyer-return-without-carrier": {AgreementRole: RoleBuyer, Records: []sharedRecord{
+			record(RoleBuyer, "appendix-a/seller-book/03-delivery.json", &bare)}, Facts: []string{"return_made"}},
+		"facts-seller-return-states-nothing": {AgreementRole: RoleBuyer, Records: []sharedRecord{
+			record(RoleSeller, "appendix-a/seller-book/03-delivery.json", &perform)}, Facts: []string{}},
+		"facts-buyer-cancel-and-receipt": {AgreementRole: RoleBuyer, Offered: delivery, Records: []sharedRecord{
+			record(RoleBuyer, "appendix-a/buyer-book/04-not-as-described.json", &cancel)},
+			Facts: []string{"cancellation_date", "date_received", "expected_date_or_address"}},
+		"facts-seller-refund": {AgreementRole: RoleBuyer, Records: []sharedRecord{
+			record(RoleSeller, "appendix-a/seller-book/07-refund.json", &refund)}, Facts: []string{"credit_due"}},
+		"facts-buyer-refund-states-no-credit": {AgreementRole: RoleBuyer, Records: []sharedRecord{
+			record(RoleBuyer, "appendix-a/seller-book/07-refund.json", &refund)}, Facts: []string{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c.Kind = "facts"
+			c = shared(t, name, c)
+			var records []factRecord
+			for _, one := range c.Records {
+				r, err := Decode(one.Record)
+				require.NoError(t, err)
+				records = append(records, factRecord{role: one.Role, body: r.Body})
+			}
+			got := slices.Sorted(maps.Keys(disputeFacts(c.Offered, records)))
+			assert.ElementsMatch(t, c.Facts, got)
+		})
+	}
+}
+
+func TestRefereeRulingUnderABackup(t *testing.T) {
+	a := buildAppendixA(t)
+	ruling := a.record("appendix-a/case-book/01-ruling.json")
+	agreement := a.record("appendix-a/buyer-book/01-agreement.json")
+	body := *ruling.Body.(*RulingBody)
+	stepped := body
+	stepped.SteppedIn, stepped.Dispute = "refusal", a.ref("appendix-a/buyer-book/05-dispute.json")
+	with := func(r Record, b Body) json.RawMessage {
+		r.Body = b
+		return encoded(t, r)
+	}
+	backed := *agreement.Body.(*AgreeBody)
+	backup := *backed.Adjudicator.V
+	backup.KeyID = backed.CheckpointKey
+	backed.BackupAdjudicator = Some(backup)
+	statement := &RefereeStatement{Operator: "Lamp Court Ltd", Ties: "none", FeePayer: "the buyer", RecordURL: "https://referee.example/record"}
+	backed.AdjudicatorStatement, backed.BackupAdjudicatorStatement = statement, statement
+	backed.OwnTies = &OwnTies{Adjudicator: "none", BackupAdjudicator: Some("none")}
+	named := body
+	named.Dispute = stepped.Dispute
+	for name, c := range map[string]sharedCase{
+		"ruling-stepped-in-under-the-referee": {Ruling: with(ruling, &stepped), Agreement: with(agreement, &backed), Want: "stepped_in"},
+		"ruling-stepped-in-with-no-backup":    {Ruling: with(ruling, &stepped), Agreement: encoded(t, agreement), Want: "stepped_in"},
+		"ruling-without-dispute-under-backup": {Ruling: encoded(t, ruling), Agreement: with(agreement, &backed), Want: "carries dispute"},
+		"ruling-with-dispute-under-backup":    {Ruling: with(ruling, &named), Agreement: with(agreement, &backed)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c.Kind = "ruling"
+			c = shared(t, name, c)
+			r, err := Decode(c.Ruling)
+			require.NoError(t, err)
+			ag, err := Decode(c.Agreement)
+			require.NoError(t, err)
+			if c.Want == "" {
+				require.NoError(t, CheckRuling(r, ag))
+				return
+			}
+			require.ErrorContains(t, CheckRuling(r, ag), c.Want)
+		})
+	}
+}
+
+func TestSteppedInRulingDecidesNoRow(t *testing.T) {
+	var all struct {
+		Cases []map[string]json.RawMessage `json:"cases"`
+	}
+	raw, err := os.ReadFile(filepath.Join(statusDir, "vectors.json"))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &all))
+	base := all.Cases[0]
+	var books map[string]any
+	require.NoError(t, json.Unmarshal(base["books"], &books))
+	for _, one := range books["case_book"].([]any) {
+		rec := one.(map[string]any)["record"].(map[string]any)
+		rec["body"].(map[string]any)["stepped_in"] = "refusal"
+	}
+	const name = "status-stepped-in-ruling-decides-no-row"
+	rowsOf := func(c sharedCase) map[string]string {
+		var b StatusBooks
+		require.NoError(t, json.Unmarshal(c.Books, &b))
+		v, err := BuildStatus(b)
+		require.NoError(t, err)
+		stamps := map[uint64]string{}
+		if c.Stamps != nil {
+			require.NoError(t, json.Unmarshal(c.Stamps, &stamps))
+		}
+		out := map[string]string{}
+		for _, row := range v.Rows {
+			res, err := rowstatus.Compute(resolve(t, row, c.At, stamps))
+			require.NoError(t, err)
+			out[row.ID] = string(res.Status)
+		}
+		return out
+	}
+	c := sharedCase{Kind: "status", Books: extJSON(t, books), Stamps: base["stamps"]}
+	require.NoError(t, json.Unmarshal(base["at"], &c.At))
+	c.Rows = rowsOf(c)
+	c = shared(t, name, c)
+	assert.Equal(t, c.Rows, rowsOf(c))
+	var was map[string]string
+	require.NoError(t, json.Unmarshal(base["rows"], &was))
+	assert.NotEqual(t, was, c.Rows, "the ruling without stepped_in decides a row")
+}

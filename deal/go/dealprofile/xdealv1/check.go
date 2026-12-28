@@ -788,6 +788,15 @@ func CheckRuling(ruling, agreement Record) error {
 	if !slices.Contains(ag.Forums, r.Forum) {
 		return stageErr(StageAgreement, "the ruling's forum %s is not one the agreement accepts", r.Forum)
 	}
+	// Only the backup adjudicator signs a ruling with stepped_in (PROFILE
+	// section 5), and no reader takes the backup's key yet: signed by the
+	// referee, it is refused.
+	if r.SteppedIn != "" {
+		return stageErr(StageAgreement, "a ruling with stepped_in is the backup adjudicator's: signed by the referee it is refused")
+	}
+	if ag.BackupAdjudicator.V != nil && r.Dispute == nil {
+		return stageErr(StageAgreement, "a ruling of a deal with a backup adjudicator carries dispute")
+	}
 	return nil
 }
 

@@ -1118,6 +1118,20 @@ pub fn check_ruling(ruling: &Record, agreement: &Record) -> Result<(), Error> {
             r.forum
         )));
     }
+    // Only the backup adjudicator signs a ruling with stepped_in (PROFILE
+    // section 5), and no reader takes the backup's key yet: signed by the
+    // referee, it is refused.
+    if !r.stepped_in.is_empty() {
+        return Err(bad_ag(
+            "a ruling with stepped_in is the backup adjudicator's: signed by the referee it is refused"
+                .into(),
+        ));
+    }
+    if ag.backup_adjudicator.value().is_some() && r.dispute.is_none() {
+        return Err(bad_ag(
+            "a ruling of a deal with a backup adjudicator carries dispute".into(),
+        ));
+    }
     Ok(())
 }
 

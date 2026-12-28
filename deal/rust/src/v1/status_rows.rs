@@ -389,7 +389,12 @@ pub(crate) fn row_inputs_with(
             if r.record.block.record_type == TYPE_RULING
                 && r.record.block.deal_id == b.offer.block.deal_id
             {
+                // A ruling with stepped_in under the referee's key is refused
+                // (PROFILE section 5), and the backup's is not read yet.
                 if let Body::Ruling(rb) = &r.record.body {
+                    if !rb.stepped_in.is_empty() {
+                        continue;
+                    }
                     rulings.push((i, rb, r));
                 }
             }

@@ -142,6 +142,9 @@ type DisputeRead struct {
 	At  string
 	// RowSet is RowSetMatched or RowSetNotEvaluable.
 	RowSet string
+	// Checked are the ids of the rows whose verdict "met" the copy's records
+	// bear out (rule 17). Every other row is not evaluable from this copy.
+	Checked []string
 }
 
 const (
@@ -309,19 +312,35 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 
 	// Every record the copy carries is one the yes names, and no other.
 	carried := map[string]bool{first.Digest: true}
-	for _, pair := range x.Book.ReliedOn {
-		b, err := VerifyBook(pair)
+	roles := map[string]string{first.KeyID: ag.Role}
+	if k := ag.CounterpartyKey.V; k != nil {
+		roles[*k] = RoleBuyer
+		if ag.Role == RoleBuyer {
+			roles[*k] = RoleSeller
+		}
+	}
+	records := []factRecord{}
+	for _, id := range slices.Sorted(maps.Keys(x.Book.ReliedOn)) {
+		b, err := VerifyBook(x.Book.ReliedOn[id])
 		if err != nil {
 			return DisputeRead{}, err
 		}
 		carried[b.Digest] = true
+		// A record of neither party states no fact.
+		if role, party := roles[b.KeyID]; party {
+			records = append(records, factRecord{role: role, body: b.Record.Body})
+		}
 	}
+	var offered []Row
 	if x.Book.Offer != nil {
 		sent, err := VerifySent(x.Book.Offer, nil)
 		if err != nil {
 			return DisputeRead{}, err
 		}
 		carried[sent.Digest] = true
+		if body, ok := sent.Record.Body.(*ProposeBody); ok {
+			offered = body.TermsRows.Rows
+		}
 	}
 	named := map[string]bool{}
 	for _, m := range yes.Manifest {
@@ -347,11 +366,15 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err := disputePayloads(exts[payloadsExtension], named); err != nil {
 		return bad("%v", err)
 	}
-	rowSet, err := checkReadiness(*r.Readiness, *yes, first.Digest, definition)
+	rowSet, rows, err := checkReadiness(*r.Readiness, *yes, first.Digest, definition)
 	if err != nil {
 		return bad("%v", err)
 	}
-	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet}, nil
+	checked, err := checkVerdicts(r.Readiness.Rows, rows, disputeFacts(offered, records))
+	if err != nil {
+		return bad("%v", err)
+	}
+	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet, Checked: checked}, nil
 }
 
 // disputeCapsules refuses a Capsule in records that is not its pair's, which
@@ -449,12 +472,12 @@ func disputePayloads(v any, named map[string]bool) error {
 
 // checkReadiness holds the report's rows against the yes and, when the
 // reader holds it, the pack's definition.
-func checkReadiness(rd ReportReadiness, yes DisclosureYesBody, agreement string, definition []byte) (string, error) {
+func checkReadiness(rd ReportReadiness, yes DisclosureYesBody, agreement string, definition []byte) (string, []definitionRow, error) {
 	switch {
 	case rd.Pack != yes.Pack || rd.Edition != yes.Edition || rd.Reason != yes.Reason || rd.Side != yes.Side:
-		return "", fmt.Errorf("the readiness member's pack, edition, reason or side is not the yes's")
+		return "", nil, fmt.Errorf("the readiness member's pack, edition, reason or side is not the yes's")
 	case rd.Rows == nil || len(rd.Rows) > maxReadinessRows:
-		return "", fmt.Errorf("readiness.rows is a list of 0 to %d rows", maxReadinessRows)
+		return "", nil, fmt.Errorf("readiness.rows is a list of 0 to %d rows", maxReadinessRows)
 	}
 	inManifest := map[string]bool{}
 	for _, m := range yes.Manifest {
@@ -465,47 +488,50 @@ func checkReadiness(rd ReportReadiness, yes DisclosureYesBody, agreement string,
 	for _, row := range rd.Rows {
 		switch {
 		case row.ID == "" || ids[row.ID]:
-			return "", fmt.Errorf("a readiness row has no id or the id %q twice", row.ID)
+			return "", nil, fmt.Errorf("a readiness row has no id or the id %q twice", row.ID)
 		case !slices.Contains([]string{"met", "not_met", "not_evaluable", "does_not_apply"}, row.Verdict):
-			return "", fmt.Errorf("row %q: verdict %q", row.ID, row.Verdict)
+			return "", nil, fmt.Errorf("row %q: verdict %q", row.ID, row.Verdict)
 		case !row.Disclosed && row.Records != nil:
-			return "", fmt.Errorf("row %q: records on a row that is not disclosed", row.ID)
+			return "", nil, fmt.Errorf("row %q: records on a row that is not disclosed", row.ID)
 		case row.Disclosed && (len(row.Records) == 0 || len(row.Records) > maxRowRecords):
-			return "", fmt.Errorf("row %q: a disclosed row has 1 to %d records", row.ID, maxRowRecords)
+			return "", nil, fmt.Errorf("row %q: a disclosed row has 1 to %d records", row.ID, maxRowRecords)
 		}
 		ids[row.ID] = true
 		seen := map[string]bool{}
 		for _, digest := range row.Records {
 			if seen[digest] || !inManifest[digest] {
-				return "", fmt.Errorf("row %q: the record %s is named twice or not in the manifest", row.ID, digest)
+				return "", nil, fmt.Errorf("row %q: the record %s is named twice or not in the manifest", row.ID, digest)
 			}
 			seen[digest], used[digest] = true, true
 		}
 	}
 	for _, m := range yes.Manifest {
 		if !used[m.Digest] {
-			return "", fmt.Errorf("the record %s is evidence for no row", m.Digest)
+			return "", nil, fmt.Errorf("the record %s is evidence for no row", m.Digest)
 		}
 	}
 	if definition == nil {
-		return RowSetNotEvaluable, nil
+		return RowSetNotEvaluable, nil, nil
 	}
 	want, err := definitionRows(definition, yes)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	if !slices.EqualFunc(want, rd.Rows, func(id string, row ReadinessRow) bool { return id == row.ID }) {
-		return "", fmt.Errorf("the rows are not the definition's for reason %q and side %q, each once, in its order", rd.Reason, rd.Side)
+	if !slices.EqualFunc(want, rd.Rows, func(d definitionRow, row ReadinessRow) bool { return d.id == row.ID }) {
+		return "", nil, fmt.Errorf("the rows are not the definition's for reason %q and side %q, each once, in its order", rd.Reason, rd.Side)
 	}
-	return RowSetMatched, nil
+	return RowSetMatched, want, nil
 }
 
-// definitionRows are the ids of a compiled pack's rows for the yes's reason
+// definitionRow is a row of a compiled pack: its id and the check it names.
+type definitionRow struct{ id, check string }
+
+// definitionRows are the ids and checks of a compiled pack's rows for the yes's reason
 // and side, after the pack's digest, id, version and edition are checked
 // against the yes. The digest is the compiler's: SHA-256 over the JCS of the
 // pack's id, version, rows without their row_digest, and its judge, sample
 // policy and edition when it has them.
-func definitionRows(definition []byte, yes DisclosureYesBody) ([]string, error) {
+func definitionRows(definition []byte, yes DisclosureYesBody) ([]definitionRow, error) {
 	doc, err := decodeJSON(definition)
 	if err != nil {
 		return nil, fmt.Errorf("the definition: %w", err)
@@ -518,7 +544,7 @@ func definitionRows(definition []byte, yes DisclosureYesBody) ([]string, error) 
 			body[key] = v
 		}
 	}
-	var ids []string
+	var want []definitionRow
 	stripped := make([]any, len(rows))
 	for i, one := range rows {
 		row, ok := one.(map[string]any)
@@ -530,7 +556,11 @@ func definitionRows(definition []byte, yes DisclosureYesBody) ([]string, error) 
 		stripped[i] = row
 		if row["reason"] == yes.Reason && row["side"] == yes.Side {
 			id, _ := row["id"].(string)
-			ids = append(ids, id)
+			if id == "" {
+				return nil, fmt.Errorf("the definition: a row of this reason and side has no id")
+			}
+			check, _ := row["check"].(string)
+			want = append(want, definitionRow{id, check})
 		}
 	}
 	body["rows"] = stripped
@@ -547,5 +577,79 @@ func definitionRows(definition []byte, yes DisclosureYesBody) ([]string, error) 
 	case pack["rulebook_edition"] != yes.Edition:
 		return nil, fmt.Errorf("the definition's rulebook_edition is not the yes's")
 	}
-	return ids, nil
+	return want, nil
+}
+
+// factRecord is a disclosed record of one of the two parties: the role of
+// the party that signed it, and its body.
+type factRecord struct {
+	role string
+	body Body
+}
+
+// disputeFacts are the checks whose fact the disclosed records hold on their
+// own, so that no record left out of the copy can undo it (PROFILE rule 17).
+// They are the readiness evaluator's (deal/go/readiness) for these checks.
+func disputeFacts(offered []Row, records []factRecord) map[string]bool {
+	held := map[string]bool{}
+	delivery := map[string]bool{}
+	for _, row := range offered {
+		if row.Kind == RowKindDelivery {
+			delivery[row.ID] = true
+			if row.Due.At != "" {
+				held["expected_date_or_address"] = true
+			}
+		}
+	}
+	received := func(items []StatementItem) {
+		if slices.ContainsFunc(items, func(s StatementItem) bool { return s.Value == "met" && delivery[s.Row] }) {
+			held["date_received"] = true
+		}
+	}
+	for _, r := range records {
+		buyer := r.role == RoleBuyer
+		if b, ok := bodyOf[SettleBody](r.body); ok {
+			if !buyer && b.Leg == LegPayer && (b.Reverses != nil || b.RemedyFor != nil) {
+				held["credit_due"] = true
+			}
+			if buyer && b.Reverses == nil {
+				received(b.Statements)
+			}
+		}
+		if b, ok := bodyOf[PerformBody](r.body); ok && buyer {
+			received(b.Statements)
+			if b.Act == "return_used" || b.Act == "return_unused" {
+				held["return_made"] = true
+				if b.Carrier != "" && b.Tracking != "" {
+					held["return_details"] = true
+				}
+			}
+		}
+		if b, ok := bodyOf[StatementBody](r.body); ok && buyer {
+			received(b.Statements)
+			if b.CancelRequest {
+				held["cancellation_date"] = true
+			}
+		}
+	}
+	return held
+}
+
+// checkVerdicts refuses a verdict "not_met" on a row whose fact the disclosed
+// records hold, and lists the rows whose "met" they bear out. rows is empty
+// without the pack's definition: nothing is checked then.
+func checkVerdicts(stated []ReadinessRow, rows []definitionRow, held map[string]bool) ([]string, error) {
+	var checked []string
+	for i, row := range rows {
+		if !held[row.check] {
+			continue
+		}
+		switch stated[i].Verdict {
+		case "not_met":
+			return nil, fmt.Errorf("row %q: the verdict not_met contradicts the disclosed records", row.id)
+		case "met":
+			checked = append(checked, row.id)
+		}
+	}
+	return checked, nil
 }

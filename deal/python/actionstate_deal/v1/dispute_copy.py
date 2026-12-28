@@ -16,6 +16,8 @@ from jsonschema import Draft202012Validator
 
 from ..check import StageError
 from ..names import REPORT_EXTENSION
+from .names import (LEG_PAYER, ROLE_BUYER, ROLE_SELLER, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE,
+                    TYPE_STATEMENT)
 
 _DATA = Path(__file__).resolve().parent.parent / "_data" / "schemas"
 
@@ -65,6 +67,9 @@ class DisputeRead:
     yes: dict
     at: str
     row_set: str
+    #: The ids of the rows whose verdict "met" the copy's records bear out
+    #: (rule 17). Every other row is not evaluable from this copy.
+    checked: tuple[str, ...] = ()
 
 
 def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> DisputeRead:
@@ -144,9 +149,22 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
 
     # Every record the copy carries is one the yes names, and no other.
     carried = {first.digest}
-    carried.update(verify_book(_text(pair)).digest for pair in book["relied_on"].values())
+    other = ROLE_SELLER if ag["role"] == ROLE_BUYER else ROLE_BUYER
+    records = []
+    for _, pair in sorted(book["relied_on"].items()):
+        b = verify_book(_text(pair))
+        carried.add(b.digest)
+        # A record of neither party states no fact.
+        if b.key_id == first.key_id:
+            records.append((ag["role"], b.record))
+        elif b.key_id == ag.get("counterparty_key"):
+            records.append((other, b.record))
+    offered = []
     if book.get("offer") is not None:
-        carried.add(verify_sent(_text(book["offer"])).digest)
+        sent = verify_sent(_text(book["offer"]))
+        carried.add(sent.digest)
+        if sent.record.record_type == TYPE_PROPOSE:
+            offered = sent.record.body["terms_rows"]["rows"] or []
     named: set[str] = set()
     for m in yes["manifest"]:
         if "content" in m:
@@ -161,16 +179,20 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
     if why:
         raise bad(why)
     row_set = ROW_SET_NOT_EVALUABLE
+    want: list[tuple[str, str]] = []
     if definition is not None:
         try:
             want = _definition_rows(definition, yes)
         except (ValueError, TypeError, AttributeError, KeyError) as exc:
             raise bad(str(exc)) from None
-        if want != [row["id"] for row in r["readiness"]["rows"]]:
+        if [rid for rid, _ in want] != [row["id"] for row in r["readiness"]["rows"]]:
             raise bad(f"the rows are not the definition's for reason {yes['reason']!r} and side {yes['side']!r}, "
                       "each once, in its order")
         row_set = ROW_SET_MATCHED
-    return DisputeRead(read, yes, record.block["at"], row_set)
+    checked, why = _verdicts(r["readiness"]["rows"], want, dispute_facts(offered, records))
+    if why:
+        raise bad(why)
+    return DisputeRead(read, yes, record.block["at"], row_set, checked)
 
 
 def _text(value) -> bytes:
@@ -273,17 +295,76 @@ def _readiness(rd: dict, yes: dict, agreement: str) -> str | None:
     return None
 
 
-def _definition_rows(definition: bytes, yes: dict) -> list[str]:
-    """The ids of a compiled pack's rows for the yes's reason and side, after
+def _definition_rows(definition: bytes, yes: dict) -> list[tuple[str, str]]:
+    """The ids and checks of a compiled pack's rows for the yes's reason and side, after
     the pack's digest, id, version and edition are checked against the yes."""
     pack = json.loads(definition)
     body = {"pack_id": yes["pack"]["pack_id"], "pack_version": yes["pack"]["pack_version"]}
     body.update({k: pack[k] for k in ("judge", "sample_policy", "rulebook_edition") if k in pack})
     body["rows"] = [{k: v for k, v in row.items() if k != "row_digest"} for row in pack.get("rows") or []]
+    want = []
+    for row in body["rows"]:
+        if row.get("reason") == yes["reason"] and row.get("side") == yes["side"]:
+            if not isinstance(row.get("id"), str) or not row["id"]:
+                raise ValueError("the definition: a row of this reason and side has no id")
+            check = row.get("check")
+            want.append((row["id"], check if isinstance(check, str) else ""))
     if hashlib.sha256(jcs(body)).hexdigest() != yes["pack"]["definition_digest"]:
         raise ValueError("the definition is not the one the yes names (definition_digest)")
     if pack.get("contract_ref") != f"{yes['pack']['pack_id']}@{yes['pack']['pack_version']}":
         raise ValueError("the definition's contract_ref is not the yes's pack")
     if pack.get("rulebook_edition") != yes["rulebook_edition"]:
         raise ValueError("the definition's rulebook_edition is not the yes's")
-    return [row["id"] for row in body["rows"] if row.get("reason") == yes["reason"] and row.get("side") == yes["side"]]
+    return want
+
+
+def dispute_facts(offered: list, records: list) -> set[str]:
+    """The checks whose fact the disclosed records hold on their own, so that
+    no record left out of the copy can undo it (PROFILE rule 17). They are the
+    readiness evaluator's (Go ``deal/go/readiness``) for these checks. Each
+    record comes with the role of the party that signed it."""
+    held: set[str] = set()
+    delivery: set[str] = set()
+    for row in offered:
+        if row.get("kind") == "delivery":
+            delivery.add(row["id"])
+            if (row.get("due") or {}).get("at"):
+                held.add("expected_date_or_address")
+
+    def received(body: dict) -> None:
+        if any(s["value"] == "met" and s["row"] in delivery for s in body.get("statements") or []):
+            held.add("date_received")
+
+    for role, record in records:
+        kind, body, buyer = record.record_type, record.body, role == ROLE_BUYER
+        if kind == TYPE_SETTLE:
+            if not buyer and body["leg"] == LEG_PAYER and (body.get("reverses") or body.get("remedy_for")):
+                held.add("credit_due")
+            if buyer and not body.get("reverses"):
+                received(body)
+        elif kind == TYPE_PERFORM and buyer:
+            received(body)
+            if body["act"] in ("return_used", "return_unused"):
+                held.add("return_made")
+                if body.get("carrier") and body.get("tracking"):
+                    held.add("return_details")
+        elif kind == TYPE_STATEMENT and buyer:
+            received(body)
+            if body.get("cancel_request"):
+                held.add("cancellation_date")
+    return held
+
+
+def _verdicts(stated: list, rows: list[tuple[str, str]], held: set[str]) -> tuple[tuple[str, ...], str | None]:
+    """Refuses a verdict ``not_met`` on a row whose fact the disclosed records
+    hold, and lists the rows whose ``met`` they bear out. ``rows`` is empty
+    without the pack's definition: nothing is checked then."""
+    checked = []
+    for row, (rid, check) in zip(stated, rows):
+        if check not in held:
+            continue
+        if row["verdict"] == "not_met":
+            return (), f"row {rid!r}: the verdict not_met contradicts the disclosed records"
+        if row["verdict"] == "met":
+            checked.append(rid)
+    return tuple(checked), None

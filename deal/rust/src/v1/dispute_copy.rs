@@ -10,11 +10,12 @@ use sha2::{Digest, Sha256};
 
 use super::book::verify_book;
 use super::check::{check_text, no_floats, stage_err};
-use super::names::PROFILE;
-use super::record::{decode, Body};
+use super::names::{LEG_PAYER, PROFILE, ROLE_BUYER, ROLE_SELLER};
+use super::record::{decode, Body, Record};
 use super::report_bundle::{journal_record, object, verify_bundle, words_checkpoint, ReportBundle};
 use super::report_verify::{ReportRead, STAGE_REPORT};
 use super::sent::verify_sent;
+use super::types::{Row, StatementItem};
 use crate::names::REPORT_EXTENSION;
 use crate::Error;
 use crate::Ref;
@@ -126,6 +127,9 @@ pub struct DisputeRead {
     pub yes: DisclosureYesBody,
     pub at: String,
     pub row_set: &'static str,
+    /// The ids of the rows whose verdict "met" the copy's records bear out
+    /// (rule 17). Every other row is not evaluable from this copy.
+    pub checked: Vec<String>,
 }
 
 const MAX_READINESS_ROWS: usize = 256;
@@ -263,11 +267,31 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
 
     // Every record the copy carries is one the yes names, and no other.
     let mut carried = BTreeSet::from([first.digest.clone()]);
-    for pair in book.relied_on.iter().flatten().map(|(_, v)| v) {
-        carried.insert(verify_book(&serde_json::to_vec(pair).map_err(bad)?)?.digest);
+    let other = if ag.role == ROLE_BUYER {
+        ROLE_SELLER
+    } else {
+        ROLE_BUYER
+    };
+    let mut pairs: Vec<_> = book.relied_on.iter().flatten().collect();
+    pairs.sort_by_key(|(id, _)| *id);
+    let mut records = Vec::new();
+    for (_, pair) in pairs {
+        let b = verify_book(&serde_json::to_vec(pair).map_err(bad)?)?;
+        carried.insert(b.digest);
+        // A record of neither party states no fact.
+        if b.key_id == first.key_id {
+            records.push((ag.role.clone(), b.record));
+        } else if ag.counterparty_key.value() == Some(&b.key_id) {
+            records.push((other.to_string(), b.record));
+        }
     }
+    let mut offered = Vec::new();
     if let Some(offer) = &book.offer {
-        carried.insert(verify_sent(&serde_json::to_vec(offer).map_err(bad)?, None)?.digest);
+        let sent = verify_sent(&serde_json::to_vec(offer).map_err(bad)?, None)?;
+        carried.insert(sent.digest);
+        if let Body::Propose(p) = sent.record.body {
+            offered = p.terms_rows.rows;
+        }
     }
     let mut named = BTreeSet::new();
     for m in &yes.manifest {
@@ -293,8 +317,12 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
     capsules(&doc).map_err(bad)?;
     payloads(doc["extensions"].get(PAYLOADS_EXTENSION), &named).map_err(bad)?;
     let readiness = r.readiness.as_ref().ok_or_else(|| bad("no readiness"))?;
-    let row_set = check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
+    let (row_set, rows) =
+        check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
+    let checked =
+        check_verdicts(&readiness.rows, &rows, &dispute_facts(&offered, &records)).map_err(bad)?;
     Ok(DisputeRead {
+        checked,
         yes: yes.clone(),
         at: rec.block.at.clone(),
         row_set,
@@ -420,7 +448,7 @@ fn check_readiness(
     yes: &DisclosureYesBody,
     agreement: &str,
     definition: Option<&[u8]>,
-) -> Result<&'static str, String> {
+) -> Result<(&'static str, Vec<DefinitionRow>), String> {
     if rd.pack != yes.pack
         || rd.rulebook_edition != yes.rulebook_edition
         || rd.reason != yes.reason
@@ -473,21 +501,108 @@ fn check_readiness(
         return Err(format!("the record {} is evidence for no row", m.digest));
     }
     let Some(definition) = definition else {
-        return Ok(ROW_SET_NOT_EVALUABLE);
+        return Ok((ROW_SET_NOT_EVALUABLE, Vec::new()));
     };
     let want = definition_rows(definition, yes)?;
-    if !want.iter().eq(rd.rows.iter().map(|r| &r.id)) {
+    if !want.iter().map(|w| &w.0).eq(rd.rows.iter().map(|r| &r.id)) {
         return Err(format!(
             "the rows are not the definition's for reason {:?} and side {:?}, each once, in its order",
             rd.reason, rd.side
         ));
     }
-    Ok(ROW_SET_MATCHED)
+    Ok((ROW_SET_MATCHED, want))
+}
+
+/// A row of a compiled pack: its id and the check it names.
+type DefinitionRow = (String, String);
+
+/// The checks whose fact the disclosed records hold on their own, so that no
+/// record left out of the copy can undo it (PROFILE rule 17). They are the
+/// readiness evaluator's (Go deal/go/readiness) for these checks. Each record
+/// comes with the role of the party that signed it.
+fn dispute_facts(offered: &[Row], records: &[(String, Record)]) -> BTreeSet<&'static str> {
+    let mut held = BTreeSet::new();
+    let mut delivery = BTreeSet::new();
+    for row in offered.iter().filter(|r| r.kind == "delivery") {
+        delivery.insert(row.id.as_str());
+        if !row.due.at.is_empty() {
+            held.insert("expected_date_or_address");
+        }
+    }
+    let received = |items: &[StatementItem]| {
+        items
+            .iter()
+            .any(|s| s.value == "met" && delivery.contains(s.row.as_str()))
+    };
+    for (role, record) in records {
+        let buyer = role == ROLE_BUYER;
+        match &record.body {
+            Body::Settle(b) => {
+                if !buyer && b.leg == LEG_PAYER && (b.reverses.is_some() || b.remedy_for.is_some())
+                {
+                    held.insert("credit_due");
+                }
+                if buyer && b.reverses.is_none() && received(&b.statements) {
+                    held.insert("date_received");
+                }
+            }
+            Body::Perform(b) if buyer => {
+                if received(&b.statements) {
+                    held.insert("date_received");
+                }
+                if b.act == "return_used" || b.act == "return_unused" {
+                    held.insert("return_made");
+                    if !b.carrier.is_empty() && !b.tracking.is_empty() {
+                        held.insert("return_details");
+                    }
+                }
+            }
+            Body::Statement(b) if buyer => {
+                if received(&b.statements) {
+                    held.insert("date_received");
+                }
+                if b.cancel_request {
+                    held.insert("cancellation_date");
+                }
+            }
+            _ => {}
+        }
+    }
+    held
+}
+
+/// Refuses a verdict "not_met" on a row whose fact the disclosed records hold,
+/// and lists the rows whose "met" they bear out. `rows` is empty without the
+/// pack's definition: nothing is checked then.
+fn check_verdicts(
+    stated: &[ReadinessRow],
+    rows: &[DefinitionRow],
+    held: &BTreeSet<&str>,
+) -> Result<Vec<String>, String> {
+    let mut checked = Vec::new();
+    for (row, (id, check)) in stated.iter().zip(rows) {
+        if !held.contains(check.as_str()) {
+            continue;
+        }
+        match row.verdict.as_str() {
+            "not_met" => {
+                return Err(format!(
+                    "row {id:?}: the verdict not_met contradicts the disclosed records"
+                ))
+            }
+            "met" => checked.push(id.clone()),
+            _ => {}
+        }
+    }
+    Ok(checked)
 }
 
 /// The ids of a compiled pack's rows for the yes's reason and side, after the
 /// pack's digest, id, version and edition are checked against the yes.
-fn definition_rows(definition: &[u8], yes: &DisclosureYesBody) -> Result<Vec<String>, String> {
+fn definition_rows(
+    definition: &[u8],
+    yes: &DisclosureYesBody,
+) -> Result<Vec<DefinitionRow>, String> {
     let pack: Value =
         serde_json::from_slice(definition).map_err(|e| format!("the definition: {e}"))?;
     let mut body = serde_json::Map::new();
@@ -508,7 +623,11 @@ fn definition_rows(definition: &[u8], yes: &DisclosureYesBody) -> Result<Vec<Str
         row.remove("row_digest");
         let is = |k: &str, want: &str| row.get(k).and_then(Value::as_str) == Some(want);
         if is("reason", &yes.reason) && is("side", &yes.side) {
-            ids.push(row["id"].as_str().unwrap_or_default().to_string());
+            let text = |k: &str| row.get(k).and_then(Value::as_str).unwrap_or_default();
+            if text("id").is_empty() {
+                return Err("the definition: a row of this reason and side has no id".into());
+            }
+            ids.push((text("id").to_string(), text("check").to_string()));
         }
         rows.push(Value::Object(row));
     }
@@ -528,8 +647,13 @@ fn definition_rows(definition: &[u8], yes: &DisclosureYesBody) -> Result<Vec<Str
 
 #[cfg(test)]
 mod tests {
-    use super::verify_dispute_copy;
-    use crate::v1::check;
+    use std::collections::BTreeMap;
+
+    use serde_json::Value;
+
+    use super::{dispute_facts, verify_dispute_copy};
+    use crate::v1::types::Row;
+    use crate::v1::{check, decode, Record};
     use crate::Error;
 
     /// Replays Go's copies: each is accepted or refused for the same reason.
@@ -553,6 +677,87 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The cases of rule 17 and the referee's ruling, one file each, which
+    /// Go writes (testdata/deal-v1/dispute-copy/cases).
+    #[test]
+    fn shared_cases_match_go() {
+        let definition = include_bytes!("../../../go/readiness/pack.json");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/deal-v1/dispute-copy/cases");
+        let mut kinds = BTreeMap::new();
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+            let c: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            let kind = c["kind"].as_str().unwrap().to_string();
+            let want = c["want"].as_str();
+            let record = |v: &Value| decode(&serde_json::to_vec(v).unwrap()).unwrap();
+            let strings = |v: &Value| -> Vec<String> {
+                serde_json::from_value(v.clone()).unwrap_or_default()
+            };
+            let failed = |err: Option<String>| match (want, err) {
+                (None, None) => {}
+                (Some(want), Some(err)) => assert!(err.contains(want), "{name}: {err}"),
+                (want, err) => panic!("{name}: want {want:?}, got {err:?}"),
+            };
+            match kind.as_str() {
+                "copy" => {
+                    let bundle = serde_json::to_vec(&c["bundle"]).unwrap();
+                    let own = c.get("definition").map(|d| serde_json::to_vec(d).unwrap());
+                    let got = verify_dispute_copy(
+                        &bundle,
+                        Some(own.as_deref().unwrap_or(definition.as_slice())),
+                    );
+                    if let Ok(read) = &got {
+                        assert_eq!(read.checked, strings(&c["checked"]), "{name}");
+                    }
+                    failed(got.err().map(|e| e.to_string()));
+                }
+                "facts" => {
+                    let offered: Vec<Row> = c
+                        .get("offered")
+                        .map(|v| serde_json::from_value(v.clone()).unwrap())
+                        .unwrap_or_default();
+                    let records: Vec<(String, Record)> = c["records"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|r| (r["role"].as_str().unwrap().into(), record(&r["record"])))
+                        .collect();
+                    let got: Vec<&str> = dispute_facts(&offered, &records).into_iter().collect();
+                    assert_eq!(got, strings(&c["facts"]), "{name}");
+                }
+                "ruling" => {
+                    let got =
+                        crate::v1::check_ruling(&record(&c["ruling"]), &record(&c["agreement"]));
+                    failed(got.err().map(|e| e.to_string()));
+                }
+                "status" => {
+                    let books: crate::v1::StatusBooks =
+                        serde_json::from_value(c["books"].clone()).unwrap();
+                    let stamps: BTreeMap<u64, String> = c
+                        .get("stamps")
+                        .map(|s| serde_json::from_value(s.clone()).unwrap())
+                        .unwrap_or_default();
+                    let at = c["at"].as_str().unwrap();
+                    for row in &crate::v1::build_status(&books).unwrap().rows {
+                        let input = crate::v1::resolve_row(row, at, &stamps).unwrap();
+                        let got = crate::row_status::compute(&input).unwrap();
+                        assert_eq!(
+                            Some(got.status.as_str()),
+                            c["rows"][&row.id].as_str(),
+                            "{name}, row {}",
+                            row.id
+                        );
+                    }
+                }
+                other => panic!("{name}: kind {other}"),
+            }
+            *kinds.entry(kind).or_insert(0) += 1;
+        }
+        assert_eq!(kinds.len(), 4, "{kinds:?}");
     }
 
     /// Replays Go's vectors (testdata/deal-v1/dispute-copy/disclosure-yes.json).

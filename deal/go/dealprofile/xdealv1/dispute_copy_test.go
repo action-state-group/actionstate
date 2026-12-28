@@ -128,11 +128,17 @@ type disputeCase struct {
 // pays, when set, changes the settlement member of the deal's payment legs.
 func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]any), pays ...func(map[string]any)) []byte {
 	t.Helper()
-	ctx := context.Background()
 	d := newBundleDeal(t)
 	if len(pays) > 0 {
 		d = newBundleDealPaying(t, nil, nil, pays[0])
 	}
+	return disputeCopyOf(t, d, edit, after)
+}
+
+// disputeCopyOf is disputeCopy of the deal d.
+func disputeCopyOf(t *testing.T, d bundleDeal, edit func(*disputeCase), after func(map[string]any)) []byte {
+	t.Helper()
+	ctx := context.Background()
 	r, book, err := d.buyer.status.ReportWithBook(ctx, d.buyerLog, copyAt(d.at, dealprofile.AudienceKeep))
 	require.NoError(t, err)
 	agreement, err := VerifyBook(book.Agreement)
