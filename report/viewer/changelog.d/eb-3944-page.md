@@ -1,0 +1,1 @@
+- The report's "Judged by" line says whether a person's yes to the judge's criteria is on record (#3944).

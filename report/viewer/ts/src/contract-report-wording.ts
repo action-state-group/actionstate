@@ -782,6 +782,16 @@ const EARLIER_LOCKED_WORDS: Readonly<Record<string, readonly string[]>> = {
     "the reports for {of} results are not in this bundle, so their judge is not stated",
   ],
   "prov.judge.nothing": ["not stated in this bundle"],
+  "prov.judge.approval.approved": [
+    "A person's yes to these criteria is on record from before the run. The judge's general instructions have not changed since.",
+  ],
+  "prov.judge.approval.criteria_only": [
+    "The approval covers the criteria only: the judge's general instructions changed after the approval.",
+  ],
+  "prov.judge.approval.not_approved": [
+    "Not approved: nobody's approval of these criteria is on record.",
+  ],
+  "prov.judge.approval.skipped": ["Not approved: nobody was asked."],
   "prov.witness.stated": [
     "{witnesses}: stated by the bundle, not checked here.",
   ],
@@ -1248,6 +1258,10 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "prov.judge.recomputed",
   "prov.judge.unnamed",
   "prov.judge.nothing",
+  "prov.judge.approval.approved",
+  "prov.judge.approval.criteria_only",
+  "prov.judge.approval.not_approved",
+  "prov.judge.approval.skipped",
   "prov.witness.stated",
   "prov.witness.verified",
   "prov.witness.invalid",
