@@ -30,7 +30,7 @@
       "a232702e14170d06788e45b013d08b7d81158cc9e0869a83a04235e9c74bd599"
     ],
     "out": "",
-    "error": "deal deal-33fc4a310a77b835 has no admission decision: seal capsule-engine's with `deal admit --deal deal-33fc4a310a77b835 --input FILE`, which an agreement cites",
+    "error": "deal deal-33fc4a310a77b835 has no admission decision: run `capsulectl deal admission evaluate --admit FILE` and seal its output with `deal admit --deal deal-33fc4a310a77b835 --input FILE`, which an agreement cites",
     "exit": 2
   },
   {
@@ -196,7 +196,7 @@
       "\u003ctmp\u003e/015/in.json"
     ],
     "out": "",
-    "error": "capsule-engine's decision has no tier (a NO), so it is not sealed and no agreement can cite it: this deal is not admitted",
+    "error": "the admission decision has no tier (a NO), so it is not sealed and no agreement can cite it: this deal is not admitted",
     "exit": 2
   },
   {
@@ -209,7 +209,7 @@
       "\u003ctmp\u003e/016/in.json"
     ],
     "out": "",
-    "error": "capsule-engine says this decision (ASK) does not admit the deal: an agreement cites only one that does. If it asks for answers, answer them and run `capsule-engine admission evaluate --admit FILE` again with them; then run `deal admit` with the new output. A LIMIT whose tier does not hold the deal admits a smaller deal only",
+    "error": "this admission decision (ASK) does not admit the deal: an agreement cites only one that does. If it asks for answers, answer them and run `capsulectl deal admission evaluate --admit FILE` again with them; then run `deal admit` with the new output. A LIMIT whose tier does not hold the deal admits a smaller deal only",
     "exit": 2
   },
   {
@@ -222,7 +222,7 @@
       "\u003ctmp\u003e/017/in.json"
     ],
     "out": "",
-    "error": "--input's admit body does not match the decision it came with (its verdict, tier, rows or pack differ): pass capsule-engine's output unchanged",
+    "error": "--input's admit body does not match the decision it came with (its verdict, tier, rows or pack differ): pass the output of `capsulectl deal admission evaluate` unchanged",
     "exit": 2
   },
   {
@@ -235,7 +235,7 @@
       "\u003ctmp\u003e/018/in.json"
     ],
     "out": "",
-    "error": "--input has no admit body: run `capsule-engine admission evaluate` with --admit FILE, which prints the decision as an x-deal-v1 admit",
+    "error": "--input has no admit body: run `capsulectl deal admission evaluate` with --admit FILE, which prints the decision as an x-deal-v1 admit",
     "exit": 2
   },
   {

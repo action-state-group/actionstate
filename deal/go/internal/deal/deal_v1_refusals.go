@@ -5,6 +5,7 @@ package deal
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 )
@@ -35,7 +36,7 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 		return "this offer is already declined: `deal offer decline` writes one decline per offer"
 	}},
 	dealapi.CodeAdmitNotAdmitted: {1, func(a []string) string {
-		return fmt.Sprintf("capsule-engine says this decision (%s) does not admit the deal: an agreement cites only one that does. If it asks for answers, answer them and run `capsule-engine admission evaluate --admit FILE` again with them; then run `deal admit` with the new output. A LIMIT whose tier does not hold the deal admits a smaller deal only", a[0])
+		return fmt.Sprintf("this admission decision (%s) does not admit the deal: an agreement cites only one that does. If it asks for answers, answer them and run `capsulectl deal admission evaluate --admit FILE` again with them; then run `deal admit` with the new output. A LIMIT whose tier does not hold the deal admits a smaller deal only", a[0])
 	}},
 	dealapi.CodeAdmitUnknownDeal: {1, func(a []string) string {
 		return "deal " + a[0] + " is not an x-deal-v1 deal this profile holds: make or receive its offer first (`deal offer`, `deal receive`)"
@@ -53,7 +54,7 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 		return "the acceptor's agreement has not been received: `deal receive FILE` takes it, and you agree after"
 	}},
 	dealapi.CodeAgreeNoAdmit: {1, func(a []string) string {
-		return "deal " + a[0] + " has no admission decision: seal capsule-engine's with `deal admit --deal " + a[0] + " --input FILE`, which an agreement cites"
+		return "deal " + a[0] + " has no admission decision: run `capsulectl deal admission evaluate --admit FILE` and seal its output with `deal admit --deal " + a[0] + " --input FILE`, which an agreement cites"
 	}},
 	dealapi.CodeAgreeAdmitNotOwn: {3, func(a []string) string {
 		return " " + a[0] + " is not this deal's admission decision: `deal admit` sealed " + a[1] + " for deal " + a[2] + ", and the agreement cites that one"
@@ -148,5 +149,15 @@ func cliReason(code dealapi.Code, args []string, reason string) string {
 	if r, ok := cliRefusals[code]; ok && len(args) == r.args {
 		return r.text(args)
 	}
-	return reason
+	return inThisProgramsWords.Replace(reason)
 }
+
+// inThisProgramsWords words a library reason for a person who holds this
+// plugin and may have no capsule-engine command (actionstate#3882): the
+// library names the engine's command, this program its own.
+var inThisProgramsWords = strings.NewReplacer(
+	"`capsule-engine admission evaluate", "`capsulectl deal admission evaluate",
+	"pass capsule-engine's output unchanged", "pass the output of `capsulectl deal admission evaluate` unchanged",
+	"capsule-engine's decision has no tier", "the admission decision has no tier",
+	"this capsule-engine output is already used", "this admission evaluation output is already used",
+)

@@ -1,0 +1,1 @@
+- `capsulectl deal admission evaluate` runs an admission pack, with the same output as `capsule-engine admission evaluate`: the deal plugin is enough to reach an admission (#3882).
