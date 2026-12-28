@@ -79,6 +79,21 @@ def normalize_timestamp(value: object, simulation_id: object) -> str:
     return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def source_time(value: str) -> str:
+    """The source's own time for ``occurred_at``: as given. Only a stated zone in a spelling the page does not read
+    (a space for ``T``, ``+0200``, ``+02``) is respelled, in the text itself so no digit is lost; one that cannot be
+    respelled that way is refused, never shown as not stated."""
+    if dt.datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is None:
+        return value
+    if re.fullmatch(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:[Zz]|[+-]\d\d:\d\d)", value):
+        return value  # the page reads it
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)[Tt ](\d\d:\d\d(?::\d\d(?:[.,]\d+)?)?) ?([Zz]|([+-]\d\d)(?::?(\d\d))?)", value)
+    if m is None:
+        raise SystemExit(f"{value!r}: this zone cannot be written as Z or +HH:MM without changing the time")
+    date, clock, zone, hours, minutes = m.groups()
+    return f"{date}T{clock.replace(',', '.')}{f'{hours}:{minutes or chr(48) * 2}' if hours else zone}"
+
+
 def trim_message(message: dict) -> dict:
     """Keep the interaction-bearing fields and tool-call attribution; drop cost/usage/raw
     bookkeeping but keep `requestor`, so an agent tool call is never confused with a
@@ -164,6 +179,9 @@ def build_request(sim: dict, info: dict, results_name: str, domain: str, with_mo
             "Operator": OPERATOR,
             "Developer": DEVELOPER,
             "Timestamp": normalize_timestamp(sim.get("timestamp") or sim.get("start_time"), sim.get("id")),
+            # The source's own time, as the results file writes it: a time with no zone stays one, and the page
+            # shows it as "timezone not stated". The RFC 3339 fields above and below read it as UTC.
+            "Extensions": [{"Name": "occurred_at", "Value": source_time(sim.get("timestamp") or sim.get("start_time"))}],
         },
         "payload": {
             "case": case,
@@ -282,18 +300,21 @@ def cases(a) -> None:
     dom = info["environment_info"]["domain_name"]
     out = a.plan / "requests"
     out.mkdir(parents=True, exist_ok=True)
-    # Requests an earlier reader wrote (no `suite`) may be half published: rewriting them would publish a
-    # second conversation into a book that holds one, which the judging then refuses. Publish them as written.
+    # Requests an earlier reader wrote (no `suite`, or no occurred_at) may be half published: rewriting them would
+    # publish a second conversation into a book that holds one, which the judging then refuses. Publish them as written.
     older = sorted(p.name for p in out.glob("task-*.json")
-                   if "suite" not in (json.loads(p.read_text()).get("payload") or {}).get("provenance", {}))
+                   if "suite" not in ((r := json.loads(p.read_text())).get("payload") or {}).get("provenance", {})
+                   or not any(e.get("Name") == "occurred_at" for e in r.get("capsule", {}).get("Extensions") or []))
     if older:
         raise SystemExit(f"cases: {out} holds requests an earlier reader wrote ({', '.join(older[:3])}"
                          f"{', ...' if len(older) > 3 else ''}); publish those as written, or start a new --out "
                          "and a new profile")
+    # built before anything is removed: a time a request cannot carry is refused with the earlier requests kept
+    built = [build_request(sim, info, pathlib.Path(plan["results"]).name, dom, plan.get("case_model", False))
+             for sim in sims]
     for stale in out.glob("task-*.json"):  # a reused plan dir must not leak an earlier run's tasks
         stale.unlink()
-    for conv, sim in zip(plan["conversations"], sims):
-        req = build_request(sim, info, pathlib.Path(plan["results"]).name, dom, plan.get("case_model", False))
+    for conv, sim, req in zip(plan["conversations"], sims, built):
         batch = per_case[conv["book_id"]]
         req["capsule"]["Timestamp"] = batch["imported_at"]
         req["provenance_mode"] = {

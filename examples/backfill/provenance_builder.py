@@ -108,6 +108,21 @@ def normalize_timestamp(value: object, record_ref: object) -> str:
     return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def source_time(value: str) -> str:
+    """The source's own time for ``occurred_at``: as given. Only a stated zone in a spelling the page does not read
+    (a space for ``T``, ``+0200``, ``+02``) is respelled, in the text itself so no digit is lost; one that cannot be
+    respelled that way is refused, never shown as not stated."""
+    if dt.datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is None:
+        return value
+    if re.fullmatch(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:[Zz]|[+-]\d\d:\d\d)", value):
+        return value  # the page reads it
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)[Tt ](\d\d:\d\d(?::\d\d(?:[.,]\d+)?)?) ?([Zz]|([+-]\d\d)(?::?(\d\d))?)", value)
+    if m is None:
+        raise SystemExit(f"{value!r}: this zone cannot be written as Z or +HH:MM without changing the time")
+    date, clock, zone, hours, minutes = m.groups()
+    return f"{date}T{clock.replace(',', '.')}{f'{hours}:{minutes or chr(48) * 2}' if hours else zone}"
+
+
 def safe_name(value: object) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", str(value))
 
@@ -150,6 +165,8 @@ class MappedEvent:
     operator: str
     developer: str
     payload: dict = field(default_factory=dict)
+    # the source's own time exactly as given: a time with no zone stays one
+    occurred_at: str = ""
 
 
 RecordMapper = Callable[[SourceRecord], MappedEvent]
@@ -182,6 +199,7 @@ def default_mapper(
             operator=operator,
             developer=developer,
             payload=payload,
+            occurred_at=source_time(raw["asserted_at"]),
         )
 
     return _map
@@ -225,6 +243,8 @@ def build_backfill_request(
         "payload": dict(event.payload),
         "provenance_mode": provenance_mode,
     }
+    if event.occurred_at:  # the page shows it as given; "Timestamp" and source_asserted_at read it as UTC
+        request["capsule"]["Extensions"] = [{"Name": "occurred_at", "Value": event.occurred_at}]
     if duplicate_of is not None:
         # AAC -05 §provenancemode "Duplicates": chain the backfilled Capsule
         # to its contemporaneous twin; the parent's own state and status
