@@ -709,9 +709,10 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 	if term, ok := prop.Terms.Conditions["payment_term"]; ok && business {
 		f.wire.Payment.Term = &term
 	}
-	if limit := st.intent.MaxTotalMinor; limit != nil && *total > *limit && onlyListedOver(prop, *limit) {
-		rows, _, _ := buyerRows(prop)
-		f.wire.offerOwes = formatMoney(*rows, cur)
+	if limit := st.intent.MaxTotalMinor; limit != nil {
+		if owed := listedOverLimit(prop, *limit); owed != nil {
+			f.wire.offerOwes = formatMoney(*owed, cur)
+		}
 	}
 	if st.intent.MaxTotalMinor != nil {
 		bound := strings.ToUpper(st.boundCurrency())

@@ -442,3 +442,17 @@ func TestAPaymentUnderTheListedTotalAsks(t *testing.T) {
 		}
 	}
 }
+
+// Both figures over the limit are both said, and a seller is told nothing
+// about what they pay.
+func TestBothFiguresOverTheLimitAreSaidAndOnlyToTheBuyer(t *testing.T) {
+	prop := &xdealv1.ProposeBody{}
+	price := int64(6000)
+	two := int64(2)
+	prop.Terms.PriceMinor, prop.Terms.Quantity, prop.Terms.Currency = &price, &two, "USD"
+	require.NoError(t, json.Unmarshal([]byte(`{"rows":[{"owed_by":"buyer","owed":{"amount_minor":11000,"currency":"USD"}}]}`), &prop.TermsRows))
+	owed := listedOverLimit(prop, 10000)
+	require.NotNil(t, owed)
+	assert.Equal(t, int64(11000), *owed)
+	assert.Nil(t, listedOverLimit(prop, 12000))
+}
