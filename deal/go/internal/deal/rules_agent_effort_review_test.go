@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -51,5 +52,12 @@ func TestAReturnsCheckDoesNotFailThePurchase(t *testing.T) {
 		check("back", "commit", "fail"), allowedCheck("back")}
 	ev, err := v1ActEvent(xdealv1.Record{Body: &xdealv1.PerformBody{Act: xdealv1.ActReturnUnused}}, nil, events)
 	require.NoError(t, err)
-	assert.Equal(t, "pass noted", answersOf(v1CodeChecksOf(append(events, sealedEvent{Event: ev}), false))[effortRuleID])
+	// Without a check the latest commit check is not the return's.
+	assert.Equal(t, "fail back", answersOf(v1CodeChecksOf(append(slices.Clone(events), sealedEvent{Event: ev}), false))[effortRuleID])
+	ev.Act.AuthorizedBy = "back" // the return cites its check
+	events = append(events, sealedEvent{Event: ev})
+	assert.Equal(t, "pass noted", answersOf(v1CodeChecksOf(events, false))[effortRuleID])
+	// Nor does that check stand before a later purchase.
+	_, unchecked := purchases(append(events, actedOn("commit")))
+	assert.True(t, unchecked)
 }

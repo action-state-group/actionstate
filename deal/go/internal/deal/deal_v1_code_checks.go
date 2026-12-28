@@ -145,7 +145,7 @@ func replacedChecks(events []sealedEvent, permitted map[string]string) map[strin
 				failed[check] = true
 			}
 		// A return's own check is about the return, not the purchase.
-		case ev.Kind == "act" && ev.Act != nil && returnAct(*ev.Act):
+		case ev.Kind == "act" && ev.Act != nil && returnAct(*ev.Act) && ev.Act.AuthorizedBy != "":
 			if check := latest[ev.Act.Action]; check != "" {
 				out[check] = true
 				delete(latest, ev.Act.Action)
@@ -170,6 +170,8 @@ func purchases(events []sealedEvent) (any, unchecked bool) {
 		switch ev := se.Event; {
 		case everydayEvaluated(ev):
 			checked[ev.Check.Action] = true // until the next action of that kind
+		case ev.Kind == "act" && ev.Act != nil && returnAct(*ev.Act) && ev.Act.AuthorizedBy != "":
+			delete(checked, ev.Act.Action) // its check was the return's
 		case purchaseAct(events, ev):
 			any = true
 			unchecked = unchecked || !checked[ev.Act.Action]
