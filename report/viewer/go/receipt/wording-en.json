@@ -662,6 +662,7 @@
     "deal.rests.conflict.none": "The other side signed more than one agreement for this offer. This report counts none of them.",
     "deal.rests.conflict.counted": "Agreement counted: {id}",
     "deal.rests.conflict.other": "Other agreement: {id}",
+    "deal.rests.not_counted": "Record {id}: {why}.",
     "deal.rests.layer": "The other side keeps its own record of this deal.",
     "deal.rests.no_layer": "The other side does not keep its own record of this deal.",
     "deal.rests.witnesses": "Witnesses the agreement names: {count}.",

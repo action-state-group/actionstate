@@ -2151,12 +2151,12 @@
   }
 
   // The members section 9's report has; evidencebook's VerifyReport refuses any other.
-  var V1_REPORT_MEMBERS = ["type", "profile", "deal_id", "audience", "nonce", "as_of", "deal_checkpoint", "pack_digest", "start", "settled", "rows_state", "rows", "rests_on", "report", "disputes", "rulings_unnamed", "status_fact", "referee"];
+  var V1_REPORT_MEMBERS = ["type", "profile", "deal_id", "audience", "nonce", "as_of", "deal_checkpoint", "pack_digest", "start", "settled", "rows_state", "rows", "rests_on", "report", "disputes", "rulings_unnamed", "status_fact", "referee", "not_counted"];
 
   // Every field name section 9's report has, at any level. VerifyReport refuses a member spelled otherwise (another case, or
   // U+017F long s and U+212A Kelvin sign, which case-fold to s and k): the reader reads exact names only, and declines the
   // report rather than ignore a second spelling beside, or in place of, the one it reads.
-  var V1_FIELD_NAMES = ["against", "agreement", "as_of", "audience", "basis", "by", "challenge_by", "check", "claimant", "conflict", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "digest", "disputes", "due", "final", "finality", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "others", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "record_id", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
+  var V1_FIELD_NAMES = ["against", "agreement", "as_of", "audience", "basis", "by", "challenge_by", "check", "claimant", "conflict", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "digest", "disputes", "due", "final", "finality", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "others", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "record_id", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses", "not_counted", "why"];
   function foldName(k) { return String(k).toUpperCase().toLowerCase(); }
   function refuseRespelledNames(node) {
     if (Array.isArray(node)) { node.forEach(refuseRespelledNames); return; }
@@ -2195,6 +2195,26 @@
         return id;
       }),
     };
+  }
+
+  // not_counted (actionstate x-deal-v1): the received records the holder keeps and does not count, rising by record id,
+  // each with one of the three reasons. VerifyReport refuses any other shape, so the page declines it too.
+  var V1_NOT_COUNTED_WHY = [
+    "kept, but not counted: this record does not follow the record before it in the other side's book; keep the file, and if there is a dispute, show it to the referee",
+    "kept, but not counted: this record names a different agreement, not this deal's; keep the file, and if there is a dispute, show it to the referee",
+    "kept, but not counted: an earlier record in the other side's book does not fit it; keep the file, and if there is a dispute, show it to the referee",
+  ];
+  function notCountedOf(content) {
+    if (!own(content, "not_counted")) return [];
+    var list = get(content, "not_counted");
+    if (!Array.isArray(list) || list.length === 0) failV1("not_counted is not a non-empty list");
+    var last = "";
+    return list.map(function (n) {
+      var id = isMap(n) ? str(get(n, "record_id")) : null;
+      if (id === null || !/^[0-9a-f]{64}$/.test(id) || id <= last) failV1("not_counted is not record ids in rising order");
+      last = id;
+      return { record_id: id, why: closedWord(V1_NOT_COUNTED_WHY, get(n, "why"), "not_counted why") };
+    });
   }
 
   // What a pack's own term owes, beside its id (#2850; the design's "Row text"): its plain values as the signed row
@@ -2589,6 +2609,7 @@
       rows_state: rowsState,
       rows: rows,
       withheld_legs: withheldLegs,
+      not_counted: notCountedOf(content),
       rests_on: {
         own_size: int(get(map(get(rests, "own")), "size")),
         counterparty: isMap(theirs) ? { counted: int(get(theirs, "counted")), fork_at: int(get(theirs, "fork_at")), conflict: conflictOf(theirs) } : null,
@@ -2667,6 +2688,9 @@
           ? get(get(theirs, "conflict"), "others").map(function (_, i) { return inRecord(sealed[0], "/agent_input/rests_on/counterparty/conflict/others/" + i + "/record_id"); })
           : [],
         witnesses: inRecord(sealed[0], "/agent_input/rests_on/witnesses"),
+        not_counted: notCountedOf(content).map(function (_, i) {
+          return { record_id: inRecord(sealed[0], "/agent_input/not_counted/" + i + "/record_id"), why: inRecord(sealed[0], "/agent_input/not_counted/" + i + "/why") };
+        }),
         rows: inRecord(sealed[0], "/agent_input/rows"),
         // The bundle's digest, which the page binds capsulectl's report to (verifier-report.ts, boundToBundle).
         bundle_digest: { checked: "bundle_digest" },
@@ -6135,6 +6159,12 @@
       if (r.counterparty.fork_at) notes.push(this.note(w("deal.rests.fork", { at: this.val(r.counterparty.fork_at, S.fork_at) })));
       if (r.counterparty.conflict !== null) notes = notes.concat(this.conflictNotes(r.counterparty.conflict, model.sources));
     }
+    // An adjudicator's copy has no counterparty member and may still list records, so this is outside it.
+    var self = this;
+    seq(model.not_counted).forEach(function (n, i) {
+      var src = S.not_counted[i];
+      notes.push(self.note(w("deal.rests.not_counted", { id: self.val(n.record_id, src.record_id), why: self.val(n.why, src.why) }), { "data-not-counted": "" }));
+    });
     // On the holder's own page the "whose records" line above, where it is drawn, already says the other side keeps its own copy.
     if (r.counterparty_layer !== null && !(r.counterparty_layer && ownOnly && this.ownPage(model))) notes.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));
     if (r.witnesses !== null) notes.push(this.note(w("deal.rests.witnesses", { count: derivedNode(d, "length", r.witnesses, [S.witnesses]) })));
