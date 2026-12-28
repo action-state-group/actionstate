@@ -7,7 +7,7 @@ const RECEIPT = {
   dealV1: true,
   ownPage: true,
   shared: false,
-  reading: {},
+  reading: { verdict: "VALID" },
 } as never;
 const JUDGED = {
   model: "claude-cli:m",
@@ -99,12 +99,14 @@ describe("the judged rows of a receipt page (#2876)", () => {
     );
     expect(said(JUDGED)).toEqual([]);
     // Page data that says valid where the bound reading did not pass says nothing.
-    const root = page();
-    drawJudged(
-      root,
-      { dealV1: true, ownPage: true, shared: false, reading: null } as never,
-      { ...JUDGED, records: "valid", same_book: true },
-    );
-    expect(root.querySelector("[data-judged-scope]")).toBeNull();
+    for (const reading of [null, { verdict: "INCOMPLETE" }]) {
+      const root = page();
+      drawJudged(
+        root,
+        { dealV1: true, ownPage: true, shared: false, reading } as never,
+        { ...JUDGED, records: "valid", same_book: true },
+      );
+      expect(root.querySelector("[data-judged-scope]")).toBeNull();
+    }
   });
 });

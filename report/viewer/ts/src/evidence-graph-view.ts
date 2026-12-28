@@ -7938,7 +7938,7 @@ export function drawJudged(
   // the "valid" never reads as theirs (evidencebook#3799).
   // Never on the page data's word alone: the page's own bound reading of the
   // verifier's report passed too.
-  if (records === "valid" && receipt.reading !== null) {
+  if (records === "valid" && receipt.reading?.verdict === "VALID") {
     const lines = [
       "The records on this page were checked: valid. That check covers this copy only. The model's answers are not part of it: its result does not say which file the model read.",
       ...(same_book === true
