@@ -42,6 +42,7 @@ from capsule_viewer.ledger import (
     row,
 )
 from capsule_viewer.ledger.__main__ import main
+from capsule_viewer.ledger.module import _verdict_cell
 from capsule_viewer.registry import AmbiguityError, Registry, co_matchable
 from capsule_viewer.shell import FAILED, REFUSAL
 
@@ -86,7 +87,7 @@ def test_every_record_is_a_row_with_its_id_action_and_actor(ledger):
     assert "acme-co (authority-grant)" in page
     assert f"agent [↑ dispatched:{records[0]['capsule_id'][:8]}] (confirmed)" in page
     assert f"confirms→{records[0]['capsule_id'][:8]}…" in page
-    assert "spend:applied" in page and "spend:rejected" in page
+    assert "spend:dispatched_unconfirmed" in page and "spend:applied" not in page and "spend:rejected" in page
 
 
 def test_a_refusal_is_marked_and_counted_and_a_normal_record_is_not(ledger):
@@ -438,3 +439,32 @@ def test_a_failing_ledger_draws_no_witness_notice(ledger):
     edited["records"][0]["timestamp"] = "1999-01-01T00:00:00Z"
     page = ledger_page(edited, check_evidence_file(edited))
     assert REFUSAL in page and "data-notice=\"not-witnessed\"" not in page
+
+
+@pytest.mark.parametrize("decision", ["reject", "denied"])
+@pytest.mark.parametrize(
+    "status, shown", [("dispatched", "spend:dispatched_unconfirmed"), ("confirmed", "spend:applied"), ("failed", "spend:failed")]
+)
+def test_a_refused_record_whose_action_ran_says_both(decision, status, shown):
+    record = {"disposition": {"decision": decision, "verdict_class": "executed"}, "effect": {"type": "spend", "status": status}}
+    r = row(record)
+    assert (r.refusal, r.effect) == (True, shown)
+    cell = str(_verdict_cell(r))
+    assert "executed, policy refused" in cell and "cv-tone--negative" in cell and 'data-refusal="true"' in cell
+
+
+def test_an_accepted_record_keeps_its_words():
+    record = {"disposition": {"decision": "accept", "verdict_class": "executed"}, "effect": {"type": "spend", "status": "dispatched"}}
+    r = row(record)
+    assert (r.refusal, r.effect) == (False, "spend:dispatched_unconfirmed")
+    assert "policy refused" not in str(_verdict_cell(r))
+
+
+def test_a_refusal_before_the_action_ran_names_the_effect_rejected():
+    record = {"disposition": {"decision": "reject", "verdict_class": "blocked"}, "effect": {"type": "spend", "status": "planned"}}
+    assert (row(record).refusal, row(record).effect) == (True, "spend:rejected")
+    # No grant is named, so the actor says nothing about one, and a confirming parent is no grant either.
+    assert row(record).actor == "agent"
+    for relation in ("confirms", "memory_delta"):
+        chain = {"relation": relation, "parent_capsule_id": "aabbccdd1234"}
+        assert "over-authority" not in row({**record, "chain": chain}).actor
