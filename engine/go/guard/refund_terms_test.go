@@ -85,6 +85,9 @@ func TestTheNewRefundTerms(t *testing.T) {
 		"a fine action time": {func(a *Action) {
 			a.Timestamp = "2026-10-31T12:00:00.000000001Z"
 			a.RefundTerms = json.RawMessage(`[{"until":"2026-11-01T12:00:00Z","cost_minor":0,"granted_by":"seller"}]`)
+		}, Fail},
+		"a long fraction": {func(a *Action) {
+			a.RefundTerms = json.RawMessage(`[{"until":"2026-12-01T00:00:00.0000000000Z","cost_minor":0,"granted_by":"seller"}]`)
 		}, Pass},
 		"large":             {func(a *Action) { a.AmountMinor = ptr(int64(20000)) }, Fail},
 		"large authorised":  {func(a *Action) { a.SpendAuthorizedMinor = ptr(int64(25000)) }, Fail},

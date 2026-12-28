@@ -16,8 +16,9 @@ currency is not compared.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
-from datetime import timedelta
+from datetime import datetime, timezone
 from typing import TypedDict
 
 from ..action import Action
@@ -30,6 +31,9 @@ __all__ = ["check_refundability"]
 
 _CHECK_ID = "refundability"
 _METHOD = "declared_boolean_v0"
+_FRACTION = re.compile(r"\.(\d+)")
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_NS = 10**9
 
 
 class RefundabilityEvidence(TypedDict):
@@ -45,14 +49,26 @@ def _outcome(result: str, reason: str, evidence: RefundabilityEvidence | NotAppl
     )
 
 
+def _instant_ns(value: str) -> int | None:
+    """``value`` in nanoseconds since 1970, as Go's time keeps it: a datetime
+    stops at microseconds, and a term is compared to the nanosecond."""
+    fraction = _FRACTION.search(value)
+    whole = parse_instant(_FRACTION.sub("", value, count=1))
+    if whole is None:
+        return None
+    since = whole - _EPOCH
+    digits = fraction.group(1) if fraction else ""
+    return (since.days * 86400 + since.seconds) * _NS + int(digits[:9].ljust(9, "0"))
+
+
 def _term_reasons(stated: object, at: str, hours: int) -> list[str]:
     terms = refund_terms(stated)
-    now = parse_instant(at)
+    now = _instant_ns(at)
     if terms is None or (terms and now is None):
         return ["terms_unreadable"]
     reasons = set()
     for owner in {t["granted_by"] for t in terms}:
-        ahead = [(parse_instant(t["until"]), t["cost_minor"]) for t in terms if t["granted_by"] == owner]
+        ahead = [(_instant_ns(t["until"]), t["cost_minor"]) for t in terms if t["granted_by"] == owner]
         ahead = [t for t in ahead if t[0] >= now]
         if not ahead:
             reasons.add("term_passed")
@@ -61,7 +77,7 @@ def _term_reasons(stated: object, at: str, hours: int) -> list[str]:
         # Terms ending at the same time: the dearest is read.
         if max(cost for end, cost in ahead if end == until) > 0:
             reasons.add("refund_cost")
-        if until - now < timedelta(hours=hours):
+        if until - now < hours * 3600 * _NS:
             reasons.add("term_ending")
     return sorted(reasons)
 

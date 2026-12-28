@@ -868,7 +868,6 @@ var (
 	grantedBy = []string{"seller", "site", "law_as_stated"}
 	// "-0" is zero, as Python reads it.
 	wholeCost = regexp.MustCompile(`^(-0|0|[1-9][0-9]*)$`)
-	tooFine   = regexp.MustCompile(`\.\d{7}`)
 )
 
 func statesTerms(raw json.RawMessage) bool {
@@ -893,7 +892,7 @@ func refundTerms(raw json.RawMessage) ([]refundTerm, bool) {
 		}
 		n, err := strconv.ParseInt(cost, 10, 64)
 		until, terr := parseInstant(text)
-		if err != nil || n > 1<<53-1 || terr != nil || !statedTime.MatchString(text) || tooFine.MatchString(text) {
+		if err != nil || n > 1<<53-1 || terr != nil || !statedTime.MatchString(text) {
 			return nil, false
 		}
 		out = append(out, refundTerm{until: until, text: text, cost: n, by: by})
@@ -905,8 +904,6 @@ func refundTerms(raw json.RawMessage) ([]refundTerm, bool) {
 func termsReasons(raw json.RawMessage, at string, hours int) []string {
 	terms, ok := refundTerms(raw)
 	now, err := historyInstant(at)
-	// Python keeps microseconds.
-	now = now.Truncate(time.Microsecond)
 	if !ok || (len(terms) > 0 && err != nil) {
 		return []string{"terms_unreadable"}
 	}
