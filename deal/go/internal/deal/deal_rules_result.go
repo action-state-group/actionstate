@@ -95,7 +95,7 @@ func rulesResult(ctx context.Context, p cli.Profile, dealID, check string) (map[
 func sealedRulesCheck(ctx context.Context, p cli.Profile, dealID, check string) (map[string]any, error) {
 	var pending *pendingRulesResult
 	var out map[string]any
-	err := withDealSession(ctx, p, func(s *dealSession) (err error) {
+	err := withDealSession(ctx, p, dealID, func(s *dealSession) (err error) {
 		out, pending, err = s.readRulesCheck(ctx, dealID, check)
 		return err
 	})
@@ -116,7 +116,7 @@ func sealedRulesCheck(ctx context.Context, p cli.Profile, dealID, check string) 
 	if err := checkRulesResult(result, contract); err != nil {
 		return nil, err
 	}
-	err = withDealSession(ctx, p, func(s *dealSession) error {
+	err = withDealSession(ctx, p, dealID, func(s *dealSession) error {
 		book, err := s.shelf.Open(ctx, dealRulesLogID(dealID))
 		if err != nil {
 			return err
@@ -135,8 +135,8 @@ func sealedRulesCheck(ctx context.Context, p cli.Profile, dealID, check string) 
 	return out, err
 }
 
-func withDealSession(ctx context.Context, p cli.Profile, fn func(*dealSession) error) (err error) {
-	s, err := openDealSession(ctx, p)
+func withDealSession(ctx context.Context, p cli.Profile, dealID string, fn func(*dealSession) error) (err error) {
+	s, err := openDealFor(ctx, p, dealID)
 	if err != nil {
 		return err
 	}

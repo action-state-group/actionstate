@@ -223,6 +223,9 @@ func approvalRequest(p *admission.Pack) map[string]any {
 // no check-plugin pin gets a checker with no pin, which seals and reads
 // records but accepts no person's answer.
 func (s *dealSession) packChecker(ctx context.Context) (cli.Checker, error) {
+	// The person's approvals and deny list are the profile's, over every
+	// seller: they are kept in, and read from, its own store (actionstate#3567).
+	s = s.root()
 	if s.contract == nil {
 		s.contract = &checkContract{}
 		defer func() { s.contract = nil }()
@@ -268,6 +271,7 @@ func (e packEntry) strs(k string) []string {
 // entry, and a caller that decides on "not listed" or "not approved" fails
 // closed on a log it cannot read whole.
 func (s *dealSession) packEntries(ctx context.Context, checker cli.Checker) ([]packEntry, error) {
+	s = s.root()
 	var out []packEntry
 	var bad error
 	read := checker.Log.Entries

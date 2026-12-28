@@ -89,7 +89,12 @@ func dealHistoryCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		defer func() { err = errors.Join(err, s.close()) }()
+		home := s
+		defer func() { err = errors.Join(err, home.close()) }()
+		if s, err = home.historyStore(c.Context(), ids); err != nil {
+			return err
+		}
+		p = s.p
 		b, summary, err := s.dealHistory(c.Context(), ids, audience, recipient, dealVerifyCommand(out), withPayments)
 		if err != nil {
 			return sayRulesRefusal(c, p, err)

@@ -461,6 +461,13 @@ func dealDeadlinesCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
+		if dealID != "" {
+			one, err := s.storeOfDeal(ctx, dealID)
+			if err != nil {
+				return err
+			}
+			stores = []*dealSession{one}
+		}
 		// Taken after the first store's deal ids are read.
 		var now time.Time
 		list := []dealDeadline{}

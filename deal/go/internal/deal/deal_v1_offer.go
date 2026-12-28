@@ -6,6 +6,7 @@ import (
 	"crypto/mldsa"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -54,7 +55,8 @@ writes a new offer under a new deal id.
 
 The members of --input (a member this list does not name is refused):
   role         your side: "buyer" or "seller"
-  to           the other side's key (the public_key its 'deal init' printed), or null when it
+  to           the other side's key (the public_key its 'deal init' printed, or
+               the one its 'deal seller add' printed for you), or null when it
                keeps no signed records
   terms        what is offered, with at least one of these members: item (text), quantity
                (a whole number, 1 or more), price_minor and deposit_minor (whole amounts in
@@ -167,6 +169,51 @@ func dealOfferCommand() *cobra.Command {
 			// The request is the input and the flags that change the record.
 			request := v1Request([]byte("offer"), raw, []byte(counterTo), []byte(strings.Join(forums, "\x00")))
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+				keep := func() error { return nil }
+				if name, on, err := s.sellerName(c); err != nil {
+					return err
+				} else if on && body.To.V != nil {
+					// The key it is sent to is that seller's, under the same
+					// refusals as a key an offer of theirs is signed with.
+					newKey, _ := c.Flags().GetBool("new-key")
+					if s, keep, err = s.sellerOfKey(ctx, name, *body.To.V, newKey); err != nil {
+						return err
+					}
+				} else if on {
+					home := s
+					if s, err = home.namedSeller(ctx, name); err != nil {
+						return err
+					}
+					if s == nil {
+						if s, err = home.addSeller(ctx, name); err != nil {
+							return err
+						}
+					}
+				}
+				// A counter-offer names the offer it answers, from the flag or
+				// the input: one kept anywhere but the store it is sealed in
+				// would tie the two together (actionstate#3567).
+				if body.CounterTo != nil {
+					holds, err := s.storeOfOffer(ctx, body.CounterTo.Digest)
+					if err != nil {
+						return err
+					}
+					if holds != s {
+						if err := holds.ensureV1Tables(ctx); err != nil {
+							return err
+						}
+						held, err := holds.offerByDigest(ctx, body.CounterTo.Digest)
+						if err != nil {
+							return err
+						}
+						switch {
+						case held != nil && holds.label != "":
+							return cli.InputError(fmt.Sprintf("the offer this answers is from %s: a counter-offer goes to the seller who made it, with --with %s", holds.label, shellName(holds.label)))
+						case held != nil:
+							return cli.InputError("the offer this answers was kept before sellers had their own stores, so a counter-offer to it would show that seller your earlier key and their own key are one buyer: send a new offer instead")
+						}
+					}
+				}
 				if _, err := s.requireV1(ctx); err != nil {
 					return err
 				}
@@ -176,6 +223,9 @@ func dealOfferCommand() *cobra.Command {
 				sent, err := s.store.Offer(ctx, body, request)
 				if err != nil {
 					return libErr(err)
+				}
+				if err := keep(); err != nil {
+					return err
 				}
 				// Kept before the file is written: an offer that leaves this
 				// device has its reference.
@@ -198,6 +248,8 @@ func dealOfferCommand() *cobra.Command {
 			})
 		},
 	}
+	cmd.Flags().String("with", "", withFlagHelp)
+	cmd.Flags().Bool("new-key", false, "The seller named by --with now signs with another key: the person said so")
 	cmd.Flags().String("input", "", "The offer's members, as a JSON file (see the example in this help)")
 	cmd.Flags().String("counter-to", "", "Make this a counter-offer to the offer with this digest")
 	cmd.Flags().StringArray("forum", nil, "A forum both sides accept for a dispute (repeatable); added to the input's forums")
@@ -272,3 +324,5 @@ declaration.`,
 	cmd.Flags().Bool("unsent", false, "Your statement that the offer's file never left this device; capsulectl does not check it. The cancelled offer then does not count as an earlier dealing with its counterparty")
 	return cmd
 }
+
+const withFlagHelp = "The person's name for the seller: required when the profile keeps a store for each seller"

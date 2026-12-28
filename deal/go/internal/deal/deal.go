@@ -71,13 +71,21 @@ var dealIndexSchema = []string{
 // dealSession holds the write lock, the index handle and the signing key for
 // one deal command, and the store opened for the one deal it acts on.
 type dealSession struct {
-	p     cli.Profile
-	dp    cli.Profile // p with the deal's own log selected
-	db    *sql.DB
-	index dealIndex // the store's step and report index (deal_index.go)
-	t     *cli.Target
-	key   ed25519.PrivateKey
-	keys  []ed25519.PublicKey
+	// A seller's store (deal_sellers.go): the operator its records name, the
+	// seller's name, the profile's store it was opened from, and on that one
+	// the sellers' stores opened so far.
+	operatorName, label string
+	home                *dealSession
+	// closesHome is set on the session resolveDeal returns (deal_resolve.go).
+	closesHome bool
+	sellers    map[string]*dealSession
+	p          cli.Profile
+	dp         cli.Profile // p with the deal's own log selected
+	db         *sql.DB
+	index      dealIndex // the store's step and report index (deal_index.go)
+	t          *cli.Target
+	key        ed25519.PrivateKey
+	keys       []ed25519.PublicKey
 	// identity is the store's ML-DSA record key, nil for a store whose records
 	// the Ed25519 key signs; coseKeys are the ML-DSA keys records verify
 	// under, the profile's trusted_cose_keys and the store's own.
@@ -189,7 +197,13 @@ func dealOriginals(p cli.Profile, db *sql.DB, keys []ed25519.PublicKey) (cli.Art
 	return artifactsqlite.New(db, p.Namespace, keys, artifact.TrustMLDSA(public...))
 }
 
-func openDealSession(ctx context.Context, p cli.Profile) (_ *dealSession, err error) {
+func openDealSession(ctx context.Context, p cli.Profile) (*dealSession, error) {
+	return openDealSessionAs(ctx, p, "")
+}
+
+// openDealSessionAs is openDealSession for a store whose records name another
+// operator than the profile (a seller's store).
+func openDealSessionAs(ctx context.Context, p cli.Profile, operator string) (_ *dealSession, err error) {
 	if p.Type != "sqlite" {
 		return nil, cli.InputError("deal commands need a sqlite profile; create one with `deal init`")
 	}
@@ -217,7 +231,7 @@ func openDealSession(ctx context.Context, p cli.Profile) (_ *dealSession, err er
 	if err = checkSHOwner(p); err != nil {
 		return nil, err
 	}
-	s := &dealSession{p: p, key: key, keys: keys}
+	s := &dealSession{p: p, key: key, keys: keys, operatorName: operator}
 	// A profile that pins a check plugin: its adapter's rules checker is what the
 	// rest of the session reads (check_plugin.go).
 	s.contract = adoptContractPin(&s.p)
@@ -376,12 +390,20 @@ func (s *dealSession) useDeal(ctx context.Context, dealID string, create bool) e
 }
 
 func (s *dealSession) close() error {
+	// A session resolveDeal returned closes the profile's, which closes it.
+	if s.closesHome {
+		s.closesHome = false
+		return s.home.close()
+	}
 	if s.closed {
 		return nil
 	}
 	var e error
+	for _, seller := range s.sellers {
+		e = errors.Join(e, seller.close())
+	}
 	if s.migrated && s.db != nil && !s.shared {
-		e = s.markSeen(context.Background())
+		e = errors.Join(e, s.markSeen(context.Background()))
 	}
 	if s.t != nil {
 		e = errors.Join(e, s.t.Close())
@@ -1024,7 +1046,7 @@ const (
 
 func dealCommands() *cobra.Command {
 	deal := &cobra.Command{Use: "deal", Short: "Seal a deal's baseline and check every point of no return against it", Long: "Seal a deal's baseline and check every point of no return against it.\n\nNew deals are x-deal-v1, which start with `deal offer`. `deal close` and `deal terms-result` are for x-deal-v0 deals opened before; no new x-deal-v0 deal can be started."}
-	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealFoundLaterCommand(), dealTickCommand(), dealVerifyEmailCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealAdmissionCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealWitnessCommand(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), dealStandardHistoryCommand(), dealTermsResultCommand(), dealRulesResultCommand(), dealOrderChecksCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealPinCommand(), dealDoctorCommand(), dealOfferCommand(), dealAdmitCommand(), dealPackCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealNodeCommands(), dealWindowCommands(), dealHostCommands())
+	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealFoundLaterCommand(), dealTickCommand(), dealVerifyEmailCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealAdmissionCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealWitnessCommand(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), refusedWithSellers(dealStandardHistoryCommand(), standardHistoryWithSellers), dealTermsResultCommand(), dealRulesResultCommand(), dealOrderChecksCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealPinCommand(), dealDoctorCommand(), dealSellerCommand(), dealOfferCommand(), dealAdmitCommand(), dealPackCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealNodeCommands(), refusedWithSellers(dealWindowCommands(), windowWithSellers), dealHostCommands())
 	// A deal profile's copies: asked for, answered, composed.
 	deal.AddCommand(dealEvidenceCommands()...)
 	// A scheduled demo deal and the watcher that alarms when it stops.
@@ -1059,9 +1081,28 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 	if err != nil {
 		return err
 	}
+	home := s
 	// Said last, once the session is closed.
 	defer func() { err = sayCodedRefusal(c, sayRulesRefusal(c, p, err)) }()
-	defer func() { err = errors.Join(err, s.close()) }()
+	defer func() { err = errors.Join(err, home.close()) }()
+	if needDeal {
+		if s, err = home.storeOfDeal(ctx, dealID); err != nil {
+			return err
+		}
+	} else if on, oerr := home.sellersOn(); oerr != nil {
+		return oerr
+	} else if on {
+		// A command that names a deal or an offer works in its store.
+		if id, _ := c.Flags().GetString("deal"); id != "" {
+			if s, err = home.storeOfDeal(ctx, id); err != nil {
+				return err
+			}
+		} else if args := c.Flags().Args(); len(args) > 0 {
+			if s, err = home.storeOfOffer(ctx, args[0]); err != nil {
+				return err
+			}
+		}
+	}
 	var events []sealedEvent
 	if needDeal {
 		// An x-deal-v1 deal has no v0 form: refuse before anything loads, since
@@ -1279,6 +1320,10 @@ func dealInitCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
+		perSeller, _ := c.Flags().GetBool("store-per-seller")
+		if perSeller && window != nil {
+			return cli.InputError(windowedWithSellers)
+		}
 		// Every key is resolved, read and checked, before anything is created.
 		signing, err := resolveKey(signingFrom)
 		if err != nil {
@@ -1467,6 +1512,15 @@ func dealInitCommand() *cobra.Command {
 				return fmt.Errorf("deal profile %s and its store were created, but putting the store in the layout x-deal-v1 deals need failed; run `capsulectl --profile %s deal set-version x-deal-v1 --migrate` to finish: %w", name, name, err)
 			}
 		}
+		if perSeller {
+			s, err := openDealSession(c.Context(), p)
+			if err != nil {
+				return err
+			}
+			if err := errors.Join(s.turnSellersOn(), s.close()); err != nil {
+				return err
+			}
+		}
 		// The window, or its absence, is fixed now: said once, when it is
 		// chosen (Sherlock2 on evidencebook#797).
 		fmt.Fprintln(dealNoticeOut, "capsulectl: "+dealWindowNotice(window))
@@ -1474,6 +1528,10 @@ func dealInitCommand() *cobra.Command {
 			"profile": name, "store": p.Connection.Database, "public_key": printedKey, "witness": witness, "cadence_log": p.LogID,
 			"window": dealWindowPeriod(window), "notice": dealWindowNotice(window),
 			"guarantee": "tamper-evident against ourselves and the agent, not non-repudiation: the signing seed is on this machine",
+		}
+		if perSeller {
+			delete(out, "public_key")
+			out["seller_keys"] = "each seller gets their own key: `capsulectl --profile " + name + " deal seller add NAME` prints the one to give them"
 		}
 		if signingFrom != "" || checkpointFrom != "" {
 			var copied []string
@@ -1500,6 +1558,9 @@ func dealInitCommand() *cobra.Command {
 		// with the same keys for every seller.
 		out = cli.Speak(out, p, func(w cli.Wording) cli.Narration {
 			said := []string{w.Line("say.init.sellers", nil)}
+			if perSeller {
+				said = []string{w.Line("say.init.seller_stores", nil)}
+			}
 			if signingFrom != "" || checkpointFrom != "" {
 				said = append(said, w.Line("say.init.kept_keys", nil))
 			}
@@ -1511,6 +1572,7 @@ func dealInitCommand() *cobra.Command {
 	cmd.Flags().String("signing-key-file", "", "Keep an existing signing key (a PKCS#8 PEM or a 64-hex seed) instead of making one, so its key id stays; the key is copied into --dir as a hex seed. Stop writing to the earlier home first: one key, one live store")
 	cmd.Flags().String("checkpoint-key-file", "", "Keep an existing checkpoint signing key (a PKCS#8 PEM or a 64-hex seed) instead of making one; copied into --dir as a hex seed. Stop the earlier home's checkpointing first: one key, one live store")
 	cmd.Flags().Bool("no-witness", false, "Do not configure the default public witness; deals are sealed on this device only")
+	cmd.Flags().Bool("store-per-seller", false, "Keep a store for each seller, under its own keys (off by default)")
 	cmd.Flags().String("record-key", recordKeyEd25519, "The key the store's records are signed with: ed25519 (the profile's signing key) or ml-dsa-65 (a new key kept in --dir as record-mldsa65.seed). Fixed when the store is created.")
 	cmd.Flags().String("window", "none", "Split the store's journal into windows: day, week (ISO, from Monday), month, quarter or year, calendar periods in UTC, or none. Each deal's book stays whole, placed in the window its agreement is sealed in. Fixed when the store is created; it cannot change later")
 	cmd.Flags().String("materiality", "", "A materiality predicate (a materiality-predicate/v0 JSON file, or builtin:neutral) for this profile's checks to evaluate, pinned by its digest; without one, every attribute the agent picks pauses the check")

@@ -115,7 +115,7 @@ func v1DealOfFlag(c *cobra.Command) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	s, err := openDealStoreRead(c.Context(), p)
+	s, err := openDealReadFor(c.Context(), p, dealID)
 	if errors.Is(err, cli.ErrInput) {
 		// No store, or one that is not on its shelf yet: the x-deal-v0
 		// path says so the same way.
@@ -200,14 +200,16 @@ func runV1Report(c *cobra.Command) (err error) {
 	ctx := c.Context()
 	// A shared copy is a disclose act, put on record before the file is
 	// written, so it needs the writable store; your own copy reads only.
-	open := openDealStoreRead
+	open := openDealReadFor
 	if shared {
-		open = openDealSession
+		open = openDealFor
 	}
-	s, err := open(ctx, p)
+	s, err := open(ctx, p, dealID)
 	if err != nil {
 		return err
 	}
+	// From here the profile is the store's that holds the deal: its keys sign.
+	p = s.p
 	defer func() { err = errors.Join(err, s.close()) }()
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil {

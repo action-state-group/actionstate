@@ -188,7 +188,7 @@ func readCitedRecords(ctx context.Context, p cli.Profile, dealID string, claims 
 			out.verdicts[c.Evidence[1].Digest] = citedPayload{why: "the journal does not hold this record"}
 		}
 	}
-	s, err := openDealStoreRead(ctx, p)
+	s, err := openDealReadFor(ctx, p, dealID)
 	if err != nil {
 		return out, err
 	}

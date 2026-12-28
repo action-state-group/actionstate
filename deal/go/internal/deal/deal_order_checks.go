@@ -427,7 +427,7 @@ func dealOrderChecksCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		return withDealSession(c.Context(), p, func(s *dealSession) error {
+		return withDealSession(c.Context(), p, dealID, func(s *dealSession) error {
 			record, err := s.sealOrderChecks(c.Context(), dealID, checks)
 			if err != nil {
 				return err

@@ -40,7 +40,7 @@ func dealDisclosuresCommand() *cobra.Command {
 		}
 		// The records are read from the store, with no deal log opened: an
 		// x-deal-v1 deal, which has no log of its own, is listed like any.
-		s, err := openDealStoreRead(c.Context(), p)
+		s, err := openDealReadFor(c.Context(), p, dealID)
 		if err != nil {
 			return err
 		}

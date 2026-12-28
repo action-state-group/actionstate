@@ -38,7 +38,7 @@ const (
 // the legacy x-deal-v0. No command sets that any more (evidencebook#656); the
 // stored value is still read.
 func dealVersionSetting(p cli.Profile) (string, error) {
-	dir, err := shDir(p)
+	dir, err := profileDir(p)
 	if err != nil {
 		return "", err
 	}

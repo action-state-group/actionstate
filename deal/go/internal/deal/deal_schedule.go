@@ -40,13 +40,24 @@ func (s *dealSession) scheduleRunning(ctx context.Context, now time.Time) bool {
 	if err != nil {
 		return false
 	}
-	var sent string
-	if err := s.db.QueryRowContext(ctx, `SELECT at FROM deal_scheduled_send WHERE witness = ?`,
-		s.p.Checkpoint.Endpoint+"\n"+s.p.Checkpoint.PublicKey).Scan(&sent); err != nil {
+	// The schedule is the profile's: a send from any of its stores shows it
+	// runs, so a new seller's store contacts no one off the schedule
+	// (actionstate#3567).
+	stores, _, err := s.readableStores(ctx)
+	if err != nil {
 		return false
 	}
-	at, err := time.Parse(time.RFC3339, sent)
-	return err == nil && !now.Before(at) && now.Sub(at) <= 2*cfg.Interval+cfg.Jitter
+	for _, st := range stores {
+		var sent string
+		if err := st.db.QueryRowContext(ctx, `SELECT at FROM deal_scheduled_send WHERE witness = ?`,
+			s.p.Checkpoint.Endpoint+"\n"+s.p.Checkpoint.PublicKey).Scan(&sent); err != nil {
+			continue
+		}
+		if at, err := time.Parse(time.RFC3339, sent); err == nil && !now.Before(at) && now.Sub(at) <= 2*cfg.Interval+cfg.Jitter {
+			return true
+		}
+	}
+	return false
 }
 
 // quietTick is `deal tick --unless-scheduled` while the schedule runs: each

@@ -66,7 +66,7 @@ func runV1Settlement(c *cobra.Command) (err error) {
 		return err
 	}
 	ctx := c.Context()
-	s, err := openDealStoreRead(ctx, p)
+	s, err := openDealReadFor(ctx, p, dealID)
 	if err != nil {
 		return err
 	}
