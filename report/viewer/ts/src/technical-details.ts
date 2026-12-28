@@ -58,6 +58,8 @@ export interface TechnicalDetailsSections {
     readonly nodes: readonly Node[];
   };
   readonly aboutHeading: string;
+  /** A line under that heading: a report says here that its file is a bundle (actionstate#1888). */
+  readonly aboutNote?: string;
   /** Label and value of each "About this file" row, in order; a row with no value is not drawn. */
   readonly about: readonly (readonly [string | Node, string | Node])[];
   /** The one line that says how to run the check yourself: label and the host's command, or undefined. */
@@ -358,6 +360,8 @@ export function renderTechnicalDetails(
   }
 
   root.append(heading(++section, sections.aboutHeading));
+  if (sections.aboutNote !== undefined)
+    root.append(el("p", "l3-note", sections.aboutNote));
   const dl = el("dl", "td-foot");
   dl.dataset.about = "";
   for (const [label, value] of sections.about) {

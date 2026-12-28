@@ -262,12 +262,12 @@ it("a supplied pack's id carrying a bidi or other invisible format character is 
   expect(() => readWordingPack(pack("test/‮bad‬@1"))).toThrow(WordingPackError);
 });
 
-it("the front says witnessed by as stated by the bundle, not checked here (SEAMS ruling 12)", () => {
+it("the front says witnessed by as stated by the file, not checked here (SEAMS ruling 12)", () => {
   expect(DEFAULT_PACKS.lines.entries["prov.witness.label"]).toBe(
     "Witnessed by",
   );
   expect(DEFAULT_PACKS.lines.entries["prov.witness.stated"]).toBe(
-    "{witnesses}: stated by the bundle, not checked here.",
+    "{witnesses}: stated by the file, not checked here.",
   );
 });
 
@@ -279,7 +279,7 @@ it("the front says witnessed by as stated by the bundle, not checked here (SEAMS
 // producer's text reads like. Every default entry that reads like this must
 // be locked, so a new honesty line cannot ship tunable by accident.
 const HONESTY =
-  /not (?:be )?checked|does not check|did not check|not evidence|not a sealed record|withheld|not stated|not shown|not in this bundle|this page|this card|as sealed|\(sealed\)|self-attested|as given|recomputed|absent|unknown|uncomputable|no signature|placeholder|failed verification|evidence missing|could not decide|no verdict drawn/iu;
+  /not (?:be )?checked|does not check|did not check|not evidence|not a sealed record|withheld|not stated|not shown|not in this (?:bundle|file)|this page|this card|as sealed|\(sealed\)|self-attested|as given|recomputed|absent|unknown|uncomputable|no signature|placeholder|failed verification|evidence missing|could not decide|no verdict drawn/iu;
 
 it("every locked line is a default entry, and every default line that states what the page checked is locked", () => {
   const all = {
@@ -2418,3 +2418,42 @@ it("a host pack with the earlier spot-check line still loads, and the page says 
   );
   expect(words.t("front.cal.h")).toBe("Our blind checks");
 });
+
+// Locked lines say "file" where they said "bundle" (#1888); a pack copied before that still loads.
+it.each([
+  ["lines", "outcomes"],
+  ["groups", "eu-ai-act"],
+  ["generic", "generic"],
+] as const)(
+  "a %s pack with an earlier locked line still loads",
+  async (grouping, name) => {
+    const copied = JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "src",
+          "wording",
+          `contract-report-${name}.en.json`,
+        ),
+        "utf8",
+      ),
+    ) as { entries: Record<string, string> };
+    copied.entries["prov.witness.stated"] =
+      "{witnesses}: stated by the bundle, not checked here.";
+    const pack = JSON.stringify(copied);
+    const words = await contractReportWords(grouping, {
+      pack,
+      sha256: createHash("sha256").update(pack).digest("hex"),
+    });
+    expect(words.source.refused).toBeUndefined();
+    expect(words.source.sha256).toBe(
+      createHash("sha256").update(pack).digest("hex"),
+    );
+    expect(words.t("prov.witness.stated", { witnesses: "w" })).toBe(
+      DEFAULT_PACKS[grouping].entries["prov.witness.stated"]!.replace(
+        "{witnesses}",
+        "w",
+      ),
+    );
+  },
+);

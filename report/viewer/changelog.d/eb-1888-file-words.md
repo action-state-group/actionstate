@@ -1,0 +1,1 @@
+- Report pages say "file" where their visible text said "bundle"; "About this file" says once "This file is a bundle." (#1888).

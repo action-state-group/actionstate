@@ -560,7 +560,7 @@ describe.skipIf(executablePath === undefined)(
       expect(plain.sections).toBe(1);
       expect(plain.text).toContain("Blind checks");
       expect(
-        plain.text.split("No blind check sealed in this bundle."),
+        plain.text.split("No blind check sealed in this file."),
       ).toHaveLength(2);
       expect(plain.text).not.toMatch(/human|a person/iu);
     }, 120_000);
@@ -752,7 +752,7 @@ describe.skipIf(executablePath === undefined)(
       expect(missing.states).toEqual(["unread"]);
       for (const unread of [other, bare, missing])
         expect(unread.text).toContain(
-          "A blind check is cited, but this page cannot read its summary: it is withheld, missing from this bundle, or in a version this page does not read. Its counts are not shown.",
+          "A blind check is cited, but this page cannot read its summary: it is withheld, missing from this file, or in a version this page does not read. Its counts are not shown.",
         );
       expect(missing.text).not.toContain("No blind check sealed");
       for (const seen of [read1, bad, other, bare, missing]) {

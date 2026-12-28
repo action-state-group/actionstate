@@ -2394,6 +2394,7 @@ function renderDealTechnicalDetails(
           },
         }),
     aboutHeading: w.t("technical.about.h"),
+    aboutNote: w.t("technical.about.bundle"),
     about,
     closing,
     ...(recheck.length === 0 ? {} : { recheckNodes: recheck }),
@@ -3941,6 +3942,7 @@ async function renderVerificationPage(
                   )
                 : renderRecordsList(model.records, listEntries, "rows"),
             aboutHeading: w.t("technical.about.h"),
+            aboutNote: w.t("technical.about.bundle"),
             about,
             // The locked line on what the checkpoint is, and (EU) what a tampered bundle draws (kept from the
             // proofs' "Verification details", #693).

@@ -248,7 +248,7 @@ it("ends the sheet with the canvas's footnotes 1-3, the record and conversation 
   expect(notes).toEqual([
     [
       "records",
-      `¹ Records are the sealed items in this bundle (${records.toLocaleString()}); a conversation is the report's subject, made of one or more records (50).`,
+      `¹ Records are the sealed items in this file (${records.toLocaleString()}); a conversation is the report's subject, made of one or more records (50).`,
     ],
     [
       "resolved",
@@ -295,9 +295,7 @@ it("says the bundle carries no re-grade records when it cites none, without nami
   const section = root.querySelector<HTMLElement>(
     '[data-section="human-checks"]',
   )!;
-  expect(section.textContent).toContain(
-    "No blind check sealed in this bundle.",
-  );
+  expect(section.textContent).toContain("No blind check sealed in this file.");
   expect(section.textContent).not.toContain("calibration-summary");
   expect(section.querySelector("table")).toBeNull();
 });
@@ -1533,7 +1531,7 @@ it("a conversation with one rule met and one missing claim is undecided, and its
   );
   expect(sentence.textContent).not.toContain("judge");
   expect(sentence.textContent).toMatch(
-    /^Could not decide: no rule result was "not met", and this bundle holds no rule result for .+\.$/u,
+    /^Could not decide: no rule result was "not met", and this file holds no rule result for .+\.$/u,
   );
   expect(conv.querySelector(".cwhy")!.textContent).not.toBe(
     DEFAULT_WORDS.lines.t("lines.why.undecided.none"),
@@ -1854,7 +1852,7 @@ it("wording: a bundle whose reports state none says so -- no wording is supplied
   expect(item.textContent).toContain("not stated");
   expect(item.textContent).not.toContain(TABLE_FARE_WORDING);
   expect(item.querySelector(".wsrc")!.textContent).toBe(
-    "Wording not stated: no report in this bundle states it.",
+    "Wording not stated: no report in this file states it.",
   );
   expect(
     terms.querySelector<HTMLElement>("[data-wording-note]")!.textContent,
@@ -1865,7 +1863,7 @@ it("wording: a bundle whose reports state none says so -- no wording is supplied
   expect(
     row.closest(".conv-b")!.querySelector<HTMLElement>("[data-gaps]")!
       .textContent,
-  ).toContain("The rule wording is not in this bundle.");
+  ).toContain("The rule wording is not in this file.");
 });
 
 it("wording: reports that disagree on a criterion's wording are not resolved by picking one", async () => {
@@ -2296,7 +2294,7 @@ it("a claim whose cited evidence is not in the bundle is its own state: 'could n
   expect(pill.textContent).toBe("could not verify");
   expect(pill.classList.contains("bad")).toBe(false);
   expect(conv.querySelector(".verdict-line")!.textContent).toContain(
-    "is not in this bundle",
+    "is not in this file",
   );
   // never under the missed line
   expect(

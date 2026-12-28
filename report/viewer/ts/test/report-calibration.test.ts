@@ -202,9 +202,7 @@ describe("the section beside the calendar's Week column (#987)", () => {
   it("no calibration claim: no section beside the Week column, one plain line without it", () => {
     expect(draw([], 0, true)).toBeNull();
     const plain = draw([], 0, false)!;
-    expect(plain.textContent).toContain(
-      "No blind check sealed in this bundle.",
-    );
+    expect(plain.textContent).toContain("No blind check sealed in this file.");
     expect(plain.textContent).not.toMatch(/human|a person/iu);
   });
 
