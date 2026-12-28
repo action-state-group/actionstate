@@ -46,7 +46,7 @@ The report builder is its own module, so the store module does not depend on
 capsule-cli or the viewer. Add it only for path 2:
 
 ```bash
-go get github.com/action-state-group/actionstate/report/go@v0.49.0
+go get github.com/action-state-group/actionstate/report/go@v0.47.0
 ```
 
 ## Start here: three calls
