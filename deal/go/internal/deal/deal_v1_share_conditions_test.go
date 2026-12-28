@@ -3,6 +3,7 @@ package deal
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -247,4 +248,28 @@ func TestACheckFingerprintsTheAccount(t *testing.T) {
 		require.NoError(t, err)
 	})
 	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"GB29NWBK60161331926819"}}}`)), "cannot compare the bank account")
+}
+
+// actionstate#3827: the recheck at the send compares the account in the form
+// the check sealed it, so an unchanged one is not read as changed.
+func TestTheSendRecheckComparesTheSealedAccountForm(t *testing.T) {
+	const account = "GB29NWBK60161331926819"
+	h := agreedBoth(t, offerWithConditions(`{"bank_account": "`+account+`"}`))
+	h.buyer.act(t)
+	esc := checkerPrints("escalate", newMerchant)
+	sequencedChecker(t, esc, esc)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	in := fmt.Sprintf(payInput, `,"payment_ref":"`+strings.Repeat("ab", 32)+`"`)
+	in = strings.Replace(in, `"currency":"USD"}`, `"currency":"USD","conditions":{"bank_account":"`+account+`"}}`, 1)
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, in))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	_, err := answer(t, h.dealID, out["check_id"].(string), "yes", shownCard(t, out["card"].(string)))
+	require.NoError(t, err)
+	var digest string
+	withSession(t, func(s *dealSession) {
+		journal, err := s.v1DealJournal(t.Context(), h.dealID)
+		require.NoError(t, err)
+		digest = checkDigest(t, journal)
+	})
+	dealRun(t, "settle", "--deal", h.dealID, "--check", digest, "--sent", "--payment-ref-type", "ln.payment_hash")
 }
