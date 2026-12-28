@@ -65,9 +65,9 @@ def _cut(tmp_path, remote_of):
     return code, json.loads(out.read_text()) if out.exists() else None
 
 
-def test_the_cut_states_the_engine_the_release_pins_and_a_changelog_difference_passes(tmp_path):
-    code, got = _cut(tmp_path, lambda d: cut_remote(d, {"pack.go": "100644 a", "CHANGELOG.md": "100644 b"},
-                                                     {"pack.go": "100644 a", "CHANGELOG.md": "100644 c"}))
+def test_the_cut_states_the_engine_the_release_pins_and_a_difference_in_its_own_documents_passes(tmp_path):
+    code, got = _cut(tmp_path, lambda d: cut_remote(d, {"pack.go": "100644 a", "CHANGELOG.md": "100644 b", "README.md": "100644 b"},
+                                                     {"pack.go": "100644 a", "CHANGELOG.md": "100644 c", "README.md": "100644 c"}))
     assert code == 0 and got["components"]["capsule-engine"]["engine_version"] == "v0.48.0"
     assert got["components"]["capsule-engine"]["go_version"] == company_doc()["components"]["capsule-engine"]["go_version"]
 
@@ -76,3 +76,8 @@ def test_the_cut_refuses_a_pin_whose_tag_lacks_an_engine_change(tmp_path, capsys
     code, got = _cut(tmp_path, lambda d: cut_remote(d, {"pack.go": "100644 a"}, {"pack.go": "100644 z", "new.go": "100644 n"}))
     err = capsys.readouterr().err
     assert code == 1 and got is None and "pins engine/go v0.48.0" in err and "new.go, pack.go" in err
+
+
+def test_the_cut_refuses_a_markdown_change_inside_an_engine_folder(tmp_path, capsys):
+    code, got = _cut(tmp_path, lambda d: cut_remote(d, {"everyday/README.md": "100644 b"}, {"everyday/README.md": "100644 c"}))
+    assert code == 1 and got is None and "everyday/README.md" in capsys.readouterr().err

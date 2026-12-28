@@ -9,7 +9,7 @@ PAIRING is the release's pairing.json, verified first (the command is in docs/RE
 does not check its signature. From it come the `capsulectl` entry (tag, commit, the company's assets) and the core entry
 (version, assets; its commit is the one its tag names). `capsule-cli` is dropped: the company release carries its
 launchers. It also writes ``capsule-engine.engine_version``, the engine/go version plugin/go/go.mod pins at the release commit, and
-refuses a pin whose tag lacks a change that engine/go has at that commit (CHANGELOG.md apart; actionstate#3698).
+refuses a pin whose tag lacks a change that engine/go has at that commit (its own CHANGELOG.md and README.md apart, which no binary holds; actionstate#3698).
 Every other entry and the packs are PREVIOUS's, so change those by hand where the release moved them, then run
 `release_set_drift.py manifest FILE --online`, which reads every entry live. It cuts and publishes nothing.
 Exit 1 when the result is not a valid set, 2 when something cannot be read."""
@@ -24,6 +24,10 @@ from pathlib import Path
 import release_set_drift as rsd
 
 
+# engine/go's own two documents, at its root: no build reads them. A .md in an embedded folder is not one of them.
+ENGINE_DOCS = ("CHANGELOG.md", "README.md")
+
+
 def engine_pin(commit: str, remote: rsd.Remote) -> tuple[str, list[str]]:
     """(the engine version the release's binaries are built with, why the set cannot state it)."""
     repo = rsd.COMPANY_REPO
@@ -35,7 +39,7 @@ def engine_pin(commit: str, remote: rsd.Remote) -> tuple[str, list[str]]:
     if remote.tag_commit(repo, tag) is None:
         raise rsd.Cannot(f"{repo} has no tag {tag}, which plugin/go/go.mod at {commit} pins")
     tagged, released = remote.tree(repo, tag, "engine/go"), remote.tree(repo, commit, "engine/go")
-    differs = sorted(p for p in set(tagged) | set(released) if p != "CHANGELOG.md" and tagged.get(p) != released.get(p))
+    differs = sorted(p for p in set(tagged) | set(released) if p not in ENGINE_DOCS and tagged.get(p) != released.get(p))
     if not differs:
         return pin, []
     return pin, [f"capsule-engine: the release pins engine/go {pin}, and engine/go at its commit {commit[:12]} differs from "
