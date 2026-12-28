@@ -764,8 +764,8 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
   });
 
   // #487 (u561 item 2: the keep copy shows the offer's item, quantity and
-  // price; item 5: so does the counterparty's copy that carries it), worded
-  // as Sherlock2 gave them on #503: "Quantity: 200 · Total: $60.00".
+  // price; item 5: so does the counterparty's copy that carries it).
+  // "Price each" is said above one unit, "Price" otherwise (actionstate#3894).
   describe("the offer's quantity and price, under the item", () => {
     const draw = async (b: Obj, assurance: Obj = {}): Promise<HTMLElement> => {
       const mod = module(assurance);
@@ -795,7 +795,7 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       return b;
     };
 
-    it("keep copy, the offer given beside it: quantity and total under the item, each from the offer", async () => {
+    it("keep copy, the offer given beside it: quantity and unit price under the item, each from the offer", async () => {
       const root = await draw(sideInput(offer(), "keep"), {
         deal_offer: offer(),
       });
@@ -803,7 +803,7 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
         root.querySelector("[data-tile='item'] .cv-rcpt-card__value")
           ?.textContent,
       ).toBe(ITEM);
-      expect(line(root)).toBe("Quantity: 200 · Total: $60.00");
+      expect(line(root)).toBe("Quantity: 200 · Price each: $60.00");
       expect(values(root)).toEqual([
         ["report:deal_offer#/body/terms/quantity", "text"],
         ["report:deal_offer#/body/terms", "price"],
@@ -812,7 +812,7 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
 
     it("counterparty copy carrying the offer: drawn from the carried record; given beside it only: not drawn", async () => {
       const carried = await draw(withOffer(sentPair(), "counterparty"));
-      expect(line(carried)).toBe("Quantity: 200 · Total: $60.00");
+      expect(line(carried)).toBe("Quantity: 200 · Price each: $60.00");
       expect(values(carried).map((v) => v[0])).toEqual([
         `record:${OFFER_ID}#/agent_input/body/terms/quantity`,
         `record:${OFFER_ID}#/agent_input/body/terms`,
@@ -839,6 +839,31 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       delete ((q["body"] as Obj)["terms"] as Obj)["price_minor"];
       expect(line(await draw(sideInput(q, "keep"), { deal_offer: q }))).toBe(
         "Quantity: 200",
+      );
+    });
+
+    it("says the quantity on the line that says the price of each", async () => {
+      const o = offer();
+      ((o["body"] as Obj)["terms"] as Obj)["quantity"] = 3;
+      const root = await draw(sideInput(o, "keep"), { deal_offer: o });
+      const note = root.querySelector(
+        "[data-tile='item'] .cv-rcpt-card__note",
+      )!;
+      expect(note.querySelectorAll("p, div, br")).toHaveLength(0);
+      expect(note.textContent).toBe("Quantity: 3 · Price each: $60.00");
+    });
+
+    it.each<[number | null, string]>([
+      [1, "Quantity: 1 · Price: $60.00"],
+      [2, "Quantity: 2 · Price each: $60.00"],
+      [null, "Price: $60.00"],
+    ])("names the price for a quantity of %s", async (quantity, said) => {
+      const o = offer();
+      const t = (o["body"] as Obj)["terms"] as Obj;
+      if (quantity === null) delete t["quantity"];
+      else t["quantity"] = quantity;
+      expect(line(await draw(sideInput(o, "keep"), { deal_offer: o }))).toBe(
+        said,
       );
     });
   });
