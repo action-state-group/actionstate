@@ -69,9 +69,13 @@ func TestDealSample(t *testing.T) {
 			for _, want := range c.wants {
 				assert.Contains(t, out, want)
 			}
-			assert.Contains(t, out, "Checked against the Everyday Terms Pack, a ready-made set of spending rules (asg/everyday/0.3.8).")
+			assert.Contains(t, out, "Checked against the Everyday Terms Pack, a ready-made set of spending rules (asg/everyday/0.4.0).")
 			assert.True(t, strings.HasSuffix(out, "This was a sample. Nothing was bought or recorded.\n"), out)
 			assert.NotContains(t, out, "Could not tell")
+			// Every passing line is in words, and a rule the pack only records
+			// is no line.
+			assert.NotRegexp(t, `  ok   r[0-9]`, out)
+			assert.NotContains(t, out, "the agent recorded no note")
 			// Nothing reads as the reader's own payment or limit.
 			for _, words := range []string{"Pay $", "PAUSED FOR YOU", "you set", "you gave"} {
 				assert.NotContains(t, out, words)
