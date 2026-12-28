@@ -1560,6 +1560,19 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	return v
 }
 
+// dealTermsSteps are the steps a difference from the deal's terms cites: the
+// opening, every card answer that could have set them (agent_card adopts the
+// terms its card named), and the email.
+func dealTermsSteps(events []sealedEvent, email sealedEvent) []string {
+	steps := []string{events[0].CapsuleID}
+	for _, se := range events {
+		if a := se.Event.Approval; a != nil && a.Proceed && a.Approver == "agent_card" {
+			steps = append(steps, se.CapsuleID)
+		}
+	}
+	return append(steps, email.CapsuleID)
+}
+
 // emailSays opens what an email gives: the shop's own is stated as the shop's,
 // another is named for what it is.
 func emailSays(own bool, v merchantEmailVerdict, shop dealWho) string {
@@ -1669,13 +1682,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		if price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity); ok && price != nil && approved == nil && p.TotalMinor != nil &&
 			(!sameCurrency(p.Currency, state.agreed.Currency) || *p.TotalMinor != *price) {
 			said := "This deal says "
-			// The step that set the price is cited: the opening, or the card
-			// answer after it.
-			from := []string{events[0].CapsuleID}
-			if i := agentCardAt(events); i > 0 {
-				from = append(from, events[i].CapsuleID)
-			}
-			from = append(from, se.CapsuleID)
+			from := dealTermsSteps(events, se)
 			if own {
 				said = "The deal's price was "
 				if state.agreed.Quantity > 1 {
@@ -1695,7 +1702,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			qty += it.Quantity
 		}
 		if qty > 0 && state.agreed.Quantity > 0 && qty != state.agreed.Quantity {
-			flag("quantity_differs", fmt.Sprintf("The deal's quantity was %d; %s lists %d", state.agreed.Quantity, named, qty), events[0].CapsuleID, se.CapsuleID)
+			flag("quantity_differs", fmt.Sprintf("The deal's quantity was %d; %s lists %d", state.agreed.Quantity, named, qty), dealTermsSteps(events, se)...)
 		}
 		rows = append(rows, row)
 	}

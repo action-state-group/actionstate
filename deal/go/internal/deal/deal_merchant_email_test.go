@@ -1139,3 +1139,13 @@ func TestADifferenceFromACardAcceptedPriceIsSaid(t *testing.T) {
 	assert.Contains(t, string(shared), "a different charge than this deal says")
 	assert.NotContains(t, string(shared), "than you approved")
 }
+
+// A difference from the deal's terms cites every card answer that could have
+// set them, not the first alone.
+func TestADifferenceCitesEveryCardAnswer(t *testing.T) {
+	card := func(id string) sealedEvent {
+		return sealedEvent{CapsuleID: id, Event: dealEvent{Approval: &dealApproval{Approver: "agent_card", Proceed: true}}}
+	}
+	events := []sealedEvent{{CapsuleID: "open"}, card("first"), card("second")}
+	assert.Equal(t, []string{"open", "first", "second", "email"}, dealTermsSteps(events, sealedEvent{CapsuleID: "email"}))
+}
