@@ -578,7 +578,7 @@ take_lock() { (set -C; : >"$1") 2>/dev/null; }
 # files, never in the checkout. Prints "<full commit> <modfile>" and, to stderr, the commit. One run resolves it once
 # ($tmp/ce-main, the folder lock main_sha uses), so every job builds the same capsulectl. Any failure fails the call.
 ce_main() {
-  local ce=github.com/action-state-group/capsule-evidence/capsulectl dir="$tmp/ce-main" version json commit head waited=0 work
+  local ce=github.com/action-state-group/capsule-evidence/capsulectl dir="$tmp/ce-main" version json commit head waited=0 work direct
   mkdir -p "$dir"
   until take_lock "$dir/lock"; do
     sleep 0.1
@@ -593,6 +593,8 @@ ce_main() {
     cp "$root/plugin/go/go.mod" "$work/cli.mod" && cp "$root/plugin/go/go.sum" "$work/cli.sum" || { echo "check.sh: could not copy capsulectl's module files" >&2; return 1; }
     # main by git ls-remote (main_sha): go's own `@main` goes through the module proxy, which caches it (actionstate#3068)
     head=$(main_sha capsule-evidence) || return 1
+    # our own repository past the module proxy, as scripts/build-core-main.sh fetches it (actionstate#3874)
+    direct=$(bash "$root/scripts/build-core-main.sh" --direct-env) && eval "$direct" || { echo "check.sh: could not read go's proxy settings" >&2; return 1; }
     (cd "$root/plugin/go" && go get -modfile="$work/cli.mod" "$ce/cmd/capsulectl@$head") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
     version=$(cd "$root/plugin/go" && go list -modfile="$work/cli.mod" -m -f '{{.Version}}' "$ce") || { echo "check.sh: could not read the capsule-evidence version it resolved" >&2; return 1; }
     json=$(cd "$root/plugin/go" && go mod download -modfile="$work/cli.mod" -json "$ce@$version") || { echo "check.sh: could not download capsule-evidence $version" >&2; return 1; }

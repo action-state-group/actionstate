@@ -13,7 +13,7 @@ unset GITHUB_ENV GITHUB_TOKEN
 mod=github.com/action-state-group/actionstate/report/viewer/go
 git init -q -b main "$t/origin"
 cd "$t/origin"
-mkdir -p report/viewer/go/sub/nested report/viewer/go/vendor/x app .github/scripts
+mkdir -p report/viewer/go/sub/nested report/viewer/go/vendor/x app internal/plugin .github/scripts
 printf 'module %s\n' "$mod" > report/viewer/go/go.mod
 echo 'package v // pinned' > report/viewer/go/v.go
 printf 'module nested\n' > report/viewer/go/sub/nested/go.mod
@@ -27,6 +27,9 @@ short=${pinned:0:12}
 version=v0.45.1-0.20261225135446-$short
 cp "$here/viewer-goproxy.sh" .github/scripts/
 printf 'module app\nrequire (\n\t%s %s\n\tgithub.com/action-state-group/actionstate/engine/go v0.46.0\n)\n' "$mod" "$version" > app/go.mod
+# a go.mod two folders down, as internal/plugin's, pins a version of its own (actionstate#3873)
+deep=v0.45.1-0.20261225135447-$short
+printf 'module plugin\nrequire %s %s\n' "$mod" "$deep" > internal/plugin/go.mod
 echo 'package v // working tree, later' > report/viewer/go/v.go
 git add -A && git commit -qm later
 git config uploadpack.allowReachableSHA1InWant true
@@ -42,6 +45,7 @@ GITHUB_ENV="$env_file" bash "$t/clone/.github/scripts/viewer-goproxy.sh" "$t/pro
 at="$t/proxy/$mod/@v"
 grep -qx "GOPROXY=file://.*/proxy,https://proxy.golang.org,direct" "$env_file" || fail "GOPROXY not set: $(cat "$env_file")"
 [ "$(cat "$at/$version.mod")" = "module $mod" ] || fail ".mod"
+[ -f "$at/$deep.zip" ] || fail "a go.mod two folders down was not read"
 grep -q "\"Version\": \"$version\"" "$at/$version.info" || fail ".info"
 prefix="$mod@$version"
 names=$(python3 -c 'import sys,zipfile; print(*sorted(zipfile.ZipFile(sys.argv[1]).namelist()), sep="\n")' "$at/$version.zip")
