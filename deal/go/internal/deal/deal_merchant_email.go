@@ -1409,7 +1409,8 @@ type comparedValue struct {
 // email can match: another sender's is named where it differs and is not
 // compared where it does not. nil when the deal's state cannot be read.
 func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue {
-	if e.Email == nil {
+	// An email that cancels confirms nothing: it has no comparisons.
+	if e.Email == nil || e.Email.Parsed.Kind == "cancellation" {
 		return nil
 	}
 	const this = "this step"
@@ -1456,6 +1457,9 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	}
 	total := value("total", "charged_differs", sameTotal, p.TotalMinor != nil && row.Approved != "")
 	total.Agreed, total.Confirmed, total.Basis = row.Approved, row.Charged, row.ApprovedBasis
+	if limit {
+		total.Agreed = ""
+	}
 	// A limit is not what was agreed: an agreed price is compared first, then
 	// the limit, and the detail says which of the two the total is beyond.
 	cardAt := agentCardAt(events)
@@ -1500,13 +1504,19 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	if cardAt >= 0 {
 		quantity = comparedValue{What: "quantity", Result: "not_compared", Confirmed: quantity.Confirmed}
 	}
+	// A duplicate between other steps (the agent's own two payments) is not
+	// this email's finding, and "none found" would not be true either.
+	duplicate := value("duplicate_charge", "duplicate_charge", "none_found", p.TotalMinor != nil)
+	if duplicate.Result == "none_found" && slices.ContainsFunc(anomalies, func(a dealReportItem) bool { return a.Kind == "duplicate_charge" }) {
+		duplicate.Result = "not_compared"
+	}
 	return []comparedValue{
 		total,
 		quantity,
 		// Both dates are the email's own, so a charge that is not early is
 		// nothing found, never something agreed.
 		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && row.ChargedOn != ""),
-		value("duplicate_charge", "duplicate_charge", "none_found", p.TotalMinor != nil),
+		duplicate,
 	}
 }
 

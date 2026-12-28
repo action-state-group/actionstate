@@ -946,6 +946,9 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 			assert.Equal(t, tc.total, got["total"]["result"], "%v", got["total"])
 			basis, _ := got["total"]["basis"].(string)
 			assert.Equal(t, tc.basis, basis)
+			if basis == dealBasisYourLimit {
+				assert.Nil(t, got["total"]["agreed"], "a limit is not an agreed total")
+			}
 			assert.Equal(t, "match", got["quantity"]["result"])
 			assert.Equal(t, "not_compared", got["charged_before_cancel_by"]["result"], "the email does not say nothing is charged before")
 			assert.Equal(t, "none_found", got["duplicate_charge"]["result"])
@@ -1005,4 +1008,9 @@ func TestAPriceTheAgentAcceptedAloneIsNotCalledAgreed(t *testing.T) {
 	assert.Equal(t, "within_limit", got["total"]["result"], "%v", got["total"])
 	assert.Equal(t, dealBasisYourLimit, got["total"]["basis"])
 	assert.Equal(t, "not_compared", got["quantity"]["result"], "nor is the quantity after that card")
+}
+
+// A shop's email that cancels confirms nothing.
+func TestACancellationEmailIsNotCompared(t *testing.T) {
+	assert.Nil(t, confirmationCompared(nil, dealEvidence{Email: &merchantEmail{Parsed: merchantEmailParsed{Kind: "cancellation"}}}))
 }
