@@ -248,7 +248,7 @@ class SellerB:
         #: whether :meth:`step` keeps the buyer's confirming agreement (a seller agent keeps it in its own step)
         self.keeps_agreements = True
         #: where a line is also told (a seller agent's activity), besides :attr:`lines` and the party's log
-        self.tell: Callable[[str], None] | None = None
+        self.tell: Callable[..., None] | None = None
 
     # -- what the seller keeps -----------------------------------------------------------------------------
 
