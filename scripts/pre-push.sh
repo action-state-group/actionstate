@@ -308,7 +308,7 @@ if [[ -n "$core_py" || -n "$deal_py" ]]; then
   installs=""
   tests=""
   # the versions .github/workflows/ci.yml installs
-  pins=" agent-action-capsule==0.27.0 checkpointed-local-log==0.21.0 capsule-evidence==0.26.0 capsule-evidence-store==0.0.11 cbor2==6.1.5"
+  pins=" agent-action-capsule==0.28.0 checkpointed-local-log==0.23.0 capsule-evidence==0.28.0 capsule-evidence-store==0.0.13 cbor2==6.1.5"
   if [[ -n "$core_py" ]]; then
     installs+=" -e './python[test]'"
     tests+=' && "$t/venv/bin/python" -m pytest -q python/tests --ignore-glob="*_vectors.py"'

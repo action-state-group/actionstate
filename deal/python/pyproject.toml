@@ -21,9 +21,9 @@ classifiers = [
 dependencies = [
     # The store (capsule-evidence) and the Capsule libraries the profiles read; the same
     # ranges python/pyproject.toml gave capsule-evidencebook, which this package no longer needs.
-    "capsule-evidence-store>=0.0.11,<0.1",
-    "agent-action-capsule>=0.27,<0.28",
-    "capsule-evidence>=0.26,<0.27",
+    "capsule-evidence-store>=0.0.13,<0.1",
+    "agent-action-capsule>=0.28,<0.29",
+    "capsule-evidence>=0.28,<0.29",
     # jsonschema's wording is the reference checker's, which the profile's
     # negative fixtures quote, and idna's UTS 46 tables are what Go's
     # idna.Lookup maps a domain with.
