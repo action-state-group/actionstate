@@ -377,3 +377,23 @@ func TestAnAccountNumberIsAFingerprintAndItsLastFour(t *testing.T) {
 	_, ok = normalizedAccount("US-999-8888")
 	assert.True(t, ok)
 }
+
+// actionstate#3827: a short or punctuated number is an account too, and a check
+// takes neither a number inside other text nor a fingerprint for one.
+func TestACheckRefusesAnAccountItCannotRecordSafely(t *testing.T) {
+	for _, v := range []string{"12345", "1234/5678", "12.34.56.78"} {
+		_, ok := normalizedAccount(v)
+		assert.True(t, ok, v)
+	}
+	input := func(v string) error {
+		return checkAccountInput(&dealTerms{Conditions: map[string]string{bankAccountCondition: v}})
+	}
+	for _, v := range []string{"", "ending 4471", "NatWest ending 6819", "GB29 NWBK 6016 1331 9268 19", "1234/5678"} {
+		assert.NoError(t, input(v), v)
+	}
+	for _, v := range []string{"pay 12345 to NatWest, or ask", "ending 6819 sha256-" + strings.Repeat("a", 64)} {
+		err := input(v)
+		assert.ErrorContains(t, err, "terms.conditions.bank_account", v)
+		assert.NotContains(t, err.Error(), v)
+	}
+}

@@ -2693,6 +2693,9 @@ func dealCheckCommand() *cobra.Command {
 				_, keys := checkRecipient(snap, who, open.Channel)
 				snap.Telling = memory.telling(keys, snap.Disclosing)
 			}
+			if err := checkAccountInput(snap.Terms); err != nil {
+				return err
+			}
 			// The account is sealed as its fingerprint and last four
 			// (actionstate#3827), never in full.
 			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
@@ -3615,16 +3618,17 @@ func loneSurrogateEscape(raw string) bool {
 const bankAccountCondition = "bank_account"
 
 var (
-	accountNumber      = regexp.MustCompile(`^[A-Z0-9]{6,34}$`)
+	accountNumber      = regexp.MustCompile(`^(?:[A-Z]{2}[A-Z0-9]{3,32}|[0-9]{5,34})$`)
+	accountSeparators  = strings.NewReplacer(" ", "", "-", "", ".", "", "/", "")
 	accountFingerprint = regexp.MustCompile(`^ending [A-Z0-9]{4} sha256-[0-9a-f]{64}$`)
 )
 
-// normalizedAccount is value without spaces and hyphens, letters upper case,
-// when that is an account number: six or more digits among its characters.
+// normalizedAccount is value without spaces, hyphens, dots and slashes,
+// letters upper case, when that is an account number: five or more digits.
 // "account ending 4471" is not one, and stays as written.
 func normalizedAccount(value string) (string, bool) {
-	n := strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(value))
-	if !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 6 {
+	n := strings.ToUpper(accountSeparators.Replace(value))
+	if !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 5 {
 		return "", false
 	}
 	return n, true
@@ -3636,6 +3640,25 @@ func accountForm(key []byte, n string) string {
 	m := hmac.New(sha256.New, key)
 	_, _ = m.Write([]byte("x-deal/bank-account\x00" + n))
 	return "ending " + n[len(n)-4:] + " sha256-" + hex.EncodeToString(m.Sum(nil))
+}
+
+// checkAccountInput refuses, before anything is sealed, an account a check
+// could not record safely: more than four digits that are not an account
+// number alone, or a fingerprint given in the number's place, which would
+// compare equal without the deal's key ever being read. No value is echoed.
+func checkAccountInput(terms *dealTerms) error {
+	if terms == nil {
+		return nil
+	}
+	value := terms.Conditions[bankAccountCondition]
+	_, ok := normalizedAccount(value)
+	switch {
+	case accountFingerprint.MatchString(value):
+		return cli.InputError("terms.conditions.bank_account: give the account number itself, not a fingerprint of it")
+	case !ok && len(nonDigit.ReplaceAllString(value, "")) > 4:
+		return cli.InputError("terms.conditions.bank_account: give the account number alone, or only \"ending\" and its last four digits")
+	}
+	return nil
 }
 
 // sealedAccountForm reports that an earlier step already holds a fingerprint,
