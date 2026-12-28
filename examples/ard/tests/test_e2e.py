@@ -34,6 +34,25 @@ pytestmark = pytest.mark.skipif(os.environ.get("ARD_E2E") != "1" or not all(
     reason="ARD_E2E=1 with CAPSULECTL_DEAL, CAPSULE_ENGINE, CAPSULECTL_ACTIONSTATE and ARD_EVIDENCEBOOK set")
 
 
+#: The schedule's own poll, for the tests that are about it (:func:`_real_schedule`).
+_SCHEDULED_TICK: list = []
+
+
+def _due_at_once(self, deadline=None):
+    """:meth:`party.Party.tick` with the checkpoint due now (``deal tick --now``), as conftest's ``schedule_due``."""
+    began = time.monotonic()
+    args = ("tick", "--now")
+    return self._fed(self.run(*args) if deadline is None else self.run_by(deadline, *args), "routine", began)
+
+
+def _real_schedule(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the demo's one-checkpoint-a-minute schedule for one test, for every party in this process."""
+    import party as pt
+
+    if _SCHEDULED_TICK:
+        monkeypatch.setattr(pt.Party, "tick", _SCHEDULED_TICK[0])
+
+
 def _local_witness(mp: pytest.MonkeyPatch) -> None:
     """Name the witness ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` give, instead of the hosted one: scripts/skills-check.sh
     starts one on this machine (capsule-anchor's ci/local-witness, evidencebook-skills#371), so parallel local checks
@@ -50,6 +69,12 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
         raise pytest.UsageError(str(exc)) from None
     if local is None:  # ARD_E2E_WITNESS=hosted: CI's hosted leg only
         return
+    # A run on the local witness (every pull request and push) makes each scheduled poll due at once, so it no longer
+    # shows a story's steps getting their checkpoint by waiting for the one-a-minute schedule; the nightly hosted leg
+    # still runs both files that way (reported, not gating), and the tests that call _real_schedule keep it (#3803).
+    if not _SCHEDULED_TICK:
+        _SCHEDULED_TICK.append(pt.Party.tick)
+    mp.setattr(pt.Party, "tick", _due_at_once)
     url, key = local
     mp.setattr(pt, "WITNESS_URL", url)
     mp.setattr(pt, "WITNESS_KEY", key)
@@ -669,6 +694,7 @@ def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is
     import adjudicator as adj
     import flow
 
+    _real_schedule(monkeypatch)  # about the schedule: its polls wait for the real minute
     w = world
     seller = w["agents"]["alder"].party
 
@@ -823,6 +849,7 @@ def test_a_checkpoint_the_witness_did_not_get_is_delivered_by_a_later_tick_after
     import flow
     import party as pt
 
+    _real_schedule(monkeypatch)  # about the schedule: its polls wait for the real minute
     w = world
     # Kestrel's agent ticks the same profile on its own cadence: closed for this test (as a closed window is), so the
     # failed delivery is this test's and the recovery is the reopened window's, never the agent's; reopened after.
@@ -1090,3 +1117,17 @@ def test_a_sellers_published_card_opens_as_a_page_headed_by_a_name_only_when_the
     ev.read.file.write_bytes((flow.stage_dir(w["home"]) / "cards" / "kestrel.json").read_bytes())
     swapped = pages.received_card_page(w["maya"], ev.read, "alder", [], listing=ev.listing)
     assert "<title>History card</title>" in swapped.read_text() and "Alder Print Co." not in swapped.read_text()
+
+
+def test_a_checkpoint_comes_by_the_one_a_minute_schedule(world, monkeypatch):
+    """The demo's own schedule on a PR run too (#3803): after one checkpoint, the next comes by itself, a real minute
+    later, never on demand."""
+    import flow
+
+    _real_schedule(monkeypatch)
+    p = world["agents"]["kestrel"].party  # the agent's own: a checkpoint its loop cuts is this wait's too
+    p.stamp()  # the minute starts here
+    started = time.monotonic()
+    p.note(flow.JOINED, {"operator": p.profile, "key_id": p.key_id})  # something new for the next checkpoint
+    p.wait_checkpoint()
+    assert time.monotonic() - started > 45, "the checkpoint did not wait for the schedule's minute"
