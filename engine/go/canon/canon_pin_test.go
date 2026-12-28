@@ -104,12 +104,11 @@ func TestPinCanonJCSAndDigest(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		wantCore, err := canonical.JCS(ctrl.String())
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got != string(wantCore) {
-			t.Fatalf("JCS control/unicode mismatch:\ngot:  %q\nwant: %q", got, string(wantCore))
+		const wantCtrl = `"\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f` +
+			`\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f` +
+			`\"\\</>&` + "\x7f" + "é€😀\uE000\uFFFF" + `"`
+		if got != wantCtrl {
+			t.Fatalf("JCS control/unicode mismatch:\ngot:  %q\nwant: %q", got, wantCtrl)
 		}
 		// Invalid UTF-8 bytes and CESU-8 surrogates are mapped to U+FFFD via rune iteration.
 		rawBad := "a\xff\xed\xa0\x80b"
@@ -117,15 +116,9 @@ func TestPinCanonJCSAndDigest(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		wantBad, err := canonical.JCS(rawBad)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if gotBad != string(wantBad) {
-			t.Fatalf("invalid utf8 JCS mismatch: got %q want %q", gotBad, string(wantBad))
-		}
-		if gotBad != "\"a\ufffd\ufffd\ufffd\ufffdb\"" {
-			t.Fatalf("unexpected invalid utf8 JCS: %q", gotBad)
+		const wantBad = "\"a\ufffd\ufffd\ufffd\ufffdb\""
+		if gotBad != wantBad {
+			t.Fatalf("unexpected invalid utf8 JCS: got %q want %q", gotBad, wantBad)
 		}
 	})
 

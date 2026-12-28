@@ -375,6 +375,9 @@ func TestSHA384CapsuleIDWithSHA256SignatureRefused(t *testing.T) {
 			body["signature"] = testSignEd25519COSE(buyerPriv, sum256[:])
 
 			assertMalformedCapsuleID(t, body)
+			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != envelope.Authored {
+				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, envelope.Authored)
+			}
 
 			raw, err := json.Marshal(body)
 			if err != nil {
@@ -406,6 +409,9 @@ func TestSHA384CapsuleIDWithSHA256SignatureRefused(t *testing.T) {
 			body["signature"] = testSignEd25519COSE(refPriv, sum256[:])
 
 			assertMalformedCapsuleID(t, body)
+			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != envelope.Authored {
+				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, envelope.Authored)
+			}
 
 			raw, err := json.Marshal(body)
 			if err != nil {
