@@ -34,16 +34,19 @@
   "safetyassert": 201
  },
  "deal/go/internal/deal": {
-  "noadhoctypeswitch": 37,
+  "noadhoctypeswitch": 38,
   "noanyreturn": 31,
-  "nomonkeypatch": 244,
+  "nomonkeypatch": 245,
   "noreflect": 6,
-  "nountypedmap": 1191,
-  "safetyassert": 3601
+  "nountypedmap": 1193,
+  "safetyassert": 3610
  },
  "deal/go/internal/v1body": {
   "noadhoctypeswitch": 1,
   "nolaundering": 1
+ },
+ "deal/go/readiness": {
+  "safetyassert": 1
  },
  "deal/go/rowstatus": {
   "noreflect": 1,
