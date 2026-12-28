@@ -6994,9 +6994,12 @@
     var reader = this.refundReader(model);
     var key = "deal.card.payment.refund.";
     if (out !== null && back !== null) {
-      // One figure only where both records state it, of one transfer: with two amounts (a receive fee too) or two
-      // transfer references, each record is said on its own.
-      if (!otherTransfer(vof(records.sent.leg).payment_ref, vof(records.got.leg).payment_ref) && unit(out, back) && String(get(out.money.value, "value")) === String(get(back.money.value, "value"))) return w(key + "both." + reader + "." + size(out), { amount: say(out) });
+      // One figure for both only where the two records state it, of one transfer; with one figure under two transfer
+      // references the sentence says so, and with two figures (a receive fee too) each is said.
+      var same = unit(out, back) && String(get(out.money.value, "value")) === String(get(back.money.value, "value"));
+      var apart = otherTransfer(vof(records.sent.leg).payment_ref, vof(records.got.leg).payment_ref);
+      if (same && !apart) return w(key + "both." + reader + "." + size(out), { amount: say(out) });
+      if (same) return w(key + "other_reference." + reader, { sent: say(out), received: say(back) });
       return w(key + "differ." + reader, { sent: say(out), received: say(back) });
     }
     if (out !== null) return w(key + "sent." + reader + "." + size(out), { amount: say(out) });

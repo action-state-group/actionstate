@@ -262,13 +262,32 @@ describe("the closing line with only the seller's record of the refund", () => {
   });
 });
 
-describe("two records of different transfers", () => {
-  it("are each said, never as one refund received", async () => {
-    const root = await draw("buyer", "4200", "4200", undefined, "t9");
-    expect(root).toContain(
-      `${S} $42.00; you recorded receiving $42.00 · ${NOT}`,
+describe("one amount under two transfer references", () => {
+  const UNDER = `under a different transfer reference · ${NOT}`;
+  it.each<[Page, string]>([
+    ["buyer", `${S} $42.00; you recorded receiving $42.00 ${UNDER}`],
+    [
+      "seller",
+      `You recorded refunding $42.00; the buyer recorded receiving $42.00 ${UNDER}`,
+    ],
+    [
+      "shared-buyer",
+      `${S} $42.00; the buyer recorded receiving $42.00 ${UNDER}`,
+    ],
+  ])(
+    "is said so under the amount and in the headline (%s)",
+    async (page, line) => {
+      expect(await draw(page, "4200", "4200", undefined, "t9")).toContain(line);
+      expect(await draw(page, "4200", "4200", HEADLINE, "t9")).toBe(line);
+    },
+  );
+});
+
+describe("two amounts under two transfer references", () => {
+  it("are the two-figure sentence", async () => {
+    expect(await draw("buyer", "4200", "1000", undefined, "t9")).toContain(
+      `${S} $42.00; you recorded receiving $10.00 · ${NOT}`,
     );
-    expect(root).not.toContain("receiving it");
   });
 });
 
