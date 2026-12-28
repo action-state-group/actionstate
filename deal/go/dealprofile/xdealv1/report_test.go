@@ -726,6 +726,32 @@ func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, R
 			}
 		}
 	}
+	// Two payment rows: the check reads no leg (several_payments) and the
+	// rows rely on the refunds all the same.
+	several := two
+	both := terms
+	both.TermsRows.Rows = slices.Clone(terms.TermsRows.Rows)
+	for i := range both.TermsRows.Rows {
+		if r := &both.TermsRows.Rows[i]; r.ID == "paid_as_agreed" || r.ID == "seller_deposit" {
+			r.Recomputed = true
+		}
+	}
+	several.Offer.Body = &both
+	od, err = Digest(several.Offer)
+	require.NoError(t, err)
+	for _, book := range []*[]StatusRecord{&several.Own, &several.Counterpart} {
+		*book = slices.Clone(*book)
+		for i, rec := range *book {
+			if body, ok := rec.Record.Body.(*AgreeBody); ok {
+				again := *body
+				again.Offer = RefTo(od)
+				(*book)[i].Record.Body = &again
+			}
+		}
+	}
+	several.Payments = paymentsOver(t, several, "", ReasonSeveralPayments)
+	add("appendix-a-refunds-two-payment-rows", reportBooks(t, several), keepCopy(as))
+
 	rbTwo := reportBooks(t, two)
 	add("appendix-a-refunds-not-recomputed-two-amount-rows", rbTwo, keepCopy(as))
 	got, err := BuildReport(rbTwo, keepCopy(as))

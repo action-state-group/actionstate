@@ -472,11 +472,11 @@ fn counterparty_proof(v: &StatusValue) -> &'static str {
 /// offer's digest, or that names a record the books given do not hold.
 fn payment_legs(b: &StatusBooks, rb: &RowBooks) -> Result<BTreeMap<String, Vec<RecRef>>, Error> {
     let mut out = BTreeMap::new();
-    let unrecomputed = match &b.offer.body {
-        Body::Propose(of) => unrecomputed_rows(of),
+    let unchecked = match &b.offer.body {
+        Body::Propose(of) => unchecked_rows(of),
         _ => Vec::new(),
     };
-    if b.payments.is_empty() && unrecomputed.is_empty() {
+    if b.payments.is_empty() && unchecked.is_empty() {
         return Ok(out);
     }
     let od = record_digest(&b.offer)?;
@@ -509,22 +509,24 @@ fn payment_legs(b: &StatusBooks, rb: &RowBooks) -> Result<BTreeMap<String, Vec<R
         refs.extend(unchecked_legs(b, rb, &held, res)?);
         out.insert(row.clone(), refs);
     }
-    for row in unrecomputed {
-        let res = unrecomputed_result(b, rb, &od, row)?;
+    for row in unchecked {
+        let res = unchecked_result(b, rb, &od, row)?;
         let refs = unchecked_legs(b, rb, &held, &res)?;
         if !refs.is_empty() {
-            out.insert(row.id.clone(), refs);
+            out.entry(row.id.clone())
+                .or_insert_with(Vec::new)
+                .extend(refs);
         }
     }
     Ok(out)
 }
 
-/// The rows with an amount owed of an offer that has no payment row: no
-/// payment check runs on them (not_recomputed), and they rely on the refunds
-/// and remedy payments of the deal all the same (actionstate#3852; Go
-/// `unrecomputedRows`).
-pub(crate) fn unrecomputed_rows(of: &ProposeBody) -> Vec<&Row> {
-    if !payment_rows(&of.terms_rows).is_empty() {
+/// The rows with an amount owed of an offer that has no payment row or
+/// several: no payment check reads a leg for them (not_recomputed,
+/// several_payments), and they rely on the refunds and remedy payments of the
+/// deal all the same (actionstate#3852; Go `uncheckedRows`).
+pub(crate) fn unchecked_rows(of: &ProposeBody) -> Vec<&Row> {
+    if payment_rows(&of.terms_rows).len() == 1 {
         return Vec::new();
     }
     of.terms_rows
@@ -537,8 +539,8 @@ pub(crate) fn unrecomputed_rows(of: &ProposeBody) -> Vec<&Row> {
 /// What `unchecked_legs` reads of a payment check, for a row none runs on:
 /// every payment leg of either book under the offer's terms leg, and as not
 /// checked every unsuperseded refund of a payment the row's owing party made
-/// and every unsuperseded remedy payment (Go `unrecomputedResult`).
-fn unrecomputed_result(
+/// and every unsuperseded remedy payment (Go `uncheckedResult`).
+fn unchecked_result(
     b: &StatusBooks,
     rb: &RowBooks,
     od: &str,

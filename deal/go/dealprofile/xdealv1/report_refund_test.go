@@ -545,3 +545,65 @@ func TestACopyCarriesARefundOfARowThatIsNotRecomputed(t *testing.T) {
 		}
 	}
 }
+
+// With two amount rows one side owes and no payment check reading a leg for
+// them, because neither is recomputed or both are, its refund stands under
+// every such row and under none the other side owes; a copy without the offer
+// verifies with the legs as listed (actionstate#3852).
+func TestARefundStandsUnderEveryAmountRowItsSideOwes(t *testing.T) {
+	for name, recomputed := range map[string]bool{"no row recomputed": false, "two payment rows": true} {
+		t.Run(name, func(t *testing.T) {
+			d := newPaymentDeal(t, func(o *ProposeBody) {
+				o.Witnesses = []Witness{}
+				o.TermsRows.Rows[0].Recomputed = recomputed
+				shipping, theirs := o.TermsRows.Rows[0], o.TermsRows.Rows[0]
+				shipping.ID, theirs.ID = "shipping", "seller_deposit"
+				theirs.OwedBy, theirs.Recomputed = RoleSeller, false
+				o.TermsRows.Rows = append(o.TermsRows.Rows, shipping, theirs)
+			}, false)
+			payee := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: []StatementItem{}}, d.payeeMember("settled", "6000"))
+			refund := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: []StatementItem{}, Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, payee)))},
+				d.payerMember("settled", "6000"))
+			d.buyer.recUseStatus(map[string][]byte{d.offerDigest: d.offerPair})
+			proof := d.seller.stamp(d.sellerAgID)
+			d.buyer.receive(d.sellerAgPair, &proof)
+			d.buyer.receive(payee, nil)
+			d.buyer.receive(refund, nil)
+			_, err := d.buyer.recStampTick()
+			require.NoError(t, err)
+			bd := bundleDeal{paymentDeal: d, at: d.buyer.now.UTC().Truncate(time.Second).Format(time.RFC3339)}
+			for _, audience := range []string{dealprofile.AudienceKeep, dealprofile.AudienceCounterparty, dealprofile.AudienceAudit, dealprofile.AudienceAdjudicator} {
+				c := keepCopy(bd.at)
+				c.Audience = audience
+				if audience == dealprofile.AudienceAdjudicator {
+					c.Referee = "Lamp Court"
+				}
+				r, pair, x := bd.bundle(t, c)
+				assert.Contains(t, x.Book.ReliedOn, idOfPair(t, refund), audience)
+				for _, offered := range []bool{true, false} {
+					book := x.Book
+					if !offered {
+						book.Offer = nil
+					}
+					_, err := VerifyReportBundle(pair, extJSON(t, ReportBundle{SealedReport: x.SealedReport, Book: book}))
+					require.NoError(t, err, "%s, offer carried: %v", audience, offered)
+				}
+				if audience == dealprofile.AudienceAdjudicator {
+					continue
+				}
+				for _, row := range r.Rows {
+					var ids []string
+					for _, src := range row.ReliedOn {
+						ids = append(ids, src.Record)
+					}
+					switch row.ID {
+					case "paid_as_agreed", "shipping":
+						assert.Subset(t, ids, []string{idOfPair(t, payee), idOfPair(t, refund)}, "%s %s", audience, row.ID)
+					case "seller_deposit":
+						assert.NotContains(t, ids, idOfPair(t, refund), audience)
+					}
+				}
+			}
+		})
+	}
+}

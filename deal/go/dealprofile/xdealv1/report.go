@@ -492,8 +492,8 @@ func counterpartyProof(v StatusValue) string {
 // books given do not hold: a report rests only on what the holder held.
 func paymentLegs(b StatusBooks, rb RowBooks) (map[string][]recRef, error) {
 	of, _ := asPropose(b.Offer.Body)
-	unrecomputed := unrecomputedRows(of)
-	if len(b.Payments) == 0 && len(unrecomputed) == 0 {
+	unchecked := uncheckedRows(of)
+	if len(b.Payments) == 0 && len(unchecked) == 0 {
 		return nil, nil
 	}
 	od, err := Digest(b.Offer)
@@ -534,24 +534,25 @@ func paymentLegs(b StatusBooks, rb RowBooks) (map[string][]recRef, error) {
 		}
 		out[row] = append(out[row], more...)
 	}
-	for _, row := range unrecomputed {
-		legs, err := uncheckedLegs(b, rb, held, unrecomputedResult(b, rb, od, row))
+	for _, row := range unchecked {
+		legs, err := uncheckedLegs(b, rb, held, uncheckedResult(b, rb, od, row))
 		if err != nil {
 			return nil, fmt.Errorf("xdealv1: report: row %s: %w", row.ID, err)
 		}
 		if len(legs) > 0 {
-			out[row.ID] = legs
+			out[row.ID] = append(out[row.ID], legs...)
 		}
 	}
 	return out, nil
 }
 
-// unrecomputedRows are the rows with an amount owed of an offer that has no
-// payment row: no payment check runs on them (not_recomputed), and they rely
-// on the refunds and remedy payments of the deal all the same
-// (actionstate#3852).
-func unrecomputedRows(of ProposeBody) []Row {
-	if len(PaymentRows(of.TermsRows)) != 0 {
+// uncheckedRows are the rows with an amount owed of an offer that has no
+// payment row or several: no payment check reads a leg for them
+// (not_recomputed, several_payments), and they rely on the refunds and remedy
+// payments of the deal all the same (actionstate#3852). Nothing says which of
+// two rows a refund belongs to, so each row its payment's side owes lists it.
+func uncheckedRows(of ProposeBody) []Row {
+	if len(PaymentRows(of.TermsRows)) == 1 {
 		return nil
 	}
 	var out []Row
@@ -563,11 +564,11 @@ func unrecomputedRows(of ProposeBody) []Row {
 	return out
 }
 
-// unrecomputedResult is what uncheckedLegs reads of a payment check, for a
+// uncheckedResult is what uncheckedLegs reads of a payment check, for a
 // row none runs on: every payment leg of either book under the offer's terms
 // leg, and as not checked every unsuperseded refund of a payment the row's
 // owing party made and every unsuperseded remedy payment.
-func unrecomputedResult(b StatusBooks, rb RowBooks, od string, row Row) PaymentResult {
+func uncheckedResult(b StatusBooks, rb RowBooks, od string, row Row) PaymentResult {
 	res := PaymentResult{CheckedOver: []string{od}}
 	own, _ := asAgree(b.Own[0].Record.Body)
 	for _, book := range []struct {
