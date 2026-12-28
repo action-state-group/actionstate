@@ -3,7 +3,7 @@
 """Which Go test packages read a changed file of another module by a relative path (actionstate#3933).
 
 The Go import graph does not see such a read, so scripts/pre-push.sh would run no test for it. This reads each
-module's _test.go files for paths that start with "..", as a string or as filepath.Join arguments, resolves them
+module's _test.go files for paths that start with "..", as one string or as a run of string arguments, resolves them
 from the test's folder and prints "MODULE PACKAGE" for each package whose path covers a changed file.
 
 Usage: python3 scripts/go-test-reads.py < changed-paths   (paths from the repository root, run there)
@@ -18,7 +18,8 @@ import sys
 
 MODULES = ("test/interop", "plugin/go", "deal/go", "report/go", "internal/plugin", "judge/go")
 LITERAL = re.compile(r'"(\.\./[^"\n]*)"')
-JOIN = re.compile(r'filepath\.Join\(\s*"\.\."((?:\s*,\s*"[^"\n]*")*)')
+# A run of string arguments from "..": filepath.Join, or a helper that joins what it is given.
+JOIN = re.compile(r'"\.\."((?:\s*,\s*"[^"\n]*")+)')
 # A Go file or a module file reaches other packages through the import graph, not through a test's read.
 IMPORTED = re.compile(r"(\.go|(^|/)go\.(mod|sum))$")
 

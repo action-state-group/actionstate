@@ -316,6 +316,11 @@ wc_git update-ref refs/remotes/origin/main HEAD && echo x > "$wc/repo/docs/zzpla
   wc_git commit -qm change
 wc_case "pre-push word check: a listed word in a file path is not printed" 1 "a changed file's path" \
   LEAK_LINT_TERMS_FILE="$wc/terms.json"
+wc_git update-ref refs/remotes/origin/main HEAD && printf '*.html -diff\n' > "$wc/repo/.gitattributes" &&
+  printf 'zzplanted\n' > "$wc/repo/docs/h.html" && wc_git add . && wc_git commit -qm change &&
+  printf 'plain\n' > "$wc/repo/docs/h.html" && wc_git commit -qam change
+wc_case "pre-push word check: a file git is told not to diff is still read" 1 ' docs/h.html:1' \
+  LEAK_LINT_TERMS_FILE="$wc/terms.json"
 cp "$wc/terms.json" "$wc/repo/terms.json" && wc_git add . && wc_git commit -qm change
 wc_case "pre-push word check: a list file inside the repository is refused" 1 'outside the repository' \
   LEAK_LINT_TERMS_FILE="$wc/repo/terms.json"
@@ -338,6 +343,8 @@ check_plan "pre-push: an engine golden file internal/deal reads runs it (actions
   engine/go/guard/testdata/emit/golden/booking-55880.out.json
 check_plan "pre-push: a skills file internal/deal reads runs it (actionstate#3933)" 'internal/deal 1/1' skills/deal/SKILL.md
 prepush_plan "pre-push: a file no Go test reads selects no Go package (actionstate#3933)" "" README.md
+check_plan "pre-push: a path a test passes to a helper piece by piece runs it (actionstate#3933)" \
+  'interop go test: cd test/interop && go test -count=1 ./answer ./personal-history' docs/THIRD-PARTY-VERIFIER.md
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
   "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
 prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests|library versions agree|release-set drift tests" plugin/go/go.mod

@@ -80,7 +80,7 @@ def commit_hits(root: Path, base: str, terms: dict[str, tuple[str, ...]]) -> lis
             if found(line, terms):
                 hits.append(f"{where} message:{i}")
         diff = git(root, "show", "--format=", "--diff-merges=first-parent", "--no-renames", "--no-ext-diff",
-                   "--no-textconv", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "-U0", sha)
+                   "--no-textconv", "--text", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "-U0", sha)
         path, number, in_hunk = "", 0, False
         for line in diff.split("\n"):
             if line.startswith("diff --git "):
