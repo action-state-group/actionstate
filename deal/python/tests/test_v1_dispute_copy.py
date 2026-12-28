@@ -69,7 +69,7 @@ def test_shared_case(path):
             assert list(got.checked) == case.get("checked", [])
     elif kind == "facts":
         records = [(r["role"], decode(json.dumps(r["record"]))) for r in case.get("records", [])]
-        assert sorted(dispute_facts(case.get("offered", []), records)) == case.get("facts", [])
+        assert sorted(dispute_facts(case.get("reason", ""), case.get("offered", []), records)) == case.get("facts", [])
     elif kind == "ruling":
         judged(lambda: check_ruling(json.dumps(case["ruling"]), json.dumps(case["agreement"])))
     else:

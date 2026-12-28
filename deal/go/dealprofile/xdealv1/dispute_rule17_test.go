@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -28,6 +29,7 @@ type sharedCase struct {
 	Checked    []string        `json:"checked,omitempty"`
 	// facts
 	AgreementRole string         `json:"agreement_role,omitempty"`
+	Reason        string         `json:"reason,omitempty"`
 	Offered       []Row          `json:"offered,omitempty"`
 	Records       []sharedRecord `json:"records,omitempty"`
 	Facts         []string       `json:"facts,omitempty"`
@@ -136,6 +138,10 @@ func TestDisputeRule17Facts(t *testing.T) {
 	refund := *a.record("appendix-a/seller-book/07-refund.json").Body.(*SettleBody)
 	for name, c := range map[string]sharedCase{
 		"facts-offer-states-a-date": {AgreementRole: RoleBuyer, Offered: delivery, Facts: []string{"expected_date_or_address"}},
+		"facts-cancelled-order-expected-date": {AgreementRole: RoleBuyer, Reason: "13.7", Offered: delivery,
+			Facts: []string{"date_received", "expected_date_or_address"}},
+		"facts-not-as-described-expected-date": {AgreementRole: RoleBuyer, Reason: "13.3", Offered: delivery,
+			Facts: []string{"expected_date_or_address"}},
 		"facts-buyer-return": {AgreementRole: RoleBuyer, Records: []sharedRecord{
 			record(RoleBuyer, "appendix-a/seller-book/03-delivery.json", &perform)},
 			Facts: []string{"return_details", "return_made"}},
@@ -160,7 +166,7 @@ func TestDisputeRule17Facts(t *testing.T) {
 				require.NoError(t, err)
 				records = append(records, factRecord{role: one.Role, body: r.Body})
 			}
-			got := slices.Sorted(maps.Keys(disputeFacts(c.Offered, records)))
+			got := slices.Sorted(maps.Keys(disputeFacts(c.Reason, c.Offered, records)))
 			assert.ElementsMatch(t, c.Facts, got)
 		})
 	}
@@ -208,7 +214,41 @@ func TestRefereeRulingUnderABackup(t *testing.T) {
 	}
 }
 
-func TestSteppedInRulingDecidesNoRow(t *testing.T) {
+func TestRefusedRulingDecidesNoRow(t *testing.T) {
+	for name, edit := range map[string]func(map[string]any){
+		"status-stepped-in-ruling-decides-no-row": func(books map[string]any) {
+			for _, one := range books["case_book"].([]any) {
+				rec := one.(map[string]any)["record"].(map[string]any)
+				rec["body"].(map[string]any)["stepped_in"] = "refusal"
+			}
+		},
+		"status-ruling-without-dispute-under-backup-decides-no-row": func(books map[string]any) {
+			// The offer and both agreements name a backup, so the rulings,
+			// which carry no dispute, are refused.
+			body := func(rec any) map[string]any { return rec.(map[string]any)["body"].(map[string]any) }
+			offer := body(books["offer"])
+			backup := maps.Clone(offer["adjudicator"].(map[string]any))
+			backup["key_id"] = strings.Repeat("2", 64)
+			offer["backup_adjudicator"] = backup
+			digest, err := Digest(extJSON(t, books["offer"]))
+			require.NoError(t, err)
+			for _, side := range []string{"own", "counterpart"} {
+				list, _ := books[side].([]any)
+				if len(list) == 0 {
+					continue
+				}
+				agreement := body(list[0].(map[string]any)["record"])
+				agreement["backup_adjudicator"] = backup
+				agreement["offer"].(map[string]any)["digest"] = digest
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) { refusedRulingDecidesNoRow(t, name, edit) })
+	}
+}
+
+func refusedRulingDecidesNoRow(t *testing.T, name string, edit func(map[string]any)) {
+	t.Helper()
 	var all struct {
 		Cases []map[string]json.RawMessage `json:"cases"`
 	}
@@ -218,11 +258,7 @@ func TestSteppedInRulingDecidesNoRow(t *testing.T) {
 	base := all.Cases[0]
 	var books map[string]any
 	require.NoError(t, json.Unmarshal(base["books"], &books))
-	for _, one := range books["case_book"].([]any) {
-		rec := one.(map[string]any)["record"].(map[string]any)
-		rec["body"].(map[string]any)["stepped_in"] = "refusal"
-	}
-	const name = "status-stepped-in-ruling-decides-no-row"
+	edit(books)
 	rowsOf := func(c sharedCase) map[string]string {
 		var b StatusBooks
 		require.NoError(t, json.Unmarshal(c.Books, &b))
@@ -245,7 +281,13 @@ func TestSteppedInRulingDecidesNoRow(t *testing.T) {
 	c.Rows = rowsOf(c)
 	c = shared(t, name, c)
 	assert.Equal(t, c.Rows, rowsOf(c))
-	var was map[string]string
-	require.NoError(t, json.Unmarshal(base["rows"], &was))
-	assert.NotEqual(t, was, c.Rows, "the ruling without stepped_in decides a row")
+	// The same books, their rulings made acceptable, decide a row.
+	for _, one := range books["case_book"].([]any) {
+		body := one.(map[string]any)["record"].(map[string]any)["body"].(map[string]any)
+		delete(body, "stepped_in")
+		body["dispute"] = map[string]any{"type": RecordRef, "digest_alg": DigestAlg, "digest": strings.Repeat("3", 64)}
+	}
+	accepted := c
+	accepted.Books = extJSON(t, books)
+	assert.NotEqual(t, rowsOf(accepted), c.Rows, "the ruling decides a row where it is not refused")
 }

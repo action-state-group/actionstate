@@ -370,7 +370,7 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err != nil {
 		return bad("%v", err)
 	}
-	checked, err := checkVerdicts(r.Readiness.Rows, rows, disputeFacts(offered, records))
+	checked, err := checkVerdicts(r.Readiness.Rows, rows, disputeFacts(yes.Reason, offered, records))
 	if err != nil {
 		return bad("%v", err)
 	}
@@ -590,7 +590,7 @@ type factRecord struct {
 // disputeFacts are the checks whose fact the disclosed records hold on their
 // own, so that no record left out of the copy can undo it (PROFILE rule 17).
 // They are the readiness evaluator's (deal/go/readiness) for these checks.
-func disputeFacts(offered []Row, records []factRecord) map[string]bool {
+func disputeFacts(reason string, offered []Row, records []factRecord) map[string]bool {
 	held := map[string]bool{}
 	delivery := map[string]bool{}
 	for _, row := range offered {
@@ -598,6 +598,11 @@ func disputeFacts(offered []Row, records []factRecord) map[string]bool {
 			delivery[row.ID] = true
 			if row.Due.At != "" {
 				held["expected_date_or_address"] = true
+				// Under 13.7 (a cancelled order) the day it was expected
+				// answers the date received row.
+				if reason == "13.7" {
+					held["date_received"] = true
+				}
 			}
 		}
 	}

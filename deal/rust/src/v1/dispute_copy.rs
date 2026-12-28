@@ -279,10 +279,11 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
         let b = verify_book(&serde_json::to_vec(pair).map_err(bad)?)?;
         carried.insert(b.digest);
         // A record of neither party states no fact.
-        if b.key_id == first.key_id {
-            records.push((ag.role.clone(), b.record));
-        } else if ag.counterparty_key.value() == Some(&b.key_id) {
+        // The counterparty's key first, as Go's role map has it.
+        if ag.counterparty_key.value() == Some(&b.key_id) {
             records.push((other.to_string(), b.record));
+        } else if b.key_id == first.key_id {
+            records.push((ag.role.clone(), b.record));
         }
     }
     let mut offered = Vec::new();
@@ -319,8 +320,12 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
     let readiness = r.readiness.as_ref().ok_or_else(|| bad("no readiness"))?;
     let (row_set, rows) =
         check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
-    let checked =
-        check_verdicts(&readiness.rows, &rows, &dispute_facts(&offered, &records)).map_err(bad)?;
+    let checked = check_verdicts(
+        &readiness.rows,
+        &rows,
+        &dispute_facts(&yes.reason, &offered, &records),
+    )
+    .map_err(bad)?;
     Ok(DisputeRead {
         checked,
         yes: yes.clone(),
@@ -520,13 +525,22 @@ type DefinitionRow = (String, String);
 /// record left out of the copy can undo it (PROFILE rule 17). They are the
 /// readiness evaluator's (Go deal/go/readiness) for these checks. Each record
 /// comes with the role of the party that signed it.
-fn dispute_facts(offered: &[Row], records: &[(String, Record)]) -> BTreeSet<&'static str> {
+fn dispute_facts(
+    reason: &str,
+    offered: &[Row],
+    records: &[(String, Record)],
+) -> BTreeSet<&'static str> {
     let mut held = BTreeSet::new();
     let mut delivery = BTreeSet::new();
     for row in offered.iter().filter(|r| r.kind == "delivery") {
         delivery.insert(row.id.as_str());
         if !row.due.at.is_empty() {
             held.insert("expected_date_or_address");
+            // Under 13.7 (a cancelled order) the day it was expected answers
+            // the date received row.
+            if reason == "13.7" {
+                held.insert("date_received");
+            }
         }
     }
     let received = |items: &[StatementItem]| {
@@ -726,7 +740,10 @@ mod tests {
                         .flatten()
                         .map(|r| (r["role"].as_str().unwrap().into(), record(&r["record"])))
                         .collect();
-                    let got: Vec<&str> = dispute_facts(&offered, &records).into_iter().collect();
+                    let got: Vec<&str> =
+                        dispute_facts(c["reason"].as_str().unwrap_or_default(), &offered, &records)
+                            .into_iter()
+                            .collect();
                     assert_eq!(got, strings(&c["facts"]), "{name}");
                 }
                 "ruling" => {

@@ -1,0 +1,1 @@
+{"kind":"facts","agreement_role":"buyer","reason":"13.7","offered":[{"id":"delivered","owed_by":"seller","owed":{"item":"ceramic lamp","quantity":1},"due":{"at":"2026-11-05T23:59:59Z"},"window_end":{"after":"paid","seconds":604800},"kind":"delivery"}],"facts":["date_received","expected_date_or_address"]}

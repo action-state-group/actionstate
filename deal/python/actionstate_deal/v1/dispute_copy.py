@@ -155,10 +155,11 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
         b = verify_book(_text(pair))
         carried.add(b.digest)
         # A record of neither party states no fact.
-        if b.key_id == first.key_id:
-            records.append((ag["role"], b.record))
-        elif b.key_id == ag.get("counterparty_key"):
+        # The counterparty's key first, as Go's role map has it.
+        if b.key_id == ag.get("counterparty_key"):
             records.append((other, b.record))
+        elif b.key_id == first.key_id:
+            records.append((ag["role"], b.record))
     offered = []
     if book.get("offer") is not None:
         sent = verify_sent(_text(book["offer"]))
@@ -189,7 +190,7 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
             raise bad(f"the rows are not the definition's for reason {yes['reason']!r} and side {yes['side']!r}, "
                       "each once, in its order")
         row_set = ROW_SET_MATCHED
-    checked, why = _verdicts(r["readiness"]["rows"], want, dispute_facts(offered, records))
+    checked, why = _verdicts(r["readiness"]["rows"], want, dispute_facts(yes["reason"], offered, records))
     if why:
         raise bad(why)
     return DisputeRead(read, yes, record.block["at"], row_set, checked)
@@ -318,7 +319,7 @@ def _definition_rows(definition: bytes, yes: dict) -> list[tuple[str, str]]:
     return want
 
 
-def dispute_facts(offered: list, records: list) -> set[str]:
+def dispute_facts(reason: str, offered: list, records: list) -> set[str]:
     """The checks whose fact the disclosed records hold on their own, so that
     no record left out of the copy can undo it (PROFILE rule 17). They are the
     readiness evaluator's (Go ``deal/go/readiness``) for these checks. Each
@@ -330,6 +331,10 @@ def dispute_facts(offered: list, records: list) -> set[str]:
             delivery.add(row["id"])
             if (row.get("due") or {}).get("at"):
                 held.add("expected_date_or_address")
+                # Under 13.7 (a cancelled order) the day it was expected
+                # answers the date received row.
+                if reason == "13.7":
+                    held.add("date_received")
 
     def received(body: dict) -> None:
         if any(s["value"] == "met" and s["row"] in delivery for s in body.get("statements") or []):

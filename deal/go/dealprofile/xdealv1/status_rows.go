@@ -129,7 +129,8 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 		for i, r := range b.CaseBook {
 			// A ruling with stepped_in under the referee's key is refused
 			// (PROFILE section 5), and the backup's is not read yet.
-			if rb, ok := bodyOf[RulingBody](r.Record.Body); ok && rb.SteppedIn != "" {
+			// So is one with no dispute where a backup is named.
+			if rb, ok := bodyOf[RulingBody](r.Record.Body); ok && (rb.SteppedIn != "" || own.BackupAdjudicator.V != nil && rb.Dispute == nil) {
 				continue
 			}
 			if r.Record.Block.RecordType == TypeRuling && r.Record.Block.DealID == b.Offer.Block.DealID {

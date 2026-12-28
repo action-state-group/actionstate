@@ -392,7 +392,10 @@ pub(crate) fn row_inputs_with(
                 // A ruling with stepped_in under the referee's key is refused
                 // (PROFILE section 5), and the backup's is not read yet.
                 if let Body::Ruling(rb) = &r.record.body {
-                    if !rb.stepped_in.is_empty() {
+                    // So is one with no dispute where a backup is named.
+                    if !rb.stepped_in.is_empty()
+                        || (own.backup_adjudicator.value().is_some() && rb.dispute.is_none())
+                    {
                         continue;
                     }
                     rulings.push((i, rb, r));
