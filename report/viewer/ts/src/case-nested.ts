@@ -409,6 +409,31 @@ export function carriedCaseRecords(
   return out;
 }
 
+/**
+ * The payload names that records other than case records commit to, in their disclosed inputs or their record
+ * headers.
+ */
+export function payloadNamesOutsideCases(bundle: unknown): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (!isObject(bundle)) return out;
+  const disclosures = isObject(bundle.disclosures) ? bundle.disclosures : {};
+  const cases = new Set<string>();
+  const add = (header: unknown): void => {
+    const named = isObject(header) ? header.payload_commitments : undefined;
+    if (Array.isArray(named))
+      for (const name of named) if (typeof name === "string") out.add(name);
+  };
+  for (const [id, entry] of Object.entries(disclosures)) {
+    const input = isObject(entry) ? entry.agent_input : undefined;
+    if (isObject(input) && input.record_type === "case_bundle") cases.add(id);
+    else add(input);
+  }
+  for (const record of Array.isArray(bundle.records) ? bundle.records : [])
+    if (isObject(record) && !cases.has(str(record.capsule_id) ?? ""))
+      add(record.evidence_record_header);
+  return out;
+}
+
 /** Open one case bundle: every check above, or undefined. */
 async function openCase(
   outer: Obj,

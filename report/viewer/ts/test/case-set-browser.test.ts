@@ -1222,6 +1222,10 @@ describe.skipIf(executablePath === undefined)(
           ).toBe(true);
         if (fault === "commitment") {
           expect(seen.text).not.toMatch(/checks passed/u);
+          // The failed report keeps its details: the Extensions row says which contents do not match.
+          expect(seen.text).toMatch(
+            /contents here does not match what its step sealed/u,
+          );
           expect(seen.text).toMatch(/\b1 (check on this page )?failed/u);
         }
       },

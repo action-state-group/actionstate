@@ -328,6 +328,7 @@ import {
   resultHasNotCarried,
   withNestedCases,
   carriedCaseRecords,
+  payloadNamesOutsideCases,
 } from "./case-nested.js";
 import {
   checkedValue,
@@ -3773,8 +3774,11 @@ async function renderVerificationPage(
     page.append(tdStyle);
     // An Outcomes or EU report ends with Technical details (#693): the same
     // renderer the receipt's ladder uses, for sections 1, 2 and 4 (3, Terms,
-    // is a deal's).
-    if (l3 !== undefined && passed && ladderIds.length > 0) {
+    // is a deal's). A report that fails only for altered nested cases still draws, so its details are kept (#3799).
+    const drawsDetails =
+      passed ||
+      (bundleDrawable(verified) && reportFailed.every((f) => f === "payloads"));
+    if (l3 !== undefined && drawsDetails && ladderIds.length > 0) {
       const w = l3.words;
       const check = contract.checked;
       const unread = contract.refused;
@@ -8790,7 +8794,11 @@ async function drawVerifiedContext(
     mismatched.size === 0
       ? []
       : carriedCaseRecords(bundle, await resultRootOf(context));
-  const caseNames = new Set(cases.map((c) => c.commitment));
+  // A payload any other record names too is not only a case's, so it is not excused.
+  const shared = payloadNamesOutsideCases(bundle);
+  const caseNames = new Set(
+    cases.map((c) => c.commitment).filter((name) => !shared.has(name)),
+  );
   const altered = [...mismatched].some((name) => !caseNames.has(name));
   const alteredCases = cases
     .filter((c) => mismatched.has(c.commitment))

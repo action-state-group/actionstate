@@ -1,6 +1,9 @@
 // The banner's line for carried cases that do not match their records (actionstate#3799): the unit is the page's own.
 import { describe, expect, it } from "vitest";
-import { carriedCaseRecords } from "../src/case-nested.js";
+import {
+  carriedCaseRecords,
+  payloadNamesOutsideCases,
+} from "../src/case-nested.js";
 import { alteredCasesLine, caseNoun } from "../src/evidence-graph-view.js";
 
 const words = (entries: Record<string, string>) => ({
@@ -66,5 +69,36 @@ describe("the carried case records (#3799)", () => {
       "urn:y",
     ]);
     expect(carriedCaseRecords(bundle, undefined)).toEqual([]);
+  });
+});
+
+describe("a payload another record names too (#3799)", () => {
+  const [mine, theirs] = ["a".repeat(64), "b".repeat(64)];
+  it("is not only a case's", () => {
+    const bundle = {
+      disclosures: {
+        c: {
+          agent_input: {
+            record_type: "case_bundle",
+            payload_commitments: [mine],
+          },
+        },
+        r: { agent_input: { payload_commitments: [theirs] } },
+      },
+      records: [
+        {
+          capsule_id: "c",
+          evidence_record_header: { payload_commitments: [mine] },
+        },
+      ],
+    };
+    expect([...payloadNamesOutsideCases(bundle)]).toEqual([theirs]);
+    const header = { payload_commitments: [mine] };
+    expect([
+      ...payloadNamesOutsideCases({
+        ...bundle,
+        records: [{ capsule_id: "other", evidence_record_header: header }],
+      }),
+    ]).toEqual([theirs, mine]);
   });
 });
