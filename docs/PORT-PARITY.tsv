@@ -291,6 +291,7 @@ dealprofile/xdealv1	type	DisputeRead	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	DisputeReader	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Entry	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	type	EntryInput	x-deal-v1	frozen #774	frozen #858
+dealprofile/xdealv1	type	File	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	FirstAct	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	FullCopy	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	FullOther	x-deal-v1	frozen #2240	frozen #2240
@@ -312,6 +313,7 @@ dealprofile/xdealv1	type	Opened	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	OpeningTexts	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	OutsideTie	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	OutsideWordBody	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	OwnTies	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Party	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	PaymentInput	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	PaymentResult	x-deal-v1	ported	ported
@@ -324,6 +326,7 @@ dealprofile/xdealv1	type	ReceiveProfile	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	type	ReceivedHistoryDigests	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Record	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	Ref	x-deal-v1	ported	ported
+dealprofile/xdealv1	type	RefereeStatement	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	RelRef	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	RemedyFor	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Report	x-deal-v1	ported	ported
