@@ -21,6 +21,7 @@ async function draw(
   gotRef?: string,
   asShared = false,
   cash = false,
+  rail?: string,
 ): Promise<string> {
   const root = await editedDealPage(
     fixture,
@@ -90,6 +91,7 @@ async function draw(
         row["status"] = "not_due";
         row["owed"] = { ...row["owed"], amount_minor: 4200, currency: "USD" };
       }
+      if (rail !== undefined) steps.forEach((s) => (s["rail"] = rail));
       model["sealed_steps"] = steps;
     },
     asShared ? { copy: "shared" } : undefined,
@@ -407,4 +409,30 @@ describe("the closing line beside the seller-only line", () => {
       }
     },
   );
+});
+
+describe("a refund of a test payment", () => {
+  const TEST = "Payment recorded. Test payment. No real money moved.";
+  const tile = (page: Page, sent: string | string[]) =>
+    draw(page, sent, null, undefined, undefined, false, false, "simulated");
+
+  it.each<[string, string | string[], string]>([
+    ["one refund", "1000", `${S} $10.00`],
+    ["two refunds", ["1000", "2000"], `${S} $10.00 and $20.00`],
+  ])("keeps the test-payment words before %s", async (_, sent, line) => {
+    const said = await tile("buyer", sent);
+    expect(said).toContain(TEST);
+    expect(said.indexOf(line)).toBeGreaterThan(said.indexOf(TEST));
+  });
+
+  it.each<[string, string | string[]]>([
+    ["one refund", "1000"],
+    ["two refunds", ["1000", "2000"]],
+  ])("keeps the seller's test-money words before %s", async (_, sent) => {
+    const said = await tile("seller", sent);
+    expect(said).toContain("test money");
+    expect(said.indexOf("You recorded refunding")).toBeGreaterThan(
+      said.indexOf("test money"),
+    );
+  });
 });

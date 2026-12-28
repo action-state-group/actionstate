@@ -5,5 +5,6 @@
   refunding it, the buyer's record of receiving it, or both, and both amounts where they differ. One amount
   under two transfer references is said as that.
   Several records of one side are each said, never added up.
+  On a test payment the refund line follows the test-payment words.
 - Where both recorded it, the headline says the same sentence. With only the seller's record, the closing line says so
   and that the copy holds no record of the buyer receiving it.

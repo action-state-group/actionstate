@@ -8517,7 +8517,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       // settled line is replaced only there, a real payment keeps its own. The record carries no word "card" the page can read, so one line serves every simulated payment.
       var testSettled = testNote !== null && leg.status === "settled" && model.role !== "seller";
       var back = !failed && leg.status === "settled" ? this.refundNote(model) : null;
-      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: back !== null ? back : testSettled ? w("deal.tile.test_payment") : testNote !== null ? this.joined([status, testNote], "dot") : status });
+      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: back === null ? testSettled ? w("deal.tile.test_payment") : testNote !== null ? this.joined([status, testNote], "dot") : status
+        // A refund line follows the test-money words, and never stands in for them.
+        : testNote !== null ? this.joined([testSettled ? w("deal.tile.test_payment") : testNote, back], "dot") : back });
     } else if (ownLegs(model).length > 1) {
       var several = ownLegs(model);
       tiles.push({ key: "amount", label: w(amountLabel), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function (s) { return s.leg.src; })) }), sub: null });

@@ -8521,7 +8521,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       // settled line is replaced only there, a real payment keeps its own. The record carries no word "card" the page can read, so one line serves every simulated payment.
       var testSettled = testNote !== null && leg.status === "settled" && model.role !== "seller";
       var back = !failed && leg.status === "settled" ? this.refundNote(model) : null;
-      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: back !== null ? back : testSettled ? w("deal.tile.test_payment") : testNote !== null ? this.joined([status, testNote], "dot") : status });
+      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: back === null ? testSettled ? w("deal.tile.test_payment") : testNote !== null ? this.joined([status, testNote], "dot") : status
+        // A refund line follows the test-money words, and never stands in for them.
+        : testNote !== null ? this.joined([testSettled ? w("deal.tile.test_payment") : testNote, back], "dot") : back });
     } else if (ownLegs(model).length > 1) {
       var several = ownLegs(model);
       tiles.push({ key: "amount", label: w(amountLabel), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function (s) { return s.leg.src; })) }), sub: null });
@@ -10061,7 +10063,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "5d57e57d93a815cbed0cf2f510005f3ecf0aaa11a137e6eecadf7d5b91e7e944",
+      "script_sha256": "c325058100542168433c456466aa5d419c891763569403e7777cbc643c6d2dc5",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10108,7 +10110,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f8eb05e0d851d18b5581cf9adef01624618347cc4221b35bcc5a29d5080ff866",
+      "script_sha256": "4fb397755ba123c64feb4d6af660399c25ea48a88329b925c313e8ce3e7dcf2c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10154,7 +10156,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "78c2d4d447c56b262e3c0674282ff5541fb7779f70e5257936f0c913c47fc88a",
+      "script_sha256": "73cc1532e02de93b81bb282e3244b71f5f45a70296477c65281458670669ecb6",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10202,7 +10204,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e9144bf9cfbb7346699b751a45373b8b7fabbc59d557d9c29363721affd4c9fd",
+      "script_sha256": "3830cdf95764eda270e4c452b9216a2c02ba8c34f6eed4c6d23aafa305af6ef5",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10244,7 +10246,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "22ae9e923a4167d2671082cf2d993044bf127c9f56b2b730f1742c66293672ff",
+      "script_sha256": "2c47948892e673a2a951f20f561012928a5ab56799e27ae5e553effa0508dadf",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
