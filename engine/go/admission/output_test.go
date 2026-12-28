@@ -4,6 +4,7 @@ package admission
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,8 +37,10 @@ func TestEvaluateJSONPrintsTheVectors(t *testing.T) {
 		for _, with := range []func() ([]byte, error){nil, admit} {
 			out, _, err := EvaluateJSON([]*Pack{p}, c.Input, with)
 			if err != nil {
-				// A refusal under --admit is the admit body's own.
-				if with == nil {
+				// A refusal under --admit is the admit body's own, never a
+				// failure of the evaluator's step.
+				var own InternalError
+				if with == nil || errors.As(err, &own) {
 					t.Fatalf("%s: %v", c.Case, err)
 				}
 				continue
