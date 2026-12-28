@@ -37,9 +37,9 @@ func v1GateTracking(c *cobra.Command, data []byte) error {
 // no flag overrides it: it carries only the holder's own records
 // (actionstate#3482).
 const (
-	trackingNotAudited     = "This audit copy was not written: a record in it holds a tracking number, which can lead to a person's address. You can still write the signed report alone (--out without --bundle) or a copy for the adjudicator (--share adjudicator)."
+	trackingNotAudited     = "This audit copy was not written: a record in it holds a tracking number, which can lead to a person's address. You can still write the signed report alone (--out without --bundle) or, if the agreement names an adjudicator, a copy for them (--share adjudicator)."
 	trackingFlagNotAudited = " --" + includeTrackingFlag + " does not apply to an audit copy."
-	trackingNotPaged       = "No page was written: this audit copy holds a tracking number, which can lead to a person's address. Make the page from a copy for the adjudicator."
+	trackingNotPaged       = "No page was written: this audit copy holds a tracking number, which can lead to a person's address. If the agreement names an adjudicator, make the page from a copy for them."
 )
 
 // v1GateAuditTracking is v1GateTracking for an audit copy.
