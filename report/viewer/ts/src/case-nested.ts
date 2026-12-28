@@ -377,34 +377,36 @@ function caseBundleHeader(
     : undefined;
 }
 
-/**
- * The payloads a bundle's case_bundle headers commit to, each with the case it names. Each is checked against its commitment as its case is
- * opened (openCase), so one that does not match drops that case and not the page (actionstate#3799).
- */
-export function caseBundleCommitments(
-  bundle: unknown,
-): ReadonlyMap<string, string> {
-  const out = new Map<string, string>();
-  const disclosures = isObject(bundle) ? bundle["disclosures"] : undefined;
-  if (!isObject(disclosures)) return out;
-  for (const entry of Object.values(disclosures)) {
-    const header = isObject(entry) ? entry["agent_input"] : undefined;
-    if (!isObject(header) || header.record_type !== "case_bundle") continue;
-    const commitments = header.payload_commitments;
-    if (Array.isArray(commitments) && typeof commitments[0] === "string")
-      out.set(
-        commitments[0],
-        (isObject(header.statement) ? str(header.statement.case) : undefined) ??
-          "a case it does not name",
-      );
-  }
-  return out;
-}
-
 /** Whether the outer bundle holds the payload a case_bundle header commits to. */
 function holdsPayload(outer: Obj, commitment: string): boolean {
   const carried = outer[BOOK_PAYLOADS];
   return isObject(carried) && str(carried[commitment]) !== undefined;
+}
+
+/**
+ * The case records the Result cites whose payload the file carries, each with its commitment and the case its header
+ * names. Only a well-formed, disclosed case_bundle header counts (caseBundleHeader); each such payload is checked
+ * against its commitment as its case is opened, so one that does not match drops that case and not the page
+ * (actionstate#3799).
+ */
+export function carriedCaseRecords(
+  bundle: unknown,
+  result: ResultRoot | undefined,
+): readonly { readonly commitment: string; readonly name: string }[] {
+  const outer: Obj =
+    isObject(bundle) && isObject(bundle.extensions) ? bundle.extensions : {};
+  if (result === undefined) return [];
+  const out: { commitment: string; name: string }[] = [];
+  for (const record of new Set(result.records.values())) {
+    const header = caseBundleHeader(record);
+    if (header === undefined || !holdsPayload(outer, header.commitment))
+      continue;
+    out.push({
+      commitment: header.commitment,
+      name: str(header.statement.case) ?? "a case it does not name",
+    });
+  }
+  return out;
 }
 
 /** Open one case bundle: every check above, or undefined. */

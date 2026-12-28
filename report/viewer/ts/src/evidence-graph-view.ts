@@ -327,7 +327,7 @@ import {
   signedEvidence,
   resultHasNotCarried,
   withNestedCases,
-  caseBundleCommitments,
+  carriedCaseRecords,
 } from "./case-nested.js";
 import {
   checkedValue,
@@ -378,10 +378,38 @@ import {
   isDealReceipt,
 } from "./deal-failure-notice.js";
 
-const alteredCasesLine = (cases: readonly string[], of: number): string =>
-  cases.length === 1
-    ? `1 of ${of} carried cases does not match what its record sealed, so it is not shown: ${cases[0]}.`
-    : `${cases.length} of ${of} carried cases do not match what their records sealed, so they are not shown: ${cases.join(", ")}.`;
+/** The banner's line for carried cases that do not match their records (#3799), in the page's word for them. */
+export const alteredCasesLine = (
+  names: readonly string[],
+  of: number,
+  noun: string,
+): string =>
+  names.length === 1
+    ? `1 of ${of} carried ${noun} does not match what its record sealed, so it is not shown: ${names[0]}.`
+    : `${names.length} of ${of} carried ${noun} do not match what their records sealed, so they are not shown: ${names.join(", ")}.`;
+
+/**
+ * The word the page's tiles count in, from the pack that draws them; "case records" where one judged unit is not one
+ * case, as the page then drops the share column (#3496).
+ */
+export function caseNoun(
+  words: Pick<Words, "t"> | undefined,
+  oneUnitPerCase: boolean,
+): string {
+  if (!oneUnitPerCase) return "case records";
+  for (const key of [
+    "groups.count.session.other",
+    "lines.meta.covers.conversations.other",
+  ]) {
+    try {
+      const noun = words?.t(key, { n: "" }).trim();
+      if (noun !== undefined && noun !== "") return noun;
+    } catch {
+      /* this pack does not count in that key */
+    }
+  }
+  return "conversations";
+}
 
 /** A sentence that a producer or library wrote without its first capital (#1316). */
 function startWithCapital(text: string): string {
@@ -8756,16 +8784,25 @@ async function drawVerifiedContext(
   // do not stop it: the receipt names the step and still shows the others.
   // Only a deal receipt, whose module names the step: every other page with such contents is refused as before.
   // A nested case is checked against its commitment as it is opened, and one that fails is dropped on its own,
-  // so it does not refuse the case set's page: the banner fails and names it (below).
-  const cases = caseBundleCommitments(bundle);
-  const mismatched = (await payloadsMismatched(bundle)).names;
-  const altered = mismatched.some((name) => !cases.has(name));
-  const alteredCases = mismatched.flatMap((name) => cases.get(name) ?? []);
+  // so it does not refuse the case set's page: the page fails and the banner names it (below).
+  const mismatched = new Set((await payloadsMismatched(bundle)).names);
+  const cases =
+    mismatched.size === 0
+      ? []
+      : carriedCaseRecords(bundle, await resultRootOf(context));
+  const caseNames = new Set(cases.map((c) => c.commitment));
+  const altered = [...mismatched].some((name) => !caseNames.has(name));
+  const alteredCases = cases
+    .filter((c) => mismatched.has(c.commitment))
+    .map((c) => c.name);
   const drawable =
     bundleDrawable(verification) &&
     reportFailed.length === 0 &&
     (!altered || isDealReceipt(bundle));
-  if (altered) reportFailed.push("payloads");
+  // The only page failure is in nested cases: the page fails and still draws.
+  const onlyCases =
+    !altered && alteredCases.length > 0 && reportFailed.length === 0;
+  if (altered || alteredCases.length > 0) reportFailed.push("payloads");
   const verified = drawable && !altered;
   const registry = options.registry ?? defaultRegistry;
   let refusal: keyof typeof PRESENTATION_REFUSALS | undefined;
@@ -8773,7 +8810,7 @@ async function drawVerifiedContext(
   let resolution: PresentationResolution;
   try {
     resolution =
-      reportFailed.length > 0 && !(altered && drawable)
+      reportFailed.length > 0 && !(altered && drawable) && !onlyCases
         ? { kind: "refusal" }
         : await registry.resolve(
             moduleContext,
@@ -8901,16 +8938,6 @@ async function drawVerifiedContext(
     (c) => `${c.id}: ${c.failure ?? "verification failed"}`,
   );
   let countedLine: string | undefined;
-  // A carried case whose bytes are not the ones its record sealed (#3799) fails the page and is named; the case
-  // itself shows nothing, and the others are read.
-  if (alteredCases.length > 0 && bannerModel.state !== "failed")
-    bannerModel = {
-      ...bannerModel,
-      state: "failed",
-      verdict: "invalid",
-      line: VERIFICATION_BANNER_LINES.failed,
-      detail: alteredCasesLine(alteredCases, cases.size),
-    };
   if (unreadableLines.length > 0 && bannerModel.state !== "failed")
     bannerModel = {
       ...bannerModel,
@@ -8979,6 +9006,22 @@ async function drawVerifiedContext(
             },
             choice?.internal === true,
           );
+    // A carried case whose bytes are not the ones its record sealed (#3799) is named under the banner, its id as
+    // written; the case itself shows nothing and the others are read.
+    if (alteredCases.length > 0 && result !== undefined) {
+      let oneUnitPerCase = false;
+      try {
+        oneUnitPerCase = shareTotalOf(result) !== null;
+      } catch {
+        /* not a Result the unit count reads */
+      }
+      countedLine = alteredCasesLine(
+        alteredCases,
+        cases.length,
+        caseNoun(words, oneUnitPerCase),
+      );
+      bannerModel = { ...bannerModel, detail: countedLine };
+    }
     // The case-set label of the title band, on a report whose page carries
     // the case-set notice. It is shown only by the rule that draws the band
     // (core-strip.ts, under REPORT_ROOT), so the two show together: not on

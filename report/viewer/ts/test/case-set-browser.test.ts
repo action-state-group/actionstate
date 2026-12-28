@@ -1217,9 +1217,13 @@ describe.skipIf(executablePath === undefined)(
           expect(
             has(
               seen.text,
-              `1 of 2 carried cases does not match what its record sealed, so it is not shown: urn:${bad}.`,
+              `1 of 2 carried conversations does not match what its record sealed, so it is not shown: urn:${bad}.`,
             ),
           ).toBe(true);
+        if (fault === "commitment") {
+          expect(seen.text).not.toMatch(/checks passed/u);
+          expect(seen.text).toMatch(/\b1 (check on this page )?failed/u);
+        }
       },
     );
 
