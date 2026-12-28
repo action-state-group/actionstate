@@ -892,7 +892,7 @@ func refundTerms(raw json.RawMessage) ([]refundTerm, bool) {
 		}
 		n, err := strconv.ParseInt(cost, 10, 64)
 		until, terr := parseInstant(text)
-		if err != nil || n > 1<<53-1 || terr != nil || !statedTime.MatchString(text) {
+		if err != nil || n > 1<<53-1 || terr != nil || !statedTime.MatchString(text) || yearZero(text) {
 			return nil, false
 		}
 		out = append(out, refundTerm{until: until, text: text, cost: n, by: by})
@@ -900,11 +900,14 @@ func refundTerms(raw json.RawMessage) ([]refundTerm, bool) {
 	return out, true
 }
 
+// yearZero reports a time of year 0000, which Python cannot read.
+func yearZero(t string) bool { return strings.HasPrefix(t, "0000") }
+
 // termsReasons is refundability.py _term_reasons.
 func termsReasons(raw json.RawMessage, at string, hours int) []string {
 	terms, ok := refundTerms(raw)
 	now, err := historyInstant(at)
-	if !ok || (len(terms) > 0 && err != nil) {
+	if !ok || (len(terms) > 0 && (err != nil || yearZero(at))) {
 		return []string{"terms_unreadable"}
 	}
 	found := map[string]bool{}
@@ -994,6 +997,14 @@ func checkRefundability(a Action, c refundConfig) (out Constraint) {
 		return c
 	}
 	rd = append(rd, "refundable")
+	// The stated terms and, for the size of a purchase, the amount were read
+	// and gave no reason to ask.
+	if c.MinCancelHours != nil && statesTerms(a.RefundTerms) {
+		rd = append(rd, "refund_terms")
+	}
+	if c.Large != nil && slices.Contains(c.Large.ActionClasses, a.class()) {
+		rd = append(rd, "currency", "amount_minor")
+	}
 	if a.Refundable == nil {
 		return missingField(id, method, "refundable")
 	}
