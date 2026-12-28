@@ -1185,3 +1185,21 @@ func TestACancellationIsNotACharge(t *testing.T) {
 	assert.NotContains(t, string(report), "duplicate_charge\",\"")
 	assert.NotContains(t, string(report), "Possible duplicate charge")
 }
+
+// Another sender's email that differs from the deal's price is set beside it,
+// in these words (actionstate#3893).
+func TestAnotherSendersDifferenceFromTheDealsPrice(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker pack", "allowed": ["pay"]},
+		"who": {"name": "Alder Goods", "domain": "alder.example"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 4800, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.Contains(t, string(report), "Another sender's signed email gives $64.00. This deal says $48.00.")
+}
