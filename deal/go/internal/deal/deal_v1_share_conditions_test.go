@@ -213,3 +213,38 @@ func TestASharedCopyShowsNoMoreOfAnAccountThanTheLastFour(t *testing.T) {
 		assert.NotContains(t, refusal, "31926819", full)
 	}
 }
+
+// actionstate#3827: a check records the account as a fingerprint and the last
+// four, sees the same account as unchanged however it is written, catches
+// another with the same last four, and keeps a phone elsewhere refused.
+func TestACheckFingerprintsTheAccount(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29 NWBK 6016 1331 9268 19"}`))
+	check := func(account string) string {
+		out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+		raw, err := json.Marshal(out)
+		require.NoError(t, err)
+		assert.NotContains(t, string(raw), "31926819")
+		assert.NotContains(t, string(raw), "33331119")
+		raw, err = json.Marshal(out["differences"])
+		require.NoError(t, err)
+		return string(raw)
+	}
+	const changed = "conditions.bank_account"
+	assert.NotContains(t, check("gb29nwbk60161331926819"), changed)
+	assert.NotContains(t, check("GB29-NWBK-6016-1331-9268-19"), changed, "a second check")
+	assert.Contains(t, check("GB94BARC10201533336819"), changed, "another account with the same last four")
+
+	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"contact":"+1 555 010 7788"}}}`)), "terms.conditions.contact")
+
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_store SET secret = randomblob(32)`)
+		require.NoError(t, err)
+	})
+	assert.NotContains(t, check("GB29NWBK60161331926819"), changed, "the store secret changed")
+
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `DELETE FROM deal_account_keys`)
+		require.NoError(t, err)
+	})
+	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"GB29NWBK60161331926819"}}}`)), "cannot compare the bank account")
+}

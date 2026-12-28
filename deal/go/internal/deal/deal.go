@@ -2693,6 +2693,11 @@ func dealCheckCommand() *cobra.Command {
 				_, keys := checkRecipient(snap, who, open.Channel)
 				snap.Telling = memory.telling(keys, snap.Disclosing)
 			}
+			// The account is sealed as its fingerprint and last four
+			// (actionstate#3827), never in full.
+			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
+				return err
+			}
 			// snapshot -> seal
 			snapped, err := s.seal(ctx, dealID, events, dealEvent{Kind: "snapshot", Snapshot: &snap})
 			if err != nil {
@@ -2721,6 +2726,9 @@ func dealCheckCommand() *cobra.Command {
 			state.memory = memory
 			state.materiality = predicate
 			state.pickerUnknown = pickerUnknown
+			if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
+				return err
+			}
 			// An earlier card promised to ask again before paying: the pay
 			// pauses for it, so the user's answer is sealed (capsule-cli#344).
 			state.promisedAsk = promisedPay(events, state, snap)
@@ -3686,5 +3694,18 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 		return err
 	}
 	terms.Conditions[bankAccountCondition] = accountForm(key, n)
+	return nil
+}
+
+// fingerprintState writes the accounts of the terms a check is compared with
+// (the request, the agreed offer and the terms so far) as a check records its
+// own. The maps are copied: the sealed events they come from stay as read.
+func (s *dealSession) fingerprintState(ctx context.Context, dealID string, events []sealedEvent, state *dealState) error {
+	for _, terms := range []*dealTerms{&state.intent.Asked, &state.agreed, &state.terms} {
+		terms.Conditions = maps.Clone(terms.Conditions)
+		if err := s.fingerprintAccount(ctx, dealID, events, terms); err != nil {
+			return err
+		}
+	}
 	return nil
 }
