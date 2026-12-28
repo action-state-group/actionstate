@@ -1,0 +1,1 @@
+- The plain text a person at a terminal will read in place of the JSON of `deal`, `book` and `actionstate` commands is written; no command prints it yet (#3964).
