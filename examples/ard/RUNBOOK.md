@@ -183,7 +183,7 @@ Show me each seller's History card.
 Assess both sellers.
 ```
 
-Maya's agent judges each seller from the History card she checked and her own records of deals with it, by the demo's buying rules. "Good to buy" means nothing in them holds the order back; "Small orders only" means they support only a smaller order; "Not from this seller" means she will not buy from it (for example, because you hold a ruling against it).
+Maya's agent judges each seller from the History card she checked and her own records of deals with it, by the demo's buying rules. "Good to buy" means nothing in them holds the order back (the payment check has its own rules and can still ask before paying, as in Run 6); "Small orders only" means they support only a smaller order; "Not from this seller" means she will not buy from it (for example, because you hold a ruling against it).
 
 **Expect:** "Good to buy" for Kestrel at $200.00, within your limits. For Alder at $240.00, which is over your $220.00 limit for one order, "Needs your OK: this seller's history supports the order, but $240.00 is over your limit of $220.00 for one order, so the order would wait for your OK at payment." (not "Good to buy"; you can still pick Alder in Run 14). If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
 
