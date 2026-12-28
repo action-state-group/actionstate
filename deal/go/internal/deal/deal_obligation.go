@@ -175,6 +175,23 @@ type dealDeadline struct {
 	Holds string `json:"holds"`
 	AsOf  string `json:"as_of"`
 	Note  string `json:"note"`
+	// fromV1 marks an x-deal-v1 deal's date: its calendar entry says where
+	// the date was read (#1028). An x-deal-v0 entry is as before.
+	fromV1 bool
+}
+
+// sourceWords is where an x-deal-v1 date was read, for its calendar entry.
+func (d dealDeadline) sourceWords() string {
+	if !d.fromV1 {
+		return ""
+	}
+	switch d.Source {
+	case "merchant_email":
+		return " From the seller's email, as your agent read it."
+	case "page_snapshot":
+		return " From the seller's page, as your agent read it."
+	}
+	return " As your agent recorded it."
 }
 
 // Date is the deadline's date, for the email template.
@@ -190,7 +207,7 @@ func (d dealDeadline) date() string {
 
 var deadlineMarkings = map[string]string{
 	"open": "OPEN", "carried_at_close": "CARRIED AT CLOSE", "resolved": "RESOLVED",
-	"cancelled": "CANCEL SEALED", "passed": "DATE PASSED",
+	"cancelled": "CANCEL SEALED", "passed": "DATE PASSED", "closed": "DEAL CLOSED",
 }
 
 // dealDeadlines lists a deal's obligations as of now. Whether a date has
@@ -303,19 +320,19 @@ func deadlinesICS(ds []dealDeadline, deals []dealOpenListing, remindDays int, no
 		if d.DueBy != "" {
 			switch d.Status {
 			case "open":
-				event(uid, d.DueBy, "Due ("+d.DealID+"): "+d.Text, d.Holds+" "+d.Note, "Due date: "+d.DueBy)
+				event(uid, d.DueBy, "Due ("+d.DealID+"): "+d.Text, d.Holds+d.sourceWords()+" "+d.Note, "Due date: "+d.DueBy)
 			case "carried_at_close":
 				event(uid, d.DueBy, "CARRIED AT CLOSE · "+d.DealID+" · due: "+d.Text,
-					"This exchange is closed; this due date was carried at its close and stays open until a record resolves it. "+d.Holds+" "+d.Note, "Carried at close, "+d.DealID+": due "+d.DueBy)
+					"This exchange is closed; this due date was carried at its close and stays open until a record resolves it. "+d.Holds+d.sourceWords()+" "+d.Note, "Carried at close, "+d.DealID+": due "+d.DueBy)
 			}
 			continue
 		}
 		switch d.Status {
 		case "open":
-			event(uid, d.CancelBy, "Last day to cancel ("+d.DealID+"): "+d.Text, d.Holds+" "+d.Note, "Cancel-by date: "+d.CancelBy)
+			event(uid, d.CancelBy, "Last day to cancel ("+d.DealID+"): "+d.Text, d.Holds+d.sourceWords()+" "+d.Note, "Cancel-by date: "+d.CancelBy)
 		case "carried_at_close":
 			event(uid, d.CancelBy, "CARRIED AT CLOSE · "+d.DealID+" · last day to cancel: "+d.Text,
-				"This exchange is closed; this cancel-by date was carried at its close and stays open until a record resolves it. "+d.Holds+" "+d.Note, "Carried at close, "+d.DealID+": cancel by "+d.CancelBy)
+				"This exchange is closed; this cancel-by date was carried at its close and stays open until a record resolves it. "+d.Holds+d.sourceWords()+" "+d.Note, "Carried at close, "+d.DealID+": cancel by "+d.CancelBy)
 		}
 	}
 	for _, l := range deals {
@@ -449,13 +466,23 @@ func dealDeadlinesCommand() *cobra.Command {
 		list := []dealDeadline{}
 		items := map[string]string{}
 		deals := []dealOpenListing{}
+		unread := []string{}
 		for _, st := range stores {
+			v1, err := st.v1DealIDs(ctx)
+			if err != nil {
+				return err
+			}
 			ids := []string{dealID}
 			if dealID == "" {
 				if ids, err = st.dealIDs(ctx); err != nil {
 					return err
 				}
+			} else if slices.Contains(v1, dealID) {
+				ids, v1 = nil, []string{dealID}
+			} else {
+				v1 = nil
 			}
+			ids = slices.DeleteFunc(ids, func(id string) bool { return slices.Contains(v1, id) })
 			if now.IsZero() {
 				now = cli.Clock()
 			}
@@ -479,6 +506,23 @@ func dealDeadlinesCommand() *cobra.Command {
 					deals = append(deals, *l)
 				}
 			}
+			for _, id := range v1 {
+				ds, title, err := st.v1Deadlines(ctx, id, now, remind)
+				if errors.Is(err, cli.ErrInput) && dealID == "" {
+					// Written without this command line's local form: named, not dropped.
+					unread = append(unread, id)
+					continue
+				}
+				if err != nil {
+					return err
+				}
+				for _, d := range ds {
+					if all || d.Status == "open" {
+						list = append(list, d)
+						items[id] = title
+					}
+				}
+			}
 		}
 		slices.SortStableFunc(list, func(a, b dealDeadline) int { return strings.Compare(a.date(), b.date()) })
 		slices.SortStableFunc(deals, func(a, b dealOpenListing) int { return strings.Compare(a.ExpectCloseBy, b.ExpectCloseBy) })
@@ -486,6 +530,9 @@ func dealDeadlinesCommand() *cobra.Command {
 			"deadlines": list, "open_deals": deals, "enforced": false, "note": deadlineNotEnforced,
 			"as_of":  now.UTC().Format("2006-01-02T15:04:05Z"),
 			"states": "deadlines: OPEN (on an open exchange), CARRIED AT CLOSE (on a closed exchange, still open), RESOLVED, CANCEL SEALED and DATE PASSED (with --all). open_deals: exchanges with no close sealed, against their expected close date.",
+		}
+		if len(unread) > 0 {
+			out["deals_not_read"] = unread
 		}
 		if icsPath != "" {
 			if err := cli.AtomicFile(icsPath, []byte(deadlinesICS(list, deals, remind, now)), false); err != nil {
@@ -507,8 +554,59 @@ func dealDeadlinesCommand() *cobra.Command {
 	cmd.Flags().String("deal", "", "Only this deal (default: every deal in the profile)")
 	cmd.Flags().String("ics", "", "Also write the open dates (and open deals' expected close dates) to this new iCalendar file, each with a reminder")
 	cmd.Flags().Int("remind-days", 2, "Remind this many days before each cancel-by date")
-	cmd.Flags().Bool("all", false, "Include dates that were resolved, cancelled or passed")
+	cmd.Flags().Bool("all", false, "Include dates that were resolved, cancelled or passed, or whose deal is settled (an x-deal-v1 deal has no close: settled is its close)")
 	return cmd
+}
+
+// v1Deadlines is an x-deal-v1 deal's dates as of now, from the events the
+// store holds, sealing and appending nothing (#1028). A date on a deal that is closed,
+// cancelled or declined is not open: --all shows it, marked. An x-deal-v1 deal
+// has no close: it is closed once its report, computed now as `deal list`
+// computes it, says settled.
+func (s *dealSession) v1Deadlines(ctx context.Context, dealID string, now time.Time, remindDays int) ([]dealDeadline, string, error) {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil {
+		return nil, "", err
+	}
+	events, err := s.v1StoredEvents(ctx, dealID)
+	if err != nil {
+		return nil, "", err
+	}
+	st, err := foldDeal(events)
+	if err != nil {
+		return nil, "", nil // no opening sealed yet, so no date either
+	}
+	out := dealDeadlines(events, now, remindDays)
+	settled := false
+	if len(out) > 0 && d.OwnLogID != "" {
+		books, err := s.shelf.Books(ctx)
+		if err != nil {
+			return nil, "", err
+		}
+		if slices.Contains(books, d.OwnLogID) {
+			// A report that cannot be computed leaves the date open: a
+			// reminder too many, never one too few.
+			state, _, _, err := s.v1ListState(ctx, d)
+			settled = err == nil && state == v1ListSettled
+		}
+	}
+	for i := range out {
+		out[i].fromV1 = true
+		if out[i].Status != "open" && out[i].Status != "carried_at_close" {
+			continue
+		}
+		switch {
+		case d.State == "cancelled" || d.State == "declined":
+			out[i].Status, out[i].Holds = "cancelled", "This deal is "+d.State+"."
+		case settled:
+			out[i].Status, out[i].Holds = "closed", "This deal is settled."
+			out[i].DealState = "closed"
+		default:
+			continue
+		}
+		out[i].Marking, out[i].DaysLeft, out[i].RemindOn = deadlineMarkings[out[i].Status], nil, ""
+	}
+	return out, shortTitle(st.terms.Item), nil
 }
 
 // loadOther opens and verifies one deal of the session, closing the deal

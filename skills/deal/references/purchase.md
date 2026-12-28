@@ -425,6 +425,34 @@ The check still reports what the user did not choose, and an unverified
 claim stays unverified. An item different from the user's pick, or a price
 over their limit, still pauses after the pick is sealed.
 
+### A trial, a renewal or a last day to cancel
+
+When the checkout or the confirmation shows one, record the date and where you
+read it (`page_snapshot` for the seller's page, `merchant_email` for their
+email, as `deal note --help` gives it):
+
+```sh
+capsulectl --profile deal deal note --deal ID --kind evidence --input date.json
+# date.json: {"about":"the trial","source":"page_snapshot",
+#             "obligation":{"kind":"trial_conversion","cancel_by":"2027-01-14"}}
+capsulectl --profile deal deal deadlines --deal ID --ics FILE
+```
+
+Then say it in plain words, with the date and where it came from:
+
+- With a scheduler on the host, offer to put it there for two days before:
+  "Free cancellation ends 14 January (from the seller's page, as your agent
+  read it). Nothing is cancelled for you." Say it is scheduled only after the
+  scheduler confirms it.
+- With none: "Free cancellation ends 14 January. I can't remind you here. This
+  calendar file reminds you 2 days before, if you add it to your calendar.
+  Nothing is cancelled for you."
+- When the date is two days away or less, the file's reminder is already past:
+  say the date and that they need to act now, and promise no reminder.
+
+Never say "we will remind you": nothing runs in the background. A time of day
+("24 hours after booking") is not held; tell the user that in words.
+
 ## One errand, one deal
 
 One deal per errand, kept for the whole errand. On x-deal-v1 the deal starts

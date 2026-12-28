@@ -160,9 +160,10 @@ every step in them.
   [references/purchase.md](references/purchase.md#what-settled-means-and-the-persons-signature).
 - **Older deals**: an x-deal-v0 deal already open keeps its version: finish
   it with the procedures in [LEGACY-X-DEAL-V0.md](LEGACY-X-DEAL-V0.md).
-  Cancel-by dates, the party's own rules verdict and a sale's buyer threads
-  exist only there, for x-deal-v0 deals opened before; never use them on an
-  x-deal-v1 deal.
+  The party's own rules verdict and a sale's buyer threads exist only there,
+  for x-deal-v0 deals opened before; never use them on an x-deal-v1 deal. A
+  cancel-by date on an x-deal-v1 deal:
+  [references/purchase.md](references/purchase.md#a-trial-a-renewal-or-a-last-day-to-cancel).
 
 ## Sub-tasks
 
