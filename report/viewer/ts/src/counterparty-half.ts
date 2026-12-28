@@ -155,22 +155,24 @@ async function committedPayload(
 
 /**
  * How many of the contents a bundle's `evidencebook/payloads` carries do not hash to the name they are carried
- * under (actionstate#3799), of how many. Missing entries are not looked for here.
+ * under (actionstate#3799), of how many, and those names. Missing entries are not looked for here.
  */
-export async function payloadsMismatched(
-  bundle: unknown,
-): Promise<{ readonly bad: number; readonly of: number }> {
+export async function payloadsMismatched(bundle: unknown): Promise<{
+  readonly bad: number;
+  readonly of: number;
+  readonly names: readonly string[];
+}> {
   const entries = Object.entries(
     obj(obj(obj(bundle)["extensions"])["evidencebook/payloads"]),
   );
-  let bad = 0;
+  const names: string[] = [];
   for (const [commitment, encoded] of entries) {
     // The same strings the receipt script's own decoder accepts, and no others.
     if (
       typeof encoded !== "string" ||
       !/^[A-Za-z0-9_\-+/]*={0,2}$/u.test(encoded)
     ) {
-      bad += 1;
+      names.push(commitment);
       continue;
     }
     let bytes: Uint8Array<ArrayBuffer>;
@@ -179,12 +181,12 @@ export async function payloadsMismatched(
       const raw = atob(clean.replace(/-/gu, "+").replace(/_/gu, "/"));
       bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
     } catch {
-      bad += 1;
+      names.push(commitment);
       continue;
     }
-    if ((await sha256Hex(bytes)) !== commitment) bad += 1;
+    if ((await sha256Hex(bytes)) !== commitment) names.push(commitment);
   }
-  return { bad, of: entries.length };
+  return { bad: names.length, of: entries.length, names };
 }
 
 /** Two authenticated agreements, as the holder's and the half's. */

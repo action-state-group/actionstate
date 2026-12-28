@@ -327,6 +327,7 @@ import {
   signedEvidence,
   resultHasNotCarried,
   withNestedCases,
+  caseBundleCommitments,
 } from "./case-nested.js";
 import {
   checkedValue,
@@ -8749,7 +8750,12 @@ async function drawVerifiedContext(
   // Whether a receipt module may draw the file. Carried contents that miss their hash (#3799) fail the page but
   // do not stop it: the receipt names the step and still shows the others.
   // Only a deal receipt, whose module names the step: every other page with such contents is refused as before.
-  const altered = (await payloadsMismatched(bundle)).bad > 0;
+  // A nested case is checked against its commitment as it is opened, and one that fails is dropped on its own,
+  // so it does not refuse the case set's page.
+  const cases = caseBundleCommitments(bundle);
+  const altered = (await payloadsMismatched(bundle)).names.some(
+    (name) => !cases.has(name),
+  );
   const drawable =
     bundleDrawable(verification) &&
     reportFailed.length === 0 &&
