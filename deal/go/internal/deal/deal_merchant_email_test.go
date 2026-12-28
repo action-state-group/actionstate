@@ -1004,4 +1004,5 @@ func TestAPriceTheAgentAcceptedAloneIsNotCalledAgreed(t *testing.T) {
 	got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
 	assert.Equal(t, "within_limit", got["total"]["result"], "%v", got["total"])
 	assert.Equal(t, dealBasisYourLimit, got["total"]["basis"])
+	assert.Equal(t, "not_compared", got["quantity"]["result"], "nor is the quantity after that card")
 }

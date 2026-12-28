@@ -1495,6 +1495,11 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	if qty > 0 {
 		quantity.Confirmed = strconv.FormatInt(qty, 10)
 	}
+	// After a card the agent accepted alone, the deal's quantity may be that
+	// card's: it is not compared as the user's.
+	if cardAt >= 0 {
+		quantity = comparedValue{What: "quantity", Result: "not_compared", Confirmed: quantity.Confirmed}
+	}
 	return []comparedValue{
 		total,
 		quantity,
