@@ -652,7 +652,7 @@ file carrying the number, the account is not checked and never reads as a match.
 the offer's number, by a holder of that number and value, records it as the offer did and needs no key
 of the deal for it; a check that gives another number records it under the deal's key. The first intent noted
 for a deal records it under the deal's key, so the offer's number can then have two recorded values; a
-holder of the number and value reads them as the same account. Later intents and changes record it as a
+holder of the number and value, whose store still has that key, reads them as the same account. Later intents and changes record it as a
 check does.
 
 Apart from an offer's number, as above, the request a buyer's intent states and the terms a change
