@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/agent-action-capsule/go/ed25519strict"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
@@ -157,7 +158,7 @@ func parseRefusalNotice(raw []byte) (refusalNotice, error) {
 	if err != nil {
 		return n, err
 	}
-	if !ed25519.Verify(key, append([]byte(refusalDomain), signed...), sig) {
+	if !ed25519strict.Verify(key, append([]byte(refusalDomain), signed...), sig) {
 		return n, cli.InputError("the refusal's signature does not verify")
 	}
 	return n, nil

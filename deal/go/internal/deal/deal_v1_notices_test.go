@@ -272,6 +272,18 @@ func TestRefusalNoticeVector(t *testing.T) {
 	assert.Equal(t, n, again)
 }
 
+func TestARefusalUnderARefusedKey(t *testing.T) {
+	doc := string(mustRead(t, "REFUSAL-NOTICE.md"))
+	raw, _, _ := strings.Cut(doc[strings.Index(doc, `{"ruling":"refused"`):], "\n")
+	n, err := parseRefusalNotice([]byte(raw))
+	require.NoError(t, err)
+	n.Adjudicator, n.Signature = refusedKeyHex, refusedSignatureHex
+	forged, err := json.Marshal(n)
+	require.NoError(t, err)
+	_, err = parseRefusalNotice(forged)
+	assert.ErrorContains(t, err, "does not verify")
+}
+
 // A second book the other side opens for the deal is not the one the holder's
 // report reads, so a challenge in it is no notice.
 func TestAChallengeInASecondBookIsNoNotice(t *testing.T) {

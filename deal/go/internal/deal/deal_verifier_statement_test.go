@@ -331,6 +331,25 @@ func TestVerifyStatementRejectsChangedMembersAndUntaggedSignatures(t *testing.T)
 
 // verify-statement fails with its own exit, says why, and still never claims
 // more than V's statement.
+func TestVerifyStatementUnderARefusedKey(t *testing.T) {
+	merchantDNS(t)
+	b, err := os.ReadFile(filepath.Join(merchantFixture, "confirmation.eml"))
+	require.NoError(t, err)
+	e, err := captureEmail(b, nil)
+	require.NoError(t, err)
+	_, key, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	statement, err := issueVerifierStatement(e, key, time.Date(2026, 9, 27, 18, 0, 0, 0, time.UTC))
+	require.NoError(t, err)
+	verifier := statement["verifier"].(map[string]interface{})
+	verifier["public_key"], verifier["key_id"] = refusedKeyHex, refusedKeyHex
+	statement["signature"] = refusedSignatureHex
+	forged, err := json.Marshal(statement)
+	require.NoError(t, err)
+	_, err = verifyStatement(forged)
+	assert.ErrorContains(t, err, "signature does not verify")
+}
+
 func TestVerifyStatementCommandOnAChangedStatement(t *testing.T) {
 	dealFixture(t)
 	offline := merchantDNS(t)

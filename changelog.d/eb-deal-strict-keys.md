@@ -1,0 +1,1 @@
+- The deal module checks signing keys as strictly as the capsule library.
