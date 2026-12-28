@@ -263,7 +263,7 @@ func (e *Engine) checkRepeatPayment(a Action, h *historyReader, at time.Time, am
 	var latestAt time.Time
 	since := at.AddDate(0, 0, -e.dedupeWindowDays)
 	for _, r := range h.find(Query{Since: since}) {
-		ts, err := parseInstant(r.Timestamp)
+		ts, err := historyInstant(r.Timestamp)
 		if r.Unchecked || r.Stated != nil || err != nil || ts.Before(since) || ts.After(at) {
 			continue
 		}
@@ -1122,7 +1122,7 @@ func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constra
 	}
 	at, err := parseInstant(a.Timestamp)
 	for _, r := range h.find(Query{}) {
-		ts, terr := parseInstant(r.Timestamp)
+		ts, terr := historyInstant(r.Timestamp)
 		if err != nil || terr != nil || ts.After(at) {
 			continue
 		}
@@ -1131,6 +1131,19 @@ func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constra
 		}
 	}
 	return decided(id, method, Fail, canon.Obj(evidence...))
+}
+
+// historyInstant reads a history record's time as history.py's parse_instant
+// does: RFC 3339, "t" or a space for "T", and no offset is UTC.
+func historyInstant(ts string) (time.Time, error) {
+	v := strings.ToUpper(strings.TrimSpace(ts))
+	if len(v) > 10 && v[10] == ' ' {
+		v = v[:10] + "T" + v[11:]
+	}
+	if t, err := parseInstant(v); err == nil {
+		return t, nil
+	}
+	return time.Parse("2006-01-02T15:04:05.999999999", v)
 }
 
 // statedHost and statedTime are stated.py's forms: anything else is the

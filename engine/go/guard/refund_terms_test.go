@@ -49,13 +49,16 @@ func TestCheckoutDomain(t *testing.T) {
 		return MemoryHistory{{CapsuleID: "earlier", Decision: &decision, Timestamp: "2026-10-01T12:00:00Z", ShopDomain: ptr("lamp.example"),
 			CheckoutDomain: ptr("Pay.Example.")}}
 	}
+	offsetless := seen("accept")
+	offsetless[0].Timestamp = "2026-10-01 12:00:00"
 	later := seen("accept")
 	later[0].Timestamp = "2026-11-01T12:00:00Z"
 	for name, tc := range map[string]struct {
 		ledger MemoryHistory
 		want   Result
 	}{"first": {nil, Fail}, "accepted": {seen("accept"), Pass}, "only asked": {seen("escalate"), Fail},
-		"accepted later": {later, Fail}} {
+		"accepted later":   {later, Fail},
+		"no offset is UTC": {offsetless, Pass}} {
 		if got := checkCheckoutDomain(a, &historyReader{h: tc.ledger}, c).Result; got != tc.want {
 			t.Errorf("%s: %s, want %s", name, got, tc.want)
 		}
