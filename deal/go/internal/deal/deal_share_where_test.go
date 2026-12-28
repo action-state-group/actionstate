@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // A refusal names the record field the value sits in, never the value.
@@ -70,6 +71,26 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	s3, w3, p3 := gateSecrets(two)
 	assert.Equal(t, "message.text, open.who.name", gateRefusedFields([]byte(`{"a":"Tallbrook","b":"Juniperfield"}`), two, s3, w3, p3, nil))
 	err := dealPageGate([]byte(`{"operator":"ard-tallbrook"}`), events)
-	assert.ErrorContains(t, err, "(it is recorded at open.who.name)")
-	assert.NotContains(t, err.Error(), "Tallbrook")
+	assert.EqualError(t, err, "Not written: the shared copy would show a private value, recorded at open.who.name.")
+	assert.True(t, isPrivateValueRefusal(err))
+	assert.Equal(t, "Not written: the shared copy would show private values, recorded at message.text, open.who.name and others.",
+		gateRefusedSentence("message.text, open.who.name and others"))
+}
+
+// The refusal never holds the value itself: not an ordinary one, not a short
+// one, and not one that a field name repeats.
+func TestARefusalNeverHoldsTheValue(t *testing.T) {
+	for _, value := range []string{"Tallbrook", "Zoey", "Open", "Name", "Recorded", "Value"} {
+		events := []sealedEvent{{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: value}}}}}
+		err := dealPageGate([]byte(`{"a":"`+value+`"}`), events)
+		require.Error(t, err, value)
+		assert.True(t, isPrivateValueRefusal(err), value)
+		// The words every refusal of this kind uses are not the value's.
+		said := strings.ToLower(err.Error())
+		if value != "Value" {
+			assert.NotContains(t, said, strings.ToLower(value))
+		} else {
+			assert.NotContains(t, said, "open.who")
+		}
+	}
 }

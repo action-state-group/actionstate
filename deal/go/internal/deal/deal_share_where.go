@@ -121,8 +121,33 @@ func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeW
 		}
 	}
 	names := slices.Sorted(maps.Keys(found))
+	more := ""
 	if len(names) > gateRefusedFieldsMax {
-		names = append(names[:gateRefusedFieldsMax], "and others")
+		names, more = names[:gateRefusedFieldsMax], " and others"
 	}
-	return strings.Join(names, ", ")
+	list := strings.Join(names, ", ") + more
+	// The refusal never holds a value, also a short one or one a field name
+	// repeats ("open"): it then stays unnamed.
+	sentence := strings.ToLower(gateRefusedSentence(list))
+	if list == "" || slices.ContainsFunc(values, func(v string) bool { return strings.Contains(sentence, v) }) {
+		return ""
+	}
+	return list
+}
+
+// gateRefusedSentence is the refusal of a copy whose private values the
+// records hold at fields (Sherlock's words, #3949).
+func gateRefusedSentence(fields string) string {
+	what := "a private value"
+	if strings.Contains(fields, ", ") {
+		what = "private values"
+	}
+	return "Not written: the shared copy would show " + what + ", recorded at " + fields + "."
+}
+
+// isPrivateValueRefusal reports the share gate's refusal of a private value,
+// in either of its sentences.
+func isPrivateValueRefusal(err error) bool {
+	return strings.Contains(err.Error(), "would carry a private value") ||
+		strings.Contains(err.Error(), "the shared copy would show")
 }

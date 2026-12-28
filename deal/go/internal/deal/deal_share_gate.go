@@ -71,7 +71,7 @@ func dealPageGate(page []byte, events []sealedEvent, allowed ...string) error {
 		return cli.InputError(err.Error() + " (" + names + ")")
 	}
 	if fields := gateRefusedFields(data, events, secrets, words, placeWords, allowed); fields != "" {
-		return cli.InputError(err.Error() + " (it is recorded at " + fields + ")")
+		return cli.InputError(gateRefusedSentence(fields))
 	}
 	return err
 }

@@ -526,7 +526,7 @@ func runV1Report(c *cobra.Command) (err error) {
 				gated = v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, onlyDomain(events))
 			}
 			if err := v1GateScrubbed(gated, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
-				if share == dealprofile.AudienceAudit && strings.Contains(err.Error(), "would carry a private value") {
+				if share == dealprofile.AudienceAudit && isPrivateValueRefusal(err) {
 					// A signed record cannot be cut: when one the copy must
 					// carry holds a personal detail, no audit copy of this
 					// deal can be written, and the holder is told so.

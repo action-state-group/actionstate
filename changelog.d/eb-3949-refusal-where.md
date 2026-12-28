@@ -1,1 +1,1 @@
-- A refused `capsulectl deal respond` or `share` names the record field the private value sits in (never the value).
+- A refused `capsulectl deal respond` or `share` names the record field a private value sits in (never the value).
