@@ -87,7 +87,6 @@ var errorInstructionsLeft = map[string]string{
 	"the History card counts x-deal-v1 deals by default (), and this deal sto":           ownSetup,
 	" must be a regular file that only its owner can read or write. If it is ":           ownSetup,
 	"Give %s the key that `deal seller add %s` prints and ask them to send th":           refusedInput,
-	"this profile keeps one store: only the person turns that on, with `deal seller on`": ownSetup,
 	"ask the person who the seller is and give --with NAME":                              refusedInput,
 	" (run `deal tick` first)": waitForLog,
 	"deal  has no sealed terms Result to share: run `deal terms-result` first": refusedInput,
