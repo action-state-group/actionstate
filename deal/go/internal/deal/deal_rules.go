@@ -1708,7 +1708,7 @@ func termFieldDiffs(ref, got dealTerms) []termField {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		add("conditions."+k, k, ref.Conditions[k], got.Conditions[k])
+		add("conditions."+k, agreedWords(k), ref.Conditions[k], got.Conditions[k])
 	}
 	// An account is said by its last four, never its digest.
 	for i, d := range out {
@@ -3279,13 +3279,14 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 				}
 				delete(pending, key)
 				steps = append(steps, e.Check.Snapshot, se.CapsuleID)
-				if i, ok := causes[d.Text]; ok {
+				said := inWords(d)
+				if i, ok := causes[said]; ok {
 					r.Anomalies[i].Steps = appendNew(r.Anomalies[i].Steps, steps...)
 					continue
 				}
-				causes[d.Text] = len(r.Anomalies)
+				causes[said] = len(r.Anomalies)
 				side, kind := pauseCauseKind(d.Rule)
-				r.Anomalies = append(r.Anomalies, dealReportItem{Side: side, Kind: kind, Text: shownDifference(d.Text), Steps: appendNew(nil, steps...)})
+				r.Anomalies = append(r.Anomalies, dealReportItem{Side: side, Kind: kind, Text: shownDifference(said), Steps: appendNew(nil, steps...)})
 			}
 		case "approval":
 			if i, ok := checkItem[e.Approval.Check]; ok {
@@ -4036,6 +4037,25 @@ const bankAccountCondition = "bank_account"
 
 // agreedWords is a condition's name as the person reads it.
 func agreedWords(key string) string { return strings.ReplaceAll(key, "_", " ") }
+
+// inWords is a difference's text with its condition named in words: a check
+// sealed before actionstate#3968 carries the key, and is the same difference.
+func inWords(d dealDifference) string {
+	key, ok := strings.CutPrefix(d.Field, "conditions.")
+	if !ok {
+		return d.Text
+	}
+	// Only the label is renamed, where each sentence puts it: a value that
+	// holds the key stays as written.
+	lead, rest := "", d.Text
+	if after, asked := strings.CutPrefix(d.Text, "Not what you asked: "); asked {
+		lead, rest, key = "Not what you asked: ", after, strings.ToLower(key)
+	}
+	if after, ok := strings.CutPrefix(rest, key); ok {
+		return lead + agreedWords(key) + after
+	}
+	return d.Text
+}
 
 // omittedConditions are the agreed conditions snap does not give again.
 func omittedConditions(s dealState, snap dealSnapshot) []string {
