@@ -463,3 +463,8 @@ def test_an_accepted_record_keeps_its_words():
 def test_a_refusal_before_the_action_ran_names_the_effect_rejected():
     record = {"disposition": {"decision": "reject", "verdict_class": "blocked"}, "effect": {"type": "spend", "status": "planned"}}
     assert (row(record).refusal, row(record).effect) == (True, "spend:rejected")
+    # No grant is named, so the actor says nothing about one, and a confirming parent is no grant either.
+    assert row(record).actor == "agent"
+    for relation in ("confirms", "memory_delta"):
+        chain = {"relation": relation, "parent_capsule_id": "aabbccdd1234"}
+        assert "over-authority" not in row({**record, "chain": chain}).actor

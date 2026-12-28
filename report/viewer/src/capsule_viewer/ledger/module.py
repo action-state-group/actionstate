@@ -101,7 +101,7 @@ def _actor(record: Frozen, status: str, decision: str, relation: str, parent: st
     short = parent[:8]
     if not parent and _text(_get(_get(record, "effect"), "type")) == "memory_write":
         return f"{_text(_get(record, 'operator')) or 'operator'} (authority-grant)"
-    if status == "planned" and decision in _REFUSING:
+    if status == "planned" and (decision == "denied" or (decision == "reject" and relation == "acted_under_authority" and parent)):
         return f"agent [↑ grant:{short}] — REFUSED (over-authority)"
     if relation == "acted_under_authority":
         return f"agent [↑ grant:{short}]"
