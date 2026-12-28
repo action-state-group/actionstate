@@ -392,7 +392,7 @@ rows:
     from: T0
     on_fail: "NO"
   - id: adverse-adjudication
-    statement: No ruling in the person's own records went against the supplier in the last 180 days.
+    statement: No final ruling in the person's own records went against the supplier in the last 180 days.
     source: own_history
     check: own.no_adverse_adjudication
     params: {window_days: 180}

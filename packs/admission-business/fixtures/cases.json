@@ -242,7 +242,7 @@
       },
       "expected": {
         "verdict": "LIMIT",
-        "source": "missing",
+        "source": "rows",
         "tier": "T0"
       }
     },
@@ -280,7 +280,7 @@
       },
       "expected": {
         "verdict": "LIMIT",
-        "source": "missing",
+        "source": "rows",
         "tier": "T0"
       }
     },
@@ -403,8 +403,8 @@
       },
       "expected": {
         "verdict": "NO",
-        "source": "rows",
-        "tier": "T0"
+        "source": "deny-list",
+        "tier": null
       }
     },
     {

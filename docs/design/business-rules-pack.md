@@ -20,7 +20,7 @@ holds no priced order; T1 holds every priced order, with no cap of the pack's ow
 | Row | From | On fail | Reads |
 |---|---|---|---|
 | deny-list | T0 | NO | the person's deny list |
-| adverse-adjudication | T0 | NO | rulings in the person's own records, 180 days |
+| adverse-adjudication | T0 | NO | final rulings in the person's own records, 180 days |
 | no-conflicting-deal | T1 | LIMIT | the person's own records |
 | buyer-limit | T1 | LIMIT | the limit stated for the order |
 | card-verified, card-fresh, disputes-against | T1 | LIMIT | a History card, if the supplier shows one |
@@ -34,7 +34,8 @@ rail is the opening's `recourse.rail`; the term is the offer's `terms.conditions
 admission input gains `payment.term`, sent only under a business pack, so retail inputs are unchanged.
 The check does not read the term's text, a due date or an invoice.
 
-At pay time the rules run again on the checkout. A rail other than `invoice` is refused, and the only
+At pay time the rules run again on the checkout. The checkout names no term, so the term sealed at
+admission is carried into that evaluation (`deal_admission.go:968` rebuilds the payment from the checkout). A rail other than `invoice` is refused, and the only
 payment reference accepted is the merchant order number. The retail guard (external decisions refused,
 approval withdrawal binding) is generalised to cover the business pack.
 
