@@ -156,18 +156,33 @@ func (s *dealSession) offerByDigest(ctx context.Context, digest string) (*offerH
 	return st.HeldOffer(ctx, digest)
 }
 
-// acceptedCounter are the terms of the counter the holder accepted: the offer the deal rests on,
-// when the other side signed it, it answers an earlier offer and the holder has agreed to it. Nil
-// otherwise, on a v0 deal and when the offer is not held (actionstate#3660).
+// acceptedCounter are the terms of the counter the holder accepted: the offer the holder's own
+// agreement cites (a deal id can hold two offers, so the deal's row does not decide), when the other
+// side signed it and it answers an earlier offer. Nil otherwise, before the holder agrees, on a v0
+// deal and when the offer is not held (actionstate#3660).
 func (s *dealSession) acceptedCounter(ctx context.Context, dealID string) *dealTerms {
 	if !s.v1 {
 		return nil
 	}
 	d, err := s.v1DealOf(ctx, dealID)
-	if err != nil || d == nil || d.OfferDigest == "" || d.OwnAgreementID == "" {
+	if err != nil || d == nil || d.OwnAgreementID == "" {
 		return nil
 	}
-	held, err := s.offerByDigest(ctx, d.OfferDigest)
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return nil
+	}
+	digest := ""
+	for _, r := range book {
+		if ag, ok := agreeOf(r); ok && ag.Kind == xdealv1.KindAgreement {
+			digest = ag.Offer.Digest
+			break
+		}
+	}
+	if digest == "" {
+		return nil
+	}
+	held, err := s.offerByDigest(ctx, digest)
 	if err != nil || held == nil || held.Own {
 		return nil
 	}

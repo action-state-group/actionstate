@@ -482,8 +482,12 @@ func notAskedWords(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 		}
 		v := cli.V{"label": label, "asked": asked, "this": this}
 		key := "card.why.not_asked.change"
-		if said, ok := accepted[d.key]; ok && strings.EqualFold(strings.TrimSpace(said), strings.TrimSpace(d.b)) {
+		if said, ok := accepted[d.key]; ok && (strings.EqualFold(strings.TrimSpace(said), strings.TrimSpace(d.b)) || d.key == "place" && samePlace(said, d.b)) {
 			key = "card.why.not_asked.accepted"
+			if d.key == "place" {
+				// The counter's own words, not the payment's longer form of the place.
+				v["this"] = checkerLine(said, packWordMax)
+			}
 		}
 		if asked == this {
 			// Cut to the same text: say it differs rather than show it twice.

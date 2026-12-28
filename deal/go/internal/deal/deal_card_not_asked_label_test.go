@@ -74,14 +74,33 @@ func TestThePayQuestionSaysAnAcceptedCounterTerm(t *testing.T) {
 	assert.Contains(t, lower, differs+"85", "the payment says less than the counter")
 	assert.NotContains(t, lower, "the counter you accepted")
 
-	// The seller's deal rests on its own counter, which it never "accepted".
+	// The deal's row does not decide: the offer the agreement cites does.
+	withSession(t, func(s *dealSession) {
+		s.v1 = true // set by the command path, not by opening the session
+		require.NotNil(t, s.acceptedCounter(t.Context(), dealID))
+		assert.Equal(t, "88", s.acceptedCounter(t.Context(), dealID).Conditions["battery_min_pct"])
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1 SET offer_digest=? WHERE deal_id=?`, offered["offer"].(string), dealID)
+		require.NoError(t, err)
+		assert.Equal(t, "88", s.acceptedCounter(t.Context(), dealID).Conditions["battery_min_pct"])
+	})
+
+	// The seller agrees to its own counter, which it never "accepted".
 	seller.act(t)
 	dealRun(t, "receive", agreement)
+	mine := filepath.Join(t.TempDir(), "mine.json")
+	sold := dealRun(t, "agree", countered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", mine)
 	withSession(t, func(s *dealSession) {
-		sent, err := s.dealStore(t.Context())
-		require.NoError(t, err)
-		held, err := sent.HeldOffer(t.Context(), countered["offer"].(string))
-		require.NoError(t, err)
-		assert.True(t, held.Own)
+		s.v1 = true
+		assert.Nil(t, s.acceptedCounter(t.Context(), sold["deal_id"].(string)))
 	})
+}
+
+// A place the counter names and the payment refines is the counter's place.
+func TestTheNotAskedCardTakesARefinedPlaceAsAccepted(t *testing.T) {
+	w := cli.BuiltinWording()
+	got := dealTerms{Place: "San Francisco, CA"}
+	state := dealState{terms: got, intent: dealIntent{Asked: dealTerms{Place: "San Jose"}}, accepted: &dealTerms{Place: "San Francisco"}}
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "not_asked", Field: "place"}}}
+	line := notAskedWords(w, r, state, dealSnapshot{Action: "pay"}, got)
+	assert.Contains(t, line, "you asked for San Jose; the counter you accepted says San Francisco)")
 }

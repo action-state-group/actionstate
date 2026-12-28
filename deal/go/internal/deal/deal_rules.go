@@ -1238,11 +1238,11 @@ type dealState struct {
 	offerConditions map[string]string
 	// accepted are the terms of the other side's counter the holder agreed to, or nil; set when a
 	// card is drawn, display only (actionstate#3660).
-	accepted        *dealTerms
-	who             dealWho
-	whoSource       map[string]string
-	terms           dealTerms
-	recourse        dealRecourse
+	accepted  *dealTerms
+	who       dealWho
+	whoSource map[string]string
+	terms     dealTerms
+	recourse  dealRecourse
 	// agreedRecourse is the way back as agreed: the baseline's, updated only
 	// by an approved check.
 	agreedRecourse dealRecourse
