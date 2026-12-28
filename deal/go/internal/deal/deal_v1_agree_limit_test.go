@@ -509,3 +509,37 @@ func TestADenialSaysWhichRule(t *testing.T) {
 	own := &dealRules{Status: "evaluated", Verdict: "deny", Kind: "deal", Findings: []dealRulesFinding{caps}}
 	assert.Empty(t, denialSentence(w, own, "", "", money, none))
 }
+
+// No refusal states a figure twice: the refusing rule's sentence states it,
+// and the limit's own line is not said again, whoever set the limit.
+func TestARefusalStatesAFigureOnce(t *testing.T) {
+	w, _ := evidencecli.ActiveWording(evidencecli.Profile{})
+	money := func(v int64) string { return spokenMoney(v, "USD") }
+	none := func(dealRulesFinding) bool { return false }
+	for check, key := range denialKeys {
+		for _, mine := range []bool{true, false} {
+			finding := dealRulesFinding{ID: "r05#per_purchase", Check: check + "/1", Verdict: "fail", Disposition: "deny", Limit: json.RawMessage(`2500`)}
+			rules := &dealRules{Status: "evaluated", Verdict: "deny", Findings: []dealRulesFinding{finding}}
+			result := dealCheckResult{Differences: []dealDifference{{Rule: "rules_deny", Field: "r05"}, {Rule: "limit_failed", Field: "r05"}}}
+			facts := cardFacts{
+				denial:       denialSentence(w, rules, "card", "$25", money, none),
+				denialFigure: denialFigure(rules, "$25", money, none),
+				brokenLimit:  []limitSaid{{"$25 per-order limit", mine}},
+				limit:        limitSaid{"$25 per-order limit", mine},
+				floor:        "$25",
+			}
+			why := strings.Join(cardWhy(w, result, dealSnapshot{Action: "pay"}, facts), ". ")
+			assert.LessOrEqual(t, strings.Count(why, "$25"), 1, "%s %v: %s", key, mine, why)
+		}
+	}
+	// The engine's reason tells whose limit it is.
+	for reason, want := range map[string]string{
+		"the amount is over the per-purchase limit you set": "it's over the $25 per purchase in your rules",
+		"the amount is over the per-purchase limit":         "it's over $25 per purchase, the limit your rules started with. You can change it",
+		"something else":                                    "it's over the $25 per purchase in your rules",
+	} {
+		f := dealRulesFinding{ID: "r05#per_purchase", Check: "caps/1", Verdict: "fail", Disposition: "deny", Reason: reason, Limit: json.RawMessage(`2500`)}
+		assert.Equal(t, want, denialSentence(w, &dealRules{Status: "evaluated", Verdict: "deny", Findings: []dealRulesFinding{f}}, "", "", money, none), reason)
+	}
+	assert.Equal(t, []limitSaid{{"$250 limit", true}}, figureSaid([]limitSaid{{"$25 per-order limit", true}, {"$250 limit", true}}, "$25"))
+}

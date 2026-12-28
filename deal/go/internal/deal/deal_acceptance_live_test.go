@@ -366,6 +366,9 @@ func TestTheDeniedCardCountsBesideAnOldAcceptance(t *testing.T) {
 		deniedOld+" One more of your rules also stops it.")
 	assert.Contains(t, card("two-more", with(s13Fail, "deny")+","+with(capFinding, "deny")+","+with(second, "deny")),
 		deniedOld+" Two more of your rules also stop it.")
+	sold := `{"id":"s11-one-commitment-per-sale","check":"single_commitment/1","verdict":"fail","disposition":"deny"}`
+	assert.Contains(t, card("with-sold", with(s13Fail, "deny")+","+sold),
+		deniedOld+" One more of your rules also stops it.")
 	asked := card("asks", with(s13Fail, "ask")+","+with(capFinding, "deny"))
 	assert.NotContains(t, asked, "older than")
 	assert.Contains(t, asked, "it's over the $25 per purchase in your rules")
