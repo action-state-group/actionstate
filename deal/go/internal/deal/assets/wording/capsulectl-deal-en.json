@@ -418,7 +418,7 @@
     "say.compared.not": "Not compared: {what}.",
     "say.compared.quantity": "quantity",
     "say.compared.total": "total",
-    "say.compared.within_limit": "The total is within your limit. The deal records no price to compare it with.",
+    "say.compared.within_limit": "The total is within your limit. No price was recorded on this deal to compare it with.",
     "say.countersign.failed": "The countersignature from {who} did not check out.",
     "say.countersign.failed.unnamed": "The countersignature did not check out.",
     "say.countersign.ok": "Countersigned by {who}.",

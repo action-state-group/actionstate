@@ -926,7 +926,7 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 		{name: "a limit in another currency", limit: `"max_total_minor": 9000,`, currency: "EUR", total: "differs", basis: dealBasisYourLimit},
 		{name: "only a limit, no agreed price", limit: `"max_total_minor": 9000,`, currency: "USD", total: "within_limit", basis: dealBasisYourLimit},
 		{name: "no price, another amount checked", limit: `"max_total_minor": 9000,`, currency: "USD", approve: 4800, total: "differs", basis: "an earlier check"},
-		{name: "no price, the checked amount", limit: `"max_total_minor": 9000,`, currency: "USD", approve: 6400, total: "match", basis: "an earlier check"},
+		{name: "no price, the checked amount", limit: `"max_total_minor": 9000,`, currency: "USD", approve: 6400, total: "within_limit", basis: "an earlier check"},
 		{name: "over the limit", limit: `"max_total_minor": 5000,`, currency: "USD", total: "differs", basis: dealBasisYourLimit},
 		{name: "the agreed price", price: `"price_minor": 6400,`, currency: "USD", total: "match", basis: "the deal's price"},
 		{name: "nothing to compare with", currency: "USD", total: "not_compared"},

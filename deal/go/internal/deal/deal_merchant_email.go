@@ -1534,7 +1534,8 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	case over:
 		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; your limit is "+formatMoney(*bound, boundCur)
 	case !own:
-	case price != nil || checked != nil:
+	case price != nil:
+		// "total" is said to match only against a price the deal records.
 		v.Result = "match"
 	case bound != nil:
 		v.Result = "within_limit"

@@ -535,7 +535,7 @@ func TestComparedLinesNameWhatWasCompared(t *testing.T) {
 	}
 	assert.Equal(t, []string{"The confirmation matches this deal on: total, quantity."},
 		comparedLines(w, []comparedValue{v("total", "match", ""), v("quantity", "match", ""), v("charged_before_cancel_by", "not_compared", ""), v("duplicate_charge", "none_found", "")}))
-	assert.Equal(t, []string{"The confirmation matches this deal on: quantity.", "The total is within your limit. The deal records no price to compare it with."},
+	assert.Equal(t, []string{"The confirmation matches this deal on: quantity.", "The total is within your limit. No price was recorded on this deal to compare it with."},
 		comparedLines(w, []comparedValue{v("total", "within_limit", ""), v("quantity", "match", "")}))
 	assert.Equal(t, []string{"Approved $48.00; the shop's email says $64.00.", "Not compared: quantity."},
 		comparedLines(w, []comparedValue{v("total", "differs", "Approved $48.00; the shop's email says $64.00"), v("quantity", "not_compared", "")}))
