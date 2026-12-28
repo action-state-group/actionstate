@@ -1666,7 +1666,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		}
 		// With nothing approved and no limit, the email's total is set
 		// beside the deal's own price: quantity times the one-item price.
-		if price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity); ok && price != nil && approved == nil && p.TotalMinor != nil && agentCardAt(events) < 0 &&
+		if price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity); ok && price != nil && approved == nil && p.TotalMinor != nil &&
 			(!sameCurrency(p.Currency, state.agreed.Currency) || *p.TotalMinor != *price) {
 			said := "This deal says "
 			if own {

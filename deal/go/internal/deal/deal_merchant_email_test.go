@@ -1109,3 +1109,26 @@ func TestTheDealsPriceIsNotAnApproval(t *testing.T) {
 	assert.NotContains(t, string(report), `"approved":`)
 	assert.NotContains(t, string(report), "what you approved.")
 }
+
+// With no limit, a price the agent accepted on a card is still the deal's
+// price: a confirmation that differs from it is said, and not as approved.
+func TestADifferenceFromACardAcceptedPriceIsSaid(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker pack from Shop Example", "allowed": ["pay"]},
+		"who": {"name": "Shop Example", "domain": "shop.example"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 4800, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":480,"authorized_max_minor":480,"description":"pay","terms":{"price_minor":480,"currency":"USD"}}`))
+	require.Equal(t, "pause", check["verdict"], check["card"])
+	_, err := answer(t, dealID, check["check_id"].(string), "", shownCard(t, check["card"].(string)))
+	require.NoError(t, err)
+	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
+	require.NoError(t, err)
+	assert.Contains(t, string(report), "The deal's price was $4.80; the shop's email says $64.00")
+	assert.NotContains(t, string(report), "Approved $")
+}
