@@ -21,6 +21,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // `deal settle` on an x-deal-v1 deal (xdealv1-write-path §13 items 3, 4, 5
@@ -401,18 +402,21 @@ func dealSettleCommand() *cobra.Command {
 
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
 	// The reference is sealed beside the leg's record, so it is read for the
-	// deal's account before anything is sealed (actionstate#3827): as typed
-	// here, and where the check or the send gives it.
+	// deal's account before anything is sealed (actionstate#3827): every
+	// value typed, an amount included, and where the check or the send gives
+	// a reference.
 	accounts, err := s.accountGateOf(ctx, in.dealID)
 	if err != nil {
 		return err
 	}
 	in.accounts = accounts
-	typed, err := json.Marshal(in.ref)
+	var typed []string
+	c.Flags().Visit(func(f *pflag.Flag) { typed = append(typed, f.Value.String()) })
+	raw, err := json.Marshal(typed)
 	if err != nil {
 		return err
 	}
-	if err := accounts.check(typed); err != nil {
+	if err := accounts.check(raw); err != nil {
 		return err
 	}
 	if in.check == "" {

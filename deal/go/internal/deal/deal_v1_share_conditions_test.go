@@ -577,6 +577,11 @@ func TestARecordToSendNamingTheAccountIsNotSealed(t *testing.T) {
 	refusal = v1Err(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--status", "settled", "--payment-ref", account, "--out", leg)
 	assert.Contains(t, refusal, "bank account number")
 	assert.NoFileExists(t, leg)
+	// An amount is sealed too, so every typed value is read.
+	refusal = v1Err(t, "settle", "--deal", h.dealID, "--received", account, "--receive-fee", "0", "--payment-ref-type", "x-deal-v1.cash", "--status", "settled", "--out", leg)
+	assert.Contains(t, refusal, "bank account number")
+	assert.NotContains(t, refusal, account)
+	assert.NoFileExists(t, leg)
 	// Nothing was sealed, so the act is still to be done.
 	dealRun(t, send("771100")...)
 	// A record sealed before its number was noted as an account is not
