@@ -312,21 +312,6 @@ func TestAgreementReadsTheLimitAgainstTheOrdersTotal(t *testing.T) {
 	assert.Contains(t, v1Err(t, "agree", sent["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")), "$120.00")
 }
 
-// A limit the order is within does not agree an offer whose rows owe less
-// than the order.
-func TestAgreementRefusesRowsBelowTheOrder(t *testing.T) {
-	approvedRetail(t)
-	res := dealRun(t, "offer", "--input", writeJSON(t, twoLamps()), "--out", filepath.Join(t.TempDir(), "offer.json"))
-	dealID := res["deal_id"].(string)
-	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
-		writeJSON(t, `{"verbatim":"two lamps, at most 150","max_total_minor":15000}`), "--opening", writeJSON(t, v1Opening))
-	admitted := dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
-	require.Equal(t, "GO", admitted["verdict"])
-	refused := v1Err(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
-	assert.Contains(t, refused, "the order comes to $120.00")
-	assert.Contains(t, refused, "owe $60.00")
-}
-
 // An order past any amount is not agreed, limit noted or not; rows above the
 // order (shipping, tax) are what the limit is read against.
 func TestAgreedTotalAboveTheProductAndPastAnyAmount(t *testing.T) {
@@ -335,12 +320,58 @@ func TestAgreedTotalAboveTheProductAndPastAnyAmount(t *testing.T) {
 	held, _, _ := agreedTotal(&prop, "buyer")
 	require.NotNil(t, held)
 	assert.Equal(t, int64(14000), *held)
-	owed, total, _ := rowsOwed(&prop)
-	require.NotNil(t, owed)
-	assert.Greater(t, *owed, *total)
 
 	approvedRetail(t)
 	past := strings.Replace(retailOffer(6000), `"price_minor": 6000`, `"quantity": 9007199254740991, "price_minor": 9007199254740991`, 1)
 	res := dealRun(t, "offer", "--input", writeJSON(t, past), "--out", filepath.Join(t.TempDir(), "offer.json"))
 	assert.Contains(t, v1Err(t, "agree", res["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")), "no amount an order can come to")
+}
+
+// The limit is read against the larger of price x quantity and what the
+// buyer's rows owe: understated rows do not hide the price, shipping on top
+// counts, a discount within the limit is agreed, and one over it only by the
+// listed price is refused with both figures. A deposit and a balance are two
+// rows.
+func TestAgreementReadsTheLargerOfPriceAndRows(t *testing.T) {
+	row := func(id string, amount int64) string {
+		return fmt.Sprintf(`{"id":%q,"owed_by":"buyer","owed":{"amount_minor":%d,"currency":"USD"},"due":{"at":"2099-12-01T00:00:00Z"},"window_end":{"at":"2099-12-05T00:00:00Z"}}`, id, amount)
+	}
+	for _, c := range []struct {
+		name         string
+		price, limit int64
+		rows         []string
+		refused      []string
+	}{
+		{"understated", 6000, 10000, []string{row("pay", 6000)}, []string{"at the listed price the order comes to $120.00", "owe $60.00"}},
+		{"shipping on top", 4000, 8500, []string{row("pay", 9000)}, []string{"$90.00"}},
+		{"discount within the limit", 6000, 13000, []string{row("pay", 10000)}, nil},
+		{"discount over it by list price", 6000, 10000, []string{row("pay", 10000)}, []string{"at the listed price the order comes to $120.00", "owe $100.00"}},
+		{"deposit and balance", 4000, 10000, []string{row("deposit", 4000), row("balance", 4000)}, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			requireNotedRequest = true
+			t.Cleanup(func() { requireNotedRequest = false })
+			newV1Side(t)
+			var in map[string]any
+			require.NoError(t, json.Unmarshal([]byte(v1OfferInput), &in))
+			in["terms"] = map[string]any{"item": "lamp", "quantity": 2, "price_minor": c.price, "currency": "USD"}
+			var rows []any
+			require.NoError(t, json.Unmarshal([]byte("["+strings.Join(c.rows, ",")+"]"), &rows))
+			in["terms_rows"].(map[string]any)["rows"] = rows
+			b, err := json.Marshal(in)
+			require.NoError(t, err)
+			sent := dealRun(t, "offer", "--input", writeJSON(t, string(b)), "--out", filepath.Join(t.TempDir(), "offer.json"))
+			dealRun(t, "note", "--deal", sent["deal_id"].(string), "--kind", "intent", "--input",
+				writeJSON(t, fmt.Sprintf(`{"verbatim":"two lamps","max_total_minor":%d}`, c.limit)), "--opening", writeJSON(t, v1Opening))
+			agree := []string{"agree", sent["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")}
+			if c.refused == nil {
+				assert.NotEmpty(t, dealRun(t, agree...)["agreement"])
+				return
+			}
+			said := v1Err(t, agree...)
+			for _, want := range c.refused {
+				assert.Contains(t, said, want)
+			}
+		})
+	}
 }

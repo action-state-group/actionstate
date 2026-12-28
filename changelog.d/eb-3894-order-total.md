@@ -1,1 +1,1 @@
-- A buyer's or seller's limit is read against the order's total, and an offer whose buyer rows owe less than that total is not agreed (actionstate#3894).
+- A buyer's or seller's limit is read against the order's total: price times quantity, or what the buyer's rows owe when that is more. A discounted order whose listed price is over the limit is refused even if what it asks you to pay is within it (actionstate#3894).

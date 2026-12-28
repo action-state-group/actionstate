@@ -18,7 +18,7 @@
     "agree.refused.other_currency": "I haven't agreed: your limit is {limit} and the offer is {price}, in another currency, so I can't compare them. Tell me your limit in the offer's currency, or have me ask for another offer.",
     "agree.refused.over": "I haven't agreed: the offer is {price}, over the most you will pay, {limit}. If you'll pay more, tell me the most you will pay now.",
     "agree.refused.over_admitted": "I haven't agreed: the offer is {price}, over the {limit} limit your shopping rules checked this order against. A higher limit needs a new order: have me ask for one.",
-    "agree.refused.rows_below_total": "I haven't agreed: the order comes to {total}, but the offer says you pay {owed}. I need an offer whose amounts match.",
+    "agree.refused.over_listed": "I haven't agreed: at the listed price the order comes to {total}, over your {limit} limit. The offer says you pay {owed}.",
     "agree.refused.two_currencies": "I haven't agreed: the offer states amounts in two currencies, so I can't hold it to your limit of {limit}. Have me ask for an offer in one currency.",
     "business.agree.refused.over_admitted": "I haven't agreed: the offer is {price}, over the {limit} limit your business rules checked this order against. A higher limit needs a new order: have me ask for one.",
     "business.card.facts.receiving_address.first": "Receiving address: {address} (first time for this seller)",
