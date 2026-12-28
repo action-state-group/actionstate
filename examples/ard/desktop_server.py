@@ -2227,7 +2227,7 @@ def _b_restore(maya: pt.Party) -> None:
         return
     for key, thread, answer, held, unconfirmed, asked, words, product, ask in kept:
         _b_offers[key], _b_products[key], _b_restored[key] = (thread, answer), product, ask
-        _b_asked[key], _b_words[key] = asked, words
+        _b_asked[key], _b_words[key] = asked, words or ask  # this negotiation's own ask, whatever is searched next
         if held:
             _b_held[key] = held
         if unconfirmed:
@@ -2247,20 +2247,21 @@ def _b_resume(s, key: str) -> None:
             buyer.record_search(s.maya, seen.registry, stage.QUERY, seen.entries)
             seen.keep()
             _commit_search(s, [e for e in seen.entries if _window_running(e)], ask, seen.use)
-    entry = next((e for e in s.entries if e["id"] == key), None)
+    with _state_lock:  # the seller's entry, the search it is from and that search's routes, read together
+        gen, routes = _generation, link.links.get(getattr(s.maya, "name", BUYER))
+        entry = next((e for e in s.entries if e["id"] == key), None)
     if entry is None:
         raise RuntimeError(screens.REOPENED)
     if s.assessed.get(key) is None:
-        with _state_lock:
-            gen, routes = _generation, link.links.get(getattr(s.maya, "name", BUYER))
         ev = buyer.gather(s.home, s.maya, entry, buyer.agreed_deals(s.maya, s.deals), **({"routes": routes} if routes else {}))
         s.pack = s.pack or packs.starting()
         a = buyer.assess(s.maya, ev, entry["commitment"]["key_id"], entry["offer"]["price_msat"], s.pack) if ev.card else None
         with _state_lock:
-            _still(s, gen)
+            _still(s, gen, key, assessed=None)  # not over an assessment made while this one was
             s.evidence[key] = ev
-            if a is not None:
-                s.assessed[key] = a
+            if a is None:  # no card to assess from: the next step tries again
+                return
+            s.assessed[key] = a
     _b_restored.pop(key, None)
 
 

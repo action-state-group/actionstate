@@ -602,6 +602,8 @@ def test_a_reopened_window_searches_and_assesses_again_itself_and_never_offers_a
     ds.ard_ask_offer("Tallbrook")
     _reopen(s)
     calls = _new_window(s, monkeypatch)
+    assert ds._b_words["tallbrook"] == "a USB4 dock by Friday"
+    s.ask = "a laptop"  # a later search's ask never becomes this negotiation's
     assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook")
     assert calls == [("search", "a USB4 dock by Friday")] and s.assessed["tallbrook"] is not None
     _reopen(s)
