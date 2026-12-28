@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
 	"database/sql"
 	"encoding/hex"
@@ -59,6 +61,7 @@ var dealIndexSchema = []string{
 	dealReportsTable,
 	`CREATE TABLE IF NOT EXISTS deal_keys (deal_id TEXT PRIMARY KEY, deal_key BLOB NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS deal_store (id INTEGER PRIMARY KEY CHECK (id = 1), secret BLOB NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS deal_account_keys (deal_id TEXT PRIMARY KEY, account_key BLOB NOT NULL)`,
 	dealCadenceSchema,
 	dealDeferredEmailSchema,
 	dealRequestsSchema,
@@ -3597,4 +3600,91 @@ func loneSurrogateEscape(raw string) bool {
 		i++ // the pair
 	}
 	return false
+}
+
+// bankAccountCondition is the one condition whose value a check seals as a
+// fingerprint and the last four characters (actionstate#3827).
+const bankAccountCondition = "bank_account"
+
+var (
+	accountNumber      = regexp.MustCompile(`^[A-Z0-9]{6,34}$`)
+	accountFingerprint = regexp.MustCompile(`^ending [A-Z0-9]{4} sha256-[0-9a-f]{64}$`)
+)
+
+// normalizedAccount is value without spaces and hyphens, letters upper case,
+// when that is an account number: six or more digits among its characters.
+// "account ending 4471" is not one, and stays as written.
+func normalizedAccount(value string) (string, bool) {
+	n := strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(value))
+	if !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 6 {
+		return "", false
+	}
+	return n, true
+}
+
+// accountForm is how a check records the account n under key: a keyed digest,
+// which cannot be made from the number alone, and the last four.
+func accountForm(key []byte, n string) string {
+	m := hmac.New(sha256.New, key)
+	_, _ = m.Write([]byte("x-deal/bank-account\x00" + n))
+	return "ending " + n[len(n)-4:] + " sha256-" + hex.EncodeToString(m.Sum(nil))
+}
+
+// sealedAccountForm reports that an earlier step already holds a fingerprint,
+// so a key made now could not be compared with it.
+func sealedAccountForm(events []sealedEvent) bool {
+	for _, se := range events {
+		for _, t := range eventTerms(se.Event) {
+			if accountFingerprint.MatchString(t.Conditions[bankAccountCondition]) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// accountKey is the deal's key for account fingerprints, made once at its
+// first use and only read after that, so rotating the store secret changes no
+// fingerprint. A key lost after a fingerprint was sealed is refused rather
+// than replaced: the accounts could not be compared.
+func (s *dealSession) accountKey(ctx context.Context, dealID string, events []sealedEvent) ([]byte, error) {
+	var key []byte
+	err := s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&key)
+	switch {
+	case err == nil:
+		if len(key) != 32 {
+			return nil, cli.ErrConflict
+		}
+		return key, nil
+	case !errors.Is(err, sql.ErrNoRows):
+		return nil, err
+	case sealedAccountForm(events):
+		return nil, cli.InputError("cannot compare the bank account: this store no longer holds the deal's account key, so a new fingerprint would not match the sealed one")
+	}
+	key = make([]byte, 32)
+	if _, err = rand.Read(key); err != nil {
+		return nil, err
+	}
+	if _, err = s.db.ExecContext(ctx, `INSERT INTO deal_account_keys (deal_id, account_key) VALUES (?, ?) ON CONFLICT(deal_id) DO NOTHING`, dealID, key); err != nil {
+		return nil, err
+	}
+	err = s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&key)
+	return key, err
+}
+
+// fingerprintAccount replaces the account number in terms with accountForm.
+func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, events []sealedEvent, terms *dealTerms) error {
+	if terms == nil {
+		return nil
+	}
+	n, ok := normalizedAccount(terms.Conditions[bankAccountCondition])
+	if !ok {
+		return nil
+	}
+	key, err := s.accountKey(ctx, dealID, events)
+	if err != nil {
+		return err
+	}
+	terms.Conditions[bankAccountCondition] = accountForm(key, n)
+	return nil
 }

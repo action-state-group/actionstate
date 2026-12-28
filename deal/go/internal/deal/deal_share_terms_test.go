@@ -5,6 +5,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -354,4 +355,25 @@ func TestACounterpartyCopyOfASaleIgnoresAnEarlierBuyersOffer(t *testing.T) {
 	assert.Nil(t, sn)
 	assert.Nil(t, dealShareAmount(events))
 	assert.Equal(t, "example bicycle", dealShareItemText(events), "the listing's item, not the earlier offer's")
+}
+
+// actionstate#3827: the account a check records is a keyed fingerprint and the
+// last four, the same for one number however it is written.
+func TestAnAccountNumberIsAFingerprintAndItsLastFour(t *testing.T) {
+	key := make([]byte, 32)
+	a, ok := normalizedAccount("GB29 NWBK 6016 1331 9268 19")
+	require.True(t, ok)
+	b, ok := normalizedAccount("gb29nwbk60161331926819")
+	require.True(t, ok)
+	assert.Equal(t, accountForm(key, a), accountForm(key, b))
+	assert.Regexp(t, accountFingerprint, accountForm(key, a))
+	assert.True(t, strings.HasPrefix(accountForm(key, a), "ending 6819 sha256-"))
+	assert.NotEqual(t, accountForm(key, a), accountForm([]byte("another key"), a))
+
+	for _, v := range []string{"account ending 4471", "NatWest ending 6819", "4471", "", accountForm(key, a)} {
+		_, ok = normalizedAccount(v)
+		assert.False(t, ok, v)
+	}
+	_, ok = normalizedAccount("US-999-8888")
+	assert.True(t, ok)
 }
