@@ -209,10 +209,12 @@ var amountConditionNames = map[string]bool{
 // record scan reads them as a phone number.
 var plainAmount = regexp.MustCompile(`^[0-9]{1,6}$`)
 
-// ordinaryAmount reports a condition that is an amount or a count, so it is no
-// secret of its own. The same digits found anywhere else still are.
-func ordinaryAmount(name, value string) bool {
-	return amountConditionNames[name] && plainAmount.MatchString(value)
+// ordinaryTerm reports a condition that is no secret of its own: an amount or
+// a count, or an account already written as its fingerprint and last four. The
+// same digits found anywhere else still are.
+func ordinaryTerm(name, value string) bool {
+	return amountConditionNames[name] && plainAmount.MatchString(value) ||
+		name == bankAccountCondition && accountFingerprint.MatchString(value)
 }
 
 // conditionSpaceTime is a date and a time set apart by a space, which a record
@@ -317,7 +319,7 @@ func dealLocalData(events []sealedEvent) dealLocal {
 		l.places = append(l.places, t.Place)
 		l.texts = append(l.texts, t.Item)
 		for name, v := range t.Conditions {
-			if !ordinaryAmount(name, v) {
+			if !ordinaryTerm(name, v) {
 				l.texts = append(l.texts, v)
 			}
 		}

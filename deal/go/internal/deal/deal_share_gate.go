@@ -750,7 +750,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			places = append(places, t.Place)
 			texts = append(texts, t.Item)
 			for name, v := range t.Conditions {
-				if !ordinaryAmount(name, v) {
+				if !ordinaryTerm(name, v) {
 					texts = append(texts, v)
 				}
 			}

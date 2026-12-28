@@ -729,3 +729,15 @@ def test_a_model_reference_is_not_an_email_address(text, reason):
         assert e.value.stage == "personal_data" and reason in e.value.detail
     else:
         assert e.value.stage == "schema"  # past the scans
+
+
+def test_account_form_vectors():
+    """actionstate#3827: a fingerprinted account passes the personal-data scan
+    and a full one does not, on the vectors Go and Rust also read."""
+    vectors = json.loads((Path(__file__).parents[3] / "testdata" / "deal-account-form.json").read_text())
+    assert vectors["passes"] and vectors["refused"]
+    for account, refused in [(a, False) for a in vectors["passes"]] + [(a, True) for a in vectors["refused"]]:
+        record = json.dumps({"x-deal-v0": {"canonicalization": "jcs"}, "body": {"terms": {"conditions": {"bank_account": account}}}})
+        with pytest.raises(deal.StageError) as e:
+            deal.encode(record, ())
+        assert e.value.stage == ("personal_data" if refused else "schema"), account

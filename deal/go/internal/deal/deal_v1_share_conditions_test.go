@@ -3,6 +3,7 @@ package deal
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -37,7 +38,7 @@ func TestOrdinaryTermsReachTheCounterpartyCopy(t *testing.T) {
 // dealWithTerms runs an agreed deal whose offer holds conditions up to the
 // buyer's counterparty copy, and returns the first refusal and what the steps
 // wrote to standard error.
-func dealWithTerms(t *testing.T, conditions string) (refusal, told string) {
+func dealWithTerms(t *testing.T, conditions string, copies ...func(audience, bundle string)) (refusal, told string) {
 	t.Helper()
 	usePluginVerify(t)
 	seller, buyer := newV1Side(t), newV1Side(t)
@@ -82,6 +83,17 @@ func dealWithTerms(t *testing.T, conditions string) (refusal, told string) {
 	} {
 		if _, ok = run(step...); !ok {
 			return refusal, errs.String()
+		}
+	}
+	for _, seen := range copies {
+		for _, audience := range []string{"counterparty", "audit"} {
+			path := filepath.Join(dir, audience+"-copy.json")
+			if _, ok = run("report", "--deal", dealID, "--share", audience, "--to", "the reader", "--bundle", path); !ok {
+				return refusal, errs.String()
+			}
+			raw, err := os.ReadFile(path)
+			require.NoError(t, err)
+			seen(audience, string(raw))
 		}
 	}
 	return "", errs.String()
@@ -182,4 +194,22 @@ func TestARefusalNamesOnlyTermsThePageHolds(t *testing.T) {
 	assert.Equal(t, "terms.conditions.door_code", gateRefusedTerms([]byte(`{"door_code":"481516"}`), events, secrets, nil, nil, nil))
 	assert.Empty(t, gateRefusedTerms([]byte(`{"other":"999999"}`), events, secrets, nil, nil, nil))
 	assert.Empty(t, gateRefusedTerms([]byte(`{"other":"94815169"}`), events, secrets, nil, nil, nil), "the value inside a longer number is another number")
+}
+
+// actionstate#3827: a fingerprinted account shows the buyer its last four; a
+// full number never reaches a shared copy.
+func TestASharedCopyShowsNoMoreOfAnAccountThanTheLastFour(t *testing.T) {
+	form := "ending 6819 sha256-" + strings.Repeat("0123456789abcdef", 4)
+	seen := 0
+	refusal, _ := dealWithTerms(t, `{"bank_account": "`+form+`"}`, func(audience, bundle string) {
+		seen++
+		assert.Contains(t, bundle, "ending 6819", audience)
+	})
+	assert.Empty(t, refusal)
+	assert.Equal(t, 2, seen)
+	for _, full := range []string{"GB29NWBK60161331926819", "GB29 NWBK 6016 1331 9268 19", "12-34-56 31926819"} {
+		refusal, _ = dealWithTerms(t, `{"bank_account": "`+full+`"}`)
+		assert.NotEmpty(t, refusal, full)
+		assert.NotContains(t, refusal, "31926819", full)
+	}
 }
