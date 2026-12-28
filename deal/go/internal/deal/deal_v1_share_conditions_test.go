@@ -389,3 +389,12 @@ func TestAChangedAccountIsSaidInItsShape(t *testing.T) {
 		assert.NotContains(t, out["card"], "sha256-")
 	}
 }
+
+// actionstate#3827: a full number against an agreed ending is neither the same
+// account nor shown to be another.
+func TestAFullNumberAgainstAnAgreedEndingSaysItCannotTell(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "ending 6819"}`))
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"GB29NWBK60161331926819"}}}`))
+	assert.Contains(t, out["card"], "\nSaying yes also agrees to a full bank account number ending 6819. The offer said only \"ending 6819\", so I cannot tell whether it is the same account.\n")
+	assert.NotContains(t, out["card"], "sha256-")
+}
