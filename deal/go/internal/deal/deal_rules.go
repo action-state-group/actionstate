@@ -3279,13 +3279,14 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 				}
 				delete(pending, key)
 				steps = append(steps, e.Check.Snapshot, se.CapsuleID)
-				if i, ok := causes[d.Text]; ok {
+				said := inWords(d)
+				if i, ok := causes[said]; ok {
 					r.Anomalies[i].Steps = appendNew(r.Anomalies[i].Steps, steps...)
 					continue
 				}
-				causes[d.Text] = len(r.Anomalies)
+				causes[said] = len(r.Anomalies)
 				side, kind := pauseCauseKind(d.Rule)
-				r.Anomalies = append(r.Anomalies, dealReportItem{Side: side, Kind: kind, Text: shownDifference(d.Text), Steps: appendNew(nil, steps...)})
+				r.Anomalies = append(r.Anomalies, dealReportItem{Side: side, Kind: kind, Text: shownDifference(said), Steps: appendNew(nil, steps...)})
 			}
 		case "approval":
 			if i, ok := checkItem[e.Approval.Check]; ok {
@@ -4036,6 +4037,16 @@ const bankAccountCondition = "bank_account"
 
 // agreedWords is a condition's name as the person reads it.
 func agreedWords(key string) string { return strings.ReplaceAll(key, "_", " ") }
+
+// inWords is a difference's text with its condition named in words: a check
+// sealed before actionstate#3968 carries the key, and is the same difference.
+func inWords(d dealDifference) string {
+	key, ok := strings.CutPrefix(d.Field, "conditions.")
+	if !ok {
+		return d.Text
+	}
+	return strings.Replace(d.Text, key, agreedWords(key), 1)
+}
 
 // omittedConditions are the agreed conditions snap does not give again.
 func omittedConditions(s dealState, snap dealSnapshot) []string {

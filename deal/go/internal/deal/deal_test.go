@@ -758,3 +758,14 @@ func TestAConditionIsNamedInWords(t *testing.T) {
 	}
 	assert.Equal(t, "conditions."+bankAccountCondition, diffs[0].key, "the structured key is unchanged")
 }
+
+// A check sealed with a condition's key says the same difference as one that
+// names it in words, so a report lists it once.
+func TestADifferenceSealedWithTheKeyReadsInWords(t *testing.T) {
+	old := dealDifference{Field: "conditions.payment_term", Text: "payment_term changed since it was agreed (30 days → 60 days)"}
+	now := dealDifference{Field: old.Field, Text: "payment term changed since it was agreed (30 days → 60 days)"}
+	assert.Equal(t, now.Text, inWords(old))
+	assert.Equal(t, now.Text, inWords(now))
+	assert.Equal(t, "a_b", inWords(dealDifference{Field: "item", Text: "a_b"}))
+}
+
