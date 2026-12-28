@@ -16,6 +16,8 @@ func Metadata() cli.PluginMetadata {
 		Vendor:        check.Vendor,
 		Subcommands:   []string{check.CommandWord, "check", "rules", "report", "doctor", "presentation"},
 		Presentations: Presentations(),
+		// The fifth verb: `capsulectl check` runs this plugin's check.
+		Verbs: []string{"check"},
 	}
 }
 

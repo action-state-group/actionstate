@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.37.0
-	github.com/action-state-group/capsule-evidence/go v0.15.0
+	github.com/action-state-group/capsule-evidence/go v0.16.0
 	github.com/action-state-group/checkpointed-local-log/go v0.15.0
 	github.com/stretchr/testify v1.12.1
 )

@@ -9,11 +9,13 @@ answer for what those agents did. Records are
 ([agentactioncapsule.org](https://agentactioncapsule.org)). This repository adds:
 
 - **check:** rules run before an act ([`engine/`](engine/), [`packs/`](packs/));
-- **evaluate:** rows judged after the fact by a pinned judge ([`judge/`](judge/));
-- **deal:** terms and records between two parties ([`deal/`](deal/));
-- **report:** the pages a person reads ([`report/`](report/));
-- **packs:** the Terms Packs, their catalog and the compiler ([`packs/`](packs/),
-  [`compiler/`](compiler/)).
+- **record:** what was done ([`deal/`](deal/) for terms and records between two parties);
+- **ask:** the other side for evidence, or answer when it asks;
+- **verify:** what comes back;
+- **show:** a record, a card or the pages a person reads ([`report/`](report/)).
+
+The Terms Packs, their catalog and the compiler are in [`packs/`](packs/) and [`compiler/`](compiler/); the pinned
+judge that judges rows after the fact is in [`judge/`](judge/).
 
 ## Start from what you use
 
@@ -39,7 +41,7 @@ f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/a
 ```
 
 It installs the latest [release](https://github.com/action-state-group/actionstate/releases)
-(`capsulectl`, `capsule-engine` and ten `capsulectl` plugins) and
+(`capsulectl`, `capsule-engine` and eleven `capsulectl` plugins) and
 clones this repository into `~/outcome-report/evidencebook-skills`. With `gh`
 2.68 or later it also checks the release's signature.
 
@@ -66,11 +68,11 @@ Requires Go 1.27 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/capsule-evidence/go/store@v0.15.0
+go get github.com/action-state-group/capsule-evidence/go/store@v0.16.0
 ```
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written
-against `capsule-evidence/go` v0.15.0):
+against `capsule-evidence/go` v0.16.0):
 
 ```go
 package main

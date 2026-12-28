@@ -114,7 +114,7 @@ func checkOwnCommandsOnly(t *testing.T, bin, plugin string) {
 	t.Helper()
 	help := runHelp(t, bin)
 	assert.Contains(t, help, "The capsulectl "+plugin+" plugin. The commands listed here are the plugin's own.")
-	assert.Contains(t, help, "Core commands run here too; `capsulectl --help` lists them.")
+	assert.Contains(t, help, "Core commands run here too; `capsulectl help all` lists them.")
 }
 
 func TestBookHelpGroups(t *testing.T) {

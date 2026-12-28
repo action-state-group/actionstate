@@ -168,6 +168,36 @@ const (
 	dealVerifyBundleDraftNow  = "draft-mih-zhang-agent-disclosure-bundle-03"
 )
 
+// dropNotRead checks and removes the one member capsulectl 0.1.29 added to a
+// verify report, which the rc47 goldens predate: not_read names exactly the
+// report's uninterpreted extensions, in order. Nested reports are walked.
+func dropNotRead(t *testing.T, v any) {
+	t.Helper()
+	switch v := v.(type) {
+	case []any:
+		for _, item := range v {
+			dropNotRead(t, item)
+		}
+	case map[string]any:
+		// The core sets it on a report it wrote as a whole bundle's, not on a
+		// composed member's.
+		if got, ok := v["not_read"]; ok {
+			var want []any
+			extensions, _ := v["extensions"].([]any)
+			for _, e := range extensions {
+				if entry := e.(map[string]any); entry["status"] == "uninterpreted" {
+					want = append(want, map[string]any{"kind": entry["kind"]})
+				}
+			}
+			require.Equal(t, want, got, "not_read names the uninterpreted extensions")
+			delete(v, "not_read")
+		}
+		for _, item := range v {
+			dropNotRead(t, item)
+		}
+	}
+}
+
 // The plugin's reader gives rc47's results for the goldens' copies, but for
 // the one expected difference.
 func TestDealVerifyReaderMatchesRC47Goldens(t *testing.T) {
@@ -194,6 +224,9 @@ func TestDealVerifyReaderMatchesRC47Goldens(t *testing.T) {
 			b = bytes.ReplaceAll(b, []byte(dealVerifyBundleDraftNow), []byte(dealVerifyBundleDraftRC47))
 			var norm dealVerifyResult
 			require.NoError(t, json.Unmarshal(b, &norm))
+			for _, extension := range norm.Extensions {
+				dropNotRead(t, extension)
+			}
 			if name == dealVerifyExpectedDifference {
 				require.Equal(t, "VALID", want.Verdict, "rc47 read it VALID")
 				require.Equal(t, "INVALID", norm.Verdict, "the failing direct receipt stays visible")
