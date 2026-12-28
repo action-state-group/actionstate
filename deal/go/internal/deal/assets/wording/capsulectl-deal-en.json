@@ -181,6 +181,8 @@
     "card.why.no_protection": "money paid this way can't be pulled back",
     "card.why.no_way_back": "the way to get your money back changed",
     "card.why.not_asked": "it's not what you asked for",
+    "card.why.not_asked.accepted.buyer": "{label}: you asked for {asked}; the buyer's counter, which your agent accepted, says {this}",
+    "card.why.not_asked.accepted.seller": "{label}: you asked for {asked}; the seller's counter, which your agent accepted, says {this}",
     "card.why.not_asked.action": "you asked {asked}, not {action}",
     "card.why.not_asked.action.none": "you didn't ask {action}",
     "card.why.not_asked.change": "{label}: you asked for {asked}, but this is {this}",
