@@ -824,7 +824,7 @@ class GuardEngine:
         constraint = ConstraintOutcome(id=constraint_id, result="fail", reason=reason, check_type="infra")
         checkpoint = {"tree_size": self._tree_size(), "age_ms": age_ms, "anchor_status": "unanchored"}
         capsule = build_decision_capsule(
-            action=action,
+            action=self._closed_action(action),
             outcome=DENY,
             constraints=(constraint,),
             signer=signer,
