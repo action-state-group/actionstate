@@ -54,6 +54,8 @@ def test_the_watched_runs_failure_is_the_result_when_nobody_reruns_it(tmp_path):
     proc, calls = watch(tmp_path, watch_rc=1)
     assert proc.returncode == 1
     assert calls[1:] == [WATCH] + [STATE] * 3
+    # the whole run is named: --failed keeps the passed check job's "publish" answer, and would upload twice
+    assert "(gh run rerun 42)" in proc.stderr and "--failed" not in proc.stderr
 
 
 def test_a_rerun_of_a_failed_run_is_followed_to_its_success(tmp_path):
