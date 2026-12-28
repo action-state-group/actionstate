@@ -39,3 +39,10 @@ func TestHostReportedInputs(t *testing.T) {
 		t.Errorf("out of scope: %s %q", got.Result, got.MissingField())
 	}
 }
+
+func TestAWrongTypedHostValueIsNotJudged(t *testing.T) {
+	body, err := dropForeignAttribution([]byte(`{"instruction_source":["web"],"user_control_state":7,"channel":"email"}`))
+	if err != nil || string(body) != `{"channel":"email"}` {
+		t.Errorf("%s %v", body, err)
+	}
+}

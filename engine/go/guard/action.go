@@ -300,6 +300,14 @@ func dropForeignAttribution(body []byte) ([]byte, error) {
 			delete(fields, k)
 			dropped = true
 		}
+		// A host-reported value that is not a string is not judged, as
+		// stated.py one_of reads it.
+		for _, host := range []string{"instruction_source", "user_control_state"} {
+			if _, isString := stringOf(raw); strings.EqualFold(k, host) && (k != host || !isString) {
+				delete(fields, k)
+				dropped = true
+			}
+		}
 	}
 	if !dropped {
 		return body, nil
