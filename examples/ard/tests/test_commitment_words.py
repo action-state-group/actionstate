@@ -52,9 +52,9 @@ def test_every_item_a_demo_seller_discloses_has_its_two_lines(name):
 
 #: The spec table's rows as written there (agent-action-capsule evidence-commitment-words-v0.md), so a changed word here fails.
 ROWS = {
-    "checkpoints": "You can ask for the seller's signed snapshots of its log, with any outside receipts for them. No records. The seller may refuse. An answer shows what the log committed to. It does not show what any record says, or that the seller recorded everything.",
-    "history_card/2": "You can ask for a sample of the seller's signed snapshots of its log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse. Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything.",
-    "full_history": "You can ask for every record of one log, up to the snapshot the answer names. The seller may refuse. An answer shows what the seller recorded up to that snapshot. It does not show that a record is true, or that the seller recorded everything.",
+    "checkpoints": "You can ask for signed snapshots of one log, with any outside receipts for them. No records. The seller may refuse. Once checked, an answer shows what the log committed to. It does not show what any record says, or that everything was recorded.",
+    "history_card/2": "You can ask for a sample of signed snapshots of one log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse. Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that everything was recorded.",
+    "full_history": "You can ask for every original record of one log, up to the snapshot the answer names. The seller may refuse. Once checked against that snapshot, an answer shows what the log held up to it. It does not show that a record is true, or that everything was recorded.",
 }
 
 

@@ -181,12 +181,12 @@ DOC_PINS = {
 #: word for word the table of agent-action-capsule spec/bindings/evidence-commitment-words-v0.md (evidencebook#3630),
 #: with "the seller" where the table says "the responder", as the table allows.
 COMMITMENT_ITEMS = {
-    "checkpoints": ("You can ask for the seller's signed snapshots of its log, with any outside receipts for them. No records. The seller may refuse.",
-                    "An answer shows what the log committed to. It does not show what any record says, or that the seller recorded everything."),
-    "history_card/2": ("You can ask for a sample of the seller's signed snapshots of its log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse.",
-                       "Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything."),
-    "full_history": ("You can ask for every record of one log, up to the snapshot the answer names. The seller may refuse.",
-                     "An answer shows what the seller recorded up to that snapshot. It does not show that a record is true, or that the seller recorded everything."),
+    "checkpoints": ("You can ask for signed snapshots of one log, with any outside receipts for them. No records. The seller may refuse.",
+                    "Once checked, an answer shows what the log committed to. It does not show what any record says, or that everything was recorded."),
+    "history_card/2": ("You can ask for a sample of signed snapshots of one log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse.",
+                       "Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that everything was recorded."),
+    "full_history": ("You can ask for every original record of one log, up to the snapshot the answer names. The seller may refuse.",
+                     "Once checked against that snapshot, an answer shows what the log held up to it. It does not show that a record is true, or that everything was recorded."),
 }
 #: Beside a commitment's ``answers_within``, and after a commitment: no page says one is current or valid (evidencebook#3630).
 COMMITMENT_PROMISE = "Its own promise. Nothing enforces it."
