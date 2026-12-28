@@ -247,7 +247,7 @@ func TestARefundOnBothSides(t *testing.T) {
 	assert.Contains(t, again, "ask: 'Is this another refund of the same payment?' Record it only if they say yes")
 	assert.NotContains(t, again, "--supersedes")
 	assert.Contains(t, again, "observed "+settlementOf(t, refundFile)["observed_at"].(string)+".")
-	assert.Regexp(t, `The refund on record: \$45(\.00)?,`, again)
+	assert.Regexp(t, `The refund on record: \$45,`, again)
 	read, err := xdealv1.VerifyBook(readPush(t, refundFile).Record)
 	require.NoError(t, err)
 	body, _ := settleOf(read.Record)
