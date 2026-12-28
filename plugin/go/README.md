@@ -96,7 +96,8 @@ if [ -e "$PACK" ]; then
 else
   tar -xzOf "admission-packs-$V.tar.gz" admission-packs/admission-retail/pack-definition.json > admission-retail.json
   mkdir -p "${PACK%/*}"
-  cp admission-retail.json "$PACK"
+  cp admission-retail.json "$PACK.new"
+  mv "$PACK.new" "$PACK" # whole or not there, so a rerun never keeps half a pack
 fi
 
 "$CTL" --version
