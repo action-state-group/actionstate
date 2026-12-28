@@ -22,7 +22,8 @@ import check_catalog  # noqa: E402
 
 CATALOG = json.loads((ROOT / "packs" / "catalog.json").read_text())
 SUPPORTED = {"packs/inference-deals", "packs/sticker-sale", "packs/everyday-rules",
-             "compiler/specs/agent-activity-starter.yaml"}
+             "compiler/specs/agent-activity-starter.yaml",
+             "packs/everyday"}  # asg/everyday: Steven's ruling "supported everyday"
 
 
 class CatalogMatchesThePacks(unittest.TestCase):
