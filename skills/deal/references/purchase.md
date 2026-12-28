@@ -159,7 +159,7 @@ A retail checkout is almost always the second shape.
    other and seals the decision:
 
    ```sh
-   capsule-engine admission evaluate --pack PACK --input INPUT --admit ADMIT > admission.json
+   capsulectl --profile deal deal admission evaluate --pack PACK --input INPUT --admit ADMIT > admission.json
    capsulectl --profile deal deal admit --deal ID --input admission.json
    ```
 
@@ -173,7 +173,7 @@ A retail checkout is almost always the second shape.
    are any, and the SHA-256 of the other side's card (`null` when it showed
    none).
    Only output with `"admits_deal": true` goes on: a GO, or a LIMIT whose
-   tier holds the deal. An ASK waits for its answers in capsule-engine; a NO
+   tier holds the deal. An ASK waits for its answers; a NO
    stops the deal. Pass the engine's output for this counterparty and this
    amount: `deal admit` cannot tell which run it came from. `deal agree`
    refuses a side with no admission decision of its own.
@@ -463,6 +463,20 @@ Then say it in plain words, with the date and where it came from:
 
 Never say "we will remind you": nothing runs in the background. A time of day
 ("24 hours after booking") is not held; tell the user that in words.
+
+## A return
+
+When the user sends back what they bought, record it on the deal. Ask "Is it used or unused?" and keep their plain answer first; anything less plain is asked again, and one message covers one return.
+
+```sh
+capsulectl --profile deal deal note --deal ID --kind message --input msg.json
+capsulectl --profile deal deal perform --deal ID --act return_unused --observed HOW \
+  --carrier NAME --tracking NUMBER --confirm --out return.json
+```
+
+HOW is how the return went back: `carrier_scan`, or `in_person` for one handed over (then leave `--carrier`, `--tracking` and `--confirm` off).
+
+`msg.json` is `{"from":"user","text":"THEIR WORDS"}`. Use `return_used` when they say it is used. `--tracking` goes with `--confirm`, which you add only once they agree: a tracking number cannot be taken out of a signed record, or added later. A return needs no commit check, except one that changes the shop, the address or a fee: run the check for that first and pass `--check CHECK_ID`. If the seller's receipt is already in the book, add `--answers` with its record_id, so the two count as one return. Send the file to the seller.
 
 ## One errand, one deal
 

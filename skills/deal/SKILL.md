@@ -25,7 +25,7 @@ profile, never the deal profile, and only after you have read
 
 | Verb | Step | Command |
 |---|---|---|
-| check | before agreeing: the other side's admission | `deal admit` with capsule-engine's `admission evaluate --admit` output, or `deal admit --pack` under the retail rules |
+| check | before agreeing: the other side's admission | `deal admit` with `deal admission evaluate --admit` output, or `deal admit --pack` under the retail rules |
 | record | the person's approval of the retail rules, its withdrawal, the shops they deny | `deal pack approve`, `deal pack withdraw`, `deal pack deny` |
 | check | before any act: the final review | `deal check` |
 | record | the offer, a counter-offer, a withdrawal or a decline | `deal offer`, `deal offer cancel`, `deal offer decline` |
@@ -541,9 +541,7 @@ store to a new version, and setting or changing the materiality predicate
 (which of your own picks pause a check). When a command says a plugin is not
 installed, that the store must be moved, or that the predicate changed since
 it was pinned, stop and show the user its message as it is; never run the
-command it names yourself. capsule-engine is its own program: if
-`capsule-engine` is not installed, stop at the admission step and tell the
-user.
+command it names yourself.
 
 ## Command reference
 

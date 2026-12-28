@@ -17,20 +17,20 @@ import (
 
 const dealAdmitLong = `Seal your admission decision for an x-deal-v1 deal in your journal, so that
 ` + "`deal agree`" + ` can cite it. --input is the whole output of
-` + "`capsule-engine admission evaluate --admit FILE`" + ` for this deal's counterparty;
-the decision is capsule-engine's, and this command evaluates nothing.
+` + "`capsulectl deal admission evaluate --admit FILE`" + ` for this deal's counterparty;
+this command evaluates nothing of it.
 
-It refuses a decision capsule-engine says does not admit the deal
+It refuses a decision that does not admit the deal
 ("admits_deal": false: an ASK still waiting for answers, a NO, or a LIMIT
 whose tier does not hold the deal), an output without an admit body, and an
-admit body that is not exactly the one capsule-engine prints. It cannot tell
+admit body that is not exactly the one the evaluation prints. It cannot tell
 which counterparty or amount the decision was made for: pass the output of the
 run on this deal's own counterparty and amount.
 
 Each deal has one admission decision, and ` + "`deal agree`" + ` cites it. A second
 decision for the same deal is refused, and so is a deal already agreed; to
 decide again, start a new deal. Running it again with the same --input prints
-the same digest and seals nothing. One capsule-engine output is sealed for one
+the same digest and seals nothing. One evaluation output is sealed for one
 deal only: its admit's nonce is drawn for one record.
 
 With --pack PACK (the compiled retail rules pack, packs/admission-retail),
@@ -40,7 +40,7 @@ deal's intent, your own records with the shop and your deny list. The person
 must have approved the pack (` + "`deal pack approve`" + `). Each evaluation is kept
 with the deal, and an admit is sealed only for a decision that admits it; a
 run that stopped is finished from what was kept, never decided again. An
-output of capsule-engine under the retail pack is refused with --input.
+evaluation output under the retail pack is refused with --input.
 
 When the shop shows a History card, pass it: --card is the shop's signed
 answer, and --card-anchor the file that comes beside it (its name plus
@@ -81,7 +81,7 @@ func dealAdmitCommand() *cobra.Command {
 			}
 			if packPath != "" {
 				if path != "" {
-					return cli.InputError("--pack and --input are two ways to decide: give one. Under the retail rules pack, --pack decides and takes no capsule-engine output")
+					return cli.InputError("--pack and --input are two ways to decide: give one. Under the retail rules pack, --pack decides and takes no evaluation output")
 				}
 				p, raw, err := loadRetailPackBytes(packPath)
 				if err != nil {
@@ -103,7 +103,7 @@ func dealAdmitCommand() *cobra.Command {
 				})
 			}
 			if path == "" {
-				return cli.InputError("--input is required: the output of `capsule-engine admission evaluate --admit FILE` for this deal (or --pack PACK under the retail rules pack)")
+				return cli.InputError("--input is required: the output of `capsulectl deal admission evaluate --admit FILE` for this deal (or --pack PACK under the retail rules pack)")
 			}
 			raw, err := cli.ReadInput(path)
 			if err != nil {
@@ -124,7 +124,7 @@ func dealAdmitCommand() *cobra.Command {
 				if slices.ContainsFunc(packs, func(n namedPack) bool { return isBusinessDigest(n.Digest) }) {
 					prefix = businessKeyPrefix
 				}
-				return sayRulesRefusal(c, p, s.refusedByRules(prefix+"retail.refused.wrong_command", "this capsule-engine output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
+				return sayRulesRefusal(c, p, s.refusedByRules(prefix+"retail.refused.wrong_command", "this output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
 			}
 			for _, p := range packs {
 				if digest, ok := publishedAdmissionPacks[p.ID]; strings.HasPrefix(p.ID, "asg/") && (!ok || digest != p.Digest) {
@@ -172,7 +172,7 @@ func dealAdmitCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal this decision is for")
-	cmd.Flags().String("input", "", "The output of capsule-engine admission evaluate --admit FILE, as a JSON `FILE`")
+	cmd.Flags().String("input", "", "The output of capsulectl deal admission evaluate --admit FILE, as a JSON `FILE`")
 	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json): decide under it from the deal's sealed facts, once the person approved it with deal pack approve")
 	cmd.Flags().String("card", "", "With --pack: the History card the shop showed, as the signed answer it served (JSON `FILE`)")
 	cmd.Flags().String("card-anchor", "", "With --card: the `FILE` that came beside the answer (its name plus .anchor.json), with the card's checkpoint and witness receipt")
@@ -225,7 +225,7 @@ func outputPacks(raw []byte) ([]namedPack, error) {
 	if err := json.Unmarshal(raw, &members); err != nil {
 		return nil, nil // ParseAdmission refuses it
 	}
-	unreadable := cli.InputError("--input's pack members cannot be read: pass capsule-engine's output unchanged")
+	unreadable := cli.InputError("--input's pack members cannot be read: pass the output of `capsulectl deal admission evaluate` unchanged")
 	var packs []namedPack
 	for k, v := range members {
 		switch strings.ToLower(k) {
@@ -260,8 +260,8 @@ func outputPacks(raw []byte) ([]namedPack, error) {
 
 // reusedOutput does not say "sealed": the other decision may only be bound, by
 // a run that stopped before sealing it.
-const reusedOutput = "this capsule-engine output is already used by another admission decision, and an output can admit one deal only: " +
-	"run `capsule-engine admission evaluate --admit FILE` again for this deal and pass its new output"
+const reusedOutput = "this admission evaluation output is already used by another admission decision, and an output can admit one deal only: " +
+	"run `capsulectl deal admission evaluate --admit FILE` again for this deal and pass its new output"
 
 // admitErr is libErr, except that the two refusals of an admission decision
 // say why: capsule-cli prints only the class of a conflict that is not a Hint.

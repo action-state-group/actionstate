@@ -125,6 +125,7 @@ func TestAnOlderCopyGetsNoNotice(t *testing.T) {
 // and say no notice, each with its reason. A new writer fails the test below
 // until it says the notice or is listed here.
 var fileWritersWithoutNotice = map[string]string{
+	"deal_admission_evaluate.go dealAdmissionCommand":         "the admission decision on stdout, no bundle",
 	"canary.go canaryRunCommand":                              "temporary: only this process reads it",
 	"canary.go writeCanaryState":                              "the canary's own state",
 	"check_plugin.go checkAdapterCommand":                     "a check's answer on stdout",
