@@ -19,6 +19,10 @@ func TestARefusalCanNameWhereThePrivateValueSits(t *testing.T) {
 	assert.Equal(t, "open.who.name", named(`<p>Tallbrook</p>`))
 	// A member's name is not a value of the page.
 	assert.Empty(t, named(`{"Tallbrook":"buyer"}`))
+	// An allowed id is taken out of a value as it is written.
+	noted := append(events, sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "481516"}}})
+	s2, w2, p2 := gateSecrets(noted)
+	assert.NotContains(t, gateRefusedFields([]byte(`{"order":"ORD-481516","operator":"ard-tallbrook"}`), noted, s2, w2, p2, []string{"ORD-481516"}), "message")
 	// Nor when folding would break the JSON.
 	assert.Empty(t, named(`{"Tallbrook":"buyer","note":"15%22"}`))
 	// Nor in a page that carries its bundle as a script.

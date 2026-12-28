@@ -56,7 +56,8 @@ func gateRefusedFields(page []byte, events []sealedEvent, secrets, words, placeW
 	// break the JSON, and each value is folded on its own.
 	values := pageValues(dealGateText(page, nil))
 	for i := range values {
-		values[i] = strings.ToLower(foldText(values[i]))
+		// Case is kept: allowed values are removed by their own case.
+		values[i] = foldText(values[i])
 	}
 	refused := func(v string) bool {
 		return gateCheck(removeAllowed([]byte(foldText(v)), allowed), secrets, words, placeWords, allowed, 0) != nil
@@ -65,7 +66,8 @@ func gateRefusedFields(page []byte, events []sealedEvent, secrets, words, placeW
 	held := func(v string) bool {
 		low := strings.ToLower(foldText(v))
 		return slices.ContainsFunc(values, func(s string) bool {
-			return strings.Contains(s, low) && pageHolds(s, v) && refused(s)
+			lower := strings.ToLower(s)
+			return strings.Contains(lower, low) && pageHolds(lower, v) && refused(s)
 		})
 	}
 	found := map[string]bool{}
