@@ -60,7 +60,13 @@ func (s *dealSession) bookPairAt(ctx context.Context, d *v1Deal, seq int) ([]byt
 // writePush writes a book record's pair as the file to send, and prints what
 // was sealed. A file already there is the earlier run's only if it holds the
 // same record.
-func writePush(c *cobra.Command, pair []byte, out string, result map[string]any) error {
+// The pair is read for the deal's account as it is written: a record sealed
+// by an earlier run, or one whose payment reference is its own member, is
+// read too (actionstate#3827).
+func (s *dealSession) writePush(ctx context.Context, c *cobra.Command, dealID string, pair []byte, out string, result map[string]any) error {
+	if err := s.refuseAccounts(ctx, []string{dealID}, pair); err != nil {
+		return err
+	}
 	data, err := json.Marshal(v1Push{Record: pair})
 	if err != nil {
 		return err
@@ -160,7 +166,7 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 				if !withdraw {
 					s.printOrderOpenings(ctx, c, dealID, out, result)
 				}
-				return writeDispute(c, res, out, result)
+				return s.writeDispute(ctx, c, dealID, res, out, result)
 			})
 		},
 	}
@@ -200,11 +206,11 @@ func (s *dealSession) printOrderOpenings(ctx context.Context, c *cobra.Command, 
 
 // writeDispute writes a dispute record package deal sealed, or found sealed,
 // as the file to send, and prints what it is.
-func writeDispute(c *cobra.Command, res dealapi.Acted, out string, result map[string]any) error {
+func (s *dealSession) writeDispute(ctx context.Context, c *cobra.Command, dealID string, res dealapi.Acted, out string, result map[string]any) error {
 	b, _ := disputeOf(res.Record)
 	result["kind"], result["dispute"], result["seq"] = b.Kind, res.Digest, res.Seq
 	if b.Forum != "" {
 		result["forum"] = b.Forum
 	}
-	return writePush(c, res.Pair, out, result)
+	return s.writePush(ctx, c, dealID, res.Pair, out, result)
 }

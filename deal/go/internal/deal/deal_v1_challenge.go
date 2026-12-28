@@ -52,6 +52,6 @@ func runChallenge(c *cobra.Command, dealID, ruling, grounds, out string, withRow
 		if err != nil {
 			return libErr(err)
 		}
-		return writeDispute(c, res, out, map[string]any{"deal_id": dealID, "ruling": ruling, "grounds_commitment": commitment})
+		return s.writeDispute(ctx, c, dealID, res, out, map[string]any{"deal_id": dealID, "ruling": ruling, "grounds_commitment": commitment})
 	})
 }

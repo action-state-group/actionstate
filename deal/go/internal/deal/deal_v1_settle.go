@@ -397,6 +397,15 @@ func dealSettleCommand() *cobra.Command {
 }
 
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
+	// The reference is sealed beside the leg's record, so it is read for the
+	// deal's account here, before anything is sealed (actionstate#3827).
+	typed, err := json.Marshal(in.ref)
+	if err != nil {
+		return err
+	}
+	if err := s.refuseAccounts(ctx, []string{in.dealID}, typed); err != nil {
+		return err
+	}
 	if in.check == "" {
 		return s.settlePayee(ctx, c, in)
 	}
@@ -672,7 +681,7 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if !res.Again {
 		actResult(result, res.Gate, res.Authorization)
 	}
-	return writePush(c, res.Pair, in.out, result)
+	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
 }
 
 // failedActStep is a failed payment's act event: its approval stays used and
@@ -842,7 +851,7 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 			cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line(key, cli.V{"amount": amount})) })
 		}
 	}
-	return writePush(c, res.Pair, in.out, result)
+	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
 }
 
 // legAmount is what a leg's settlement member seals: atomic units of the
@@ -952,7 +961,7 @@ func (s *dealSession) cashNotRecorded(ctx context.Context, c *cobra.Command, st 
 			return line(w.Line("say.cash_not_recorded.times", v))
 		})
 	}
-	return writePush(c, res.Pair, in.out, result)
+	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
 }
 
 // legReceived is what the leg at seq of the holder's book received: its

@@ -448,7 +448,7 @@ func dealPerformCommand() *cobra.Command {
 				}
 				result := map[string]any{"deal_id": dealID, "record": xdealv1.TypePerform, "digest": res.Digest, "record_id": res.RecordID, "seq": res.Seq}
 				actResult(result, res.Gate, res.Authorization)
-				return writePush(c, res.Pair, out, result)
+				return s.writePush(ctx, c, dealID, res.Pair, out, result)
 			})
 		},
 	}
@@ -558,7 +558,7 @@ func dealStatementCommand() *cobra.Command {
 					}
 					result[name] = a
 				}
-				return writePush(c, res.Pair, out, result)
+				return s.writePush(ctx, c, dealID, res.Pair, out, result)
 			})
 		},
 	}

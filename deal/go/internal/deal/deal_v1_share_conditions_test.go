@@ -571,8 +571,25 @@ func TestARecordToSendNamingTheAccountIsNotSealed(t *testing.T) {
 	assert.Contains(t, refusal, "bank account number")
 	assert.NotContains(t, refusal, account)
 	assert.NoFileExists(t, sent)
+	// A payment reference is sealed beside the leg's record: it is read first.
+	leg := filepath.Join(dir, "paid.json")
+	refusal = v1Err(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--status", "settled", "--payment-ref", account, "--out", leg)
+	assert.Contains(t, refusal, "bank account number")
+	assert.NoFileExists(t, leg)
 	// Nothing was sealed, so the act is still to be done.
-	dealRun(t, send("R123")...)
+	dealRun(t, send("771100")...)
+	// A record sealed before its number was noted as an account is not
+	// written again.
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"771100"}}}`))
+	// The writer reads the pair it is given, whenever it was sealed.
+	var push v1Push
+	require.NoError(t, json.Unmarshal(mustRead(t, sent), &push))
+	again := filepath.Join(dir, "again.json")
+	withSession(t, func(s *dealSession) {
+		err := s.writePush(t.Context(), testCommand(), h.dealID, push.Record, again, map[string]any{})
+		assert.ErrorContains(t, err, "bank account number")
+	})
+	assert.NoFileExists(t, again)
 }
 
 // actionstate#3827: within one deal a number always gives the same value;
