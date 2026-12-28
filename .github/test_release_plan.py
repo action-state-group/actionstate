@@ -1069,7 +1069,9 @@ def test_the_real_tree_sibling_pins_pass(monkeypatch):
     monkeypatch.setattr(rp, "check_pseudo", lambda *a: [])
     # The commit versions of published modules still to move to a tag (actionstate#3491): a release refuses
     # them, and each line here goes when its pin moves.
-    pending = {("deal/go", "report/viewer/go"), ("report/go", "deal/go"), ("report/go", "report/viewer/go")}
+    # The v0.50.0 release tags engine/go/v0.50.0 and drops deal/go's engine/go line.
+    pending = {("deal/go", "report/viewer/go"), ("report/go", "deal/go"), ("report/go", "report/viewer/go"),
+               ("deal/go", "engine/go")}
     problems = rp.check_go(REPO_ROOT, rp.load_packages(REPO_ROOT), lambda t: True)
     found = set()
     for problem in problems:
