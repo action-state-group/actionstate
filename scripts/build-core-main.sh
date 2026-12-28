@@ -22,6 +22,11 @@ if [[ "$want" == main ]]; then
   want=$(git ls-remote https://github.com/action-state-group/capsule-evidence.git refs/heads/main | cut -f1) || want=
   [[ "$want" =~ ^[0-9a-f]{40}$ ]] || { echo "build-core-main: git ls-remote gave no commit for capsule-evidence main" >&2; exit 1; }
 fi
+# Our own repository is fetched from GitHub, not through the module proxy or the checksum database (actionstate#3874):
+# the proxy can time out on a commit version, and go then takes the root module and reports the package as missing.
+# The commit is still checked below. Third-party modules come from the proxy as before.
+own=github.com/action-state-group/capsule-evidence
+export GONOPROXY="$own${GONOPROXY:+,$GONOPROXY}" GONOSUMDB="$own${GONOSUMDB:+,$GONOSUMDB}"
 # the package that is built, not the module: only then does go.sum get what it imports (capsule-evidence#1173)
 go get -modfile="$work/ctl.mod" "$ce/cmd/capsulectl@$want" >&2
 version=$(go list -modfile="$work/ctl.mod" -m -f '{{.Version}}' "$ce")
