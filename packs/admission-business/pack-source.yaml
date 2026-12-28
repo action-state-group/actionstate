@@ -204,6 +204,7 @@ tiers:
     max_decade: {}
   - id: T1
     max_decade:
+      sat: 60
       AED: 60
       AFN: 60
       ALL: 60
