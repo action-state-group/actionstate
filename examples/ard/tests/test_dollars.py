@@ -379,3 +379,11 @@ def test_the_dollar_tool_converts_to_cents_and_refuses_what_is_not_whole_cents()
     out = _run_py(code, "ucp", {"ARD_ROLE": "maya"})
     assert out.returncode == 0, out.stderr[-600:]
     assert out.stdout.split("\n")[0] == "22000 150050 7 None" and out.stdout.count("refused") == 3
+
+
+def test_the_command_refuses_a_hosted_msat_rail_before_it_reports_a_missing_variable():
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("ARD_", "CAPSULE"))}
+    for command in ("seed", "run"):
+        r = subprocess.run([sys.executable, str(ARD / "demo.py"), command, "--hosted", "--rail", "local"], env=env,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 2 and "the hosted sellers take US dollars" in r.stdout and "wallet" not in r.stdout + r.stderr, r

@@ -69,6 +69,12 @@ if __name__ == "__main__":
     # run never decides, the flag does
     _args.rail = resolve_rail(_args)
     os.environ["ARD_RAIL"] = _args.rail
+    if _args.hosted and _args.command in ("seed", "run") and _args.rail != "ucp":  # before the environment's gaps: a rail it never takes
+        import wording  # noqa: E402
+
+        print(wording.HOSTED_DOLLARS_ONLY)
+        r1.say("input")
+        sys.exit(2)
     if _gap := envhelp.message(_args.command, _args.rail):
         r1.say("not_set_up")
         sys.exit(_gap + "\n(demo.py --help lists every variable.)")
@@ -392,13 +398,14 @@ def cmd_run(args) -> int:
         return 2
     failed = ""  # the R1 cause, printed after the run is closed: closing may print lines of its own
     wait = True  # whether closing the stage waits for and takes rulings
-    if args.hosted and args.rail != "ucp":
+    # the hosted sellers price in dollars, however they were chosen: --hosted, or an ARD_SELLERS left in the shell (dnsaid.sellers)
+    hosted = args.hosted or os.environ.get("ARD_SELLERS", "").strip().lower() == "hosted"
+    if hosted and args.rail != "ucp":
         print(wording.HOSTED_DOLLARS_ONLY)
         r1.say("input")
         return 2
     dns = None
     if args.hosted:
-        os.environ["ARD_SELLERS"] = "hosted"  # the same internal choice open-windows.py --hosted makes (dnsaid.sellers)
         adj.enable()  # ARD_ADJUDICATOR_URL counts only here: a dispute with a seller on another host
         try:
             dns = finder.decide()  # the run's one lookup: refused on before the stage starts (#992)

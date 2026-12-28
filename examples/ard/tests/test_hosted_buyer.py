@@ -253,6 +253,18 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
     assert os.environ["ARD_SELLERS"] == "hosted"
 
 
+def test_hosted_sellers_left_in_the_shell_never_take_an_msat_run(monkeypatch, capsys, tmp_path):
+    import demo
+    monkeypatch.setattr(demo.packs, "engine", lambda: None)
+    monkeypatch.setattr(demo.packs, "skills_checkout", lambda: None)
+    monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
+    monkeypatch.setattr(demo.pay, "from_env", lambda rail: (_ for _ in ()).throw(AssertionError("no rail is built")))
+    monkeypatch.setenv("ARD_SELLERS", "hosted")  # left by an earlier run, with no --hosted
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    assert demo.cmd_run(demo.parser().parse_args(["run", "--rail", "fake", "--home", str(tmp_path)])) == 2
+    assert "the hosted sellers take US dollars" in capsys.readouterr().out
+
+
 def test_demo_run_hosted_refuses_a_real_rail_before_anything_starts(monkeypatch, capsys, tmp_path):
     import demo
     monkeypatch.setattr(demo.packs, "engine", lambda: None)
