@@ -3,9 +3,9 @@ module github.com/action-state-group/actionstate/engine/go
 go 1.27.5
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.28.0
+	github.com/action-state-group/agent-action-capsule/go v0.31.0
 	github.com/action-state-group/capsule-evidence/go v0.8.0
-	github.com/action-state-group/checkpointed-local-log/go v0.6.0
+	github.com/action-state-group/checkpointed-local-log/go v0.8.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	golang.org/x/text v0.41.0
 	gopkg.in/yaml.v3 v3.0.1
