@@ -164,7 +164,7 @@ func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 	}
 	same := pay(account)
 	require.Equal(t, "pass", same["verdict"], "%v", same)
-	assert.Contains(t, same["say"], "You pay by invoice.")
+	assert.Contains(t, same["say"], "You pay by invoice, not recorded as refundable.")
 	assert.Contains(t, same["say"], "Your business rules admitted this order within the limit you stated, 13000.00 USD.")
 
 	moved := pay(changed)

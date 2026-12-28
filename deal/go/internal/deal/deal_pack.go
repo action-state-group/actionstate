@@ -198,7 +198,8 @@ func businessPackCard(p *admission.Pack) string {
 		fmt.Fprintf(&b, "- %s\n", businessCardRows[r.ID])
 	}
 	b.WriteString("A seller that shows no History card can still be allowed. Its record is then not checked.\n")
-	b.WriteString("Before each payment, your agent is told to show you how it pays and the limit it checked. If the order is within these rules and your other limits, it may then pay without asking you again.")
+	b.WriteString("A payment by invoice is not protected the way a refundable card payment is: whether money comes back depends on the seller. These rules set no amount limit of their own; the only limit is the one you state for each order.\n")
+	b.WriteString("Before each payment, your agent is told to show you how it pays, whether that is refundable, and the limit it checked. If the order is within these rules and your other limits, it may then pay without asking you again.")
 	return b.String()
 }
 
