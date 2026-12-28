@@ -2,6 +2,7 @@ package deal
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // otherSidesRecord appends a record to the seller's book, its block edited
@@ -95,6 +97,44 @@ func TestReceiveBookLinks(t *testing.T) {
 				assert.NotEqual(t, "in_dispute", row.(map[string]any)["status"])
 				assert.NotEqual(t, "not_met", row.(map[string]any)["value"])
 			}
+		})
+	}
+}
+
+// A record that does not fit and an honest one at one place of the other
+// side's book stop the count at that place, as any two records at one place
+// do. The report's fork_at and the words for a later record name it.
+func TestBookLinksAtOnePlace(t *testing.T) {
+	for _, badFirst := range []bool{false, true} {
+		t.Run(fmt.Sprintf("bad first %v", badFirst), func(t *testing.T) {
+			h, _ := adjudicatedDeal(t)
+			h.seller.act(t)
+			p, err := cli.LoadProfile("deal")
+			require.NoError(t, err)
+			dir := filepath.Dir(p.Connection.Database)
+			saved := filepath.Join(t.TempDir(), "saved")
+			copyDir(t, dir, saved)
+			honest := filepath.Join(t.TempDir(), "honest.json")
+			dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", honest)
+			later := filepath.Join(t.TempDir(), "later.json")
+			dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=cannot_tell", "--out", later)
+			copyDir(t, saved, dir) // the store as it was before those statements
+			other := xdealv1.RefTo(h.offer)
+			bad := otherSidesRecord(t, h, xdealv1.TypeStatement,
+				&xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "paid_as_agreed", Value: xdealv1.ValueNotMet}}},
+				func(b *xdealv1.Block) { b.AgreementRef = &other })
+
+			if badFirst {
+				assert.Equal(t, xdealv1.NotCountedAgreement, dealRun(t, "receive", bad)["record"])
+				assert.Equal(t, conflictingRecordKept, dealRun(t, "receive", honest)["record"])
+			} else {
+				assert.Equal(t, "kept, and counted", dealRun(t, "receive", honest)["record"])
+				assert.Equal(t, xdealv1.NotCountedAgreement, dealRun(t, "receive", bad)["record"])
+			}
+			cp := dealRun(t, "report", "--deal", h.dealID)["report"].(map[string]any)["rests_on"].(map[string]any)["counterparty"].(map[string]any)
+			assert.EqualValues(t, 2, cp["fork_at"])
+			assert.EqualValues(t, 1, cp["counted"])
+			assert.Equal(t, fmt.Sprintf(afterConflictKept, 2), dealRun(t, "receive", later)["record"])
 		})
 	}
 }

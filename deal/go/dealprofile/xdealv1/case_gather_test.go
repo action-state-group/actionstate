@@ -972,7 +972,8 @@ func TestTrimBookEvidenceKeepsFactsNamingAnotherBook(t *testing.T) {
 	assert.Equal(t, want, TrimBookEvidence(e, none))
 	read, err = readAnswer(none, e, dir)
 	require.NoError(t, err)
-	holder.UntimedFrom = 1
+	assert.EqualValues(t, 1, read.untimedFrom, "the first place a listed record is named at")
+	holder.UntimedFrom = read.untimedFrom
 	assert.Empty(t, CaseRecordTimes(holder.Chain, nil, holder)[0].TimedBy)
 }
 
