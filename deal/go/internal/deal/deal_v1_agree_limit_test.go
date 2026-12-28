@@ -536,7 +536,7 @@ func TestARefusalStatesAFigureOnce(t *testing.T) {
 	for reason, want := range map[string]string{
 		"the amount is over the per-purchase limit you set": "it's over the $25 per purchase in your rules",
 		"the amount is over the per-purchase limit":         "it's over $25 per purchase, the limit your rules started with. You can change it",
-		"something else":                                    "it's over the $25 per purchase in your rules",
+		"something else": "it's over the $25 per purchase in your rules",
 	} {
 		f := dealRulesFinding{ID: "r05#per_purchase", Check: "caps/1", Verdict: "fail", Disposition: "deny", Reason: reason, Limit: json.RawMessage(`2500`)}
 		assert.Equal(t, want, denialSentence(w, &dealRules{Status: "evaluated", Verdict: "deny", Findings: []dealRulesFinding{f}}, "", "", money, none), reason)
