@@ -39,20 +39,27 @@ const side = (l0) => [...l0.querySelectorAll('[data-half="missing"] p')].map((p)
 const CONFIRMED = { statement: "confirmed", their_record_id: THEIRS, role: "payer" };
 
 describe("a Mesh payer's receipt (#3667)", () => {
-  it("names the node its accounting says was paid, beside the amount, as the payer's own account", async () => {
+  it("names the node its accounting says charged, beside the amount, as the payer's own account", async () => {
     const bundle = read(`${NAME}.bundle.json`);
     const pointer = bundle.extensions["x-mesh-settlement-v1"].final_accounted;
     const peer = bundle.records.find((r) => r.capsule_id === pointer).model_attestation.compute_attestation["x-mesh-settlement-v1"].target_peer_id;
     expect(peer).toBeTruthy();
     const l0 = await draw();
-    expect(card(l0, "Paid to")).toEqual(["Paid to", peer, "Your node's account of the charge, not checked here"]);
+    expect(card(l0, "Charged by")).toEqual(["Charged by", peer, "Node id, from your node's account of the charge, not checked here"]);
     expect(card(l0, "Amount charged")[2]).toBe("Your node's account of the charge, not checked here");
     expect(card(l0, "Amount billed")).toBeUndefined();
   });
 
   it("says it is the holder's node in a copy drawn for others", async () => {
     const l0 = await draw({ carrier: "page", member: CONFIRMED });
-    expect(card(l0, "Amount charged")[2]).toBe("The holder's node's account of the charge, not checked here");
+    expect(card(l0, "Amount charged")[2]).toBe("The account of the charge by the holder's node, not checked here");
+    expect(card(l0, "Charged by")[2]).toBe("Node id, from the account of the charge by the holder's node, not checked here");
+  });
+
+  it("says a charge above the figure agreed, with both figures and no reason", async () => {
+    const l0 = await draw();
+    expect(l0.querySelector("[data-over]").textContent).toBe("Charged 1,500 sat, more than the 1 sat agreed. This receipt does not say why.");
+    expect(l0.querySelector("[data-rest]")).toBeNull();
   });
 
   it("says the other side is confirmed, and names their record", async () => {

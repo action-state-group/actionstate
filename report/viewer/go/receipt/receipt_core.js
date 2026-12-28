@@ -4860,9 +4860,9 @@
     return { label: w("l0.accounted"), value: this.d.el("span", { "data-accounted": "" }, [VS(accounted.text, accounted.source)]), note: this.accountedSource(own) };
   };
   P.accountedSource = function (own) { return w(own ? "l0.accounted.source" : "l0.accounted.source.other"); };
-  // Who the payer's accounting says was paid (#3667), beside the amount.
+  // The node the payer's accounting says charged (#3667), beside the amount.
   P.payeeCard = function (payee, own) {
-    return { label: w("l0.paid_to"), value: this.d.el("span", { class: "cv-mono", "data-paid-to": "" }, [VS(payee.id, payee.source)]), note: this.accountedSource(own) };
+    return { label: w("l0.charged_by"), value: this.d.el("span", { class: "cv-mono", "data-charged-by": "" }, [VS(payee.id, payee.source)]), note: w(own ? "l0.charged_by.source" : "l0.charged_by.source.other") };
   };
   P.headline = function (model) {
     var h = model.headline;
@@ -4892,13 +4892,16 @@
     cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
     return [dealType, this.kit.metricGrid(cards)].concat(this.restNotes(model, price));
   };
-  // Where less was billed than agreed: the two signed figures, and that the receipt does not say what happens to the rest
-  // (#3783). No figure is read from a sealed sentence.
+  // Where the charge differs from the figure agreed: the two signed figures, and that the receipt does not say why, or
+  // what happens to the rest (#3783, #3667). The agreed figure is the one invoice known when the deal was recorded, so a
+  // later invoice can put the charge above it. No figure is read from a sealed sentence.
   P.restNotes = function (model, price) {
     var accounted = model.accounted;
     if (!model.mesh_payment || accounted === undefined || accounted.state !== "stated" || typeof price !== "object" || price === null || price.msat === undefined) return [];
-    if (BigInt(accounted.amount_msat) >= BigInt(price.msat)) return [];
-    var notes = [this.p(w("l0.rest", { billed: VS(accounted.text, accounted.source), agreed: VS(price.value, price.src) }), { "data-rest": "" })];
+    if (BigInt(accounted.amount_msat) === BigInt(price.msat)) return [];
+    var figures = { billed: VS(accounted.text, accounted.source), agreed: VS(price.value, price.src) };
+    if (BigInt(accounted.amount_msat) > BigInt(price.msat)) return [this.p(w("l0.over", figures), { "data-over": "" })];
+    var notes = [this.p(w("l0.rest", figures), { "data-rest": "" })];
     if (model.not_refundable !== undefined) notes.push(this.p(w("l0.rest.not_refundable"), { "data-not-refundable": "" }));
     return notes;
   };
