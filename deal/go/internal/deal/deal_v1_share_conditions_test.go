@@ -1,0 +1,185 @@
+package deal
+
+import (
+	"bytes"
+	"encoding/json"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// actionstate#3853: an amount in minor units, a quantity, a date and a date
+// with a time in an offer's conditions are ordinary terms, not private data.
+
+func offerWithConditions(conditions string) func(string) string {
+	return func(key string) string {
+		return strings.Replace(offerTo(key), `"terms": {`, `"terms": {"conditions": `+conditions+`,`, 1)
+	}
+}
+
+func TestOrdinaryTermsReachTheCounterpartyCopy(t *testing.T) {
+	for name, conditions := range map[string]string{
+		"a refundable deposit": `{"seller_terms": "A deposit of $60.00 is charged.", "refundable": "part", "non_refundable_minor": "6000", "return_until": "2027-01-08"}`,
+		"a fee":                `{"seller_terms": "A $25.00 return fee is deducted.", "refundable": "true", "fee_minor": "2500"}`,
+		"a fee and a date":     `{"fee_minor": "5000", "cancel_until": "2027-01-01"}`,
+		"a quantity":           `{"quantity": "1200"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := placeDealOffering(t, offerWithConditions(conditions))
+			dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the reader", "--bundle", filepath.Join(t.TempDir(), "copy.json"))
+		})
+	}
+}
+
+// dealWithTerms runs an agreed deal whose offer holds conditions up to the
+// buyer's counterparty copy, and returns the first refusal and what the steps
+// wrote to standard error.
+func dealWithTerms(t *testing.T, conditions string) (refusal, told string) {
+	t.Helper()
+	usePluginVerify(t)
+	seller, buyer := newV1Side(t), newV1Side(t)
+	dir := t.TempDir()
+	offerFile := filepath.Join(dir, "offer.json")
+	agreementFile := filepath.Join(dir, "agreement.json")
+	var errs bytes.Buffer
+	run := func(args ...string) (map[string]any, bool) {
+		full := append([]string{"--profile", "deal", "deal"}, args...)
+		confirmTypedBuyerOpen(t, full)
+		cmd := testCommand()
+		var out bytes.Buffer
+		cmd.SetOut(&out)
+		cmd.SetErr(&errs)
+		cmd.SetArgs(full)
+		if err := cmd.ExecuteContext(t.Context()); err != nil {
+			refusal = err.Error()
+			return nil, false
+		}
+		var v map[string]any
+		_ = json.Unmarshal(out.Bytes(), &v)
+		return v, true
+	}
+	res, ok := run("offer", "--input", writeJSON(t, offerWithConditions(conditions)(seller.party.signer)), "--out", offerFile)
+	if !ok {
+		return refusal, errs.String()
+	}
+	dealID, offer := res["deal_id"].(string), res["offer"].(string)
+	seller.act(t)
+	for _, step := range [][]string{{"receive", offerFile}, {"agree", offer, "--admit", sealAdmit(t, "GO"), "--out", agreementFile}} {
+		if _, ok = run(step...); !ok {
+			return refusal, errs.String()
+		}
+	}
+	buyer.act(t)
+	for _, step := range [][]string{
+		{"receive", agreementFile},
+		{"agree", offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(dir, "buyer.json")},
+		{"note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening)},
+		{"tick", "--now"},
+		{"report", "--deal", dealID, "--share", "counterparty", "--to", "the reader", "--bundle", filepath.Join(dir, "copy.json")},
+	} {
+		if _, ok = run(step...); !ok {
+			return refusal, errs.String()
+		}
+	}
+	return "", errs.String()
+}
+
+// A code, a card, an account number, a phone or a house number in the same
+// terms is refused as before, and the refusal names the term, never a value.
+func TestPrivateDigitsInTermsAreStillRefused(t *testing.T) {
+	for name, c := range map[string]struct{ conditions, term, value string }{
+		"a one-time code":             {`{"note": "your code is 481516"}`, "note", "481516"},
+		"the same digits, other name": {`{"pickup": "481516"}`, "pickup", "481516"},
+		"a house number":              {`{"house": "4815"}`, "house", "4815"},
+		"a card under a fee's name":   {`{"fee_minor": "4111111111111111"}`, "fee_minor", "4111111111111111"},
+		"seven digits as a fee":       {`{"fee_minor": "1000000"}`, "fee_minor", "1000000"},
+		"a code beside an amount":     {`{"fee_minor": "6000", "door_code": "6000"}`, "door_code", "6000"},
+		"a phone":                     {`{"contact": "+1 555 010 7788"}`, "contact", "010 7788"},
+		"an account under a new name": {`{"payout": "12345678901"}`, "payout", "12345678901"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			refusal, _ := dealWithTerms(t, c.conditions)
+			require.NotEmpty(t, refusal)
+			assert.Contains(t, refusal, "terms.conditions."+c.term)
+			assert.NotContains(t, refusal, c.value)
+		})
+	}
+}
+
+// Six digits are an amount; seven are not, and the refusal says how to write
+// a larger one.
+func TestAnAmountOfUpToSixDigitsPasses(t *testing.T) {
+	for _, conditions := range []string{`{"fee_minor": "999999"}`, `{"fee": "$15,000.00"}`, `{"deposit_minor": "$15,000.00"}`} {
+		refusal, _ := dealWithTerms(t, conditions)
+		assert.Empty(t, refusal, conditions)
+	}
+	refusal, _ := dealWithTerms(t, `{"deposit_minor": "1000000"}`)
+	assert.Contains(t, refusal, "too long for this version")
+	assert.Contains(t, refusal, "$15,000.00")
+}
+
+func TestOrdinaryTermsWithATimeReachTheCounterpartyCopy(t *testing.T) {
+	for _, conditions := range []string{
+		`{"seller_terms": "Check-in is 2026-12-28 11:09.", "refundable": "true", "cancel_before_check_in_hours": "48"}`,
+		`{"check_in": "2026-12-28 21:30"}`,
+	} {
+		refusal, _ := dealWithTerms(t, conditions)
+		assert.Empty(t, refusal, conditions)
+	}
+}
+
+// The party's own input is rewritten and says so; the other forms of a time
+// pass or are refused by name, and none is changed unsaid.
+func TestATimeInATermIsWrittenWithATBeforeSigning(t *testing.T) {
+	for given, written := range map[string]string{
+		"2026-12-28 21:30":       "2026-12-28T21:30",
+		"2026-12-28 21:30:05":    "2026-12-28T21:30:05",
+		"2026-12-28 21:30Z":      "2026-12-28T21:30Z",
+		"2026-12-28 21:30+01:00": "2026-12-28T21:30+01:00",
+	} {
+		refusal, told := dealWithTerms(t, `{"check_in": "`+given+`"}`)
+		assert.Empty(t, refusal, given)
+		assert.Contains(t, told, "terms.conditions.check_in: written as "+written+"\n", given)
+	}
+	for _, given := range []string{"2026-12-28T21:30:05Z", "2026-12-28T21:30+01:00"} {
+		refusal, told := dealWithTerms(t, `{"check_in": "`+given+`"}`)
+		assert.Empty(t, refusal, given)
+		assert.NotContains(t, told, "written as", given)
+	}
+}
+
+// A record that arrives signed is not rewritten.
+func TestWriteTermTimesLeavesOtherTextAlone(t *testing.T) {
+	c := map[string]string{"a": "until 2026-13-40 21:30", "b": "room 12 2026-12-28", "c": "2026-12-28T21:30"}
+	var told bytes.Buffer
+	writeTermTimes(&told, c)
+	assert.Equal(t, map[string]string{"a": "until 2026-13-40 21:30", "b": "room 12 2026-12-28", "c": "2026-12-28T21:30"}, c)
+	assert.Empty(t, told.String())
+}
+
+func TestAnIntentNotesTermTimeIsWrittenWithAT(t *testing.T) {
+	var told bytes.Buffer
+	out := writeIntentTimes(&told, []byte(`{"verbatim":"x 2026-12-28 21:30","asked":{"item":"room","conditions":{"check_in":"2026-12-28 21:30"}}}`))
+	assert.JSONEq(t, `{"verbatim":"x 2026-12-28 21:30","asked":{"item":"room","conditions":{"check_in":"2026-12-28T21:30"}}}`, string(out))
+	assert.Contains(t, told.String(), "terms.conditions.check_in: written as 2026-12-28T21:30")
+
+	for _, raw := range []string{`not json`, `{"verbatim":"x"}`, `{"asked":{"conditions":{"a":"b"}}}`,
+		`{"asked":{"conditions":{"a":"2026-12-28 21:30"}}} {"verbatim":"y"}`,
+		`{"asked":{"conditions":{"a":"2026-12-28 21:30"}}} trailing`} {
+		told.Reset()
+		assert.Equal(t, raw, string(writeIntentTimes(&told, []byte(raw))))
+		assert.Empty(t, told.String())
+	}
+}
+
+// A condition the refused page does not hold is not blamed for the refusal.
+func TestARefusalNamesOnlyTermsThePageHolds(t *testing.T) {
+	events := []sealedEvent{{Event: dealEvent{Intent: &dealIntent{Asked: dealTerms{Conditions: map[string]string{"door_code": "481516"}}}}}}
+	secrets := []string{"481516"}
+	assert.Equal(t, "terms.conditions.door_code", gateRefusedTerms([]byte(`{"door_code":"481516"}`), events, secrets, nil, nil, nil))
+	assert.Empty(t, gateRefusedTerms([]byte(`{"other":"999999"}`), events, secrets, nil, nil, nil))
+	assert.Empty(t, gateRefusedTerms([]byte(`{"other":"94815169"}`), events, secrets, nil, nil, nil), "the value inside a longer number is another number")
+}

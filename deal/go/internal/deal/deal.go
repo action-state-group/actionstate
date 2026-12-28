@@ -1094,6 +1094,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 					if raw, err = cli.ReadInput(path); err != nil {
 						return err
 					}
+					raw = writeIntentTimes(c.ErrOrStderr(), raw)
 				}
 				if path, _ := c.Flags().GetString("opening"); path != "" {
 					if opening, err = cli.ReadInput(path); err != nil {
@@ -1790,6 +1791,12 @@ func dealNoteCommand() *cobra.Command {
 				return err
 			}
 		}
+		if ev.Intent != nil {
+			writeTermTimes(c.ErrOrStderr(), ev.Intent.Asked.Conditions)
+		}
+		if ev.Change != nil && ev.Change.Terms != nil {
+			writeTermTimes(c.ErrOrStderr(), ev.Change.Terms.Conditions)
+		}
 		if err := normalizeNote(&ev); err != nil {
 			return err
 		}
@@ -2480,6 +2487,9 @@ func dealCheckCommand() *cobra.Command {
 		if err = cli.DecodeJSONAs("--input", raw, &snap); err != nil {
 			return err
 		}
+		if snap.Terms != nil {
+			writeTermTimes(c.ErrOrStderr(), snap.Terms.Conditions)
+		}
 		staleAfter, _ := c.Flags().GetDuration("stale-after")
 		if staleAfter < time.Minute {
 			return cli.InputError("--stale-after must be at least one minute")
@@ -2970,6 +2980,9 @@ func dealCloseCommand() *cobra.Command {
 		}
 		if !slices.Contains([]string{"received", "pending", "not_received", "not_selected", "called_off"}, in.Status) {
 			return cli.InputError("status must be received, pending, not_received, not_selected or called_off")
+		}
+		if in.Delivered != nil {
+			writeTermTimes(c.ErrOrStderr(), in.Delivered.Conditions)
 		}
 		if err = normalizeTerms(in.Delivered); err != nil {
 			return err

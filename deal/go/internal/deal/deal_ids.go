@@ -49,6 +49,17 @@ func scanRecord(record map[string]interface{}, localValues []string) error {
 	return sealError(err)
 }
 
+var conditionPath = regexp.MustCompile(`\.conditions\.([a-z][a-z0-9_]*)$`)
+
+// refusedCondition is the condition name a refusal's path ends in, or "".
+func refusedCondition(detail string) string {
+	m := conditionPath.FindStringSubmatch(detail)
+	if m == nil {
+		return ""
+	}
+	return m[1]
+}
+
 var prohibitedWord = regexp.MustCompile(`^prohibited word "([^"]*)"`)
 
 // sealError is a record's refusal by the profile's checks (a
@@ -64,6 +75,13 @@ func sealError(err error) error {
 	case dealprofile.StagePersonalData:
 		switch {
 		case strings.HasPrefix(se.Detail, "raw phone number"):
+			if name := refusedCondition(se.Detail); name != "" {
+				msg := "refusing to seal: the record would carry a raw phone number in terms.conditions." + printableTerm(name)
+				if amountConditionNames[name] {
+					msg = "refusing to seal: the amount in terms.conditions." + name + " is too long for this version (seven digits or more reads as a phone number); write it with its currency, as \"$15,000.00\""
+				}
+				return cli.InputError(msg)
+			}
 			return cli.InputError("refusing to seal: the record would carry a raw phone number; keep it out of claims and tokens")
 		case strings.HasPrefix(se.Detail, "raw email address"):
 			return cli.InputError("refusing to seal: the record would carry a raw email address")
