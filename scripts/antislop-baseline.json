@@ -1,0 +1,214 @@
+{
+ "capsule-cli/cmd/skillgen": {
+  "safetyassert": 1
+ },
+ "deal/go": {
+  "nomonkeypatch": 69,
+  "noreflect": 1,
+  "nountypedmap": 21,
+  "safetyassert": 14
+ },
+ "deal/go/agentact": {
+  "safetyassert": 1
+ },
+ "deal/go/agentactexample": {
+  "nountypedmap": 9,
+  "safetyassert": 4
+ },
+ "deal/go/dealprofile": {
+  "noadhoctypeswitch": 10,
+  "noanyreturn": 8,
+  "noerrorassert": 1,
+  "noreflect": 2,
+  "nountypedmap": 41,
+  "safetyassert": 28
+ },
+ "deal/go/dealprofile/xdealv1": {
+  "noadhoctypeswitch": 3,
+  "noanyreturn": 7,
+  "noerrorassert": 1,
+  "nolaundering": 1,
+  "nomonkeypatch": 5,
+  "noreflect": 8,
+  "nountypedmap": 339,
+  "safetyassert": 197
+ },
+ "deal/go/internal/deal": {
+  "noadhoctypeswitch": 37,
+  "noanyreturn": 31,
+  "nomonkeypatch": 244,
+  "noreflect": 6,
+  "nountypedmap": 1191,
+  "safetyassert": 3591
+ },
+ "deal/go/internal/v1body": {
+  "noadhoctypeswitch": 1,
+  "nolaundering": 1
+ },
+ "deal/go/rowstatus": {
+  "noreflect": 1,
+  "safetyassert": 1
+ },
+ "deal/go/scripts/studioreplay": {
+  "noerrorassert": 1,
+  "nountypedmap": 2,
+  "safetyassert": 9
+ },
+ "deal/go/settlement": {
+  "noadhoctypeswitch": 1,
+  "noanyreturn": 1,
+  "nountypedmap": 37,
+  "safetyassert": 39
+ },
+ "deal/go/settlementplugin": {
+  "nountypedmap": 1,
+  "safetyassert": 2
+ },
+ "deal/go/test/interop/caller-sealed": {
+  "safetyassert": 1
+ },
+ "engine/go/canon": {
+  "noanyreturn": 2
+ },
+ "engine/go/cmd/capsule-engine": {
+  "nountypedmap": 3
+ },
+ "engine/go/guard": {
+  "noadhoctypeswitch": 2,
+  "noreflect": 1,
+  "nountypedmap": 1,
+  "safetyassert": 2
+ },
+ "engine/go/guard/external": {
+  "safetyassert": 1
+ },
+ "engine/go/internal/refusalvec": {
+  "noadhoctypeswitch": 1,
+  "noanyreturn": 1
+ },
+ "engine/go/negotiation": {
+  "noadhoctypeswitch": 2
+ },
+ "engine/go/outcomes": {
+  "noadhoctypeswitch": 5,
+  "noanyreturn": 5,
+  "nountypedmap": 6
+ },
+ "engine/go/pack": {
+  "noadhoctypeswitch": 14,
+  "noanyreturn": 9,
+  "nountypedmap": 1,
+  "safetyassert": 67
+ },
+ "engine/go/referee": {
+  "noadhoctypeswitch": 5,
+  "noanyreturn": 3,
+  "nountypedmap": 20,
+  "safetyassert": 20
+ },
+ "internal/plugin/contractplugin": {
+  "noadhoctypeswitch": 3,
+  "noanyreturn": 5,
+  "noreflect": 1,
+  "nountypedmap": 14,
+  "safetyassert": 2
+ },
+ "internal/plugin/presentationplugin": {
+  "noadhoctypeswitch": 1,
+  "nomonkeypatch": 4,
+  "nountypedmap": 47,
+  "safetyassert": 16
+ },
+ "internal/plugin/resultplugin": {
+  "nountypedmap": 29,
+  "safetyassert": 24
+ },
+ "internal/plugin/standardhistory": {
+  "noadhoctypeswitch": 3,
+  "noanyreturn": 4,
+  "noreflect": 1,
+  "nountypedmap": 15,
+  "safetyassert": 26
+ },
+ "internal/plugin/standardhistoryhost": {
+  "safetyassert": 1
+ },
+ "internal/plugin/testtmp": {
+  "noerrorassert": 1
+ },
+ "judge/go": {
+  "noadhoctypeswitch": 1,
+  "nountypedmap": 5
+ },
+ "plugin/go/internal/actionstate": {
+  "noadhoctypeswitch": 2,
+  "noreflect": 2,
+  "nountypedmap": 12,
+  "safetyassert": 7
+ },
+ "plugin/go/internal/check": {
+  "nountypedmap": 3,
+  "safetyassert": 1
+ },
+ "plugin/go/internal/hostile": {
+  "noerrorassert": 1,
+  "nountypedmap": 2
+ },
+ "report/go": {
+  "noadhoctypeswitch": 3,
+  "noanyreturn": 1,
+  "nountypedmap": 87,
+  "safetyassert": 118
+ },
+ "report/go/internal/book": {
+  "noadhoctypeswitch": 5,
+  "noanyreturn": 3,
+  "noerrorassert": 2,
+  "nomonkeypatch": 29,
+  "noreflect": 1,
+  "nountypedmap": 119,
+  "safetyassert": 173
+ },
+ "report/go/scripts/bookdemo": {
+  "safetyassert": 1
+ },
+ "report/viewer/go/chartspec": {
+  "noadhoctypeswitch": 6,
+  "noanyreturn": 7,
+  "nountypedmap": 58,
+  "safetyassert": 47
+ },
+ "report/viewer/go/checkup": {
+  "nountypedmap": 1
+ },
+ "report/viewer/go/emitter": {
+  "noadhoctypeswitch": 2,
+  "noanyreturn": 3,
+  "nountypedmap": 15,
+  "safetyassert": 9
+ },
+ "report/viewer/go/historyselection": {
+  "nountypedmap": 1
+ },
+ "report/viewer/go/presentation": {
+  "noanyreturn": 3,
+  "nountypedmap": 12,
+  "safetyassert": 2
+ },
+ "report/viewer/go/receipt": {
+  "nountypedmap": 2,
+  "safetyassert": 1
+ },
+ "report/viewer/go/receipt/internal/writer": {
+  "noadhoctypeswitch": 1,
+  "noanyreturn": 3,
+  "safetyassert": 2
+ },
+ "test/interop/goose-capsule": {
+  "nountypedmap": 1
+ },
+ "test/interop/responder": {
+  "nountypedmap": 2,
+  "safetyassert": 1
+ }
+}
