@@ -1,0 +1,1 @@
+- ARD set-up can read a release set that states its engine version (from set 13): the checker it fetches is pinned at the v0.49.0 commit.
