@@ -6832,8 +6832,8 @@
   // The headline where both sides recorded and the buyer's records add up to less than the seller's. Null where either side cannot be added (two units, one reference on two records) or a receive fee is in it.
   P.refundShortfall = function (model, records) {
     var self = this;
-    // "of it" only where each of the buyer's records can be of one of the seller's transfers.
-    if (!records.got.every(function (g) { return records.sent.some(function (s) { return !otherTransfer(vof(s.leg).payment_ref, vof(g.leg).payment_ref); }); })) return null;
+    // "of it" only where each of the buyer's records carries the transfer reference of one of the seller's.
+    if (!records.got.every(function (g) { return records.sent.some(function (s) { return sameTransfer(vof(s.leg).payment_ref, vof(g.leg).payment_ref); }); })) return null;
     var side = function (steps, member) {
       var money = steps.map(function (s) { return self.rawMoney(s, member); });
       if (money.indexOf(null) >= 0 || sameReferences(steps) !== "none") return null;
@@ -6962,14 +6962,17 @@
     };
     return id(a) !== id(b);
   }
-  // Which records name the same transfer as another: "none", "all" (every pair) or "some". No reference, or cash, says nothing.
+  // True where both references are given and name one transfer. No kind, no value, or cash, says nothing.
+  function sameTransfer(a, b) {
+    return a !== null && b !== null && a.type !== "" && a.type !== CASH_REF && a.value !== "" && b.value !== "" && a.type === b.type && !otherTransfer(a, b);
+  }
+  // Which records name the same transfer as another: "none", "all" (every pair) or "some".
   function sameReferences(steps) {
     var same = 0, pairs = 0;
     steps.forEach(function (s, i) {
       steps.slice(i + 1).forEach(function (t) {
-        var a = vof(s.leg).payment_ref, b = vof(t.leg).payment_ref;
         pairs++;
-        if (a !== null && b !== null && a.type !== "" && a.type !== CASH_REF && a.value !== "" && b.value !== "" && a.type === b.type && !otherTransfer(a, b)) same++;
+        if (sameTransfer(vof(s.leg).payment_ref, vof(t.leg).payment_ref)) same++;
       });
     });
     return same === 0 ? "none" : same === pairs ? "all" : "some";

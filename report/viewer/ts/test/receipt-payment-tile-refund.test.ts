@@ -498,7 +498,7 @@ describe.each(PAGES)(
           refs: ["a", "a", "b"],
         }),
       ).toBe(
-        `${who} made 3 refund records, some with the same transfer reference. ${tail}`,
+        `${who} recorded 3 refunds, some under the same transfer reference, so they may be one transfer recorded more than once. ${tail.replace("This file", "This copy")}`,
       );
     });
     it("names the amounts of two currencies", async () => {
@@ -602,4 +602,62 @@ describe("two refunds, one of another payment", () => {
       "Payment recorded; the buyer recorded receiving $52.00 back in total.",
     );
   });
+});
+
+describe("'of it' only of the same transfer reference", () => {
+  it("is said where both records carry it", async () => {
+    expect(await draw("buyer", "2000", "1000", HEADLINE)).toBe(
+      "The seller recorded refunding $20.00; you recorded receiving $10.00 of it.",
+    );
+  });
+  it.each(["", "t9"])(
+    "is not said where the buyer's reference is %j",
+    async (ref) => {
+      expect(await draw("buyer", "2000", "1000", HEADLINE, ref)).toBe(
+        `The seller recorded refunding $20.00; you recorded receiving $10.00 · ${NOT}`,
+      );
+    },
+  );
+});
+
+describe("three amounts", () => {
+  const THREE = ["1000", "2000", "500"];
+  it("are listed with commas and one 'and' under the amount", async () => {
+    expect(await draw("buyer", THREE, null)).toContain(
+      `${S} $10.00, $20.00 and $5.00 · you have not recorded receiving them`,
+    );
+  });
+  it("are listed the same way in the headline of two currencies", async () => {
+    expect(
+      await headlineOfSent("buyer", THREE, {
+        currencies: ["USD", "EUR", "USD"],
+      }),
+    ).toBe(
+      `The seller recorded refunds of $10.00, 20.00 EUR and $5.00 to you. ${YOU}`,
+    );
+  });
+});
+
+describe("records under one reference are added nowhere on the page", () => {
+  it.each<[string | null]>([[null], ["1000"]])(
+    "with the buyer's record %s",
+    async (got) => {
+      for (const page of ["buyer", "seller", "shared-buyer"] as const) {
+        const whole = await draw(
+          page,
+          ["1000", "2000"],
+          got,
+          "[data-surface]",
+          undefined,
+          false,
+          false,
+          undefined,
+          { refs: ["a", "a"] },
+        );
+        expect(whole).not.toContain("$30.00");
+        const all = document.body.textContent ?? "";
+        expect(all).not.toContain("$30.00");
+      }
+    },
+  );
 });
