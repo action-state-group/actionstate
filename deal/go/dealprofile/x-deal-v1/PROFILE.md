@@ -298,6 +298,12 @@ two, once the deadline has passed and unless that ruling is stamped in time, say
 counts". Where the deadline cannot be computed, no ruling is known to be in time, so it says this of
 any one ruling. A refusal notice carries no stamp and orders nothing.
 
+With a backup named, a ruling is final under section 16.1 and in `ruling.finality` only when it is also
+the ruling that counts under "One ruling counts". A ruling not known to count states `finality`
+`provisional` in a report, whatever its `final` mark and `challenge_by`. A History card does not count
+it as final, and a page shows it as "a ruling in these records". Its `final` mark, its `challenge_by`
+and the time to challenge it are unchanged.
+
 With a backup named, a refusal notice's `note` is the referee's word about itself: "no ruling will
 be made on this dispute" does not speak for the backup, and a page does not show it as if it did.
 
