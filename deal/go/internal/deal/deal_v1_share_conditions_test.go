@@ -574,3 +574,38 @@ func TestARecordToSendNamingTheAccountIsNotSealed(t *testing.T) {
 	// Nothing was sealed, so the act is still to be done.
 	dealRun(t, send("R123")...)
 }
+
+// actionstate#3827: within one deal a number always gives the same value;
+// values from different deals cannot be compared.
+func TestAnAccountsValueIsOfItsDeal(t *testing.T) {
+	const note = `{"source":"the shop","terms":{"conditions":{"bank_account":"%s"}}}`
+	first := stickerDeal(t, "card", false)
+	second := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","channel":"web",
+		"intent":{"verbatim":"buy another sticker","max_total_minor":500,"allowed":["pay"]},
+		"who":{"name":"Sticker Marketplace","domain":"stickers.example"},
+		"terms":{"item":"otter sticker","price_minor":454,"currency":"USD"},
+		"recourse":{"rail":"card","refundable":true}}`))["deal_id"].(string)
+	values := func(id string, accounts ...string) []string {
+		for _, account := range accounts {
+			dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, fmt.Sprintf(note, account)))
+		}
+		var out []string
+		withSession(t, func(s *dealSession) {
+			events, err := s.accountSteps(t.Context(), id)
+			require.NoError(t, err)
+			for _, se := range events {
+				for _, terms := range eventTerms(se.Event) {
+					if v := terms.Conditions[bankAccountCondition]; v != "" {
+						out = append(out, v)
+					}
+				}
+			}
+		})
+		require.Len(t, out, len(accounts))
+		return out
+	}
+	one := values(first, "GB29 NWBK 6016 1331 9268 19", "gb29nwbk60161331926819")
+	assert.Equal(t, one[0], one[1])
+	other := values(second, "GB29NWBK60161331926819")
+	assert.NotEqual(t, one[0], other[0])
+}
