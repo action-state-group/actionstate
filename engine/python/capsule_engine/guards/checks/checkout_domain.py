@@ -7,6 +7,8 @@ stated them.
 """
 from __future__ import annotations
 
+from datetime import datetime
+
 from ..action import Action
 from ..capsule import ConstraintOutcome, not_applicable_evidence
 from ..history import History, Query
@@ -24,6 +26,10 @@ def _outcome(result: str, reason: str, evidence: dict) -> CheckOutcome:
         id=_CHECK_ID, result=result, reason=reason, evidence=evidence, check_type="policy", method=_METHOD))
 
 
+def _instant(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
 def check_checkout_domain(action: Action, history: History, *, action_classes: list[str]) -> CheckOutcome:
     if action.action_class not in action_classes:
         return _outcome("n/a", "the rule is not configured for this action class",
@@ -36,7 +42,10 @@ def check_checkout_domain(action: Action, history: History, *, action_classes: l
     evidence = {"shop_domain": shop, "checkout_domain": paid_on}
     if shop == paid_on:
         return _outcome("pass", "the payment is entered on the shop's own website", evidence)
+    at = _instant(action.resolved_timestamp())
     for record in history.find(Query()):
+        if _instant(record.capsule["timestamp"]) > at:
+            continue
         payload = record.capsule.get("asg_payload") or {}
         if ((record.capsule.get("disposition") or {}).get("decision") == "accept"
                 and (site(payload.get("shop_domain")), site(payload.get("checkout_domain"))) == (shop, paid_on)):

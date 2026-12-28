@@ -1120,7 +1120,12 @@ func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constra
 	if shop == paidOn {
 		return decided(id, method, Pass, canon.Obj(evidence...))
 	}
+	at, err := parseInstant(a.Timestamp)
 	for _, r := range h.find(Query{}) {
+		ts, terr := parseInstant(r.Timestamp)
+		if err != nil || terr != nil || ts.After(at) {
+			continue
+		}
 		if r.accepted() && site(r.ShopDomain) == shop && site(r.CheckoutDomain) == paidOn {
 			return decided(id, method, Pass, canon.Obj(append(evidence, canon.M("prior_capsule_id", canon.Str(r.CapsuleID)))...))
 		}

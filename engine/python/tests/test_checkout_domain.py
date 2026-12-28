@@ -37,6 +37,7 @@ def test_the_first_time_on_another_website_fails_and_an_accepted_pair_passes():
     assert _judge() == "fail"
     assert _judge(_earlier()) == "pass"
     assert _judge(_earlier(decision="escalate")) == "fail"
+    assert _judge({**_earlier(), "timestamp": "2026-11-01T12:00:00Z"}) == "fail"
     assert _judge(_earlier(shop="other.example")) == "fail"
     assert _judge(_earlier(paid_on="other-pay.example")) == "fail"
 
