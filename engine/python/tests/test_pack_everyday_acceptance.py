@@ -409,7 +409,7 @@ def test_records_are_pack_attributed_and_observe_mode(run):
         assert capsule["asg_payload"]["manifest_digest"] == installed.resolved.manifest_digest, name
         assert capsule["asg_payload"]["checkpoint"].get("dry_run") is (True if name not in REAL_RUN else None), name
     assert activation["asg_payload"]["detail"]["packs"] == [
-        {"pack_id": "asg/everyday/0.3.12", "digest": installed.pack.definition_digest(), "mode": "observe"}
+        {"pack_id": "asg/everyday/0.3.13", "digest": installed.pack.definition_digest(), "mode": "observe"}
     ]
 
 
@@ -469,7 +469,7 @@ def test_outgoing_content_is_not_on_any_record(run):
     assert "482913" not in FIXTURE_PATH.read_text()
     # The sealed evidence carries pattern ids only, nothing derived from the content.
     assert _constraint(capsules["credential-in-content"], "credential_pattern")["evidence_digest"] == json_digest(
-        {"matched_pattern_ids": ["one_time_code"], "pattern_ids": ["card_security_code", "one_time_code", "password_value"]}
+        {"matched_pattern_ids": ["one_time_code"], "pattern_ids": ["card_security_code", "one_time_code", "password_value", "pin_value"]}
     )
 
 

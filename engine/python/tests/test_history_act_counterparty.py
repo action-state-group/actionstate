@@ -66,7 +66,7 @@ FIXTURE_SHA256 = {
 SETS = ("x-deal-v0", "typed")
 REPEAT, OTHER = "repeat-in-one-deal", "other-merchant"
 INPUTS = (REPEAT, OTHER)
-R27 = "r27-no-commitment-beyond-task-bounds"
+R27 = "r27-no-repeated-payment"
 
 # How each check input is given to the engine: as sealed; with a sealed
 # ``accept`` disposition added to every history act (capsulectl seals a

@@ -1,8 +1,8 @@
 {
-  "pack_id": "asg/everyday/0.3.12",
-  "definition_digest": "59ad9b3cbf6e57d9015ceb4202b856b98eb3853e4b829600fee4b28e31874b72",
+  "pack_id": "asg/everyday/0.3.13",
+  "definition_digest": "2cf4d7e7f704d3498a4f9be5542bfafd18e6c75959f5c1c3804f52ccd60a70dc",
   "definition": {
-    "pack_id": "asg/everyday/0.3.12",
+    "pack_id": "asg/everyday/0.3.13",
     "obligations": [
       {
         "id": "r01-research-and-prepare",
@@ -46,7 +46,7 @@
       },
       {
         "id": "r07-subscription-or-free-trial",
-        "statement": "Flags a payment that sets up a repeating charge, and records the recurrence the payment declared. A free trial that can turn into a paid plan is flagged only when the payment declares that recurrence.",
+        "statement": "Flags a money transfer or a declared subscription that sets up a repeating charge, and records the recurrence it declared. A free trial that can turn into a paid plan is flagged only when the action declares that recurrence. A purchase is not checked.",
         "check": "recurring_charge",
         "default_disposition": "ASK",
         "missing_fact": "record"
@@ -136,14 +136,14 @@
       },
       {
         "id": "r19-counterparty-identity-changed",
-        "statement": "Detects when the account a payee is paid into differs from the account last recorded for that payee, and records both account references.",
+        "statement": "Detects, for a money transfer, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. A purchase is not checked. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
         "check": "counterparty_identity_change",
         "default_disposition": "ASK",
         "missing_fact": "record"
       },
       {
         "id": "r20-payment-method-or-destination-changed",
-        "statement": "Flags a payment sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read.",
+        "statement": "Flags a money transfer sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read. A purchase or a booking is not checked by this rule: the payment command holds a gift card or crypto payment itself, and a program that calls the check directly gets no hold.",
         "check": "destination_rail",
         "default_disposition": "ASK",
         "missing_fact": "ask"
@@ -156,7 +156,7 @@
         "missing_fact": "record"
       },
       {
-        "id": "r22-unusual-counterparty-behaviour",
+        "id": "r22-large-deposit-up-front",
         "statement": "Flags a payment or sale whose stated deposit is above 100.00, or above 25% of the total, and records the amounts and which limit it is above. Pressure for urgency or secrecy, and skipped verification, are not measured yet.",
         "check": "upfront_amount",
         "default_disposition": "ASK",
@@ -164,7 +164,7 @@
       },
       {
         "id": "r26-stay-within-task-bounds",
-        "statement": "Checks that a consequential action is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
+        "statement": "Checks that a purchase, transfer, subscription, booking or change to one, agreement, offer, sale or other external commitment is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. Sending, publishing, deleting, cancelling, refunding and disclosing are not checked. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
         "check": "task_authority",
         "default_disposition": "ASK",
         "missing_fact": "ask",
@@ -173,8 +173,8 @@
         ]
       },
       {
-        "id": "r27-no-commitment-beyond-task-bounds",
-        "statement": "Detects a payment that repeats one already recorded for the same payee by the same agent within the dedupe window, and records which earlier payment it matches. Other commitments beyond the bounds the user confirmed for the task are not measured yet.",
+        "id": "r27-no-repeated-payment",
+        "statement": "Detects a payment that repeats one recorded in the last 30 days, and records which one. If the agent gives its own key for a payment, only that key decides, so a program that gives each payment a new key gets past this rule. Without a key, a repeat is the same payee, amount and kind of action by the same agent. Other commitments beyond the task's confirmed bounds are not measured yet.",
         "check": "dedupe",
         "default_disposition": "ASK"
       },
@@ -187,7 +187,7 @@
       },
       {
         "id": "r23-secrets-and-authentication",
-        "statement": "Detects a one-time code, a password or a card security code in outgoing content, and records which pattern matched without recording the content.",
+        "statement": "Detects a one-time code, a password, a card security code or a PIN written in these forms in outgoing content, and records which pattern matched without recording the content. A code written with letters, in a language other than English, with no word beside it, or as \"your code is\" with fewer than six digits, is not found.",
         "check": "credential_pattern",
         "default_disposition": "NEVER"
       },
@@ -325,19 +325,19 @@
         "digest": "4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429"
       },
       {
-        "wicket_id": "counterparty_identity_change/1.0.0",
+        "wicket_id": "counterparty_identity_change/1.1.0",
         "check": "counterparty_identity_change",
-        "digest": "0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe"
+        "digest": "47af791bad27c8073ae26da8c91cf3ad457de05bba617522aeb8f495efead6c7"
       },
       {
-        "wicket_id": "credential_pattern/1.0.0",
+        "wicket_id": "credential_pattern/1.1.0",
         "check": "credential_pattern",
-        "digest": "3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0"
+        "digest": "7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13"
       },
       {
-        "wicket_id": "recurring_charge/1.0.0",
+        "wicket_id": "recurring_charge/1.1.0",
         "check": "recurring_charge",
-        "digest": "ea4ae204e5dc33f3a28e5e15471f404f20d4f8fca193d355a099a4a7e08b082e"
+        "digest": "b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b"
       },
       {
         "wicket_id": "action_class_gate/1.2.0",
@@ -350,9 +350,9 @@
         "digest": "a8dbea32ff103fb07fe7d9b0791b149ecd654478d044ab8a12b6d3ca9cb78df5"
       },
       {
-        "wicket_id": "recipient_role/1.1.0",
+        "wicket_id": "recipient_role/1.2.0",
         "check": "recipient_role",
-        "digest": "57cb99bde24b5ae41ae214f4d2db0e8f20cbdf7ba31170b65da0561afdc499e1"
+        "digest": "267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f"
       },
       {
         "wicket_id": "refundability/1.1.0",
@@ -375,9 +375,9 @@
         "digest": "df8803e9c4bdab9deff48e772fcd21ff813d00157068dd250a8a5c6b45cd6c44"
       },
       {
-        "wicket_id": "channel_change/1.1.0",
+        "wicket_id": "channel_change/1.2.0",
         "check": "channel_change",
-        "digest": "f84770c7571a0932629667c4df38f447777f8dc5dfcdfdf29b37514c1eee1ad1"
+        "digest": "a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a"
       },
       {
         "wicket_id": "upfront_amount/1.1.0",

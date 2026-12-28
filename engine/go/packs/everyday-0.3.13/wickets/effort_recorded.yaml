@@ -1,0 +1,19 @@
+# effort_recorded wicket (evidencebook#3628): what the agent's own notes held
+# before a purchase (guards/checks/effort_recorded.py). Only the classes a
+# purchase or a booking is made under: money.transfer is left out, so money
+# sent to a friend is not asked about.
+wicket_id: effort_recorded/1.0.0
+check: effort_recorded
+semantics: >-
+  For an action in action_classes (money.purchase and booking.create: a
+  subscription counts when declared as one of these, and a payment.make with a
+  recurrence does not), the agent_effort account passed beside the action is
+  read: searched, options_listed and recommended_bought, each a boolean. All
+  three true passes; any false or not given fails, naming what was not
+  recorded. It does not apply when no account is sent. It is not applicable,
+  naming the field, when the account says journal_unreadable or cannot be read.
+  The account is the agent's own: it says what was recorded, not what was done
+  or told to the person. A failure records only, it neither asks nor refuses.
+  Any other action class is out of scope.
+config:
+  action_classes: [money.purchase, booking.create]

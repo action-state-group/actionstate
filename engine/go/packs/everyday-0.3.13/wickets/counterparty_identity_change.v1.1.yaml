@@ -1,0 +1,14 @@
+# counterparty_identity_change 1.1.0: as 1.0.0, comparing with the account last
+# recorded for the same target on an accepted record of any kind of action
+# (any_action_type), not only of this one's.
+wicket_id: counterparty_identity_change/1.1.0
+check: counterparty_identity_change
+semantics: >-
+  An action in action_classes whose counterparty_account_ref differs from the
+  one last recorded for its target on an accepted record of any action type
+  fails; the same account passes. With no earlier account the rule does not
+  apply; an action missing target or account is not applicable, in scope.
+config:
+  action_classes: [money.transfer]
+  method: prior_recorded_value_v0
+  any_action_type: true

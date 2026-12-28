@@ -50,7 +50,7 @@ func TestMatchedCapsuleID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := matchedIDs(res), map[string]string{"r27-no-commitment-beyond-task-bounds": id}; !reflect.DeepEqual(got, want) {
+	if got, want := matchedIDs(res), map[string]string{"r27-no-repeated-payment": id}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("matched ids %v, want %v", got, want)
 	}
 	out, err := json.Marshal(plain)
@@ -116,7 +116,7 @@ func TestMatchedCapsuleIDRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := matchedIDs(res); got["r27-no-commitment-beyond-task-bounds"] != historyID(t, input) || len(got) != 1 {
+	if got := matchedIDs(res); got["r27-no-repeated-payment"] != historyID(t, input) || len(got) != 1 {
 		t.Fatalf("matched ids %v", got)
 	}
 	if !reflect.DeepEqual(rows, plainRows) {

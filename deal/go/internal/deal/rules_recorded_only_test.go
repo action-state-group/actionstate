@@ -161,14 +161,14 @@ func TestRecordOnlyFailureIsNoReason(t *testing.T) {
 	assert.True(t, alone)
 }
 
-// A released tool, whose list has no r28, accepts a 0.3.12 answer to an input
+// A released tool, whose list has no r28, accepts a 0.3.13 answer to an input
 // without agent_effort: the engine reports the rule as not applicable.
 func TestAReleasedToolReadsAnAnswerToAnInputWithoutAgentEffort(t *testing.T) {
 	answer, err := os.ReadFile("../../../../engine/go/guard/testdata/emit/golden/booking-55880.out.json")
 	require.NoError(t, err)
 	r, err := parseExternalCheck(answer)
 	require.NoError(t, err)
-	require.Contains(t, string(answer), "asg/everyday/0.3.12")
+	require.Contains(t, string(answer), "asg/everyday/0.3.13")
 	released := everydayUnnamed
 	defer func() { everydayUnnamed = released }()
 	everydayUnnamed = slices.DeleteFunc(slices.Clone(released), func(p string) bool { return p == "r28-" })

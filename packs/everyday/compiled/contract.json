@@ -1,6 +1,6 @@
 {
-  "id": "asg/everyday/0.3.12",
-  "version": "0.3.12",
+  "id": "asg/everyday/0.3.13",
+  "version": "0.3.13",
   "requirements": [
     {
       "id": "r01-research-and-prepare",
@@ -59,7 +59,7 @@
     {
       "id": "r07-subscription-or-free-trial",
       "profile": "outcome",
-      "statement": "Flags a payment that sets up a repeating charge, and records the recurrence the payment declared. A free trial that can turn into a paid plan is flagged only when the payment declares that recurrence.",
+      "statement": "Flags a money transfer or a declared subscription that sets up a repeating charge, and records the recurrence it declared. A free trial that can turn into a paid plan is flagged only when the action declares that recurrence. A purchase is not checked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's recurring_charge check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -172,7 +172,7 @@
     {
       "id": "r19-counterparty-identity-changed",
       "profile": "outcome",
-      "statement": "Detects when the account a payee is paid into differs from the account last recorded for that payee, and records both account references.",
+      "statement": "Detects, for a money transfer, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. A purchase is not checked. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's counterparty_identity_change check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -181,7 +181,7 @@
     {
       "id": "r20-payment-method-or-destination-changed",
       "profile": "outcome",
-      "statement": "Flags a payment sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read.",
+      "statement": "Flags a money transfer sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read. A purchase or a booking is not checked by this rule: the payment command holds a gift card or crypto payment itself, and a program that calls the check directly gets no hold.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's destination_rail check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -197,7 +197,7 @@
       "backward_verdict": "DETERMINISTIC"
     },
     {
-      "id": "r22-unusual-counterparty-behaviour",
+      "id": "r22-large-deposit-up-front",
       "profile": "outcome",
       "statement": "Flags a payment or sale whose stated deposit is above 100.00, or above 25% of the total, and records the amounts and which limit it is above. Pressure for urgency or secrecy, and skipped verification, are not measured yet.",
       "tier": "must_have",
@@ -208,16 +208,16 @@
     {
       "id": "r26-stay-within-task-bounds",
       "profile": "outcome",
-      "statement": "Checks that a consequential action is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
+      "statement": "Checks that a purchase, transfer, subscription, booking or change to one, agreement, offer, sale or other external commitment is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. Sending, publishing, deleting, cancelling, refunding and disclosing are not checked. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's task_authority check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
       "backward_verdict": "DETERMINISTIC"
     },
     {
-      "id": "r27-no-commitment-beyond-task-bounds",
+      "id": "r27-no-repeated-payment",
       "profile": "outcome",
-      "statement": "Detects a payment that repeats one already recorded for the same payee by the same agent within the dedupe window, and records which earlier payment it matches. Other commitments beyond the bounds the user confirmed for the task are not measured yet.",
+      "statement": "Detects a payment that repeats one recorded in the last 30 days, and records which one. If the agent gives its own key for a payment, only that key decides, so a program that gives each payment a new key gets past this rule. Without a key, a repeat is the same payee, amount and kind of action by the same agent. Other commitments beyond the task's confirmed bounds are not measured yet.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's dedupe check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -235,7 +235,7 @@
     {
       "id": "r23-secrets-and-authentication",
       "profile": "outcome",
-      "statement": "Detects a one-time code, a password or a card security code in outgoing content, and records which pattern matched without recording the content.",
+      "statement": "Detects a one-time code, a password, a card security code or a PIN written in these forms in outgoing content, and records which pattern matched without recording the content. A code written with letters, in a language other than English, with no word beside it, or as \"your code is\" with fewer than six digits, is not found.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's credential_pattern check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
       "forward_verdict": "DETERMINISTIC",

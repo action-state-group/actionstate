@@ -44,7 +44,7 @@ With no constraint failed its ``verdict`` is the escalation when it asks, and
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, TypedDict
 
@@ -77,6 +77,7 @@ from .checks import (
     resolve_caps_minor,
 )
 from .checks.action_class_gate import Selector, check_action_class_gate
+from .checks.recipient_role import ROLE_WORDS, UNRECOGNISED
 from .checks.required_fields import check_required_fields
 from .classes import (
     CARRIED_TAXONOMY_VERSIONS,
@@ -356,6 +357,31 @@ class GuardEngine:
         that window only when it is read."""
         return any(reads_release_history(w) for w in self._wickets)
 
+    def _closed_action(self, action: Action) -> Action:
+        """``action`` as it is sealed: a value outside a closed_values
+        definition's set is the caller's own text, so the record holds a mark
+        in its place (recipient_role/1.2.0, channel_change/1.2.0)."""
+        for wicket in self._wickets:
+            if not wicket.config.get("closed_values"):
+                continue
+            if wicket.check == "recipient_role":
+                role = action.recipient_role
+                if role is not None and role not in wicket.config["roles"] and role not in ROLE_WORDS:
+                    action = replace(action, recipient_role=UNRECOGNISED)
+            elif wicket.check == "channel_change":
+                seeded = wicket.config["seeded_channels"]
+                now, first = action.channel, action.first_contact_channel
+                # The marks are not seeded kinds, so a replay records the same
+                # evidence as this check did.
+                kept_now = now if now is None or now in seeded else UNRECOGNISED
+                kept_first = first if first is None or first in seeded else UNRECOGNISED
+                if now != first and kept_now == kept_first:
+                    # Two different kinds stay different, so a replay of the
+                    # record decides as this check did.
+                    kept_now = UNRECOGNISED + ":changed"
+                action = replace(action, channel=kept_now, first_contact_channel=kept_first)
+        return action
+
     def check(
         self,
         action: Action,
@@ -627,7 +653,7 @@ class GuardEngine:
         }
 
         capsule = build_decision_capsule(
-            action=action,
+            action=self._closed_action(action),
             outcome=outcome,
             constraints=constraints,
             signer=signer,
@@ -800,7 +826,7 @@ class GuardEngine:
         constraint = ConstraintOutcome(id=constraint_id, result="fail", reason=reason, check_type="infra")
         checkpoint = {"tree_size": self._tree_size(), "age_ms": age_ms, "anchor_status": "unanchored"}
         capsule = build_decision_capsule(
-            action=action,
+            action=self._closed_action(action),
             outcome=DENY,
             constraints=(constraint,),
             signer=signer,

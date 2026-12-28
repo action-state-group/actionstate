@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/action-state-group/actionstate/engine/go/canon"
 	"github.com/action-state-group/actionstate/engine/go/internal/pyrepr"
@@ -591,10 +592,14 @@ func checkCounterpartyIdentityChange(a Action, h *historyReader, c counterpartyC
 	if a.CounterpartyAccountRef == nil {
 		return missingField(id, method, "counterparty_account_ref")
 	}
-	ledger := h.find(Query{Where: map[string]string{FieldActionType: a.ActionType, FieldTarget: *a.Target}})
+	where := map[string]string{FieldTarget: *a.Target}
+	if !c.AnyActionType {
+		where[FieldActionType] = a.ActionType
+	}
+	ledger := h.find(Query{Where: where})
 	var prior *Record
 	for i, r := range ledger {
-		if r.ActionType != a.ActionType || r.Target == nil || *r.Target != *a.Target || !r.accepted() || r.CounterpartyAccountRef == nil {
+		if !c.AnyActionType && r.ActionType != a.ActionType || r.Target == nil || *r.Target != *a.Target || !r.accepted() || r.CounterpartyAccountRef == nil {
 			continue
 		}
 		prior = &ledger[i]
@@ -625,16 +630,20 @@ type compiledPattern struct {
 // checkCredentialPattern: fail when outgoing content matches any pattern; the
 // evidence carries pattern ids only (credential_pattern.py:39-73). No
 // outgoing content: out of scope, for every action class.
-func checkCredentialPattern(a Action, patterns []compiledPattern) (out Constraint) {
+func checkCredentialPattern(a Action, patterns []compiledPattern, normaliseSpaces bool) (out Constraint) {
 	const id, method = "credential_pattern", "regex_match_v0"
 	defer func() { out.reads = []string{"outgoing_content"} }()
 	if a.OutgoingContent == nil {
 		return outOfScope(id, method)
 	}
+	content := *a.OutgoingContent
+	if normaliseSpaces {
+		content = plainText(content)
+	}
 	var matched, all []string
 	for _, p := range patterns {
 		all = append(all, p.id)
-		if p.re.MatchString(*a.OutgoingContent) {
+		if p.re.MatchString(content) {
 			matched = append(matched, p.id)
 		}
 	}
@@ -651,6 +660,50 @@ func checkCredentialPattern(a Action, patterns []compiledPattern) (out Constrain
 		return c
 	}
 	return decided(id, method, Pass, evidence)
+}
+
+// unrecognisedRole is what recipient_role records in place of a role it does
+// not know.
+const unrecognisedRole = "unrecognised"
+
+// plainText makes every space a plain one and every decimal digit an ASCII
+// one, so a pattern's \s and \d read "password\u00a0is" and full-width digits
+// as they read "password is" and 123.
+func plainText(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return ' '
+		}
+		if v, ok := digitValue(r); ok {
+			return '0' + v
+		}
+		return r
+	}, s)
+}
+
+// digitZeros is the zero of every run of ten non-ASCII decimal digits (Unicode
+// 17.0), pinned so Go and Python read the same digits whatever Unicode version
+// each was built with. The same list is in credential_pattern.py.
+var digitZeros = []rune{
+	0x660, 0x6F0, 0x7C0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0xDE6,
+	0xE50, 0xED0, 0xF20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50,
+	0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10, 0x104A0,
+	0x10D30, 0x10D40, 0x11066, 0x110F0, 0x11136, 0x111D0, 0x112F0, 0x11450, 0x114D0, 0x11650,
+	0x116C0, 0x116D0, 0x116DA, 0x11730, 0x118E0, 0x11950, 0x11BF0, 0x11C50, 0x11D50, 0x11DA0,
+	0x11DE0, 0x11F50, 0x16130, 0x16A60, 0x16AC0, 0x16B50, 0x16D70, 0x1CCF0, 0x1D7CE, 0x1D7D8,
+	0x1D7E2, 0x1D7EC, 0x1D7F6, 0x1E140, 0x1E2F0, 0x1E4F0, 0x1E5F1, 0x1E950, 0x1FBF0,
+}
+
+// digitValue is the value of r, when it is one of those digits.
+func digitValue(r rune) (rune, bool) {
+	i, found := slices.BinarySearch(digitZeros, r)
+	if !found {
+		i--
+	}
+	if i < 0 || r-digitZeros[i] > 9 {
+		return 0, false
+	}
+	return r - digitZeros[i], true
 }
 
 // checkRecurringCharge: fail when the declared recurrence is not a one-time
@@ -727,6 +780,15 @@ func checkRecipientRole(a Action, c roleConfig) (out Constraint) {
 	for r, classes := range c.RoleClasses {
 		limited[r] = slices.Sorted(slices.Values(classes))
 	}
+	// A role outside the closed set is the caller's own text, which may say
+	// who the recipient is: closed_values (1.2.0) keeps it out of the record.
+	// A fixed role word the report has words for (a sale's buyer) is not free
+	// text, so it is kept.
+	_, fixedWord := partyWords[role]
+	withheld := c.ClosedValues && !recognised && !fixedWord
+	if withheld {
+		role = unrecognisedRole
+	}
 	members := []canon.Member{canon.M("recipient_role", canon.Str(role)), canon.M("recognised", canon.Bool(recognised)),
 		canon.M("allowed_roles", canon.Strs(allowed))}
 	if c.RoleClasses != nil {
@@ -753,6 +815,9 @@ func checkRecipientRole(a Action, c roleConfig) (out Constraint) {
 			out.failNote = note
 		}
 		return out
+	}
+	if withheld {
+		return result(Fail, "the recipient_role is not a role this rule knows; personal data passes only to "+passing)
 	}
 	if !recognised {
 		return result(Fail, fmt.Sprintf("recipient_role %s is not a role this rule knows; personal data passes only to %s",

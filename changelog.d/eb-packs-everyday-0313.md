@@ -1,0 +1,7 @@
+- `asg/everyday/0.3.13`: two rules are renamed to what their checks read, `r22-large-deposit-up-front` and `r27-no-repeated-payment`. The renames change no check or outcome.
+- `r23` (`credential_pattern/1.1.0`) finds more written forms of a password, code, card security code or PIN in what an agent sends. A record made under 0.3.12 can say none was found when one was there.
+- `r07` (`recurring_charge/1.1.0`) now flags a declared subscription that sets up a repeating charge.
+- `r19` (`counterparty_identity_change/1.1.0`) finds a changed account across kinds of action, when the account is supplied.
+- An unrecognised recipient role or channel is no longer kept in the record (`recipient_role/1.2.0`, `channel_change/1.2.0`). A record made under 0.3.12 can hold one.
+- Rule sentences say only what each check does. A program that gives each payment a new key gets past the repeat rule.
+- Three payment rules check transfers, not purchases, and the task rule does not check sending, publishing, deleting, cancelling, refunding or disclosing.

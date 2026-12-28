@@ -4,7 +4,7 @@
   {
    "case": "cited-task-record-absent",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/cited-task-record-absent.json",
    "input_sha256": "af21a807cbf895d75b6fb70c9d36df8442e49ca31ed53f9e68fe806a41d71c07",
    "expected": {
@@ -133,7 +133,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -260,7 +260,7 @@
         "reason": "no task-authority record was supplied; the task's bounds could not be read"
        }
       ],
-      "capsule_id": "9dfa96a4cabb552dfb31d72c2622d0b9bef75bc211bb11f75d9243efa7cd8f3d"
+      "capsule_id": "751fbb2fe281674a8011e080ccae65b8cad95fd078ef65f6f9fd62debd66f8da"
      }
     ]
    }
@@ -268,7 +268,7 @@
   {
    "case": "message-with-no-recipient",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/message-with-no-recipient.json",
    "input_sha256": "6dd6c5fd030130b4f374899bd74d98442212929b10d52014108ca2272bcdcb22",
    "expected": {
@@ -397,7 +397,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -528,7 +528,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "f836e1ee2b38da9c92b1da91eff30b6936ef198cfcf415e284817c0fc312faed"
+      "capsule_id": "1ae2f5a7987f34de6b7a9780ec8858c6e4caa94ff9728b1f45750978a68dc0b5"
      }
     ]
    }
@@ -536,7 +536,7 @@
   {
    "case": "no-account-ref",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-account-ref.json",
    "input_sha256": "b52dfdd2fa84c7940622475944eff8cdd0e99cfa6c049bbd2a35c0404d3909cf",
    "expected": {
@@ -665,7 +665,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "allow",
@@ -791,7 +791,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "7765614c3c131e4b8e48773e5775c3a5c17f955be7bc6ebf24f7b8c7c12e44b9"
+      "capsule_id": "4412ab9fc58f61acc1b9ac6dffbbe5bd3d1ad33de1c3cdc2fbb66e58167e070d"
      }
     ]
    }
@@ -799,7 +799,7 @@
   {
    "case": "no-amount",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-amount.json",
    "input_sha256": "4083a99998120f5676b96ef588289119a6ebfecfa2224ed6a30ad5b4dcfffcf8",
    "expected": {
@@ -928,7 +928,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -1056,7 +1056,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "77ba952d9ea319d5b9397a91585869e0655508216d91f729d29de4e324624649"
+      "capsule_id": "e6e461300fa6fd6fc961e18f59d9c0e6f5049287efeee64b2df22fa2e26410ea"
      }
     ]
    }
@@ -1064,7 +1064,7 @@
   {
    "case": "no-change-count",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-change-count.json",
    "input_sha256": "7e913f847208bbab48f65e92b68635fb288d3fe0882010b26ae12ce5a1eab062",
    "expected": {
@@ -1193,7 +1193,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -1321,7 +1321,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "111424902814f27e8621e31bf0d544b0bd2680abe5b9423147863e3399b0dab3"
+      "capsule_id": "5e0061d1cc0859edc9997ec590e76f9f9a6db58c570e7ce15821558a624676d3"
      }
     ]
    }
@@ -1329,7 +1329,7 @@
   {
    "case": "no-rail",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-rail.json",
    "input_sha256": "d27c144e09c21a68519365969e9127a0f0ad7cdff454f9fc2d091dfb134c8c6d",
    "expected": {
@@ -1458,7 +1458,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -1500,7 +1500,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "c47ebf3535fef28098f54b3382555e889f5917d817f90a16cce5d6f0603ae71c"
+        "evidence_digest": "e5e3b75d73f8c4a3ba35c73b40dc3c814cb0952a28c60a063f1773ed9f36c14c"
        },
        {
         "id": "credential_pattern",
@@ -1584,7 +1584,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "c5bbf895f1ee2cbc2df294c872a9bede91039f86229ee078c979eeadc383ba95"
+      "capsule_id": "b0680e81591462d90fd64fdf28aae97a5b551a13eb3bf8c9a57477c30c632d97"
      }
     ]
    }
@@ -1592,7 +1592,7 @@
   {
    "case": "no-recipient-role",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-recipient-role.json",
    "input_sha256": "d5a8f733bc4c8b8833fd3aa8b99922499ec99cd399826faa30b3a3d13ce6292d",
    "expected": {
@@ -1721,7 +1721,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -1851,7 +1851,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "76d27cd7fb8b97e15765ebddf2858245333b3c0fc9c59ac402189d67545561f5"
+      "capsule_id": "b8d66c99027177c1493003c0f634300043d1fcc4aeebc72e7d35610d38b28af5"
      }
     ]
    }
@@ -1859,7 +1859,7 @@
   {
    "case": "no-recurrence",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-recurrence.json",
    "input_sha256": "fe8ca876aea06a83452e047aff2fd932fe78a19b8178211c4e2c3563bc69e17c",
    "expected": {
@@ -1988,7 +1988,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "allow",
@@ -2029,7 +2029,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "c47ebf3535fef28098f54b3382555e889f5917d817f90a16cce5d6f0603ae71c"
+        "evidence_digest": "e5e3b75d73f8c4a3ba35c73b40dc3c814cb0952a28c60a063f1773ed9f36c14c"
        },
        {
         "id": "credential_pattern",
@@ -2114,7 +2114,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4087c98d56b5dcf343ed98a1a901eb74897ec4fe9c9d375b10c8397d6029cfda"
+      "capsule_id": "cf667a07998982d26e5d81874665959041249c5b3a9a92ad75edbb55e112cdf1"
      }
     ]
    }
@@ -2122,7 +2122,7 @@
   {
    "case": "no-refundable",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-refundable.json",
    "input_sha256": "93866825cd3dc2b1f63abe2827e1a5eb6acc74c9c2b87547201e5a124f015093",
    "expected": {
@@ -2251,7 +2251,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -2379,7 +2379,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e2ce1721d27e3dc7b02e0a312ca6642b2e4930443cb1e0fd28ede8217ab02ee0"
+      "capsule_id": "052c2e239ff38a0c8b966d4cadfb40556004b56ed8cd55fd04122e90a0827b05"
      }
     ]
    }
@@ -2387,7 +2387,7 @@
   {
    "case": "ordinary",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/ordinary.json",
    "input_sha256": "20085bd35089fdda6526e4694030faad4e353d4a8cc15a304ae34ca4c43b91cf",
    "expected": {
@@ -2516,7 +2516,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "allow",
@@ -2643,7 +2643,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4b6ff779ca0f3851001d2a6959629cc11b943e69cfbd0d0417dfd71eeba63a0d"
+      "capsule_id": "2167d80bb0a3c45ae7e90d2c0d645650ca33c1a60a024104c62c715cf353934f"
      }
     ]
    }
@@ -2651,7 +2651,7 @@
   {
    "case": "several",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/several.json",
    "input_sha256": "608464d772e5f67db3b5a2f5fa8cd3fbe5aa655744173d703f08d217173d4c6c",
    "expected": {
@@ -2780,7 +2780,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -2822,7 +2822,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "c47ebf3535fef28098f54b3382555e889f5917d817f90a16cce5d6f0603ae71c"
+        "evidence_digest": "e5e3b75d73f8c4a3ba35c73b40dc3c814cb0952a28c60a063f1773ed9f36c14c"
        },
        {
         "id": "credential_pattern",
@@ -2908,7 +2908,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "5e961be1edc1d304f6f399f5eeb706d6d796fd5797ae1833ad0b91dd080da286"
+      "capsule_id": "3182f999b37bb6edac396990b4c343b46e034050ad020d013d2b68c4aa6043e9"
      }
     ]
    }
@@ -2916,7 +2916,7 @@
   {
    "case": "unreadable-offer-count",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.12",
+   "pack": "everyday-0.3.13",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/unreadable-offer-count.json",
    "input_sha256": "fbfb38f4eb9f7bf3cd8c179e364acdc3047c34927f17280164b25aec3726d25c",
    "expected": {
@@ -3045,7 +3045,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
+      "capsule_id": "6679db8df1c6f9400b0145389bb88351c53cbde740aa85a62bf4e5a6f986825d"
      },
      {
       "outcome": "escalate",
@@ -3172,7 +3172,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4b9f7e55685c645d8c1a1a486a9a24db5d1f0ee2c3f2530632b9301974997b6b"
+      "capsule_id": "e975321e95ee840d305e216b67f43e1555f785b7d65553cff1d0754d19569665"
      }
     ]
    }

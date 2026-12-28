@@ -203,10 +203,10 @@
     },
     {
       "path": "packs/everyday",
-      "id": "asg/everyday/0.3.12",
-      "version": "0.3.12",
+      "id": "asg/everyday/0.3.13",
+      "version": "0.3.13",
       "scope": "live",
-      "definition_digest": "59ad9b3cbf6e57d9015ceb4202b856b98eb3853e4b829600fee4b28e31874b72",
+      "definition_digest": "2cf4d7e7f704d3498a4f9be5542bfafd18e6c75959f5c1c3804f52ccd60a70dc",
       "source": "packs/everyday/pack-source.yaml",
       "compiled": "packs/everyday/compiled",
       "label": "example"
