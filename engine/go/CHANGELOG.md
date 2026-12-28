@@ -10,8 +10,8 @@ and `portedDefinitions` (`guard/engine.go`).
 Pack list: adds `everyday` 0.4.0 (`packs/everyday-0.4.0`). Definition list: adds `dedupe/1.1.0`, `destination_rail/1.1.0`, `counterparty_identity_change/1.2.0`, `recurring_charge/1.2.0`, `refundability/1.2.0`, `checkout_domain/1.0.0`, `task_authority/1.2.0`, `instruction_source/1.0.0`, `user_control_state/1.0.0`.
 
 - `asg/everyday/0.4.0`. `r07`, `r19` and `r20` also check purchases.
-- `r27` (`dedupe/1.1.0`) asks about a payment of the same amount and currency to the same payee within 30 days, whatever key it carries, in one task too, unless the latest such payment declared a weekly or monthly repeat that is due. The same key sent again is judged as before: refused in the same task, asked about from another.
-- `r08` (`refundability/1.2.0`) reads the stated refund terms and asks when an applying term has a cost, ends within 24 hours, has passed or cannot be read; it also asks about a purchase or booking created for 200.00 USD or more.
+- `r27` (`dedupe/1.1.0`) asks about a payment of the same amount and currency to the same payee within 30 days, whatever key it carries, in one task too, unless the latest such payment declared a weekly or monthly repeat that is due. The same key sent again is judged as before: asked about only when both payments name a deal and the deals differ, refused otherwise.
+- `r08` (`refundability/1.2.0`) reads the stated refund terms and asks when an applying term has a cost or ends within 24 hours, when all the terms one party granted have passed, or when the terms cannot be read; it also asks about a purchase or booking created for 200.00 USD or more.
 - `r26` (`task_authority/1.2.0`) also covers sending, publishing, deleting, cancelling, refunding and disclosing.
 - `r24` and `r25` are measured where the host supplies the source of an instruction and the user's control state (`instruction_source/1.0.0`, `user_control_state/1.0.0`). They refuse; a source or state that is there and cannot be read is asked about.
 - An unreadable host report says why it asks.
