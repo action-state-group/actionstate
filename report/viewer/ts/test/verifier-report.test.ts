@@ -230,6 +230,17 @@ describe("capsulectl's report: which reports are read, and how they fail (#417)"
     expect((await checkReceipt(bundle(), { verifierReport: r })).kind).toBe(
       "checked",
     );
+    // An older log's selection: the verifier also names the checkpoint's form.
+    const older = edited((r) => {
+      r["verdict"] = "INCOMPLETE";
+      r["interval_coverage"] = {
+        status: "withheld",
+        findings: ["selection_not_checkable", "checkpoint_earlier_form"],
+      };
+    });
+    expect((await checkReceipt(bundle(), { verifierReport: older })).kind).toBe(
+      "checked",
+    );
     // Any other INCOMPLETE is still the verdict line's.
     const other = edited((r) => {
       r["verdict"] = "INCOMPLETE";

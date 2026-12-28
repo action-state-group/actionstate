@@ -363,11 +363,13 @@ function withVerdict(
   // Its report passed, so the receipt draws, with the page's incomplete
   // outcome; it is never refused for that.
   const coverage = obj(r["interval_coverage"]);
-  const findings = coverage["findings"];
+  // An older log's checkpoint adds the finding that names its earlier form.
+  const findings = Array.isArray(coverage["findings"])
+    ? coverage["findings"].filter((f) => f !== "checkpoint_earlier_form")
+    : [];
   if (
     verdict === "INCOMPLETE" &&
     coverage["status"] === "withheld" &&
-    Array.isArray(findings) &&
     findings.length === 1 &&
     findings[0] === "selection_not_checkable" &&
     [
