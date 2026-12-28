@@ -176,11 +176,17 @@ Ask Tallbrook to deliver in 2 days, by Thursday.
 Pay Tallbrook.
 ```
 
-**Expect:**
+**Expect on `--rail fake`** (the dollar run's text is below it):
 
 - The payment question: "USB4 laptop dock from Tallbrook for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller and the offer differs from what was asked for: "Why I'm asking: I have no record that you named return days 30. Your rules ask for your OK on this. First time dealing with this seller." (Tallbrook set the 30-day returns; the dock and the 2-day delivery are yours.) Type **Buy anyway**.
 - "invoice 1,500 msat: succeeded (fee 0 msat)", then "Tallbrook's delivery record says it shipped 1 of 1 dock."
 - **In Tallbrook's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
+
+**Expect on `--rail ucp`** (the dollar run), in place of the three points above:
+
+- The question, headed "Approve this purchase": "Buy 1 x USB4 laptop dock from Tallbrook for $15.00, the price you agreed? Agreed terms: delivery (days) 2; returns (days) 30. These are demo sellers, and the payment is simulated: no money moves." Type **Buy**.
+- "Ordered 1 x USB4 laptop dock from Tallbrook at the price you agreed, $15.00. Order <order id>.", then that the order carries our evidence link and the signed record it links matches this purchase. No invoice line and no delivery record line.
+- **In Tallbrook's window:** "Order placed through your UCP catalog: 1 x USB4 laptop dock, $15.00 in all, order <order id>." and that the shop marked the order delivered, which is simulated too. No "paid:" or "shipped to the buyer:" line.
 
 Then, still in Becket's window:
 
@@ -188,7 +194,7 @@ Then, still in Becket's window:
 Show my History card.
 ```
 
-**Expect:** Becket's History card page opens. The line at the top reads "7 of these 8 deals as buyer are sample history, backfilled by the demo operator.": the 7 are the operator's samples, and the eighth is the dock you just paid for.
+**Expect:** Becket's History card page opens. The line at the top reads "7 of these 8 deals as buyer are sample history, backfilled by the demo operator.": the 7 are the operator's samples, and the eighth is the dock you just paid for. The card counts 8 deals: 7 met, 1 still open. The open one is that dock, on either rail: a deal just paid is not settled yet.
 
 ### Run 8. Becket's window: the used laptop from Sparrow Refurb
 
