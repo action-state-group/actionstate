@@ -390,7 +390,7 @@ for (const { card, file, page } of CARDS) {
     const { bundle } = await sealEvidenceBundle(fixture(file));
     const absent = verifier(await render(bundle));
     expect(absent.textContent).toBe(
-      `this page's code: ${VIEWER_BUILD.viewer} ${VIEWER_BUILD.viewerVersion} at commit not stated, verifier ${VIEWER_BUILD.verifier} ${VIEWER_BUILD.verifierVersion} with cll ${VIEWER_BUILD.cllVersion}. The tool that built this file is not stated in it.`,
+      `this page's code: ${VIEWER_BUILD.viewer} ${VIEWER_BUILD.viewerVersion} at commit not stated, verifier ${VIEWER_BUILD.verifier} ${VIEWER_BUILD.verifierVersion} with cll ${VIEWER_BUILD.cllVersion}. The tool that built this bundle is not stated in it.`,
     );
     bundle.verification = {
       checks: ["graph_closure"],
@@ -398,10 +398,10 @@ for (const { card, file, page } of CARDS) {
     };
     const named = verifier(await render(bundle));
     expect(named.textContent).toContain(
-      'The file\'s own report, which this page does not check, names the tool that built it as "some-producer", version not stated.',
+      'The bundle\'s own report, which this page does not check, names the tool that built it as "some-producer", version not stated.',
     );
     expect(named.textContent).not.toContain(
-      "The tool that built this file is not stated",
+      "The tool that built this bundle is not stated",
     );
   });
 }
@@ -544,11 +544,11 @@ it("absent facts read 'not stated', never a value", () => {
   const unbuilt = verifierLine({}, null);
   expect(unbuilt.state).toBe("not-stated");
   expect(unbuilt.text).toBe(
-    "this page's code; its viewer and verifier versions are not stated. The tool that built this file is not stated in it.",
+    "this page's code; its viewer and verifier versions are not stated. The tool that built this bundle is not stated in it.",
   );
   // a producer report that names no producer names none
   expect(verifierLine({ verification: { checks: [] } }).text).toContain(
-    "The tool that built this file is not stated in it.",
+    "The tool that built this bundle is not stated in it.",
   );
   expect(
     verifierLine({ verification: { producer: 7, version: "1" } }).text,

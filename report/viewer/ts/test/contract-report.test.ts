@@ -2445,6 +2445,10 @@ it.each([
       pack,
       sha256: createHash("sha256").update(pack).digest("hex"),
     });
+    expect(words.source.refused).toBeUndefined();
+    expect(words.source.sha256).toBe(
+      createHash("sha256").update(pack).digest("hex"),
+    );
     expect(words.t("prov.witness.stated", { witnesses: "w" })).toBe(
       DEFAULT_PACKS[grouping].entries["prov.witness.stated"]!.replace(
         "{witnesses}",
