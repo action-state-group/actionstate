@@ -168,7 +168,8 @@ the `--judge-cmd` the runs will use when that is not the default: the yes covers
 own instructions. The record names no person. A run of a pack nobody approved still runs, and each claim of its
 Result says what was approved. An edit to the criteria needs a new yes. So does another judge command or a change to
 the judge's instructions; until then the report says the approval covers the criteria only. Run with the book
-that holds the yes.
+that holds the yes. The preview does not print the
+judge's instructions; tell the person the yes holds only while they stay as they are now.
 
 Then judge, with the command for where the runs are. Case books on a profile's shelf (`capsulectl book case
 list --profile BOOK` lists them):
