@@ -4,6 +4,6 @@
 - `r26` (`task_authority/1.2.0`) also covers sending, publishing, deleting, cancelling, refunding and disclosing.
 - `r24` and `r25` are measured where the host supplies the source of an instruction and the user's control state (`instruction_source/1.0.0`, `user_control_state/1.0.0`).
 - `r24` and `r25` refuse; a source or state that is there and cannot be read is asked about. No host of ours supplies the source of an instruction or the user's pause in this release.
-- The ask on a first payment to another website is not in `0.4.0`.
+- The ask on a first payment to another website is not in `0.4.0`: its reader is not built; a deal still holds a payment on a website other than the order's.
 - `r19` reads no account from our own commands.
 - A purchase made as a deal cannot state a refund fee or a cancel-by time, so neither is read there.
