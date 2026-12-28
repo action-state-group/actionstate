@@ -475,6 +475,7 @@ func namedBranch(held []evidencebook.HeldRecord, sender, logID string, own []own
 			reads[b.RecordID], pairs[b.RecordID] = b, h.Record
 		}
 	}
+	dropUnlinked(reads)
 	chained := map[string]BookRead{}
 	for id, b := range reads {
 		if branchTo(reads, id) != nil {
@@ -515,6 +516,7 @@ func countedWith(ctx context.Context, shelf *evidencebook.Shelf, held []evidence
 		}
 	}
 	var out []heldBookRecord
+	var last BookRead
 	prev := ""
 	for pos := uint64(1); pos <= limit; pos++ {
 		cands := next[prev]
@@ -523,9 +525,10 @@ func countedWith(ctx context.Context, shelf *evidencebook.Shelf, held []evidence
 		}
 		h := cands[0]
 		b, err := VerifyBook(h.Record)
-		if err != nil {
+		if err != nil || pos > 1 && !follows(last, b) {
 			break
 		}
+		last = b
 		out = append(out, heldBookRecord{rec: StatusRecord{Record: b.Record, RecordID: h.Digest}, pair: h.Record})
 		prev = h.Digest
 	}
@@ -679,12 +682,23 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 	}
 	nodes := map[string]node{}
 	followed := map[string]bool{}
+	// A record that is not the record after the one it cites is left out
+	// before the branches are read, so it hides no leaf.
+	reads := map[string]BookRead{}
+	for _, h := range held {
+		if h.SenderKey == adjudicator && h.LogID == logID {
+			if b, err := VerifyBook(h.Record); err == nil {
+				reads[h.Digest] = b
+			}
+		}
+	}
+	dropUnlinked(reads)
 	for _, h := range held {
 		if h.SenderKey != adjudicator || h.LogID != logID {
 			continue
 		}
-		b, err := VerifyBook(h.Record)
-		if err != nil {
+		b, ok := reads[h.Digest]
+		if !ok {
 			continue
 		}
 		rb, _ := bodyOf[RulingBody](b.Record.Body)

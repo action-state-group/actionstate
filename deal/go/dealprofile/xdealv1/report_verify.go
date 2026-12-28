@@ -35,6 +35,10 @@ type ReportRead struct {
 	Report    Report
 	CapsuleID string
 	KeyID     string
+	// AgreementUnchecked are the ids, rising, of the records a bundle
+	// carries whose book's agreement it does not carry: their agreement_ref
+	// was not checked.
+	AgreementUnchecked []string
 }
 
 // VerifyReport checks a sealed v1 report (design §9, "Verifying a report")
@@ -191,6 +195,16 @@ func reportNulls(r Report) error {
 	case r.ChallengeDecisionsUnnamed < 0:
 		return fmt.Errorf("challenge_decisions_unnamed is negative")
 	}
+	listed := map[string]bool{}
+	for i, n := range r.NotCounted {
+		listed[n.RecordID] = true
+		if !isRecordID(n.RecordID) || i > 0 && n.RecordID <= r.NotCounted[i-1].RecordID {
+			return fmt.Errorf("not_counted is not record ids in rising order")
+		}
+		if n.Why != NotCountedPrev && n.Why != NotCountedAgreement && n.Why != NotCountedAfter {
+			return fmt.Errorf("not_counted[%d].why is not one of the reasons", i)
+		}
+	}
 	for _, row := range r.Rows {
 		switch {
 		case row.ReliedOn == nil:
@@ -201,6 +215,9 @@ func reportNulls(r Report) error {
 			return fmt.Errorf("row %q: owed is not an object", row.ID)
 		}
 		for _, src := range row.ReliedOn {
+			if listed[src.Record] {
+				return fmt.Errorf("row %q: relied_on %q is in not_counted", row.ID, src.Record)
+			}
 			if src.Witnessed != (src.Time != nil) {
 				return fmt.Errorf("row %q: relied_on %q is witnessed exactly when it has a time", row.ID, src.Record)
 			}

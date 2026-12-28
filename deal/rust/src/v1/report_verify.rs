@@ -5,6 +5,7 @@ use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 
 use super::book::verify_book;
+use super::book_links::{NOT_COUNTED_AFTER, NOT_COUNTED_AGREEMENT, NOT_COUNTED_PREV};
 use super::check::{check_text, stage_err};
 use super::names::*;
 use super::report::{Report, CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED};
@@ -35,6 +36,9 @@ pub struct ReportRead {
     pub report: Report,
     pub capsule_id: String,
     pub key_id: String,
+    /// The ids, rising, of the records a bundle carries whose book's
+    /// agreement it does not carry: their agreement_ref was not checked.
+    pub agreement_unchecked: Vec<String>,
 }
 
 /// Checks a sealed v1 report against its deal's first record (Go
@@ -152,6 +156,7 @@ pub fn verify_report(report: &[u8], first: &[u8]) -> Result<ReportRead, Error> {
         audit_withholds(&r).map_err(bad)?;
     }
     conflict_check(&r).map_err(bad)?;
+    not_counted_check(&r).map_err(bad)?;
     let b = verify_book(first)?;
     let agreement = b.record.agree().is_some_and(|a| a.kind == KIND_AGREEMENT);
     if !agreement || b.seq != 1 {
@@ -170,6 +175,7 @@ pub fn verify_report(report: &[u8], first: &[u8]) -> Result<ReportRead, Error> {
         ));
     }
     Ok(ReportRead {
+        agreement_unchecked: Vec::new(),
         report: r,
         capsule_id,
         key_id,
@@ -293,6 +299,29 @@ fn conflict_check(r: &Report) -> Result<(), String> {
             ));
         }
         seen.push(&o.record_id);
+    }
+    Ok(())
+}
+
+/// Refuses a `not_counted` member `build_report` never writes.
+fn not_counted_check(r: &Report) -> Result<(), String> {
+    for (i, n) in r.not_counted.iter().enumerate() {
+        if !is_record_id(&n.record_id) || i > 0 && n.record_id <= r.not_counted[i - 1].record_id {
+            return Err("not_counted is not record ids in rising order".into());
+        }
+        if ![NOT_COUNTED_PREV, NOT_COUNTED_AGREEMENT, NOT_COUNTED_AFTER].contains(&n.why.as_str()) {
+            return Err(format!("not_counted[{i}].why is not one of the reasons"));
+        }
+    }
+    for row in &r.rows {
+        for src in &row.relied_on {
+            if r.not_counted.iter().any(|n| n.record_id == src.record) {
+                return Err(format!(
+                    "row {:?}: relied_on {:?} is in not_counted",
+                    row.id, src.record
+                ));
+            }
+        }
     }
     Ok(())
 }

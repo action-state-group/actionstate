@@ -304,6 +304,18 @@ func verifyCases(t *testing.T) []verifyCase {
 		add("an-unknown-member", seal(payloadOf(t, r)), h.agreementPair, StageReport, "does not read as a report")
 	}
 	{
+		r := sampleReport(t, h, "appendix-a-21-nov")
+		var id any
+		for _, row := range r["rows"].([]any) {
+			if on := row.(map[string]any)["relied_on"].([]any); len(on) > 0 {
+				id = on[0].(map[string]any)["record"]
+			}
+		}
+		require.NotNil(t, id)
+		r["not_counted"] = []any{map[string]any{"record_id": id, "why": NotCountedPrev}}
+		add("relies-on-a-record-not-counted", seal(payloadOf(t, r)), h.agreementPair, StageReport, "is in not_counted")
+	}
+	{
 		// The pair's agent_input is another payload than the Capsule commits.
 		pair := seal(withRuling(RoleSeller))
 		var m map[string]json.RawMessage

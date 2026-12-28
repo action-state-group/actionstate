@@ -483,6 +483,21 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 		sides[id] = side
 		carried[b.Digest] = b
 	}
+	// A record the report lists as not counted is not one the copy relies on,
+	// whether or not its rows are listed.
+	for _, n := range r.NotCounted {
+		if _, ok := x.Book.ReliedOn[n.RecordID]; ok {
+			return bad("relied_on %s is in not_counted", n.RecordID)
+		}
+	}
+	// The agreement the copy is read against is a record its relied on ones
+	// may cite.
+	linked := maps.Clone(carried)
+	linked[first.Digest] = first
+	unchecked, err := verifyReliedLinks(linked, sideOf, ag.Role, first.Digest)
+	if err != nil {
+		return bad("%v", err)
+	}
 	if r.RowsState == RowsListed {
 		if err := verifyUncheckedLegs(x.Book.ReliedOn, carried, r.Rows, sideOf, termNames); err != nil {
 			return bad("%v", err)
@@ -495,7 +510,10 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 			return ReportRead{}, nil, err
 		}
 		full = &f
+		// verifyFullCopy read every record of both books from seq 1.
+		unchecked = nil
 	}
+	read.AgreementUnchecked = unchecked
 	if r.RowsState != RowsListed {
 		return read, full, nil
 	}

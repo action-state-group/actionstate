@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::{json, Value};
 
 use super::book::{book_pair, verify_book, BookRead};
+use super::book_links::{drop_unlinked, follows, not_counted_records};
 use super::check::{check, encode, record_digest, ref_to};
 use super::holder::{v1_payload, Payload, SENT_LOG_PREFIX};
 use super::names::*;
@@ -126,6 +127,7 @@ fn named_branch(
             }
         }
     }
+    drop_unlinked(&mut reads);
     let chained: BTreeMap<&str, &BookRead> = reads
         .iter()
         .filter(|(id, _)| branch_to(&reads, id).is_some())
@@ -334,6 +336,7 @@ fn walk(held: &[HeldRecord], sender: &str, log_id: &str, limit: u64) -> Vec<Held
     }
     let mut out = Vec::new();
     let mut prev = String::new();
+    let mut last: Option<BookRead> = None;
     for pos in 1..=limit {
         let Some([h]) = next.get(prev.as_str()).map(Vec::as_slice) else {
             break;
@@ -344,15 +347,19 @@ fn walk(held: &[HeldRecord], sender: &str, log_id: &str, limit: u64) -> Vec<Held
         let Ok(b) = verify_book(&h.record) else {
             break;
         };
+        if last.as_ref().is_some_and(|p| !follows(p, &b)) {
+            break;
+        }
         out.push(HeldBook {
             rec: StatusRecord {
-                record: b.record,
+                record: b.record.clone(),
                 record_id: h.received.digest.clone(),
                 time: StatusTime::None,
             },
             pair: h.record.clone(),
         });
         prev = h.received.digest.clone();
+        last = Some(b);
     }
     out
 }
@@ -477,15 +484,26 @@ fn forked_finals(held: &[HeldRecord], adjudicator: &str, log_id: &str) -> Vec<St
     }
     let mut nodes: HashMap<String, Node> = HashMap::new();
     let mut followed: HashSet<String> = HashSet::new();
+    // A record that is not the record after the one it cites is left out
+    // before the branches are read, so it hides no leaf.
+    let mut reads = BTreeMap::new();
+    for h in held {
+        if h.received.sender_key == adjudicator && h.received.log_id == log_id {
+            if let Ok(b) = verify_book(&h.record) {
+                reads.insert(h.received.digest.clone(), b);
+            }
+        }
+    }
+    drop_unlinked(&mut reads);
     for h in held {
         if h.received.sender_key != adjudicator || h.received.log_id != log_id {
             continue;
         }
-        let Ok(b) = verify_book(&h.record) else {
+        let Some(b) = reads.get(&h.received.digest) else {
             continue;
         };
-        let ruling = match b.record.body {
-            Body::Ruling(rb) => Some(rb),
+        let ruling = match &b.record.body {
+            Body::Ruling(rb) => Some(rb.clone()),
             _ => None,
         };
         nodes.insert(
@@ -1306,6 +1324,13 @@ impl DealStatus {
             )));
         }
         let fact = self.fact_current(shelf, book_id, &b)?;
+        let first = &b.own[0].record;
+        let mut signers = Vec::new();
+        if let Body::Agree(ag) = &first.body {
+            signers.extend(ag.counterparty_key.value().cloned());
+            signers.extend(ag.adjudicator.value().map(|a| a.key_id.clone()));
+        }
+        let not_counted = not_counted_records(&shelf.held_by_deal(&first.block.deal_id)?, &signers);
         Ok(Some((
             ReportBooks {
                 own: ReportLog {
@@ -1318,6 +1343,7 @@ impl DealStatus {
                         .unwrap_or_default(),
                 },
                 books: b,
+                not_counted,
                 stamps: None,
                 counterpart,
                 checkpoint: ReportCheckpoint {

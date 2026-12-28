@@ -615,3 +615,92 @@ func TestARefundStandsUnderEveryAmountRowItsSideOwes(t *testing.T) {
 		})
 	}
 }
+
+// A row lists the refunds and remedy payments the holder counts: a record kept
+// and not counted, and each after it, is named in not_counted and no row or
+// copy carries it.
+func TestARowListsOnlyTheRefundsCounted(t *testing.T) {
+	t.Run("another prev", testRefundsOfCountedRecords)
+	t.Run("another agreement", func(t *testing.T) {
+		refundsOfCountedRecords(t, func(d *paymentDeal, b *Block) {
+			other := RefTo(d.offerDigest)
+			b.AgreementRef = &other
+		}, NotCountedAgreement)
+	})
+}
+
+func testRefundsOfCountedRecords(t *testing.T) {
+	refundsOfCountedRecords(t, func(d *paymentDeal, b *Block) {
+		other := RefTo(d.offerDigest)
+		b.Prev = &other
+	}, NotCountedPrev)
+}
+
+func refundsOfCountedRecords(t *testing.T, edit func(*paymentDeal, *Block), why string) {
+	t.Helper()
+	d := newPaymentDeal(t, func(o *ProposeBody) {
+		o.Witnesses = []Witness{}
+		o.TermsRows.Rows[0].Recomputed = false
+	}, false)
+	payee := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: []StatementItem{}}, d.payeeMember("settled", "6000"))
+	back := func() *SettleBody {
+		return &SettleBody{Leg: LegPayer, Statements: []StatementItem{}, Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, payee)))}
+	}
+	counted := d.leg(t, false, back(), d.payerMember("settled", "2000"))
+
+	// The next refund's block does not fit the book, and one more follows it.
+	seal := func(change func(*paymentDeal, *Block), body *SettleBody, member map[string]any) []byte {
+		d.sellerSeq++
+		b := journalBlock(TypeSettle, "2026-11-01T10:20:00Z", true)
+		pr, ar := RefTo(mustDigest(t, d.sellerLast)), RefTo(mustDigest(t, d.sellerAg))
+		b.Seq, b.Prev, b.AgreementRef, b.Seen = d.sellerSeq, &pr, &ar, Some(d.buyerAgID)
+		if change != nil {
+			change(d, &b)
+		}
+		r := Record{Block: b, Body: body}
+		require.NoError(t, Check(r))
+		raw, err := json.Marshal(member)
+		require.NoError(t, err)
+		_, pair := d.seller.sealWith(d.sellerLog, r, map[string]json.RawMessage{SettlementMember: raw})
+		d.sellerLast = r
+		return pair
+	}
+	unfit := seal(edit, back(), d.payerMember("settled", "1000"))
+	// A remedy payment that follows it, naming a row, is not counted either.
+	after := seal(nil, &SettleBody{Leg: LegPayer, Statements: []StatementItem{}, Check: ref('2'),
+		RemedyFor: &RemedyFor{Row: "paid_as_agreed"}}, d.payerMember("settled", "500"))
+
+	d.buyer.recUseStatus(map[string][]byte{d.offerDigest: d.offerPair})
+	proof := d.seller.stamp(d.sellerAgID)
+	d.buyer.receive(d.sellerAgPair, &proof)
+	for _, pair := range [][]byte{payee, counted, unfit, after} {
+		assert.True(t, d.buyer.receive(pair, nil).Record.Stored)
+	}
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+	at := d.buyer.now.UTC().Truncate(time.Second).Format(time.RFC3339)
+	r, err := d.buyer.recReport(d.buyerLog, keepCopy(at))
+	require.NoError(t, err)
+
+	assert.ElementsMatch(t, []ReportNotCounted{
+		{RecordID: idOfPair(t, unfit), Why: why},
+		{RecordID: idOfPair(t, after), Why: NotCountedAfter},
+	}, r.NotCounted)
+	var listed []string
+	for _, row := range r.Rows {
+		for _, src := range row.ReliedOn {
+			listed = append(listed, src.Record)
+		}
+	}
+	assert.Contains(t, listed, idOfPair(t, counted))
+	assert.NotContains(t, listed, idOfPair(t, unfit))
+	assert.NotContains(t, listed, idOfPair(t, after))
+
+	bd := bundleDeal{paymentDeal: d, at: at}
+	_, pair, x := bd.bundle(t, keepCopy(at))
+	assert.Contains(t, x.Book.ReliedOn, idOfPair(t, counted))
+	assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, unfit))
+	assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, after))
+	_, err = VerifyReportBundle(pair, extJSON(t, ReportBundle{SealedReport: x.SealedReport, Book: x.Book}))
+	require.NoError(t, err)
+}

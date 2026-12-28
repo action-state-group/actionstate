@@ -28,6 +28,7 @@ from .naming import (_named_by_adjudicator, agreement_record_id, choose_counterp
 from .payment import PaymentInput, _settlement_member, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
+from .book_links import drop_unlinked, follows, not_counted_records
 from .sent import SENT_LOG_PREFIX, SETTLEMENT_MEMBER, _record_members, book_pair, payment_rows, unchecked_rows, verify_book, verify_sent
 from .status import _decisions_in, build_status
 
@@ -321,7 +322,14 @@ class StatusProvider:
         if len(books["own"]) != size:
             raise ValueError(f"xdealv1: report: book {log_id} holds a record past seq {len(books['own'])} "
                              "that is not a readable x-deal-v1 record")
-        return {"Books": books, "Stamps": None, "Counterpart": counterpart,
+        first = verify_book(pairs[books["own"][0]["record_id"]]).record
+        ag = first.body
+        signers = [ag["counterparty_key"]] if isinstance(ag.get("counterparty_key"), str) else []
+        if isinstance(ag.get("adjudicator"), dict):
+            signers.append(ag["adjudicator"]["key_id"])
+        deal = first.block["deal_id"]
+        unfit = not_counted_records(self.shelf.held_by_deal(deal), signers)
+        return {**({"NotCounted": unfit} if unfit else {}), "Books": books, "Stamps": None, "Counterpart": counterpart,
                 "Own": {"log_id": log_id, "size": size, "last": books["own"][-1]["record_id"]},
                 "Checkpoint": {"log_id": log_id, "mmr_size": cp.tree_size, "root": cp.root},
                 "Fact": self._fact_current(book_id, books)}, pairs
@@ -473,6 +481,7 @@ def _forked_finals(held: list, adjudicator: str, log_id: str) -> list[str]:
     position 1 to a record no other held record follows, unbroken, applies
     its own first final ruling per row."""
     nodes: dict[str, tuple[str, dict | None]] = {}
+    reads: dict = {}
     followed: set[str] = set()
     for h in held:
         rr = h.received
@@ -484,7 +493,12 @@ def _forked_finals(held: list, adjudicator: str, log_id: str) -> list[str]:
             continue
         ruling = b.record.body if b.record.record_type == TYPE_RULING else None
         nodes[rr.digest] = (rr.prev, ruling)
-        followed.add(rr.prev)
+        reads[rr.digest] = b
+    # A record that is not the record after the one it cites is left out
+    # before the branches are read, so it hides no leaf.
+    drop_unlinked(reads)
+    nodes = {d: n for d, n in nodes.items() if d in reads}
+    followed = {n[0] for n in nodes.values()}
 
     def decision(rb: dict) -> bytes:
         # Go compares {value, against, remedy} as it marshals them; any

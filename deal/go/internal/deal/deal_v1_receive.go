@@ -541,12 +541,18 @@ func (s *dealSession) conflictWords(ctx context.Context, info *receivedInfo, o *
 	if info == nil || info.book == nil || o == nil || !(o.Stored || o.Duplicate) {
 		return "", nil
 	}
-	d, err := s.v1DealOf(ctx, info.dealID)
-	if err != nil || d == nil || d.CounterpartyLogID == "" || d.CounterpartyKey != info.book.KeyID {
-		return "", err
-	}
 	held, err := s.shelf.HeldByDeal(ctx, info.dealID)
 	if err != nil {
+		return "", err
+	}
+	// Any signer's record, the adjudicator's included.
+	for _, n := range xdealv1.NotCountedRecords(held, []string{info.book.KeyID}) {
+		if n.RecordID == info.book.RecordID {
+			return n.Why, nil
+		}
+	}
+	d, err := s.v1DealOf(ctx, info.dealID)
+	if err != nil || d == nil || d.CounterpartyLogID == "" || d.CounterpartyKey != info.book.KeyID {
 		return "", err
 	}
 	// The log the holder's report reads: the same selection the report makes,

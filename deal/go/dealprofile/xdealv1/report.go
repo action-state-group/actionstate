@@ -117,6 +117,15 @@ type ReportBooks struct {
 	Counterpart *ReportCounterpartLog
 	Checkpoint  dealprofile.Checkpoint
 	Fact        *ReportFact
+	// NotCounted is Report.NotCounted.
+	NotCounted []ReportNotCounted `json:",omitempty"`
+}
+
+// ReportNotCounted is a received record the holder keeps and does not count,
+// and why (NotCountedPrev or NotCountedAgreement).
+type ReportNotCounted struct {
+	RecordID string `json:"record_id"`
+	Why      string `json:"why"`
 }
 
 // ReportCopy is what one copy names: its audience, a fresh nonce (64
@@ -159,10 +168,13 @@ type Report struct {
 	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
 	// ChallengeDecisionsUnnamed is the status value's count of challenge
 	// decisions held and not yet named.
-	ChallengeDecisionsUnnamed int            `json:"challenge_decisions_unnamed,omitempty"`
-	RestsOn                   ReportRestsOn  `json:"rests_on"`
-	StatusFact                *ReportFact    `json:"status_fact"`
-	Text                      map[string]any `json:"report"`
+	ChallengeDecisionsUnnamed int `json:"challenge_decisions_unnamed,omitempty"`
+	// NotCounted are, rising by record id, the received records the holder
+	// keeps and does not count (NotCountedRecords).
+	NotCounted []ReportNotCounted `json:"not_counted,omitempty"`
+	RestsOn    ReportRestsOn      `json:"rests_on"`
+	StatusFact *ReportFact        `json:"status_fact"`
+	Text       map[string]any     `json:"report"`
 }
 
 // ReportRestsOn is what the whole report rests on (design §9). Counterparty
@@ -397,6 +409,7 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 	if r.Text == nil {
 		r.Text = map[string]any{}
 	}
+	r.NotCounted = b.NotCounted
 	legs, err := paymentLegs(b.Books, rb)
 	if err != nil {
 		return Report{}, nil, err
@@ -1066,6 +1079,20 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 		Checkpoint: dealprofile.Checkpoint{LogID: logID, MMRSize: cp.TreeSize, Root: cp.Root}}
 	if rb.Fact, err = p.factCurrent(ctx, bookID, b); err != nil {
 		return ReportBooks{}, nil, false, err
+	}
+	held, err := p.Shelf.HeldByDeal(ctx, b.Own[0].Record.Block.DealID)
+	if err != nil {
+		return ReportBooks{}, nil, false, err
+	}
+	if ag, ok := asAgree(b.Own[0].Record.Body); ok {
+		var signers []string
+		if k := ag.CounterpartyKey.V; k != nil {
+			signers = append(signers, *k)
+		}
+		if a := ag.Adjudicator.V; a != nil {
+			signers = append(signers, a.KeyID)
+		}
+		rb.NotCounted = NotCountedRecords(held, signers)
 	}
 	return rb, pairs, true, nil
 }

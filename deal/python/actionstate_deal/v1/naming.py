@@ -21,6 +21,7 @@ from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.errors import BusyError
 from capsule_evidence_store.record import CITES, PRODUCER_CLAIM, Entry, Link
 from ..names import STEP_RECORD_TYPE
+from .book_links import drop_unlinked, follows
 from .check import Record, check, decode, digest, encode, ref_to
 from .names import (CANONICALIZATION, KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_RULING,
                     TYPE_STATEMENT)
@@ -269,6 +270,7 @@ def named_branch(held: list, sender: str, log_id: str, named: list[str]) -> list
             continue
         if b.record_id == h.received.digest:
             reads[b.record_id], pairs[b.record_id] = b, h.record
+    drop_unlinked(reads)
     chained = {i: b for i, b in reads.items() if _branch_to(reads, i) is not None}
     head = None
     for i in named:
@@ -320,6 +322,7 @@ def counted_with(shelf: Any, held: list, sender: str, log_id: str) -> tuple[list
             following.setdefault(h.received.prev, []).append(h)
     out: list[HeldBookRecord] = []
     prev = ""
+    last = None
     for pos in range(1, limit + 1):
         cands = following.get(prev, [])
         if len(cands) != 1 or cands[0].received.position != pos:
@@ -329,6 +332,9 @@ def counted_with(shelf: Any, held: list, sender: str, log_id: str) -> tuple[list
             b = verify_book(h.record)
         except ValueError:
             break
+        if last is not None and not follows(last, b):
+            break
+        last = b
         out.append(HeldBookRecord(b.record, h.received.digest, h.record))
         prev = h.received.digest
     return out, prefix

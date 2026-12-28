@@ -168,7 +168,11 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 				return placeappend.Try{}, err
 			}
 			if cp.Last != "" {
-				block.Seen = xdealv1.Some(cp.Last)
+				last, err := xdealv1.LastLinked(ctx, s.cfg.Shelf, dealID, d.CounterpartyKey, d.CounterpartyLogID, cp.Last)
+				if err != nil {
+					return placeappend.Try{}, err
+				}
+				block.Seen = xdealv1.Some(last)
 			}
 		}
 		if in.Seen != "" && !noLayer {

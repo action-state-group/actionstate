@@ -33,6 +33,7 @@ from agent_action_capsule.canonical import jcs
 from ..check import StageError
 from ..names import AUDIENCE_AUDIT, REPORT_ACTION_ID, REPORT_TYPE
 from . import gotypes, rawjson
+from .book_links import NOT_COUNTED_AFTER, NOT_COUNTED_AGREEMENT, NOT_COUNTED_PREV
 from .check import _read_text, utc_second
 from .names import KIND_AGREEMENT, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_AGREE
 from .sent import _agent_input_digest, _err, _pair_members, _verify_capsule, pair, verify_book
@@ -57,11 +58,14 @@ def report_pair(capsule: bytes, envelope: bytes, payload: bytes) -> bytes:
 @dataclass(frozen=True)
 class ReportRead:
     """A verified report (Go ``ReportRead``): the report payload as a JSON
-    value, its Capsule id and the key that signed it."""
+    value, its Capsule id and the key that signed it. ``agreement_unchecked``
+    are the ids of the records a bundle carries whose book's agreement it does
+    not carry: their agreement_ref was not checked."""
 
     report: dict
     capsule_id: str
     key_id: str
+    agreement_unchecked: tuple = ()
 
 
 def verify_report(report: bytes, first: bytes) -> ReportRead:
@@ -290,6 +294,15 @@ def _nulls(doc: dict) -> None:
         raise _NotAReport("rulings_unnamed is negative")
     if doc.get("challenge_decisions_unnamed", 0) < 0:
         raise _NotAReport("challenge_decisions_unnamed is negative")
+    last = ""
+    for i, n in enumerate(doc.get("not_counted") or []):
+        rid = n["record_id"]
+        if not _RECORD_ID.fullmatch(rid) or i > 0 and rid <= last:
+            raise _NotAReport("not_counted is not record ids in rising order")
+        if n["why"] not in (NOT_COUNTED_PREV, NOT_COUNTED_AGREEMENT, NOT_COUNTED_AFTER):
+            raise _NotAReport(f"not_counted[{i}].why is not one of the reasons")
+        last = rid
+    listed = {n["record_id"] for n in doc.get("not_counted") or []}
     for row in doc["rows"]:
         if row["relied_on"] is None:
             raise _NotAReport(f"row {row['id']!r}: relied_on is null")
@@ -298,6 +311,8 @@ def _nulls(doc: dict) -> None:
         if not isinstance(row["owed"], dict):
             raise _NotAReport(f"row {row['id']!r}: owed is not an object")
         for src in row["relied_on"]:
+            if src["record"] in listed:
+                raise _NotAReport(f"row {row['id']!r}: relied_on {src['record']!r} is in not_counted")
             if src["witnessed"] != (src["time"] is not None):
                 raise _NotAReport(
                     f"row {row['id']!r}: relied_on {src['record']!r} is witnessed exactly when it has a time")
