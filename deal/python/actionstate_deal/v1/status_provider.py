@@ -230,7 +230,7 @@ class StatusProvider:
         if pair is None:
             # No leg's terms can be read without the offer's pair.
             legs = [o.pair for o in own] + [t.pair for t in theirs]
-            return {}, other_terms_settles(None, legs) if unrecomputed else []
+            return {}, other_terms_settles(None, legs, True) if unrecomputed else []
         acceptor = ""
         if ag["side"] == _SIDE_OFFERER:
             if isinstance(ag["counterparty_key"], str):
@@ -252,7 +252,7 @@ class StatusProvider:
             out[row] = res
         # Only a report row with a payment check, or with refunds none runs
         # on, reads settle legs (Go).
-        return out, other_terms_settles(pair, legs) if out or unrecomputed else []
+        return out, other_terms_settles(pair, legs, not rows) if out or unrecomputed else []
 
     # -- the report ----------------------------------------------------------------------
 
@@ -527,17 +527,28 @@ def _go_value(v: Any) -> Any:
     return None if v is ABSENT else v
 
 
-def other_terms_settles(offer_pair: bytes | None, legs: list[bytes]) -> list[str]:
+def other_terms_settles(offer_pair: bytes | None, legs: list[bytes],
+                        unrecomputed: bool = False) -> list[str]:
     """The record digests, sorted, of the settles among legs that do not
-    answer the terms leg of offer_pair, all of them without one (Go
-    ``otherTerms``)."""
+    answer the terms leg of offer_pair, all of them without one, and when
+    unrecomputed (no payment row) those whose settlement member states no leg
+    or status (Go ``otherTerms``)."""
     terms = None if offer_pair is None else verify_sent(offer_pair).capsule_id
     out = set()
     for raw in legs:
         read = verify_book(raw)
         if read.record.record_type != TYPE_SETTLE:
             continue
-        member = _settlement_member(_record_members(raw).get(SETTLEMENT_MEMBER))
+        stated = _record_members(raw).get(SETTLEMENT_MEMBER)
+        member = _settlement_member(stated)
+        if unrecomputed and not _states_leg_and_status(stated):
+            out.add(read.digest)
         if terms is None or member is None or member["terms_ref"] != terms:
             out.add(read.digest)
     return sorted(out)
+
+
+def _states_leg_and_status(member: Any) -> bool:
+    """A settlement member states its leg and status, each as text (Go
+    ``statesLegAndStatus``)."""
+    return isinstance(member, dict) and all(isinstance(member.get(k), str) for k in ("leg", "status"))

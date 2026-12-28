@@ -748,9 +748,26 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 	return out, nil
 }
 
+// statesLegAndStatus says a book pair's settlement member states its leg and
+// status, each as text.
+func statesLegAndStatus(pair []byte) bool {
+	var p struct {
+		Record map[string]any `json:"record"`
+	}
+	if json.Unmarshal(pair, &p) != nil {
+		return false
+	}
+	member, _ := p.Record[SettlementMember].(map[string]any)
+	_, leg := member["leg"].(string)
+	_, status := member["status"].(string)
+	return leg && status
+}
+
 // otherTerms are the record digests, sorted, of the settles held that do not
 // answer the offer's terms leg (StatusBooks.OtherTerms). Without the offer's
-// pair no settle can be read as answering it, so all are.
+// pair no settle can be read as answering it, so all are. With no payment row
+// in the offer, so is a settle whose settlement member states no leg or
+// status, which a page cannot show as a leg.
 func (p *StatusProvider) otherTerms(ctx context.Context, offer Record, own []ownRecord, theirs []heldBookRecord) ([]string, error) {
 	od, err := Digest(offer)
 	if err != nil {
@@ -770,6 +787,8 @@ func (p *StatusProvider) otherTerms(ctx context.Context, offer Record, own []own
 		}
 		terms = sent.CapsuleID
 	}
+	of, _ := asPropose(offer.Body)
+	unrecomputed := len(PaymentRows(of.TermsRows)) == 0
 	var legs [][]byte
 	for _, o := range own {
 		legs = append(legs, o.pair)
@@ -783,7 +802,7 @@ func (p *StatusProvider) otherTerms(ctx context.Context, offer Record, own []own
 		if err != nil {
 			return nil, err
 		}
-		if body, ok := bodyOf[SettleBody](read.Record.Body); ok && body != nil && (!held || termsRefOf(raw) != terms) {
+		if body, ok := bodyOf[SettleBody](read.Record.Body); ok && body != nil && (!held || termsRefOf(raw) != terms || unrecomputed && !statesLegAndStatus(raw)) {
 			out = append(out, read.Digest)
 		}
 	}

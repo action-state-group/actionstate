@@ -481,7 +481,12 @@ func TestACopyCarriesARefundOfARowThatIsNotRecomputed(t *testing.T) {
 	other := d.payerMember("settled", "100")
 	other["terms_ref"] = hex.EncodeToString(make([]byte, 32))
 	elsewhere := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('3'), Reverses: ptr(RefTo(digestOfPair(t, payee)))}, other)
-	for _, pair := range [][]byte{sent, settled, elsewhere} {
+	noStatus := d.payeeMember("settled", "6000")
+	delete(noStatus, "status")
+	unshown := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: statements()}, noStatus)
+	ofUnshown := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('4'), Reverses: ptr(RefTo(digestOfPair(t, unshown)))},
+		d.payerMember("settled", "6000"))
+	for _, pair := range [][]byte{sent, settled, elsewhere, unshown, ofUnshown} {
 		d.buyer.receive(pair, nil)
 	}
 	_, err := d.buyer.recStampTick()
@@ -515,6 +520,8 @@ func TestACopyCarriesARefundOfARowThatIsNotRecomputed(t *testing.T) {
 		assert.Contains(t, x.Book.ReliedOn, idOfPair(t, settled), audience)
 		assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, sent), "%s: replaced", audience)
 		assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, elsewhere), "%s: other terms", audience)
+		assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, unshown), "%s: no status", audience)
+		assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, ofUnshown), "%s: refunds a leg with no status", audience)
 		if audience != dealprofile.AudienceAdjudicator {
 			assert.Equal(t, []string{idOfPair(t, payer), idOfPair(t, payee), idOfPair(t, settled)}, reliedIDs(r), audience)
 			for _, row := range r.Rows {

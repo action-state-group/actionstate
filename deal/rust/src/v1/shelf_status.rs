@@ -1160,7 +1160,7 @@ impl DealStatus {
             if !unrecomputed {
                 return Ok(none);
             }
-            let other = other_terms_settles(None, &legs).map_err(deal_err)?;
+            let other = other_terms_settles(None, &legs, true).map_err(deal_err)?;
             return Ok((BTreeMap::new(), other));
         };
         let acceptor = if ag.side == SIDE_OFFERER {
@@ -1170,6 +1170,7 @@ impl DealStatus {
                 .map(|b| b.key_id)
                 .unwrap_or_default()
         };
+        let rows_empty = rows.is_empty();
         for row in rows {
             let res = payment_check(&PaymentInput {
                 offer: pair.clone(),
@@ -1192,7 +1193,7 @@ impl DealStatus {
         let other = if out.is_empty() && !unrecomputed {
             Vec::new()
         } else {
-            other_terms_settles(Some(&pair), &legs).map_err(deal_err)?
+            other_terms_settles(Some(&pair), &legs, rows_empty).map_err(deal_err)?
         };
         Ok((out, other))
     }
@@ -1428,8 +1429,14 @@ fn report_with_book(
 }
 
 /// The record digests, sorted, of the settles among `legs` that do not answer
-/// the terms leg of `offer_pair`, all of them without one (Go `otherTerms`).
-fn other_terms_settles(offer_pair: Option<&[u8]>, legs: &[Vec<u8>]) -> Result<Vec<String>, Error> {
+/// the terms leg of `offer_pair`, all of them without one, and when
+/// `unrecomputed` (no payment row) those whose settlement member states no
+/// leg or status (Go `otherTerms`).
+fn other_terms_settles(
+    offer_pair: Option<&[u8]>,
+    legs: &[Vec<u8>],
+    unrecomputed: bool,
+) -> Result<Vec<String>, Error> {
     let terms = match offer_pair {
         Some(pair) => Some(verify_sent(pair, None)?.capsule_id),
         None => None,
@@ -1440,12 +1447,20 @@ fn other_terms_settles(offer_pair: Option<&[u8]>, legs: &[Vec<u8>]) -> Result<Ve
         if !matches!(read.record.body, Body::Settle(_)) {
             continue;
         }
-        let member = serde_json::from_slice::<Value>(raw)
-            .ok()
-            .and_then(|pair| member_of(pair.get("record")?.get(SETTLEMENT_MEMBER)?));
-        if terms
+        let value = serde_json::from_slice::<Value>(raw).ok();
+        let stated = value
             .as_ref()
-            .is_none_or(|t| member.is_none_or(|m| m.terms_ref != *t))
+            .and_then(|pair| pair.get("record")?.get(SETTLEMENT_MEMBER));
+        let shown = stated.is_some_and(|m| {
+            ["leg", "status"]
+                .iter()
+                .all(|k| m.get(k).is_some_and(Value::is_string))
+        });
+        let member = stated.and_then(member_of);
+        if (unrecomputed && !shown)
+            || terms
+                .as_ref()
+                .is_none_or(|t| member.is_none_or(|m| m.terms_ref != *t))
         {
             out.insert(read.digest);
         }
