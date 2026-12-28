@@ -62,6 +62,16 @@
       "label": "example"
     },
     {
+      "path": "packs/admission-seller",
+      "id": "asg/admission_seller/1.0.0",
+      "version": "1.0.0",
+      "scope": "admission",
+      "definition_digest": "df6bffae0f1f0f2c2d9d6d39d35c41c5994e9551ef30d19d6799a63373226fce",
+      "source": "packs/admission-seller/pack-source.yaml",
+      "compiled": "packs/admission-seller/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/airline-engagement",
       "id": "asg/airline-engagement/1.0.1",
       "version": "1.0.1",

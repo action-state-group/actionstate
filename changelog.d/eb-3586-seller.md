@@ -1,0 +1,1 @@
+- `deal admit --pack` takes a sale under a selling pack: the buyer's History card counts only when their agreement ties it to them, an untied card is decided as no card and says why, and `deal admission check-card` runs the card rules for a seller with no agent (#3586).
