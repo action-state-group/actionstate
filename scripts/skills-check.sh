@@ -1269,7 +1269,7 @@ done
 # its own, so the run's place is free while files are deleted (actionstate#3811). The prune keeps this run's lease
 # locked, and writes to prune.log in the cache: nothing of it holds the run's output open.
 prune_log=$deps/prune.log
-if [[ -n "${ASG_GATE_TICKET:-}" && ! -L "$prune_log" ]]; then
+if [[ -n "${ASG_GATE_TICKET:-}" && ! -L "$deps" && ! -L "$prune_log" ]]; then
   set -m
   (unset TMPDIR; prune_cache) </dev/null >>"$prune_log" 2>&1 &
   set +m

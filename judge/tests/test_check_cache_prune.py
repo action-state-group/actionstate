@@ -377,6 +377,8 @@ job_unit() {
             self.env["CHECK_DEPS"] = root
             self.run_check()
             self.assert_kept(target / ".pinned", binary)
+        self.run_check(ASG_GATE_TICKET="1")
+        self.assertFalse((away / "prune.log").exists(), "a gated run wrote its log through the link")
         self.assertFalse((away / ".lock").exists() or (away / ".use").exists(), "the prune wrote through the link")
         self.assert_left_alone(target, binary)
 
