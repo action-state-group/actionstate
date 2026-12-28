@@ -417,16 +417,20 @@ func dealPerformCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				before, err := s.sealCheck(ctx, dealID, func(_ xdealv1.Record, auth *xdealv1.ActAuthorization) error {
+					// An old command run again must not seal a record
+					// only to fail on its file.
+					if err := refuseExistingOut(out); err != nil {
+						return err
+					}
+					return refuseStaleApproval(events, auth)
+				})
+				if err != nil {
+					return err
+				}
 				res, err := st.Perform(ctx, dealID, dealapi.PerformIn{
 					Check: check, Act: act, Observed: observed, Statements: stmts, Marks: marks, RemedyRow: remedyRow, Answers: answers, Note: note, Carrier: carrier, Tracking: tracking,
-					Before: func(_ xdealv1.Record, auth *xdealv1.ActAuthorization) error {
-						// An old command run again must not seal a record
-						// only to fail on its file.
-						if err := refuseExistingOut(out); err != nil {
-							return err
-						}
-						return refuseStaleApproval(events, auth)
-					},
+					Before: before,
 				})
 				if err != nil {
 					return libErr(err)
@@ -535,9 +539,13 @@ func dealStatementCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				before, err := s.sealCheck(ctx, dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) })
+				if err != nil {
+					return err
+				}
 				res, err := st.Statement(ctx, dealID, dealapi.StatementIn{Statements: stmts, Dispute: strings.TrimSpace(answer),
 					ReachedBy: reachedBy, CancelRequest: cancel, AnswerCancel: cancelDigest, CancelAnswer: cancelAnswer,
-					Before: func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) }})
+					Before: before})
 				if err != nil {
 					return libErr(err)
 				}

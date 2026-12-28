@@ -481,6 +481,29 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	if in.historyErr != nil {
 		return in.historyErr
 	}
+	before, err := s.sealCheck(ctx, in.dealID, func(cand xdealv1.Record, auth *xdealv1.ActAuthorization) error {
+		if err := refuseStaleApproval(events, auth); err != nil {
+			return err
+		}
+		if cb.Action == "pay" {
+			if err := s.recheckAtSend(ctx, in.dealID, events, in.check, in.history); err != nil {
+				return err
+			}
+			if err := s.retailAtSend(ctx, events, in.check, p.Type); err != nil {
+				return err
+			}
+		}
+		if s.contract != nil {
+			// The contract's gate runs last, after every business refusal.
+			var err error
+			gate, err = s.contractGate(ctx, c, in.dealID, events, in, cb, cand)
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
 	res, err := st.SendPayment(ctx, in.dealID, dealapi.SendIn{
 		Check: in.check, Row: in.row, Reverses: in.reverses, SecondRefundAfter: in.secondRefundAfter, Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow,
 		Producer: currentProducer(),
@@ -505,26 +528,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			}
 			return json.Marshal(m)
 		},
-		Before: func(cand xdealv1.Record, auth *xdealv1.ActAuthorization) error {
-			if err := refuseStaleApproval(events, auth); err != nil {
-				return err
-			}
-			if cb.Action == "pay" {
-				if err := s.recheckAtSend(ctx, in.dealID, events, in.check, in.history); err != nil {
-					return err
-				}
-				if err := s.retailAtSend(ctx, events, in.check, p.Type); err != nil {
-					return err
-				}
-			}
-			if s.contract != nil {
-				// The contract's gate runs last, after every business refusal.
-				var err error
-				gate, err = s.contractGate(ctx, c, in.dealID, events, in, cb, cand)
-				return err
-			}
-			return nil
-		},
+		Before: before,
 		// The local act event counts the amount from the send on; its record
 		// is the journal's "payment sent" evidence, whose detail commitment
 		// its "sent" nonce opens.
@@ -637,6 +641,10 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if in.hasRoutingFee {
 		routing = &in.routingFee
 	}
+	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) })
+	if err != nil {
+		return err
+	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Check: in.check, Row: in.row, Reverses: in.reverses, Status: in.status, RoutingFee: routing,
 		Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow, Rail: in.rail,
@@ -647,7 +655,7 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 			}
 			return json.Marshal(ref)
 		},
-		Before:    func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) },
+		Before:    before,
 		CloseStep: failedActStep,
 	})
 	if err != nil {
@@ -770,12 +778,16 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "payment received", Source: "lightning_wallet", ReceivedTo: in.receivedTo, Preimage: in.preimage}}
 		proof = &dealapi.PaymentProof{Preimage: in.preimage, Step: afterRecordStep(s.v1Step(in.dealID, events, ev, false).step.Build)}
 	}
+	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) })
+	if err != nil {
+		return err
+	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Proof: proof,
 		Row:   in.row, Reverses: in.reverses, Supersedes: in.supersedes, SecondAfter: in.secondAfter, SecondRefundAfter: in.secondRefundAfter, Status: in.status,
 		Received: in.received, ReceiveFee: in.receiveFee, PaymentRef: ref,
 		Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow, Rail: in.rail,
-		Before: func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) },
+		Before: before,
 	})
 	var refused *dealapi.InputError
 	if errors.As(err, &refused) {

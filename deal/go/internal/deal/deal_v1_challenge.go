@@ -43,8 +43,12 @@ func runChallenge(c *cobra.Command, dealID, ruling, grounds, out string, withRow
 		if err != nil {
 			return err
 		}
+		before, err := s.sealCheck(ctx, dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) })
+		if err != nil {
+			return err
+		}
 		res, err := st.Challenge(ctx, dealID, dealapi.ChallengeIn{Ruling: ruling, GroundsCommitment: commitment,
-			Before: func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) }})
+			Before: before})
 		if err != nil {
 			return libErr(err)
 		}

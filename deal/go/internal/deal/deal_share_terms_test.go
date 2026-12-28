@@ -482,11 +482,14 @@ func TestTheShareGateFindsARecordedAccount(t *testing.T) {
 		"history payload": func(v string) string { return `{"payload":"` + b64(`{"recipient":`+quoted(v)+`}`) + `"}` },
 		"dispute file":    func(v string) string { return `{"record":"` + b64(`{"ref":`+quoted(v)+`}`) + `"}` + "\n" },
 		"a key":           func(v string) string { return `{` + quoted(v) + `:1}` },
+		"settle record":   func(v string) string { return `{"body":{"payment_ref":{"value":` + quoted(v) + `}}}` },
+		"perform record":  func(v string) string { return `{"body":{"tracking":` + quoted(v) + `}}` },
 	}
 	for _, way := range []string{
 		"482913", "ORDER482913", "482913X", "ORDERAB482913", "ORDERGB29NWBK60161331926819REF",
 		"INV%482913", "INV%2048%32913", "pay account 48 29-13 today", "gb29 nwbk 6016 1331 9268 19",
 		"Accounts 482913", "４８２９１３",
+		"482\t913", "482\n913", "482\r\n913", "482\u00a0913", "482\u2028913", "482\v913",
 	} {
 		for name, file := range files {
 			assert.ErrorContains(t, g.check([]byte(file(way))), "bank account number", "%s in %s", way, name)

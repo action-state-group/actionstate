@@ -552,3 +552,25 @@ func TestAHistoryNamingTheAccountInItsRecipientIsNotWritten(t *testing.T) {
 	assert.NoFileExists(t, out)
 	dealRun(t, "history", "--deal", id, "--to", "Accounts", "--out", out, "--with-payments")
 }
+
+// A record to send that writes the account is refused before it is sealed.
+func TestARecordToSendNamingTheAccountIsNotSealed(t *testing.T) {
+	const account = "482913"
+	h, _ := adjudicatedDeal(t)
+	dir := t.TempDir()
+	h.seller.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, v1SellerCommit))
+	sent := filepath.Join(dir, "sent.json")
+	send := func(tracking string) []string {
+		return []string{"perform", "--deal", h.dealID, "--check", check["check_id"].(string), "--act", "deliver", "--observed", "carrier_scan",
+			"--carrier", "Post", "--tracking", tracking, "--confirm", "--out", sent}
+	}
+	refusal := v1Err(t, send(account)...)
+	assert.Contains(t, refusal, "bank account number")
+	assert.NotContains(t, refusal, account)
+	assert.NoFileExists(t, sent)
+	// Nothing was sealed, so the act is still to be done.
+	dealRun(t, send("R123")...)
+}

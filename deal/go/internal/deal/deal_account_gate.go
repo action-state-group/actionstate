@@ -8,12 +8,14 @@ import (
 	"errors"
 	"regexp"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // refuseAccounts is the one read of a finished file that leaves for someone
 // else for the bank accounts of the deals in it (actionstate#3827): a share,
-// a History, an answer, a dispute. The store holds no number, only its keyed
+// a History, an answer. A record to send is read by sealCheck. The store holds no number, only its keyed
 // digest, so every run of the file that could be written as an account is
 // digested under the deal's key and compared. It does not find a number
 // split over two fields, written in words or shown in a picture.
@@ -30,6 +32,26 @@ func (s *dealSession) refuseAccounts(ctx context.Context, dealIDs []string, file
 		}
 	}
 	return nil
+}
+
+// sealCheck is next with the account read ahead of it: a record to send that
+// writes the deal's account is refused before it is sealed. The deal's
+// digests are read here, not inside the store's write.
+func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi.BeforeSeal) (dealapi.BeforeSeal, error) {
+	g, err := s.accountGateOf(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	return func(rec xdealv1.Record, auth *xdealv1.ActAuthorization) error {
+		raw, err := json.Marshal(rec)
+		if err != nil {
+			return err
+		}
+		if err := g.check(raw); err != nil {
+			return err
+		}
+		return next(rec, auth)
+	}, nil
 }
 
 type accountGate struct {
@@ -103,8 +125,9 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 
 var (
 	accountRuns = regexp.MustCompile(`[A-Za-z0-9]+`)
-	// accountGap is what normalizedAccount takes out of a number.
-	accountGap = regexp.MustCompile(`^[ \-./]+$`)
+	// accountGap is what normalizedAccount takes out of a number, and
+	// white space of any kind.
+	accountGap = regexp.MustCompile(`^[\s\p{Z}\x{0B}\x{85}\-./]+$`)
 )
 
 const (

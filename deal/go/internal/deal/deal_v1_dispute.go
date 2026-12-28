@@ -143,7 +143,10 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 				if err != nil {
 					return err
 				}
-				before := func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) }
+				before := dealapi.BeforeSeal(func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) })
+				if before, err = s.sealCheck(ctx, dealID, before); err != nil {
+					return err
+				}
 				var res dealapi.Acted
 				if withdraw {
 					res, err = st.WithdrawDispute(ctx, dealID, dealapi.WithdrawIn{Row: row, Before: before})
@@ -156,9 +159,6 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 				result := map[string]any{"deal_id": dealID, "row": row}
 				if !withdraw {
 					s.printOrderOpenings(ctx, c, dealID, out, result)
-				}
-				if err := s.refuseAccounts(ctx, []string{dealID}, res.Pair); err != nil {
-					return err
 				}
 				return writeDispute(c, res, out, result)
 			})
