@@ -107,6 +107,9 @@ for a file that does not rebuild byte for byte, a verified PEP 740 attestation n
 Re-run the failed jobs **on the same tag**, never from a new commit. Phase 0 reads each package's registry
 state and the publishers repeat it for their package:
 
+A publisher's own run is re-run whole (`gh run rerun RUN`), never only its failed jobs: its check job's answer,
+"publish" or "skip", is asked again that way.
+
 | State of a package at `V` | Action |
 |---|---|
 | absent | publish |
@@ -327,7 +330,10 @@ capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed, and its 
    same runtime bytes, and it refuses a `ts/` tree the record was not built from. The Go module is a tag: the company release pushes it in phase 5 and
    fetches it through the proxy.
 
-If a publish fails after the tag exists, [If a run stops](#if-a-run-stops) says what to re-run. A
+If a publish fails after the tag exists, [If a run stops](#if-a-run-stops) says what to re-run. While a company
+release waits on a publisher that failed or was cut off, `gh run rerun RUN` on that run (the whole run, not `--failed`,
+which keeps the old decision to upload) within 30 minutes is enough: the release follows the new attempt. All publishers of a release share that job's time limit (360
+minutes), which can end the wait sooner; after it, re-run the release's failed job ([If a run stops](#if-a-run-stops)). A
 defect in the code or the workflow needs a new version: a re-run uses the tagged commit again.
 
 ### Module tags ahead of a release

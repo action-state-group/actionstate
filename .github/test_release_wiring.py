@@ -2,14 +2,20 @@
 """This repository's release wiring: releases.json, the publishers and the Prepare options agree."""
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent))
 import release
+import release_plan as rp
 
 GITHUB = Path(__file__).parent
 ROOT = GITHUB.parent
@@ -102,6 +108,62 @@ def test_ts_publisher_is_a_root_workflow_on_the_company_tag() -> None:
     assert "id-token: write" in publish and "id-token: write" not in text.split("  publish:")[0]  # only publish holds OIDC
     pkg = json.loads((GITHUB.parent / "report/viewer/ts/package.json").read_text())["repository"]
     assert pkg["url"].endswith("/action-state-group/actionstate.git") and pkg["directory"] == "report/viewer/ts"  # npm's trusted publisher checks it
+
+
+def test_ts_publisher_runs_every_part_of_the_package_check_before_it_publishes() -> None:
+    """actionstate#3878: the suite is sharded out of `npm run check`; a part added to that script must be run here too."""
+    text = (GITHUB / "workflows" / "publish-ts.yml").read_text()
+    scripts = json.loads((GITHUB.parent / "report/viewer/ts/package.json").read_text())["scripts"]
+    assert scripts["check"] == "npm run format:check && npm run typecheck && npm test && npm run build && npm run check:package"
+    test = text.split("\n  test:\n")[1].split("\n  build:\n")[0]
+    build = text.split("\n  build:\n")[1].split("\n  publish:\n")[0]
+    shards = json.loads((GITHUB.parent / "report/viewer/ts/test/shards.json").read_text())
+    assert f"shard: [{', '.join(shards)}]" in test and f"npm test -- --shard=${{{{ matrix.shard }}}}/{len(shards)}" in test
+    for job in (test, build):
+        assert "CAPSULE_VIEWER_PIN_COMMIT" in job and "CAPSULE_VIEWER_RELEASE=" in job and "pageruntime.sh --stage" in job
+        assert "RELEASE_TAG: ${{" in job and "id-token" not in job
+    assert "npm run format:check && npm run typecheck && npm run build && npm run check:package" in build
+    assert "needs: [visual, test]" in build
+
+
+def _step(text: str, name: str) -> str:
+    """The workflow's step of that name, up to the next step or comment."""
+    found = re.search(rf"\n      - name: {re.escape(name)}\n.*?(?=\n\n|\n      [-#]|\Z)", text, re.S)
+    assert found, name
+    return found.group(0)
+
+
+def test_each_publisher_builds_what_it_compares_before_it_compares() -> None:
+    """actionstate#3878: a re-run of a half-published release finds the package on the registry and compares it with
+    this run's build, which must be where the comparison reads."""
+    rust = (GITHUB / "workflows" / "publish-rust.yml").read_text()
+    compare = rust.index("- name: Compare with crates.io")
+    assert rust.index("- name: Publish dry run") < rust.index("- name: Package the crate for the comparison") < compare
+    assert '--artifacts "$WORKSPACE/target/package"' in rust[compare:]
+    ts = (GITHUB / "workflows" / "publish-ts.yml").read_text()
+    step = _step(ts, "Compare with npm")
+    assert step.index("npm pack") < step.index("release_plan.py plan") and '--artifacts "$RUNNER_TEMP/pack"' in step
+    python = (GITHUB / "workflows" / "publish-python.yml").read_text()
+    assert python.index("-m build") < python.index('--artifacts "$PACKAGE_DIR/dist"')
+
+
+@pytest.mark.skipif(shutil.which("cargo") is None, reason="needs cargo (CI has it)")
+def test_a_rerun_after_a_crate_published_skips_it(tmp_path: Path, monkeypatch) -> None:
+    """The workflow's own packaging command, run with cargo, leaves the archive the comparison reads: a published crate
+    of the same bytes is then skipped, not refused."""
+    step = _step((GITHUB / "workflows" / "publish-rust.yml").read_text(), "Package the crate for the comparison")
+    command = re.search(r"\n        run: (.+)", step).group(1)
+    crate = tmp_path / "demo"
+    (crate / "src").mkdir(parents=True)
+    (crate / "src/lib.rs").write_text("")
+    (crate / "Cargo.toml").write_text('[package]\nname = "demo"\nversion = "1.0.0"\nedition = "2021"\nlicense = "MIT"\ndescription = "d"\n')
+    env = {**os.environ, "CRATE": "demo", "CARGO_TARGET_DIR": str(crate / "target"), "CARGO_NET_OFFLINE": "true"}
+    subprocess.run(["cargo", "generate-lockfile"], cwd=crate, env=env, check=True, capture_output=True, timeout=300)
+    subprocess.run(["bash", "-euo", "pipefail", "-c", command], cwd=crate, env=env, check=True, capture_output=True, timeout=300)
+    published = (crate / "target/package/demo-1.0.0.crate").read_bytes()
+    monkeypatch.setattr(rp, "fetch", lambda url, **kw: json.dumps({"version": {"checksum": hashlib.sha256(published).hexdigest()}}).encode())
+    state = rp.crate_state("demo", "1.0.0", rp.Registries(), crate / "target/package")
+    assert state.action == "skip", state
 
 
 def test_prepare_release_has_a_company_choice_that_releases_nothing_by_itself() -> None:
@@ -259,7 +321,9 @@ def test_ts_publisher_states_the_release_to_the_build() -> None:
     text = (GITHUB / "workflows" / "publish-ts.yml").read_text()
     step = text[text.index("- name: Check the package"):]
     step = step[:step.index("\n      - name: Confirm the built bundle")]
-    assert 'CAPSULE_VIEWER_RELEASE="$(node -p "require(\'./package.json\').version")" npm run check' in step
+    release = 'CAPSULE_VIEWER_RELEASE="$(node -p "require(\'./package.json\').version")"'
+    assert f"export {release}\n" in step and step.index("export ") < step.index("npm run build")
+    assert f"run: {release} npm test -- --shard=" in text  # the tests build the page script too
 
 def test_prepare_redraws_the_goldens_that_quote_the_viewers_version() -> None:
     # prepare moves viewerVersion; the receipt goldens quote it, so the same step redraws them (no hand edits).

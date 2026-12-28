@@ -1,0 +1,1 @@
+The viewer's npm publisher runs its tests in five shards, the release follows a re-run of a publisher that failed or was cut off, and a re-run after a crate was published skips it instead of refusing (actionstate#3878).

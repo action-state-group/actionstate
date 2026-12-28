@@ -120,6 +120,14 @@ jobs:
         working-directory: ${{ steps.tag.outputs.workspace }}
         run: cargo publish --locked --dry-run -p "$CRATE"
 
+      # The dry run leaves its archive under target/package/tmp-crate, not where the comparison reads: without this
+      # step a re-run after the crate was published refused "no rebuilt .crate to compare" (actionstate#3878).
+      - name: Package the crate for the comparison
+        env:
+          CRATE: ${{ steps.tag.outputs.name }}
+        working-directory: ${{ steps.tag.outputs.workspace }}
+        run: cargo package --locked --no-verify -p "$CRATE"
+
       # A company crate's version is compared with crates.io before anything is uploaded (2.4): the packaged
       # crate against the published one, by checksum and then file by file.
       - name: Compare with crates.io (company crates)
