@@ -269,7 +269,7 @@ def one_answer_requirements(source):
     (actionstate#3465). deal/go/readiness decides it (Answer.OneAnswer)."""
     sides = {}
     for r in source["rows"]:
-        if r.get("answer"):
+        if r.get("answer") and r["check"] != dispute_readiness.OPTIONAL:
             answers = sides.setdefault((r["reason"], r["side"]), [])
             if r["answer"] not in answers:
                 answers.append(r["answer"])

@@ -582,7 +582,7 @@ func oneAnswerRequirements(source *pyMap) []any {
 	answers := map[[2]string][]string{}
 	for _, v := range source.get("rows").([]any) {
 		r := v.(*pyMap)
-		if !r.has("answer") {
+		if !r.has("answer") || text(r, "check") == disputeOptionalFact {
 			continue
 		}
 		side := [2]string{text(r, "reason"), text(r, "side")}

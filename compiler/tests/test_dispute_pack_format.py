@@ -122,6 +122,8 @@ class DisputePackFormat(unittest.TestCase):
         self.assertEqual([r["tier"] for r in requirements], ["informational", "must_have"])
         self.assertTrue(requirements[1]["id"].endswith("_one_answer"))
         self.assertEqual(requirements[1]["statement"], "One whole answer is held: refunded")
+        only_optional = pack([row(answer="returned", check="return_details", proves=["return_details"])])
+        self.assertEqual(len(deal_pack.from_deal(only_optional)["requirements"]), 1)
         taken = pack([row(id="r_one_answer")])
         self.assertTrue(any("_one_answer" in i for i in deal_pack.validate_deal(taken)))
 
