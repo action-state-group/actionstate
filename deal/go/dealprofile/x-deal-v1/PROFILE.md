@@ -627,10 +627,10 @@ the digest could try each likely content against it.
     tool's `not_run` stands over `not_applicable`.
   - That rule also reads the deal's purchases: an action of class `money.purchase` or
     `booking.create` that is neither money received (`direction: in`), nor a failed payment, nor
-    a return (`return_used`, `return_unused`).
+    a return (`act` `return_used` or `return_unused`).
   - A check whose payment failed, and that no purchase followed, does not answer that rule once
-    the deal holds a purchase. Neither does the check a return cites, which also precedes no
-    purchase.
+    the deal holds a purchase. Neither does a check that a return cites: a return is not
+    a purchase, so that check precedes none.
   - As an exception to `fail` standing over the other answers: of several counted checks of one
     action before a purchase, the latest answers the rule, so a check made before the notes were
     written does not fail the purchase for good.
