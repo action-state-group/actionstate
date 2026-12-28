@@ -1,0 +1,12 @@
+# checkout_domain wicket: a payment entered on another website than the shop's
+# (guards/checks/checkout_domain.py).
+wicket_id: checkout_domain/1.0.0
+check: checkout_domain
+semantics: >-
+  For an action in action_classes with shop_domain and checkout_domain, equal
+  websites pass, and so does a pair on an earlier accepted record; the first
+  time a shop takes payment on a given other website fails. Without either
+  value it is not applicable, naming the field. Both are as the agent stated
+  them. Any other action class is out of scope.
+config:
+  action_classes: [money.purchase, booking.create]

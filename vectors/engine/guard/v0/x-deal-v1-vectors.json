@@ -4,7 +4,7 @@
   {
    "case": "inputs/v0-pay-history.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v0-pay-history.input.json",
    "input_sha256": "7cee487c68c6a190325d488c60c0e2b3f14eef9c1be6563c738f04606b1630f2",
    "expected": {
@@ -38,17 +38,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -61,8 +60,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -88,7 +87,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -128,6 +127,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -135,7 +148,7 @@
   {
    "case": "inputs/v1-check-block-names-other.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-check-block-names-other.input.json",
    "input_sha256": "87c98403ede1bdc98be33a3eacb700865059e30186153834d1469a1b8f7fbdb1",
    "expected": {
@@ -264,6 +277,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "c41e4b3a2077a40320e10ad50ccbfe5cc0efe57bd2d3dfe235357c61e8d051b9",
       "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "325a09281ef8350c286da07c90ad8d08d0e93e7b7b640f77dd568e367c8b5b35",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "cfe98281f43ee22c1c5b7b37e853a2eed76a6fe8e64b0b4b0d61319f077117ef",
+      "reason": "the rule is not configured for this action class"
      }
     ]
    }
@@ -271,7 +298,7 @@
   {
    "case": "inputs/v1-check-extra-block.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-check-extra-block.input.json",
    "input_sha256": "fff5425f7db4d16aa734c7ff904b4dc6489a2a71a4a552d1ad229640f5885fed",
    "expected": {
@@ -400,6 +427,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "c41e4b3a2077a40320e10ad50ccbfe5cc0efe57bd2d3dfe235357c61e8d051b9",
       "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "325a09281ef8350c286da07c90ad8d08d0e93e7b7b640f77dd568e367c8b5b35",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "cfe98281f43ee22c1c5b7b37e853a2eed76a6fe8e64b0b4b0d61319f077117ef",
+      "reason": "the rule is not configured for this action class"
      }
     ]
    }
@@ -407,7 +448,7 @@
   {
    "case": "inputs/v1-check-in-history.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-check-in-history.input.json",
    "input_sha256": "1e3286326bff60a67775ef5b01476167555960e7bd27abc37a477fbb7e38f211",
    "expected": {
@@ -441,17 +482,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -464,8 +504,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -491,7 +531,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -531,6 +571,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -538,7 +592,7 @@
   {
    "case": "inputs/v1-check-record.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-check-record.input.json",
    "input_sha256": "cccd5107b5ad27824c27148fc78e9e0df27f5320f053f0d1f2d111618347aca4",
    "expected": {
@@ -572,17 +626,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -595,8 +648,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -622,7 +675,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -662,6 +715,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -669,7 +736,7 @@
   {
    "case": "inputs/v1-check-two-blocks.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-check-two-blocks.input.json",
    "input_sha256": "226c65866b059f51e29ba96b953533ebd1e18ada851b4fe0e4e12cbfc7fd50e0",
    "expected": {
@@ -798,6 +865,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "c41e4b3a2077a40320e10ad50ccbfe5cc0efe57bd2d3dfe235357c61e8d051b9",
       "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "325a09281ef8350c286da07c90ad8d08d0e93e7b7b640f77dd568e367c8b5b35",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "cfe98281f43ee22c1c5b7b37e853a2eed76a6fe8e64b0b4b0d61319f077117ef",
+      "reason": "the rule is not configured for this action class"
      }
     ]
    }
@@ -805,7 +886,7 @@
   {
    "case": "inputs/v1-check-unknown-version.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-check-unknown-version.input.json",
    "input_sha256": "cf31e4c6dfc7c798828580850aee53165c56ed39786d4ec88f666b23708629c9",
    "expected": {
@@ -934,6 +1015,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "c41e4b3a2077a40320e10ad50ccbfe5cc0efe57bd2d3dfe235357c61e8d051b9",
       "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "325a09281ef8350c286da07c90ad8d08d0e93e7b7b640f77dd568e367c8b5b35",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "cfe98281f43ee22c1c5b7b37e853a2eed76a6fe8e64b0b4b0d61319f077117ef",
+      "reason": "the rule is not configured for this action class"
      }
     ]
    }
@@ -941,7 +1036,7 @@
   {
    "case": "inputs/v1-pay-block-names-other.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-pay-block-names-other.input.json",
    "input_sha256": "7cd1e43b4234b81bc8e6eb2f7d0e44d4f624497f395cb38861d6d4e877a2e53a",
    "expected": {
@@ -976,17 +1071,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -999,8 +1093,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -1026,7 +1120,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -1066,6 +1160,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -1073,7 +1181,7 @@
   {
    "case": "inputs/v1-pay-history.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-pay-history.input.json",
    "input_sha256": "51f356b05700e61575a41a4d38430020bfcf8b36f172eaff09bd6e7c2afc52fd",
    "expected": {
@@ -1107,17 +1215,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -1130,8 +1237,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -1157,7 +1264,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -1197,6 +1304,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -1204,7 +1325,7 @@
   {
    "case": "inputs/v1-pay-no-settlement.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-pay-no-settlement.input.json",
    "input_sha256": "d2bf0606fac2964287ca41c80adbea6cc8bbd38633c7147cf31b3b81c98dd4b8",
    "expected": {
@@ -1239,17 +1360,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -1262,8 +1382,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -1289,7 +1409,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -1329,6 +1449,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -1336,7 +1470,7 @@
   {
    "case": "inputs/v1-pay-over-safe.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-pay-over-safe.input.json",
    "input_sha256": "b23fd84be1ca6ad02e15cb9ddeea644b899e2a459cd15160ff3b97d910fad7b3",
    "expected": {
@@ -1371,17 +1505,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -1394,8 +1527,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -1421,7 +1554,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -1461,6 +1594,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -1468,7 +1615,7 @@
   {
    "case": "inputs/v1-pay-two-blocks.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-pay-two-blocks.input.json",
    "input_sha256": "14b04c0b776412d0e77a0835068824049fac8b09af6eadd610132da5ac8be80a",
    "expected": {
@@ -1503,17 +1650,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -1526,8 +1672,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -1553,7 +1699,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -1593,6 +1739,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -1600,7 +1760,7 @@
   {
    "case": "inputs/v1-pay-unknown-version.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-pay-unknown-version.input.json",
    "input_sha256": "23447e486e93672c5a35478b3e5fb914d2fbb5fe773ad9094b83f19cedbefd82",
    "expected": {
@@ -1635,17 +1795,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -1658,8 +1817,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -1685,7 +1844,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -1725,6 +1884,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -1732,7 +1905,7 @@
   {
    "case": "inputs/v1-payee-leg-in.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-payee-leg-in.input.json",
    "input_sha256": "bb6e31bb5aab4dc33ec0d8c23edc5b3b959c5da379665594fa7393c497488d57",
    "expected": {
@@ -1766,17 +1939,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -1789,8 +1961,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -1816,7 +1988,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -1856,6 +2028,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -1863,7 +2049,7 @@
   {
    "case": "inputs/v1-perform-history.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-perform-history.input.json",
    "input_sha256": "2a39611a269a860b38c89489bae74732d33b89de1e231052ff0c63e31aab1756",
    "expected": {
@@ -1898,17 +2084,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -1921,8 +2106,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -1948,7 +2133,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -1988,6 +2173,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -1995,7 +2194,7 @@
   {
    "case": "inputs/v1-refund-received.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/x-deal-v1-vectors/inputs/v1-refund-received.input.json",
    "input_sha256": "e8f43432242bccaeb4677ac85d554ed6dc2cce9041f118f243e538d119f1453d",
    "expected": {
@@ -2029,17 +2228,16 @@
      },
      {
       "id": "destination_rail",
-      "result": "n/a",
+      "result": "pass",
       "method": "set_membership_v0",
-      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "2a086a76fd66071dbaf9ef4291790efc9ef582f67b332bb614304f4a26c6065b"
      },
      {
       "id": "counterparty_identity_change",
       "result": "n/a",
       "method": "prior_recorded_value_v0",
-      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "1a5229fbc93f1a92b66c6855477be7313b80c85a8dc0012fe73465c903c2a7a1",
+      "reason": "the action names no target; the counterparty could not be identified"
      },
      {
       "id": "credential_pattern",
@@ -2052,8 +2250,8 @@
       "id": "recurring_charge",
       "result": "n/a",
       "method": "structured_field_v0",
-      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "ad70195e47ea69aeb596114642558b8f989da00c06e2a0be344c32ce63e549ce",
+      "reason": "the action carries no recurrence; whether it repeats could not be read"
      },
      {
       "id": "action_class_gate",
@@ -2079,7 +2277,7 @@
       "id": "refundability",
       "result": "pass",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
      },
      {
       "id": "material_fields_changed",
@@ -2119,6 +2317,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }

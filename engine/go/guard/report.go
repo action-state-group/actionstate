@@ -627,6 +627,9 @@ func (e *Engine) outOfScopeReason(a Action, c Constraint) string {
 		"channel_change": e.channel.ActionClasses, "material_fields_changed": e.material.ActionClasses,
 		"offer_fields_changed":      e.offer.ActionClasses,
 		"recipient_seen_before":     e.recipientSeenBefore.actionClasses,
+		"checkout_domain":           e.checkout.ActionClasses,
+		"instruction_source":        e.instructions.ActionClasses,
+		"user_control_state":        e.control.ActionClasses,
 		"refundability":             e.refund.ActionClasses,
 		"upfront_amount":            e.upfront.ActionClasses,
 		"recipient_role":            e.role.ActionClasses,
@@ -733,6 +736,8 @@ func failReason(c Constraint, currency *string) string {
 		return "the payment sets up a repeating charge"
 	case "refundability":
 		return "the payment is not refundable"
+	case "checkout_domain":
+		return "the shop takes payment on another website"
 	case "counterparty_seen_before":
 		return "a first-time counterparty"
 	case "recipient_seen_before":

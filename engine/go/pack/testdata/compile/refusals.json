@@ -541,7 +541,7 @@
    ]
   ],
   "issues": [
-   "checks[0].criteria[0].judge_input_refs names ['zeta'], not in capsule-engine's own normalized action fields ['amount_minor', 'cited_mandate_capsule_id', 'counterparty_account_ref', 'currency', 'equivalence_key', 'model_id', 'outgoing_content', 'provider', 'rail', 'recurrence', 'target']",
+   "checks[0].criteria[0].judge_input_refs names ['zeta'], not in capsule-engine's own normalized action fields ['amount_minor', 'checkout_domain', 'cited_mandate_capsule_id', 'counterparty_account_ref', 'currency', 'equivalence_key', 'instruction_source', 'model_id', 'outgoing_content', 'provider', 'rail', 'recurrence', 'refund_terms', 'shop_domain', 'target', 'user_control_state']",
    "checks[0].criteria[0].judge_input_refs lists a field more than once"
   ]
  },

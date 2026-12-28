@@ -764,6 +764,15 @@ const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile updat
 // TestEverydayUnnamedMirrorsThePack fails when a pack's list differs.
 var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-", "r28-"}
 
+// everydayUnnamedFor is everydayUnnamed for one pack: from 0.4.0 r24 and r25
+// are measured, so their findings always name their check.
+func everydayUnnamedFor(rulesetID string) []string {
+	if v, ok := strings.CutPrefix(rulesetID, everydayRuleset+"0."); !ok || strings.HasPrefix(v, "3.") {
+		return everydayUnnamed
+	}
+	return slices.DeleteFunc(slices.Clone(everydayUnnamed), func(p string) bool { return p == "r24-" || p == "r25-" })
+}
+
 // dealIDConflictRow is capsule-engine's guard.DealIDConflictRow.
 const dealIDConflictRow = "deal_id_conflict"
 
@@ -784,7 +793,7 @@ func checkerUnnamed(out []byte) error {
 		if f.Verdict != "not_evaluable" || f.Check != "" {
 			continue
 		}
-		listed := f.ID == dealIDConflictRow || slices.ContainsFunc(everydayUnnamed, func(p string) bool { return strings.HasPrefix(f.ID, p) })
+		listed := f.ID == dealIDConflictRow || slices.ContainsFunc(everydayUnnamedFor(r.RulesetID), func(p string) bool { return strings.HasPrefix(f.ID, p) })
 		if f.Disposition != "" || !listed {
 			return fmt.Errorf("its finding %s names no check, and the ruleset does not only declare or record it", f.ID)
 		}
@@ -792,11 +801,17 @@ func checkerUnnamed(out []byte) error {
 	return nil
 }
 
-// recordsMissingFacts reports whether rulesetID is asg/everyday 0.3.11 or later.
+// recordsMissingFacts reports whether rulesetID is asg/everyday 0.3.11 or
+// later, 0.4.0 and on included.
 func recordsMissingFacts(rulesetID string) bool {
-	version, found := strings.CutPrefix(rulesetID, everydayRuleset+"0.3.")
-	n, err := strconv.Atoi(version)
-	return found && err == nil && strconv.Itoa(n) == version && n >= everydayRecordsFrom
+	version, found := strings.CutPrefix(rulesetID, everydayRuleset+"0.")
+	minor, patch, cut := strings.Cut(version, ".")
+	m, err := strconv.Atoi(minor)
+	n, perr := strconv.Atoi(patch)
+	if !found || !cut || err != nil || perr != nil || strconv.Itoa(m) != minor || strconv.Itoa(n) != patch || n < 0 {
+		return false
+	}
+	return m > 3 || m == 3 && n >= everydayRecordsFrom
 }
 
 // everydayRecordsFrom is the first everyday pack that says itself which

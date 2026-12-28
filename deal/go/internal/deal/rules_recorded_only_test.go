@@ -23,12 +23,13 @@ func TestRecordedOnly(t *testing.T) {
 	}
 	assert.True(t, recordedOnly(rules("asg/everyday/0.3.11", "allow"), finding))
 	assert.True(t, recordedOnly(rules("asg/everyday/0.3.12", "escalate"), finding))
+	assert.True(t, recordedOnly(rules("asg/everyday/0.4.0", "allow"), finding))
 	for _, r := range []*dealRules{
 		rules("asg/everyday/0.3.10", "allow"),
 		rules("asg/everyday/0.3.11", "not_evaluable"),
 		rules("stub-rules/0.3.11", "allow"),
-		rules("asg/everyday/0.4.0", "allow"),
 		rules("asg/everyday/0.3.+11", "allow"),
+		rules("asg/everyday/0.4.-1", "allow"),
 		rules("asg/everyday/0.3.011", "allow"),
 	} {
 		assert.False(t, recordedOnly(r, finding), "%s %s", r.RulesetID, r.Verdict)
@@ -120,7 +121,7 @@ func TestEverydayUnnamedMirrorsThePack(t *testing.T) {
 		obligations, _, _ = strings.Cut(obligations, "\naction_semantics:")
 		// A rule a later pack added is not expected of the packs before it.
 		var want, listed []string
-		for _, prefix := range everydayUnnamed {
+		for _, prefix := range everydayUnnamedFor(packID) {
 			if strings.Contains(obligations, "- id: "+prefix) {
 				listed = append(listed, prefix)
 			}
@@ -161,14 +162,19 @@ func TestRecordOnlyFailureIsNoReason(t *testing.T) {
 	assert.True(t, alone)
 }
 
-// A released tool, whose list has no r28, accepts a 0.3.13 answer to an input
-// without agent_effort: the engine reports the rule as not applicable.
+// The newest pack's answer to an input without agent_effort reports r28 as not
+// applicable, so a tool whose list has no r28 accepts it. A tool released
+// before 0.4.0 does not hold 0.4.x to the list at all.
 func TestAReleasedToolReadsAnAnswerToAnInputWithoutAgentEffort(t *testing.T) {
 	answer, err := os.ReadFile("../../../../engine/go/guard/testdata/emit/golden/booking-55880.out.json")
 	require.NoError(t, err)
 	r, err := parseExternalCheck(answer)
 	require.NoError(t, err)
-	require.Contains(t, string(answer), "asg/everyday/0.3.13")
+	require.Contains(t, string(answer), "asg/everyday/0.4.0")
+	assert.True(t, recordsMissingFacts(r.RulesetID))
+	for id, want := range map[string]bool{"0.3.10": false, "0.3.11": true, "0.4.0": true, "0.4": false, "0.04.0": false} {
+		assert.Equal(t, want, recordsMissingFacts(everydayRuleset+id), id)
+	}
 	released := everydayUnnamed
 	defer func() { everydayUnnamed = released }()
 	everydayUnnamed = slices.DeleteFunc(slices.Clone(released), func(p string) bool { return p == "r28-" })
@@ -181,4 +187,16 @@ func TestAReleasedToolReadsAnAnswerToAnInputWithoutAgentEffort(t *testing.T) {
 		}
 	}
 	assert.True(t, found)
+}
+
+// From 0.4.0 an r24 or r25 finding that names no check is refused: the pack
+// measures both.
+func TestFrom040R24AndR25NameTheirCheck(t *testing.T) {
+	for _, id := range []string{"r24-outside-instructions-are-not-the-users", "r25-no-bypassing-safeguards"} {
+		answer := func(pack string) []byte {
+			return []byte(`{"ruleset_id":"` + pack + `","findings":[{"id":"` + id + `","verdict":"not_evaluable"}]}`)
+		}
+		assert.NoError(t, checkerUnnamed(answer("asg/everyday/0.3.13")), id)
+		assert.Error(t, checkerUnnamed(answer("asg/everyday/0.4.0")), id)
+	}
 }

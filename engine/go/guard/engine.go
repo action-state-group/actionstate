@@ -56,11 +56,15 @@ var portedDefinitions = map[string]string{
 	"caps/5.0.0":                         "2807e174dc7c817917621f90a53f3fa54992b76fe3ec28e8567f814b9e72a741",
 	"caps/5.1.0":                         "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8",
 	"dedupe/1.0.0":                       "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb",
+	"dedupe/1.1.0":                       "9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957",
 	"destination_rail/1.0.0":             "4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429",
+	"destination_rail/1.1.0":             "f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16",
 	"counterparty_identity_change/1.0.0": "0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe",
 	"credential_pattern/1.0.0":           "3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0",
 	"counterparty_identity_change/1.1.0": "47af791bad27c8073ae26da8c91cf3ad457de05bba617522aeb8f495efead6c7",
+	"counterparty_identity_change/1.2.0": "e7605b40a6951bd5ce141aaffe7c29821814a9c7e4a80da88f5804b21e46d1fe",
 	"recurring_charge/1.1.0":             "b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b",
+	"recurring_charge/1.2.0":             "27a4b5a24df9e120e7f517685a9b49ccf9f5106a88bf581aa7b19e9cd7479504",
 	"recipient_role/1.2.0":               "267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f",
 	"channel_change/1.2.0":               "a6d53e23a5270c8edd1ff414a82f3b6469d1df794b541b9375c271c9bd60081a",
 	"credential_pattern/1.1.0":           "7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13",
@@ -78,8 +82,13 @@ var portedDefinitions = map[string]string{
 	"material_fields_changed/1.1.0":      "e8cd02743203d17cd0de9d548f85ec5b6b6135e80aba63136ae507ac84660042",
 	"offer_fields_changed/1.1.0":         "f62c034140827beaa4b8ee13da8b56e4583994a973bc789d4a11812f9727a953",
 	"refundability/1.1.0":                "1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811",
+	"refundability/1.2.0":                "3fa07fd17056587381d2cc8b8f79d8f3d7244ae982ca86ece2d83996e4547958",
+	"checkout_domain/1.0.0":              "47515f0deae5ba6636acbb6be8fce7c5fc1650aa0d03b8f560e3e2cbb3286ba8",
+	"instruction_source/1.0.0":           "31134682cadc5ed9eac57c645498811acaf750f451a1a3663fa6e62847049580",
+	"user_control_state/1.0.0":           "36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361",
 	"upfront_amount/1.1.0":               "2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10",
 	"task_authority/1.1.0":               "5d4e54d3a243be2cde9e64c99c1ce351b0dc04e46ed80aaadc2ba147fa9960ab",
+	"task_authority/1.2.0":               "b3c7511b37c37e9b2a7d2722ab3ec1dd4263088f154db11cc63960687047cdfc",
 	"effort_recorded/1.0.0":              "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
 	// asg/seller/0.1.0 (capsule-engine #122's merge, ba76a97) cites these
 	// beside the everyday definitions it shares. seller.recipient_role
@@ -302,7 +311,7 @@ func (e *Engine) AskWickets() []string {
 // citing any other check reaches that fallback.
 var implementedChecks = []string{"caps", "dedupe", "destination_rail", "counterparty_identity_change", "credential_pattern",
 	"recurring_charge", "refundability", "upfront_amount", "recipient_role", "task_authority", "counterparty_seen_before",
-	"channel_change", "material_fields_changed", "offer_fields_changed", "recipient_seen_before", "action_class_gate",
+	"channel_change", "checkout_domain", "instruction_source", "user_control_state", "material_fields_changed", "offer_fields_changed", "recipient_seen_before", "action_class_gate",
 	"verify_before_dispatch", "offer_expiry", "price_floor", "single_commitment", "promise_never", "promise_requires_approval",
 	"required_disclosure", "release_on_acceptance", "counterparty_list", "rate_cap", effortCheck}
 
@@ -362,6 +371,8 @@ type capsConfig struct {
 type dedupeConfig struct {
 	Method     string `yaml:"method"`
 	WindowDays int    `yaml:"window_days"`
+	// Repeats is dedupe/1.1.0's repeat rule; nil under 1.0.0.
+	Repeats *repeatConfig `yaml:"repeats"`
 }
 
 // railConfig is destination_rail's config: destination_rail/1.0.0 watches
@@ -553,22 +564,26 @@ type Engine struct {
 	// scope, with no method, on every decision, and reads nothing.
 	capsFold         *fold
 	dedupeWindowDays int
+	// repeats is dedupe/1.1.0's repeat rule; nil under 1.0.0.
+	repeats *repeatConfig
 	// configured checks, in pack constraint order
 	order        []string
 	rail         railConfig
 	counterparty counterpartyConfig
 	patterns     []compiledPattern
 	// spacedContent is credentialConfig.NormaliseSpaces.
-	spacedContent bool
-	recurring     recurringConfig
-	refund        classConfig
-	effort        classConfig
-	upfront       upfrontConfig
-	role          roleConfig
-	authority     classConfig
-	list          listConfig
-	rateCap       rateCapConfig
-	gate          yaml.Node
+	spacedContent         bool
+	recurring             recurringConfig
+	refund                refundConfig
+	checkout              classConfig
+	instructions, control classConfig
+	effort                classConfig
+	upfront               upfrontConfig
+	role                  roleConfig
+	authority             classConfig
+	list                  listConfig
+	rateCap               rateCapConfig
+	gate                  yaml.Node
 	// askGate are the action_class_gate selectors whose obligations all
 	// declare ASK (askGateSelectors): a gate failure on these alone asks.
 	askGate map[string]bool
@@ -718,7 +733,7 @@ func NewEngine(p pack.Pack) (*Engine, error) {
 	if dd.Method != "exact_match_index_v0" || dd.WindowDays <= 0 {
 		return nil, fmt.Errorf("dedupe method %q window %d is not what this port implements", dd.Method, dd.WindowDays)
 	}
-	e.dedupeWindowDays = dd.WindowDays
+	e.dedupeWindowDays, e.repeats = dd.WindowDays, dd.Repeats
 
 	for _, w := range p.Wickets {
 		var err error
@@ -766,7 +781,13 @@ func NewEngine(p pack.Pack) (*Engine, error) {
 		case "recurring_charge":
 			e.recurring, err = decodeConfig[recurringConfig](w)
 		case "refundability":
-			e.refund, err = decodeConfig[classConfig](w)
+			e.refund, err = decodeConfig[refundConfig](w)
+		case "checkout_domain":
+			e.checkout, err = decodeConfig[classConfig](w)
+		case "instruction_source":
+			e.instructions, err = decodeConfig[classConfig](w)
+		case "user_control_state":
+			e.control, err = decodeConfig[classConfig](w)
 		case "upfront_amount":
 			e.upfront, err = decodeConfig[upfrontConfig](w)
 		case "recipient_role":
@@ -1328,6 +1349,12 @@ func (e *Engine) runCheck(check string, a Action, r *historyReader, in checkInpu
 		return checkRecurringCharge(a, e.recurring), nil
 	case "refundability":
 		return checkRefundability(a, e.refund), nil
+	case "checkout_domain":
+		return checkCheckoutDomain(a, r, e.checkout), nil
+	case "instruction_source":
+		return checkHostReport(a, e.instructions, instructionReport), nil
+	case "user_control_state":
+		return checkHostReport(a, e.control, controlReport), nil
 	case "upfront_amount":
 		return checkUpfrontAmount(a, e.upfront), nil
 	case "recipient_role":
@@ -1525,7 +1552,8 @@ func RecordFor(a Action, d Decision) Record {
 		CounterpartyAccountRef: a.CounterpartyAccountRef, ActionClass: a.ActionClass, TaxonomyVersion: a.TaxonomyVersion,
 		ReturnedMinor: a.ReturnedMinor, ReversesRef: a.ReversesRef, DealID: a.DealID, Currency: a.Currency,
 		TaskAuthorityRef: a.TaskAuthorityRef, ItemRef: a.ItemRef, RepresentationClass: a.RepresentationClass,
-		EquivalenceKeyDigest: sealedKeyOf(a)}
+		EquivalenceKeyDigest: sealedKeyOf(a), Recurrence: a.Recurrence,
+		ShopDomain: sealedSite(a.ShopDomain), CheckoutDomain: sealedSite(a.CheckoutDomain)}
 }
 
 // sealedKeyOf is the equivalence key digest the engine's decision on a seals

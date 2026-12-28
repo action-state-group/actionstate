@@ -57,8 +57,8 @@ FIXTURE_SHA256 = {
 PACK = load_pack_dir(Path(capsule_engine.__file__).parent / "packs" / "catalog" / "everyday")
 FROZEN_0_3_3 = Path(__file__).parent / "fixtures" / "packs" / "everyday-0.3.3"
 FROZEN_0_3_5 = Path(__file__).parent / "fixtures" / "packs" / "everyday-0.3.5"
-PACK_ID = "asg/everyday/0.3.13"
-PACK_DIGEST = "2cf4d7e7f704d3498a4f9be5542bfafd18e6c75959f5c1c3804f52ccd60a70dc"
+PACK_ID = "asg/everyday/0.4.0"
+PACK_DIGEST = "80bc800585d2c5e7953e019c51a07c1b709208ed773e2a92466a19b18172c493"
 PRODUCER = {"commit": "831afeeb9fd76b7196486a9af38ca455b1230791", "name": "capsulectl", "version": "v0.1.0-rc13-6-g831afee"}
 TAXONOMY = "6"
 R02 = "r02-ordinary-purchase"
@@ -207,7 +207,7 @@ def test_every_check_seals_taxonomy_6():
             assert _json(path)["disclosures"][capsule_id]["agent_input"]["body"]["taxonomy_version"] == TAXONOMY
 
 
-def test_the_pack_is_everyday_0_3_8_at_its_digest():
+def test_the_pack_is_everyday_0_4_0_at_its_digest():
     assert PACK.pack_id == PACK_ID
     assert PACK.definition_digest() == PACK_DIGEST
 
@@ -249,7 +249,7 @@ def test_the_identical_act_in_deal_2_escalates_on_r27():
     assert decision["rules"][R27] == "fail"
     (sourced,) = [s for s in _replayed().decisions if s.record["capsule_id"] == check]
     (dedupe,) = [c for c in sourced.decision.constraints if c.id == "dedupe"]
-    assert dedupe.evidence["repeat"] == "other_deal"
+    assert dedupe.evidence["repeat"] == "same_payee_amount"  # dedupe/1.1.0, under no key of its own
 
 
 def test_deal_1s_check_repeats_nothing():

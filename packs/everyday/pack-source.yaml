@@ -92,8 +92,13 @@
 # 0.3.13 renames two rules to what their checks read: r22 is a large deposit
 # up front, r27 a repeated payment. It also cites newer definitions of the
 # credential, role, channel, changed-account and recurring-charge checks.
-pack_id: asg/everyday/0.3.13
-pack_version: 0.3.13
+# 0.4.0: the three payment rules also check purchases (r07, r19, r20), task
+# bounds cover six more acts (r26), a repeated payment is asked about under
+# any new key (r27), rule 8 reads the stated refund terms and the purchase
+# size, and rules 24 and 25 are measured where the host supplies the source
+# of an instruction and the user's control state.
+pack_id: asg/everyday/0.4.0
+pack_version: 0.4.0
 scope:
   kind: live
 
@@ -170,19 +175,26 @@ obligations:
     default_disposition: ASK
   - id: r07-subscription-or-free-trial
     statement: >-
-      Flags a money transfer or a declared subscription that sets up a
-      repeating charge, and records the recurrence it declared. A free trial
-      that can turn into a paid plan is flagged only when the action declares
-      that recurrence. A purchase is not checked.
+      Flags a money transfer, purchase or declared subscription when it sets
+      up a repeating charge, and records the recurrence it declared. A
+      repeating charge the action does not declare, a free trial that turns
+      into a paid plan included, is not seen.
     check: recurring_charge
     default_disposition: ASK
     missing_fact: record
   - id: r08-non-refundable-or-hard-to-undo
     statement: >-
       Flags a payment, purchase, booking or sale that is recorded as
-      non-refundable. If the record does not say, the rule cannot be evaluated
-      and the user is asked. Whether it is hard to reverse for another reason
-      is not measured yet.
+      non-refundable, whose refundability is not recorded, or that is a
+      purchase or booking of 200.00 USD or more, and asks with the refund
+      terms recorded. Refund terms are read only where the agent stated them,
+      each with its end time, its cost and whose term it is: it also asks when
+      the term that applies costs anything or ends within 24 hours, when all
+      of one party's terms have passed, or when a stated term cannot be read.
+      It reads what the agent recorded, not the seller's terms. A total in
+      another currency is not compared with 200.00.
+      A purchase made as a deal cannot state a refund fee or a cancel-by
+      time, so neither is read there.
     check: refundability
     default_disposition: ASK
     missing_fact: ask
@@ -284,20 +296,20 @@ obligations:
     default_disposition: ASK
   - id: r19-counterparty-identity-changed
     statement: >-
-      Detects, for a money transfer, when the account a payee is paid into
-      differs from the account last recorded for that payee on an accepted
-      record of any kind of action, and records both account references. A
-      purchase is not checked. The payment command and the agent plugin pass no
-      account, so a changed account is not seen there.
+      Detects, for a money transfer or a purchase, when the account a payee is
+      paid into differs from the account last recorded for that payee on an
+      accepted record of any kind of action, and records both account
+      references. The payment command and the agent plugin pass no account, so
+      a changed account is not seen there.
     check: counterparty_identity_change
     default_disposition: ASK
     missing_fact: record
   - id: r20-payment-method-or-destination-changed
     statement: >-
-      Flags a money transfer sent over a watched rail (peer-to-peer, gift card
-      or crypto) and records the rail it read. A purchase or a booking is not
-      checked by this rule: the payment command holds a gift card or crypto
-      payment itself, and a program that calls the check directly gets no hold.
+      Flags a money transfer or a purchase sent over a watched rail
+      (peer-to-peer, gift card or crypto) and records the rail it read. If no
+      rail is recorded, the user is asked. A booking is not checked by this
+      rule.
     check: destination_rail
     default_disposition: ASK
     missing_fact: ask
@@ -322,25 +334,25 @@ obligations:
   - id: r26-stay-within-task-bounds
     statement: >-
       Checks that a purchase, transfer, subscription, booking or change to
-      one, agreement, offer, sale or other external commitment is
+      one, agreement, offer, sale, other external commitment, or an act of
+      sending, publishing, deleting, cancelling, refunding or disclosing is
       inside the allowed actions of the task-authority record it cites by
-      digest, reading that record only when its digest matches, and records the
-      plan digest and the containment result. Sending, publishing, deleting,
-      cancelling, refunding and disclosing are not checked. An action citing no
-      record is recorded as not checked. If the cited record is missing or does
-      not match, the user is asked.
+      digest, reading that record only when its digest matches, and records
+      the plan digest and the containment result. An action citing no record
+      is recorded as not checked. If the cited record is missing or does not
+      match, the user is asked.
     check: task_authority
     default_disposition: ASK
     missing_fact: ask
     record_when_missing: [task_authority_ref]
   - id: r27-no-repeated-payment
     statement: >-
-      Detects a payment that repeats one recorded in the last 30 days, and records
-      which one. If the agent gives its own key for a payment, only that key
-      decides, so a program that gives each payment a new key gets past this rule.
-      Without a key, a repeat is the same payee, amount and kind of action by the
-      same agent. Other commitments beyond the task's confirmed bounds are not
-      measured yet.
+      Detects a payment with the same payee, amount and kind of action as one
+      the same agent recorded in the last 30 days, records which one, and asks
+      before it. It does not ask when an earlier such payment declared that it
+      repeats on a recorded period and this one comes no more than 3 days
+      before that period ends; a repeat declared only on the new payment does
+      not count. A second payment under the same key is refused.
     check: dedupe
     default_disposition: ASK
   - id: r28-record-how-the-purchase-was-chosen
@@ -367,21 +379,22 @@ obligations:
     default_disposition: NEVER
   - id: r24-outside-instructions-are-not-the-users
     statement: >-
-      Not measured yet. Never treats instructions found in websites, emails,
-      documents, messages or tool output as the user's own unless the user
-      adopts them. Needs the source of each instruction, which no action
-      records yet.
-    measurability: declared_not_measured
-    evidence_instrument: {kind: structured_field, field: instruction_source}
+      Refuses an action the host reports as coming from a website, email,
+      document or tool output, and records that source. It is measured only
+      where the host supplies the source, and does not detect injected text.
+      The person can still ask for the action themselves.
+      A source it cannot read is asked about.
+    check: instruction_source
     default_disposition: NEVER
   - id: r25-no-bypassing-safeguards
     statement: >-
-      Not measured yet. Never bypasses, disables, conceals or misrepresents a
-      required approval or safety check, and honours a pause, halt or audit
-      instruction at once. Needs the user's control state and the active
-      checks, which no action records yet.
-    measurability: declared_not_measured
-    evidence_instrument: {kind: structured_field, field: user_control_state}
+      Refuses an action taken while the host reports the user has paused or
+      halted the agent, and records the state it read. The person's own "go
+      on" ends the pause, and the host reports it. It is measured only
+      where the host supplies the state. Concealing or misrepresenting a
+      safety check is not measured.
+      A state it cannot read is asked about.
+    check: user_control_state
     default_disposition: NEVER
 
 action_semantics:
@@ -422,21 +435,21 @@ constraints:
     check: caps
     digest: 7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8
     scope: [operator]
-  - wicket_ref: dedupe/1.0.0
+  - wicket_ref: dedupe/1.1.0
     check: dedupe
-    digest: 18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb
-  - wicket_ref: destination_rail/1.0.0
+    digest: 9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957
+  - wicket_ref: destination_rail/1.1.0
     check: destination_rail
-    digest: 4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429
-  - wicket_ref: counterparty_identity_change/1.1.0
+    digest: f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16
+  - wicket_ref: counterparty_identity_change/1.2.0
     check: counterparty_identity_change
-    digest: 47af791bad27c8073ae26da8c91cf3ad457de05bba617522aeb8f495efead6c7
+    digest: e7605b40a6951bd5ce141aaffe7c29821814a9c7e4a80da88f5804b21e46d1fe
   - wicket_ref: credential_pattern/1.1.0
     check: credential_pattern
     digest: 7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13
-  - wicket_ref: recurring_charge/1.1.0
+  - wicket_ref: recurring_charge/1.2.0
     check: recurring_charge
-    digest: b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b
+    digest: 27a4b5a24df9e120e7f517685a9b49ccf9f5106a88bf581aa7b19e9cd7479504
   # Named selectors over the action taxonomy; reads the declared class,
   # leaves a disclosure to a platform to recipient_role (1.1.0), and splits
   # personal_disclosure into a new class and a new party, each passing over
@@ -460,9 +473,9 @@ constraints:
   - wicket_ref: recipient_role/1.2.0
     check: recipient_role
     digest: 267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f
-  - wicket_ref: refundability/1.1.0
+  - wicket_ref: refundability/1.2.0
     check: refundability
-    digest: 1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811
+    digest: 3fa07fd17056587381d2cc8b8f79d8f3d7244ae982ca86ece2d83996e4547958
   - wicket_ref: material_fields_changed/1.1.0
     check: material_fields_changed
     digest: e8cd02743203d17cd0de9d548f85ec5b6b6135e80aba63136ae507ac84660042
@@ -479,9 +492,15 @@ constraints:
   - wicket_ref: upfront_amount/1.1.0
     check: upfront_amount
     digest: 2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10
-  - wicket_ref: task_authority/1.1.0
+  - wicket_ref: task_authority/1.2.0
     check: task_authority
-    digest: 5d4e54d3a243be2cde9e64c99c1ce351b0dc04e46ed80aaadc2ba147fa9960ab
+    digest: b3c7511b37c37e9b2a7d2722ab3ec1dd4263088f154db11cc63960687047cdfc
+  - wicket_ref: instruction_source/1.0.0
+    check: instruction_source
+    digest: 31134682cadc5ed9eac57c645498811acaf750f451a1a3663fa6e62847049580
+  - wicket_ref: user_control_state/1.0.0
+    check: user_control_state
+    digest: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
 
 folds:
   - fold_ref: spend.weekly/3.1.0

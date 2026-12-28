@@ -30,7 +30,7 @@ from capsule_engine.packs import (
 
 PACK_DIR = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog" / "everyday"
 PACK = load_pack_dir(PACK_DIR)
-PACK_DIGEST = "2cf4d7e7f704d3498a4f9be5542bfafd18e6c75959f5c1c3804f52ccd60a70dc"
+PACK_DIGEST = "80bc800585d2c5e7953e019c51a07c1b709208ed773e2a92466a19b18172c493"
 
 SELECTOR = {
     "r01-research-and-prepare": "non_consequential",
@@ -120,7 +120,7 @@ def _gate_table(pack, decisions) -> dict[str, dict[str, str]]:
 
 
 def test_each_gate_rule_names_its_selector_and_the_digest_is_recorded():
-    assert PACK.pack_id == "asg/everyday/0.3.13"
+    assert PACK.pack_id == "asg/everyday/0.4.0"
     assert {o.id: o.selector for o in PACK.obligations if o.check == "action_class_gate"} == SELECTOR
     assert all(o.selector is None for o in PACK.obligations if o.check != "action_class_gate")
     assert PACK.definition_digest() == PACK_DIGEST
@@ -198,10 +198,11 @@ def _pack_with(tmp_path: Path, old: str, new: str) -> Path:
     [
         ("    selector: public_posting\n", "    selector: public_postings\n", "unknown_obligation_selector"),
         ("    selector: public_posting\n", "", "missing_obligation_selector"),
-        ("not measured yet.\n    check: refundability\n", "not measured yet.\n    check: refundability\n    selector: public_posting\n",
+        ('      time, so neither is read there.\n    check: refundability\n',
+         '      time, so neither is read there.\n    check: refundability\n    selector: public_posting\n',
          "invalid_obligation_selector"),
-        ("    evidence_instrument: {kind: structured_field, field: user_control_state}\n",
-         "    evidence_instrument: {kind: structured_field, field: user_control_state}\n    selector: public_posting\n",
+        ('    evidence_instrument: {kind: structured_field, field: commitment_classification}\n',
+         '    evidence_instrument: {kind: structured_field, field: commitment_classification}\n    selector: public_posting\n',
          "invalid_obligation_selector"),
         ("    selector: public_posting\n", "    selector: public_posting\n    mode: judged\n",
          "invalid_obligation_selector"),

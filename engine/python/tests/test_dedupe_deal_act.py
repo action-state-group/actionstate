@@ -22,7 +22,7 @@ from agent_action_capsule import json_digest
 
 from capsule_engine.folds.loader import load_definition_file as load_fold
 from capsule_engine.guards import Action, GuardEngine, LocalSigner
-from capsule_engine.guards.capsule import DENY
+from capsule_engine.guards.capsule import DENY, ESCALATE
 from capsule_engine.guards.checks.dedupe import equivalence_key_for_action, equivalence_key_for_capsule
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.report.replay import action_for_record, replay
@@ -224,9 +224,11 @@ def test_an_action_without_a_pinned_taxonomy_keeps_its_key():
     assert equivalence_key_for_action(Action(verb="transfer_funds", operator="op", developer="dev", amount_minor=999, target="t")) == legacy
 
 
-def test_a_repeated_check_is_refused_not_escalated_on_a_class_with_an_approver(tmp_path):
-    """``money.purchase`` names an approver under the everyday pack; a
-    dedupe failure is still refused, never sent to it."""
+def test_a_repeated_payment_under_no_key_of_its_own_asks_the_approver(tmp_path):
+    """``money.purchase`` names an approver under the everyday pack, and
+    dedupe/1.1.0 asks it about a second payment of the same amount to the same
+    payee. The same key sent again is still refused
+    (tests/test_dedupe_v1_1.py)."""
     from capsule_engine.packs import build_engine, install_pack, load_pack_dir
 
     installed = install_pack(load_pack_dir(EVERYDAY_DIR), project_dir=tmp_path / "project", mode="enforce")
@@ -237,4 +239,4 @@ def test_a_repeated_check_is_refused_not_escalated_on_a_class_with_an_approver(t
         second = engine.check(action_for_record(*_check(7, at=AN_HOUR_LATER, amount=500)), dry_run=True)
     assert _dedupe(first).result == "pass"
     assert _dedupe(second).result == "fail"
-    assert second.outcome == DENY
+    assert second.outcome == ESCALATE

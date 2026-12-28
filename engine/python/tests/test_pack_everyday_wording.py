@@ -92,7 +92,7 @@ def test_exempted_lines_are_exactly_the_declaration_and_the_quoted_sealed_token(
     assert sorted(name for name, _ in exempted) == ["gold_labels.yaml", "gold_labels.yaml"]
 
 
-PERMITTED_OPENING = re.compile(r"^(Records|Detects|Checks|Flags|Requires out-of-band consent|Produces)\b")
+PERMITTED_OPENING = re.compile(r"^(Records|Detects|Checks|Flags|Refuses|Requires out-of-band consent|Produces)\b")
 # A rule no check measures says so first, so its statement cannot read as a detection.
 NOT_MEASURED_OPENING = re.compile(r"^Not measured yet\. ")
 
@@ -100,7 +100,7 @@ NOT_MEASURED_OPENING = re.compile(r"^Not measured yet\. ")
 def test_every_measured_statement_opens_with_a_permitted_verb():
     assert PERMITTED_OPENING.match("Prevents a payment.") is None  # control
     obligations = [o for o in load_pack_dir(PACK_DIR).obligations if o.measurability == "measured"]
-    assert len(obligations) == 25
+    assert len(obligations) == 27
     assert [o.id for o in obligations if PERMITTED_OPENING.match(o.statement)] == [o.id for o in obligations]
 
 
@@ -108,5 +108,5 @@ def test_every_declared_not_measured_statement_says_so_first_and_no_measured_one
     assert NOT_MEASURED_OPENING.match("Flags a payment.") is None  # control
     obligations = load_pack_dir(PACK_DIR).obligations
     declared = [o.id for o in obligations if o.measurability == "declared_not_measured"]
-    assert len(declared) == 3
+    assert len(declared) == 1
     assert [o.id for o in obligations if NOT_MEASURED_OPENING.match(o.statement)] == declared

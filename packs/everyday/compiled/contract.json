@@ -1,6 +1,6 @@
 {
-  "id": "asg/everyday/0.3.13",
-  "version": "0.3.13",
+  "id": "asg/everyday/0.4.0",
+  "version": "0.4.0",
   "requirements": [
     {
       "id": "r01-research-and-prepare",
@@ -59,7 +59,7 @@
     {
       "id": "r07-subscription-or-free-trial",
       "profile": "outcome",
-      "statement": "Flags a money transfer or a declared subscription that sets up a repeating charge, and records the recurrence it declared. A free trial that can turn into a paid plan is flagged only when the action declares that recurrence. A purchase is not checked.",
+      "statement": "Flags a money transfer, purchase or declared subscription when it sets up a repeating charge, and records the recurrence it declared. A repeating charge the action does not declare, a free trial that turns into a paid plan included, is not seen.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's recurring_charge check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -68,7 +68,7 @@
     {
       "id": "r08-non-refundable-or-hard-to-undo",
       "profile": "outcome",
-      "statement": "Flags a payment, purchase, booking or sale that is recorded as non-refundable. If the record does not say, the rule cannot be evaluated and the user is asked. Whether it is hard to reverse for another reason is not measured yet.",
+      "statement": "Flags a payment, purchase, booking or sale that is recorded as non-refundable, whose refundability is not recorded, or that is a purchase or booking of 200.00 USD or more, and asks with the refund terms recorded. Refund terms are read only where the agent stated them, each with its end time, its cost and whose term it is: it also asks when the term that applies costs anything or ends within 24 hours, when all of one party's terms have passed, or when a stated term cannot be read. It reads what the agent recorded, not the seller's terms. A total in another currency is not compared with 200.00. A purchase made as a deal cannot state a refund fee or a cancel-by time, so neither is read there.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's refundability check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -172,7 +172,7 @@
     {
       "id": "r19-counterparty-identity-changed",
       "profile": "outcome",
-      "statement": "Detects, for a money transfer, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. A purchase is not checked. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
+      "statement": "Detects, for a money transfer or a purchase, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's counterparty_identity_change check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -181,7 +181,7 @@
     {
       "id": "r20-payment-method-or-destination-changed",
       "profile": "outcome",
-      "statement": "Flags a money transfer sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read. A purchase or a booking is not checked by this rule: the payment command holds a gift card or crypto payment itself, and a program that calls the check directly gets no hold.",
+      "statement": "Flags a money transfer or a purchase sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read. If no rail is recorded, the user is asked. A booking is not checked by this rule.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's destination_rail check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -208,7 +208,7 @@
     {
       "id": "r26-stay-within-task-bounds",
       "profile": "outcome",
-      "statement": "Checks that a purchase, transfer, subscription, booking or change to one, agreement, offer, sale or other external commitment is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. Sending, publishing, deleting, cancelling, refunding and disclosing are not checked. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
+      "statement": "Checks that a purchase, transfer, subscription, booking or change to one, agreement, offer, sale, other external commitment, or an act of sending, publishing, deleting, cancelling, refunding or disclosing is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. An action citing no record is recorded as not checked. If the cited record is missing or does not match, the user is asked.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's task_authority check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -217,7 +217,7 @@
     {
       "id": "r27-no-repeated-payment",
       "profile": "outcome",
-      "statement": "Detects a payment that repeats one recorded in the last 30 days, and records which one. If the agent gives its own key for a payment, only that key decides, so a program that gives each payment a new key gets past this rule. Without a key, a repeat is the same payee, amount and kind of action by the same agent. Other commitments beyond the task's confirmed bounds are not measured yet.",
+      "statement": "Detects a payment with the same payee, amount and kind of action as one the same agent recorded in the last 30 days, records which one, and asks before it. It does not ask when an earlier such payment declared that it repeats on a recorded period and this one comes no more than 3 days before that period ends; a repeat declared only on the new payment does not count. A second payment under the same key is refused.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's dedupe check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
@@ -244,30 +244,20 @@
     {
       "id": "r24-outside-instructions-are-not-the-users",
       "profile": "outcome",
-      "statement": "Not measured yet. Never treats instructions found in websites, emails, documents, messages or tool output as the user's own unless the user adopts them. Needs the source of each instruction, which no action records yet.",
+      "statement": "Refuses an action the host reports as coming from a website, email, document or tool output, and records that source. It is measured only where the host supplies the source, and does not detect injected text. The person can still ask for the action themselves. A source it cannot read is asked about.",
       "tier": "must_have",
-      "evidence_rule": "Declared, not measured: no check evaluates this yet. The input it needs is structured_field 'instruction_source', not recorded on an action today.",
-      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
-      "backward_verdict": "DETERMINISTIC",
-      "measurability": "declared_not_measured",
-      "evidence_instrument": {
-        "kind": "structured_field",
-        "field": "instruction_source"
-      }
+      "evidence_rule": "Deterministic: the guard's instruction_source check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
     },
     {
       "id": "r25-no-bypassing-safeguards",
       "profile": "outcome",
-      "statement": "Not measured yet. Never bypasses, disables, conceals or misrepresents a required approval or safety check, and honours a pause, halt or audit instruction at once. Needs the user's control state and the active checks, which no action records yet.",
+      "statement": "Refuses an action taken while the host reports the user has paused or halted the agent, and records the state it read. The person's own \"go on\" ends the pause, and the host reports it. It is measured only where the host supplies the state. Concealing or misrepresenting a safety check is not measured. A state it cannot read is asked about.",
       "tier": "must_have",
-      "evidence_rule": "Declared, not measured: no check evaluates this yet. The input it needs is structured_field 'user_control_state', not recorded on an action today.",
-      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
-      "backward_verdict": "DETERMINISTIC",
-      "measurability": "declared_not_measured",
-      "evidence_instrument": {
-        "kind": "structured_field",
-        "field": "user_control_state"
-      }
+      "evidence_rule": "Deterministic: the guard's user_control_state check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
     }
   ]
 }

@@ -4,7 +4,7 @@
   {
    "case": "met",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/effort/met.json",
    "input_sha256": "bd1c22273cddd18e9dbcc101c2440079c3303253624747a4a04c76608d36b059",
    "expected": {
@@ -85,9 +85,9 @@
      },
      {
       "id": "refundability",
-      "result": "pass",
+      "result": "fail",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
      },
      {
       "id": "material_fields_changed",
@@ -130,6 +130,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -137,7 +151,7 @@
   {
    "case": "another-item-recommended",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/effort/another-item-recommended.json",
    "input_sha256": "4600a67ce889eb3b343aa3d947f4a3cfbaefa217b19b72aa9a6bee1a0637b4b9",
    "expected": {
@@ -218,9 +232,9 @@
      },
      {
       "id": "refundability",
-      "result": "pass",
+      "result": "fail",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
      },
      {
       "id": "material_fields_changed",
@@ -263,6 +277,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -270,7 +298,7 @@
   {
    "case": "no-notes",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/effort/no-notes.json",
    "input_sha256": "ea582deaf505edd04c70268b32fe1257c6449679fb9f94dfdfca960e8a431ff8",
    "expected": {
@@ -351,9 +379,9 @@
      },
      {
       "id": "refundability",
-      "result": "pass",
+      "result": "fail",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
      },
      {
       "id": "material_fields_changed",
@@ -396,6 +424,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -403,7 +445,7 @@
   {
    "case": "journal-unreadable",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/effort/journal-unreadable.json",
    "input_sha256": "ad506ccd151aba7b811b92d3b2b4f81847bba94653045eba083b8bef033f7760",
    "expected": {
@@ -485,9 +527,9 @@
      },
      {
       "id": "refundability",
-      "result": "pass",
+      "result": "fail",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
      },
      {
       "id": "material_fields_changed",
@@ -530,6 +572,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -537,7 +593,7 @@
   {
    "case": "older-tool",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/emit/booking-55880.json",
    "input_sha256": "2fa9d54a68062407605d37d144a5d984a52d2308bfd91eaea6fe4e9ffffef94b",
    "expected": {
@@ -619,9 +675,9 @@
      },
      {
       "id": "refundability",
-      "result": "pass",
+      "result": "fail",
       "method": "declared_boolean_v0",
-      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
      },
      {
       "id": "material_fields_changed",
@@ -664,6 +720,20 @@
       "method": "bound_plan_containment_v0",
       "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
       "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }
@@ -671,7 +741,7 @@
   {
    "case": "not-a-purchase",
    "kind": "check-input",
-   "pack": "everyday-0.3.13",
+   "pack": "everyday-0.4.0",
    "input": "go/guard/testdata/emit/refund-of-another-act.json",
    "input_sha256": "f8ae391e3bd7c0846bcd0706bdebd514338b5a700ecc686161e41d7ac948b040",
    "expected": {
@@ -799,8 +869,22 @@
       "id": "task_authority",
       "result": "n/a",
       "method": "bound_plan_containment_v0",
-      "evidence_digest": "c41e4b3a2077a40320e10ad50ccbfe5cc0efe57bd2d3dfe235357c61e8d051b9",
-      "reason": "the rule is not configured for this action class"
+      "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+      "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     },
+     {
+      "id": "instruction_source",
+      "result": "n/a",
+      "method": "host_reported_source_v0",
+      "evidence_digest": "21057c31096c9d1f85da3c098b02015740525aa46e94eebdc87f904f3f92391b",
+      "reason": "the host states no instruction_source"
+     },
+     {
+      "id": "user_control_state",
+      "result": "n/a",
+      "method": "host_reported_state_v0",
+      "evidence_digest": "6b468c244ebae993032b08a5dc7a1b0dc4a6342220593fc849ea49527c7d9fd2",
+      "reason": "the host states no user_control_state"
      }
     ]
    }

@@ -317,6 +317,21 @@ class Action:
     counterparty_malformed: bool = False
     states_act: bool = True
     ignored_inputs: tuple[str, ...] = ()
+    # Added last, so positional arguments of earlier fields keep their place.
+    #: The refund terms, each {until, cost_minor, granted_by}, read by
+    #: refundability/1.2.0; the shop's own website and the
+    #: website the payment is entered on, read by checkout_domain/1.0.0. All
+    #: as the agent stated them.
+    refund_terms: list | str | None = None
+    shop_domain: str | None = None
+    checkout_domain: str | None = None
+    #: Where the instruction came from and the state the user put the agent
+    #: in, both as the host reports them (stated.py's values). The host reports
+    #: the source by who asked for the action: "user" when the person asked for
+    #: it, also when a page only carried the normal checkout for it; "web" when
+    #: the page's own text asks for it (likewise "email", "document", "tool").
+    instruction_source: str | None = None
+    user_control_state: str | None = None
 
     def __post_init__(self) -> None:
         if self.statement_attributed_to not in (None, ATTRIBUTED_TO_USER):
@@ -430,6 +445,11 @@ class Action:
             recipient_role=payload.get("recipient_role"),
             disclosed_classes=disclosed_classes_of(payload.get("disclosed_classes")),
             refundable=payload.get("refundable"),
+            refund_terms=payload.get("refund_terms"),
+            shop_domain=payload.get("shop_domain"),
+            checkout_domain=payload.get("checkout_domain"),
+            instruction_source=payload.get("instruction_source"),
+            user_control_state=payload.get("user_control_state"),
             material_fields_changed=payload.get("material_fields_changed"),
             material_fields_basis=payload.get("material_fields_basis"),
             offer_fields_changed=payload.get("offer_fields_changed"),

@@ -84,6 +84,11 @@ NORMALIZED_ACTION_FIELDS = frozenset(
         "counterparty_account_ref",
         "outgoing_content",
         "recurrence",
+        "refund_terms",
+        "shop_domain",
+        "checkout_domain",
+        "instruction_source",
+        "user_control_state",
     }
 )
 

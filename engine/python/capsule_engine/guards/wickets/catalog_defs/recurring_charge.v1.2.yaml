@@ -1,0 +1,11 @@
+# recurring_charge wicket: recurring_charge/1.1.0's config with money.purchase added to
+# action_classes. recurring_charge/1.1.0 (recurring_charge.v1.1.yaml) stays as it was for the packs that pin it.
+wicket_id: recurring_charge/1.2.0
+check: recurring_charge
+semantics: >-
+  An action in action_classes whose recurrence is not in one_time_values
+  fails. One that carries no recurrence is not applicable, in scope; any other
+  action class is not applicable.
+config:
+  action_classes: [money.transfer, money.subscription, money.purchase]
+  one_time_values: [one_time]

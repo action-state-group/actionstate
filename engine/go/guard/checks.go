@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"regexp"
@@ -165,6 +166,12 @@ func (e *Engine) checkDedupe(a Action, h *historyReader, at time.Time) (c Constr
 		rd = nil
 		return outOfScope(id, method), nil
 	}
+	if rp := e.repeats; rp != nil && slices.Contains(rp.ActionClasses, a.class()) && a.Target != nil {
+		if amount, _ := a.engineAmount(); amount != nil {
+			rd = append(rd, "action_class", "target", "amount_minor", "currency")
+			return e.checkRepeatPayment(a, h, at, *amount)
+		}
+	}
 	key, err := equivalenceKeyForAction(a)
 	if err != nil {
 		return Constraint{}, err
@@ -176,6 +183,12 @@ func (e *Engine) checkDedupe(a Action, h *historyReader, at time.Time) (c Constr
 	q := Query{Since: since}
 	if a.TaxonomyVersion == nil {
 		q.Where = map[string]string{FieldActionType: a.ActionType}
+	}
+	// dedupe/1.1.0 reads a history time as Python does, for every class;
+	// 1.0.0 keeps RFC 3339 only.
+	readTime := parseInstant
+	if e.repeats != nil {
+		readTime, q.Since = historyInstant, time.Time{}
 	}
 	ledger := h.find(q)
 	var other *Record
@@ -198,7 +211,7 @@ func (e *Engine) checkDedupe(a Action, h *historyReader, at time.Time) (c Constr
 		if a.TaxonomyVersion == nil && r.ActionType != a.ActionType {
 			continue
 		}
-		ts, err := parseInstant(r.Timestamp)
+		ts, err := readTime(r.Timestamp)
 		if err != nil || ts.Before(since) {
 			continue
 		}
@@ -226,22 +239,104 @@ func (e *Engine) checkDedupe(a Action, h *historyReader, at time.Time) (c Constr
 		}
 	}
 	if other != nil {
-		// dedupe.py _repeat_in_another_deal: an approver may confirm it is
-		// not a duplicate. The earlier act's capsule id, amount, currency
-		// and time are evidence only, never in the reason.
 		rd = append(rd, "deal_id")
-		c := decided(id, method, Fail, canon.Obj(
-			canon.M("equivalence_key", canon.Str(key)),
-			canon.M("repeat", canon.Str("other_deal")),
-			canon.M("matched_capsule_id", canon.Str(other.CapsuleID)),
-			canon.M("matched_amount_minor", intOrNull(other.keyAmount())),
-			canon.M("matched_currency", strOrNull(other.Currency)),
-			canon.M("matched_at", canon.Str(other.Timestamp)),
-		))
-		c.matched, c.asksApprover, c.failNote = other.CapsuleID, true, anotherDealReason
-		return c, nil
+		return anotherDeal(key, *other), nil
 	}
 	return decided(id, method, Pass, canon.Obj(canon.M("equivalence_key", canon.Str(key)))), nil
+}
+
+// repeatConfig is dedupe/1.1.0's repeats block (dedupe.v1.1.yaml).
+type repeatConfig struct {
+	ActionClasses []string       `yaml:"action_classes" json:"action_classes"`
+	PeriodDays    map[string]int `yaml:"period_days" json:"period_days"`
+	EarlyDays     int            `yaml:"early_days" json:"early_days"`
+}
+
+// repeatReason is dedupe.py _REPEAT_REASON.
+const repeatReason = "a payment of the same amount to the same payee was recorded inside the window: confirm it is wanted"
+
+// checkRepeatPayment is dedupe.py _check_repeat_payment: the same payee,
+// amount, currency and kind by the same agent asks, whatever key it carries,
+// unless the latest such act declared a repeat that is due. The same key
+// again is the same payment sent again, judged as dedupe/1.0.0 judges it.
+func (e *Engine) checkRepeatPayment(a Action, h *historyReader, at time.Time, amount int64) (Constraint, error) {
+	const id, method = "dedupe", "exact_match_index_v0"
+	key, err := equivalenceKeyForAction(a)
+	if err != nil {
+		return Constraint{}, err
+	}
+	keyed := a.EquivalenceKey != nil || a.EquivalenceKeyDigest != nil
+	var otherKeyed, latest *Record
+	var latestAt time.Time
+	since := at.AddDate(0, 0, -e.dedupeWindowDays)
+	// Unbounded: the history's own Since filter reads only RFC 3339.
+	for _, r := range h.find(Query{}) {
+		ts, err := historyInstant(r.Timestamp)
+		if r.Unchecked || r.Stated != nil || err != nil || ts.Before(since) || ts.After(at) {
+			continue
+		}
+		// The same key as 1.0.0 matches it: under no pinned taxonomy, only
+		// among records of the action's own type.
+		sameType := a.TaxonomyVersion != nil || r.ActionType == a.ActionType
+		if keyed && sameType && r.EquivalenceKeyDigest != nil && *r.EquivalenceKeyDigest == key {
+			if !inAnotherDeal(a, r) {
+				c := decided(id, method, Fail, canon.Obj(canon.M("equivalence_key", canon.Str(key)), canon.M("matched_capsule_id", canon.Str(r.CapsuleID))))
+				c.matched = r.CapsuleID
+				return c, nil
+			}
+			if otherKeyed == nil {
+				otherKeyed = &r
+			}
+			continue
+		}
+		paid := r.keyAmount()
+		if r.Operator != a.Operator || r.Developer != a.Developer || stated(r.ActionClass) != a.class() ||
+			stated(r.Target) != *a.Target || paid == nil || *paid != amount || stated(r.Currency) != stated(a.Currency) {
+			continue
+		}
+		if latest == nil || !ts.Before(latestAt) {
+			latest, latestAt = &r, ts
+		}
+	}
+	if otherKeyed != nil {
+		return anotherDeal(key, *otherKeyed), nil
+	}
+	if latest == nil {
+		return decided(id, method, Pass, canon.Obj(canon.M("equivalence_key", canon.Str(key)))), nil
+	}
+	days, declared := e.repeats.PeriodDays[stated(latest.Recurrence)]
+	if declared && at.Sub(latestAt) >= time.Duration(days-e.repeats.EarlyDays)*24*time.Hour {
+		return decided(id, method, Pass, canon.Obj(canon.M("equivalence_key", canon.Str(key)),
+			canon.M("declared_repeat_of", canon.Str(latest.CapsuleID)))), nil
+	}
+	c := decided(id, method, Fail, canon.Obj(canon.M("equivalence_key", canon.Str(key)),
+		canon.M("repeat", canon.Str("same_payee_amount")), canon.M("matched_capsule_id", canon.Str(latest.CapsuleID))))
+	c.matched, c.asksApprover, c.failNote = latest.CapsuleID, true, repeatReason
+	return c, nil
+}
+
+// anotherDeal is dedupe.py _repeat_in_another_deal: an approver may confirm
+// it is not a duplicate. The earlier act's capsule id, amount, currency and
+// time are evidence only, never in the reason.
+func anotherDeal(key string, other Record) Constraint {
+	c := decided("dedupe", "exact_match_index_v0", Fail, canon.Obj(
+		canon.M("equivalence_key", canon.Str(key)),
+		canon.M("repeat", canon.Str("other_deal")),
+		canon.M("matched_capsule_id", canon.Str(other.CapsuleID)),
+		canon.M("matched_amount_minor", intOrNull(other.keyAmount())),
+		canon.M("matched_currency", strOrNull(other.Currency)),
+		canon.M("matched_at", canon.Str(other.Timestamp)),
+	))
+	c.matched, c.asksApprover, c.failNote = other.CapsuleID, true, anotherDealReason
+	return c
+}
+
+// strValue is s's string, or "" when it is unstated.
+func stated(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // checkCaps is caps/3.0.0 (capsule-engine guards/checks/caps.py at 2521ee6):
@@ -731,21 +826,207 @@ func checkRecurringCharge(a Action, c recurringConfig) (out Constraint) {
 
 // checkRefundability: fail when the payment declares it cannot be refunded,
 // recording the rail beside the value (refundability.py at 365eb92).
-func checkRefundability(a Action, c classConfig) (out Constraint) {
+// refundConfig is refundability's config; min_cancel_hours and large are
+// 1.2.0's (refundability.v1.2.yaml).
+type refundConfig struct {
+	ActionClasses  []string     `yaml:"action_classes" json:"action_classes"`
+	MinCancelHours *int         `yaml:"min_cancel_hours" json:"min_cancel_hours"`
+	Large          *largeConfig `yaml:"large" json:"large"`
+}
+
+type largeConfig struct {
+	ActionClasses []string `yaml:"action_classes" json:"action_classes"`
+	Minor         int64    `yaml:"minor" json:"minor"`
+	Currency      string   `yaml:"currency" json:"currency"`
+}
+
+// termReasons is refundability.py _term_reasons.
+func (c refundConfig) termReasons(a Action) []string {
+	var reasons []string
+	if c.MinCancelHours != nil && statesTerms(a.RefundTerms) {
+		reasons = append(reasons, termsReasons(a.RefundTerms, a.Timestamp, *c.MinCancelHours)...)
+	}
+	if l := c.Large; l != nil && slices.Contains(l.ActionClasses, a.class()) && stated(a.Currency) == l.Currency {
+		amount, _ := a.engineAmount()
+		for _, n := range []*int64{amount, a.SpendAuthorizedMinor} {
+			if n != nil && *n >= l.Minor {
+				return append(reasons, "large_purchase")
+			}
+		}
+	}
+	return reasons
+}
+
+// termsReads is what termReasons read, whether or not it gave a reason: the
+// stated terms, and for the size of a purchase the currency, the amount from
+// the field this action carries it in, and a declared authorised maximum.
+func (c refundConfig) termsReads(a Action) []string {
+	var rd []string
+	if c.MinCancelHours != nil && statesTerms(a.RefundTerms) {
+		rd = append(rd, "refund_terms")
+	}
+	if c.Large != nil && slices.Contains(c.Large.ActionClasses, a.class()) {
+		rd = append(rd, "currency")
+		// As termReasons: an amount is compared only in the limit's currency.
+		if stated(a.Currency) == c.Large.Currency {
+			_, amountFields := a.engineAmount()
+			rd = append(rd, amountFields...)
+			if a.SpendAuthorizedMinor != nil {
+				rd = append(rd, "spend_authorized_minor")
+			}
+		}
+	}
+	return rd
+}
+
+type refundTerm struct {
+	until time.Time
+	text  string
+	cost  int64
+	by    string
+}
+
+var (
+	grantedBy = []string{"seller", "site", "law_as_stated"}
+	// "-0" is zero, as Python reads it.
+	wholeCost = regexp.MustCompile(`^(-0|0|[1-9][0-9]*)$`)
+)
+
+func statesTerms(raw json.RawMessage) bool {
+	v := strings.TrimSpace(string(raw))
+	return v != "" && v != "null"
+}
+
+// refundTerms is stated.py refund_terms: the list, or false when the value
+// cannot be read as one.
+func refundTerms(raw json.RawMessage) ([]refundTerm, bool) {
+	var list []map[string]json.RawMessage
+	if json.Unmarshal(raw, &list) != nil {
+		return nil, false
+	}
+	var out []refundTerm
+	for _, m := range list {
+		text, okUntil := stringOf(m["until"])
+		by, okBy := stringOf(m["granted_by"])
+		cost := string(m["cost_minor"])
+		if len(m) != 3 || !okUntil || !okBy || !slices.Contains(grantedBy, by) || !wholeCost.MatchString(cost) {
+			return nil, false
+		}
+		n, err := strconv.ParseInt(cost, 10, 64)
+		until, terr := parseInstant(text)
+		if err != nil || n > 1<<53-1 || terr != nil || !statedTime.MatchString(text) || yearZero(text) {
+			return nil, false
+		}
+		out = append(out, refundTerm{until: until, text: text, cost: n, by: by})
+	}
+	return out, true
+}
+
+// yearZero reports a time of year 0000, which Python cannot read.
+func yearZero(t string) bool { return strings.HasPrefix(t, "0000") }
+
+// termsReasons is refundability.py _term_reasons.
+func termsReasons(raw json.RawMessage, at string, hours int) []string {
+	terms, ok := refundTerms(raw)
+	now, err := historyInstant(at)
+	if !ok || (len(terms) > 0 && (err != nil || yearZero(at))) {
+		return []string{"terms_unreadable"}
+	}
+	found := map[string]bool{}
+	for _, owner := range grantedBy {
+		var until time.Time
+		var cost int64
+		stated, open := false, false
+		for _, t := range terms {
+			if t.by != owner {
+				continue
+			}
+			stated = true
+			if t.until.Before(now) {
+				continue
+			}
+			// The earliest still open; of two ending together, the dearest.
+			if !open || t.until.Before(until) || (t.until.Equal(until) && t.cost > cost) {
+				open, until, cost = true, t.until, t.cost
+			}
+		}
+		switch {
+		case !stated:
+		case !open:
+			found["term_passed"] = true
+		default:
+			if cost > 0 {
+				found["refund_cost"] = true
+			}
+			if until.Sub(now) < time.Duration(hours)*time.Hour {
+				found["term_ending"] = true
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(found))
+}
+
+// keptTerms is what the evidence records of stated terms (stated.py
+// sealed_terms): the terms, "unreadable", or "none_stated".
+func keptTerms(raw json.RawMessage) canon.Value {
+	if !statesTerms(raw) {
+		return canon.Str("none_stated")
+	}
+	terms, ok := refundTerms(raw)
+	if !ok {
+		return canon.Str("unreadable")
+	}
+	if len(terms) == 0 {
+		return canon.Str("none_stated")
+	}
+	var list []canon.Value
+	for _, t := range terms {
+		list = append(list, canon.Obj(canon.M("cost_minor", canon.Int(t.cost)), canon.M("granted_by", canon.Str(t.by)),
+			canon.M("until", canon.Str(t.text))))
+	}
+	return canon.Arr(list)
+}
+
+func boolOrNull(b *bool) canon.Value {
+	if b == nil {
+		return canon.Null()
+	}
+	return canon.Bool(*b)
+}
+
+// termsMember is the evidence of the terms read, under the versions that read
+// them.
+func (c refundConfig) termsMember(a Action) []canon.Member {
+	if c.MinCancelHours == nil {
+		return nil
+	}
+	return []canon.Member{canon.M("refund_terms", keptTerms(a.RefundTerms))}
+}
+
+func checkRefundability(a Action, c refundConfig) (out Constraint) {
 	const id, method = "refundability", "declared_boolean_v0"
 	rd := []string{"action_class"}
 	defer func() { out.reads = rd }()
 	if !slices.Contains(c.ActionClasses, a.class()) {
 		return outOfScope(id, method)
 	}
-	rd = append(rd, "refundable")
+	if reasons := c.termReasons(a); len(reasons) > 0 {
+		rd = append(append(rd, "refundable"), c.termsReads(a)...)
+		evidence := canon.Obj(append([]canon.Member{canon.M("refundable", boolOrNull(a.Refundable)),
+			canon.M("rail", strOrNull(a.Rail)), canon.M("reasons", canon.Strs(reasons))}, c.termsMember(a)...)...)
+		c := decided(id, method, Fail, evidence)
+		c.failNote = "the refund terms or the size of the purchase need a yes"
+		return c
+	}
+	rd = append(append(rd, "refundable"), c.termsReads(a)...)
 	if a.Refundable == nil {
 		return missingField(id, method, "refundable")
 	}
 	if a.Rail != nil {
 		rd = append(rd, "rail")
 	}
-	evidence := canon.Obj(canon.M("refundable", canon.Bool(*a.Refundable)), canon.M("rail", strOrNull(a.Rail)))
+	evidence := canon.Obj(append([]canon.Member{canon.M("refundable", canon.Bool(*a.Refundable)),
+		canon.M("rail", strOrNull(a.Rail))}, c.termsMember(a)...)...)
 	r := Fail
 	if *a.Refundable {
 		r = Pass
@@ -946,4 +1227,144 @@ func (e *Engine) perActionBasis(a Action, capture int64) PerActionBasis {
 		return PerActionBasis{Field: "spend_minor", FellBack: true, ObservedMinor: capture}
 	}
 	return PerActionBasis{Field: "spend_authorized_minor", FellBack: false, ObservedMinor: *authorized}
+}
+
+// checkCheckoutDomain is checkout_domain.py check_checkout_domain: the first
+// time a shop takes payment on a given other website fails; a pair on an
+// earlier accepted record passes.
+func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constraint) {
+	const id, method = "checkout_domain", "first_pair_v0"
+	rd := []string{"action_class"}
+	defer func() { out.reads = rd }()
+	if !slices.Contains(c.ActionClasses, a.class()) {
+		return outOfScope(id, method)
+	}
+	rd = append(rd, "shop_domain", "checkout_domain")
+	shop, paidOn := site(a.ShopDomain), site(a.CheckoutDomain)
+	if shop == "" {
+		return missingField(id, method, "shop_domain")
+	}
+	if paidOn == "" {
+		return missingField(id, method, "checkout_domain")
+	}
+	evidence := []canon.Member{canon.M("shop_domain", canon.Str(shop)), canon.M("checkout_domain", canon.Str(paidOn))}
+	if shop == paidOn {
+		return decided(id, method, Pass, canon.Obj(evidence...))
+	}
+	at, err := parseInstant(a.Timestamp)
+	for _, r := range h.find(Query{}) {
+		ts, terr := historyInstant(r.Timestamp)
+		if err != nil || terr != nil || ts.After(at) {
+			continue
+		}
+		if r.accepted() && site(r.ShopDomain) == shop && site(r.CheckoutDomain) == paidOn {
+			return decided(id, method, Pass, canon.Obj(append(evidence, canon.M("prior_capsule_id", canon.Str(r.CapsuleID)))...))
+		}
+	}
+	return decided(id, method, Fail, canon.Obj(evidence...))
+}
+
+// hostReport is a check on a value the host reports: instruction_source.py
+// and user_control_state.py. A value outside passing and failing is free
+// text: it is not judged, and the action is asked about.
+type hostReport struct {
+	id, method, passWords, failWords string
+	passing, failing                 []string
+	// says is what the person is told on a failing value, with what to do
+	// next: the .py file's words.
+	says  map[string]string
+	value func(Action) *string
+}
+
+var (
+	instructionReport = hostReport{id: "instruction_source", method: "host_reported_source_v0",
+		passing: []string{"user"}, failing: []string{"web", "email", "document", "tool"},
+		says: map[string]string{
+			"web":      "This came from a web page, not from you. If you want it, tell me yourself.",
+			"email":    "This came from an email, not from you. If you want it, tell me yourself.",
+			"document": "This came from a document, not from you. If you want it, tell me yourself.",
+			"tool":     "This came from a tool's output, not from you. If you want it, tell me yourself.",
+		},
+		value: func(a Action) *string { return a.InstructionSource }}
+	controlReport = hostReport{id: "user_control_state", method: "host_reported_state_v0",
+		passing: []string{"active", "audit"}, failing: []string{"paused", "halted"},
+		says: map[string]string{
+			"paused": `You paused me. Say "go on" when you want me to continue.`,
+			"halted": `You stopped me. Say "go on" when you want me to continue.`,
+		},
+		value: func(a Action) *string { return a.UserControlState }}
+)
+
+// reported is value when it is one the host may report, or "".
+func (r hostReport) reported(value *string) string {
+	v := stated(value)
+	if !slices.Contains(r.passing, v) && !slices.Contains(r.failing, v) {
+		return ""
+	}
+	return v
+}
+
+func checkHostReport(a Action, c classConfig, r hostReport) (out Constraint) {
+	rd := []string{"action_class"}
+	defer func() { out.reads = rd }()
+	if !slices.Contains(c.ActionClasses, a.class()) {
+		return outOfScope(r.id, r.method)
+	}
+	rd = append(rd, r.id)
+	raw := r.value(a)
+	value := r.reported(raw)
+	if value == "" {
+		c := missingField(r.id, r.method, r.id)
+		// Only an absent value means the host does not supply it: one that is
+		// there and cannot be read is asked about.
+		if raw != nil {
+			c.asksUnevaluated, c.unevaluated = true, true
+			c.pending = "the " + r.id + " the host states cannot be read"
+		}
+		return c
+	}
+	result := Fail
+	if slices.Contains(r.passing, value) {
+		result = Pass
+	}
+	out = decided(r.id, r.method, result, canon.Obj(canon.M(r.id, canon.Str(value))))
+	out.failNote = r.says[value]
+	return out
+}
+
+// historyInstant reads a history record's time as history.py's parse_instant
+// does: RFC 3339, "t" or a space for "T", and no offset is UTC.
+func historyInstant(ts string) (time.Time, error) {
+	v := strings.ToUpper(strings.TrimSpace(ts))
+	if len(v) > 10 && v[10] == ' ' {
+		v = v[:10] + "T" + v[11:]
+	}
+	if t, err := parseInstant(v); err == nil {
+		return t, nil
+	}
+	return time.Parse("2006-01-02T15:04:05.999999999", v)
+}
+
+// statedHost and statedTime are stated.py's forms: anything else is the
+// agent's free text, neither compared nor kept.
+var (
+	statedHost = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
+	statedTime = regexp.MustCompile(`^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$`)
+)
+
+// site is a stated website as it is compared: a bare host name, or "".
+func site(domain *string) string {
+	host := strings.ToLower(strings.TrimRight(strings.TrimSpace(stated(domain)), "."))
+	if !statedHost.MatchString(host) {
+		return ""
+	}
+	return host
+}
+
+// sealedSite is what a record keeps of a stated website (stated.py).
+func sealedSite(domain *string) *string {
+	if h := site(domain); h != "" {
+		return &h
+	}
+	return nil
 }

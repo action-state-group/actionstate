@@ -456,6 +456,13 @@ class JudgeInputRefs(unittest.TestCase):
             validate_source(self._source_with(judge_input_refs=["amount_minor", "currency", "recurrence"])), []
         )
 
+    def test_the_refund_and_checkout_inputs_are_registered_as_in_the_engine(self):
+        fields = ["refund_terms", "shop_domain", "checkout_domain"]
+        self.assertEqual(validate_source(self._source_with(judge_input_refs=fields)), [])
+        schema = (REPO_ROOT / "engine/python/capsule_engine/packs/schema.py").read_text()
+        for field in fields:
+            self.assertIn(f'"{field}"', schema)
+
     def test_a_field_outside_the_closed_vocabulary_is_refused(self):
         issues = validate_source(self._source_with(judge_input_refs=["not_a_real_field"]))
         self.assertTrue(any("judge_input_refs" in i and "not_a_real_field" in i for i in issues), issues)

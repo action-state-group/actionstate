@@ -85,6 +85,14 @@ type Action struct {
 	// refundability (action.py refundable). On a deal record it comes from
 	// the body's recourse block (see DecodeRecord).
 	Refundable *bool `json:"refundable,omitempty"`
+	// RefundTerms is the stated list of {until, cost_minor, granted_by}, as
+	// given: refundability/1.2.0 reads it (stated.py refund_terms).
+	RefundTerms    json.RawMessage `json:"refund_terms,omitempty"`
+	ShopDomain     *string         `json:"shop_domain,omitempty"`
+	CheckoutDomain *string         `json:"checkout_domain,omitempty"`
+	// InstructionSource and UserControlState are what the host reports.
+	InstructionSource *string `json:"instruction_source,omitempty"`
+	UserControlState  *string `json:"user_control_state,omitempty"`
 	// UpfrontAmountMinor is the stated deposit, in the same minor units as
 	// amount_minor, read by upfront_amount (action.py upfront_amount_minor).
 	UpfrontAmountMinor *int64 `json:"upfront_amount_minor,omitempty"`
@@ -271,6 +279,9 @@ func DecodeAction(r io.Reader) (Action, error) {
 	return decodeAction(body, true)
 }
 
+// unreadableValue is stated.py UNREADABLE.
+const unreadableValue = "unreadable"
+
 // dropForeignAttribution is body without any statement_attributed_to but
 // the exact member holding the JSON string user: action.py
 // Action.__post_init__ reads any other value, of any type, as the agent's
@@ -288,6 +299,20 @@ func dropForeignAttribution(body []byte) ([]byte, error) {
 		if who, _ := stringOf(raw); strings.EqualFold(k, name) && (k != name || who != attributedToUser) {
 			delete(fields, k)
 			dropped = true
+		}
+		// A host-reported value that is not a string cannot be read, and is
+		// asked about, as stated.py one_of has it.
+		for _, host := range []string{"instruction_source", "user_control_state"} {
+			if !strings.EqualFold(k, host) {
+				continue
+			}
+			if _, isString := stringOf(raw); k != host {
+				delete(fields, k)
+				dropped = true
+			} else if !isString && string(raw) != "null" {
+				fields[k] = json.RawMessage(`"` + unreadableValue + `"`)
+				dropped = true
+			}
 		}
 	}
 	if !dropped {
@@ -518,6 +543,13 @@ type Record struct {
 	// capsule-engine #134), or nil: dedupe keys the record on it before the
 	// default formula (equivalenceKeyForRecord).
 	EquivalenceKeyDigest *string
+	// Recurrence is asg_payload.recurrence, sealed only when set: what a
+	// repeat of a declared repeating payment is read against (dedupe/1.1.0).
+	Recurrence *string
+	// ShopDomain and CheckoutDomain are asg_payload's, sealed only when set:
+	// the pair checkout_domain has seen.
+	ShopDomain     *string
+	CheckoutDomain *string
 	// Unchecked marks a history act capsulectl sealed as taken without
 	// authority (DecodeHistoryAct: an x-deal-v0 body.unchecked, or a typed
 	// action-outcome/v0 body.attempted; capsule-cli rule no_sealed_approval
@@ -605,6 +637,9 @@ type capsuleJSON struct {
 		ItemRef                *string `json:"item_ref"`
 		RepresentationClass    *string `json:"representation_class"`
 		EquivalenceKeyDigest   *string `json:"equivalence_key_digest"`
+		Recurrence             *string `json:"recurrence"`
+		ShopDomain             *string `json:"shop_domain"`
+		CheckoutDomain         *string `json:"checkout_domain"`
 		Stated                 *struct {
 			Class      string `json:"class"`
 			SourceKind string `json:"source_kind"`

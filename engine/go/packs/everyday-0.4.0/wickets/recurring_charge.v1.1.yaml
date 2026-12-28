@@ -1,0 +1,11 @@
+# recurring_charge 1.1.0: as 1.0.0, for a declared subscription too
+# (money.subscription), not only a money transfer.
+wicket_id: recurring_charge/1.1.0
+check: recurring_charge
+semantics: >-
+  An action in action_classes whose recurrence is not in one_time_values
+  fails. One that carries no recurrence is not applicable, in scope; any other
+  action class is not applicable.
+config:
+  action_classes: [money.transfer, money.subscription]
+  one_time_values: [one_time]
