@@ -525,7 +525,9 @@ said there is none. `deal offer` does not check the limit: send an offer past
 it only after the user says yes to the new one, noted and confirmed with `deal
 note --kind approval --choice confirm_limits`. When `deal agree` refuses, ask
 the user and follow the refusal: where it allows a new limit, note it only on
-their yes and confirm it the same way. `pay` is the payment the user makes,
+their yes and confirm it the same way. If `deal agree` refuses, give your person
+its sentence as written and wait for their answer; never raise or lower a limit
+yourself. `pay` is the payment the user makes,
 `commit` an act such as a delivery, a booking or a signature (`deal perform`
 rests on it), and `cancel` a cancellation after agreeing (a refund rests on
 it). `sign` is x-deal-v0's: on x-deal-v1 an act cannot rest on a `sign`
