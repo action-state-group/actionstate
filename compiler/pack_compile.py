@@ -88,6 +88,8 @@ NORMALIZED_ACTION_FIELDS = frozenset(
         "cancel_by",
         "shop_domain",
         "checkout_domain",
+        "instruction_source",
+        "user_control_state",
     }
 )
 

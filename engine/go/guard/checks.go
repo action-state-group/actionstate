@@ -1140,6 +1140,51 @@ func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constra
 	return decided(id, method, Fail, canon.Obj(evidence...))
 }
 
+// hostReport is a check on a value the host reports: instruction_source.py
+// and user_control_state.py. A value outside passing and failing is free
+// text, not judged.
+type hostReport struct {
+	id, method, passWords, failWords string
+	passing, failing                 []string
+	value                            func(Action) *string
+}
+
+var (
+	instructionReport = hostReport{id: "instruction_source", method: "host_reported_source_v0",
+		passing: []string{"user"}, failing: []string{"web", "email", "document", "tool"},
+		value: func(a Action) *string { return a.InstructionSource }}
+	controlReport = hostReport{id: "user_control_state", method: "host_reported_state_v0",
+		passing: []string{"active", "audit"}, failing: []string{"paused", "halted"},
+		value: func(a Action) *string { return a.UserControlState }}
+)
+
+// reported is value when it is one the host may report, or "".
+func (r hostReport) reported(value *string) string {
+	v := stated(value)
+	if !slices.Contains(r.passing, v) && !slices.Contains(r.failing, v) {
+		return ""
+	}
+	return v
+}
+
+func checkHostReport(a Action, c classConfig, r hostReport) (out Constraint) {
+	rd := []string{"action_class"}
+	defer func() { out.reads = rd }()
+	if !slices.Contains(c.ActionClasses, a.class()) {
+		return outOfScope(r.id, r.method)
+	}
+	rd = append(rd, r.id)
+	value := r.reported(r.value(a))
+	if value == "" {
+		return missingField(r.id, r.method, r.id)
+	}
+	result := Fail
+	if slices.Contains(r.passing, value) {
+		result = Pass
+	}
+	return decided(r.id, r.method, result, canon.Obj(canon.M(r.id, canon.Str(value))))
+}
+
 // historyInstant reads a history record's time as history.py's parse_instant
 // does: RFC 3339, "t" or a space for "T", and no offset is UTC.
 func historyInstant(ts string) (time.Time, error) {

@@ -84,6 +84,8 @@ var portedDefinitions = map[string]string{
 	"refundability/1.1.0":                "1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811",
 	"refundability/1.2.0":                "4b5a172087c5d22044f55a242ab0ba14ee2a0b5120640ac5d0225868356564fb",
 	"checkout_domain/1.0.0":              "47515f0deae5ba6636acbb6be8fce7c5fc1650aa0d03b8f560e3e2cbb3286ba8",
+	"instruction_source/1.0.0":           "31134682cadc5ed9eac57c645498811acaf750f451a1a3663fa6e62847049580",
+	"user_control_state/1.0.0":           "36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361",
 	"upfront_amount/1.1.0":               "2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10",
 	"task_authority/1.1.0":               "5d4e54d3a243be2cde9e64c99c1ce351b0dc04e46ed80aaadc2ba147fa9960ab",
 	"task_authority/1.2.0":               "b3c7511b37c37e9b2a7d2722ab3ec1dd4263088f154db11cc63960687047cdfc",
@@ -309,7 +311,7 @@ func (e *Engine) AskWickets() []string {
 // citing any other check reaches that fallback.
 var implementedChecks = []string{"caps", "dedupe", "destination_rail", "counterparty_identity_change", "credential_pattern",
 	"recurring_charge", "refundability", "upfront_amount", "recipient_role", "task_authority", "counterparty_seen_before",
-	"channel_change", "checkout_domain", "material_fields_changed", "offer_fields_changed", "recipient_seen_before", "action_class_gate",
+	"channel_change", "checkout_domain", "instruction_source", "user_control_state", "material_fields_changed", "offer_fields_changed", "recipient_seen_before", "action_class_gate",
 	"verify_before_dispatch", "offer_expiry", "price_floor", "single_commitment", "promise_never", "promise_requires_approval",
 	"required_disclosure", "release_on_acceptance", "counterparty_list", "rate_cap", effortCheck}
 
@@ -570,17 +572,18 @@ type Engine struct {
 	counterparty counterpartyConfig
 	patterns     []compiledPattern
 	// spacedContent is credentialConfig.NormaliseSpaces.
-	spacedContent bool
-	recurring     recurringConfig
-	refund        refundConfig
-	checkout      classConfig
-	effort        classConfig
-	upfront       upfrontConfig
-	role          roleConfig
-	authority     classConfig
-	list          listConfig
-	rateCap       rateCapConfig
-	gate          yaml.Node
+	spacedContent         bool
+	recurring             recurringConfig
+	refund                refundConfig
+	checkout              classConfig
+	instructions, control classConfig
+	effort                classConfig
+	upfront               upfrontConfig
+	role                  roleConfig
+	authority             classConfig
+	list                  listConfig
+	rateCap               rateCapConfig
+	gate                  yaml.Node
 	// askGate are the action_class_gate selectors whose obligations all
 	// declare ASK (askGateSelectors): a gate failure on these alone asks.
 	askGate map[string]bool
@@ -781,6 +784,10 @@ func NewEngine(p pack.Pack) (*Engine, error) {
 			e.refund, err = decodeConfig[refundConfig](w)
 		case "checkout_domain":
 			e.checkout, err = decodeConfig[classConfig](w)
+		case "instruction_source":
+			e.instructions, err = decodeConfig[classConfig](w)
+		case "user_control_state":
+			e.control, err = decodeConfig[classConfig](w)
 		case "upfront_amount":
 			e.upfront, err = decodeConfig[upfrontConfig](w)
 		case "recipient_role":
@@ -1344,6 +1351,10 @@ func (e *Engine) runCheck(check string, a Action, r *historyReader, in checkInpu
 		return checkRefundability(a, e.refund), nil
 	case "checkout_domain":
 		return checkCheckoutDomain(a, r, e.checkout), nil
+	case "instruction_source":
+		return checkHostReport(a, e.instructions, instructionReport), nil
+	case "user_control_state":
+		return checkHostReport(a, e.control, controlReport), nil
 	case "upfront_amount":
 		return checkUpfrontAmount(a, e.upfront), nil
 	case "recipient_role":

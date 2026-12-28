@@ -93,6 +93,9 @@ type Action struct {
 	CancelBy       *string `json:"cancel_by,omitempty"`
 	ShopDomain     *string `json:"shop_domain,omitempty"`
 	CheckoutDomain *string `json:"checkout_domain,omitempty"`
+	// InstructionSource and UserControlState are what the host reports.
+	InstructionSource *string `json:"instruction_source,omitempty"`
+	UserControlState  *string `json:"user_control_state,omitempty"`
 	// UpfrontAmountMinor is the stated deposit, in the same minor units as
 	// amount_minor, read by upfront_amount (action.py upfront_amount_minor).
 	UpfrontAmountMinor *int64 `json:"upfront_amount_minor,omitempty"`

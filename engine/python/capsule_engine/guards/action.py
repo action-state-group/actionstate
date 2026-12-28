@@ -299,6 +299,10 @@ class Action:
     cancel_by: str | None = None
     shop_domain: str | None = None
     checkout_domain: str | None = None
+    #: Where the instruction came from and the state the user put the agent
+    #: in, both as the host reports them (stated.py's values).
+    instruction_source: str | None = None
+    user_control_state: str | None = None
     material_fields_changed: int | None = None
     material_fields_basis: str | None = None
     offer_fields_changed: int | None = None
@@ -442,6 +446,8 @@ class Action:
             cancel_by=payload.get("cancel_by"),
             shop_domain=payload.get("shop_domain"),
             checkout_domain=payload.get("checkout_domain"),
+            instruction_source=payload.get("instruction_source"),
+            user_control_state=payload.get("user_control_state"),
             material_fields_changed=payload.get("material_fields_changed"),
             material_fields_basis=payload.get("material_fields_basis"),
             offer_fields_changed=payload.get("offer_fields_changed"),

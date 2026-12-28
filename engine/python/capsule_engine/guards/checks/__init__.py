@@ -16,6 +16,7 @@ from collections.abc import Callable, Mapping
 from ..action import Action
 from ..history import History
 from .checkout_domain import check_checkout_domain
+from .instruction_source import check_instruction_source
 from .action_class_gate import check_action_class_gate
 from .base import CheckOutcome
 from .caps import LimitSources, cap_for, check_caps, require_per_action_reads, resolve_caps_minor
@@ -61,9 +62,16 @@ from .task_authority import (
     task_authority_record_digest,
 )
 from .upfront_amount import check_upfront_amount
+from .user_control_state import check_user_control_state
 from .verify_before_dispatch import check_verify_before_dispatch
 
 CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = {
+    "instruction_source": lambda action, history, config: check_instruction_source(
+        action, action_classes=config["action_classes"]
+    ),
+    "user_control_state": lambda action, history, config: check_user_control_state(
+        action, action_classes=config["action_classes"]
+    ),
     "checkout_domain": lambda action, history, config: check_checkout_domain(
         action, history, action_classes=config["action_classes"]
     ),

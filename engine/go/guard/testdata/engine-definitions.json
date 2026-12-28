@@ -57,6 +57,7 @@
     "destination_rail/1.1.0": "f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16",
     "effort_recorded/1.0.0": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
     "hold_reconcile/1.0.0": "cf6f76b1aeb1d705f90f89c97667c2db035e697211f7f7dc0f8455c54acaec74",
+    "instruction_source/1.0.0": "31134682cadc5ed9eac57c645498811acaf750f451a1a3663fa6e62847049580",
     "material_fields_changed/1.0.0": "b7c98d710e48c8fc87d92abf2599b04b6ac9ac6f129eee6335edb742f1dbc02a",
     "material_fields_changed/1.1.0": "e8cd02743203d17cd0de9d548f85ec5b6b6135e80aba63136ae507ac84660042",
     "offer_expiry/1.0.1": "7bcd363b28475e3fac123fe2b8925f60f36bdaa3d22ebd5004ffe5290c4f2597",
@@ -96,6 +97,7 @@
     "task_authority/1.2.0": "b3c7511b37c37e9b2a7d2722ab3ec1dd4263088f154db11cc63960687047cdfc",
     "upfront_amount/1.0.0": "30996a832fa0cd94dc9a64f11e69d903f73a6e6415bff4005a665460a0798a6f",
     "upfront_amount/1.1.0": "2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10",
+    "user_control_state/1.0.0": "36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361",
     "verify_before_dispatch/1.0.0": "a721624813f785de49f3dcef2090662e7045bc393e59db72defcdbf47269453c"
   }
 }

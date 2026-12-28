@@ -74,6 +74,8 @@ var notCheckedOnPurchases = map[string]string{
 	"counterparty_identity_change": "counterparty_account_ref",
 	"credential_pattern":           "outgoing_content",
 	"checkout_domain":              "checkout_domain",
+	"instruction_source":           "instruction_source",
+	"user_control_state":           "user_control_state",
 }
 
 // NotCheckedOnPurchases are the rules of p whose check is one a purchase

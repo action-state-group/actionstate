@@ -87,6 +87,8 @@ KNOWN_CHECKS = frozenset(
         "recipient_role",
         "refundability",
         "checkout_domain",
+        "instruction_source",
+        "user_control_state",
         "material_fields_changed",
         "offer_fields_changed",
         "recipient_seen_before",

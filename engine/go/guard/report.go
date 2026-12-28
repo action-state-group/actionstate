@@ -628,6 +628,8 @@ func (e *Engine) outOfScopeReason(a Action, c Constraint) string {
 		"offer_fields_changed":      e.offer.ActionClasses,
 		"recipient_seen_before":     e.recipientSeenBefore.actionClasses,
 		"checkout_domain":           e.checkout.ActionClasses,
+		"instruction_source":        e.instructions.ActionClasses,
+		"user_control_state":        e.control.ActionClasses,
 		"refundability":             e.refund.ActionClasses,
 		"upfront_amount":            e.upfront.ActionClasses,
 		"recipient_role":            e.role.ActionClasses,
@@ -736,6 +738,10 @@ func failReason(c Constraint, currency *string) string {
 		return "the payment is not refundable"
 	case "checkout_domain":
 		return "the shop takes payment on another website"
+	case "instruction_source":
+		return "the instruction came from outside your own words"
+	case "user_control_state":
+		return "you had paused or halted the agent"
 	case "counterparty_seen_before":
 		return "a first-time counterparty"
 	case "recipient_seen_before":
