@@ -11,10 +11,11 @@ answer for what those agents did. Records are
 - **check:** rules run before an act ([`engine/`](engine/), [`packs/`](packs/));
 - **record:** what was done ([`deal/`](deal/) for terms and records between two parties);
 - **ask:** the other side for evidence, or answer when it asks;
-- **verify:** what comes back, including rows judged after the fact by a pinned judge ([`judge/`](judge/));
+- **verify:** what comes back;
 - **show:** a record, a card or the pages a person reads ([`report/`](report/)).
 
-The Terms Packs, their catalog and the compiler are in [`packs/`](packs/) and [`compiler/`](compiler/).
+The Terms Packs, their catalog and the compiler are in [`packs/`](packs/) and [`compiler/`](compiler/); the pinned
+judge that judges rows after the fact is in [`judge/`](judge/).
 
 ## Start from what you use
 

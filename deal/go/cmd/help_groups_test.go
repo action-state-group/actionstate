@@ -129,6 +129,22 @@ func TestDealHelpGroups(t *testing.T) {
 	for _, verb := range []string{"check", "record", "ask", "verify", "show"} {
 		assert.Regexp(t, "(?m)^  "+verb+" .*first: capsulectl deal ", strings.Join(screen, "\n"), "the first screen names %s", verb)
 	}
+	// Each command the first screen names runs: a moved one fails here.
+	named := regexp.MustCompile(`first: capsulectl deal (.+)`).FindAllStringSubmatch(help, -1)
+	require.Len(t, named, 5)
+	for _, m := range named {
+		var args []string
+		for _, word := range strings.Fields(m[1]) {
+			if strings.HasPrefix(word, "-") {
+				break
+			}
+			args = append(args, word)
+		}
+		// Its own usage line: an unknown word would print the root's help,
+		// which names the command too.
+		usage := "(?m)^Usage:\n  capsulectl deal " + regexp.QuoteMeta(strings.Join(args, " ")) + "( |$)"
+		assert.Regexp(t, usage, runHelp(t, bin, args...), "%s --help", m[1])
+	}
 	assert.Less(t, strings.Index(help, "\nCheck:\n"), strings.Index(help, "Core commands run here too"))
 	checkHelp(t, bin, nil, []helpSection{
 		{"Check", []string{"admit", "check", "sample"}},
