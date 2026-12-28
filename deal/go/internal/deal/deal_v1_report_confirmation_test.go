@@ -30,7 +30,7 @@ func TestV1ConfirmationLinesTellTheThreeStatesApart(t *testing.T) {
 	// Nothing compared never reads as agreement, and neither does a deal that
 	// could not be read.
 	assert.Equal(t, []string{
-		"An email from other.example, not confirmed as the shop's (email 1 of 2), not compared: total, quantity, charge date, duplicate charge.",
+		"An email signed by other.example, not confirmed as the shop's (email 1 of 2), not compared: total, quantity, charge date, duplicate charge.",
 		"The shop's email (email 2 of 2): nothing could be compared with this deal.",
 	}, v1ConfirmationLines([]v1Confirmation{
 		{From: "other.example", Compared: all("not_compared", "not_compared", "not_compared", "not_compared")},

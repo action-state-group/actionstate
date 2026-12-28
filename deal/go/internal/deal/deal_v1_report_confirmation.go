@@ -12,7 +12,7 @@ import (
 // values and whose document each is. What could not be compared is said as
 // such and never reads as agreement.
 
-// v1Confirmation is one recorded email: whose it is, and what it was compared
+// v1Confirmation is one recorded email: the domain whose signature passed, and what it was compared
 // on (confirmationCompared); Compared is nil when the deal could not be read.
 type v1Confirmation struct {
 	Step         string          `json:"step"`
@@ -90,7 +90,7 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 			// domain for the shop.
 			who = "An email not confirmed as the shop's"
 			if c.From != "" {
-				who = "An email from " + c.From + ", not confirmed as the shop's"
+				who = "An email signed by " + c.From + ", not confirmed as the shop's"
 			}
 		}
 		if len(confirmations) > 1 {
