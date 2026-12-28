@@ -30,7 +30,7 @@ from capsule_engine.packs import (
 
 PACK_DIR = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog" / "everyday"
 PACK = load_pack_dir(PACK_DIR)
-PACK_DIGEST = "0a420ca6a16319d3b1cf3d1f429fcd295d295472eea2c770bb5753948031b486"
+PACK_DIGEST = "80bc800585d2c5e7953e019c51a07c1b709208ed773e2a92466a19b18172c493"
 
 SELECTOR = {
     "r01-research-and-prepare": "non_consequential",
@@ -198,8 +198,8 @@ def _pack_with(tmp_path: Path, old: str, new: str) -> Path:
     [
         ("    selector: public_posting\n", "    selector: public_postings\n", "unknown_obligation_selector"),
         ("    selector: public_posting\n", "", "missing_obligation_selector"),
-        ('      another currency is not compared with 200.00.\n    check: refundability\n',
-         '      another currency is not compared with 200.00.\n    check: refundability\n    selector: public_posting\n',
+        ('      time, so neither is read there.\n    check: refundability\n',
+         '      time, so neither is read there.\n    check: refundability\n    selector: public_posting\n',
          "invalid_obligation_selector"),
         ('    evidence_instrument: {kind: structured_field, field: commitment_classification}\n',
          '    evidence_instrument: {kind: structured_field, field: commitment_classification}\n    selector: public_posting\n',

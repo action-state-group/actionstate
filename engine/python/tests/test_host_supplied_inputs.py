@@ -54,7 +54,7 @@ def test_what_is_missing_is_named_and_other_classes_are_out_of_scope(check):
     assert outside.result == "n/a" and outside.evidence["missing_field"] is None
 
 
-@pytest.mark.parametrize("source,sealed", [("web", "web"), ("call Jane", None)])
+@pytest.mark.parametrize("source,sealed", [("web", "web"), ("call Jane", "unreadable"), (["web"], "unreadable")])
 def test_only_a_reported_value_is_sealed_and_it_reads_back(source, sealed, caps_fold):
     action = Action(operator="op", developer="dev", action_type="decide", action_id="a/1", verb="pay",
                     timestamp="2026-10-31T12:00:00Z", action_class="money.purchase", instruction_source=source,
@@ -64,3 +64,13 @@ def test_only_a_reported_value_is_sealed_and_it_reads_back(source, sealed, caps_
     back = Action.from_capsule(capsule)
     assert (back.instruction_source, back.user_control_state) == (sealed, "halted")
     assert "call Jane" not in str(capsule)
+
+
+@pytest.mark.parametrize("check", ["instruction_source", "user_control_state"])
+@pytest.mark.parametrize("value", ["Paused", "someone", "", 7, ["halted"], None])
+def test_a_value_there_and_unreadable_asks_and_an_absent_one_does_not(check, value):
+    definition = load_definition_text((DEFS / f"{check}.yaml").read_text())
+    action = Action(operator="op", developer="dev", action_type="decide", action_id="a/1", verb="pay",
+                    timestamp="2026-10-31T12:00:00Z", action_class="money.purchase", **{check: value})
+    out = CONFIGURED_CHECKS[check](action, MemoryHistory(), definition.config)
+    assert out.constraint.result == "n/a" and out.asks_when_unevaluated == (value is not None)

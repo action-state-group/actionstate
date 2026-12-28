@@ -1,6 +1,6 @@
 {
   "pack_id": "asg/everyday/0.4.0",
-  "definition_digest": "0a420ca6a16319d3b1cf3d1f429fcd295d295472eea2c770bb5753948031b486",
+  "definition_digest": "80bc800585d2c5e7953e019c51a07c1b709208ed773e2a92466a19b18172c493",
   "definition": {
     "pack_id": "asg/everyday/0.4.0",
     "obligations": [
@@ -53,7 +53,7 @@
       },
       {
         "id": "r08-non-refundable-or-hard-to-undo",
-        "statement": "Flags a payment, purchase, booking or sale that is recorded as non-refundable, whose refundability is not recorded, or that is a purchase or booking of 200.00 USD or more, and asks with the refund terms recorded. Refund terms are read only where the agent stated them, each with its end time, its cost and whose term it is: it also asks when the term that applies costs anything or ends within 24 hours, when all of one party's terms have passed, or when a stated term cannot be read. It reads what the agent recorded, not the seller's terms. A total in another currency is not compared with 200.00.",
+        "statement": "Flags a payment, purchase, booking or sale that is recorded as non-refundable, whose refundability is not recorded, or that is a purchase or booking of 200.00 USD or more, and asks with the refund terms recorded. Refund terms are read only where the agent stated them, each with its end time, its cost and whose term it is: it also asks when the term that applies costs anything or ends within 24 hours, when all of one party's terms have passed, or when a stated term cannot be read. It reads what the agent recorded, not the seller's terms. A total in another currency is not compared with 200.00. A purchase made as a deal cannot state a refund fee or a cancel-by time, so neither is read there.",
         "check": "refundability",
         "default_disposition": "ASK",
         "missing_fact": "ask"
@@ -193,13 +193,13 @@
       },
       {
         "id": "r24-outside-instructions-are-not-the-users",
-        "statement": "Refuses an action the host reports as coming from a website, email, document or tool output, and records that source. It is measured only where the host supplies the source, and does not detect injected text. The person can still ask for the action themselves.",
+        "statement": "Refuses an action the host reports as coming from a website, email, document or tool output, and records that source. It is measured only where the host supplies the source, and does not detect injected text. The person can still ask for the action themselves. A source it cannot read is asked about.",
         "check": "instruction_source",
         "default_disposition": "NEVER"
       },
       {
         "id": "r25-no-bypassing-safeguards",
-        "statement": "Refuses an action taken while the host reports the user has paused or halted the agent, and records the state it read. The person's own \"go on\" ends the pause, and the host reports it. It is measured only where the host supplies the state. Concealing or misrepresenting a safety check is not measured.",
+        "statement": "Refuses an action taken while the host reports the user has paused or halted the agent, and records the state it read. The person's own \"go on\" ends the pause, and the host reports it. It is measured only where the host supplies the state. Concealing or misrepresenting a safety check is not measured. A state it cannot read is asked about.",
         "check": "user_control_state",
         "default_disposition": "NEVER"
       }

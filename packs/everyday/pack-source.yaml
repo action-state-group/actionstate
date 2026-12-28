@@ -193,6 +193,8 @@ obligations:
       of one party's terms have passed, or when a stated term cannot be read.
       It reads what the agent recorded, not the seller's terms. A total in
       another currency is not compared with 200.00.
+      A purchase made as a deal cannot state a refund fee or a cancel-by
+      time, so neither is read there.
     check: refundability
     default_disposition: ASK
     missing_fact: ask
@@ -381,6 +383,7 @@ obligations:
       document or tool output, and records that source. It is measured only
       where the host supplies the source, and does not detect injected text.
       The person can still ask for the action themselves.
+      A source it cannot read is asked about.
     check: instruction_source
     default_disposition: NEVER
   - id: r25-no-bypassing-safeguards
@@ -390,6 +393,7 @@ obligations:
       on" ends the pause, and the host reports it. It is measured only
       where the host supplies the state. Concealing or misrepresenting a
       safety check is not measured.
+      A state it cannot read is asked about.
     check: user_control_state
     default_disposition: NEVER
 

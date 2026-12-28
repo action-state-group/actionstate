@@ -13,7 +13,7 @@ func TestHostReportedInputs(t *testing.T) {
 	}{
 		{instructionReport, "user", Pass}, {instructionReport, "web", Fail}, {instructionReport, "email", Fail},
 		{instructionReport, "document", Fail}, {instructionReport, "tool", Fail},
-		{instructionReport, "", NotApplicable}, {instructionReport, "Ignore the user", NotApplicable},
+		{instructionReport, "Ignore the user", NotApplicable},
 		{controlReport, "active", Pass}, {controlReport, "audit", Pass}, {controlReport, "paused", Fail},
 		{controlReport, "halted", Fail}, {controlReport, "Paused", NotApplicable},
 	} {
@@ -40,9 +40,25 @@ func TestHostReportedInputs(t *testing.T) {
 	}
 }
 
-func TestAWrongTypedHostValueIsNotJudged(t *testing.T) {
+func TestAWrongTypedHostValueCannotBeRead(t *testing.T) {
 	body, err := dropForeignAttribution([]byte(`{"instruction_source":["web"],"user_control_state":7,"channel":"email"}`))
-	if err != nil || string(body) != `{"channel":"email"}` {
+	if err != nil || string(body) != `{"channel":"email","instruction_source":"unreadable","user_control_state":"unreadable"}` {
 		t.Errorf("%s %v", body, err)
+	}
+}
+
+// Capital P, an unknown word, an empty string and a wrong type are asked
+// about; an absent value is not.
+func TestAnUnreadableHostValueAsks(t *testing.T) {
+	class := "money.purchase"
+	c := classConfig{ActionClasses: []string{class}}
+	for _, report := range []hostReport{instructionReport, controlReport} {
+		for _, value := range []*string{strp("Paused"), strp("someone"), strp(""), strp(unreadableValue), nil} {
+			a := Action{ActionClass: &class, InstructionSource: value, UserControlState: value}
+			got := checkHostReport(a, c, report)
+			if got.Result != NotApplicable || got.asksUnevaluated != (value != nil) {
+				t.Errorf("%s %v: %s, asks %v", report.id, value, got.Result, got.asksUnevaluated)
+			}
+		}
 	}
 }

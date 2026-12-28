@@ -279,6 +279,9 @@ func DecodeAction(r io.Reader) (Action, error) {
 	return decodeAction(body, true)
 }
 
+// unreadableValue is stated.py UNREADABLE.
+const unreadableValue = "unreadable"
+
 // dropForeignAttribution is body without any statement_attributed_to but
 // the exact member holding the JSON string user: action.py
 // Action.__post_init__ reads any other value, of any type, as the agent's
@@ -297,11 +300,17 @@ func dropForeignAttribution(body []byte) ([]byte, error) {
 			delete(fields, k)
 			dropped = true
 		}
-		// A host-reported value that is not a string is not judged, as
-		// stated.py one_of reads it.
+		// A host-reported value that is not a string cannot be read, and is
+		// asked about, as stated.py one_of has it.
 		for _, host := range []string{"instruction_source", "user_control_state"} {
-			if _, isString := stringOf(raw); strings.EqualFold(k, host) && (k != host || !isString) {
+			if !strings.EqualFold(k, host) {
+				continue
+			}
+			if _, isString := stringOf(raw); k != host {
 				delete(fields, k)
+				dropped = true
+			} else if !isString && string(raw) != "null" {
+				fields[k] = json.RawMessage(`"` + unreadableValue + `"`)
 				dropped = true
 			}
 		}

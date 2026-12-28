@@ -7,7 +7,7 @@ import re
 from collections.abc import Mapping
 from datetime import datetime
 
-__all__ = ["INSTRUCTION_SOURCES", "USER_CONTROL_STATES", "UNREADABLE", "one_of", "refund_terms", "sealed_terms", "sealed_site", "site", "rfc3339"]
+__all__ = ["INSTRUCTION_SOURCES", "USER_CONTROL_STATES", "UNREADABLE", "one_of", "refund_terms", "sealed_report", "sealed_terms", "sealed_site", "site", "rfc3339"]
 
 #: The values a host may report; any other is free text, neither compared nor
 #: sealed.
@@ -79,3 +79,10 @@ def _instant(value: str) -> datetime | None:
 
 def one_of(value: object, allowed: tuple[str, ...]) -> str | None:
     return value if isinstance(value, str) and value in allowed else None
+
+
+def sealed_report(value: object, allowed: tuple[str, ...]) -> str | None:
+    """What a record keeps of a host-reported value: the value, "unreadable"
+    for one that cannot be read, so a replay asks again, or nothing when none
+    was reported."""
+    return None if value is None else one_of(value, allowed) or UNREADABLE

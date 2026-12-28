@@ -1266,7 +1266,7 @@ func checkCheckoutDomain(a Action, h *historyReader, c classConfig) (out Constra
 
 // hostReport is a check on a value the host reports: instruction_source.py
 // and user_control_state.py. A value outside passing and failing is free
-// text, not judged.
+// text: it is not judged, and the action is asked about.
 type hostReport struct {
 	id, method, passWords, failWords string
 	passing, failing                 []string
@@ -1311,9 +1311,14 @@ func checkHostReport(a Action, c classConfig, r hostReport) (out Constraint) {
 		return outOfScope(r.id, r.method)
 	}
 	rd = append(rd, r.id)
-	value := r.reported(r.value(a))
+	raw := r.value(a)
+	value := r.reported(raw)
 	if value == "" {
-		return missingField(r.id, r.method, r.id)
+		c := missingField(r.id, r.method, r.id)
+		// Only an absent value means the host does not supply it: one that is
+		// there and cannot be read is asked about.
+		c.asksUnevaluated, c.unevaluated = raw != nil, raw != nil
+		return c
 	}
 	result := Fail
 	if slices.Contains(r.passing, value) {

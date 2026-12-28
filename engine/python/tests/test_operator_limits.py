@@ -51,7 +51,7 @@ OPERATOR = "household-limits-fixture"
 
 # The everyday pack (0.4.0) and its caps wicket as released: an operator
 # limit must not move either.
-EVERYDAY_PACK_DIGEST = "0a420ca6a16319d3b1cf3d1f429fcd295d295472eea2c770bb5753948031b486"
+EVERYDAY_PACK_DIGEST = "80bc800585d2c5e7953e019c51a07c1b709208ed773e2a92466a19b18172c493"
 CAPS_V5_WICKET_DIGEST = "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8"
 CAPS_V5_FILE_SHA256 = "0588eebe725ae317e89234def7adce0010441e476a1031325a396964cb8bb7fe"
 
