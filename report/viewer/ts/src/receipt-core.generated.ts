@@ -4727,7 +4727,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       return out.concat([w(pair[1], { n: count })]);
     }, []) : [];
     var sentences = null;
-    if (plain && ran.length && ran.every(function (r) { return r.c.outcome === "verified" || r.c.outcome === "not_checked"; })) {
+    // A failed outcome may come with no failed line (a signature reads not checked there), so it never folds.
+    if (plain && ran.length && result.outcome !== "failed" && ran.every(function (r) { return r.c.outcome === "verified" || r.c.outcome === "not_checked"; })) {
       sentences = tested;
       tested = VL(strip, " · ");
     }
@@ -4735,6 +4736,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var state = verSrc("");
     var text = here ? WW("verify.tested_here", { verifier: who, checks: tested }, state)
       : tested ? WW("verify.tested", { verifier: who, checks: tested }, state) : WW("verify.reported", { verifier: who }, state);
+    var listed = text;
     // What was not checked is said in place of the list of what passed (Sherlock2, #1398, #1390). A signature
     // withheld for another reason than an unsigned record keeps the list, which says the checks that ran.
     var unchecked = result.unchecked ? result.unchecked.join("_") : "";
@@ -4765,7 +4767,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // The verifier's own check names, for a reader who runs it (Sherlock2, #1356).
     var raw = VL(ran.map(function (r) { return WW("verify.check_one", { name: V(r.c.name, nameSrc(r), "text"), outcome: V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower") }, verSrc("")); }), ", ");
     // The count stands on its own line only where the note does not carry it.
-    var folds = sentences !== null && !unchecked;
+    // The note still carries the count unless a sentence about what was not checked replaced it.
+    var folds = sentences !== null && text === listed;
     if (folds) note.setAttribute("data-checked-count", "true");
     var apart = folds ? [] : [d.el("p", { "data-checked-strip": "true" }, strip.reduce(function (out, part) { return out.concat(out.length ? [" · ", part] : [part]); }, []))];
     var inside = [d.el("summary", {}, [V(result.verifier, verSrc("/verifier"), "text")])];
@@ -9974,7 +9977,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "349fcef09bc376401d40eb8c92c8f45908a77fbc2020d4e23fdb2e62ee6b7fff",
+      "script_sha256": "c50556795127e9603f6c1eef32a3a6b0f9bfb546220320772dc6a51fea97dee0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10021,7 +10024,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d47517a4a7779939121f790218d5bce9ee555cfd98df9c9794d16695c0a7e06e",
+      "script_sha256": "9522bd0b1d1ab4e7aee8a6759a03f70178ccfa31fc052eab7ec5d7f3182b45be",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10067,7 +10070,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "009e2d8549bcc5893081d1befd2fb5105170012be8c9282db3909e22f305092c",
+      "script_sha256": "df9d1be3b4e5408d4c6a572e1ca5fec32fa02985076aad6bebe5d7d95307067a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10115,7 +10118,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c787d942fec1ed090c87c35b643730f80e02934df004103b56ffb1532cc0ccdd",
+      "script_sha256": "bfe57b28aa87c5d9d30813297b5c9288e7d6139188d6ca41136ec7d6864345e7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10157,7 +10160,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d5d4d9806c031e904338dcab2e7aa795c1668dc9e8545017e8813f072f53166d",
+      "script_sha256": "e4162acce5902b65b9f204954b5b3d46a2770a5c3c3af45f985aa2bc839b1acb",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

@@ -166,14 +166,28 @@ describe.skipIf(!chromePath)("the mesh golden pages' screenshots (headless Chrom
   }
 });
 
-describe("a Mesh payer receipt with a failed check (actionstate#3829)", () => {
-  it("keeps the check sentences in the open line", async () => {
+describe("a Mesh payer receipt whose line does not fold (actionstate#3829)", () => {
+  const redraw = async (change) => {
     const { lib, model } = await draw(PAGES[1]);
-    model.verification.checks.find((c) => c.name === "checkpoint").outcome = "failed";
-    const host = renderInto(lib, lib.api.createModule("unilateral", {}), model, "L0");
-    expect(host.L0.querySelector('[data-checked="true"]').textContent).toContain("Linked records were not followed");
-    expect(host.L0.querySelector("[data-check-sentences]")).toBeNull();
-    expect(host.L0.querySelector("[data-checked-strip]")).not.toBeNull();
-    expect(host.L0.querySelector("[data-checked-count]")).toBeNull();
+    change(model.verification);
+    return renderInto(lib, lib.api.createModule("unilateral", {}), model, "L0").L0;
+  };
+
+  it("keeps the check sentences in the open line of a failed receipt, whose signature reads only not checked", async () => {
+    const L0 = await redraw((v) => {
+      v.outcome = "failed";
+    });
+    expect(L0.querySelector('[data-checked="true"]').textContent).toContain("Linked records were not followed");
+    expect(L0.querySelector("[data-check-sentences]")).toBeNull();
+    expect(L0.querySelector("[data-checked-count]")).toBeNull();
+  });
+
+  it("says the count once where a signature was withheld with no record to count", async () => {
+    const L0 = await redraw((v) => {
+      v.unchecked = ["signatures"];
+    });
+    expect(L0.querySelectorAll("[data-checked-strip]")).toHaveLength(0);
+    expect(L0.querySelector("[data-checked-count]")).not.toBeNull();
+    expect(L0.querySelector("[data-check-sentences]")).not.toBeNull();
   });
 });

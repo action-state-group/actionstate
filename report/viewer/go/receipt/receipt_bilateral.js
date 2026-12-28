@@ -4723,7 +4723,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       return out.concat([w(pair[1], { n: count })]);
     }, []) : [];
     var sentences = null;
-    if (plain && ran.length && ran.every(function (r) { return r.c.outcome === "verified" || r.c.outcome === "not_checked"; })) {
+    // A failed outcome may come with no failed line (a signature reads not checked there), so it never folds.
+    if (plain && ran.length && result.outcome !== "failed" && ran.every(function (r) { return r.c.outcome === "verified" || r.c.outcome === "not_checked"; })) {
       sentences = tested;
       tested = VL(strip, " · ");
     }
@@ -4731,6 +4732,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var state = verSrc("");
     var text = here ? WW("verify.tested_here", { verifier: who, checks: tested }, state)
       : tested ? WW("verify.tested", { verifier: who, checks: tested }, state) : WW("verify.reported", { verifier: who }, state);
+    var listed = text;
     // What was not checked is said in place of the list of what passed (Sherlock2, #1398, #1390). A signature
     // withheld for another reason than an unsigned record keeps the list, which says the checks that ran.
     var unchecked = result.unchecked ? result.unchecked.join("_") : "";
@@ -4761,7 +4763,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // The verifier's own check names, for a reader who runs it (Sherlock2, #1356).
     var raw = VL(ran.map(function (r) { return WW("verify.check_one", { name: V(r.c.name, nameSrc(r), "text"), outcome: V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower") }, verSrc("")); }), ", ");
     // The count stands on its own line only where the note does not carry it.
-    var folds = sentences !== null && !unchecked;
+    // The note still carries the count unless a sentence about what was not checked replaced it.
+    var folds = sentences !== null && text === listed;
     if (folds) note.setAttribute("data-checked-count", "true");
     var apart = folds ? [] : [d.el("p", { "data-checked-strip": "true" }, strip.reduce(function (out, part) { return out.concat(out.length ? [" · ", part] : [part]); }, []))];
     var inside = [d.el("summary", {}, [V(result.verifier, verSrc("/verifier"), "text")])];
