@@ -32,6 +32,9 @@
 #     in CI. No Chrome found fails the step and says how to get one. The pinned
 #     fonts run (Chrome version, overflow widths) stays CI-only;
 #   - rust/ and deal/rust/: the vocabulary gate, rustfmt, Clippy, the touched crates' tests;
+#   - the x-deal-v1 report code in Go, Rust or Python, or its vectors: the Go, Rust and Python differential
+#     (actionstate#3903);
+#   - a go.mod: the library version check and the release-set drift tests (actionstate#3907);
 #   - python/ and deal/python/ (not the Goose loop, which CI's goose job owns): the touched
 #     distribution's tests, in a throwaway clone of HEAD so nothing is written
 #     into the checkout;
@@ -319,6 +322,12 @@ if [[ -n "$core_py" || -n "$deal_py" ]]; then
   fi
   step "python tests" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs$pins$tests"
 fi
+# The x-deal-v1 differential (ci.yml's deal-v1-diff job, its seeds and inputs): Go, Rust and Python on the same
+# random records and reports. A change to the report code in one language passes that language's own tests and
+# fails only here (actionstate#3903).
+if touches '^(deal/go/dealprofile/(xdealv1|x-deal-v1)/|deal/go/test/interop/deal-v1/|deal/rust/src/v1|deal/python/actionstate_deal/v1|rust/interop/src/bin/deal-v1\.rs$|testdata/(deal-v1|x-deal-v1-mldsa)/)' '\.md$'; then
+  step "deal-v1 differential" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && (cd \"\$t/repo\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python ./deal/python$pins) && go -C deal/go build -o \"\$t/deal-v1-go\" ./test/interop/deal-v1 && cargo build --locked --manifest-path rust/Cargo.toml -p evidencebook-interop --bin deal-v1 && for seed in 1 2 3 4 5; do \"\$t/venv/bin/python\" deal/go/test/interop/deal-v1/diff.py \"\$t/deal-v1-go\" rust/target/debug/deal-v1 --python \"\$t/venv/bin/python\" --n 4000 --seed \$seed --jobs $cpus || exit 1; done"
+fi
 # The checkpoint reader comparison of ci.yml's Python job: the Python package, on the releases CI installs, against Go's
 # reader. It runs when either side, its library versions or the comparison changes.
 if [[ -n "$core_py" ]] || touches '^test/interop/(go\.(mod|sum)$|checkpoint-parity/|python-evidencebook/checkpoint_parity\.py$)'; then
@@ -382,6 +391,13 @@ if [[ "$(uname)" == Darwin ]] && touches '^test/interop/(test_)?parallel\.py$'; 
 fi
 if touches '^\.github/[^/]*\.py$|^\.github/company-packages\.json$|(^|/)go\.mod$|^\.github/workflows/[^/]*\.yml$|^plugin/go/scripts/release-build\.sh$|^report/viewer/ts/package\.json$'; then
   step ".github helper tests" "uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider .github/test_release.py .github/test_release_wiring.py .github/test_watch_run.py .github/test_release_plan.py .github/scripts/test_check_crate_names.py .github/test_leak_lint.py .github/test_changelog_fragments.py"
+fi
+
+# A go.mod pin that moves can leave the README's or a document's version behind (actionstate#3907): the release-set
+# drift tests (release-set.yml) and the library version check (ci.yml's CI scripts job).
+if touches '(^|/)go\.mod$'; then
+  step "library versions agree" "python3 .github/scripts/check-library-pins_test.py && python3 .github/scripts/check-library-pins.py"
+  step "release-set drift tests" "uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_release_set_drift.py"
 fi
 
 if touches '^(\.github/(scripts|workflows|act)/|scripts/|plugin/go/scripts/[^/]*\.sh$)'; then

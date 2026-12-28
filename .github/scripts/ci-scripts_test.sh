@@ -290,14 +290,19 @@ prepush_plan "pre-push: the presentation fixtures run the deal browser tests (ev
 prepush_plan "pre-push: a change to a package internal/deal imports runs its plain pass once, no browser or cmd step (actionstate#3262)" \
   "$dc|deal tests|internal/deal 1/1" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a schema internal/deal reaches through an imported package runs it (actionstate#3262)" \
-  "$dc|deal tests|internal/deal 1/1" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
+  "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
   "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
-prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests" plugin/go/go.mod
+prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests|library versions agree|release-set drift tests" plugin/go/go.mod
 prepush_plan "pre-push: deal/go's go.mod runs the module checks, its root package and the deal browser tests (the viewer pin)" \
-  "$dc|deal tests|internal/deal 1/1|deal browser tests|.github helper tests" deal/go/go.mod
+  "$dc|deal tests|internal/deal 1/1|deal browser tests|.github helper tests|library versions agree|release-set drift tests" deal/go/go.mod
+prepush_plan "pre-push: the x-deal-v1 Rust report code runs the differential (actionstate#3903)" \
+  "$rs|deal-v1 differential" deal/rust/src/v1/report.rs
+for f in deal/go/dealprofile/xdealv1/report.go deal/python/actionstate_deal/v1/report.py testdata/deal-v1/x.json; do
+  check_plan "pre-push: $f runs the x-deal-v1 differential (actionstate#3903)" 'deal-v1 differential: ' "$f"
+done
 prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|internal/deal 1/1|deal browser tests" deal/go/go.sum
-prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors|.github helper tests" report/go/go.mod
+prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors|.github helper tests|library versions agree|release-set drift tests" report/go/go.mod
 check_plan "pre-push: the root AGENTS.md alone runs the skills check (test_skill_tree)" "skills check" AGENTS.md
 check_plan "pre-push: a bare root assets entry, a link say, runs the skills check" "skills check" assets
 check_plan "pre-push: a bare root references entry runs the skills check" "skills check" references
