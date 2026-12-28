@@ -527,7 +527,10 @@ note --kind approval --choice confirm_limits`. When `deal agree` refuses, ask
 the user and follow the refusal: where it allows a new limit, note it only on
 their yes and confirm it the same way. If `deal agree` refuses, give your person
 its sentence as written and wait for their answer; never raise or lower a limit
-yourself. `pay` is the payment the user makes,
+yourself. Under the retail rules raising the limit does not change a deal already
+admitted: for an offer over the limit it was admitted against, ask for a new
+offer on a new deal. Under other rules, a `deal admit --input` decision, the new
+limit applies at the next `deal agree`. `pay` is the payment the user makes,
 `commit` an act such as a delivery, a booking or a signature (`deal perform`
 rests on it), and `cancel` a cancellation after agreeing (a refund rests on
 it). `sign` is x-deal-v0's: on x-deal-v1 an act cannot rest on a `sign`
