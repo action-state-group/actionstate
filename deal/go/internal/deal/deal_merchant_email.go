@@ -1494,7 +1494,16 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 // merchant's.
 func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed, own bool, says string) comparedValue {
 	v := comparedValue{What: "total", Result: "not_compared"}
-	price := state.agreed.PriceMinor
+	// price_minor is one item's: the email's total is compared with the order's.
+	// A total no amount can hold is compared with nothing.
+	price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity)
+	if !ok {
+		return v
+	}
+	named := "price"
+	if state.agreed.Quantity > 1 {
+		named = "total"
+	}
 	approved, approvedCur, basis, _, limit := approvedAmount(events, state)
 	var checked *int64
 	if !limit && basis != dealBasisAgreedPrice {
@@ -1504,7 +1513,7 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	boundCur := state.boundCurrency()
 	switch {
 	case price != nil:
-		v.Recorded, v.Basis = formatMoney(*price, state.agreed.Currency), "the deal's price"
+		v.Recorded, v.Basis = formatMoney(*price, state.agreed.Currency), "the deal's "+named
 	case checked != nil:
 		v.Recorded, v.Basis = formatMoney(*checked, approvedCur), "an earlier check"
 	case bound != nil:
@@ -1528,7 +1537,11 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	other := func(amount int64, in string) bool { return !sameCurrency(cur, in) || *p.TotalMinor != amount }
 	switch {
 	case price != nil && other(*price, state.agreed.Currency):
-		v.Result, v.Detail = "differs", "The deal's price was "+v.Recorded+"; "+says+v.Confirmed+within
+		was := v.Recorded
+		if q := state.agreed.Quantity; q > 1 {
+			was += " (" + strconv.FormatInt(q, 10) + " at " + formatMoney(*state.agreed.PriceMinor, state.agreed.Currency) + " each)"
+		}
+		v.Result, v.Detail = "differs", "The deal's "+named+" was "+was+"; "+says+v.Confirmed+within
 	case checked != nil && other(*checked, approvedCur):
 		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; an earlier check on this deal was for "+formatMoney(*checked, approvedCur)
 	case over:

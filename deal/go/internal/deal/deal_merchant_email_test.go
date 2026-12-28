@@ -1022,3 +1022,34 @@ func TestOnlyAConfirmationIsCompared(t *testing.T) {
 		assert.Nil(t, confirmationCompared(nil, dealEvidence{Email: &merchantEmail{Parsed: merchantEmailParsed{Kind: kind}}}), kind)
 	}
 }
+
+// price_minor is one item's: a confirmation's total is compared with quantity
+// times it, and the sentence says so.
+func TestAConfirmationIsComparedWithTheOrderTotal(t *testing.T) {
+	for _, tc := range []struct {
+		name, limit, terms, total, detail string
+	}{
+		{name: "two that match", terms: `"quantity":2,"price_minor":3200,`, total: "match"},
+		{name: "two that differ", terms: `"quantity":2,"price_minor":6400,`, total: "differs", detail: "The deal's total was $128.00 (2 at $64.00 each); the shop's email says $64.00"},
+		{name: "two that differ within the limit", limit: `"max_total_minor":20000,`, terms: `"quantity":2,"price_minor":6000,`, total: "differs", detail: "The deal's total was $120.00 (2 at $60.00 each); the shop's email says $64.00, within your limit of $200.00"},
+		{name: "two, only a limit", limit: `"max_total_minor":9000,`, terms: `"quantity":2,`, total: "within_limit"},
+		{name: "no quantity stated", terms: `"price_minor":6400,`, total: "match"},
+		{name: "one, differing", terms: `"quantity":1,"price_minor":4800,`, total: "differs", detail: "The deal's price was $48.00; the shop's email says $64.00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dealFixture(t)
+			stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+			dealID := dealRun(t, "open", "--input", writeJSON(t, fmt.Sprintf(`{
+				"type": "purchase", "channel": "web",
+				"intent": {"verbatim": "Buy the sticker packs", %s "allowed": ["pay"]},
+				"who": {"name": "Shop Example", "domain": "shop.example"},
+				"terms": {"item": "sticker pack", %s "currency": "USD"},
+				"recourse": {"rail": "card", "refundable": true}
+			}`, tc.limit, tc.terms)))["deal_id"].(string)
+			got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+			assert.Equal(t, tc.total, got["total"]["result"], "%v", got["total"])
+			detail, _ := got["total"]["detail"].(string)
+			assert.Equal(t, tc.detail, detail)
+		})
+	}
+}
