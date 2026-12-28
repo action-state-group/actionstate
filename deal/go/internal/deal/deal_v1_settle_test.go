@@ -1169,3 +1169,18 @@ func TestAReceivedAmountIsSaidOnlyAtItsSealedScale(t *testing.T) {
 	_, _, err := (legAmount{Value: "many", AssetCode: "USD", AssetScale: at(2)}).said()
 	assert.Error(t, err)
 }
+
+// A send in flight names its amount as a person reads it, never its minor
+// units beside a currency code (actionstate#3946).
+func TestASendInFlightSaysTheAmount(t *testing.T) {
+	say := cliRefusals[dealapi.CodeSendInFlight].text
+	for _, c := range []struct{ minor, currency, want string }{
+		{"4500", "USD", "($45.00, "},
+		{"1500", "BTC", "(1,500 msat, "},
+		{"4500", "JPY", "(¥4500, "},
+	} {
+		got := say([]string{"c", c.minor, c.currency, "ln.payment_hash", "ab", "deal-x", ""})
+		assert.Contains(t, got, c.want, c.currency)
+		assert.NotContains(t, got, c.minor+" "+c.currency)
+	}
+}
