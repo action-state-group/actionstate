@@ -446,3 +446,15 @@ func TestAnAccountChangeIsReadFromTheAccounts(t *testing.T) {
 		assert.False(t, ok, v)
 	}
 }
+
+// actionstate#3827: the own page's sentence names the offer record, so only
+// the offer's account calls for it.
+func TestOnlyTheOffersAccountCallsForThePageSentence(t *testing.T) {
+	in := func(path string) bool {
+		return carriesFullAccount([]byte(`{"extensions":{"x-deal-v1":{"book":{` + path + `}}}}`))
+	}
+	const full = `{"agent_input":{"body":{"terms":{"conditions":{"bank_account":"GB29NWBK60161331926819"}}}}}`
+	assert.True(t, in(`"offer":`+full))
+	assert.False(t, in(`"other":`+full))
+	assert.False(t, in(`"offer":`+strings.Replace(full, "GB29NWBK60161331926819", "ending 6819", 1)))
+}

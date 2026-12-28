@@ -398,3 +398,30 @@ func TestAFullNumberAgainstAnAgreedEndingSaysItCannotTell(t *testing.T) {
 	assert.Contains(t, out["card"], "\nSaying yes also agrees to a full bank account number ending 6819. The offer said only \"ending 6819\", so I cannot tell whether it is the same account.\n")
 	assert.NotContains(t, out["card"], "sha256-")
 }
+
+// actionstate#3827: your own page cannot cut a signed offer, so it says when
+// the full account number is in its file.
+func TestTheOwnPageSaysItHoldsTheFullAccount(t *testing.T) {
+	const line = "full number is in the offer record inside this file. Share this file only with someone who may see that number."
+	for account, full := range map[string]bool{"GB29NWBK60161331926819": true, "account ending 6819": false} {
+		h := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+account+`"}`))
+		file := filepath.Join(t.TempDir(), "report.html")
+		dealRun(t, "report", "--deal", h.dealID, "--html", file)
+		page, err := os.ReadFile(file)
+		require.NoError(t, err)
+		assert.Equal(t, full, strings.Contains(withoutViewerRuntime(page), line), account)
+	}
+}
+
+// The sentence comes from the file, so it is there before you have noted
+// anything on the deal.
+func TestTheOwnPageSaysSoBeforeYouNoteAnything(t *testing.T) {
+	usePluginVerify(t)
+	h := agreedBoth(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
+	h.buyer.act(t)
+	file := filepath.Join(t.TempDir(), "report.html")
+	dealRun(t, "report", "--deal", h.dealID, "--html", file)
+	page, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Contains(t, withoutViewerRuntime(page), "full number is in the offer record inside this file.")
+}
