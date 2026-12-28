@@ -654,7 +654,11 @@ func comparedLines(w cli.Wording, compared []comparedValue) []string {
 		case v.Result == "match":
 			matched = append(matched, w.Line("say.compared."+v.What, nil))
 		case v.Result == "within_limit":
-			limit = w.Line("say.compared.within_limit", nil)
+			key := "say.compared.within_limit"
+			if v.acceptedByAgent {
+				key = "say.compared.within_limit_only"
+			}
+			limit = w.Line(key, nil)
 		case v.Result == "not_compared" && agreed:
 			missing = append(missing, w.Line("say.compared."+v.What, nil))
 		}

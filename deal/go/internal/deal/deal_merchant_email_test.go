@@ -984,3 +984,24 @@ func TestAnotherSendersConfirmationIsNotAMatch(t *testing.T) {
 		assert.Equal(t, "not_compared", got[what]["result"], what)
 	}
 }
+
+// A price the agent accepted alone (agent_card) is not the user's agreement:
+// only the limit is said.
+func TestAPriceTheAgentAcceptedAloneIsNotCalledAgreed(t *testing.T) {
+	dealFixture(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{
+		"type": "purchase", "channel": "web",
+		"intent": {"verbatim": "Buy the sticker pack from Shop Example", "max_total_minor": 9000, "allowed": ["pay"]},
+		"who": {"name": "Shop Example", "domain": "shop.example"},
+		"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 4800, "currency": "USD"},
+		"recourse": {"rail": "card", "refundable": true}
+	}`))["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":6400,"authorized_max_minor":6400,"description":"pay","terms":{"price_minor":6400,"currency":"USD"}}`))
+	require.Equal(t, "pause", check["verdict"], check["card"])
+	_, err := answer(t, dealID, check["check_id"].(string), "", shownCard(t, check["card"].(string)))
+	require.NoError(t, err)
+	got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+	assert.Equal(t, "within_limit", got["total"]["result"], "%v", got["total"])
+	assert.Equal(t, dealBasisYourLimit, got["total"]["basis"])
+}

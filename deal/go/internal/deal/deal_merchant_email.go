@@ -1315,6 +1315,15 @@ func domainWords(signer, apex string) string {
 	}
 }
 
+// agentCardAt is the first card the agent went ahead on with no words of the
+// user's, or -1. The terms it adopted are not the user's agreement.
+func agentCardAt(events []sealedEvent) int {
+	return slices.IndexFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Approval
+		return a != nil && a.Proceed && a.Reason == "" && a.Approver == "agent_card"
+	})
+}
+
 // approvedAmount is what the user approved, from our own sealed steps: the
 // amount on the last check that went ahead, else the user's limit, else the
 // agreed price. limit is true when only a ceiling is known. An answer with no
@@ -1328,10 +1337,7 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 		byID[se.CapsuleID] = se
 	}
 	currency = state.agreed.Currency
-	cardAt := slices.IndexFunc(events, func(se sealedEvent) bool {
-		a := se.Event.Approval
-		return a != nil && a.Proceed && a.Reason == "" && a.Approver == "agent_card"
-	})
+	cardAt := agentCardAt(events)
 	for i := len(events) - 1; i >= 0; i-- {
 		a := events[i].Event.Approval
 		// In typed records a check that needed no approval authorizes the
@@ -1391,6 +1397,9 @@ type comparedValue struct {
 	Confirmed string `json:"confirmed,omitempty"`
 	Basis     string `json:"basis,omitempty"`
 	Detail    string `json:"detail,omitempty"`
+	// acceptedByAgent is a total within the limit where the recorded price is
+	// one the agent accepted alone: neither agreed nor absent.
+	acceptedByAgent bool
 }
 
 // confirmationCompared sets the merchant email just sealed on a deal beside
@@ -1449,7 +1458,9 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	total.Agreed, total.Confirmed, total.Basis = row.Approved, row.Charged, row.ApprovedBasis
 	// A limit is not what was agreed: an agreed price is compared first, then
 	// the limit, and the detail says which of the two the total is beyond.
-	if agreed := state.agreed.PriceMinor; limit && agreed != nil && p.TotalMinor != nil {
+	cardAt := agentCardAt(events)
+	total.acceptedByAgent = limit && cardAt >= 0
+	if agreed := state.agreed.PriceMinor; limit && cardAt < 0 && agreed != nil && p.TotalMinor != nil {
 		cur := state.agreed.Currency
 		total.Agreed, total.Basis = formatMoney(*agreed, cur), "the agreed price"
 		switch {
