@@ -23,6 +23,7 @@ async function draw(
   cash = false,
   rail?: string,
   second?: { ref: string; currency: string },
+  elsewhere?: string,
 ): Promise<string> {
   const root = await editedDealPage(
     fixture,
@@ -106,6 +107,12 @@ async function draw(
         row["owed"] = { ...row["owed"], amount_minor: 4200, currency: "USD" };
       }
       if (rail !== undefined) steps.forEach((s) => (s["rail"] = rail));
+      // A refund of another payment, under its own transfer reference.
+      if (elsewhere !== undefined) {
+        const other = record("other0", "buyer", "payee", elsewhere, "gone");
+        other["leg"].value.payment_ref.value = "o1";
+        steps.push(other);
+      }
       model["sealed_steps"] = steps;
     },
     asShared ? { copy: "shared" } : undefined,
@@ -533,5 +540,25 @@ describe("the note under the amount after a whole sentence", () => {
     );
     expect(tile).toMatch(/No real money moved\. (The|You) /);
     expect(tile).not.toContain(". ·");
+  });
+});
+
+describe("two refunds, one of another payment", () => {
+  it("is never said as the payment refunded", async () => {
+    const line = await draw(
+      "shared-buyer",
+      null,
+      "4200",
+      HEADLINE,
+      undefined,
+      false,
+      false,
+      undefined,
+      undefined,
+      "1000",
+    );
+    expect(line).toBe(
+      "Payment recorded; the buyer recorded receiving $52.00 back in total.",
+    );
   });
 });

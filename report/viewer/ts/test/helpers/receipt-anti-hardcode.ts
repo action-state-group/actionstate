@@ -664,17 +664,19 @@ export function check<I = Inputs>(
               v["assetCode"] === money[0]!["assetCode"] &&
               v["assetScale"] === money[0]!["assetScale"],
           );
-          want = one
-            ? core.FORMATS["amount"]!({
-                ...money[0],
-                value: String(
-                  money.reduce(
-                    (sum, v) => sum + BigInt(String(v["value"])),
-                    0n,
+          // A record listed twice would be added twice.
+          want =
+            one && new Set(refs).size === refs.length
+              ? core.FORMATS["amount"]!({
+                  ...money[0],
+                  value: String(
+                    money.reduce(
+                      (sum, v) => sum + BigInt(String(v["value"])),
+                      0n,
+                    ),
                   ),
-                ),
-              })
-            : null;
+                })
+              : null;
         }
         if (how === "tally") {
           // The check rows of the trust section the page drew in the state `data-where` names.

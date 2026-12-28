@@ -6855,7 +6855,8 @@
       return v === null ? null : { assetCode: get(m.value, "assetCode"), assetScale: get(m.value, "assetScale"), value: v };
     });
     var back = legs.indexOf(null) >= 0 ? null : sumOf(legs.slice(1));
-    var full = sum && back !== null && back.assetCode === legs[0].assetCode && back.assetScale === legs[0].assetScale && String(back.value) === legs[0].value;
+    // All of the payment only where every record the total adds is one of this payment's.
+    var full = sum && back !== null && records.got.length === refunds.length && back.assetCode === legs[0].assetCode && back.assetScale === legs[0].assetScale && String(back.value) === legs[0].value;
     return w("deal.top.refund.shared." + (full ? "full" : "part") + tail, values);
   };
 
