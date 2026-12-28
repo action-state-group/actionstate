@@ -56,7 +56,7 @@ func TestAnUnreadableHostValueAsks(t *testing.T) {
 		for _, value := range []*string{strp("Paused"), strp("someone"), strp(""), strp(unreadableValue), nil} {
 			a := Action{ActionClass: &class, InstructionSource: value, UserControlState: value}
 			got := checkHostReport(a, c, report)
-			if got.Result != NotApplicable || got.asksUnevaluated != (value != nil) {
+			if got.Result != NotApplicable || got.asksUnevaluated != (value != nil) || (got.Pending() == "") != (value == nil) {
 				t.Errorf("%s %v: %s, asks %v", report.id, value, got.Result, got.asksUnevaluated)
 			}
 		}

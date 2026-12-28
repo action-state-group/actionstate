@@ -1317,7 +1317,10 @@ func checkHostReport(a Action, c classConfig, r hostReport) (out Constraint) {
 		c := missingField(r.id, r.method, r.id)
 		// Only an absent value means the host does not supply it: one that is
 		// there and cannot be read is asked about.
-		c.asksUnevaluated, c.unevaluated = raw != nil, raw != nil
+		if raw != nil {
+			c.asksUnevaluated, c.unevaluated = true, true
+			c.pending = "the " + r.id + " the host states cannot be read"
+		}
 		return c
 	}
 	result := Fail
