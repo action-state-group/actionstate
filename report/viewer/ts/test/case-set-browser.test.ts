@@ -314,6 +314,8 @@ describe.skipIf(executablePath === undefined)(
       readonly violations: readonly string[];
       /** Whether a month page was drawn in front of the record. */
       readonly month: boolean;
+      /** Whether the ordinary first screen was drawn. */
+      readonly firstScreen: boolean;
       /** In-page links whose target is not on the page. */
       readonly deadLinks: readonly string[];
     }
@@ -451,6 +453,8 @@ describe.skipIf(executablePath === undefined)(
             text: document.getElementById("app")!.textContent ?? "",
             conversation: by("[data-conversation]", "conversation"),
             proofs: by("[data-proofs-for]", "proofsFor"),
+            firstScreen:
+              document.querySelector("#app [data-first-screen]") !== null,
             month: document.querySelector("#app [class^='cv-month']") !== null,
           };
         });
@@ -465,6 +469,7 @@ describe.skipIf(executablePath === undefined)(
       nest: NestedOptions,
       committedAt?: (conversation: string) => string | undefined,
       tweak?: (source: Obj) => void,
+      fixture = "outcome-report-bundle.json",
     ): Promise<{
       bundle: unknown;
       options: Obj;
@@ -473,12 +478,7 @@ describe.skipIf(executablePath === undefined)(
     }> {
       const source = JSON.parse(
         readFileSync(
-          resolve(
-            process.cwd(),
-            "test",
-            "testdata",
-            "outcome-report-bundle.json",
-          ),
+          resolve(process.cwd(), "test", "testdata", fixture),
           "utf8",
         ),
       ) as Obj;
@@ -1190,6 +1190,22 @@ describe.skipIf(executablePath === undefined)(
       }
     });
 
+    it("an obligations case set that failed draws the ordinary first screen, not the month page", async () => {
+      const { bundle, options, cases } = await nested(
+        { cases: 2, fault: (i) => (i === 0 ? "commitment" : undefined) },
+        undefined,
+        undefined,
+        "compliance-bundle.json",
+      );
+      const seen = await openDeep(bundle, options);
+      expect(has(seen.text, `so it is not shown: urn:${cases[0]!}.`)).toBe(
+        true,
+      );
+      expect(seen.month).toBe(false);
+      expect(seen.firstScreen).toBe(true);
+      expect(seen.text).not.toMatch(/checks passed/u);
+    });
+
     it.each<[CaseFault]>([
       ["commitment"],
       ["digest"],
@@ -1217,6 +1233,8 @@ describe.skipIf(executablePath === undefined)(
         expect(has(seen.conversation[good], said(good))).toBe(true);
         // A file that failed draws no month page (#3655); a sound one does.
         expect(seen.month).toBe(fault !== "commitment");
+        // The Outcomes report has no first screen of its own, failed or not.
+        expect(seen.firstScreen).toBe(false);
         // Contents that are not the ones sealed fail the page, which names the case (#3799).
         if (fault === "commitment")
           expect(
