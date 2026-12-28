@@ -287,8 +287,8 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 		for _, want := range []string{
 			dealScopeLine, emailScopeAnySender, "The merchant's own email",
 			"DKIM signature: " + row["merchant_says"].(string), "Our seal: " + ourSealWords,
-			"You approved (the amount checked against what you already allowed)", "$48.00",
-			"The merchant's email says (read from the email)", "$64.00", "2026-10-10",
+			"You approved (the amount checked against what you already allowed)", "$48",
+			"The merchant's email says (read from the email)", "$64", "2026-10-10",
 			"signed by shop.example, the same organization as the sender (apex shop.example); only a passing signature of the sender's own domain, under the same registered domain as shop.example", "RSA 2048-bit, sealed when the email was sealed",
 			"Signing domain's key",
 		} {
@@ -309,7 +309,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 		kinds[a["kind"].(string)] = a["text"].(string)
 	}
 	assert.Equal(t, "Approved $48; the shop's email says $64", kinds["charged_differs"])
-	assert.Equal(t, "Possible duplicate charge: the shop's emails show $64.00 twice (orders SE-104233 and SE-104251)", kinds["duplicate_charge"])
+	assert.Equal(t, "Possible duplicate charge: the shop's emails show $64 twice (orders SE-104233 and SE-104251)", kinds["duplicate_charge"])
 	assert.NotContains(t, kinds, "charged_before_cancel_by", "a retail cancel window is not a trial: charging at order time is expected")
 
 	assert.Equal(t, dealScopeLine, report["scope"])
@@ -1031,11 +1031,11 @@ func TestAConfirmationIsComparedWithTheOrderTotal(t *testing.T) {
 		name, limit, terms, total, detail string
 	}{
 		{name: "two that match", terms: `"quantity":2,"price_minor":3200,`, total: "match"},
-		{name: "two that differ", terms: `"quantity":2,"price_minor":6400,`, total: "differs", detail: "The deal's total was $128.00 (2 at $64.00 each); the shop's email says $64.00"},
-		{name: "two that differ within the limit", limit: `"max_total_minor":20000,`, terms: `"quantity":2,"price_minor":6000,`, total: "differs", detail: "The deal's total was $120.00 (2 at $60.00 each); the shop's email says $64.00, within your limit of $200.00"},
+		{name: "two that differ", terms: `"quantity":2,"price_minor":6400,`, total: "differs", detail: "The deal's total was $128 (2 at $64 each); the shop's email says $64"},
+		{name: "two that differ within the limit", limit: `"max_total_minor":20000,`, terms: `"quantity":2,"price_minor":6000,`, total: "differs", detail: "The deal's total was $120 (2 at $60 each); the shop's email says $64, within your limit of $200"},
 		{name: "two, only a limit", limit: `"max_total_minor":9000,`, terms: `"quantity":2,`, total: "within_limit"},
 		{name: "no quantity stated", terms: `"price_minor":6400,`, total: "match"},
-		{name: "one, differing", terms: `"quantity":1,"price_minor":4800,`, total: "differs", detail: "The deal's price was $48.00; the shop's email says $64.00"},
+		{name: "one, differing", terms: `"quantity":1,"price_minor":4800,`, total: "differs", detail: "The deal's price was $48; the shop's email says $64"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dealFixture(t)
@@ -1085,8 +1085,8 @@ func TestAnEarlierMerchantsApprovalIsNotTheNewOnes(t *testing.T) {
 	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
 	require.NoError(t, err)
 	assert.Contains(t, string(report), "Shop Example")
-	assert.NotContains(t, string(report), "Approved $48.00")
-	assert.NotContains(t, string(report), `"approved":"$48.00"`)
+	assert.NotContains(t, string(report), "Approved $48")
+	assert.NotContains(t, string(report), `"approved":"$48"`)
 }
 
 // The deal's own price is not an approval (actionstate#3893): with no check
@@ -1104,7 +1104,7 @@ func TestTheDealsPriceIsNotAnApproval(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
 	require.NoError(t, err)
-	assert.Contains(t, string(report), "The deal's total was $48.00; the shop's email says $64.00")
+	assert.Contains(t, string(report), "The deal's total was $48; the shop's email says $64")
 	assert.Contains(t, string(report), "The deal's quantity was 2; the shop's email says 1")
 	assert.NotContains(t, string(report), "Approved $")
 	assert.NotContains(t, string(report), "You approved (")
@@ -1131,7 +1131,7 @@ func TestADifferenceFromACardAcceptedPriceIsSaid(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
 	require.NoError(t, err)
-	assert.Contains(t, string(report), "The deal's price was $4.80; the shop's email says $64.00")
+	assert.Contains(t, string(report), "The deal's price was $4.80; the shop's email says $64")
 	assert.NotContains(t, string(report), "Approved $")
 	// The counterparty's copy claims no approval either.
 	b, _ := sharedCopy(t, dealID, dealprofile.AudienceCounterparty, "the shop")

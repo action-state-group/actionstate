@@ -1723,7 +1723,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			if a.own && b.own {
 				emails = "the shop's emails"
 			}
-			text := fmt.Sprintf("Possible duplicate charge: %s show %s twice", emails, formatMoney(a.total, a.currency))
+			text := fmt.Sprintf("Possible duplicate charge: %s show %s twice", emails, spokenMoney(a.total, a.currency))
 			if a.order != "" && b.order != "" {
 				text += " (orders " + a.order + " and " + b.order + ")"
 			}
