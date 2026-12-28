@@ -212,6 +212,10 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 	}
 	picked := append([]string{}, ids...)
 	sort.Strings(picked)
+	// The recipient is sealed in the selection record: read it first.
+	if err := s.refuseAccounts(ctx, slices.DeleteFunc(slices.Clone(picked), func(id string) bool { return !known[id] }), []byte(recipient)); err != nil {
+		return nil, nil, err
+	}
 	selection := make([]interface{}, 0, len(picked))
 	deals := map[string]interface{}{}
 	summary := make([]map[string]any, 0, len(picked))

@@ -160,6 +160,13 @@ func (s *dealSession) recordExchange(ctx context.Context, dealID, kind, cites st
 	if err != nil {
 		return "", err
 	}
+	// A request, a held request and an absence route are kept as given, so
+	// they are read for the deal's account first (actionstate#3954).
+	if dealID != "" {
+		if err := s.refuseAccounts(ctx, []string{dealID}, local); err != nil {
+			return "", err
+		}
+	}
 	lp := s.p
 	lp.LogID = dealUnroutedLog
 	if dealID != "" {
@@ -1089,6 +1096,9 @@ func (s *dealSession) compose(c *cobra.Command, dealID string, members []compose
 	container["extensions"] = extensions
 	encoded, err := json.Marshal(container)
 	if err != nil {
+		return err
+	}
+	if err = s.refuseAccounts(ctx, []string{dealID}, encoded); err != nil {
 		return err
 	}
 	if err = cli.AtomicFile(path, encoded, false); err != nil {

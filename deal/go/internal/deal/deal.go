@@ -981,6 +981,9 @@ func (s *dealSession) recoverStep(ctx context.Context, events []sealedEvent, ev 
 // that is not sealed was not checked. If the step never reached
 // the log, its index row is withdrawn; if it did, the next read recovers it.
 func (s *dealSession) seal(ctx context.Context, dealID string, events []sealedEvent, ev dealEvent) (sealedEvent, error) {
+	if err := s.refuseInStep(ctx, dealID, events, ev); err != nil {
+		return sealedEvent{}, err
+	}
 	if s.v1 {
 		return s.sealV1Step(ctx, dealID, events, ev)
 	}
@@ -3973,6 +3976,11 @@ func (s *dealSession) notedAccounts(ctx context.Context, dealID string, events [
 			return err
 		}
 		if err := s.fingerprintAccount(ctx, dealID, events, terms); err != nil {
+			return err
+		}
+		// The opening note is sealed outside seal, so its other fields are
+		// read here (actionstate#3954).
+		if err := s.refuseInStep(ctx, dealID, events, dealEvent{Intent: &dealIntent{Asked: *terms}}); err != nil {
 			return err
 		}
 	}

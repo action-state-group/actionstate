@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -572,11 +571,7 @@ func TestARecordToSendNamingTheAccountIsNotSealed(t *testing.T) {
 	assert.Contains(t, refusal, "bank account number")
 	assert.NotContains(t, refusal, account)
 	assert.NoFileExists(t, sent)
-	// A payment reference is sealed beside the leg's record: it is read first.
 	leg := filepath.Join(dir, "paid.json")
-	refusal = v1Err(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--status", "settled", "--payment-ref", account, "--out", leg)
-	assert.Contains(t, refusal, "bank account number")
-	assert.NoFileExists(t, leg)
 	// An amount is sealed too, so every typed value is read.
 	refusal = v1Err(t, "settle", "--deal", h.dealID, "--received", account, "--receive-fee", "0", "--payment-ref-type", "x-deal-v1.cash", "--status", "settled", "--out", leg)
 	assert.Contains(t, refusal, "bank account number")
@@ -633,9 +628,9 @@ func TestAnAccountsValueIsOfItsDeal(t *testing.T) {
 	assert.NotEqual(t, one[0], other[0])
 }
 
-// A payment reference the check gives, with none typed, is read before the
-// send and before a leg are sealed.
-func TestAReferenceFromTheCheckNamingTheAccountIsNotSealed(t *testing.T) {
+// A bank's own reference is a fact: it is recorded and sent to the other side
+// as given, and a copy for anyone else that carries it is refused, naming it.
+func TestAReferenceNamingTheAccountIsRecordedAndNotPassedOn(t *testing.T) {
 	const account = "771100"
 	dealID := noLayerAgreed(t)
 	dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
@@ -644,27 +639,73 @@ func TestAReferenceFromTheCheckNamingTheAccountIsNotSealed(t *testing.T) {
 	if out["verdict"] != "pass" {
 		dealRun(t, "approve", "--deal", dealID, "--check", check, "--text", "yes")
 	}
-	sealed := func() (n int) {
-		withSession(t, func(s *dealSession) {
-			journal, err := s.v1DealJournal(t.Context(), dealID)
-			require.NoError(t, err)
-			for _, r := range journal {
-				if r.Block.RecordType == xdealv1.TypeSettle {
-					n++
-				}
-			}
-		})
-		return n
-	}
+	dealRun(t, "settle", "--deal", dealID, "--check", check, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", shop)
 	leg := filepath.Join(t.TempDir(), "paid.json")
-	for _, args := range [][]string{
-		{"--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", shop},
-		{"--status", "settled", "--out", leg},
-	} {
-		refusal := v1Err(t, append([]string{"settle", "--deal", dealID, "--check", check}, args...)...)
-		assert.NotContains(t, refusal, account)
-		t.Log(refusal)
+	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--out", leg)
+	assert.Equal(t, account, legRef(t, leg)["value"])
+	dealRun(t, "tick", "--now")
+	copyFile := filepath.Join(t.TempDir(), "copy.json")
+	refusal := v1Err(t, "report", "--deal", dealID, "--share", "audit", "--to", "the reader", "--bundle", copyFile)
+	assert.Contains(t, refusal, "refusing to write")
+	assert.NotContains(t, refusal, account)
+	assert.NoFileExists(t, copyFile)
+}
+
+// A field other than the bank account that writes it is refused before the
+// step is sealed, and named.
+func TestAnotherFieldNamingTheAccountIsNotRecorded(t *testing.T) {
+	const account = "771100"
+	id := stickerDeal(t, "card", false)
+	note := func(conditions string) []string {
+		return []string{"note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"the shop","terms":{"conditions":`+conditions+`}}`)}
 	}
-	assert.NoFileExists(t, leg)
-	assert.Zero(t, sealed(), "no leg is sealed")
+	refusal := v1Err(t, note(`{"bank_account":"`+account+`","pay_to":"`+account+`"}`)...)
+	assert.Contains(t, refusal, `"pay to" contains this deal's bank account number`, "in the same step")
+	assert.NotContains(t, refusal, account)
+	dealRun(t, note(`{"bank_account":"`+account+`"}`)...)
+	assert.Contains(t, v1Err(t, note(`{"pay_to":"account `+account+`"}`)...), `"pay to"`)
+	_, export := exportRecords(t, id)
+	assert.NotContains(t, string(mustRead(t, export)), account)
+
+	// An order check's file, and a request record, are read before they are kept.
+	withSession(t, func(s *dealSession) {
+		_, err := s.recordExchange(t.Context(), id, dealExchangeRequest, "", map[string]interface{}{"responder": account})
+		assert.ErrorContains(t, err, "bank account number")
+		_, err = s.recordExchange(t.Context(), id, dealExchangeRequest, "", map[string]interface{}{"responder": "the shop"})
+		assert.NoError(t, err)
+	})
+}
+
+// A held object is a copy when it is written out, and an order check's file is
+// read before it is sealed.
+func TestAHeldFileNamingTheAccountIsNotCopiedOrSealed(t *testing.T) {
+	const account = "771100"
+	dealID := noLayerAgreed(t)
+	noteOrder(t, dealID, "ucp_order")
+	dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+	good := orderChecksJSON(t, "ucp")
+	bad := strings.Replace(good, `"SHA-256 of the held bytes"`, `"paid to `+account+`"`, 1)
+	require.NotEqual(t, good, bad)
+	out, err := keepOrderChecks(t, dealID, bad)
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "bank account number")
+}
+
+// An approval's own option label is read before the approval is sealed, and a
+// held object before it is written out.
+func TestALabelOrAHeldObjectNamingTheAccountIsRefused(t *testing.T) {
+	const account = "771100"
+	dealFixture(t)
+	id := retailDeal(t)
+	dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+	dealRun(t, "note", "--deal", id, "--kind", "evidence", "--object", writeFile(t, "o", []byte("pay to "+account)), "--object-type", "delivery.proof")
+	dir := t.TempDir()
+	_, err := verifyObject(t, "--deal", id, "--out", dir)
+	require.ErrorContains(t, err, "bank account number")
+	assert.NoFileExists(t, filepath.Join(dir, "object"))
+
+	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"commit","amount_minor":100}`))
+	_, err = approvalSaying(t, check, "proceed", "yes", `{"hold":"Hold","proceed":"Pay `+account+`"}`)
+	require.ErrorContains(t, err, `"the proceed option"`)
+	assert.NotContains(t, err.Error(), account)
 }

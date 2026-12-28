@@ -554,6 +554,12 @@ func runV1Report(c *cobra.Command) (err error) {
 				return nil
 			}
 		}
+		// Read before anything is staged beside the file.
+		if share != "" {
+			if err := s.refuseAccounts(ctx, []string{dealID}, file); err != nil {
+				return err
+			}
+		}
 		write := func() error { return writeNewFile(out, file) }
 		if record != nil {
 			write = func() error { return writeNewFileAfter(out, file, record) }

@@ -6,7 +6,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"regexp"
+	"slices"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -27,7 +29,7 @@ func (s *dealSession) refuseAccounts(ctx context.Context, dealIDs []string, file
 		}
 		for _, file := range files {
 			if err := g.check(file); err != nil {
-				return err
+				return g.named(file, err)
 			}
 		}
 	}
@@ -37,8 +39,8 @@ func (s *dealSession) refuseAccounts(ctx context.Context, dealIDs []string, file
 // sealCheck is next with the account read ahead of it: a record to send that
 // writes the deal's account is refused before it is sealed. The deal's
 // digests are read here, not inside the store's write.
-func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi.BeforeSeal) (dealapi.BeforeSeal, error) {
-	g, err := s.accountGateOf(ctx, dealID)
+func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi.BeforeSeal, refs ...string) (dealapi.BeforeSeal, error) {
+	g, err := s.sendGate(ctx, dealID, refs...)
 	if err != nil {
 		return nil, err
 	}
@@ -54,10 +56,81 @@ func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi
 	}, nil
 }
 
+// sendGate is accountGateOf for what goes to the other side: it reads past the
+// deal's payment references and refs, the one of this command.
+func (s *dealSession) sendGate(ctx context.Context, dealID string, refs ...string) (*accountGate, error) {
+	g, err := s.accountGateOf(ctx, dealID)
+	if err != nil || g == nil {
+		return g, err
+	}
+	g.passes = slices.DeleteFunc(append(slices.Clone(g.refs), refs...), func(v string) bool { return v == "" })
+	return g, nil
+}
+
+// refuseInStep refuses a step before it is sealed when a field other than the
+// bank account writes the deal's account (actionstate#3954): another of its
+// conditions, or an approval's own option label. The person's own words, the
+// other side's messages and a payment reference are recorded as given, and so
+// is a condition the offer itself states.
+func (s *dealSession) refuseInStep(ctx context.Context, dealID string, events []sealedEvent, ev dealEvent) error {
+	g, err := s.accountGateFrom(ctx, dealID, append(slices.Clone(events), sealedEvent{Event: ev}))
+	if err != nil || g == nil {
+		return err
+	}
+	offered := map[string]bool{}
+	for _, se := range events {
+		if o := se.Event.Open; o != nil {
+			for _, v := range o.Terms.Conditions {
+				offered[v] = true
+			}
+		}
+	}
+	fields := map[string]string{}
+	for _, t := range eventTerms(ev) {
+		for name, v := range t.Conditions {
+			if name != bankAccountCondition && !offered[v] {
+				fields[agreedWords(printableTerm(name))] = v
+			}
+		}
+	}
+	if a := ev.Approval; a != nil {
+		for name, label := range a.ShownOptions {
+			fields["the "+printableTerm(name)+" option"] = label
+		}
+	}
+	for _, field := range slices.Sorted(maps.Keys(fields)) {
+		raw, err := json.Marshal(fields[field])
+		if err != nil {
+			return err
+		}
+		if err := g.check(raw); err != nil {
+			return cli.InputError(`Not recorded: "` + field + `" contains this deal's bank account number. The number belongs only in the bank account field. Take it out of "` + field + `" and try again.`)
+		}
+	}
+	return nil
+}
+
+// named says the refusal came from a payment reference, when the file passes
+// once the deal's references are read past.
+func (g *accountGate) named(file []byte, refused error) error {
+	past := *g
+	past.passes = g.refs
+	if len(g.refs) == 0 || past.check(file) != nil {
+		return refused
+	}
+	return cli.InputError(refused.Error() + " (payment_ref)")
+}
+
 type accountGate struct {
 	key     []byte // not 32 bytes: the store no longer holds it
 	forms   map[string]bool
 	endings map[string]bool
+	// refs are the deal's payment references, as recorded.
+	refs []string
+	// passes are the values a send gate reads past: a payment reference is
+	// the bank's own fact, recorded as given and sent to the other side
+	// (actionstate#3954). A copy for anyone else passes nothing.
+	passes []string
 }
 
 // accountSteps reads a deal's local steps as stored, writing nothing.
@@ -88,6 +161,12 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 	if err != nil {
 		return nil, err
 	}
+	return s.accountGateFrom(ctx, dealID, events)
+}
+
+// accountGateFrom is accountGateOf over events, a step about to be sealed
+// among them.
+func (s *dealSession) accountGateFrom(ctx context.Context, dealID string, events []sealedEvent) (*accountGate, error) {
 	g := &accountGate{forms: map[string]bool{}, endings: map[string]bool{}}
 	// A form the offer itself states is its writer's text, not a digest made
 	// under this deal's key.
@@ -107,6 +186,12 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 		for _, t := range eventTerms(se.Event) {
 			add(t.Conditions[bankAccountCondition])
 		}
+		if sn := se.Event.Snapshot; sn != nil && sn.PaymentRef != "" {
+			g.refs = append(g.refs, sn.PaymentRef)
+		}
+		if act := se.Event.Act; act != nil && act.Reference != "" {
+			g.refs = append(g.refs, act.Reference)
+		}
 		if sn := se.Event.Snapshot; sn != nil && sn.ComparedAccounts != nil {
 			add(sn.ComparedAccounts.Asked)
 			add(sn.ComparedAccounts.Agreed)
@@ -116,7 +201,7 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 	if len(g.forms) == 0 {
 		return nil, nil
 	}
-	err = s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&g.key)
+	err := s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&g.key)
 	if errors.Is(err, sql.ErrNoRows) {
 		return g, nil
 	}
@@ -188,6 +273,7 @@ func (g *accountGate) read(s string, depth int) error {
 		texts = append(texts, decoded)
 	}
 	for _, text := range texts {
+		text = string(removeAllowed([]byte(text), g.passes))
 		if depth < 2 {
 			for _, run := range gateEncoded.FindAllString(text, -1) {
 				if inner, ok := gateDecode(run); ok {
