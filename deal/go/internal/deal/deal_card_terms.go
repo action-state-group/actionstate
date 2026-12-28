@@ -161,7 +161,40 @@ func cardTermsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		return ""
 	}
 	keys, agreed, proposed := state.cardChangedTerms(snap)
-	return changedTermsLine(w, keys, agreed, proposed)
+	account, proposed := changedAccountLine(w, agreed, proposed)
+	line := changedTermsLine(w, keys, agreed, proposed)
+	if account == "" || line == "" {
+		return line + account
+	}
+	return line + "\n" + account
+}
+
+// changedAccountLine is the sentence of its own a change from one account to
+// another is said in (actionstate#3827), and proposed with that account left
+// as agreed, so the terms line does not say it again. With nothing to say it
+// returns proposed as given: where one side gives no number, the terms line
+// says both.
+func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) (string, map[string]interface{}) {
+	was, _ := agreed["terms.conditions"].(map[string]string)
+	now, _ := proposed["terms.conditions"].(map[string]string)
+	a, b := was[bankAccountCondition], now[bankAccountCondition]
+	if a == "" || b == "" || a == b {
+		return "", proposed
+	}
+	x, y := shownAccounts(a, b)
+	var line string
+	if ending, same := strings.CutPrefix(y, "another account ending "); same {
+		line = w.Line("card.terms.account.same", cli.V{"ending": ending})
+	} else if strings.HasPrefix(x, "ending ") && strings.HasPrefix(y, "ending ") {
+		line = w.Line("card.terms.account.other", cli.V{"now": y, "was": x})
+	} else {
+		return "", proposed
+	}
+	rest := maps.Clone(proposed)
+	conditions := maps.Clone(now)
+	conditions[bankAccountCondition] = a
+	rest["terms.conditions"] = conditions
+	return line, rest
 }
 
 // changedTermsLine says the keys' values in agreed and proposed.

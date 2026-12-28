@@ -320,7 +320,7 @@ func TestAnAccountIsComparedEverywhereAsTheCheckSealsIt(t *testing.T) {
 
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, in("GB94BARC10201533336819")))
 	card := out["card"].(string)
-	assert.Contains(t, card, "another account ending 6819")
+	assert.Contains(t, card, "Both end in 6819, but they are not the same account.")
 	assert.NotContains(t, card, "sha256-")
 }
 
@@ -377,11 +377,15 @@ func TestAKeyLostAfterAComparisonIsNotMadeAgain(t *testing.T) {
 // them.
 func TestAChangedAccountIsSaidInItsShape(t *testing.T) {
 	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
-	for account, want := range map[string]string{
-		"GB33BUKB20201555554471": "Bank account changed since it was agreed: ending 4471 (before: ending 6819)",
-		"GB94BARC10201533336819": "Bank account changed since it was agreed. Both end in 6819, but they are not the same account",
+	for account, want := range map[string][2]string{
+		"GB33BUKB20201555554471": {"Bank account changed since it was agreed: ending 4471 (before: ending 6819)",
+			"Saying yes also agrees to a different bank account: ending 4471 (before: ending 6819)."},
+		"GB94BARC10201533336819": {"Bank account changed since it was agreed. Both end in 6819, but they are not the same account",
+			"Saying yes also agrees to a different bank account. Both end in 6819, but they are not the same account."},
 	} {
 		out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
-		assert.Contains(t, differenceTexts(out), want, account)
+		assert.Contains(t, differenceTexts(out), want[0], account)
+		assert.Contains(t, out["card"], "\n"+want[1]+"\n", account)
+		assert.NotContains(t, out["card"], "sha256-")
 	}
 }
