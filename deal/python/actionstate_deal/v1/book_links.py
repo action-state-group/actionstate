@@ -10,45 +10,16 @@ from __future__ import annotations
 from ..check import StageError
 from .sent import verify_book
 
-__all__ = ["NOT_COUNTED_AGREEMENT", "NOT_COUNTED_PREV", "drop_unlinked", "follows", "names_agreement", "names_prev",
-           "not_counted_records", "verify_relied_links"]
+__all__ = ["NOT_COUNTED_AFTER", "NOT_COUNTED_AGREEMENT", "NOT_COUNTED_PREV", "drop_unlinked", "follows",
+           "names_agreement", "names_prev", "not_counted_records", "verify_relied_links"]
 
 #: Why a received record of the other side's book is kept and not counted.
 NOT_COUNTED_PREV = ("kept, but not counted: this record does not follow the record before it in the other side's book; "
                     "keep the file, and if there is a dispute, show it to the referee")
+NOT_COUNTED_AFTER = ("kept, but not counted: an earlier record in the other side's book does not fit it; keep the "
+                     "file, and if there is a dispute, show it to the referee")
 NOT_COUNTED_AGREEMENT = ("kept, but not counted: this record names a different agreement, not this deal's; keep the "
                          "file, and if there is a dispute, show it to the referee")
-
-
-def not_counted_records(held: list, signers: list[str]) -> list[dict]:
-    """The held records signed by one of ``signers`` that are kept and not
-    counted, rising by record id, each with why (Go ``NotCountedRecords``)."""
-    reads, agreements = {}, {}
-    for h in held:
-        if h.received.sender_key not in signers:
-            continue
-        try:
-            b = verify_book(h.record)
-        except (ValueError, StageError):
-            continue
-        if b.record_id != h.received.digest:
-            continue
-        reads[b.record_id] = b
-    for b in reads.values():
-        if b.seq == 1:
-            agreements.setdefault((b.key_id, b.log_id), []).append(b.digest)
-    out = []
-    for rid in sorted(reads):
-        b = reads[rid]
-        if b.seq <= 1:
-            continue
-        p = reads.get(b.prev)
-        a = agreements.get((b.key_id, b.log_id), [])
-        if len(a) == 1 and not names_agreement(b, a[0]):
-            out.append({"record_id": rid, "why": NOT_COUNTED_AGREEMENT})
-        elif p is not None and p.key_id == b.key_id and p.log_id == b.log_id and not names_prev(p, b):
-            out.append({"record_id": rid, "why": NOT_COUNTED_PREV})
-    return out
 
 
 def names_prev(p, b) -> bool:
@@ -76,6 +47,40 @@ def follows(p, b) -> bool:
     return names_agreement(b, agreement)
 
 
+def not_counted_records(held: list, signers: list[str]) -> list[dict]:
+    """The held records signed by one of ``signers`` that are kept and not
+    counted, rising by record id, each with why (Go ``NotCountedRecords``)."""
+    reads, agreements = {}, {}
+    for h in held:
+        if h.received.sender_key not in signers:
+            continue
+        try:
+            b = verify_book(h.record)
+        except (ValueError, StageError):
+            continue
+        if b.record_id != h.received.digest:
+            continue
+        reads[b.record_id] = b
+    for b in reads.values():
+        if b.seq == 1:
+            agreements.setdefault((b.key_id, b.log_id), []).append(b.digest)
+    why: dict[str, str] = {}
+    for b in sorted(reads.values(), key=lambda r: r.seq):
+        if b.seq <= 1:
+            continue
+        p = reads.get(b.prev)
+        if p is not None and (p.key_id != b.key_id or p.log_id != b.log_id):
+            p = None
+        a = agreements.get((b.key_id, b.log_id), [])
+        if a and not any(names_agreement(b, d) for d in a):
+            why[b.record_id] = NOT_COUNTED_AGREEMENT
+        elif p is not None and not names_prev(p, b):
+            why[b.record_id] = NOT_COUNTED_PREV
+        elif p is not None and p.record_id in why:
+            why[b.record_id] = NOT_COUNTED_AFTER
+    return [{"record_id": rid, "why": why[rid]} for rid in sorted(why)]
+
+
 def drop_unlinked(reads: dict) -> None:
     """Removes the records that are not the record after the one they cite,
     where ``reads`` (by record id) holds that one."""
@@ -90,7 +95,10 @@ def verify_relied_links(carried: list, side_of: dict, holder: str, holder_agreem
     book's agreement the copy does not show; raises ``ValueError`` for one
     that names another agreement or another record as prev."""
     by_id = {b.record_id: b for b in carried}
-    agreements = {(b.key_id, b.log_id): b.digest for b in by_id.values() if b.seq == 1}
+    agreements: dict = {}
+    for b in by_id.values():
+        if b.seq == 1:
+            agreements.setdefault((b.key_id, b.log_id), []).append(b.digest)
     unchecked = []
     for rid in sorted(by_id):
         b = by_id[rid]
@@ -101,10 +109,10 @@ def verify_relied_links(carried: list, side_of: dict, holder: str, holder_agreem
             raise ValueError(f"relied_on {rid}: prev is not the record digest of the record its header cites")
         if b.record.block.get("agreement_ref") is None:
             continue
-        agreement = holder_agreement if side_of.get(b.key_id) == holder else agreements.get((b.key_id, b.log_id))
+        agreement = [holder_agreement] if side_of.get(b.key_id) == holder else agreements.get((b.key_id, b.log_id))
         if agreement is None:
             unchecked.append(rid)
-        elif not names_agreement(b, agreement):
+        elif not any(names_agreement(b, d) for d in agreement):
             raise ValueError(f"relied_on {rid}: agreement_ref is not the record digest of the agreement its book "
                              "opens with")
     return unchecked

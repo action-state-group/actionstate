@@ -483,7 +483,11 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 		sides[id] = side
 		carried[b.Digest] = b
 	}
-	unchecked, err := verifyReliedLinks(carried, sideOf, ag.Role, first.Digest)
+	// The agreement the copy is read against is a record its relied on ones
+	// may cite.
+	linked := maps.Clone(carried)
+	linked[first.Digest] = first
+	unchecked, err := verifyReliedLinks(linked, sideOf, ag.Role, first.Digest)
 	if err != nil {
 		return bad("%v", err)
 	}

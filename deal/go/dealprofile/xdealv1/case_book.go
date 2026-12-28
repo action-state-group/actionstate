@@ -48,6 +48,7 @@ func HeldRuling(ctx context.Context, shelf *evidencebook.Shelf, dealID, adjudica
 	if err != nil {
 		return BookRead{}, false, err
 	}
+	held = countable(held)
 	for _, h := range held {
 		if h.SenderKey != adjudicatorKey || !strings.HasPrefix(h.LogID, CaseLogPrefix) {
 			continue
@@ -76,6 +77,7 @@ func HeldDispute(ctx context.Context, shelf *evidencebook.Shelf, dealID, digest 
 	if err != nil {
 		return DisputeBody{}, false, err
 	}
+	held = countable(held)
 	for _, h := range held {
 		b, err := VerifyBook(h.Record)
 		if err != nil || b.Record.Block.RecordType != TypeDispute || b.Record.Block.DealID != dealID {
@@ -145,6 +147,7 @@ func HeldChallenges(ctx context.Context, shelf *evidencebook.Shelf, dealID, send
 	}
 	log := ChooseCounterpartyLog(held, senderKey, ownSeen).Log
 	var out []HeldChallenge
+	held = countable(held)
 	for _, h := range held {
 		if h.SenderKey != senderKey || h.LogID != log {
 			continue
@@ -186,6 +189,7 @@ func HeldStatement(ctx context.Context, shelf *evidencebook.Shelf, dealID, diges
 	if err != nil {
 		return StatementBody{}, false, err
 	}
+	held = countable(held)
 	for _, h := range held {
 		b, err := VerifyBook(h.Record)
 		if err != nil || b.Record.Block.RecordType != TypeStatement || b.Record.Block.DealID != dealID {
@@ -193,13 +197,6 @@ func HeldStatement(ctx context.Context, shelf *evidencebook.Shelf, dealID, diges
 		}
 		if got, err := Digest(b.Record); err != nil || got != digest {
 			continue
-		}
-		if genesis, err := heldGenesis(ctx, shelf, h.LogID, h.SenderKey); err != nil {
-			return StatementBody{}, false, err
-		} else if genesis != nil {
-			if ad, err := Digest(*genesis); err != nil || !namesAgreement(b, ad) {
-				continue
-			}
 		}
 		if st, ok := bodyOf[StatementBody](b.Record.Body); ok {
 			return *st, true, nil

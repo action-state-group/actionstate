@@ -679,20 +679,30 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 	type node struct {
 		prev   string
 		ruling *RulingBody
-		read   BookRead
 	}
 	nodes := map[string]node{}
 	followed := map[string]bool{}
+	// A record that is not the record after the one it cites is left out
+	// before the branches are read, so it hides no leaf.
+	reads := map[string]BookRead{}
+	for _, h := range held {
+		if h.SenderKey == adjudicator && h.LogID == logID {
+			if b, err := VerifyBook(h.Record); err == nil {
+				reads[h.Digest] = b
+			}
+		}
+	}
+	dropUnlinked(reads)
 	for _, h := range held {
 		if h.SenderKey != adjudicator || h.LogID != logID {
 			continue
 		}
-		b, err := VerifyBook(h.Record)
-		if err != nil {
+		b, ok := reads[h.Digest]
+		if !ok {
 			continue
 		}
 		rb, _ := bodyOf[RulingBody](b.Record.Body)
-		nodes[h.Digest] = node{prev: h.Prev, ruling: rb, read: b}
+		nodes[h.Digest] = node{prev: h.Prev, ruling: rb}
 		followed[h.Prev] = true
 	}
 	decision := func(rb *RulingBody) string {
@@ -716,9 +726,6 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 				break // a gap: this chain does not reach position 1
 			}
 			chain = append(chain, n)
-			if p, ok := nodes[n.prev]; ok && !follows(p.read, n.read) {
-				break // not the record after the one it cites
-			}
 			if n.prev == "" {
 				whole = true
 				break

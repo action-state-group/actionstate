@@ -45,6 +45,7 @@ func newLinkRecords(t *testing.T) linkRecords {
 	dispute := Record{Block: db, Body: &DisputeBody{Kind: KindDispute, Row: "as_described", Statements: []Ref{}, Adjudicator: h.buyer.key(), Forum: fxForum}}
 	require.NoError(t, Check(dispute))
 	seal("other-agreement-dispute", dispute)
+	seal("after-one", settleRecord(t, 8, dispute, h.agreement, h.agreementID))
 	return l
 }
 
@@ -65,7 +66,7 @@ func testBookLinks(t *testing.T) {
 
 	// Every record is kept; the ones that contradict their book are not
 	// counted and are named.
-	for _, name := range []string{"other-prev-held-first", "second", "third", "other-prev", "other-agreement", "other-agreement-dispute"} {
+	for _, name := range []string{"other-prev-held-first", "second", "third", "other-prev", "other-agreement", "other-agreement-dispute", "after-one"} {
 		res := h.buyer.receive(l.pairs[name], nil)
 		assert.True(t, res.Record.Stored, name)
 	}
@@ -81,6 +82,7 @@ func testBookLinks(t *testing.T) {
 		{RecordID: l.ids["other-prev"], Why: NotCountedPrev},
 		{RecordID: l.ids["other-agreement"], Why: NotCountedAgreement},
 		{RecordID: l.ids["other-agreement-dispute"], Why: NotCountedAgreement},
+		{RecordID: l.ids["after-one"], Why: NotCountedAfter},
 	}, r.NotCounted)
 	assert.Empty(t, r.Disputes, "a dispute for another agreement marks no row")
 
@@ -180,6 +182,8 @@ func TestBookLinksVectors(t *testing.T) {
 		{name: "another agreement", held: []string{"agreement", "other-agreement"}, want: map[string]string{"other-agreement": NotCountedAgreement}},
 		{name: "a dispute for another agreement", held: []string{"agreement", "other-agreement-dispute"}, want: map[string]string{"other-agreement-dispute": NotCountedAgreement}},
 		{name: "another agreement, none held", held: []string{"other-agreement-dispute"}},
+		{name: "after one that does not fit", held: []string{"agreement", "other-agreement-dispute", "after-one"},
+			want: map[string]string{"other-agreement-dispute": NotCountedAgreement, "after-one": NotCountedAfter}},
 	} {
 		var held []evidencebook.HeldRecord
 		for _, name := range c.held {

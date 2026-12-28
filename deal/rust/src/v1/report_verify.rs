@@ -5,7 +5,7 @@ use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 
 use super::book::verify_book;
-use super::book_links::{NOT_COUNTED_AGREEMENT, NOT_COUNTED_PREV};
+use super::book_links::{NOT_COUNTED_AFTER, NOT_COUNTED_AGREEMENT, NOT_COUNTED_PREV};
 use super::check::{check_text, stage_err};
 use super::names::*;
 use super::report::{Report, CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED};
@@ -309,10 +309,8 @@ fn not_counted_check(r: &Report) -> Result<(), String> {
         if !is_record_id(&n.record_id) || i > 0 && n.record_id <= r.not_counted[i - 1].record_id {
             return Err("not_counted is not record ids in rising order".into());
         }
-        if n.why != NOT_COUNTED_PREV && n.why != NOT_COUNTED_AGREEMENT {
-            return Err(format!(
-                "not_counted[{i}].why is not one of the two reasons"
-            ));
+        if ![NOT_COUNTED_PREV, NOT_COUNTED_AGREEMENT, NOT_COUNTED_AFTER].contains(&n.why.as_str()) {
+            return Err(format!("not_counted[{i}].why is not one of the reasons"));
         }
     }
     Ok(())

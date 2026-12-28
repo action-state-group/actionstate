@@ -28,7 +28,7 @@ from .naming import (_named_by_adjudicator, agreement_record_id, choose_counterp
 from .payment import PaymentInput, _settlement_member, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
-from .book_links import follows, not_counted_records
+from .book_links import drop_unlinked, follows, not_counted_records
 from .sent import SENT_LOG_PREFIX, SETTLEMENT_MEMBER, _record_members, book_pair, payment_rows, unchecked_rows, verify_book, verify_sent
 from .status import _decisions_in, build_status
 
@@ -494,7 +494,11 @@ def _forked_finals(held: list, adjudicator: str, log_id: str) -> list[str]:
         ruling = b.record.body if b.record.record_type == TYPE_RULING else None
         nodes[rr.digest] = (rr.prev, ruling)
         reads[rr.digest] = b
-        followed.add(rr.prev)
+    # A record that is not the record after the one it cites is left out
+    # before the branches are read, so it hides no leaf.
+    drop_unlinked(reads)
+    nodes = {d: n for d, n in nodes.items() if d in reads}
+    followed = {n[0] for n in nodes.values()}
 
     def decision(rb: dict) -> bytes:
         # Go compares {value, against, remedy} as it marshals them; any
@@ -511,8 +515,6 @@ def _forked_finals(held: list, adjudicator: str, log_id: str) -> list[str]:
         while d in nodes:
             n = nodes[d]
             chain.append(n)
-            if n[0] in reads and not follows(reads[n[0]], reads[d]):
-                break  # not the record after the one it cites
             if n[0] == "":
                 whole = True
                 break

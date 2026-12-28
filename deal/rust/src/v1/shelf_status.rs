@@ -481,15 +481,25 @@ fn forked_finals(held: &[HeldRecord], adjudicator: &str, log_id: &str) -> Vec<St
     struct Node {
         prev: String,
         ruling: Option<RulingBody>,
-        read: BookRead,
     }
     let mut nodes: HashMap<String, Node> = HashMap::new();
     let mut followed: HashSet<String> = HashSet::new();
+    // A record that is not the record after the one it cites is left out
+    // before the branches are read, so it hides no leaf.
+    let mut reads = BTreeMap::new();
+    for h in held {
+        if h.received.sender_key == adjudicator && h.received.log_id == log_id {
+            if let Ok(b) = verify_book(&h.record) {
+                reads.insert(h.received.digest.clone(), b);
+            }
+        }
+    }
+    drop_unlinked(&mut reads);
     for h in held {
         if h.received.sender_key != adjudicator || h.received.log_id != log_id {
             continue;
         }
-        let Ok(b) = verify_book(&h.record) else {
+        let Some(b) = reads.get(&h.received.digest) else {
             continue;
         };
         let ruling = match &b.record.body {
@@ -501,7 +511,6 @@ fn forked_finals(held: &[HeldRecord], adjudicator: &str, log_id: &str) -> Vec<St
             Node {
                 prev: h.received.prev.clone(),
                 ruling,
-                read: b,
             },
         );
         followed.insert(h.received.prev.clone());
@@ -522,12 +531,6 @@ fn forked_finals(held: &[HeldRecord], adjudicator: &str, log_id: &str) -> Vec<St
         let mut d = leaf.clone();
         while let Some(n) = nodes.get(&d) {
             chain.push(n);
-            if nodes
-                .get(&n.prev)
-                .is_some_and(|p| !follows(&p.read, &n.read))
-            {
-                break; // not the record after the one it cites
-            }
             if n.prev.is_empty() {
                 whole = true;
                 break;

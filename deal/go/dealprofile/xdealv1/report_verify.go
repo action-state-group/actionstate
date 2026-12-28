@@ -199,8 +199,8 @@ func reportNulls(r Report) error {
 		if !isRecordID(n.RecordID) || i > 0 && n.RecordID <= r.NotCounted[i-1].RecordID {
 			return fmt.Errorf("not_counted is not record ids in rising order")
 		}
-		if n.Why != NotCountedPrev && n.Why != NotCountedAgreement {
-			return fmt.Errorf("not_counted[%d].why is not one of the two reasons", i)
+		if n.Why != NotCountedPrev && n.Why != NotCountedAgreement && n.Why != NotCountedAfter {
+			return fmt.Errorf("not_counted[%d].why is not one of the reasons", i)
 		}
 	}
 	for _, row := range r.Rows {

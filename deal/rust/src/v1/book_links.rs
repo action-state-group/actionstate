@@ -60,6 +60,7 @@ pub(super) fn drop_unlinked(reads: &mut BTreeMap<String, BookRead>) {
 
 /// Why a received record of the other side's book is kept and not counted.
 pub(super) const NOT_COUNTED_PREV: &str = "kept, but not counted: this record does not follow the record before it in the other side's book; keep the file, and if there is a dispute, show it to the referee";
+pub(super) const NOT_COUNTED_AFTER: &str = "kept, but not counted: an earlier record in the other side's book does not fit it; keep the file, and if there is a dispute, show it to the referee";
 pub(super) const NOT_COUNTED_AGREEMENT: &str = "kept, but not counted: this record names a different agreement, not this deal's; keep the file, and if there is a dispute, show it to the referee";
 
 /// The held records signed by one of `signers` that are kept and not
@@ -83,28 +84,33 @@ pub(super) fn not_counted_records(
             .or_default()
             .push(&b.digest);
     }
-    let mut out = Vec::new();
-    for (id, b) in reads.iter().filter(|(_, b)| b.seq > 1) {
-        let other_agreement = matches!(
-            agreements.get(&(b.key_id.as_str(), b.log_id.as_str())).map(Vec::as_slice),
-            Some([a]) if !names_agreement(b, a)
-        );
-        let other_prev = reads
+    let mut by_seq: Vec<&BookRead> = reads.values().filter(|b| b.seq > 1).collect();
+    by_seq.sort_by_key(|b| b.seq);
+    let mut why: BTreeMap<&str, &str> = BTreeMap::new();
+    for b in by_seq {
+        let p = reads
             .get(&b.prev)
-            .is_some_and(|p| p.key_id == b.key_id && p.log_id == b.log_id && !names_prev(p, b));
-        let why = if other_agreement {
+            .filter(|p| p.key_id == b.key_id && p.log_id == b.log_id);
+        let other_agreement = agreements
+            .get(&(b.key_id.as_str(), b.log_id.as_str()))
+            .is_some_and(|a| !a.iter().any(|d| names_agreement(b, d)));
+        let reason = if other_agreement {
             NOT_COUNTED_AGREEMENT
-        } else if other_prev {
+        } else if p.is_some_and(|p| !names_prev(p, b)) {
             NOT_COUNTED_PREV
+        } else if p.is_some_and(|p| why.contains_key(p.record_id.as_str())) {
+            NOT_COUNTED_AFTER
         } else {
             continue;
         };
-        out.push(ReportNotCounted {
-            record_id: id.clone(),
-            why: why.into(),
-        });
+        why.insert(&b.record_id, reason);
     }
-    out
+    why.into_iter()
+        .map(|(id, reason)| ReportNotCounted {
+            record_id: id.into(),
+            why: reason.into(),
+        })
+        .collect()
 }
 
 /// Holds the records a copy carries to each other (Go `verifyReliedLinks`).
@@ -117,11 +123,13 @@ pub(super) fn verify_relied_links<'a>(
     holder_agreement: &str,
 ) -> Result<Vec<String>, String> {
     let by_id: BTreeMap<&str, &BookRead> = carried.map(|b| (b.record_id.as_str(), b)).collect();
-    let agreements: BTreeMap<(&str, &str), &str> = by_id
-        .values()
-        .filter(|b| b.seq == 1)
-        .map(|b| ((b.key_id.as_str(), b.log_id.as_str()), b.digest.as_str()))
-        .collect();
+    let mut agreements: BTreeMap<(&str, &str), Vec<&str>> = BTreeMap::new();
+    for b in by_id.values().filter(|b| b.seq == 1) {
+        agreements
+            .entry((&b.key_id, &b.log_id))
+            .or_default()
+            .push(&b.digest);
+    }
     let mut unchecked = BTreeSet::new();
     for (id, b) in &by_id {
         if b.seq <= 1 {
@@ -138,17 +146,17 @@ pub(super) fn verify_relied_links<'a>(
             continue;
         }
         let agreement = if side_of(&b.key_id) {
-            Some(holder_agreement)
+            Some(vec![holder_agreement])
         } else {
             agreements
                 .get(&(b.key_id.as_str(), b.log_id.as_str()))
-                .copied()
+                .cloned()
         };
         match agreement {
             None => {
                 unchecked.insert(id.to_string());
             }
-            Some(a) if !names_agreement(b, a) => {
+            Some(a) if !a.iter().any(|d| names_agreement(b, d)) => {
                 return Err(format!(
                     "relied_on {id}: agreement_ref is not the record digest of the agreement its book opens with"
                 ));

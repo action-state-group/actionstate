@@ -60,6 +60,8 @@ type FullCopy struct {
 	// Others are the other agreement books of the other side (received_other),
 	// verified; they are never the case's book (evidencebook#2240).
 	Others []FullOther
+	// NotCounted are the record ids the report lists in not_counted.
+	NotCounted []string
 }
 
 // FullOther is one supplementary book of a full adjudicator copy: its log
@@ -103,6 +105,9 @@ func verifyFullCopy(x ReportBundle, r Report, first BookRead, ag AgreeBody) (Ful
 		return bad("a full copy carries received, with records and proofs")
 	}
 	out := FullCopy{Role: ag.Role, Key: first.KeyID, Agreement: ag, Received: map[string]BookRead{}}
+	for _, n := range r.NotCounted {
+		out.NotCounted = append(out.NotCounted, n.RecordID)
+	}
 	own, err := chain(x.Book.Records, r.DealID)
 	if err != nil {
 		return FullCopy{}, err
@@ -170,7 +175,7 @@ func verifyFullCopy(x ReportBundle, r Report, first BookRead, ag AgreeBody) (Ful
 			}
 			// A seen may name a record the report lists as not counted,
 			// which the copy does not carry.
-			if !ok && !slices.ContainsFunc(r.NotCounted, func(n ReportNotCounted) bool { return n.RecordID == *s.V }) {
+			if !ok && !slices.Contains(out.NotCounted, *s.V) {
 				return bad("records' %s has seen %s, which received does not carry", b.RecordID, *s.V)
 			}
 		}

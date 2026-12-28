@@ -486,7 +486,7 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
         carried.insert(b.digest.clone(), (b, terms_ref));
     }
     let agreement_unchecked = verify_relied_links(
-        carried.values().map(|(b, _)| b),
+        carried.values().map(|(b, _)| b).chain([&first]),
         |key| side_of.get(key).is_some_and(|&s| s == ag.role),
         &first.digest,
     )

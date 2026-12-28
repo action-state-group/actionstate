@@ -334,7 +334,9 @@ func readAnswer(full FullCopy, e evidencebook.BookEvidence, witnesses aacwitness
 		}
 		if r := link.LastReceived; r != nil {
 			counted, ok := full.holdsReceived(r)
-			if !ok {
+			// A fact stamped before the holder stopped counting a record may
+			// name it; the report lists it and the copy does not carry it.
+			if !ok && !slices.Contains(full.NotCounted, r.RecordDigest) {
 				return answerRead{}, caseErr("the %s's fact %d names %s at %d of %s as received, which its held copy does not carry there", full.Role, i+1, r.RecordDigest, r.Size, r.LogID)
 			}
 			if counted {

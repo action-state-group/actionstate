@@ -33,7 +33,7 @@ from agent_action_capsule.canonical import jcs
 from ..check import StageError
 from ..names import AUDIENCE_AUDIT, REPORT_ACTION_ID, REPORT_TYPE
 from . import gotypes, rawjson
-from .book_links import NOT_COUNTED_AGREEMENT, NOT_COUNTED_PREV
+from .book_links import NOT_COUNTED_AFTER, NOT_COUNTED_AGREEMENT, NOT_COUNTED_PREV
 from .check import _read_text, utc_second
 from .names import KIND_AGREEMENT, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_AGREE
 from .sent import _agent_input_digest, _err, _pair_members, _verify_capsule, pair, verify_book
@@ -299,8 +299,8 @@ def _nulls(doc: dict) -> None:
         rid = n["record_id"]
         if not _RECORD_ID.fullmatch(rid) or i > 0 and rid <= last:
             raise _NotAReport("not_counted is not record ids in rising order")
-        if n["why"] not in (NOT_COUNTED_PREV, NOT_COUNTED_AGREEMENT):
-            raise _NotAReport(f"not_counted[{i}].why is not one of the two reasons")
+        if n["why"] not in (NOT_COUNTED_PREV, NOT_COUNTED_AGREEMENT, NOT_COUNTED_AFTER):
+            raise _NotAReport(f"not_counted[{i}].why is not one of the reasons")
         last = rid
     for row in doc["rows"]:
         if row["relied_on"] is None:

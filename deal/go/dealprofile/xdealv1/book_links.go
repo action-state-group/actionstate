@@ -3,6 +3,7 @@
 package xdealv1
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
@@ -63,11 +64,12 @@ func dropUnlinked(reads map[string]BookRead) {
 // show.
 func verifyReliedLinks(carried map[string]BookRead, sideOf map[string]string, holder, holderAgreement string) ([]string, error) {
 	byID := map[string]BookRead{}
-	agreements := map[[2]string]string{}
+	agreements := map[[2]string][]string{}
 	for _, b := range carried {
 		byID[b.RecordID] = b
 		if b.Seq == 1 {
-			agreements[[2]string{b.KeyID, b.LogID}] = b.Digest
+			k := [2]string{b.KeyID, b.LogID}
+			agreements[k] = append(agreements[k], b.Digest)
 		}
 	}
 	var unchecked []string
@@ -84,12 +86,12 @@ func verifyReliedLinks(carried map[string]BookRead, sideOf map[string]string, ho
 		}
 		agreement, known := agreements[[2]string{b.KeyID, b.LogID}]
 		if sideOf[b.KeyID] == holder {
-			agreement, known = holderAgreement, true
+			agreement, known = []string{holderAgreement}, true
 		}
 		switch {
 		case !known:
 			unchecked = append(unchecked, id)
-		case !namesAgreement(b, agreement):
+		case !slices.ContainsFunc(agreement, func(d string) bool { return namesAgreement(b, d) }):
 			return nil, fmt.Errorf("relied_on %s: agreement_ref is not the record digest of the agreement its book opens with", id)
 		}
 	}
@@ -100,12 +102,14 @@ func verifyReliedLinks(carried map[string]BookRead, sideOf map[string]string, ho
 const (
 	NotCountedPrev      = "kept, but not counted: this record does not follow the record before it in the other side's book; keep the file, and if there is a dispute, show it to the referee"
 	NotCountedAgreement = "kept, but not counted: this record names a different agreement, not this deal's; keep the file, and if there is a dispute, show it to the referee"
+	NotCountedAfter     = "kept, but not counted: an earlier record in the other side's book does not fit it; keep the file, and if there is a dispute, show it to the referee"
 )
 
 // NotCountedRecords returns, rising by record id, the held records signed by
 // one of signers that are kept and not counted, each with why: it names
 // another agreement than the one record held at its book's seq 1, or is not
-// at prev the record it cites, where that one is held.
+// at prev the record it cites, where that one is held, or comes after such a
+// record of its book.
 func NotCountedRecords(held []evidencebook.HeldRecord, signers []string) []ReportNotCounted {
 	reads := map[string]BookRead{}
 	agreements := map[[2]string][]string{}
@@ -123,22 +127,43 @@ func NotCountedRecords(held []evidencebook.HeldRecord, signers []string) []Repor
 			agreements[k] = append(agreements[k], b.Digest)
 		}
 	}
-	var out []ReportNotCounted
-	for _, id := range slices.Sorted(maps.Keys(reads)) {
-		b := reads[id]
+	why := map[string]string{}
+	bySeq := slices.SortedFunc(maps.Values(reads), func(a, b BookRead) int { return cmp.Compare(a.Seq, b.Seq) })
+	for _, b := range bySeq {
 		if b.Seq <= 1 {
 			continue
 		}
 		p, ok := reads[b.Prev]
+		ok = ok && p.KeyID == b.KeyID && p.LogID == b.LogID
 		a := agreements[[2]string{b.KeyID, b.LogID}]
 		switch {
-		case len(a) == 1 && !namesAgreement(b, a[0]):
-			out = append(out, ReportNotCounted{RecordID: id, Why: NotCountedAgreement})
-		case ok && p.KeyID == b.KeyID && p.LogID == b.LogID && !namesPrev(p, b):
-			out = append(out, ReportNotCounted{RecordID: id, Why: NotCountedPrev})
+		case len(a) > 0 && !slices.ContainsFunc(a, func(d string) bool { return namesAgreement(b, d) }):
+			why[b.RecordID] = NotCountedAgreement
+		case ok && !namesPrev(p, b):
+			why[b.RecordID] = NotCountedPrev
+		case ok && why[p.RecordID] != "":
+			why[b.RecordID] = NotCountedAfter
 		}
 	}
+	var out []ReportNotCounted
+	for _, id := range slices.Sorted(maps.Keys(why)) {
+		out = append(out, ReportNotCounted{RecordID: id, Why: why[id]})
+	}
 	return out
+}
+
+// countable is held without the records NotCountedRecords lists, so no
+// lookup reads one of them.
+func countable(held []evidencebook.HeldRecord) []evidencebook.HeldRecord {
+	var signers []string
+	for _, h := range held {
+		signers = append(signers, h.SenderKey)
+	}
+	out := map[string]bool{}
+	for _, n := range NotCountedRecords(held, signers) {
+		out[n.RecordID] = true
+	}
+	return slices.DeleteFunc(slices.Clone(held), func(h evidencebook.HeldRecord) bool { return out[h.Digest] })
 }
 
 // LastLinked is the last record of sender's book logID a holder's own record

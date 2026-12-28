@@ -284,7 +284,7 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
         sides[rid] = side
         carried[b.digest] = b
     try:
-        unchecked = verify_relied_links(list(carried.values()), side_of, ag["role"], first.digest)
+        unchecked = verify_relied_links([*carried.values(), first], side_of, ag["role"], first.digest)
     except ValueError as exc:
         raise _bad(str(exc)) from None
     read = dataclasses.replace(read, agreement_unchecked=tuple(unchecked))
