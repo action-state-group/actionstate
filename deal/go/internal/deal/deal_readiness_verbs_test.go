@@ -31,7 +31,7 @@ func TestTheDisputeCommandsFillTheirRows(t *testing.T) {
 	asked := dealRun(t, "statement", "--deal", h.dealID, "--cancel-request", "--confirm", "--out", cancel)
 	checkpointDeals(t)
 	sent := readinessRun(t, "--deal", h.dealID, "--dispute-readiness", "13.7")
-	assert.Contains(t, sent, "when you cancelled or returned: in your file: the date of your own cancel request.")
+	assert.Contains(t, sent, "when you cancelled or returned: missing (your cancel request is in your file and nothing shows the seller got it)", "an unsent request dates nothing")
 	assert.Contains(t, sent, "you tried to resolve it with the seller first: missing (your cancel request is in your file). Get: receive the seller's answer to your cancel request (send them its file if you have not; then `capsulectl deal receive FILE`)", "nothing shows it reached the seller")
 
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--cancel-request", "--statement", "paid_as_agreed=not_met"), "goes on its own")
