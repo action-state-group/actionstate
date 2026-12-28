@@ -5,8 +5,9 @@
 
 K fresh profiles, each made as :meth:`party.Party.create` makes one (naming Action State's hosted witness, or the one
 ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` name), each take N stamps one after another, all K at once. Each
-stamp is :meth:`party.Party.wait_checkpoint` with a wait of S seconds, by default ``receipt.PAGE_WAIT_S``, the wait the
-receipt page gives the witness before it is drawn without the witness time. It prints one line per stamp and a summary
+stamp is taken on demand (``deal tick --now``) and polled for until the witness takes it (:func:`take`), for at
+most S seconds, by default ``receipt.PAGE_WAIT_S``, the wait the receipt page gives the witness. Not the demo's own
+``wait_checkpoint``: that waits for the cadence, and these profiles seal nothing for it to stamp (#3772). It prints one line per stamp and a summary
 naming the witness, and exits 1 when a stamp was not taken within S seconds, 2 (:data:`CANNOT_MEASURE`) when a profile
 could not be made or the demo's checkout is missing, so CI's
 hosted leg says whether the witness was slow apart from the end-to-end test. Needs ``CAPSULECTL_DEAL`` and
@@ -29,6 +30,39 @@ import _paths  # noqa: E402
 #: The exit status when the witness could not be measured (no evidencebook checkout, a profile that could not be made):
 #: apart from 1, a stamp not taken in time, so a caller does not blame the witness's speed for it (#382).
 CANNOT_MEASURE = 2
+
+
+def take(p, seconds: float) -> None:
+    """One checkpoint cut now that the witness takes within ``seconds``, or ``pt.Refused``."""
+    import party as pt
+
+    end, wait, sent = time.monotonic() + seconds, pt.StampWait(), False
+    try:
+        tick = p.run_by(end, "tick", "--now")  # p.stamp(), bounded by the wait
+    except pt.Refused:
+        if time.monotonic() < end:
+            raise
+        raise pt.WitnessSlow(f"{pt.WITNESS_NAME} took no stamp within {int(seconds)} s") from None
+    while True:
+        taken = wait.add(tick)
+        sent = sent or (wait.first is not None and not pt._on_backoff(tick))  # as wait_checkpoint tells the two apart
+        if time.monotonic() >= end:  # read after the look: a stamp seen past the wait was not taken in time
+            break
+        if taken:
+            return
+        time.sleep(max(0.0, min(1.0, end - time.monotonic())))
+        if time.monotonic() >= end:
+            break
+        try:
+            tick = p.tick(end)
+        except pt.Refused:
+            if time.monotonic() < end:
+                raise
+            break  # the poll ran into the end of the wait: say which way, as below
+    if not sent:
+        raise pt.WitnessWaiting(f"the stamp waits for its next try: nothing was sent to {pt.WITNESS_NAME} "
+                                f"in {int(seconds)} s")
+    raise pt.WitnessSlow(f"{pt.WITNESS_NAME} took no stamp within {int(seconds)} s")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -62,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             for n in range(args.stamps):
                 t0 = time.monotonic()
                 try:
-                    p.wait_checkpoint(args.wait)
+                    take(p, args.wait)
                     took, why = time.monotonic() - t0, ""
                 except pt.Refused as exc:
                     took, why = time.monotonic() - t0, str(exc)
