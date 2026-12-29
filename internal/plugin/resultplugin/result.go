@@ -276,7 +276,8 @@ on it carries them. Next: cll checkpoint create, then disclose --root with the
 capsule_id, then presentation build --bundle for the Result page. disclose
 carries the cited records' originals, so they must still be retained.
 
-On a book profile this is book result build, which seals into the book.
+On a book profile this is book result build, which seals into the book. A profile whose log
+its evidence store keeps (--log store) is refused.
 
 A repeat with the same document and key returns the Capsule already in the
 log. --out and --capsule-out are left alone when they already hold the same
@@ -294,6 +295,11 @@ func resultBuildCommand() *cobra.Command {
 		}
 		if p.ReadOnly {
 			return cli.ErrReadOnlyCLL
+		}
+		// The core keeps a `--log store` profile's log itself and gives this
+		// command no way to read it, so there is no log to check a cite in.
+		if p.LogOwner() == cli.LogStore {
+			return cli.Hint(cli.ErrInput, fmt.Sprintf("profile %q keeps its log in its evidence store (--log store), which result build cannot read; build the Result on a profile whose log is --log cll", p.Name))
 		}
 		resultPath, _ := c.Flags().GetString("result")
 		contract, _ := c.Flags().GetString("contract")
