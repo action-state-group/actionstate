@@ -495,11 +495,20 @@ function loop(input: Input): string {
         `<li data-stage="${id}" data-state="${state}"><strong>${esc(word(`loop.${id}`))}</strong> <span>${esc(word(STAGE_WORD[state]))}</span></li>`,
     )
     .join("");
-  const next = !published
-    ? "loop.publish_next"
-    : inForce !== "done"
+  // What comes next follows from what the runs were: a rehearsal is never published
+  // (skills/terms-pack-author SKILL.md), and a run that does not say is not guessed at.
+  const runs = entries.filter((e) => e.run !== null);
+  const next = published
+    ? inForce !== "done"
       ? "loop.published_note"
-      : null;
+      : null
+    : runs.length === 0
+      ? "loop.try_next"
+      : runs.some((e) => e.rehearsal === false)
+        ? "loop.publish_next"
+        : runs.some((e) => e.rehearsal === true)
+          ? "loop.rehearsal_next"
+          : null;
   const note = next === null ? "" : `<p data-loop-note>${esc(word(next))}</p>`;
   return `<section data-view="loop"><h2>${esc(word("loop.title"))}</h2><ol class="cv-studio-loop">${items}</ol>${note}</section>`;
 }

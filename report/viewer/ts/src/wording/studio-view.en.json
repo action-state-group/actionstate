@@ -36,7 +36,9 @@
     "loop.published": "Published",
     "loop.not_recorded": "not recorded",
     "loop.published_note": "Published terms do not check actions until they are installed on the profile.",
-    "loop.publish_next": "Next: publish writes these terms out (terms publish). Published terms do not check actions until they are installed on the profile.",
-    "switch.digests": "Digests: the exact pack, result, data set and plan"
+    "loop.publish_next": "When you want these terms checked on your next sales, publish writes them out (terms publish). Published terms do not check actions until they are installed on the profile.",
+    "loop.try_next": "Next: try these terms on your past records (terms run).",
+    "loop.rehearsal_next": "This was a rehearsal, which is not published. Next: try these terms on your own past records.",
+    "switch.digests": "Digests: what this report was made from"
   }
 }
