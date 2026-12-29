@@ -27,7 +27,7 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 		minor      int64
 		want       string
 	}{
-		{"large and refundable", &yes, "USD", amount, "it's $250, and your rules ask at $200 or more, though you can get it back"},
+		{"large and refundable", &yes, "USD", amount, "it's $250, and your rules have me ask at $200 or more, though the seller says you can get it back"},
 		{"not refundable", &no, "USD", amount, "it's $250, and you can't get it back"},
 		{"not recorded", nil, "USD", amount, "it's $250, and I don't know whether you can get it back"},
 		{"small and refundable: a term asked, which this does not name", &yes, "USD", 5000, ""},
@@ -38,9 +38,19 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 	}
 	most := int64(5000)
 	lightning := dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: "lightning", Refundable: &yes}}
-	assert.Equal(t, "it's $250, and your rules ask at $200 or more, and only the seller can give it back", heldForRefund(w, failed, dealState{}, lightning, "USD", dollars))
+	assert.Equal(t, "it's $250, and your rules have me ask at $200 or more, and only the seller can give it back", heldForRefund(w, failed, dealState{}, lightning, "USD", dollars))
 	ceiling := dealSnapshot{Action: "pay", AmountMinor: &most, AuthorizedMaxMinor: &amount, Recourse: &dealRecourse{Rail: "card", Refundable: &yes}}
-	assert.Equal(t, "it can come to $250, and your rules ask at $200 or more, though you can get it back", heldForRefund(w, failed, dealState{}, ceiling, "USD", dollars))
+	assert.Equal(t, "it can be up to $250, and your rules have me ask at $200 or more, though the seller says you can get it back", heldForRefund(w, failed, dealState{}, ceiling, "USD", dollars))
+	for _, c := range []struct {
+		refundable *bool
+		want       string
+	}{
+		{&no, "it can be up to $250, and you can't get it back"},
+		{nil, "it can be up to $250, and I don't know whether you can get it back"},
+	} {
+		open := dealSnapshot{Action: "pay", AmountMinor: &most, AuthorizedMaxMinor: &amount, Recourse: &dealRecourse{Rail: "card", Refundable: c.refundable}}
+		assert.Equal(t, c.want, heldForRefund(w, failed, dealState{}, open, "USD", dollars))
+	}
 	other := dealCheckResult{Differences: failed.Differences, Rules: &dealRules{RulesetID: "shop/rules/1.0.0", Findings: failed.Rules.Findings}}
 	assert.Empty(t, heldForRefund(w, other, dealState{}, lightning, "USD", dollars), "another pack's threshold is not known")
 	snap := dealSnapshot{Action: "pay", AmountMinor: &amount}

@@ -260,25 +260,28 @@ func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 		recourse = overlayRecourse(recourse, *snap.Recourse)
 	}
 	way := recourse.onItsRail()
-	key, amount := "card.why.refund.unknown", *snap.AmountMinor
+	// The most they may take, when it is more than the expected charge: the
+	// rule reads it, and the line says it may come to that.
+	key, amount, upTo := "card.why.refund.unknown", *snap.AmountMinor, ""
+	if m := snap.AuthorizedMaxMinor; m != nil && *m > amount {
+		amount, upTo = *m, "_max"
+	}
+	rail := ""
 	if refundable := way.Refundable; refundable != nil {
 		key = "card.why.refund.no"
 		if *refundable {
-			// The rule reads the most they may take too.
 			key = "card.why.refund.large"
-			if m := snap.AuthorizedMaxMinor; m != nil && *m > amount {
-				amount, key = *m, "card.why.refund.large_max"
-			}
 			// Only a pack whose threshold is known is said to have one.
 			if !strings.HasPrefix(r.Rules.RulesetID, everydayRuleset) || !strings.EqualFold(currency, "USD") || amount < everydayLargeMinor {
 				return ""
 			}
 			// On a rail that cannot be reversed it is only the seller's promise.
 			if railsWithoutRecourse[normRail(way.Rail)] {
-				key += ".seller"
+				rail = ".seller"
 			}
 		}
 	}
+	key += upTo + rail
 	return w.Line(key, cli.V{"amount": money(amount), "threshold": money(everydayLargeMinor)})
 }
 
