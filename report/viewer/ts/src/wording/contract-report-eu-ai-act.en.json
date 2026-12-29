@@ -762,7 +762,7 @@
     "front.trust.row.yourself": "Check it yourself",
     "front.trust.records.passed": "The records, their order and the checkpoint's signature passed the check on this page.",
     "front.trust.records.failed": "The records, their order or the checkpoint's signature failed the check on this page.",
-    "front.trust.records.partial": "This page checked the records but could not finish at least one check (for example, a record or the checkpoint has no signature), so none is shown as passed. How this page was checked lists each one.",
+    "front.trust.records.partial": "This page checked the records but could not finish at least one check (for example, a record or the checkpoint has no signature), so the records as a whole are not shown as passed. How this page was checked lists each check, passed, failed or not finished.",
     "front.trust.records.not-checked": "This page did not check the records, their order or the checkpoint's signature.",
     "front.cal.h": "Blind checks",
     "front.cal.lede": "Blind re-grades of the judge's rows, clause by clause, as this file's calibration summary states them.",

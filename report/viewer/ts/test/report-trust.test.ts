@@ -343,9 +343,19 @@ describe.each([
       '[data-section="check-counts"]',
     )!;
     for (const key of ["passed", "failed", "notChecked"]) {
+      // The records row says the two lines; the witness and judge rows their own check.
+      const word = key === "notChecked" ? "not checked" : key;
+      const inLines = [...section.querySelectorAll("[data-count-line]")].reduce(
+        (n, said) =>
+          n +
+          Number(
+            new RegExp(`(\\d+) ${word}`, "u").exec(said.textContent!)?.[1] ?? 0,
+          ),
+        0,
+      );
       const sum = [
         ...section.querySelectorAll<HTMLElement>(".trust-counts"),
-      ].reduce((n, said) => n + Number(said.dataset[key]), 0);
+      ].reduce((n, said) => n + Number(said.dataset[key]), inLines);
       expect(String(sum)).toBe(line.dataset[key]);
     }
     // A row that did not pass counts its own check, not the records row for it.
