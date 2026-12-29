@@ -212,7 +212,7 @@ sealed on this device; about every 5 minutes, whether or not anything happened, 
 checkpoint of hashes goes to the witness; the witness never sees content. The
 size of each send shows how many parts of their record changed since the one
 before, and each deal is its own part, so the witness can tell that something
-was recorded in those minutes, and roughly how many deals it touched, but not
+was recorded in those minutes, and how many of their deals it touched, but not
 what it was. A few steps also add a stamp with its own
 time, off the schedule: agreeing a deal with someone who keeps signed records
 too, ruling on a dispute, and completing a purchase while the scheduled task

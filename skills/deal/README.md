@@ -251,8 +251,8 @@ hashes, once a tick.
   from a countersignature. The witness sees hashes, a checkpoint size and a
   time, never content. The size of each send shows how many parts of your
   record changed since the one before, and each deal is its own part, so the
-  witness can tell that something was recorded in those minutes, and roughly
-  how many deals it touched, but not what it was. A few steps also add a stamp
+  witness can tell that something was recorded in those minutes, and how many
+  of your deals it touched, but not what it was. A few steps also add a stamp
   with its own time, off the schedule: agreeing a deal with someone who keeps
   signed records too, ruling on a dispute, and completing a purchase while the
   scheduled task isn't running. The stamp goes to the witness with the next
