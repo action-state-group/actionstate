@@ -107,6 +107,7 @@ func assertJittered(t *testing.T, ticks []time.Time, period time.Duration) {
 func TestDealTickEveryMinuteFollowsTheJitter(t *testing.T) {
 	raceSkip(t)
 	now, start := cadenceAt(t)
+	holdStoreOpen(t)
 	runScheduler(t, now, start, time.Minute, 10*time.Hour)
 	assertJittered(t, publishedTicks(t), time.Hour)
 }
