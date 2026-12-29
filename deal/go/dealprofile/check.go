@@ -281,7 +281,13 @@ func recordStrings(v any, path string, out *[]recordString) {
 	case map[string]any:
 		for _, k := range slices.Sorted(maps.Keys(x)) {
 			*out = append(*out, recordString{path + ".<key>", k})
-			recordStrings(x[k], path+"."+k, out)
+			// A name holding "." or "[" is bracketed, so it never reads
+			// as the path of a nested member.
+			member := path + "." + k
+			if strings.ContainsAny(k, ".[") {
+				member = path + `["` + k + `"]`
+			}
+			recordStrings(x[k], member, out)
 		}
 	case []any:
 		for i, e := range x {
@@ -337,6 +343,8 @@ var (
 	scanToken  = regexp.MustCompile(`^[A-Za-z0-9._:/#-]+$`)
 	scanLetter = regexp.MustCompile(`[A-Za-z]`)
 	scanDigit  = regexp.MustCompile(`[0-9]`)
+	// scanTelephone is a telephone URI, or "tel" set straight before digits.
+	scanTelephone = regexp.MustCompile(`^[Tt][Ee][Ll][._:/#-]?[0-9]`)
 )
 
 // isIdentifierAt reports whether the phone test is not run over s: a build's
@@ -347,7 +355,7 @@ func isIdentifierAt(path, s string) bool {
 		return true
 	}
 	return paymentRefPaths[path] && scanToken.MatchString(s) && scanLetter.MatchString(s) && scanDigit.MatchString(s) &&
-		!strings.HasPrefix(strings.ToLower(s), "tel")
+		!scanTelephone.MatchString(s)
 }
 
 // stagePersonalData refuses a raw phone number, email address or local-store

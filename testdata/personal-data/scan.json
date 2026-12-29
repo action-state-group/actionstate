@@ -477,5 +477,46 @@
    }
   },
   "refused": null
+ },
+ {
+  "name": "check payment_ref teller-031067735af0",
+  "record": {
+   "body": {
+    "payment_ref": "teller-031067735af0"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref tel4155550100",
+  "record": {
+   "body": {
+    "payment_ref": "tel4155550100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "check payment_ref tel-415-555-0100",
+  "record": {
+   "body": {
+    "payment_ref": "tel-415-555-0100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "a name that spells a version path",
+  "record": {
+   "producer.version": "call 415-555-0100"
+  },
+  "refused": "raw phone number at $[\"producer.version\"]"
+ },
+ {
+  "name": "a name that spells a payment_ref path",
+  "record": {
+   "body.payment_ref": "order-031067735af0"
+  },
+  "refused": "raw phone number at $[\"body.payment_ref\"]"
  }
 ]

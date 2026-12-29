@@ -264,7 +264,8 @@ def _record_strings(v: Any, path: str, out: list[tuple[str, str]]) -> None:
     elif isinstance(v, dict):
         for k in sorted(v):
             out.append((path + ".<key>", k))
-            _record_strings(v[k], f"{path}.{k}", out)
+            # A name holding "." or "[" is bracketed, so it never reads as the path of a nested member.
+            _record_strings(v[k], f'{path}["{k}"]' if "." in k or "[" in k else f"{path}.{k}", out)
     elif isinstance(v, list):
         for i, e in enumerate(v):
             _record_strings(e, f"{path}[{i}]", out)
@@ -347,7 +348,8 @@ def _only_dates(m: str) -> bool:
 # (actionstate#4158). A path is matched whole, so a member of the same name elsewhere is scanned as free text.
 _VERSION_PATHS = frozenset({"$.x-deal-v0.producer.version", "$.x-deal-v1.producer.version", "$.producer.version", "$.block.producer.version"})
 _PAYMENT_REF_PATHS = frozenset({"$.body.payment_ref", "$.settlement.payment_ref.value"})
-# An identifier is one token; a telephone URI is not one.
+# An identifier is one token; a telephone URI, or "tel" set straight before digits, is not one.
+_TELEPHONE = re.compile(r"[Tt][Ee][Ll][._:/#-]?[0-9]")
 _SCAN_TOKEN = re.compile(r"[A-Za-z0-9._:/#-]+")
 
 
@@ -357,7 +359,7 @@ def _is_identifier_at(path, s):
     if path in _VERSION_PATHS:
         return True
     return (path in _PAYMENT_REF_PATHS and _SCAN_TOKEN.fullmatch(s) is not None and re.search(r"[A-Za-z]", s) is not None
-            and re.search(r"[0-9]", s) is not None and not s.lower().startswith("tel"))
+            and re.search(r"[0-9]", s) is not None and _TELEPHONE.match(s) is None)
 
 
 def _stage_personal_data(doc: Any, local_values: list[str]) -> None:

@@ -382,7 +382,14 @@ fn record_strings<'a>(v: &'a Value, path: &str, out: &mut Vec<(String, &'a str)>
         Value::Object(m) => {
             for k in sorted_keys(m) {
                 out.push((format!("{path}.<key>"), k));
-                record_strings(&m[k], &format!("{path}.{k}"), out);
+                // A name holding "." or "[" is bracketed, so it never reads
+                // as the path of a nested member.
+                let member = if k.contains(['.', '[']) {
+                    format!("{path}[\"{k}\"]")
+                } else {
+                    format!("{path}.{k}")
+                };
+                record_strings(&m[k], &member, out);
             }
         }
         Value::Array(a) => {
@@ -524,6 +531,20 @@ const VERSION_PATHS: [&str; 4] = [
 ];
 const PAYMENT_REF_PATHS: [&str; 2] = ["$.body.payment_ref", "$.settlement.payment_ref.value"];
 
+/// A telephone URI, or "tel" set straight before digits.
+fn is_telephone(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() < 4 || !b[..3].eq_ignore_ascii_case(b"tel") {
+        return false;
+    }
+    let rest = &b[3..];
+    let rest = match rest.first() {
+        Some(c) if b"._:/#-".contains(c) => &rest[1..],
+        _ => rest,
+    };
+    rest.first().is_some_and(u8::is_ascii_digit)
+}
+
 /// Whether the phone test is not run over `s`: a build's version, or a payment
 /// reference that is plainly an identifier, one token of letters and digits
 /// mixed (a telephone URI is not one). Digits alone there are tested as
@@ -537,7 +558,7 @@ fn is_identifier_at(path: &str, s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"._:/#-".contains(&b))
         && s.bytes().any(|b| b.is_ascii_alphabetic())
         && s.bytes().any(|b| b.is_ascii_digit())
-        && !s.to_ascii_lowercase().starts_with("tel")
+        && !is_telephone(s)
 }
 
 /// Refuses a raw phone number, email address or local-store value anywhere
