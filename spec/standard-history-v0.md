@@ -2050,7 +2050,7 @@ card statement (§13) travel beside it as beside any card.
 product owner approves this text.
 
 A card under `/1` to `/10` shows a holder's whole window. A **sliced card** answers one question:
-how did this holder's deals go in one value range? It is the first card a shop shows a buyer, and it
+how did this holder's sales go in one value range? It is the first card a shop shows a buyer, and it
 does not show the shop's whole record. It is its own derivation, not a later revision of
 `standard_history`: it takes the place of no token, and `/1` to `/10` are unchanged by it, in every
 member, value, rule, document and vector. Where this section does not restate a rule, the rule it
@@ -2084,14 +2084,15 @@ depends on its records. Any other token is `derivation_unsupported`.
 ### 20.2 One card a week
 
 - **The week** is the ISO 8601 week of a time in UTC: Monday `00:00:00Z` up to the next.
-- A holder uses **one anchor per week for every slice**: a shelf checkpoint [SF §1] whose time is
-  in that week, at or after the coverage start. It MUST NOT choose or change it because of a
-  request. That the anchor was chosen before any buyer asked is the holder's statement: no
-  verifier can check it.
+- A week has **one anchor for every slice**: the first shelf checkpoint [SF §1] of that week at or
+  after the coverage start. The holder does not choose it. A week with no such checkpoint has no
+  card. The handover can show which checkpoint it is: a verifier that holds an earlier checkpoint
+  of that log, of the same week and at or after the coverage start, reports `as_of` `FAIL`. That it
+  holds every checkpoint the holder cut is not something it can show.
 - For one holder key, one slice and one week there is **one card**: every requester gets the same
   artifact bytes. A holder answers with the card of the latest anchor that meets the request, and
   refuses `coverage_unsatisfiable` when its anchor does not meet `min_freshness` or is not the
-  `expected_pin`. It never cuts another anchor in that week to answer.
+  `expected_pin`. It cuts no checkpoint in order to answer.
 - **What a verifier remembers.** Only a standard card (§20.4) in an accepted envelope (HF §4.3) is
   remembered, so nothing that the holder key did not sign can displace a card. The verifier keeps
   the artifact, under the holder key (the envelope's `responder`), slice and week of `anchor_time`.
@@ -2106,21 +2107,20 @@ depends on its records. Any other token is `derivation_unsupported`.
 
 - **The window** is the 12 months ending at the anchor's time `T`, computed as §5.1 computes
   `{"months": 12}`. No policy sets it, and the card names no policy.
-- **The deals of the slice** are the deals in the window whose agreed amount is in the slice's
-  currency and decade (§5.3). A basket is one deal with one amount. A deal with no recorded amount
-  is in no slice. What counts as one deal, a renewal of a subscription included, is the host
-  profile's mapping (SH-2). Every such deal counts, whatever its `counterparty_class` and whichever
-  side of it the holder was on. Deal entries, rows, outcomes and the time each record is read at
-  are §11.1 to §11.4's, as §14 and §15 hold them.
+- **The sales of the slice** are the deals in the window on which the holder's `role` is `provided`
+  (§5.2) and whose agreed amount is in the slice's currency and decade (§5.3): the deals the holder
+  sold. A deal the holder bought is in no floor, no dispute and no loss of a slice, so a holder
+  cannot raise its floor by buying. A basket is one deal with one amount. A deal with no recorded
+  amount is in no slice. What counts as one deal, a renewal of a subscription included, is the host
+  profile's mapping (SH-2). Every such sale counts, whatever its `counterparty_class`. Deal entries,
+  rows, outcomes and the time each record is read at are §11.1 to §11.4's, as §14 and §15 hold them.
 - **Test and simulated orders** are not deals of this derivation: a host MUST NOT form a deal entry
   for one, so it is in no member of the card. Which orders those are is the host profile's (SH-2).
-- **The floor** counts the slice's **sales**: its deals on which the holder's `role` is `provided`
-  (§5.2). A deal the holder bought is in no floor, so a holder cannot raise it by buying; it stays a
-  deal of the slice for every other member. The card does not say how many sales the slice holds. It
-  says the highest of these the number reaches: `"under_10"` (0 to 9), `"10_or_more"`, `"50_or_more"`, `"250_or_more"`,
+- **The floor.** The card does not say how many sales the slice holds. It says the highest of these
+  the number reaches: `"under_10"` (0 to 9), `"10_or_more"`, `"50_or_more"`, `"250_or_more"`,
   `"1000_or_more"`. A slice with no sale is `"under_10"`: it is a card, never a failure and never
   `no_such_subject`.
-- **Disputes** are the disputes with `side` `received` of the slice's deals, counted exactly, by
+- **Disputes** are the disputes with `side` `received` of the slice's sales, counted exactly, by
   outcome and finality as §16.2's `by_outcome`: `open`, `withdrawn`, and `for`, `against`, `split`
   and `no_finding`, each provisional and final apart. Finality is §16.1's, as of `T`.
 - **Disputes lost** are those counted in `against_final`, and no others. Each is read, from the
@@ -2129,7 +2129,8 @@ depends on its records. Any other token is `derivation_unsupported`.
   member more than `/7`'s, `remedy`, REQUIRED when its `outcome` is `against` and its `finality` is
   `final`.
 - **Losses not made good, in every range.** One number for the whole holder, of the deals in the
-  window, of any amount or none. A deal is in it, once, when its outcome is `did_not_hold`
+  window, of any amount or none, sold and bought alike: a shop that did not pay a supplier is
+  conduct too, and this number shows no volume. A deal is in it, once, when its outcome is `did_not_hold`
   (§11.3), it is not `remedied` (§11.4), and a row the holder owed either is `ruled` with remedy
   `not_honoured` by a final ruling, or is unmet with a remedy other than `made` and does not rest
   on a provisional ruling (§16.1): a ruling a challenge can still change is not shown as a loss. It is a number of deals alone: no total beside it, no range, no amount.
@@ -2188,18 +2189,16 @@ reports it unknown, checks no property and shows none of its counts: never `PASS
 ### 20.5 What a verifier shows
 
 From the card alone: the range; that the counts are the holder's own ("by its own count"); the
-floor, in words ("fewer than 10", "10 or more", and so on), never a number of sales; the 12 months
-and the date they end (`anchor_time`), never as the 12 months before today; `since`; the coverage
-start, where it is inside those months, with what §11.8 says of it; the disputes received on the
-range's deals by how they ended, a provisional ruling never as decided; the final losses, and how
+floor, in words ("fewer than 10", "10 or more", and so on), as sales and never as a number of them;
+the 12 months by the date they end (`anchor_time`), never as "the last 12 months"; `since`; the
+coverage start, where it is inside those months, with what §11.8 says of it; the disputes received
+on those sales by how they ended, a provisional ruling never as decided; the final losses, and how
 each was made good or not; and the losses not made good in any range. For example, the sentence a
-reader prints, beside those dates:
+reader prints:
 
-> By its own count: 250 or more sales of $100 to under $1,000 in the last 12 months. 3 disputes
-> received in this range, on its sales and its purchases: it lost 1 and made it good, 2 were decided
-> for the shop. No loss left unpaid in any range.
-
-The floor is of sales and the disputes are of both sides, so a reader says which each one is.
+> By its own count: 250 or more sales of $100 to under $1,000 in the 12 months to 22 December 2026.
+> 3 disputes on those sales: it lost 1 and made it good, 2 were decided for the shop. No loss left
+> unpaid in any range.
 
 No verifier says, of this derivation, that an outside record confirms the counts or that none is
 left out. A statement of that kind needs a later token with what supports it on the card.
@@ -2216,7 +2215,7 @@ A disclosure of more to a named requester is SH-6, never a sliced card.
 ### 20.7 Security and privacy considerations
 
 - **Every slice can be asked for.** A requester that asks for each range learns a floor for each
-  and, adding them, the disputes the holder received on the priced deals of the ranges it answers. Where a range holds few
+  and, adding them, the disputes the holder received on the priced sales of the ranges it answers. Where a range holds few
   deals, or cards of several weeks are compared, a reader may work out more than any one card says
   (§9 "Differencing").
 - **The floor is cheap to reach** with invented buyers. The dispute counts are what a reader can
@@ -2233,12 +2232,13 @@ A disclosure of more to a named requester is SH-6, never a sliced card.
 (`testdata/standard-history-v0/`) and the token family's entry in `REGISTRY.md`, which registers the pattern of §20.1, come with the code.
 The vectors cover: each floor value; a slice with no deal; a deal of 1,000.00 units in the decade
 of 1,000 and one of 999.99 in the decade below it; 9 and 10 sales; a purchase beside 9 sales with a dispute
-received and finally lost, not made good, which leaves the floor `under_10` and is in `disputes`,
-`lost` and `unpaid_losses_all_ranges`; the zero band and a negative
+received and finally lost, not made good, which leaves the floor `under_10`, is in neither
+`disputes` nor `lost`, and is in `unpaid_losses_all_ranges`; the zero band and a negative
 decade; each way a dispute ends, provisional and final; one deal with a provisional and a final
 ruling; an unpaid loss in another range and on an unpriced deal; an unmet row beside a disputed one
 that is not yet a loss; a test order left out; a week across a year's end; the same card twice, a second
 card for one slice and week, then the second again (still `FAIL`), and two slices with different
-anchors, and one anchor given a time in another week. As
+anchors, one anchor given a time in another week, and an anchor that is not its week's first
+checkpoint. As
 negatives: an exact number of deals on the card, a second range, another window, a token that does
 not match the slice, and an unknown requester asking for `/9` or for the handover.
