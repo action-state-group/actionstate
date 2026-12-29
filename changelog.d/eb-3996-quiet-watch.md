@@ -1,1 +1,1 @@
-- ARD demo: a seller window is told that a watch call whose only line is "No counter is waiting for your yes." shows nothing new, and to write no text after it (#3996).
+- ARD demo: a seller watch with nothing new prints only "Nothing has changed.", and the seller window is told to write no text after it (#3996).

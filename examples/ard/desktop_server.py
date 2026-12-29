@@ -2640,6 +2640,8 @@ _watched = 0
 #: the agent call it again, so the window shows each event as it happens (Sherlock2's long poll, #1819 §3), well inside
 #: Goose's tool timeout.
 WATCH_S, WATCH_EVERY_S = 50, 1.0
+#: All a watch prints when nothing changed; the seller recipe names it (goose/open-windows.py, SELLER_B_PROMPT).
+NOTHING_CHANGED = "Nothing has changed."
 
 
 #: Whether this window has asked its owner to approve the shop's offer-terms file (once per window: a no is not asked
@@ -2792,7 +2794,7 @@ def ard_seller_watch() -> None:
     offer, a counter, an agreement), then each buyer's counter waiting for the owner's yes, one dialog each: a yes
     agrees (or counters at the terms file's counter_at); a no, a closed dialog or no answer declines the counter, signed, and
     the shop's offer stands. Waits up to 50 seconds for something new first, so call it again each time it returns.
-    Prints what was sent."""
+    Prints what was sent; when nothing at all changed, only that."""
     global _watched, _ucp_orders_seen
     agent = seller()
     answered = _standing_approval(agent)
@@ -2808,6 +2810,7 @@ def ard_seller_watch() -> None:
         new_orders, _ucp_orders_seen = orders[_ucp_orders_seen:], len(orders)
     for line in new_orders:
         print(line)
+    news = bool(answered or lines[_watched:] or new_orders)
     if agent.b is not None:  # scenario B: this window watches until the person types, so a ruling entered is said in
         # full here, as the activity says it; the person never has to stop the watch to read it (hand run of #1920)
         new = {l.split(flow.RULING_ENTERED_LINE + " ", 1)[1][:8] for l in lines[_watched:] if flow.RULING_ENTERED_LINE in l}
@@ -2816,7 +2819,8 @@ def ard_seller_watch() -> None:
                 _ruling_lines(agent, n["statement"]["deal_id"], n["statement"].get("stamped_at", ""))
     _watched = len(lines)
     _log_owner_answer(agent, answered)
-    for c in (agent.b.claims() if agent.b is not None else []):
+    claims = agent.b.claims() if agent.b is not None else []
+    for c in claims:
         how = dialog_answer(*_claim_dialog(c), "Accept", "Don't accept")
         agent.b.claim_answer(c["deal_id"], how == "yes")
         said = (f"You accepted {label(c['buyer'])}'s warranty claim: your shop signed that the warranty was not met, and "
@@ -2825,8 +2829,8 @@ def ard_seller_watch() -> None:
         print(said)
         _answer_page(agent, said)
     questions = agent.b.owner_questions() if agent.b is not None else []
-    if not questions:
-        print("No counter is waiting for your yes.")
+    if not questions:  # an empty watch says nothing that reads as news (#3996)
+        print("No counter is waiting for your yes." if news or claims else NOTHING_CHANGED)
         return
     for q in questions:
         title, text = _owner_dialog(q)

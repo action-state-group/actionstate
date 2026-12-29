@@ -193,9 +193,9 @@ ADJUDICATOR_DEMO_RULE = ("Before a tool call, write the line the first message o
 SELLER_B_PROMPT = ("Call ard_seller_activity to show me what has happened; its lines include my History card. Then call "
                    "ard_seller_watch, and call it again each time it returns, until I type to you. After a call whose "
                    "lines show something new, say what happened in one sentence of at most 25 words, from its lines "
-                   "only; a call whose only line is \"No counter is waiting "
-                   "for your yes.\" shows nothing new. After such a call write no text at all, not even that you are still "
-                   "watching: your whole reply is the next ard_seller_watch call. When a tool asks me a question to answer "
+                   "only; a call whose only line is \"Nothing has changed.\" "
+                   "shows nothing new. After such a call write no text at all, not even that you are still "
+                   "watching: your whole reply is the next ard_seller_watch call, even where you are told to narrate each step. When a tool asks me a question to answer "
                    "by typing, show it to me exactly as the tool gives it and end your turn; after I answer, call "
                    "ard_confirm, then ard_seller_watch again. " + wording.OWN_SENTENCE + " " + wording.SAY_SHIPPED + " " + wording.REPEAT_TOOL_WORDS)
 PARTIES_B = {
