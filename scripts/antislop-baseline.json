@@ -1,8 +1,6 @@
 {
  "deal/go": {
-  "nomonkeypatch": 72,
-  "noreflect": 1,
-  "nountypedmap": 6
+  "nomonkeypatch": 72
  },
  "deal/go/dealprofile/xdealv1": {
   "noadhoctypeswitch": 3,
