@@ -141,6 +141,9 @@ type Config struct {
 // Store is a holder's x-deal-v1 deals on its shelf.
 type Store struct {
 	cfg Config
+	// agreeRaces, set only by a test, runs between Agree's check for a sealed
+	// agreement and its writes, where another call can seal one.
+	agreeRaces func()
 }
 
 // Open opens the store on cfg.Shelf, creating its tables when absent. The

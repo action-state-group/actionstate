@@ -1209,11 +1209,10 @@ func TestARacingAgreementLeavesTheRowOnTheSealedOffer(t *testing.T) {
 	ctx := t.Context()
 	seller, a, b := twoOffersOfOneDeal(t)
 	var first error
-	agreeRaces = func() {
-		agreeRaces = func() {}
+	seller.store.agreeRaces = func() {
+		seller.store.agreeRaces = nil
 		_, first = seller.store.Agree(ctx, seller.cadence, a.Digest, AgreeOptions{})
 	}
-	t.Cleanup(func() { agreeRaces = func() {} })
 
 	_, err := seller.store.Agree(ctx, seller.cadence, b.Digest, AgreeOptions{})
 	require.NoError(t, first)

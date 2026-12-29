@@ -478,7 +478,9 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 	if _, err := s.cfg.DB.ExecContext(ctx, `INSERT INTO deal_v1 (deal_id, side, role, offer_digest, counterparty_key, counterparty_agreement, own_agreement_id, own_agreement_digest) VALUES (?, ?, ?, ?, '', '', '', '') ON CONFLICT(deal_id) DO NOTHING`, dealID, side, role, offerDigest); err != nil {
 		return Agreement{}, err
 	}
-	agreeRaces()
+	if s.agreeRaces != nil {
+		s.agreeRaces()
+	}
 	if _, err := s.cfg.DB.ExecContext(ctx, `UPDATE deal_v1 SET side=?, role=?, counterparty_key=? WHERE deal_id=?`, side, role, cptyKey, dealID); err != nil {
 		return Agreement{}, err
 	}
@@ -506,10 +508,6 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 	}
 	return s.agreement(ctx, cad, d)
 }
-
-// agreeRaces is where a test seals another agreement, between Agree's check
-// for one and its writes.
-var agreeRaces = func() {}
 
 // citesOffer refuses when the sealed agreement of d cites another offer than
 // offerDigest: the offerer mints the deal id, so a second offer can carry it.
