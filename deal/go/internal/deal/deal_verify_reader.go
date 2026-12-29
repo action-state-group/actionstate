@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -326,10 +327,48 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			reader := func() cli.ExtensionReader {
 				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice}
 			}
-			return cli.VerifyBundleFileWith(c, bundle, reader)
+			// The core's sentence for the outcome, as `verify --bundle` ends with.
+			// This RunE replaces the core's, so its narration is added here.
+			said := cli.NarrateByOutcome(&cobra.Command{RunE: func(c *cobra.Command, _ []string) error {
+				return cli.VerifyBundleFileWith(c, bundle, reader)
+			}}, dealVerifyNarration)
+			return said.RunE(c, args)
 		}
 	}
 	return root
+}
+
+// dealVerifyNarration is the core's verify sentence over what this reader
+// read. The deal entry checks the report in x-deal-report/v0 but adds no entry
+// of that kind, so the core's one still says uninterpreted: the sentence would
+// call a checked part unread. A report the deal entry did not decide (none, or
+// one this version cannot check) keeps the clause. The report itself is
+// unchanged.
+func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli.Narration {
+	entries, _ := result["extensions"].([]any)
+	decided := slices.ContainsFunc(entries, func(raw any) bool {
+		e, _ := raw.(map[string]any)
+		return (e["kind"] == DealProfile || e["kind"] == DealProfileV1) && (e["status"] == "pass" || e["status"] == "fail")
+	})
+	if decided {
+		result = maps.Clone(result)
+		result["extensions"] = slices.DeleteFunc(slices.Clone(entries), func(raw any) bool {
+			e, _ := raw.(map[string]any)
+			return e["kind"] == DealReportExtension
+		})
+	}
+	n := cli.VerifyNarration(c, result, err)
+	// A newcomer reads say or reason, not the findings (#4130).
+	if err != nil && result["verdict"] == "INVALID" {
+		const warn = " Do not rely on this file."
+		if n.Say != "" {
+			n.Say += warn
+		}
+		if n.Reason != "" {
+			n.Reason += warn
+		}
+	}
+	return n
 }
 
 // otherVerifyInput says whether verify was given another input or a flag of
