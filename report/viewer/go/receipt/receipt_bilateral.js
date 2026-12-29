@@ -8011,7 +8011,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var theirs = model.rests_on && model.rests_on.counterparty;
     if (theirs && theirs.fork_at) head.push(this.note(this.forReader(model, "deal.happened.fork", { at: this.val(theirs.fork_at, model.sources.fork_at) }), { "data-fork": "" }));
     // A buyer's return with no record in this file of the seller receiving it (#4017): the missing line is not "never received".
-    var returnBy = function (s) { var by = RETURN_ACTS[vof(s.act)]; return by === stepSide(model, s) ? by : null; };
+    var returnBy = function (s) { var by = RETURN_ACTS[vof(s.act)]; return vof(s.kind) === "perform" && by === stepSide(model, s) ? by : null; };
     var received = steps.some(function (s) { return returnBy(s) === "seller"; });
     // The place of the person's own words, at the top of the list, though no file carries them yet (#3401).
     // An adjudicator holds neither side's words, so nothing is said to be missing from them.
