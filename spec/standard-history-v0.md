@@ -2063,17 +2063,21 @@ acceptance) and HF §4.4 as they stand.
 A **slice** is one currency and one decade on §5.3's grid. The requester names it, from what it is
 about to buy; the holder does not. The derivation token carries it:
 
-`standard_history_slice(<currency>,<decade>)/1`
+`standard_history_slice_<currency>_<decade>/1`
 
-`<currency>` is of §4's form. `<decade>` is the decade in decimal, with `-` before a negative one
-and no leading zero, or `zero` for the zero-amount band (`null` on the card). So
-`standard_history_slice(USD,2)/1` is $100 to under $1,000. No other spelling is this token. The
-request is the IP request [IP §6.1] with `subject` `{"full_history": null}`, `profile`
+- `<currency>` is an ISO 4217 alphabetic code, or `BTC`, written in lowercase (`usd`, `btc`). For a
+  CAIP-19 asset type it is `asset_` and the SHA-256, 64 lowercase hex, of the UTF-8 of the type as
+  §4 writes it, since a token holds lowercase ASCII alone [ER "Derivation"].
+- `<decade>` is `d` and the decade in decimal with no leading zero (`d0`, `d2`), `dm` and its size
+  for a negative one (`dm6`), or `zero` for the zero-amount band (`null` on the card).
+
+So `standard_history_slice_usd_d2/1` is $100 to under $1,000. No other spelling is a token of this
+family. The request is the IP request [IP §6.1] with `subject` `{"full_history": null}`, `profile`
 `"evidence-interop/3"`, that `derivation`, and `coverage` `{"min_freshness": <time>}`, or
 `{"expected_pin": <anchor>}` where the requester already holds the week's anchor.
 
-A holder that serves this derivation answers **every** token of this form whose currency is an ISO
-4217 alphabetic code, `BTC` or an asset type its host profile names (SH-2) and whose decade is
+A holder that serves this derivation answers **every** token of this family whose currency is an
+ISO 4217 alphabetic code, `BTC` or an asset type its host profile names (SH-2) and whose decade is
 `zero` or from -12 to 12, whether or not it has ever dealt there: which ranges it answers never
 depends on its records. Any other token is `derivation_unsupported`.
 
@@ -2123,10 +2127,10 @@ depends on its records. Any other token is `derivation_unsupported`.
   member more than `/7`'s, `remedy`, REQUIRED when its `outcome` is `against` and its `finality` is
   `final`.
 - **Losses not made good, in every range.** One number for the whole holder, of the deals in the
-  window, of any amount or none. A deal is in it, once, when a row the holder owed either is
-  `ruled` with remedy `not_honoured` by a final ruling, or is unmet (§11.4) with a remedy other than
-  `made` and does not rest on a provisional ruling (§16.1): a ruling a challenge can still change
-  is not shown as a loss. It is a number of deals alone: no total beside it, no range, no amount.
+  window, of any amount or none. A deal is in it, once, when its outcome is `did_not_hold`
+  (§11.3), it is not `remedied` (§11.4), and a row the holder owed either is `ruled` with remedy
+  `not_honoured` by a final ruling, or is unmet with a remedy other than `made` and does not rest
+  on a provisional ruling (§16.1): a ruling a challenge can still change is not shown as a loss. It is a number of deals alone: no total beside it, no range, no amount.
   So that two hosts read one row alike, a row result of this derivation's deal entry carries one
   member more, `provisional`, REQUIRED and a boolean: `true` exactly when the row's status is
   `ruled` and that ruling is provisional as of `T`. A host that cannot say which ruling a row
@@ -2162,7 +2166,7 @@ holder's volume.
 
 | Property | Check | Needs |
 |---|---|---|
-| `card_form` | exactly the members above with the values they fix; `window` is `{"months": 12}`; `since` and `coverage_start` as §11.7 | the card |
+| `card_form` | exactly the members above with the values they fix; `window` is `{"months": 12}`; `since` and `coverage_start` as §11.7, and `coverage_start` not after the month of `anchor_time` | the card |
 | `counts_integral` | §6, a `decade` alone may be negative | the card |
 | `denominator` | "Denominators" above | the card |
 | `envelope_binding` | the envelope's `derivation` is §20.1's token for the card's `slice`; its `anchor.digest` is the card's `anchor`; its `anchor.freshness`, where it is a time, is `anchor_time`; `anchor_time` is not after `issued_at` | the card and the envelope |
@@ -2171,7 +2175,9 @@ holder's volume.
 | `counts_recompute` | every count and the floor equal §20.3's over the whole-shelf handover (§11.7) | the handover |
 
 A **standard card** has `card_form`, `counts_integral` and `denominator` `PASS` and no property
-`FAIL`. `envelope_binding`, `one_per_week`, `as_of` and `counts_recompute` may be `NOT_CHECKED`. A
+`FAIL`. `as_of` and `counts_recompute` may be `NOT_CHECKED`. `envelope_binding` is `NOT_CHECKED` only
+for a card held without its envelope, and `one_per_week` only when no card of the same holder key
+and week is remembered; otherwise each is `PASS` or `FAIL`. A
 card held without its envelope is shown from the card alone, never as the answer to a request. The
 handover shows every deal, so a buyer is not normally given it, and `counts_recompute` is then
 `NOT_CHECKED`: the counts are the holder's statement. A verifier that does not know this derivation
@@ -2206,7 +2212,7 @@ A disclosure of more to a named requester is SH-6, never a sliced card.
 ### 20.7 Security and privacy considerations
 
 - **Every slice can be asked for.** A requester that asks for each range learns a floor for each
-  and, adding them, the disputes the holder received on priced deals. Where a range holds few
+  and, adding them, the disputes the holder received on the priced deals of the ranges it answers. Where a range holds few
   deals, or cards of several weeks are compared, a reader may work out more than any one card says
   (§9 "Differencing").
 - **The floor is cheap to reach** with invented buyers. The dispute counts are what a reader can
@@ -2220,11 +2226,13 @@ A disclosure of more to a named requester is SH-6, never a sliced card.
   `inference-service-history/0`, `/1` or `/2` MUST NOT serve this derivation either.
 
 **Documents and vectors.** A counting table, a wording pack and their digests, the vectors
-(`testdata/standard-history-v0/`) and the token family's entry in `REGISTRY.md` come with the code.
+(`testdata/standard-history-v0/`) and the token family's entry in `REGISTRY.md`, which registers the pattern of §20.1, come with the code.
 The vectors cover: each floor value; a slice with no deal; a deal of 1,000.00 units in the decade
 of 1,000 and one of 999.99 in the decade below it; 9 and 10 deals; the zero band and a negative
-decade; each way a dispute ends, provisional and final; an unpaid loss in another range and on an
-unpriced deal; a test order left out; a week across a year's end; the same card twice, a second
-card for one slice and week, then the first again, and two slices with different anchors. As
+decade; each way a dispute ends, provisional and final; one deal with a provisional and a final
+ruling; an unpaid loss in another range and on an unpriced deal; an unmet row beside a disputed one
+that is not yet a loss; a test order left out; a week across a year's end; the same card twice, a second
+card for one slice and week, then the second again (still `FAIL`), and two slices with different
+anchors. As
 negatives: an exact number of deals on the card, a second range, another window, a token that does
 not match the slice, and an unknown requester asking for `/9` or for the handover.
