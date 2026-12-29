@@ -16,6 +16,9 @@ export const DEAL_FAILURE_WORDS = Object.freeze({
   missing: "A step is missing from the log.",
   unclear: "The steps don't line up: one may be missing or changed.",
   unbound: "The check report this page carries does not match this file.",
+  values: "Some values shown in this file also do not match what was sealed.",
+  unconfirmed:
+    "The file's maker states it holds every record. This page's checks did not confirm that.",
   next: "Get a new copy of this file and open it here. If someone sent it to you, ask them to send it again. If you made it from your own records, make it again.",
   bought:
     "What was bought is not shown: this file did not verify, so nothing in it can be relied on.",
@@ -94,6 +97,18 @@ type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj =>
   typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {};
 
+/**
+ * Whether the verifier found a disclosed value that does not match
+ * (`disclosure_mismatch`), a value whose record is not in the file included.
+ * The disclosed-values check also fails for a field it does not take, or one
+ * with no committed digest: neither is said as a mismatch.
+ */
+export function valueMismatch(
+  disclosures: readonly { readonly status: string }[],
+): boolean {
+  return disclosures.some((d) => d.status === "disclosure_mismatch");
+}
+
 /** An x-deal-v1 receipt: the copies this notice speaks for. */
 export function isDealReceipt(bundle: unknown): boolean {
   return "x-deal-v1" in obj(obj(bundle)["extensions"]);
@@ -108,6 +123,47 @@ export function dealHolderRole(bundle: unknown): "buyer" | "seller" | null {
   return role === "buyer" || role === "seller" ? role : null;
 }
 
+/** The verified receipt's own titles (go/receipt/wording-en.json, deal.surface.title*). */
+const TITLES = {
+  buyer: "Order receipt",
+  seller: "Sale receipt",
+  other: "Deal receipt",
+} as const;
+
+/**
+ * Which receipt this is and when the copy was made, for a copy that did not
+ * verify (#3985, #3992). Every value is the file's own, said as the file says
+ * it: nothing here was confirmed. "Private copy" is said only of a copy whose
+ * own report names the holder (`keep`); a time is said only when the report
+ * states one with its zone.
+ */
+export function dealFailureHeading(
+  bundle: unknown,
+  time: (written: string) => string | undefined,
+): { readonly title: string; readonly asOf: string | undefined } {
+  const report = obj(
+    obj(obj(obj(bundle)["extensions"])["x-deal-report/v0"])["agent_input"],
+  );
+  const title = TITLES[dealHolderRole(bundle) ?? "other"];
+  const written = report["as_of"];
+  const at = typeof written === "string" ? time(written) : undefined;
+  return {
+    title:
+      report["audience"] === "keep"
+        ? `${title} · your private copy, as the file says · not verified`
+        : `${title}, as the file says · not verified`,
+    asOf: at === undefined ? undefined : `Copy as of ${at}, as the file says.`,
+  };
+}
+
+/** The file's record count; the other side's signed agreement is not one of them, and is named when carried (#3984). */
+export function dealRecordsWord(bundle: unknown, count: number): string {
+  const words = `${count} ${count === 1 ? "record" : "records"} in this file`;
+  return "x-deal-v1-counterparty-half" in obj(obj(bundle)["extensions"])
+    ? `${words}, and the other side's signed agreement`
+    : words;
+}
+
 /** The sentence for a check this notice has no plain cause for: AAC's own words for it, so nothing fails silently. */
 function otherCheck(words: string): string {
   const w = words.replace(/\.$/, "");
@@ -117,6 +173,8 @@ function otherCheck(words: string): string {
 export interface DealFailureInput {
   /** The ids of the checks the page ran and failed (VerificationCheckLists.failed). */
   readonly failed: readonly string[];
+  /** The verifier found a disclosed value that does not match (valueMismatch). */
+  readonly valueMismatch: boolean;
   /** capsulectl reported the other side's signed agreement as failed. */
   readonly halfFailed: boolean;
   /** capsulectl's report failed the copy for a reason the page cannot name. */
@@ -152,6 +210,9 @@ export function dealFailureCauses(input: DealFailureInput): string[] {
     failed.has("disclosures")
   )
     out.push(DEAL_FAILURE_WORDS.unclear);
+  // "Also": the disclosed-values check failing always adds one of the sentences above first (#3986).
+  if (failed.has("disclosures") && input.valueMismatch)
+    out.push(DEAL_FAILURE_WORDS.values);
   if (input.unbound) out.push(DEAL_FAILURE_WORDS.unbound);
   if (input.halfFailed) {
     const side =

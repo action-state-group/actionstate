@@ -1117,7 +1117,7 @@ it("a clean word and a not-clean word must not read alike, across any set (43396
       DEFAULT_PACKS.groups,
     ).join("\n"),
   ).toMatch(
-    /groups\.ob\.ok(\.found)? and groups\.session\.undecided read alike/u,
+    /groups\.session\.ok and groups\.session\.undecided read alike|groups\.session\.undecided and groups\.session\.ok read alike/u,
   );
   // "{n} met" on the red exceptions count would read as the clean verdict,
   // the count itself notwithstanding

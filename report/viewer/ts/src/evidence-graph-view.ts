@@ -387,6 +387,9 @@ import {
   dealAlteredSteps,
   dealBannerDetail,
   dealFailureCauses,
+  dealFailureHeading,
+  dealRecordsWord,
+  valueMismatch,
   dealHolderRole,
   isDealReceipt,
 } from "./deal-failure-notice.js";
@@ -682,6 +685,8 @@ function renderVerificationBanner(
   drawSeal = true,
   checked?: string,
   compact = false,
+  /** The word beside the ball where the glyph's own word says too little (a deal copy that failed, #3984). */
+  trustWord?: string,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -700,7 +705,7 @@ function renderVerificationBanner(
     const doc = root.ownerDocument;
     if (drawSeal) bar.append(trustSeal(doc, trust, 36), " ");
     bar.append(trustBall(doc, trust, 22, false), " ");
-    const word = element("span", TRUST_GLYPH_WORDS[trust]);
+    const word = element("span", trustWord ?? TRUST_GLYPH_WORDS[trust]);
     word.className = "cv-trust-word";
     word.dataset.trustWord = trust;
     bar.append(word, " ");
@@ -3022,15 +3027,25 @@ function renderCoverageStatusCounts(
 function renderCompletenessStatement(
   host: HTMLElement,
   completeness?: CompletenessStatement,
+  /** A check of what the file holds failed: a stated "complete" is said as the maker's claim alone. */
+  unconfirmed = false,
 ): void {
   host.append(element("h4", "Completeness statement"));
   const details = element("dl");
-  appendValue(
-    details,
-    "closure depth",
-    completeness?.closureDepth ?? "unstated",
-  );
-  appendValue(details, "records mode", completeness?.recordsMode ?? "unstated");
+  if (unconfirmed && completeness?.recordsMode === "complete")
+    host.append(element("p", DEAL_FAILURE_WORDS.unconfirmed));
+  else {
+    appendValue(
+      details,
+      "closure depth",
+      completeness?.closureDepth ?? "unstated",
+    );
+    appendValue(
+      details,
+      "records mode",
+      completeness?.recordsMode ?? "unstated",
+    );
+  }
   appendValue(
     details,
     "payloads mode",
@@ -3378,19 +3393,18 @@ function renderCheckLists(
   unanchored: ReadonlySet<string> = new Set(),
   receiptPage = false,
   unreadable: readonly string[] = [],
+  /** "Checked on this page" lists every check the page ran with its result, the failed ones too (#3987). */
+  withResults = false,
 ): void {
+  const failedIds = [
+    ...lists.failed,
+    ...reportFailed
+      .filter((f) => !isCapsulectlReading(f))
+      .map((f) => `${STANDALONE_REPORT_CHECK}${f}`),
+  ] as readonly string[];
   const groups = [
     ["page", CHECKED_ON_THIS_PAGE, lists.page as readonly string[]],
-    [
-      "failed",
-      FAILED_ON_THIS_PAGE,
-      [
-        ...lists.failed,
-        ...reportFailed
-          .filter((f) => !isCapsulectlReading(f))
-          .map((f) => `${STANDALONE_REPORT_CHECK}${f}`),
-      ] as readonly string[],
-    ],
+    ["failed", FAILED_ON_THIS_PAGE, failedIds],
     // A heading names only what the page itself checked: capsulectl's
     // reading has its own, and "Failed on this page" is left out when it is
     // the only reason (Sherlock2, #417).
@@ -3407,7 +3421,8 @@ function renderCheckLists(
       lists.notChecked as readonly string[],
     ],
   ] as const;
-  for (const [which, heading, ids] of groups) {
+  for (const [which, heading, own] of groups) {
+    const ids = withResults && which === "page" ? [...own, ...failedIds] : own;
     // capsulectl's own answers on a receipt page (#489) join its group.
     const extra = which === "capsulectl" ? reported : [];
     if (ids.length === 0 && extra.length === 0) continue;
@@ -3432,26 +3447,34 @@ function renderCheckLists(
       item.dataset.checkStatus = row.status;
       list.append(item);
     }
-    for (const id of ids) {
-      const item = element(
-        "li",
-        id.startsWith(STANDALONE_REPORT_CHECK)
-          ? standaloneReportLine(
-              id.slice(STANDALONE_REPORT_CHECK.length) as PageReportFailure,
-              verdict,
-            )
-          : id === OTHER_SIDE_SIGNATURES
-            ? OTHER_SIDE_LINE
-            : id === UNREADABLE_CHECK
-              ? UNREADABLE_LINE
-              : verificationCheckWords(
-                  id as VerificationCheckLists["page"][number],
-                  which === "not-checked"
-                    ? "notChecked"
-                    : (which as "page" | "failed"),
-                  lists,
-                ),
-      );
+    for (const [index, id] of ids.entries()) {
+      // Past the group's own ids, the "page" group repeats the failed ones with their result.
+      const state = index < own.length ? which : "failed";
+      const words = id.startsWith(STANDALONE_REPORT_CHECK)
+        ? standaloneReportLine(
+            id.slice(STANDALONE_REPORT_CHECK.length) as PageReportFailure,
+            verdict,
+          )
+        : id === OTHER_SIDE_SIGNATURES
+          ? OTHER_SIDE_LINE
+          : id === UNREADABLE_CHECK
+            ? UNREADABLE_LINE
+            : verificationCheckWords(
+                id as VerificationCheckLists["page"][number],
+                state === "not-checked"
+                  ? "notChecked"
+                  : (state as "page" | "failed"),
+                lists,
+              );
+      const result =
+        !withResults || which !== "page"
+          ? ""
+          : state === "failed"
+            ? "Failed: "
+            : unanchored.has(id)
+              ? `${startWithCapital(UNANCHORED_RESULT)}: `
+              : "Passed: ";
+      const item = element("li", `${result}${words}`);
       item.dataset.check = id;
       if (id === UNREADABLE_CHECK) {
         const detail = element("details");
@@ -3584,6 +3607,8 @@ async function renderVerificationPage(
   otherSide?: "passed" | "unchecked",
   /** A detail line per claim the page cannot read (#3541): one failed check of the page's. */
   unreadable: readonly string[] = [],
+  /** A deal copy that did not verify: its page speaks to the copy's holder (#3983-#3987). */
+  refusedDeal = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -4251,7 +4276,15 @@ async function renderVerificationPage(
       }
     }
     renderStamps(page, stamps, receipt?.countersignedCopy, shared);
-    renderCompletenessStatement(page, model.completeness);
+    renderCompletenessStatement(
+      page,
+      model.completeness,
+      // The maker's claim is not repeated as a value where a check that would bear it out failed (#3983).
+      refusedDeal &&
+        ["closure", "range", "membership"].some((id) =>
+          (model.checkLists.failed as readonly string[]).includes(id),
+        ),
+    );
     if (receipt === undefined)
       renderChecks(
         page,
@@ -4272,9 +4305,10 @@ async function renderVerificationPage(
         ? []
         : reportedRows(receipt, model.checkLists, shared),
       receipt === undefined,
-      explain ? unanchoredListIds(pageChecks) : new Set(),
+      explain || refusedDeal ? unanchoredListIds(pageChecks) : new Set(),
       receipt !== undefined,
       unreadable,
+      refusedDeal,
     );
     const independentLine = element(
       "p",
@@ -4338,6 +4372,9 @@ async function renderVerificationPage(
         }
       : {}),
     ...(moduleRefused ? { omitCounts: true } : {}),
+    ...(refusedDeal
+      ? { recordsWord: dealRecordsWord(bundle, model.records.length) }
+      : {}),
     checks: pageChecks,
     checkLists: {
       ...model.checkLists,
@@ -9365,6 +9402,9 @@ async function drawVerifiedContext(
       moduleRefused ||
       coverage.uncheckpointed > 0,
   });
+  // A deal receipt that did not verify and draws no receipt: its page says so in the reader's words (#557).
+  const refusedDeal =
+    !verified && selected === undefined && isDealReceipt(bundle);
   const drawFrame = (): void => {
     root.dataset.trustState = trust;
     // An earlier draw's view: a redraw without the depth control must not stay on Summary.
@@ -9412,7 +9452,7 @@ async function drawVerifiedContext(
     if (selectionOnly(context))
       detail = detail.replace(AAC_SELECTION_SENTENCE, SELECTION_WORDS);
     // A refused deal receipt says what failed in plain words; the sentence with the codes moves under the checks (#3923).
-    if (!verified && selected === undefined && isDealReceipt(bundle)) {
+    if (refusedDeal) {
       const spoken = dealBannerDetail(detail);
       detail = spoken.plain;
       failureCodes = spoken.codes;
@@ -9497,6 +9537,7 @@ async function drawVerifiedContext(
         receipt === undefined &&
         isCaseSetWith(strip.result, readCaseDays(options.caseDays)) &&
         caseCount(strip.result) > 0,
+      refusedDeal && trust === "conflicting" ? "Checks failed" : undefined,
     );
     const L2 = region("L2");
     const core = region("L2-core");
@@ -10134,7 +10175,7 @@ async function drawVerifiedContext(
   }
   // A deal receipt that did not verify (#557): the page is AAC's refusal and
   // its checks, so the buyer gets the plain statement first, above the banner.
-  if (!verified && selected === undefined && isDealReceipt(bundle)) {
+  if (refusedDeal) {
     const checks = buildVerificationPageModel(
       bundle,
       context.verification,
@@ -10147,6 +10188,7 @@ async function drawVerifiedContext(
     ).checkLists;
     const causes = dealFailureCauses({
       failed: checks.failed,
+      valueMismatch: valueMismatch(context.verification.disclosures),
       halfFailed:
         reading?.kind === "fail" &&
         reading.why === "report" &&
@@ -10170,6 +10212,20 @@ async function drawVerifiedContext(
     box.dataset.dealFailure = "";
     const headline = element("h2", DEAL_FAILURE_WORDS.headline);
     headline.dataset.dealFailureHeadline = "";
+    const about = dealFailureHeading(bundle, (written) => {
+      const at = sealedInstant(written);
+      return at === undefined || zoneStatement(written) !== "stated"
+        ? undefined
+        : copyTime(at, "shared");
+    });
+    const title = element("p", about.title);
+    title.dataset.dealFailureTitle = "";
+    box.append(title);
+    if (about.asOf !== undefined) {
+      const asOf = element("p", about.asOf);
+      asOf.dataset.dealFailureAsOf = "";
+      box.append(asOf);
+    }
     box.append(headline);
     for (const cause of causes) {
       const line = element("p", cause);
@@ -10306,6 +10362,7 @@ async function drawVerifiedContext(
     plan,
     otherSideSigned === "failed" ? undefined : otherSideSigned,
     unreadableLines,
+    refusedDeal,
   );
   // The finding codes go under this page's own checks section (#3923).
   if (failureCodes !== null) {
