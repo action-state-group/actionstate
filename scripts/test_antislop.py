@@ -112,6 +112,17 @@ class Inline(unittest.TestCase):
             self.assertEqual([p.split(": ")[0] for p in antislop.unexplained(root)], ["a.go:1", "a.go:2", "a.go:5", "a.go:6", "a.go:7", "a.go:8"])
 
 
+class LineDirective(unittest.TestCase):
+    def test_shipped_code_cannot_present_itself_as_a_test_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "a.go").write_text("//line x_test.go:1\ny /*line x_test.go:2*/\n//line gen.y:3\n")
+            (root / "a_test.go").write_text("//line x_test.go:1\n")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", "a.go", "a_test.go"], cwd=root, check=True)
+            self.assertEqual([p.split(": ")[0] for p in antislop.unexplained(root)], ["a.go:1", "a.go:2"])
+
+
 class Diff(unittest.TestCase):
     def test_renames_and_hunks_are_read_from_git(self):
         with tempfile.TemporaryDirectory() as tmp:

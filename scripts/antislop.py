@@ -200,6 +200,9 @@ def unexplained(root: pathlib.Path) -> list[str]:
     for path in filter(None, listed):
         for n, line in enumerate((root / path).read_text(errors="replace").splitlines(), 1):
             # golangci-lint reads a directive that names no linter as naming all, and names in any case.
+            # Test files are exempt from most rules by path, and a line directive moves a finding's path.
+            if not path.endswith("_test.go") and re.search(r"(^//line |/\*line )[^*]*_test\.go:", line):
+                problems.append(f"{path}:{n}: a line directive may not name a _test.go file")
             m = re.search(r"//\s*nolint(?![\w-])(?::([^/]*))?(.*)$", line, re.I)
             if not m:
                 continue
