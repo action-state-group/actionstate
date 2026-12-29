@@ -960,7 +960,9 @@ class ScopingExclusionsAreCounted(unittest.TestCase):
         code, out = self._main("--judge-model-id", self.SEALED_UNDER, "--day-record",
                                "--generated-at", "2026-09-24t23:59:59z")
         self.assertEqual(code, 0, out)
-        for path in (self.tmp / "out").glob("result-v0-*.json"):
+        written = sorted((self.tmp / "out").glob("result-v0-*.json"))
+        self.assertTrue(written)
+        for path in written:
             self.assertEqual(json.loads(path.read_text())["generated_at"], "2026-09-24T23:59:59Z")
 
     def test_day_spans_on_a_case_in_no_day_result_are_refused(self):
