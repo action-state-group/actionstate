@@ -27,6 +27,13 @@
  *  7. its lifecycle's `as_of` is the checkpoint's signed time, to the
  *     nanosecond.
  *
+ * A copy with no `x-deal-report/v0` is checked too (actionstate#4165): it
+ * fails where `deal verify` fails it (Go `DealReportEntry`), because its
+ * section names a report the file does not carry, or names none where one
+ * was sealed or the copy holds deal steps (`unnamedReportFailures`). An
+ * x-deal-v0 report sealed in the log is checked only as far as that; its
+ * disclosure is the bundle's own check.
+ *
  * The x-deal-v1 report is not checked here yet: it passes only under the
  * profile's own rule (evidencebook `xdealv1.VerifyReportBundle`), which this
  * page does not run, so a v1 copy gets no answer and its receipt declines.
@@ -49,16 +56,19 @@ const POINTER = "sealed_report";
 const REPORT_ACTION = "capsulectl-deal-report";
 const STEP_TYPES = new Set(["deal_step", "step_completed", "step_failed"]);
 const COPY_AUDIENCES = new Set(["counterparty", "adjudicator", "keep"]);
+const SALE = "x-deal-sale/v0";
+const HISTORY_AUDIENCE = "history";
 
 const isObj = (value: unknown): value is Obj =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const obj = (value: unknown): Obj => (isObj(value) ? value : {});
 
 /**
- * The status of a copy's standalone x-deal-v0 report: `pass` or `fail` as
- * `capsulectl deal verify --bundle` would report it, or null when the bundle
- * carries none this page checks (no `x-deal-report/v0`, an x-deal-v1 copy),
- * or when a signature cannot be checked here and nothing else fails.
+ * The status of a copy's x-deal-v0 report: `pass` or `fail` as
+ * `capsulectl deal verify --bundle` would report it, or null when there is
+ * nothing this page checks and nothing it fails (no `x-deal-report/v0` on a
+ * copy verify does not refuse for that, an x-deal-v1 copy), or when a
+ * signature cannot be checked here and nothing else fails.
  */
 export async function dealStandaloneReport(
   bundle: unknown,
@@ -77,6 +87,11 @@ export async function dealStandaloneReport(
  *  - `signer`: it is not signed by the key of the deal's last step (2);
  *  - `capsule`: its payload is not the one its Capsule commits (3);
  *  - `checkpoint`: it is not bound to this bundle's checkpoint and time (5, 7).
+ * Without `x-deal-report/v0`:
+ *  - `absent`: the section names a report the file does not carry;
+ *  - `unnamed`: the section names none, and one was sealed or the copy holds
+ *    deal steps;
+ *  - `second`: the named report is disclosed and so is another.
  * An empty list is a pass. Null when there is nothing this page checks, as
  * for dealStandaloneReport. When the record itself cannot be read
  * (condition 1), only `report` is given: the other checks have nothing to
@@ -87,15 +102,74 @@ export type StandaloneReportFailure =
   | "second"
   | "signer"
   | "capsule"
-  | "checkpoint";
+  | "checkpoint"
+  | "absent"
+  | "unnamed";
 
 export async function dealStandaloneReportFailures(
   bundle: unknown,
 ): Promise<StandaloneReportFailure[] | null> {
   const value = obj(bundle);
   const extensions = obj(value["extensions"]);
-  if (!(STANDALONE in extensions) || DEAL_V1 in extensions) return null;
-  return standaloneReportFailures(value, extensions);
+  if (DEAL_V1 in extensions) return null;
+  return STANDALONE in extensions
+    ? standaloneReportFailures(value, extensions)
+    : unnamedReportFailures(value, extensions);
+}
+
+/**
+ * A copy with no `x-deal-report/v0`, branch for branch as Go's
+ * `DealReportEntry` reads one (deal/go/internal/deal/deal_verify_entry.go).
+ */
+async function unnamedReportFailures(
+  value: Obj,
+  extensions: Obj,
+): Promise<StandaloneReportFailure[] | null> {
+  const records = Array.isArray(value["records"]) ? value["records"] : [];
+  const disclosures = obj(value["disclosures"]);
+  // The log's report records, and those whose payload the file discloses.
+  const reports = new Set<string>();
+  for (const raw of records) {
+    const record = obj(raw);
+    const id = record["capsule_id"];
+    if (
+      typeof id === "string" &&
+      id !== "" &&
+      record["action_id"] === REPORT_ACTION
+    )
+      reports.add(id);
+  }
+  const disclosed = [...reports].filter((id) =>
+    Object.hasOwn(obj(disclosures[id]), "agent_input"),
+  );
+  const section = extensions[DEAL_V0];
+  const deal = isObj(section) ? section : undefined;
+  const id = deal?.[POINTER];
+
+  // A report sealed in the log. One that is disclosed and does not match its
+  // record is carried, and the bundle's own disclosure check fails it.
+  if (typeof id === "string") {
+    if (!disclosed.includes(id)) return ["absent"];
+    // No answer, never a pass: a pass says this page checked a standalone report.
+    return disclosed.length === 1 ? null : ["second"];
+  }
+  // A history copy withholds every payload and carries no report text.
+  if (
+    deal !== undefined &&
+    Object.keys(deal).length === 2 &&
+    deal["audience"] === HISTORY_AUDIENCE &&
+    (deal["deal_id"] ?? null) !== null &&
+    disclosed.length === 0
+  )
+    return null;
+  if (reports.size > 0) return ["unnamed"];
+  // A sale's section names no report.
+  if (SALE in extensions || deal === undefined) return null;
+  for (const raw of records) {
+    const type = (await recordHeader(value, obj(raw)))?.["record_type"];
+    if (typeof type === "string" && STEP_TYPES.has(type)) return ["unnamed"];
+  }
+  return null;
 }
 
 async function standaloneReportFailures(

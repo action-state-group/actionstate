@@ -65,6 +65,9 @@ async function receiptText(dealId: string): Promise<string> {
     "x-deal-v0"
   ] as Obj;
   input.deal_id = dealId;
+  // The fixture's pointer names a report it does not carry, which a page
+  // refuses (actionstate#4165): this copy names none and has no deal steps.
+  bundle.extensions = { "x-deal-v0": {} };
   const { bundle: sealed } = await sealEvidenceBundle(bundle);
   return JSON.stringify(sealed);
 }

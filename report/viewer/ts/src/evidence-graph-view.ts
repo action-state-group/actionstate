@@ -3392,6 +3392,10 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
     "Didn't verify: the deal report carried outside the log does not match its Capsule.",
   checkpoint:
     "Didn't verify: the deal report carried outside the log was not made at this deal's checkpoint.",
+  // A copy without the report its section names, or naming none (actionstate#4165).
+  absent: "Didn't verify: this file names a deal report it does not carry.",
+  unnamed:
+    "The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.",
   // A carried check report naming another file (#1135).
   unbound:
     "Didn't verify: the check report this page carries does not match this file.",
