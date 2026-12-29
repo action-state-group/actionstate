@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -92,21 +91,19 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 			added = append(added, d.Text)
 		}
 	}
-	// A payment to this seller recorded as failed after the check was sealed
-	// was not asked about (actionstate#3587).
+	// A payment to this seller recorded as failed after the check was sealed,
+	// an approved retry included, was not asked about (actionstate#3587).
 	if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
 		words, _ := cli.ActiveWording(s.p)
-		line, sent, err := s.latestFailedPayment(ctx, words, state, snap)
+		line, failed, err := s.failedPayments(ctx, words, state, snap)
 		if err != nil {
 			return err
 		}
-		// Asked about already only when it is the same line, of a payment
-		// sent before the check: a later retry that failed too is news.
-		checked, at := events[ci].Event.At, sent.UTC().Format(time.RFC3339)
-		asked := slices.ContainsFunc(orig.Differences, func(d dealDifference) bool {
-			return d.Rule == ruleFailedPaymentBefore && d.Text == line
-		}) && at <= checked
-		if line != "" && !asked {
+		var asked []string
+		for _, d := range orig.Differences {
+			asked = append(asked, d.Seen...)
+		}
+		if slices.ContainsFunc(failed, func(id string) bool { return !slices.Contains(asked, id) }) {
 			added = append(added, line)
 		}
 	}

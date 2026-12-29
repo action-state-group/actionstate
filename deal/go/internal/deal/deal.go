@@ -2891,12 +2891,13 @@ func dealCheckCommand() *cobra.Command {
 			// A payment to this seller recorded as failed may still have
 			// gone through: any new one asks (actionstate#3587).
 			failedBefore := ""
+			var failedSeen []string
 			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
-				if failedBefore, err = s.failedPaymentLine(ctx, words, state, snap); err != nil {
+				if failedBefore, failedSeen, err = s.failedPayments(ctx, words, state, snap); err != nil {
 					return err
 				}
 				if failedBefore != "" {
-					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleFailedPaymentBefore, Text: failedBefore})
+					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleFailedPaymentBefore, Text: failedBefore, Seen: failedSeen})
 				}
 			}
 			settleCheck(&result, state)

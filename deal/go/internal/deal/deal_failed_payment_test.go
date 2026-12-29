@@ -4,7 +4,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -101,5 +103,24 @@ func TestASecondFailureSinceTheCheckStopsTheSend(t *testing.T) {
 	failPaid(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, strings.Repeat("c2", 32)))
 	_, err := answer(t, g.dealID, later["check_id"].(string), "Buy anyway", shownCard(t, later["card"].(string)))
 	require.NoError(t, err)
+	assert.Contains(t, v1Err(t, "settle", "--deal", g.dealID, "--check", later["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash"), "no longer passes")
+}
+
+// A retry already sent, with no result, when the next one is checked: its
+// failure recorded after that check stops the send, although the line reads
+// the same.
+func TestAFailureRecordedAfterTheCheckStopsTheSend(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 100000, 200000)
+	failPaid(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, strings.Repeat("d1", 32)))
+	pending := everydayPayCheck(t, h.dealID, 6000, strings.Repeat("d2", 32))
+	payOn(t, h.dealID, pending)
+	g := againWith(t, h)
+	later := everydayPayCheck(t, g.dealID, 6000, strings.Repeat("d3", 32))
+	_, err := answer(t, g.dealID, later["check_id"].(string), "Buy anyway", shownCard(t, later["card"].(string)))
+	require.NoError(t, err)
+	after := cli.Clock().Add(time.Minute)
+	setClock(t, func() time.Time { return after })
+	dealRun(t, "settle", "--deal", h.dealID, "--check", pending["check_id"].(string), "--status", "failed", "--out", filepath.Join(t.TempDir(), "failed.json"))
 	assert.Contains(t, v1Err(t, "settle", "--deal", g.dealID, "--check", later["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash"), "no longer passes")
 }

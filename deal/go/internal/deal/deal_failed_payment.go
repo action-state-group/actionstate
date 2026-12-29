@@ -64,12 +64,12 @@ func (s *dealSession) failedSendHistory(ctx context.Context, dealID, actID strin
 // failed, inside the history window, to the party snap pays, in any of the
 // person's stores; "" when there is none.
 func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, error) {
-	line, _, err := s.latestFailedPayment(ctx, w, state, snap)
+	line, _, err := s.failedPayments(ctx, w, state, snap)
 	return line, err
 }
 
-// latestFailedPayment is failedPaymentLine with when that payment was sent.
-func (s *dealSession) latestFailedPayment(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, time.Time, error) {
+// failedPayments is failedPaymentLine with the acts of every such payment.
+func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, []string, error) {
 	paying := state.who
 	if snap.Who != nil {
 		paying = overlayWho(paying, *snap.Who)
@@ -77,18 +77,19 @@ func (s *dealSession) latestFailedPayment(ctx context.Context, w cli.Wording, st
 	keys := counterpartyKeys(paying, state.open.Channel)
 	stores, _, err := s.readableStores(ctx)
 	if err != nil {
-		return "", time.Time{}, err
+		return "", nil, err
 	}
 	since := cli.Clock().Add(-cli.RulesHistoryDays * 24 * time.Hour)
 	var latest time.Time
 	line := ""
+	var seen []string
 	for _, store := range stores {
 		acts, _, err := store.v1RulesActs(ctx)
 		if err != nil {
-			return "", time.Time{}, err
+			return "", nil, err
 		}
 		for _, a := range acts {
-			if a.at.Before(since) || !a.at.After(latest) && line != "" {
+			if a.at.Before(since) {
 				continue
 			}
 			evs, err := store.v1Events(ctx, a.deal)
@@ -116,9 +117,13 @@ func (s *dealSession) latestFailedPayment(ctx context.Context, w cli.Wording, st
 			if !same {
 				continue
 			}
+			seen = append(seen, a.id)
+			if line != "" && !a.at.After(latest) {
+				continue
+			}
 			latest = a.at
 			line = w.Line("card.why.failed_before", cli.V{"amount": spokenMoney(amount, currency), "date": a.at.Format("2 January")})
 		}
 	}
-	return line, latest, nil
+	return line, seen, nil
 }
