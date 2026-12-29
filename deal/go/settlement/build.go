@@ -130,8 +130,7 @@ func (x x402Facts) amountOf(value string) *LegAmount {
 }
 
 func (x x402Facts) paymentRef() *LegPaymentRef {
-	network, _ := json.Marshal(x.network) // a string always marshals
-	return &LegPaymentRef{Type: "x402.transaction", Value: x.transaction, Qualifiers: map[string]json.RawMessage{"network": network}}
+	return &LegPaymentRef{Type: "x402.transaction", Value: x.transaction, Qualifiers: map[string]string{"network": x.network}}
 }
 
 // readX402 reads every value a leg records from the rail's objects, never
@@ -238,8 +237,8 @@ func delivered(in Delivery, direction, role string) (Built, error) {
 	b := Built{Objects: map[string][]byte{}, AccountIDs: nonEmpty(in.AccountIDs...)}
 	m := LegMember{
 		Version: Version, Leg: LegDelivered, SealerRole: role, TermsRef: &in.TermsRef, ObservedAt: &in.ObservedAt,
-		Delivery: &LegDelivery{Direction: direction, ContentDigest: in.ContentDigest, Carrier: in.Carrier, Status: in.Status,
-			ShippedAt: in.ShippedAt, DeliveredAt: in.DeliveredAt, TrackingDigest: in.TrackingDigest},
+		Delivery: &LegDelivery{Direction: direction, ContentDigest: present(in.ContentDigest), Carrier: present(in.Carrier), Status: present(in.Status),
+			ShippedAt: present(in.ShippedAt), DeliveredAt: present(in.DeliveredAt), TrackingDigest: present(in.TrackingDigest)},
 	}
 	if len(in.Proof) > 0 {
 		m.Wrapped = []LegWrapped{b.wrap("delivery.proof", in.Proof)}
@@ -287,21 +286,17 @@ func TermsPayer(in Terms) (Built, error) {
 	b := Built{Objects: map[string][]byte{}, AccountIDs: nonEmpty(in.AccountIDs...)}
 	m := LegMember{Version: Version, Leg: LegTerms, SealerRole: RolePayer, Amount: in.Amount.member()}
 	if r := in.PaymentRef; r != nil {
-		ref := &LegPaymentRef{Type: r.Type, Value: r.Value, Qualifiers: map[string]json.RawMessage{}}
+		ref := &LegPaymentRef{Type: r.Type, Value: r.Value, Qualifiers: map[string]string{}}
 		for name, value := range r.Qualifiers {
 			if name == "type" || name == "value" {
 				return Built{}, errors.New("a payment reference qualifier cannot be named " + name + ": it would replace the reference's own member")
 			}
-			raw, err := json.Marshal(value)
-			if err != nil {
-				return Built{}, err
-			}
-			ref.Qualifiers[name] = raw
+			ref.Qualifiers[name] = value
 		}
 		m.PaymentRef = ref
 	}
 	if in.ContentDigest != "" || in.DescriptionDigest != "" {
-		m.Deliver = &LegDeliverable{ContentDigest: in.ContentDigest, DescriptionDigest: in.DescriptionDigest}
+		m.Deliver = &LegDeliverable{ContentDigest: present(in.ContentDigest), DescriptionDigest: present(in.DescriptionDigest)}
 	}
 	if in.ValidUntil != "" {
 		m.ValidUntil = &in.ValidUntil

@@ -62,6 +62,15 @@ func TestFixedBytesOfTheBuilders(t *testing.T) {
 	pin(t, "sent", built(t, sent, err))
 	got, err := DeliveredReceived(Delivery{TermsRef: strings.Repeat("a", 64), ObservedAt: "2026-10-01T12:00:05Z", ContentDigest: strings.Repeat("d", 64)})
 	pin(t, "received", built(t, got, err))
+	odd, err := DeliveredSent(Delivery{TermsRef: strings.Repeat("a", 64), ObservedAt: "2026-10-01T12:00:05Z", Carrier: "\xff"})
+	pin(t, "sent carrier not UTF-8", built(t, odd, err))
+	// Two qualifier names that would read the same once rewritten as UTF-8:
+	// each stays its own member, so the account in one is seen.
+	keys := buyerTerms()
+	keys.PaymentRef = &PaymentRef{Type: "x.other", Value: "v", Qualifiers: map[string]string{"\xfe": "account-1", "\xff": "safe"}}
+	keys.AccountIDs = []string{"account-1"}
+	_, err = TermsPayer(keys)
+	pin(t, "terms account under a name not UTF-8", fmt.Sprint(err))
 	_, err = DeliveredSent(Delivery{TermsRef: strings.Repeat("a", 64), ObservedAt: "2026-10-01T12:00:05Z"})
 	pin(t, "sent nothing", fmt.Sprint(err))
 
@@ -190,11 +199,37 @@ func TestTypedReadsEveryMember(t *testing.T) {
 		require.NoError(t, err, name)
 		assert.JSONEq(t, string(want), string(got), name)
 	}
-	_, err := Built{Member: map[string]any{"version": Version, "extra": 1}}.Typed()
-	assert.ErrorContains(t, err, `unknown field "extra"`)
+	for name, member := range map[string]map[string]any{
+		"an unknown member":   {"version": Version, "extra": 1},
+		"another case":        {"version": Version, "LEG": LegTerms},
+		"a nested other case": {"version": Version, "delivery": map[string]any{"Direction": "sent"}},
+		"text not UTF-8":      {"version": Version, "delivery": map[string]any{"direction": "sent", "carrier": "\xff"}},
+		"a value of another":  {"payment_ref": map[string]any{"type": 7}},
+	} {
+		_, err := Built{Member: member}.Typed()
+		assert.Error(t, err, name)
+	}
+}
+
+// A member an unregistered reference type qualifies, whatever its name or
+// value, stays a qualifier; an empty carrier and an empty wrapped list are
+// members, not absent ones.
+func TestTypedKeepsWhatALegCarries(t *testing.T) {
+	leg := Built{Member: map[string]any{"version": Version, "leg": LegDelivered, "sealer_role": RolePayee, "terms_ref": strings.Repeat("a", 64),
+		"observed_at": "2026-10-01T12:00:05Z", "delivery": map[string]any{"direction": "sent", "carrier": ""}, "wrapped": []any{},
+		"payment_ref": map[string]any{"type": "x.other", "value": "v", "TYPE": json.Number("7"), "n": nil, "Value": "w"}}}
+	m, err := leg.Typed()
+	require.NoError(t, err)
+	got, err := json.Marshal(m)
+	require.NoError(t, err)
+	want, err := leg.JSON()
+	require.NoError(t, err)
+	assert.JSONEq(t, string(want), string(got))
 }
 
 var fixedLegs = map[string]string{
+	"sent carrier not UTF-8":               "{\"delivery\":{\"carrier\":\"�\",\"direction\":\"sent\"},\"leg\":\"delivered\",\"observed_at\":\"2026-10-01T12:00:05Z\",\"sealer_role\":\"payee\",\"terms_ref\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0\"} |  | ",
+	"terms account under a name not UTF-8": "refusing to seal: the leg would carry an account identifier in clear",
 	"payee":                                "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-10-01T12:00:05Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"}]} | 8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3 | 0x1111111111111111111111111111111111111aaa,0x2222222222222222222222222222222222222bbb",
 	"payee receipt":                        "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-10-01T12:00:05Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"},{\"digest\":\"b8cc7dd5077a7f74fc0ab6a7289d7c4a1b60a09c605ddc290dea02911bb94bf5\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.receipt\"}]} | 8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3,b8cc7dd5077a7f74fc0ab6a7289d7c4a1b60a09c605ddc290dea02911bb94bf5 | 0x1111111111111111111111111111111111111aaa,0x2222222222222222222222222222222222222bbb",
 	"payee failed":                         "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-10-01T12:00:05Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"failed\",\"terms_ref\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"e436cee89c60ca33f8ead08a35fae577707ef7d2addf1b1dd59d0c84f578458a\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"}]} | e436cee89c60ca33f8ead08a35fae577707ef7d2addf1b1dd59d0c84f578458a | 0x1111111111111111111111111111111111111aaa,0x2222222222222222222222222222222222222bbb",

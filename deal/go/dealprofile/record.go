@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 )
@@ -68,15 +67,6 @@ func (SaleCutBody) isBody()             {}
 func (SaleCloseBody) isBody()           {}
 func (SaleUnpostBody) isBody()          {}
 func (AgentMoveBody) isBody()           {}
-
-// nilBodies are the nil pointers a Record's Body can hold: no body.
-var nilBodies = []Body{
-	(*IntentBody)(nil), (*BaselineBody)(nil), (*MessageBody)(nil), (*Claim)(nil), (*EvidenceBody)(nil),
-	(*DetailChangeBody)(nil), (*CheckBody)(nil), (*VerdictBody)(nil), (*ApprovalBody)(nil), (*ActionBody)(nil),
-	(*OutcomeBody)(nil), (*CloseBody)(nil), (*DisclosureBody)(nil), (*SaleBody)(nil), (*CounterpartyProfileBody)(nil),
-	(*ThreadBody)(nil), (*RulesVerdictBody)(nil), (*OutcomeNoteBody)(nil), (*ClaimAuthorityBody)(nil),
-	(*ThreadOpenedBody)(nil), (*SaleCutBody)(nil), (*SaleCloseBody)(nil), (*SaleUnpostBody)(nil), (*AgentMoveBody)(nil),
-}
 
 // newBody is the zero body of a record type, nil for no record type.
 func newBody(recordType string) Body {
@@ -145,9 +135,17 @@ type Record struct {
 	CounterpartyClass string
 }
 
+// isNoBody is whether body is nil or a nil pointer, of this package's types or
+// of one that embeds them. JSON writes both as null and no body type does
+// otherwise, and no method of a nil pointer may be called.
+func isNoBody(body Body) bool {
+	raw, err := json.Marshal(body)
+	return err == nil && string(raw) == "null"
+}
+
 // MarshalJSON is the record's JSON: {"x-deal-v0": block, "body": body}.
 func (r Record) MarshalJSON() ([]byte, error) {
-	if r.Body == nil || slices.Contains(nilBodies, r.Body) {
+	if isNoBody(r.Body) {
 		return nil, fmt.Errorf("dealprofile: a %s record has no body", r.Block.RecordType)
 	}
 	if t := r.Body.RecordType(); t != r.Block.RecordType {

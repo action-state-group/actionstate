@@ -72,6 +72,15 @@ func TestFixedBytesOfARecordOfEveryBody(t *testing.T) {
 	pin(t, "no body", marshalled(Record{Block: Block{RecordType: TypeClose}}))
 }
 
+// A nil pointer to a type of another package that embeds a body type is no
+// body either.
+type embedded struct{ CheckBody }
+
+func TestANilPointerToAnEmbeddingBodyIsNoBody(t *testing.T) {
+	_, err := json.Marshal(Record{Block: Block{RecordType: TypeCheck}, Body: (*embedded)(nil)})
+	assert.ErrorContains(t, err, "has no body")
+}
+
 var fixedRecords = map[string]string{
 	"intent pointer":                                   "{\"x-deal-v0\":{\"profile\":\"x-deal-v0\",\"canonicalization\":\"\",\"deal_id\":\"\",\"record_type\":\"intent\",\"seq\":1,\"at\":\"\"},\"body\":{\"verbatim_commitment\":\"\"},\"counterparty_class\":\"x\"}",
 	"intent pointer on another type":                   "error: json: error calling MarshalJSON for type *dealprofile.Record: dealprofile: intent body on a deal_note record",
