@@ -361,9 +361,8 @@ func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli
 	// A newcomer reads say or reason, not the findings (#4130).
 	if err != nil && result["verdict"] == "INVALID" {
 		const warn = " Do not rely on this file."
-		if n.Say != "" {
-			n.Say += warn
-		}
+		// The core leaves a line its pinned pack cannot fill out; the warning is still said.
+		n.Say = strings.TrimSpace(n.Say + warn)
 		if n.Reason != "" {
 			n.Reason += warn
 		}

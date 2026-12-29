@@ -95,3 +95,25 @@ func TestDealVerifyNarrationKeepsAnUnreadReport(t *testing.T) {
 		assert.Len(t, result["extensions"], 2, status)
 	}
 }
+
+// A pinned pack whose line cannot be filled does not take the warning with it.
+func TestDealVerifyWarnsWhenThePinnedLineCannotBeFilled(t *testing.T) {
+	dealFixture(t)
+	doc := fullPackDoc(t)
+	doc["entries"].(map[string]any)["say.verify.changed"] = "Changed {date}"
+	out, err := invoke(t, "", "profile", "update", "--profile", "deal", "--wording", writePackDoc(t, doc))
+	require.NoError(t, err, out)
+	var value map[string]any
+	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(dealVerifyDir, "v1-keep.json")), &value))
+	value["records"].([]any)[0].(map[string]any)["capsule_id"] = strings.Repeat("0", 64)
+	raw, err := json.Marshal(value)
+	require.NoError(t, err)
+	path := filepath.Join(t.TempDir(), "changed.json")
+	require.NoError(t, os.WriteFile(path, raw, 0o600))
+
+	out, err = invoke(t, "", "--profile", "deal", "verify", "--bundle", path)
+	require.Error(t, err, out)
+	var result map[string]any
+	require.NoError(t, json.NewDecoder(strings.NewReader(out)).Decode(&result), out)
+	assert.Equal(t, "Do not rely on this file.", result["say"])
+}
