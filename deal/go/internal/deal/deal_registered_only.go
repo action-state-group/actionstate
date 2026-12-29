@@ -8,6 +8,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // A witness Receipt that verifies but asserts no cll-continuity says only that
@@ -22,7 +23,7 @@ const (
 // receiptsAssertContinuity is whether a receipt of entries verifies for
 // statement under directory and asserts continuity.
 func receiptsAssertContinuity(entries interface{}, statement []byte, directory witness.Directory) bool {
-	signed, err := witness.ParseSignedCheckpoint(statement)
+	signed, err := evidencebook.ParseSignedCheckpoint(statement)
 	if err != nil {
 		return false
 	}
@@ -143,7 +144,7 @@ func (s *dealSession) markCopyReceipts(b, producer map[string]interface{}) (map[
 		if err != nil {
 			continue
 		}
-		signed, err := witness.ParseSignedCheckpoint(statement)
+		signed, err := evidencebook.ParseSignedCheckpoint(statement)
 		if err != nil {
 			continue
 		}

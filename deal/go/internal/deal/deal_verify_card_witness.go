@@ -28,6 +28,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 )
 
@@ -336,7 +337,7 @@ func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, ti
 	if err != nil {
 		return none("the witnesses you trust cannot be read")
 	}
-	signed, err := witness.ParseSignedCheckpoint(statement)
+	signed, err := evidencebook.ParseSignedCheckpoint(statement)
 	if err != nil {
 		return none("the checkpoint given with the card does not verify")
 	}

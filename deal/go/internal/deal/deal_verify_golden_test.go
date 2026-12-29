@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -168,6 +169,44 @@ const (
 	dealVerifyBundleDraftNow  = "draft-mih-zhang-agent-disclosure-bundle-03"
 )
 
+// earlierFormClaims is how many claims of a golden rest on a checkpoint in the
+// earlier form: each names the form once.
+var earlierFormClaims = map[string]int{
+	"composed": 6, "composed-member-binding-broken": 6, "history": 7, "history-one-deal-dropped": 3,
+	"v0-adjudicator": 1, "v0-cadence-with-failing-direct-receipt": 1, "v0-counterparty": 1, "v0-no-report-carrier": 1,
+	"v0-no-section": 1, "v0-own": 1, "v0-with-a-v1-section-too": 1,
+}
+
+// dropEarlierForm removes the finding that names the earlier checkpoint form
+// from the claims under v that can rest on a checkpoint, once from each, and
+// returns how many had it. Anywhere else it stays, and the comparison with the
+// golden fails.
+func dropEarlierForm(v any) (claims int) {
+	switch v := v.(type) {
+	case []map[string]any:
+		for _, item := range v {
+			claims += dropEarlierForm(item)
+		}
+	case []any:
+		for _, item := range v {
+			claims += dropEarlierForm(item)
+		}
+	case map[string]any:
+		for _, name := range []string{"checkpoint", "interval_coverage", "per_record_membership", "witnesses", "reader_witnesses"} {
+			claim, _ := v[name].(map[string]any)
+			findings, _ := claim["findings"].([]any)
+			if i := slices.Index(findings, any(checkpointEarlierForm)); i >= 0 {
+				claim["findings"] = slices.Delete(findings, i, i+1)
+				claims++
+			}
+		}
+		for _, item := range v {
+			claims += dropEarlierForm(item)
+		}
+	}
+	return claims
+}
+
 // dropNotRead checks and removes the one member capsulectl 0.1.29 added to a
 // verify report, which the rc47 goldens predate: not_read names exactly the
 // report's uninterpreted extensions, in order. Nested reports are walked.
@@ -224,6 +263,9 @@ func TestDealVerifyReaderMatchesRC47Goldens(t *testing.T) {
 			b = bytes.ReplaceAll(b, []byte(dealVerifyBundleDraftNow), []byte(dealVerifyBundleDraftRC47))
 			var norm dealVerifyResult
 			require.NoError(t, json.Unmarshal(b, &norm))
+			// The goldens' checkpoints are in the earlier claims form, which the
+			// core now names in a finding (#3902); verdicts are unchanged.
+			require.Equal(t, earlierFormClaims[name], dropEarlierForm(norm.Extensions)+dropEarlierForm(map[string]any{"witnesses": norm.Witnesses}), "claims that name the earlier form")
 			for _, extension := range norm.Extensions {
 				dropNotRead(t, extension)
 			}

@@ -1505,8 +1505,8 @@ if queued_run "queued: a failed package listing fails the pass" 1 "$qmod/rec6" C
   printf 'ok   queued: a failed package listing fails the pass\n'
 fi
 rm -rf "$qgo"
-# The race pass leaves only modernc.org packages uninstrumented: a race planted
-# in the module's own code still fails it, queued and as one go test run.
+# The race pass leaves only SQLite's translated C code uninstrumented: a race
+# planted in the module's own code still fails it, queued and as one go test run.
 cat > "$qmod/a/race_test.go" <<'GO'
 package a
 
@@ -1533,6 +1533,35 @@ for jobs in 2 ""; do
   fi
 done
 rm "$qmod/a/race_test.go"
+# The same race in stand-ins for the SQLite packages: the driver
+# (modernc.org/sqlite, which uses sync.Map) is instrumented, so it is reported;
+# the translated C code (modernc.org/sqlite/lib, modernc.org/libc) is not.
+# An uninstrumented driver makes the detector report races that are not there
+# (capsule-evidence#1534).
+cp "$qmod/go.mod" "$qroot/go.mod.kept"
+mkdir -p "$qmod/sq" "$qmod/modernc/sqlite/lib" "$qmod/modernc/libc"
+for m in sqlite libc; do
+  printf 'module modernc.org/%s\n\ngo 1.21\n' "$m" > "$qmod/modernc/$m/go.mod"
+  printf '\nrequire modernc.org/%s v1.0.0\n\nreplace modernc.org/%s => ./modernc/%s\n' "$m" "$m" "$m" >> "$qmod/go.mod"
+done
+for p in sqlite sqlite/lib libc; do
+  printf 'package %s\n\nfunc Race() int {\n\tn := 0\n\tdone := make(chan bool)\n\tgo func() { n++; done <- true }()\n\tn++\n\t<-done\n\treturn n\n}\n' \
+    "${p##*/}" > "$qmod/modernc/$p/race.go"
+done
+for c in "sqlite 1" "sqlite/lib 0" "libc 0"; do
+  p=${c% *} want_race=${c#* }
+  printf 'package sq\n\nimport (\n\t"testing"\n\n\tdep "modernc.org/%s"\n)\n\nfunc TestDep(t *testing.T) { dep.Race() }\n' "$p" > "$qmod/sq/sq_test.go"
+  if queued_run "race pass: modernc.org/$p" "$want_race" "$qmod/rec-dep" CAPSULE_TEST_PASS=race CAPSULE_TEST_JOBS=1 CAPSULE_TEST_PKGS=./sq; then
+    if (($(grep -c 'WARNING: DATA RACE' "$qmod/rec-dep.out") == want_race)) && grep -q '1 of 1 tests reported a result' "$qmod/rec-dep.out"; then
+      printf 'ok   race pass: a race in modernc.org/%s is %s\n' "$p" "$( ((want_race)) && echo reported || echo 'left out')"
+    else
+      printf 'FAIL race pass: modernc.org/%s, want %s race reports\n%s\n' "$p" "$want_race" "$(tail -20 "$qmod/rec-dep.out")"
+      fails=$((fails + 1))
+    fi
+  fi
+done
+rm -r "$qmod/sq" "$qmod/modernc"
+mv "$qroot/go.mod.kept" "$qmod/go.mod"
 qtmp=$(mktemp -d)
 printf 'package c\n\nfunc C() { undefined() }\n' > "$qmod/c/c.go"
 if queued_run "queued: a package without tests still builds" 1 "$qmod/rec4" CAPSULE_TEST_JOBS=2 TMPDIR="$qtmp"; then
