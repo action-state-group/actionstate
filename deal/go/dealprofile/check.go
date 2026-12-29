@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 )
@@ -37,6 +39,17 @@ type StageError struct {
 	// Causes are, at the schema stage, every failed leaf of the validation
 	// ("/location: why"); Detail is the first.
 	Causes []string
+	// Refused are, at the schema stage, the paths of the members a closed
+	// schema refused, whatever else failed. In a oneOf they may be another
+	// branch's members.
+	Refused [][]string
+	// Undecoded is the member name the strict decoder refused, when that is
+	// what failed.
+	Undecoded string
+	// Unknown are the members that are the record's only fault and that no
+	// schema of this version holds anywhere (xdealv1.Check sets it): a record
+	// of a newer version. The names are the sender's text.
+	Unknown []string
 }
 
 func (e *StageError) Error() string { return "[" + e.Stage + "] " + e.Detail }
@@ -472,9 +485,26 @@ func stageSchema(doc any) error {
 		}
 		var leaves []string
 		schemaLeaves(v, &leaves)
-		return &StageError{Stage: StageSchema, Detail: leaves[0], Causes: leaves}
+		return &StageError{Stage: StageSchema, Detail: leaves[0], Causes: leaves, Refused: RefusedMembers(v)}
 	}
 	return nil
+}
+
+// RefusedMembers are the paths, from the validated value, of the members a
+// validation error's closed schemas refused.
+func RefusedMembers(v *jsonschema.ValidationError) [][]string {
+	if k, ok := v.ErrorKind.(*kind.AdditionalProperties); ok && len(v.Causes) == 0 {
+		var paths [][]string
+		for _, n := range k.Properties {
+			paths = append(paths, append(slices.Clone(v.InstanceLocation), n))
+		}
+		return paths
+	}
+	var names [][]string
+	for _, c := range v.Causes {
+		names = append(names, RefusedMembers(c)...)
+	}
+	return names
 }
 
 var schemaPrinter = message.NewPrinter(language.English)
