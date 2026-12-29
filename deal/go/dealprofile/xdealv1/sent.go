@@ -120,7 +120,7 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 		// members this version does not know, so a fault of the pair takes it
 		// away (actionstate#4028).
 		var se *StageError
-		if errors.As(err, &se) && !pairStands(c.ActionID, p.Record[SettlementMember], p.AgentInput) {
+		if errors.As(err, &se) && len(se.Unknown) > 0 && !pairStands(c.ActionID, p.Record[SettlementMember], p.AgentInput) {
 			se.Unknown = nil
 		}
 		return Sent{}, err
@@ -129,26 +129,10 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 	if err != nil {
 		return Sent{}, err
 	}
-	if err := checkTermsMember(p.Record[SettlementMember], r); err != nil {
+	if err := checkPair(c.ActionID, p.Record[SettlementMember], r); err != nil {
 		return Sent{}, err
 	}
-	// A message may be sent before there is a deal, so its action_id is its
-	// conversation's (#3410); every other sent record's is its deal's.
-	scope, scopeName := r.Block.DealID, "deal_id"
-	msg, isMessage := r.Body.(*SentMessageBody)
-	if isMessage {
-		scope, scopeName = msg.Conversation, "conversation"
-	}
-	if c.ActionID != scope+SentSuffix {
-		return bad("action_id %q is not the record's %s followed by %s", c.ActionID, scopeName, SentSuffix)
-	}
 	ag, isAgree := asAgree(r.Body)
-	switch {
-	case r.Block.RecordType == TypePropose, isMessage:
-	case isAgree && (ag.Kind == KindDecline || ag.Kind == KindCancellation):
-	default:
-		return bad("a %s is not sent whole: only an offer, a message, a decline or a cancellation is", r.Block.RecordType)
-	}
 	out := Sent{Record: r, Digest: digest, CapsuleID: capsuleID, KeyID: signer}
 	if offer == nil || !isAgree {
 		return out, nil
@@ -242,25 +226,39 @@ func verifySignature(capsuleID string, envelope []byte, keyID string, publicKey 
 	return text, nil
 }
 
-// pairStands is whether the pair's Capsule and record still agree, on the rules
-// a newer version keeps: the action_id is the deal's or the conversation's, and
-// only an offer with one payment row carries a settlement member. It reads the
-// record passing over members it does not know.
-func pairStands(actionID string, member, input json.RawMessage) bool {
-	var r struct {
-		Block Block `json:"x-deal-v1"`
-		Body  struct {
-			Conversation string    `json:"conversation"`
-			TermsRows    TermsRows `json:"terms_rows"`
-		} `json:"body"`
+// checkPair is what a sent pair's Capsule and record must agree on: the
+// settlement member, the action_id, and a record that is sent whole.
+func checkPair(actionID string, member json.RawMessage, r Record) error {
+	if err := checkTermsMember(member, r); err != nil {
+		return err
 	}
-	if json.Unmarshal(input, &r) != nil {
+	// A message may be sent before there is a deal, so its action_id is its
+	// conversation's (#3410); every other sent record's is its deal's.
+	scope, scopeName := r.Block.DealID, "deal_id"
+	msg, isMessage := r.Body.(*SentMessageBody)
+	if isMessage {
+		scope, scopeName = msg.Conversation, "conversation"
+	}
+	if actionID != scope+SentSuffix {
+		return stageErr(StageSent, "action_id %q is not the record's %s followed by %s", actionID, scopeName, SentSuffix)
+	}
+	ag, isAgree := asAgree(r.Body)
+	switch {
+	case r.Block.RecordType == TypePropose, isMessage:
+	case isAgree && (ag.Kind == KindDecline || ag.Kind == KindCancellation):
+	default:
+		return stageErr(StageSent, "a %s is not sent whole: only an offer, a message, a decline or a cancellation is", r.Block.RecordType)
+	}
+	return nil
+}
+
+// pairStands is whether the pair passes checkPair once the members this
+// version does not know are taken out of its record.
+func pairStands(actionID string, member, input json.RawMessage) bool {
+	_, known := withoutUnknownMembers(input)
+	if known == nil {
 		return false
 	}
-	scope := r.Block.DealID
-	if r.Body.Conversation != "" {
-		scope = r.Body.Conversation
-	}
-	oneRow := r.Block.RecordType == TypePropose && len(PaymentRows(r.Body.TermsRows)) == 1
-	return actionID == scope+SentSuffix && (member != nil) == oneRow
+	r, err := Decode(known)
+	return err == nil && checkPair(actionID, member, r) == nil
 }

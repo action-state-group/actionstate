@@ -61,6 +61,8 @@ func TestReceiveSaysAFileOfANewerVersion(t *testing.T) {
 	}{
 		{"one", func(_, terms map[string]any) { terms["refunds"] = map[string]any{} }, " (refunds)"},
 		{"two", func(record, terms map[string]any) { terms["refunds"], record["body"].(map[string]any)["later"] = 1, 2 }, " (later, refunds)"},
+		// The pair is read without it, not as the conversation it looks like.
+		{"a name that differs in case", func(record, _ map[string]any) { record["body"].(map[string]any)["Conversation"] = "other" }, " (Conversation)"},
 		{"a long name", func(_, terms map[string]any) { terms[long] = 1 }, " (" + strings.Repeat("x", 40) + "…)"},
 		{"line break and terminal codes", func(_, terms map[string]any) { terms["a\x1b[31m\n\u202eb"], terms["refunds"] = 1, 2 }, ""},
 		{"many", func(_, terms map[string]any) {
