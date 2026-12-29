@@ -49,7 +49,8 @@ month (§4).
 ## Dependency boundary
 
 **Owns:** the derivation tokens `standard_history/1` to `standard_history/8` (the registry they
-belong to, `REGISTRY.md` §16, no longer lists them; this document defines them),
+belong to, `REGISTRY.md` §16, no longer lists them; this document defines them), the token family
+`standard_history_slice_<currency>_<decade>/1` and its card `standard_history_slice/1` (§20),
 the deal entry and the counting rules (§5, §11, §12, §14, §15, §16, §17), the card and its members (§4, §11.6,
 §12, §14, §15, §16), the card properties (§6, §11.7, §12, §14, §15, §16), the member `counterparty_class` and its three values (§7), the record
 kind `receipt_document` (§8), and the card statement and the check `card_registered` (§13).
@@ -2232,8 +2233,9 @@ A disclosure of more to a named requester is SH-6, never a sliced card.
 - **Differencing** (§9, §11.9): a holder key that serves Standard Histories under
   `inference-service-history/0`, `/1` or `/2` MUST NOT serve this derivation either.
 
-**Documents and vectors.** A counting table, a wording pack and their digests, the vectors
-(`testdata/standard-history-v0/`) and the token family's entry in `REGISTRY.md`, which registers the pattern of §20.1, come with the code.
+**Documents and vectors.** A counting table, a wording pack, their digests and the vectors
+(`testdata/standard-history-v0/`) come with the code. The token family of §20.1 is defined by this
+document, like `/1` to `/8`, and `REGISTRY.md` §16 does not list it.
 The vectors cover: each floor value; a slice with no deal; a deal of 1,000.00 units in the decade
 of 1,000 and one of 999.99 in the decade below it; 9 and 10 sales; a purchase beside 9 sales with a dispute
 received and finally lost, not made good, which leaves the floor `under_10`, is in neither
