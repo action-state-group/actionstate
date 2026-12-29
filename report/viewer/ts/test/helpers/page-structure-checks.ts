@@ -142,6 +142,8 @@ export function readSnapshot(
       // A command a row's closed gloss gives (data-command, #691; the History card gloss, #743) is that row's own: it
       // names the tool where the reader runs it, not a tool named above the checks (#549).
       if (el.closest("[data-command]") !== null) continue;
+      // The banner's ruled sentence, where `markRuledSentence` found it exactly (actionstate#4117).
+      if (el.closest("[data-ruled-sentence]") !== null) continue;
       // The first screen's evidence fold (closed on the page; a snapshot opens every toggle) and its printed copy give the Result's digest and the check
       // command where the reader runs it (actionstate#3307), as a row's closed gloss does. These two only: the
       // same value anywhere else, in any other fold too, still counts.

@@ -8,9 +8,12 @@ import {
   trustBall,
   trustGlyphState,
   CHECKS_PASSED_LIMIT,
+  DEAL_PARTIAL_COMMAND,
+  DEAL_PARTIAL_LINE,
   trustSeal,
   type TrustGlyphState,
 } from "./trust-glyph.js";
+import { dealBookFailure } from "./deal-book-check.js";
 import {
   dealStandaloneReportFailures,
   type StandaloneReportFailure,
@@ -717,6 +720,11 @@ function renderVerificationBanner(
     bar.append(word, " ");
   }
   const banner = element("span", model.line);
+  // "Checked in part" says what was not run, and how to run it, in place of a passing line (actionstate#4117).
+  if (trust === "partial") {
+    banner.textContent = DEAL_PARTIAL_LINE;
+    banner.append(element("code", DEAL_PARTIAL_COMMAND));
+  }
   banner.className = "cv-pill";
   banner.dataset.verify = model.state;
   banner.dataset.verdict = model.verdict;
@@ -757,12 +765,40 @@ function renderVerificationBanner(
     node.style.marginInline = "auto";
   };
   cardWidth(bar);
+  // "Checked in part" adds lines above a receipt, and its first screen at phone width must still hold the item: the
+  // link shares the headline's row, the line takes its own under them, and the gaps close up (actionstate#4117).
+  const tight = receiptPage && trust === "partial";
+  if (tight) {
+    banner.style.order = "1";
+    banner.style.flexBasis = "100%";
+    bar.style.rowGap = "0.25rem";
+    bar.style.marginBottom = "0.375rem";
+  }
   root.append(bar);
-  if (model.detail !== "") {
-    const detail = element("p", model.detail);
+  // The detail paragraph under it. Under "Checked in part" it starts with what the line it replaced said of the witness:
+  // the missing one, or whose check found one.
+  const witnessLine =
+    trust !== "partial" || model.line === VERIFICATION_BANNER_LINES.verified
+      ? ""
+      : model.line === VERIFICATION_BANNER_LINES.noWitness
+        ? CHECKS_PASSED_LIMIT
+        : model.line;
+  if (witnessLine !== "" || model.detail !== "") {
+    const detail = element("p", witnessLine === "" ? model.detail : "");
+    if (witnessLine !== "") {
+      const witnessSaid = element("span", witnessLine);
+      witnessSaid.dataset.bannerWitnessLine = "";
+      detail.append(witnessSaid);
+      // Some of those lines end without a stop; the sentence after them must not run on.
+      if (model.detail !== "")
+        detail.append(
+          `${/[.!?]$/u.test(witnessLine) ? "" : "."} ${model.detail}`,
+        );
+    }
     detail.className = "cv-banner-detail";
     detail.dataset.bannerDetail = "";
     cardWidth(detail);
+    if (tight) detail.style.marginBottom = "0.5rem";
     root.append(detail);
   }
   // On a receipt page, capsulectl's verified witness time of the holder's
@@ -3318,6 +3354,7 @@ type PageReportFailure =
   | "countersign"
   | "unbound"
   | "payloads"
+  | "book"
   | "other-side-signature";
 /** capsulectl's reading, not a check this page ran: never under "Failed on this page" (Sherlock2). */
 const REPORTED_BY_CAPSULECTL = "Reported by the verifier";
@@ -3358,6 +3395,8 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   // A carried check report naming another file (#1135).
   unbound:
     "Didn't verify: the check report this page carries does not match this file.",
+  // A part of the x-deal-v1 book that is not what its record sealed, or cannot be read (actionstate#4117).
+  book: "Didn't verify: this file holds contents that do not match what a step sealed.",
   // Carried payloads that miss their hash (#3799).
   payloads:
     "Didn't verify: this file holds contents that do not match what a step sealed.",
@@ -9031,6 +9070,9 @@ async function drawVerifiedContext(
             ] as const)
           : []),
         ...((await dealStandaloneReportFailures(bundle)) ?? []),
+        ...((await dealBookFailure(bundle, options.candidateKeys)) === null
+          ? []
+          : (["book"] as const)),
         ...(options.verifierReport !== undefined &&
         reportNamesAnotherBundle(context, options.verifierReport)
           ? (["unbound"] as const)
@@ -9409,6 +9451,7 @@ async function drawVerifiedContext(
       bookFailed ||
       moduleRefused ||
       coverage.uncheckpointed > 0,
+    dealRules: isDealReceipt(bundle),
   });
   // A deal receipt that did not verify and draws no receipt: its page says so in the reader's words (#557).
   const refusedDeal =
@@ -9481,13 +9524,7 @@ async function drawVerifiedContext(
               receipt.bookWitness.r1 === true
               ? withheldWitnessLine(receipt.bookWitness, "banner")
               : uncheckedWitnessLine(receipt)
-            : // Under "Checks passed" an x-deal-v1 receipt's pill says what was not checked (#3418). Every other page, and
-              // a more exact witness line (the verifier made the check, or none reported), reads as before.
-              trust === "checked" &&
-                said.line === VERIFICATION_BANNER_LINES.noWitness &&
-                isDealReceipt(bundle)
-              ? CHECKS_PASSED_LIMIT
-              : said.line;
+            : said.line;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
@@ -10206,7 +10243,9 @@ async function drawVerifiedContext(
         reading?.kind === "fail" &&
         reading.why === "report" &&
         reading.counterpartyHalf === "failed",
-      reportFailedOther: reportFailed.some((f) => f !== "unbound"),
+      reportFailedOther: reportFailed.some(
+        (f) => f !== "unbound" && f !== "book",
+      ),
       unbound: reportFailed.includes("unbound"),
       role: dealHolderRole(bundle),
       alteredSteps,
@@ -10223,6 +10262,14 @@ async function drawVerifiedContext(
           checks,
         ),
     });
+    // The page's own finding on the deal book (#4117): something was changed, unless a check above already says so.
+    if (
+      reportFailed.includes("book") &&
+      !checks.failed.some(
+        (id) => id === "record-digests" || id === "producer-signatures",
+      )
+    )
+      causes.unshift(DEAL_FAILURE_WORDS.changed);
     const box = element("section");
     box.dataset.dealFailure = "";
     const headline = element("h2", DEAL_FAILURE_WORDS.headline);

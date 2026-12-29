@@ -1,0 +1,6 @@
+# #4117: an x-deal-v1 receipt reads "Checked in part" and says the deal rules were not checked, in place of
+# "Checks passed". The deal receipt is the only page kind that changes.
+receipt-deal-1280-dark
+receipt-deal-1280-light
+receipt-deal-393-dark
+receipt-deal-393-light

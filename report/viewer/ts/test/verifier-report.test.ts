@@ -520,7 +520,8 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       root.querySelector<HTMLElement>("[data-verify]")?.dataset.verdict,
     ).toBe("valid");
     // The report gave no answer for the book's witness check, so the page says it did not check (hand run 0.36.0, N1).
-    expect(root.querySelector("[data-verify]")?.textContent).toBe(
+    // Under "Checked in part" it is the line below the top one (#4117).
+    expect(root.querySelector("[data-banner-witness-line]")?.textContent).toBe(
       OWN_COPY_NO_WITNESS_RECEIPT_LINE,
     );
   });
@@ -617,7 +618,11 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       // Sherlock2 lifted the earlier "never draws the log line" rule on the #1320 thread: AAC verification-display-v0.md 6.2 fixes this line for an unwitnessed log.
       // With capsulectl's report and no answer for the book's witness check the page says it did not check it (hand run
       // 0.36.0, N1); with no report AAC's own line for an unwitnessed log stands.
-      expect(root.querySelector("[data-verify]")?.textContent).toBe(
+      expect(
+        root.querySelector(
+          r === undefined ? "[data-verify]" : "[data-banner-witness-line]",
+        )?.textContent,
+      ).toBe(
         r === undefined
           ? "No outside witness has vouched for this log"
           : OWN_COPY_NO_WITNESS_RECEIPT_LINE,
