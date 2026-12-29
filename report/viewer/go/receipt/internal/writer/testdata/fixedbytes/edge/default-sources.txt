@@ -1,0 +1,30 @@
+"."
+  .
+  ../../src/capsule_viewer/static/kit.css
+  ../../src/capsule_viewer/static/kit-dark.css
+  ../../ts/src/wording/dealing.en.json
+  ../../ts/src/page-skeleton.json
+"go/receipt"
+  go/receipt
+  src/capsule_viewer/static/kit.css
+  src/capsule_viewer/static/kit-dark.css
+  ts/src/wording/dealing.en.json
+  ts/src/page-skeleton.json
+"/checkout/report/viewer/go/receipt"
+  /checkout/report/viewer/go/receipt
+  /checkout/report/viewer/src/capsule_viewer/static/kit.css
+  /checkout/report/viewer/src/capsule_viewer/static/kit-dark.css
+  /checkout/report/viewer/ts/src/wording/dealing.en.json
+  /checkout/report/viewer/ts/src/page-skeleton.json
+"a/b/../c/"
+  a/b/../c/
+  src/capsule_viewer/static/kit.css
+  src/capsule_viewer/static/kit-dark.css
+  ts/src/wording/dealing.en.json
+  ts/src/page-skeleton.json
+""
+  
+  ../../src/capsule_viewer/static/kit.css
+  ../../src/capsule_viewer/static/kit-dark.css
+  ../../ts/src/wording/dealing.en.json
+  ../../ts/src/page-skeleton.json
