@@ -16,8 +16,7 @@ on:
   pull_request:
     paths:
       - internal/plugin/agentdocs/skills/capsulectl-discover/**
-      - skills/deal/**
-      - skills/evidencebook-report/**
+      - skills/**
       - deal/go/**
       - report/go/**
       - internal/plugin/**
