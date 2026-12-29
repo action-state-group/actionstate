@@ -43,8 +43,24 @@ var vocabulary = sync.OnceValue(func() map[string]bool {
 	return names
 })
 
-// decoderRefused is what the strict decoder says of a member it does not know.
-var decoderRefused = regexp.MustCompile(`unknown field ("(?:[^"\\]|\\.)*")`)
+// decoderRefused is the whole of what encoding/json says of a member it does
+// not know.
+var decoderRefused = regexp.MustCompile(`^json: unknown field ("(?:[^"\\]|\\.)*")$`)
+
+// undecoded is the member name the strict decoder's error err names, "" for
+// any other error. Only the decoder's own error is read: other messages carry
+// the sender's text.
+func undecoded(err error) string {
+	for errors.Unwrap(err) != nil {
+		err = errors.Unwrap(err)
+	}
+	if m := decoderRefused.FindStringSubmatch(err.Error()); m != nil {
+		if name, err := strconv.Unquote(m[1]); err == nil {
+			return name
+		}
+	}
+	return ""
+}
 
 // unknownMembers are the members of the record raw, which failed the schema
 // stage, that are its only fault: each is refused and held by no schema of
@@ -86,10 +102,8 @@ func unknownMembers(raw []byte) []string {
 		// The strict decoder gives only the name, and runs before the typed v0
 		// schemas: a name held twice could take a bad value out with it, so it
 		// keeps the old words.
-		if m := decoderRefused.FindStringSubmatch(se.Detail); m != nil {
-			if name, err := strconv.Unquote(m[1]); err == nil && !vocabulary()[name] && takeOne(v, name) {
-				found = append(found, name)
-			}
+		if name := se.Undecoded; name != "" && !vocabulary()[name] && takeOne(v, name) {
+			found = append(found, name)
 		}
 		if len(found) == before {
 			return nil

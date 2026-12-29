@@ -43,6 +43,9 @@ type StageError struct {
 	// schema refused, whatever else failed. In a oneOf they may be another
 	// branch's members.
 	Refused [][]string
+	// Undecoded is the member name the strict decoder refused, when that is
+	// what failed.
+	Undecoded string
 	// Unknown are the members that are the record's only fault and that no
 	// schema of this version holds anywhere (xdealv1.Check sets it): a record
 	// of a newer version. The names are the sender's text.

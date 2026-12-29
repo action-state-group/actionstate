@@ -255,7 +255,9 @@ func check(doc any, raw []byte) error {
 	}
 	r, err := Decode(raw)
 	if err != nil {
-		return stageErr(StageSchema, "%v", err)
+		out := stageErr(StageSchema, "%v", err)
+		out.Undecoded = undecoded(err)
+		return out
 	}
 	return checkRecord(r)
 }

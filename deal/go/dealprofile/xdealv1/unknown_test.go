@@ -126,4 +126,12 @@ func TestAnUnknownMemberHidesNoOtherFault(t *testing.T) {
 	body["zz_newer"], body["shown_options"] = 1, map[string]any{"hold": "Hold", "zz_newer": ""}
 	require.True(t, errors.As(xdealv1.Check(approval), &se))
 	assert.Empty(t, se.Unknown)
+
+	// A name that reads as the decoder's words takes nothing else with it.
+	delete(body, "zz_newer")
+	delete(body, "shown_options")
+	body["shown_options"] = map[string]any{"hold": "Hold", "zz_bad": ""}
+	approval[`unknown field "zz_bad"`] = 1
+	require.True(t, errors.As(xdealv1.Check(approval), &se))
+	assert.Empty(t, se.Unknown)
 }
