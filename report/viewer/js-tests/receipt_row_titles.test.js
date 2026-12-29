@@ -104,8 +104,10 @@ describe.each(Object.entries(COPIES))("the stamps on the %s copy", (_, { bundle,
 
   it.each([
     ["no answer", {}, "Not checked here."],
-    ["a failed half", { counterparty_half: "failed" }, `The ${holder}'s verifier reported: at least one does not verify.`],
-    ["a half the page failed", { counterparty_half: "verified", counterparty_half_page: "fail" }, "Checked here: at least one does not verify."],
+    ["a failed half", { counterparty_half: "failed" }, `The ${holder}'s verifier reported: the check did not pass.`],
+    ["a half the page failed", { counterparty_half: "verified", counterparty_half_page: "fail" }, "Checked here: the check did not pass."],
+    ["a half with a bad signature", { counterparty_half: "verified", counterparty_half_page: "fail", counterparty_half_lines: { signature: "fail" } }, "Checked here: at least one does not verify."],
+    ["halves that differ", { counterparty_half: "verified", counterparty_half_page: "fail", counterparty_half_lines: { signature: "pass", same: "fail" } }, "Checked here: the two sides do not match."],
     ["a reported half", { counterparty_half: "verified" }, "Reported, not checked here."],
     ["a half the page checked", { counterparty_half: "verified", counterparty_half_page: "pass" }, "Checked here: both verify."],
   ])("are named for what they are about, and say what was found: %s", async (_, assurance, expected) => {
@@ -127,12 +129,30 @@ describe("what the list of steps says beside the steps", () => {
     return renderInto(lib, module, model, "L2").L0.querySelector('[data-surface="steps"]');
   };
   const said = (panel, mark) => [...panel.querySelectorAll(mark)].map((n) => n.textContent);
-  const act = (step, value) => { step.act = { value, src: step.record ? { bundle: "/records" } : null }; };
+  // The shared copy's holder is the seller, so the buyer's records are in the other book.
+  const act = (step, value) => {
+    step.act = { value, src: { bundle: "/records" } };
+    step.book = { value: /^return_received_/.test(value) ? "holder" : "other", src: { bundle: "/records" } };
+  };
 
   it("says that the other side's book has two versions, on the receipt itself", async () => {
     expect(said(await steps(() => {}), "[data-fork]")).toEqual([]);
     const panel = await steps((m) => { m.rests_on.counterparty.fork_at = 2; });
     expect(said(panel, "[data-fork]")).toEqual(["The buyer signed two different records for one place: the buyer's book has two versions from record 2."]);
+  });
+
+  it("does not take the buyer's own claim of receipt for the seller's record", async () => {
+    const panel = await steps((m) => {
+      act(m.sealed_steps[0], "return_unused");
+      act(m.sealed_steps[1], "return_received_unused");
+      m.sealed_steps[1].book = m.sealed_steps[0].book;
+    });
+    expect(said(panel, "[data-no-receipt]")).toHaveLength(1);
+  });
+
+  it("names neither side where the holder's role is not known", async () => {
+    const panel = await steps((m) => { m.role = null; m.rests_on.counterparty.fork_at = 2; });
+    expect(said(panel, "[data-fork]")).toEqual(["The other side signed two different records for one place: its book has two versions from record 2."]);
   });
 
   it.each([
