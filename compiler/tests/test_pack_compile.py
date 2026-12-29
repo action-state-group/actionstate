@@ -1001,9 +1001,16 @@ class UnreadableSource(unittest.TestCase):
             pack_compile.main(["compile", str(source), "--out", "out/x"])
         self.assertNotIn("retryable", out.getvalue())
 
-    def test_a_missing_source_is_not_marked(self):
-        with self.assertRaises(FileNotFoundError):
-            pack_compile.main(["validate", "no-such-pack.yaml"])
+    def test_a_path_with_no_source_file_is_refused_as_an_invalid_source_is(self):
+        for argv in (["validate", "no-such-pack.yaml"], ["validate", str(REPO_ROOT / "packs")],
+                     ["compile", "no-such-pack.yaml", "--out", "out/x"]):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(pack_compile.main(argv), 1, argv)
+            answer = json.loads(out.getvalue())
+            self.assertFalse(answer["valid"], argv)
+            self.assertIn("no pack source file at", answer["issues"][0])
+            self.assertFalse(answer.get("retryable"), argv)
 
 
 if __name__ == "__main__":
