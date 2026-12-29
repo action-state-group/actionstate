@@ -265,6 +265,11 @@ type SendIn struct {
 // bound) are stored in one transaction, and the evidence is appended. A
 // check authorizes one payment: a second send on it is refused.
 func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (PaymentSent, error) {
+	// Settle would refuse this leg after the rail has the money
+	// (errRefundMark), so the send refuses it first.
+	if in.Reverses != "" && len(in.Marks) > 0 {
+		return PaymentSent{}, errRefundMark()
+	}
 	p, err := s.loadPayerLeg(ctx, dealID, in.Check, in.Row, in.Reverses, in.Statements, in.Marks, in.RemedyRow, true)
 	if err != nil {
 		return PaymentSent{}, err

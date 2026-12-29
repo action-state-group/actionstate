@@ -213,6 +213,9 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 		if err := s.refuseOrderRecord(ctx, d, entry.Payloads[0]); err != nil {
 			return placeappend.Try{}, err
 		}
+		if err := refundTakesNoMark(entry.Payloads[0]); err != nil {
+			return placeappend.Try{}, err
+		}
 		entry.Members = in.Members
 		bookAppendHook()
 		try := placeappend.Try{Entry: entry, Done: func(stored evidencebook.Record) error {
