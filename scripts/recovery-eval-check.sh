@@ -47,7 +47,8 @@ next_steps() {
 What to do (maintainer), for the commit being released, ${RECOVERY_RELEASE:-HEAD}. DIR below is an actionstate
 checkout at that commit; the scripts are evidence-network/loop's.
   A product stale only on the grader needs no paid run: in loop, python3 scripts/recovery_eval.py rescore
-  --evidencebook DIR --findings findings/<run>, then merge by pull request. If rescore refuses, run again.
+  --evidencebook DIR --findings findings/<run>, then merge by pull request. If that run is the baseline's, also run
+  recovery_gate.py update and verify (below) and commit the baseline with the findings. If rescore refuses, run again.
   1. Get the spend approved: a full run of all seeds was about USD 11, a run of one product less.
   2. In evidence-network/loop, run the workflow recovery-eval-run with release=<that commit, full SHA> and
      spent_before=<total_usd of the latest ledger>. Add only=<product> when just that product is stale and its seeds,
