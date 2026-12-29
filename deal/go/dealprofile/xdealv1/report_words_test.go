@@ -3,6 +3,7 @@
 package xdealv1
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -133,6 +135,22 @@ func wordsCases(t *testing.T) []wordsCase {
 	add("the default leaf format named", true, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "inclusion")["leaf"] = "cll-02" })
 	add("an empty leaf format", false, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "inclusion")["leaf"] = "" })
 	add("another leaf format", false, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "inclusion")["leaf"] = "mmr-profile-01" })
+	for _, c := range []struct {
+		name, leaf string
+		ok         bool
+	}{
+		{"an mmr-profile-01 proof", "mmr-profile-01", true},
+		{"an mmr-profile-01 proof that names no leaf", "", false},
+		{"a leaf format no reader takes", "cll-03", false},
+	} {
+		one := mmrWordsCase(t, base.Words)
+		one.Name, one.OK = c.name, c.ok
+		var w ReportWords
+		require.NoError(t, json.Unmarshal(one.Words, &w))
+		w.Lines[0].Inclusion.Leaf = c.leaf
+		one.Words = extJSON(t, w)
+		cases = append(cases, one)
+	}
 	add("a Capsule that carries a signature", false, func(_ *wordsCase, w map[string]any) {
 		member(line(w, 0), "capsule")["signature"] = map[string]any{"deal_id": "another deal"}
 	})
@@ -281,4 +299,61 @@ func TestTheCommitmentMemberIsReadByItsExactName(t *testing.T) {
 	}
 	assert.Equal(t, "aa", committedInput(capsule("agent_input_digest")))
 	assert.Nil(t, committedInput(capsule("AGENT_INPUT_DIGEST")))
+}
+
+// mmrWordsCase is the words of a deal whose journal log has the
+// mmr-profile-01 leaf: the first line of the base words, its intent cited by
+// a new agreement and appended to that buyer's journal.
+func mmrWordsCase(t *testing.T, baseWords json.RawMessage) wordsCase {
+	t.Helper()
+	ctx := context.Background()
+	var words ReportWords
+	require.NoError(t, json.Unmarshal(baseWords, &words))
+	line := words.Lines[0]
+	intent, err := Decode(line.Record)
+	require.NoError(t, err)
+	d := newBundleDealCiting(t, nil, func(string) Record { return intent })
+	log, err := d.buyer.shelf.Journal(ctx)
+	require.NoError(t, err)
+	d.buyer.tick()
+	sealed, err := log.Append(ctx, evidencebook.Entry{RecordType: "deal_step", EpistemicType: evidencebook.ProducerClaim,
+		Payloads: [][]byte{jcsOf(t, intent)}})
+	require.NoError(t, err)
+	d.buyer.tick()
+	_, err = d.buyer.cadence.Stamp(ctx, d.buyer.now)
+	require.NoError(t, err)
+	cps, err := log.Checkpoints(ctx)
+	require.NoError(t, err)
+	require.NotEmpty(t, cps)
+	at := cps[len(cps)-1]
+	bundle, err := log.Bundle(ctx, evidencebook.BundleRequest{Root: sealed.RecordID, Include: []string{sealed.RecordID}, At: &at, DisclosureRecordedElsewhere: true})
+	require.NoError(t, err)
+	var doc struct {
+		Records     []map[string]json.RawMessage `json:"records"`
+		Disclosures map[string]struct {
+			Header json.RawMessage `json:"agent_input"`
+		} `json:"disclosures"`
+		Certificate struct {
+			Leaf        string `json:"leaf"`
+			Memberships map[string]struct {
+				Proof WordsInclusion `json:"inclusion_proof"`
+			} `json:"memberships"`
+		} `json:"completeness_certificate"`
+	}
+	require.NoError(t, json.Unmarshal(bundle.JSON, &doc))
+	require.Equal(t, "mmr-profile-01", doc.Certificate.Leaf)
+	require.Len(t, doc.Records, 1)
+	for name := range canonical.LocalOnlyFields {
+		delete(doc.Records[0], name)
+	}
+	line.Checkpoint = 0
+	line.Header, line.Capsule = doc.Disclosures[sealed.RecordID].Header, extJSON(t, doc.Records[0])
+	line.Inclusion = doc.Certificate.Memberships[sealed.RecordID].Proof
+	agreement, err := VerifyBook(d.buyerAgPair)
+	require.NoError(t, err)
+	ag, ok := asAgree(agreement.Record.Body)
+	require.True(t, ok)
+	return wordsCase{Audience: dealprofile.AudienceKeep, DealID: agreement.Record.Block.DealID,
+		CheckpointKey: ag.CheckpointKey, Intent: ag.Intent.Digest,
+		Words: extJSON(t, ReportWords{Checkpoints: []json.RawMessage{extJSON(t, at)}, Lines: []WordsLine{line}})}
 }

@@ -46,17 +46,17 @@ func TestAPartsUnknownValueIsKeptAndItsFailureIsNot(t *testing.T) {
 	broken := errors.New("broken")
 	require.Equal(t, broken, u.passes(broken))
 	require.NoError(t, u.passes(nil))
-	require.NoError(t, u.passes(&UnknownValueError{Field: fieldLeaf, Value: "mmr-profile-01", Refusal: errRefused}))
+	require.NoError(t, u.passes(&UnknownValueError{Field: fieldLeaf, Value: "cll-03", Refusal: errRefused}))
 	require.ErrorIs(t, u.verdict(nil), errRefused)
 }
 
 func TestUnknownValueKeepsTheFirst(t *testing.T) {
 	var u unknownValues
-	require.True(t, u.unknown(fieldLeaf, "mmr-profile-01", errRefused))
+	require.True(t, u.unknown(fieldLeaf, "cll-03", errRefused))
 	require.True(t, u.unknown(fieldRowsState, "partly", errRefused))
 	var got *UnknownValueError
 	require.ErrorAs(t, u.verdict(nil), &got)
-	assert.Contains(t, got.Note(), `(words.inclusion.leaf: "mmr-profile-01")`)
+	assert.Contains(t, got.Note(), `(words.inclusion.leaf: "cll-03")`)
 }
 
 func TestUnknownValuePrintsOnlyPlainShortValues(t *testing.T) {
@@ -137,10 +137,10 @@ func TestWordsInAnUnknownLeafFormat(t *testing.T) {
 		edit(&w)
 		return verifyWords(w, c.Audience, c.DealID, AgreeBody{CheckpointKey: c.CheckpointKey, Intent: &Ref{Digest: c.Intent}})
 	}
-	later := func(w *ReportWords) { w.Lines[0].Inclusion.Leaf = "mmr-profile-01" }
+	later := func(w *ReportWords) { w.Lines[0].Inclusion.Leaf = "cll-03" }
 	var unknown *UnknownValueError
 	require.ErrorAs(t, verify(cases[0], later), &unknown)
-	assert.Equal(t, []string{fieldLeaf, "mmr-profile-01"}, []string{unknown.Field, unknown.Value})
+	assert.Equal(t, []string{fieldLeaf, "cll-03"}, []string{unknown.Field, unknown.Value})
 
 	require.ErrorContains(t, verify(cases[0], later), "in a leaf format no reader takes")
 	var stage *dealprofile.StageError

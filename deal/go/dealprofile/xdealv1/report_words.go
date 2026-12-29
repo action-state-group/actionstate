@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/bits"
+	"slices"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -243,9 +244,14 @@ func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleI
 			(*list.to)[i] = b
 		}
 	}
-	// The default leaf format is the only one this version reads, so a proof in
-	// another is not checked.
-	if p.Leaf != "" && p.Leaf != string(mmr.LeafFormatCLL02) {
+	// A proof that names no leaf format is a cll-02 one; a journal whose log
+	// has the mmr-profile-01 leaf names it. A proof in any other format is
+	// not checked.
+	format := mmr.LeafFormatCLL02
+	if p.Leaf != "" {
+		format = mmr.LeafFormat(p.Leaf)
+	}
+	if !slices.Contains(knownValues[fieldLeaf], string(format)) {
 		// What no leaf format changes is still checked.
 		refused := stageErr(StageReport, "the x-deal-v1 extension: an inclusion proof of the words is in a leaf format no reader takes")
 		if !inclusionShape(proof) || !u.unknown(fieldLeaf, p.Leaf, refused) {
@@ -253,7 +259,7 @@ func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleI
 		}
 		return nil
 	}
-	if !mmr.VerifyHexInclusionWithLeafFormat(mmr.LeafFormatCLL02, root, p.Size, p.LeafIndex, capsuleID, proof) {
+	if !mmr.VerifyHexInclusionWithLeafFormat(format, root, p.Size, p.LeafIndex, capsuleID, proof) {
 		return bad
 	}
 	return nil

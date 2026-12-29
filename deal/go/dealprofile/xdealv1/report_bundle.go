@@ -115,9 +115,9 @@ func (w *WordsLine) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, (*plain)(w))
 }
 
-// UnmarshalJSON implements json.Unmarshaler. The leaf format is left out,
-// or is a name: verifyWords checks only the default's, and reads another as
-// one this version does not know.
+// UnmarshalJSON implements json.Unmarshaler. The leaf format is left out
+// (cll-02), or is a name: verifyWords checks cll-02 and mmr-profile-01, and
+// reads another as one this version does not know.
 func (w *WordsInclusion) UnmarshalJSON(data []byte) error {
 	type plain WordsInclusion
 	if err := statedMembers(data, "an inclusion proof of the words", "v", "kind", "size", "leaf_index", "witness", "peaks_left", "peaks_right"); err != nil {
