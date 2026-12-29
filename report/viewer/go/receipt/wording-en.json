@@ -1700,6 +1700,8 @@
     "deal.closing.failed.witness": "The signatures and the order of these records passed. The witness time-stamp failed its check, so no outside party confirms when they were sealed.",
     "deal.closing.failed.witness.reported": "The verifier reported that the signatures and the order of these records passed. The witness time-stamp failed its check, so no outside party confirms when they were sealed.",
     "deal.closing.unchecked": "Nothing on this page was checked, so it does not show that these records are unchanged. Download the proof file and run capsulectl deal verify --bundle on it.",
+    "deal.replaced.newer": "This page does not show the newer terms.",
+    "deal.replaced.unknown": "This copy does not show whether this agreement was later replaced.",
     "deal.top.withheld": "Outcomes are not shown in this copy.",
     "deal.top.withheld.ruled": "This copy shows the ruling, but not the outcome of each term.",
     "deal.check.checkpoint.partial": "The log's summary covers steps 1 to {k} of {n}",

@@ -1,0 +1,1 @@
+- The deal receipt reads a report that says its agreement was replaced (actionstate#3809) instead of refusing it, and says "This page does not show the newer terms." A copy that is neither side's own says "This copy does not show whether this agreement was later replaced."

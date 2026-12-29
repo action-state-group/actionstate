@@ -2182,7 +2182,7 @@
   }
 
   // The members section 9's report has; evidencebook's VerifyReport refuses any other.
-  var V1_REPORT_MEMBERS = ["type", "profile", "deal_id", "audience", "nonce", "as_of", "deal_checkpoint", "pack_digest", "start", "settled", "rows_state", "rows", "rests_on", "report", "disputes", "rulings_unnamed", "status_fact", "referee", "not_counted"];
+  var V1_REPORT_MEMBERS = ["type", "profile", "deal_id", "audience", "nonce", "as_of", "deal_checkpoint", "pack_digest", "start", "settled", "rows_state", "rows", "rests_on", "report", "disputes", "rulings_unnamed", "status_fact", "referee", "not_counted", "replacement"];
 
   // Every field name section 9's report has, at any level. VerifyReport refuses a member spelled otherwise (another case, or
   // U+017F long s and U+212A Kelvin sign, which case-fold to s and k): the reader reads exact names only, and declines the
@@ -2375,7 +2375,7 @@
   // not check who signed a record or the logs (the check capsulectl runs does that, and a v1 receipt is drawn only on
   // capsulectl's answer, #405), so the side shown is the report's own. It picks no leg and derives no verdict from
   // one: `check` stays the only verdict.
-  var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "opening", "records", "received", "words"];
+  var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "opening", "records", "received", "words", "replacement"];
   function bookPair(pair) {
     if (!isMap(pair) || !isMap(get(pair, "record"))) throw new Unavailable("a book pair of the x-deal-v1 extension is not a Capsule pair");
     return pair;
@@ -2395,6 +2395,25 @@
     if (extension === undefined || extension === null) return {};
     if (!keep) throw new Unavailable("only the holder's own copy carries " + RETURN_RECEIPTS);
     return bookPairs(get(extension, "records"), "return receipts");
+  }
+  // A replaced agreement (actionstate#3809): the report's `replacement` and the book's, both or neither, on the two sides'
+  // own copies only. The book's is {offer, replaced, agreements}, each a book pair. As with the rest of the book, the page
+  // checks the shape; capsulectl's check is what says the records show the member. It draws none of the newer terms.
+  function replacementBook(book) {
+    var agreements = get(book, "agreements");
+    if (!isMap(book) || Object.keys(book).some(function (k) { return ["offer", "replaced", "agreements"].indexOf(k) < 0; }) ||
+        (own(book, "agreements") && !(Array.isArray(agreements) && agreements.length === 2))) throw new Unavailable("the x-deal-v1 extension's replacement is not {offer, replaced, agreements}");
+    [get(book, "offer")].concat(own(book, "replaced") ? [get(book, "replaced")] : [], agreements || []).forEach(bookPair);
+    return true;
+  }
+  function replacementShown(member, keys) {
+    var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
+    var state = closedWord(["replaced", "not_agreed"], get(member, "state"), "replacement state");
+    closedWord(["buyer", "seller"], get(member, "by"), "replacement by");
+    var ids = get(member, "agreements");
+    var rising = Array.isArray(ids) && ids.length === 2 && ids.every(hex) && ids[0] < ids[1];
+    if (Object.keys(member).some(function (k) { return keys.indexOf(k) < 0; }) || !hex(get(member, "offer")) || !validUtcTime(get(member, "at")) ||
+        (state === "replaced" ? !rising : own(member, "agreements"))) throw new Unavailable("the v1 report's replacement is not as section 9 has it");
   }
   function dealBook(extension, keep) {
     Object.keys(extension).forEach(function (k) {
@@ -2425,6 +2444,7 @@
       // not an object is no opening, so the page says the seller is not named instead of refusing the copy.
       opening: own(book, "opening") && isMap(get(book, "opening")) ? get(book, "opening") : null,
       words: words !== null,
+      replacement: own(book, "replacement") && replacementBook(get(book, "replacement")),
       records: own(book, "records") ? bookPairs(get(book, "records"), "records") : null,
       received: null,
     };
@@ -2618,6 +2638,12 @@
     });
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)), keep);
     book.receipts = returnReceipts(get(map(get(v.bundle, "extensions")), RETURN_RECEIPTS), keep);
+    var replaced = own(content, "replacement");
+    if (replaced !== book.replacement) throw new Unavailable("the v1 report and its book carry replacement together or not at all");
+    if (replaced) {
+      if (!keep && cut !== "counterparty") throw new Unavailable("only the two sides' own copies carry replacement");
+      replacementShown(map(get(content, "replacement")), ["state", "offer", "by", "at", "agreements"]);
+    }
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
     rows.forEach(function (row, i) { row.legs = legs[i]; });
@@ -2688,6 +2714,8 @@
       offer_carried: book.offer !== null,
       // The copy carries the holder's own words (#3405), so the page does not say they are missing (#3928).
       words_carried: book.words === true,
+      // Set only where the copy says a later offer replaces this agreement: the page then says it does not show those terms.
+      replacement: replaced,
       // The seller's name as the buyer sealed it, drawn only on a keep copy that carries its opening and only once
       // this page recomputed the opening to the commitment the cited intent seals; null otherwise.
       seller: seller,
@@ -9124,6 +9152,13 @@
     return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model), caveat].filter(function (n) { return n; }));
   };
 
+  // actionstate#3809 (x-deal-v1 PROFILE.md, "A replaced agreement"): the two sides' own copy that carries a replacement
+  // says the newer terms are not shown; a copy that is neither side's own cannot carry one, and says so.
+  P.replacementNote = function (model) {
+    var key = model.replacement ? "deal.replaced.newer" : model.audience === "audit" || model.audience === "adjudicator" ? "deal.replaced.unknown" : null;
+    return key === null ? null : this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "replacement" }, [w(key)]);
+  };
+
   // One block of the shared page skeleton: a wrapper that takes the marker the description names (receipt.css gives it no box
   // of its own). A block the description does not list is a template error, not a new block.
   function blockAttrs(id, attrs) {
@@ -9190,6 +9225,7 @@
       ]),
     ].concat([
       dr.closing(model, checks, verdict),
+      dr.replacementNote(model),
     ]))];
     // Technical details (#693): the host's slot, then the deal's parts it arranges there.
     var technical = [d.el("div", { "data-core-slot": "" }, []), d.el("div", { "data-td-parts": "" }, dr.technicalParts(model, verdict, checks))];
