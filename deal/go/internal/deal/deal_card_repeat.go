@@ -49,7 +49,8 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 		}
 		// The party alone: a changed account is not a first dealing.
 		toThem = true
-		if paid.Payee == paying.Payee && snap.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && strings.EqualFold(cli.FirstNonEmpty(a.Currency, checkCurrency(then, dealSnapshotOr(checked))), currency) {
+		samePayee := paid.Payee == paying.Payee || sameID("payee", paid.Payee, paying.Payee)
+		if samePayee && snap.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && strings.EqualFold(cli.FirstNonEmpty(a.Currency, state.open.Terms.Currency, currency), currency) {
 			sameAmountAt = se.Event.At
 		}
 	}
@@ -59,18 +60,10 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 // sameName compares two parties that carry no identity key: by name, or by
 // the account when neither is named.
 func sameName(a, b dealWho) bool {
-	x, y := strings.TrimSpace(a.Name), strings.TrimSpace(b.Name)
-	if x == "" && y == "" {
-		return a.Payee != "" && a.Payee == b.Payee
+	if strings.TrimSpace(a.Name) == "" && strings.TrimSpace(b.Name) == "" {
+		return a.Payee != "" && sameID("payee", a.Payee, b.Payee)
 	}
-	return strings.EqualFold(x, y)
-}
-
-func dealSnapshotOr(s *dealSnapshot) dealSnapshot {
-	if s == nil {
-		return dealSnapshot{}
-	}
-	return *s
+	return sameID("name", a.Name, b.Name)
 }
 
 // firstReason puts line, when why holds it, ahead of every other reason.

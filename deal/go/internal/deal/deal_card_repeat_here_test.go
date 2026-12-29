@@ -86,6 +86,10 @@ func TestPaidInThisDealReadsNameAloneAndDealCurrency(t *testing.T) {
 	toThem, at = paidInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: amount(3000)}, "USD", events)
 	assert.True(t, toThem)
 	assert.NotEmpty(t, at, "an act with no currency is in the deal's")
+	_, at = paidInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: amount(3000)}, "EUR", events)
+	assert.Empty(t, at, "it is sealed in the deal's currency, not the check's")
+	_, at = paidInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: amount(3000), Who: &dealWho{Payee: "ACCT-1"}}, "USD", events)
+	assert.NotEmpty(t, at, "the same payee written another way")
 }
 
 func TestTheRepeatHereLineStandsAheadOfAPrependedWarning(t *testing.T) {
