@@ -58,6 +58,8 @@ const STEP_TYPES = new Set(["deal_step", "step_completed", "step_failed"]);
 const COPY_AUDIENCES = new Set(["counterparty", "adjudicator", "keep"]);
 const SALE = "x-deal-sale/v0";
 const HISTORY_AUDIENCE = "history";
+const TASK_AUTHORITY = "task-authority/v0";
+const SALE_ID = /^sale-[0-9a-f]{16}$/u;
 
 const isObj = (value: unknown): value is Obj =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -163,13 +165,53 @@ async function unnamedReportFailures(
   )
     return null;
   if (reports.size > 0) return ["unnamed"];
-  // A sale's section names no report.
-  if (SALE in extensions || deal === undefined) return null;
+  if (deal === undefined) return null;
+  // A sale's section names no report. The claim alone is not taken: Go also
+  // fails `x-deal-sale/v0` on records that are no sale's (`not_a_sale_bundle`).
+  if (SALE in extensions && !(await dealSaleClaimUnmet(value))) return null;
   for (const raw of records) {
     const type = (await recordHeader(value, obj(raw)))?.["record_type"];
     if (typeof type === "string" && STEP_TYPES.has(type)) return ["unnamed"];
   }
   return null;
+}
+
+/**
+ * Whether the file claims a sale section its records do not support: Go's
+ * `saleBundleEntry` asks first for a sale record and a sale's task authority,
+ * each disclosed and matching its record (`not_a_sale_bundle`). Such a file
+ * never passes. The sale's threads are not checked on this page.
+ */
+export async function dealSaleClaimUnmet(value: unknown): Promise<boolean> {
+  const bundle = obj(value);
+  if (!(SALE in obj(bundle["extensions"]))) return false;
+  const records = Array.isArray(bundle["records"]) ? bundle["records"] : [];
+  let sale = false;
+  let authority = false;
+  for (const raw of records) {
+    const record = obj(raw);
+    const id = record["capsule_id"];
+    if (typeof id !== "string") continue;
+    const input = obj(obj(bundle["disclosures"])[id])["agent_input"];
+    if (!isObj(input) || !(await matches(record, input))) continue;
+    if (input["type"] === TASK_AUTHORITY) {
+      const chain = input["chain_id"];
+      if (typeof chain === "string" && SALE_ID.test(chain)) authority = true;
+    } else if (obj(input[DEAL_V0])["record_type"] === "sale") sale = true;
+  }
+  return !(sale && authority);
+}
+
+/** Whether a disclosed agent_input is the one the record's Capsule commits. */
+async function matches(record: Obj, input: Obj): Promise<boolean> {
+  const capsule: Record<string, ParsedJson> = {};
+  for (const [k, v] of Object.entries(record))
+    if (k !== "signature" && k !== "key_id") capsule[k] = v as ParsedJson;
+  const checked = await verifyDisclosureEnvelope({
+    capsule,
+    disclosures: { agent_input: input as ParsedJson },
+  });
+  return checked.ok && checked.disclosuresMatched === 1;
 }
 
 async function standaloneReportFailures(

@@ -1789,5 +1789,225 @@
     "findings": [
       "sealed_report_unverified"
     ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "x-deal-report/v0",
+      "x-cadence-witness/v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-v0"
+        ],
+        {}
+      ],
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "x-deal-report/v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ]
+    ],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-v0"
+        ],
+        {}
+      ],
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [],
+    "paths": [],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ],
+    "page": "not passed"
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "x-deal-report/v0",
+      "x-cadence-witness/v0",
+      "x-deal-v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ],
+    "page": "not passed"
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [],
+    "paths": [],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ],
+    "page": "not passed"
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "x-cadence-witness/v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ],
+    "page": "not passed"
+  },
+  {
+    "base": "sale:deal-verify/sale.json",
+    "removed": [],
+    "paths": [],
+    "set": [],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "sale:v0-old-copies/sale.json",
+    "removed": [],
+    "paths": [],
+    "set": [],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "sale:deal/v0-sale-store/sale-bundle.json",
+    "removed": [],
+    "paths": [],
+    "set": [],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "sale:deal-verify/sale.json",
+    "removed": [
+      "x-deal-sale/v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-sale/v0"
+      ]
+    ],
+    "set": [],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
   }
 ]

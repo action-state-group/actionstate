@@ -15,6 +15,7 @@ import {
 } from "./trust-glyph.js";
 import { dealBookFailure } from "./deal-book-check.js";
 import {
+  dealSaleClaimUnmet,
   dealStandaloneReportFailures,
   type StandaloneReportFailure,
 } from "./deal-standalone-report.js";
@@ -9213,7 +9214,9 @@ async function drawVerifiedContext(
   // The checks ran and the records show, so the state is not `unable` (#1214);
   // `verified` would claim all of them passed. A display override: AAC's
   // verdict is unchanged, and an incomplete or failed one keeps its own banner.
-  if (moduleRefused && bannerModel.state === "verified") {
+  // A sale section the records do not support is never read as passed.
+  const saleUnmet = await dealSaleClaimUnmet(bundle);
+  if ((moduleRefused || saleUnmet) && bannerModel.state === "verified") {
     const notChecked = verificationCheckLists(
       context.bundle,
       context.verification,
@@ -9454,7 +9457,8 @@ async function drawVerifiedContext(
       bannerModel.refusal !== undefined ||
       bookFailed ||
       moduleRefused ||
-      coverage.uncheckpointed > 0,
+      coverage.uncheckpointed > 0 ||
+      saleUnmet,
     dealRules: isDealReceipt(bundle),
   });
   // A deal receipt that did not verify and draws no receipt: its page says so in the reader's words (#557).

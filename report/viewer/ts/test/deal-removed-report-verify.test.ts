@@ -20,6 +20,9 @@ type Case = {
   base: string;
   removed: string[];
   paths: Step[][];
+  set?: [string[], unknown][];
+  /** A copy `deal verify` fails that the page has no failure words for: it need only not say passed. */
+  page?: "not passed";
   verdict: string;
 };
 
@@ -30,17 +33,21 @@ const cases = JSON.parse(
   ),
 ) as Case[];
 
+// "sale:" names one of deal/go's sale copies, any other a receipt fixture.
 const load = (base: string): Obj =>
   JSON.parse(
     readFileSync(
-      resolve(
-        process.cwd(),
-        "..",
-        "tests",
-        "testdata",
-        "receipt",
-        `${base}.bundle.json`,
-      ),
+      base.startsWith("sale:")
+        ? resolve(
+            process.cwd(),
+            "../../../deal/go/internal/deal/testdata",
+            base.slice("sale:".length),
+          )
+        : resolve(
+            process.cwd(),
+            "../tests/testdata/receipt",
+            `${base}.bundle.json`,
+          ),
       "utf8",
     ),
   ) as Obj;
@@ -79,30 +86,37 @@ describe("report members removed, against deal verify's verdict (#4165)", () => 
     expect(cases.filter((c) => c.verdict === "INVALID").length).toBeGreaterThan(
       0,
     );
-    expect(cases.filter((c) => c.removed.length === 0)).toHaveLength(2);
+    // The claimed and the honest sale copies are among them.
+    expect(cases.some((c) => c.base.startsWith("sale:"))).toBe(true);
   });
 
   for (const c of cases) {
-    const name = `${c.base}, ${c.removed.join(" + ") || "nothing"} removed: ${c.verdict}`;
+    const set = (c.set ?? []).map(([path]) => path.at(-1)).join(" + ");
+    const name = `${c.base}, ${c.removed.join(" + ") || "nothing"} removed${set && `, ${set} set`}: ${c.verdict}`;
     it(name, async () => {
       const bundle = load(c.base);
       for (const path of c.paths) remove(bundle, path);
+      for (const [path, value] of c.set ?? [])
+        path.slice(0, -1).reduce((node, step) => node[step], bundle)[
+          path.at(-1)!
+        ] = structuredClone(value);
       const root = await page(structuredClone(bundle));
       const verify = root
         .querySelector("[data-verify]")
         ?.getAttribute("data-verify");
       const receipt = (await checkReceipt(structuredClone(bundle))).kind;
       table.push(
-        `${c.base} | ${c.removed.join(" + ") || "-"} | ${c.verdict} | ${verify} | ${receipt}`,
+        `${c.base} | ${c.removed.join(" + ") || "-"}${set && ` (set ${set})`} | ${c.verdict} | ${verify} | ${receipt}`,
       );
-      if (c.verdict === "INVALID") {
+      const refused = c.verdict === "INVALID" || c.verdict === "REFUSED";
+      if (refused) {
         expect(root.textContent).not.toContain("Checks passed");
         expect(root.dataset["trustState"]).not.toMatch(/^(checked|sealed)$/u);
         expect(receipt).not.toBe("checked");
-        expect(verify).toBe("failed");
-      } else if (c.verdict === "VALID") {
-        expect(verify).not.toBe("failed");
       }
+      if (c.verdict === "INVALID" && c.page !== "not passed")
+        expect(verify).toBe("failed");
+      if (!refused) expect(verify).not.toBe("failed");
     });
   }
 });

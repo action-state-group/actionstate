@@ -27,10 +27,20 @@ CADENCE = ["extensions", "x-cadence-witness/v0"]
 SECTION = ["extensions", "x-deal-v0"]
 POINTER = SECTION + ["sealed_report"]
 HEADERS = ["records", "*", "evidence_record_header"]
+SALE = ["extensions", "x-deal-sale/v0"]
+DEAL_TESTDATA = os.path.join(
+    HERE, "..", "..", "..", "..", "..", "..", "deal", "go", "internal", "deal", "testdata"
+)
+# No words for a sale section on a copy whose report holds: it need only not say passed.
+NOT_PASSED = "not passed"
 
 
 def load(base):
-    with open(os.path.join(FIXTURES, base + ".bundle.json"), encoding="utf-8") as f:
+    if base.startswith("sale:"):
+        path = os.path.join(DEAL_TESTDATA, base[len("sale:") :])
+    else:
+        path = os.path.join(FIXTURES, base + ".bundle.json")
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -80,6 +90,35 @@ def remove(node, path):
             del node[head]
 
 
+def put(node, path, value):
+    for step in path[:-1]:
+        node = node[step]
+    node[path[-1]] = value
+
+
+def claimed_sale_cases():
+    """(base, removed paths, set [path, value] pairs, what the page must do)."""
+    keep, buyer = "main-standalone-keep", "main-buyer-keep"
+    claim = [SALE, {}]
+    empty = [SECTION, {}]
+    cases = [
+        (keep, [X, CADENCE], [empty, claim], None),
+        (keep, [X], [empty, claim], None),
+        (keep, [], [claim], NOT_PASSED),
+        (keep, [X, CADENCE, SECTION], [claim], NOT_PASSED),
+        (buyer, [], [claim], NOT_PASSED),
+        (buyer, [CADENCE], [claim], NOT_PASSED),
+    ]
+    honest = [
+        "sale:deal-verify/sale.json",
+        "sale:v0-old-copies/sale.json",
+        "sale:deal/v0-sale-store/sale-bundle.json",
+    ]
+    cases += [(base, [], [], None) for base in honest]
+    cases += [("sale:deal-verify/sale.json", [SALE], [], None)]
+    return cases
+
+
 def nested(a, b):
     n = min(len(a), len(b))
     return a[:n] == b[:n]
@@ -100,6 +139,10 @@ def verify(binary, bundle, home):
     start = p.stdout.find("{")
     out = json.JSONDecoder().raw_decode(p.stdout[start:])[0] if start >= 0 else {}
     if "verdict" not in out:
+        # Only verify's own refusal of the input is a result; a crash, a
+        # usage error or no output is a failed run, never a row.
+        if p.returncode != 2 or out.get("error_class") != "invalid_input" or "bundle" not in out.get("error", ""):
+            raise RuntimeError(f"deal verify did not run: exit {p.returncode}: {p.stdout}{p.stderr}")
         return {"verdict": "REFUSED", "exit": p.returncode, "findings": []}
     findings = sorted(
         {f for e in out.get("extensions", []) if e.get("status") == "fail" for f in e.get("findings", [])}
@@ -127,6 +170,22 @@ def main():
                         **verify(binary, bundle, home),
                     }
                 )
+        for base, paths, sets, page in claimed_sale_cases():
+            bundle = copy.deepcopy(load(base))
+            for path in paths:
+                remove(bundle, path)
+            for path, value in sets:
+                put(bundle, path, copy.deepcopy(value))
+            case = {
+                "base": base,
+                "removed": [p[-1] for p in paths],
+                "paths": paths,
+                "set": sets,
+                **verify(binary, bundle, home),
+            }
+            if page:
+                case["page"] = page
+            cases.append(case)
     with open(os.path.join(HERE, "verdicts.json"), "w", encoding="utf-8") as f:
         json.dump(cases, f, indent=2)
         f.write("\n")

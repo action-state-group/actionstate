@@ -28,6 +28,7 @@ import {
   type PresentationModule,
 } from "./presentation-registry.js";
 import {
+  dealSaleClaimUnmet,
   dealStandaloneReport,
   dealStandaloneReportFailures,
 } from "./deal-standalone-report.js";
@@ -292,6 +293,8 @@ async function verified(
   const failures = (await dealStandaloneReportFailures(value)) ?? [];
   const downgradedOnly = failures.length === 1 && failures[0] === "unnamed";
   if (failures.length > 0 && !downgradedOnly) return refused;
+  // No receipt says a file with an unsupported sale section was checked.
+  if (await dealSaleClaimUnmet(value)) return { kind: "cannot_check" };
   const records = (value as { records?: unknown }).records;
   const total = Array.isArray(records) ? records.length : 0;
   return {

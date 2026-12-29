@@ -170,15 +170,37 @@ describe("each branch of DealReportEntry without x-deal-report/v0", () => {
     return b;
   };
 
-  it("leaves what verify leaves: a history copy, a sale's section, no section", async () => {
+  it("takes a claimed sale section only on a sale's records", async () => {
+    const claimed = stripped({}, { "x-deal-sale/v0": {} });
+    expect(await dealStandaloneReportFailures(claimed)).toEqual(["unnamed"]);
+    const root = await page(claimed);
+    expect(
+      root.querySelector("[data-verify]")?.getAttribute("data-verify"),
+    ).toBe("failed");
+    expect(root.textContent).not.toContain("Checks passed");
+    for (const name of [
+      "deal-verify/sale.json",
+      "v0-old-copies/sale.json",
+      "deal/v0-sale-store/sale-bundle.json",
+    ]) {
+      const sale = JSON.parse(
+        readFileSync(
+          resolve(
+            process.cwd(),
+            "../../../deal/go/internal/deal/testdata",
+            name,
+          ),
+          "utf8",
+        ),
+      ) as Obj;
+      expect(await dealStandaloneReportFailures(sale), name).toBeNull();
+    }
+  });
+
+  it("leaves what verify leaves: a history copy, no section", async () => {
     expect(
       await dealStandaloneReportFailures(
         stripped({ audience: "history", deal_id: "d" }),
-      ),
-    ).toBeNull();
-    expect(
-      await dealStandaloneReportFailures(
-        stripped({}, { "x-deal-sale/v0": {} }),
       ),
     ).toBeNull();
     const none = stripped({});
