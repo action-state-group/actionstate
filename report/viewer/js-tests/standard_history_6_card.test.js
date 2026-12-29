@@ -190,7 +190,7 @@ describe("a /6 card in the page", () => {
       return renderAll(l, m).L0;
     };
     const open = (host) => host.querySelector("[data-sh-open-disputes]")?.textContent ?? null;
-    expect(open(at(0, 0))).toBe("No dispute is open.");
+    expect(open(at(0, 0))).toBe("No recorded dispute is open.");
     expect(open(at(1, 0))).toBe("1 dispute is open.");
     expect(open(at(1, 1))).toBe("2 disputes are open.");
     expect(open(at(null, null))).toBeNull();
@@ -198,6 +198,11 @@ describe("a /6 card in the page", () => {
     expect(legend(at(0, 0, 1)).textContent).toMatch(/^Not settled yet means: /);
     expect(legend(at(0, 0, 0))).toBeNull();
     expect(at(0, 0, 1).querySelector('strong[data-outcome="undecided"]').textContent).toBe("1 is not settled yet.");
+  });
+  it("names the level beside the heading only where no note below says it", () => {
+    const meta = (withDeals) => renderAll(l, modelOf(contextOf(first, { withDeals }))).L0.querySelector("[data-sh-title] .cv-sh__meta");
+    expect(meta(true)).toBeNull();
+    expect(meta(false).textContent).toMatch(/^Standard · /);
   });
   it("a card without disputes.raised.of fails the denominator, and does not throw", () => {
     const card = clone(first.card);

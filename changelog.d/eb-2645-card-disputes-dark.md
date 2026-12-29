@@ -7,3 +7,4 @@
   means, and, where it records disputes, says how many are open (actionstate#2645).
 - The History card names its own level and says that only deals carried into its log, if any, are covered before
   its start date; on a wide screen the card stands beside its notes without a blank column (actionstate#4185).
+- The History card's own copy names its level and window once, in the note under the heading (actionstate#4185).
