@@ -86,7 +86,7 @@ async function draw(): Promise<{ root: HTMLElement; html: string }> {
 }
 
 describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () => {
-  it("the first screen's stamps are: Both sides signed ✓, Witnessed ✓ (capsulectl checked it on your own book), Countersigned stated as the fact No countersignature (#1034)", async () => {
+  it("the first screen's stamps are: Signatures of both sides ✓, Witness time-stamp ✓ (capsulectl checked it on your own book), Countersignature stated as the fact No countersignature (#1034)", async () => {
     const { root } = await draw();
     const circles = [
       ...root
@@ -97,9 +97,9 @@ describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () =>
       /cv-rcpt-circle--(\w+)/u.exec(e.className)?.[1],
     ]);
     expect(circles).toEqual([
-      ["Both sides signed", "passed"],
-      ["Witnessed", "passed"],
-      ["Countersigned", "fact"],
+      ["Signatures of both sides", "passed"],
+      ["Witness time-stamp", "passed"],
+      ["Countersignature", "fact"],
     ]);
     // The holder's own copy carries none: a fact, not a check (Steven's #790 ruling), in the Checks section's words.
     expect(

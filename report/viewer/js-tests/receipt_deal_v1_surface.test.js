@@ -548,9 +548,9 @@ describe("the tiles and the badges", () => {
         b.getAttribute("data-badge-state"),
       ]),
     ).toEqual([
-      ["Both sides signed", "reported"],
-      ["Witnessed", "passed"],
-      ["Countersigned", "fact"],
+      ["Signatures of both sides", "reported"],
+      ["Witness time-stamp", "passed"],
+      ["Countersignature", "fact"],
     ]);
     // Each circle opens its tip, one at a time (#682): the tip is the row's own sentence.
     const witness = q(host.L0, '[data-badge="witnesses"] button');
@@ -799,7 +799,7 @@ describe("the tiles and the badges", () => {
     expect(c.getAttribute("data-state")).toBe("fact");
     expect(c.classList.contains("cv-rcpt-circle--fact")).toBe(true);
     expect(c.classList.contains("cv-rcpt-circle--not_checked")).toBe(false);
-    expect(q(c, ".cv-rcpt-circle__label").textContent).toBe("Countersigned");
+    expect(q(c, ".cv-rcpt-circle__label").textContent).toBe("Countersignature");
     // No mark: the disc is empty.
     expect(q(c, ".cv-rcpt-circle__disc").textContent).toBe("");
     // Under the label, the Checks section's fact line's words, from the same node kind.
@@ -808,7 +808,7 @@ describe("the tiles and the badges", () => {
     // The button says no check state and no "check" anywhere, to a screen reader or on screen.
     const button = q(c, "button");
     expect(button.textContent).toBe(
-      "CountersignedNo countersignatureWhat this means",
+      "CountersignatureNo countersignatureWhat this means",
     );
     expect(button.textContent).not.toMatch(/not checked|○|check/u);
     // Its tip is the copy's own sentence, and it opens and closes as the others do.

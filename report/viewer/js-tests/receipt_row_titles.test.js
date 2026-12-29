@@ -9,8 +9,8 @@ import { loadScript, renderInto, ROOT } from "./receiptScripts.js";
 const DATA = join(ROOT, "tests", "testdata", "deal-v1");
 const read = (file) => JSON.parse(readFileSync(join(DATA, file), "utf8"));
 const COPIES = {
-  shared: { bundle: read("counterparty-copy.bundle.json"), says: "The other side's half matches the holder's" },
-  adjudicator: { bundle: read("view-model/adjudicator-copy.bundle.json"), says: "The seller's half matches the buyer's" },
+  shared: { bundle: read("counterparty-copy.bundle.json"), says: "The other side's half matches the holder's", holder: "seller" },
+  adjudicator: { bundle: read("view-model/adjudicator-copy.bundle.json"), says: "The seller's half matches the buyer's", holder: "buyer" },
 };
 const PASS = { status: "pass", findings: [] };
 const NAMES = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
@@ -82,5 +82,65 @@ describe("the other rows that state a result", () => {
     const [state, title, reason] = (await rows(read("shop-unsigned/seller-shared.bundle.json"), {}))("counterparty_half");
     expect([state, title]).toEqual(["not_checked", "Whether the seller's agent's signature holds"]);
     expect(reason).toMatch(/^Not checked here: no check gave this page an answer\. .+ did not sign this record\.$/u);
+  });
+});
+
+describe.each(Object.entries(COPIES))("the stamps on the %s copy", (_, { bundle, holder }) => {
+  const stamps = async (assurance) => {
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", {
+      audience: null,
+      verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+      assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS), ...assurance }),
+    });
+    const context = { bundle: structuredClone(bundle), records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    await module.canRender(context);
+    const host = renderInto(lib, module, await module.buildModel(context), "L2");
+    return [...host.L0.querySelectorAll(".cv-rcpt-circle__button")].map((b) => [
+      b.querySelector(".cv-rcpt-circle__label").textContent,
+      b.querySelector(".cv-rcpt-circle__name + .cv-rcpt-sr").textContent,
+    ]);
+  };
+
+  it.each([
+    ["no answer", {}, "Not checked here."],
+    ["a failed half", { counterparty_half: "failed" }, `The ${holder}'s verifier reported: at least one does not verify.`],
+    ["a half the page failed", { counterparty_half: "verified", counterparty_half_page: "fail" }, "Checked here: at least one does not verify."],
+    ["a reported half", { counterparty_half: "verified" }, "Reported, not checked here."],
+    ["a half the page checked", { counterparty_half: "verified", counterparty_half_page: "pass" }, "Checked here: both verify."],
+  ])("are named for what they are about, and say what was found: %s", async (_, assurance, expected) => {
+    const drawn = await stamps(assurance);
+    expect(drawn[0]).toEqual(["Signatures of both sides", expected]);
+    for (const [name] of drawn) expect(["Signatures of both sides", "Witness time-stamp", "Countersignature"]).toContain(name);
+  });
+});
+
+describe("what the list of steps says beside the steps", () => {
+  const steps = async (change) => {
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", { audience: null, verification: () => ({ verifier: "test", outcome: "verified", checks: [] }), assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS) }) });
+    const { bundle } = COPIES.shared;
+    const context = { bundle: structuredClone(bundle), records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    await module.canRender(context);
+    const model = await module.buildModel(context);
+    change(model);
+    return renderInto(lib, module, model, "L2").L0.querySelector('[data-surface="steps"]');
+  };
+  const said = (panel, mark) => [...panel.querySelectorAll(mark)].map((n) => n.textContent);
+  const act = (step, value) => { step.act = { value, src: step.record ? { bundle: "/records" } : null }; };
+
+  it("says that the other side's book has two versions, on the receipt itself", async () => {
+    expect(said(await steps(() => {}), "[data-fork]")).toEqual([]);
+    const panel = await steps((m) => { m.rests_on.counterparty.fork_at = 2; });
+    expect(said(panel, "[data-fork]")).toEqual(["The buyer signed two different records for one place: the buyer's book has two versions from record 2."]);
+  });
+
+  it.each([
+    ["a return with no record of receiving it", ["return_unused"], ["This file does not carry the seller's record of the return."]],
+    ["a return the file also shows received", ["return_unused", "return_received_unused"], []],
+    ["no return", [], []],
+  ])("says what the file lacks: %s", async (_, acts, expected) => {
+    const panel = await steps((m) => { acts.forEach((value, i) => act(m.sealed_steps[i], value)); });
+    expect(said(panel, "[data-no-receipt]")).toEqual(expected);
   });
 });
