@@ -726,7 +726,7 @@ describe("without the strict (Ed25519) result the seal rows are only reported (S
   it("the keep copy's un-named footer is for a page that ran the signatures check itself; a verifier's result alone says 'The verifier reported' (Sherlock2 on 4d2302e33)", async () => {
     await seals(true, true);
     expect(lastClosing).toBe(
-      "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key.",
+      "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key.",
     );
     // A page-ran ✓ row says "signed by a key the deal names" once, in its title (hand re-check of c76a0cdb5).
     await seals(true, true);
@@ -735,7 +735,7 @@ describe("without the strict (Ed25519) result the seal rows are only reported (S
     );
     await seals(false, true);
     expect(lastClosing).toMatch(
-      /^The verifier reported these records unchanged since sealed and each signed by a key the deal names\. It does not cover whether the other side signed its own copy,/u,
+      /^The verifier reported these records unchanged since sealed and each signed by a key the deal names\. It does not cover whether the other side signed its other records,/u,
     );
   });
 

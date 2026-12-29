@@ -84,6 +84,19 @@ function envOf(over = {}) {
     }),
   };
 }
+// The record of the other side's half a copy carries, as the page's runtime reads it.
+function carriedHalf(...path) {
+  const bundle = JSON.parse(readFileSync(join(DATA, ...path), "utf8"));
+  const record =
+    bundle.extensions["x-deal-v1-counterparty-half"].bundle.records[0];
+  const at = "/extensions/x-deal-v1-counterparty-half/bundle/records/0";
+  return {
+    record: { value: record.capsule_id, src: { bundle: at + "/capsule_id" } },
+    key: null,
+    at: null,
+  };
+}
+
 async function draw(
   bundle,
   { assurance = {}, depth = "L2", carrier = null } = {},
@@ -183,7 +196,7 @@ describe("the header and the top line", () => {
       "Done: recorded as settled",
     );
     expect(q(host.L0, '[data-surface="closing"]').textContent).toContain(
-      "It does not cover whether the other side signed its own copy, whether what they say is true",
+      "It does not cover whether the other side signed its other records, whether what they say is true",
     );
   });
 
@@ -2410,6 +2423,10 @@ const GOLDEN_PAGES = [
         ),
       ),
     assurance: {
+      counterparty_half_record: carriedHalf(
+        "seller-named",
+        "keep-copy.bundle.json",
+      ),
       deal_offer: JSON.parse(
         readFileSync(join(DATA, "offer", "offer.json"), "utf8"),
       ),
@@ -3421,10 +3438,10 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
         }),
       ),
     ).toBe(
-      "Your verifier checked that these records are unchanged since sealed and that each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key.",
+      "Your verifier checked that these records are unchanged since sealed and that each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key.",
     );
     expect(await closing(await draw(bundleOf(SELLER)))).toBe(
-      "The verifier reported these records unchanged since sealed and each signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact.",
+      "The verifier reported these records unchanged since sealed and each signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact.",
     );
     const adj = await draw(
       JSON.parse(
@@ -3624,7 +3641,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       "Intact, not true: the seal says the records are unchanged, not that what they say is true.",
     );
     expect(q(host.L0, '[data-surface="closing"]').textContent).toContain(
-      "It does not cover whether the other side signed its own copy, whether what they say is true",
+      "It does not cover whether the other side signed its other records, whether what they say is true",
     );
     expect(trust.querySelector("[data-trust-sub]")).toBeNull();
     expect(q(trust, "[data-trust-legend]").textContent).toBe(
@@ -3888,7 +3905,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
     // The footer and the signatures row cover the records and a key the deal names, never the other side's signature (hand re-check of 42f1b478).
     expect(closing(named)).not.toContain("keys named in the deal");
     expect(closing(named)).toContain(
-      "It does not cover whether the other side signed its own copy",
+      "It does not cover whether the other side signed its other records",
     );
     expect(named.host.L0.textContent).not.toContain(
       "Signed by the keys named in the deal",

@@ -9100,6 +9100,9 @@
     }
     // An adjudicator's copy may hold one side's records: the footer then does not say "both books" (#4010).
     if (mode === "adjudicator" && own(WORDS, key + ".one_book") && !model.sealed_steps.some(function (s) { return vof(s.book) === "other"; })) key += ".one_book";
+    // With the other side's half passed or reported, what is not covered is their other records, not their own copy (#4010).
+    var half = this.halfState(model);
+    if ((half === "passed" || half === "reported") && own(WORDS, key + ".half")) key += ".half";
     // A shop that signed nothing has no copy of its own to ask about: the footer leaves that clause out.
     if (model.shop_unsigned && own(WORDS, key + ".unsigned")) key += ".unsigned";
     return key;
