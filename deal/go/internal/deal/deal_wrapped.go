@@ -484,6 +484,10 @@ func dealVerifyObjectCommand() *cobra.Command {
 				if len(held) != 1 {
 					return cli.InputError("--out writes one held object: name its step with --step")
 				}
+				// A held object written out is a copy of it (actionstate#3954).
+				if err := s.refuseAccounts(ctx, []string{dealID}, held[0].Object, held[0].Headers); err != nil {
+					return err
+				}
 				if err := writeHeld(dir, held[0]); err != nil {
 					return err
 				}
