@@ -1087,7 +1087,7 @@ it("two levels: the missed line opens (toggle 1) into every missed conversation,
       '[data-rationale-label="derived"]',
     )!.textContent,
   ).toContain(
-    "The judge's note is derived from its probabilities; the judge returns no free-text reasoning",
+    "The judge's note is derived from its probabilities and confidence; the judge returns no free-text reasoning",
   );
 });
 
@@ -2348,10 +2348,10 @@ it("the proofs say how to read the judge's notes once, after the last case: deri
   expect(labels(root)).toEqual(["sealed", "derived"]);
   const part = root.querySelector('[data-section="conversation-proofs"]')!;
   expect(part.textContent).not.toContain(
-    "The judge's note is derived from its probabilities",
+    "The judge's note is derived from its probabilities and confidence",
   );
   expect(part.textContent).toContain(
-    "Where a note states the judge's probability",
+    "Where a note states how sure the judge was",
   );
 });
 
