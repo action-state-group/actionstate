@@ -389,6 +389,7 @@ import {
   dealFailureCauses,
   dealFailureHeading,
   dealRecordsWord,
+  unconfirmedWords,
   valueMismatch,
   dealHolderRole,
   isDealReceipt,
@@ -558,7 +559,9 @@ function sectionTimeNode(
 export function sealedInstant(written: string): Date | undefined {
   const day = written.slice(0, 10);
   const at = new Date(written);
+  // `Date` reads some forms ("2026-11-6") whose first ten characters are no day.
   return Number.isNaN(at.getTime()) ||
+    Number.isNaN(Date.parse(`${day}T00:00:00Z`)) ||
     written.slice(11, 13) > "23" ||
     new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day
     ? undefined
@@ -3027,13 +3030,15 @@ function renderCoverageStatusCounts(
 function renderCompletenessStatement(
   host: HTMLElement,
   completeness?: CompletenessStatement,
-  /** A check of what the file holds failed: a stated "complete" is said as the maker's claim alone. */
+  /** A check of what the file holds failed: the records statement is said as the maker's claim alone. */
   unconfirmed = false,
 ): void {
   host.append(element("h4", "Completeness statement"));
   const details = element("dl");
-  if (unconfirmed && completeness?.recordsMode === "complete")
-    host.append(element("p", DEAL_FAILURE_WORDS.unconfirmed));
+  const claim = unconfirmed
+    ? unconfirmedWords(completeness?.recordsMode)
+    : undefined;
+  if (claim !== undefined) host.append(element("p", claim));
   else {
     appendValue(
       details,

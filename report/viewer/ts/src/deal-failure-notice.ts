@@ -19,6 +19,10 @@ export const DEAL_FAILURE_WORDS = Object.freeze({
   values: "Some values shown in this file also do not match what was sealed.",
   unconfirmed:
     "The file's maker states it holds every record. This page's checks did not confirm that.",
+  unconfirmedPart:
+    "The file's maker states it does not hold every record. This page's checks did not confirm which records it holds.",
+  unconfirmedOther:
+    "The file's maker makes a statement about which records it holds. This page's checks did not confirm it.",
   next: "Get a new copy of this file and open it here. If someone sent it to you, ask them to send it again. If you made it from your own records, make it again.",
   bought:
     "What was bought is not shown: this file did not verify, so nothing in it can be relied on.",
@@ -98,15 +102,36 @@ const obj = (v: unknown): Obj =>
   typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {};
 
 /**
- * Whether the verifier found a disclosed value that does not match
- * (`disclosure_mismatch`), a value whose record is not in the file included.
- * The disclosed-values check also fails for a field it does not take, or one
- * with no committed digest: neither is said as a mismatch.
+ * Whether a disclosed value was compared with its record's digest and differs.
+ * The verifier also says `disclosure_mismatch`, with no member, for a value it
+ * could not compare (its record is missing or does not match its ID): that
+ * value may be as it was sealed, so it is never said to differ.
  */
 export function valueMismatch(
-  disclosures: readonly { readonly status: string }[],
+  disclosures: readonly {
+    readonly member: string;
+    readonly status: string;
+  }[],
 ): boolean {
-  return disclosures.some((d) => d.status === "disclosure_mismatch");
+  return disclosures.some(
+    (d) => d.member !== "" && d.status === "disclosure_mismatch",
+  );
+}
+
+/**
+ * What the completeness statement says where a check of what the file holds
+ * failed (#3983): the maker's declaration as the maker's, never as a value.
+ * A mode this page does not know is not repeated. Undefined where the file
+ * states none.
+ */
+export function unconfirmedWords(
+  recordsMode: string | undefined,
+): string | undefined {
+  if (recordsMode === undefined) return undefined;
+  if (recordsMode === "complete") return DEAL_FAILURE_WORDS.unconfirmed;
+  return recordsMode === "declared_incomplete"
+    ? DEAL_FAILURE_WORDS.unconfirmedPart
+    : DEAL_FAILURE_WORDS.unconfirmedOther;
 }
 
 /** An x-deal-v1 receipt: the copies this notice speaks for. */
@@ -156,11 +181,17 @@ export function dealFailureHeading(
   };
 }
 
-/** The file's record count; the other side's signed agreement is not one of them, and is named when carried (#3984). */
+/**
+ * The file's record count (#3984). Where the file carries records as the other
+ * side's copy, they are not in the count, and are named as the file names them:
+ * nothing about them is said to be verified.
+ */
 export function dealRecordsWord(bundle: unknown, count: number): string {
   const words = `${count} ${count === 1 ? "record" : "records"} in this file`;
-  return "x-deal-v1-counterparty-half" in obj(obj(bundle)["extensions"])
-    ? `${words}, and the other side's signed agreement`
+  const half = obj(obj(bundle)["extensions"])["x-deal-v1-counterparty-half"];
+  const theirs = obj(obj(half)["bundle"])["records"];
+  return Array.isArray(theirs) && theirs.length > 0
+    ? `${words}, and, as the file says, the other side's signed agreement`
     : words;
 }
 
@@ -173,7 +204,7 @@ function otherCheck(words: string): string {
 export interface DealFailureInput {
   /** The ids of the checks the page ran and failed (VerificationCheckLists.failed). */
   readonly failed: readonly string[];
-  /** The verifier found a disclosed value that does not match (valueMismatch). */
+  /** A disclosed value was compared with its record's digest and differs (valueMismatch). */
   readonly valueMismatch: boolean;
   /** capsulectl reported the other side's signed agreement as failed. */
   readonly halfFailed: boolean;

@@ -1,7 +1,7 @@
 ### Changed
 
 - A deal receipt copy that does not verify says, above its headline, which receipt it is, that it was not verified and, as the file says, whether it is the holder's private copy and when it was made (actionstate#3985, actionstate#3992).
-- On that page the trust word is "Checks failed" and the record count reads "{n} records in this file", naming the other side's signed agreement where the copy carries it (actionstate#3984).
+- On that page the trust word is "Checks failed" and the record count reads "{n} records in this file", naming, as the file says, the other side's signed agreement where the copy carries records for it (actionstate#3984).
 - "Checked on this page" there lists every check the page ran with its result, the failed ones included (actionstate#3987).
 - A contract report's passed requirement reads "Met in {met} of {n} conversations", not "0 Not met" (actionstate#3994).
 

@@ -32,12 +32,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createPresentationRegistry,
   renderEvidenceGraph,
+  sealedInstant,
 } from "../src/evidence-graph-view.js";
 import {
   dealAlteredSteps,
   dealFailureCauses,
   dealFailureHeading,
   dealRecordsWord,
+  unconfirmedWords,
   valueMismatch,
 } from "../src/deal-failure-notice.js";
 import { receiptModules } from "../src/receipt.js";
@@ -134,12 +136,7 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       expect(
         notice.querySelector("[data-deal-failure-headline]")?.textContent,
       ).toBe("This record can't be trusted");
-      // The missing and changed copies also carry a value the check could not match (#3986).
-      expect(causes(root)).toEqual(
-        page.name === "failed-countersign"
-          ? [page.cause]
-          : [page.cause, VALUES],
-      );
+      expect(causes(root)).toEqual([page.cause]);
       expect(
         notice.querySelector("[data-deal-failure-next]")?.textContent,
       ).toBe(
@@ -197,7 +194,7 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       "Checks failed",
     );
     expect(root.querySelector("[data-verify-summary]")?.textContent).toContain(
-      "3 records in this file, and the other side's signed agreement",
+      "3 records in this file, and, as the file says, the other side's signed agreement",
     );
     expect(text(root)).not.toMatch(/Conflicting|top-level/);
   });
@@ -280,10 +277,12 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     expect(causes(["disclosures"])).toEqual([UNCLEAR, VALUES]);
     // The check failed for a field it does not take, say: no mismatch is claimed.
     expect(causes(["disclosures"], false)).toEqual([UNCLEAR]);
-    expect(valueMismatch([{ status: "disclosure_no_committed_digest" }])).toBe(
+    expect(valueMismatch([{ member: "", status: "disclosure_mismatch" }])).toBe(
       false,
     );
-    expect(valueMismatch([{ status: "disclosure_mismatch" }])).toBe(true);
+    expect(
+      valueMismatch([{ member: "agent_input", status: "disclosure_mismatch" }]),
+    ).toBe(true);
     expect(causes(["range"])).not.toContain(VALUES);
   });
 
@@ -318,12 +317,85 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     );
   });
 
-  it("says shown values do not match only where the disclosed-values check found one (#3986)", async () => {
-    for (const fixture of ["tampered", "missing-step"])
-      expect(causes((await draw(fixture)).root)).toContain(VALUES);
-    expect(causes((await draw("failed-countersign")).root)).not.toContain(
-      VALUES,
-    );
+  /** The page of one of the fixtures after `change`. */
+  async function drawChanged(
+    fixture: string,
+    change: (bundle: Obj) => void,
+  ): Promise<HTMLElement> {
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("div");
+    document.body.append(root);
+    const bundle = json(join(FAILURES, `${fixture}.bundle.json`));
+    change(bundle);
+    await renderEvidenceGraph(bundle, root, undefined, {
+      depth: "L0",
+      registry,
+      verifierReport: json(join(FAILURES, `${fixture}.verify.json`)),
+      dealOffer: OFFER,
+    });
+    return root;
+  }
+
+  it("says shown values do not match only where a value was compared and differs (#3986)", async () => {
+    // These copies' disclosures are the original's: the check could not compare them.
+    for (const fixture of ["tampered", "missing-step", "dropped-step"])
+      expect(causes((await draw(fixture)).root)).not.toContain(VALUES);
+    const altered = await drawChanged("missing-step", (bundle) => {
+      const kept = (bundle["records"] as Obj[])[0]!["capsule_id"] as string;
+      (
+        (bundle["disclosures"] as Record<string, Obj>)[kept]![
+          "agent_input"
+        ] as Obj
+      )["committed_at"] = "2026-09-28T18:00:00Z";
+    });
+    expect(causes(altered)).toContain(VALUES);
+  });
+
+  it("names the other side's agreement only as the file says, and only where records are carried (#3984)", async () => {
+    for (const half of [null, {}, { bundle: { records: [] } }])
+      expect(
+        dealRecordsWord(
+          { extensions: { "x-deal-v1-counterparty-half": half } },
+          3,
+        ),
+      ).toBe("3 records in this file");
+  });
+
+  it("a date the page cannot read draws no time line and does not break the page", async () => {
+    for (const written of ["2026-11-6", "2026-11-6T09:00:00Z", "soon", ""]) {
+      expect(sealedInstant(written)).toBeUndefined();
+      const root = await drawChanged("tampered", (bundle) => {
+        (
+          (bundle["extensions"] as Record<string, Obj>)["x-deal-report/v0"]![
+            "agent_input"
+          ] as Obj
+        )["as_of"] = written;
+      });
+      expect(root.querySelector("[data-deal-failure-headline]")).not.toBeNull();
+      expect(root.querySelector("[data-deal-failure-as-of]")).toBeNull();
+    }
+  });
+
+  it("where a completeness check failed, every records mode is the maker's claim and an unknown one is not repeated (#3983)", async () => {
+    for (const mode of [
+      "complete ",
+      "Complete",
+      "declared_incomplete",
+      "most",
+    ]) {
+      const root = await drawChanged("missing-step", (bundle) => {
+        (bundle["completeness"] as Obj)["records_mode"] = mode;
+      });
+      expect(text(root)).toContain(unconfirmedWords(mode)!);
+      expect(text(root)).not.toContain("records mode");
+      expect(text(root)).not.toContain(`"${mode}"`);
+      expect(text(root)).not.toContain(UNCONFIRMED);
+    }
+    expect(unconfirmedWords("complete")).toBe(UNCONFIRMED);
+    expect(unconfirmedWords(undefined)).toBeUndefined();
   });
 
   it("names no step when the failed record's own step number could mislead (#3924)", async () => {
@@ -412,7 +484,7 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
 
   it("a dropped step the certificate still lists names no cause: closure and membership alone say the steps don't line up, never 'missing'", async () => {
     const { root } = await draw("dropped-step");
-    expect(causes(root)).toEqual([UNCLEAR, VALUES]);
+    expect(causes(root)).toEqual([UNCLEAR]);
   });
 
   it("a failed witness time stamp in capsulectl's passing report reaches the receipt through the runtime: the receipt's own failed first screen, not the refusal notice", async () => {
