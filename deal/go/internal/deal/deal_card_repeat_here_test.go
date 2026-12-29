@@ -132,10 +132,16 @@ func TestTheRepeatLineFollowsWhichDealPaid(t *testing.T) {
 	cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{owed: &owed})
 	assert.Contains(t, owed, another, "the line about a moved website does not cut it")
 	amount := int64(3000)
+	shop := dealWho{Name: "Shop", Domain: "shop.example"}
 	held := []sealedEvent{{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "commit", AmountMinor: &amount}}}}
-	assert.True(t, actedInThisDeal("purchase", dealSnapshot{Action: "pay", AmountMinor: &amount}, held), "an order commits to paying")
-	assert.False(t, actedInThisDeal("rental", dealSnapshot{Action: "pay", AmountMinor: &amount}, held), "a lease signed is no payment")
-	assert.False(t, actedInThisDeal("purchase", dealSnapshot{Action: "pay"}, held))
+	acted := func(dealType string, who *dealWho) bool {
+		state := dealState{who: shop, open: dealOpen{Who: shop, Type: dealType}}
+		return actedInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: who}, "USD", held)
+	}
+	assert.True(t, acted("purchase", nil), "an order commits to paying")
+	assert.False(t, acted("rental", nil), "a lease signed is no payment")
+	assert.False(t, acted("purchase", &dealWho{Name: "Other", Domain: "other.example"}), "another seller")
+	assert.Equal(t, "commit", held[0].Event.Act.Action, "the events are not changed")
 	deny := dealCheckResult{Differences: diffs("rules_deny", "rules_escalate"), Rules: rules}
 	assert.Equal(t, []string{"your rules don't allow this"}, cardWhy(w, deny, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}))
 }

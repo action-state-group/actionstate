@@ -58,14 +58,30 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 }
 
 // actedInThisDeal is whether this deal holds an act of snap's amount and
-// action class, to anyone: the engine's same-amount finding, which matches one
-// class only, may then be about it.
-func actedInThisDeal(dealType string, snap dealSnapshot, events []sealedEvent) bool {
-	class := dealActionClass(dealType, snap.Action, "")
-	return snap.AmountMinor != nil && slices.ContainsFunc(events, func(se sealedEvent) bool {
-		a := se.Event.Act
-		return se.Event.Kind == "act" && a != nil && a.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && dealActionClass(dealType, a.Action, "") == class
-	})
+// action class to the party snap pays: the engine's same-amount finding, which
+// matches one class and one target, may then be about it.
+func actedInThisDeal(state dealState, snap dealSnapshot, currency string, events []sealedEvent) bool {
+	if snap.AmountMinor == nil {
+		return false
+	}
+	class := dealActionClass(state.open.Type, snap.Action, "")
+	// Such an act is read as a payment, every other one as none, so that the
+	// party is matched as paidInThisDeal matches it.
+	like := slices.Clone(events)
+	for i, se := range like {
+		if se.Event.Kind != "act" || se.Event.Act == nil {
+			continue
+		}
+		a := *se.Event.Act
+		if a.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && dealActionClass(state.open.Type, a.Action, "") == class {
+			a.Action = "pay"
+		} else {
+			a.AmountMinor = nil
+		}
+		like[i].Event.Act = &a
+	}
+	toThem, _ := paidInThisDeal(state, snap, currency, like)
+	return toThem
 }
 
 // sameName compares two parties that carry no identity key: by name, or by
