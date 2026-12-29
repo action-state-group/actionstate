@@ -220,21 +220,30 @@ const onExit = () => {
   for (const run of running) killRun(run);
 };
 
-function track(run) {
-  if (running.size === 0) {
-    for (const signal of SIGNALS) process.on(signal, onSignal);
-    process.on("disconnect", onDisconnect);
-    process.on("exit", onExit);
-  }
-  running.add(run);
+let armed = false;
+
+// Called before the profile and the process exist (#3966): a signal that
+// arrives while they are made would otherwise end the owner by default, with
+// the profile left. A handler runs only between turns, when the run is listed.
+function arm() {
+  if (armed) return;
+  armed = true;
+  for (const signal of SIGNALS) process.on(signal, onSignal);
+  process.on("disconnect", onDisconnect);
+  process.on("exit", onExit);
 }
 
-function untrack(run) {
+function disarm() {
   // While stopping, the handlers stay: onSignal removes its own.
-  if (!running.delete(run) || running.size > 0 || stopping) return;
+  if (running.size > 0 || stopping) return;
+  armed = false;
   for (const signal of SIGNALS) process.removeListener(signal, onSignal);
   process.removeListener("disconnect", onDisconnect);
   process.removeListener("exit", onExit);
+}
+
+function untrack(run) {
+  if (running.delete(run)) disarm();
 }
 
 export async function launch(chromePath) {
@@ -258,8 +267,15 @@ export async function launch(chromePath) {
 
 async function launchOnce(chromePath) {
   if (stopping) throw new Error("not starting a browser: this process is being stopped");
+  arm();
   // The owner's pid is in the name from the folder's first moment.
-  const profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX + process.pid + "-"));
+  let profile;
+  try {
+    profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX + process.pid + "-"));
+  } catch (err) {
+    disarm();
+    throw err;
+  }
   const args = [
     "--headless=new",
     "--remote-debugging-port=0",
@@ -290,6 +306,7 @@ async function launchOnce(chromePath) {
     });
   } catch (err) {
     removeProfile(profile);
+    disarm();
     throw new Error("could not start " + chromePath + ": " + err.message);
   }
   proc.stdio[3].on("error", () => {});
@@ -305,7 +322,7 @@ async function launchOnce(chromePath) {
   let gone = null; // why the browser is no longer usable, once it is not
   const exited = new Promise((resolve) => proc.once("exit", resolve));
   const run = { proc, profile, exited };
-  track(run);
+  running.add(run);
   proc.once("error", (err) => (gone = gone || "could not start " + chromePath + ": " + err.message));
   proc.once("exit", (code, signal) => (gone = gone || "browser " + chromePath + " exited (code " + code + ", signal " + signal + ")"));
 

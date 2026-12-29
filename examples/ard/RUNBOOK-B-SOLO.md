@@ -83,6 +83,8 @@ Click each window once to bring it forward, then click Trust and Execute in it.
 - **Becket's window** says no spending limit is set yet, then that it is ready.
 - **The adjudicator's window** says there is no case yet.
 
+After each answer you give in a seller window (the terms file, a warranty claim, a counter), a page titled "Your answer" opens in your browser with what the answer did and the time; the agent may or may not say it in the chat.
+
 ### B. Check each window's extensions (required)
 
 In each window, open Extensions (the icon under the chat box).

@@ -207,8 +207,8 @@
       "--payment-ref-type",
       "ln.payment_hash"
     ],
-    "out": "{\"code\":\"send_in_flight\",\"error\":\"a payment on check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is in flight (4500 USD, ln.payment_hash abababababababababababababababababababababababababababababababab): when the rail answers, run deal settle --deal deal-7bc5c57c7aa9dff4 --check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 --status settled|failed --out FILE\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}\n",
-    "error": "a payment on check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is in flight (4500 USD, ln.payment_hash abababababababababababababababababababababababababababababababab): when the rail answers, run deal settle --deal deal-7bc5c57c7aa9dff4 --check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 --status settled|failed --out FILE",
+    "out": "{\"code\":\"send_in_flight\",\"error\":\"a payment on check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is in flight ($45.00, ln.payment_hash abababababababababababababababababababababababababababababababab): when the rail answers, run deal settle --deal deal-7bc5c57c7aa9dff4 --check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 --status settled|failed --out FILE\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}\n",
+    "error": "a payment on check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is in flight ($45.00, ln.payment_hash abababababababababababababababababababababababababababababababab): when the rail answers, run deal settle --deal deal-7bc5c57c7aa9dff4 --check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 --status settled|failed --out FILE",
     "exit": 2
   },
   {

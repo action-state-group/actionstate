@@ -37,6 +37,7 @@ import functools
 from decimal import Decimal
 import inspect
 import itertools
+import json
 import io
 import math
 import os
@@ -45,6 +46,8 @@ import subprocess
 import sys
 import threading
 import time
+import html
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -622,6 +625,7 @@ class Session:
         self.picked: dict[str, str] = {}
         self.deals: list[buyer.Deal] = buyer.deals_from_notes(self.maya)  # a reopened window keeps its deals
         _restore_b_products(self.maya, self.deals)  # and the product each scenario B deal was for (evidencebook#2146)
+        _b_restore(self.maya)  # and the negotiations still open when the window was closed (evidencebook#3967)
         self.pay_lock = threading.Lock()
         self.active = time.monotonic()  # the window's start; her book's last write is party.wrote_at (:meth:`tick`)
         self.ticked_at = float("-inf")  # when the loop last polled the cadence
@@ -2155,13 +2159,13 @@ def _b_terms(terms: dict) -> str:
     return seller_b.terms_words(terms)
 
 
-def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
+def _b_answer_lines(key: str, a: "buyer_b.Answer", unsigned: bool = False) -> None:
     """The seller's answer as the buyer reads it: the terms, and what the seller said it relied on."""
     name = SELLERS[key]["label"]
     if a.kind == "offer":
         print(f"{name} offers: {_b_terms(a.terms)}.")
     elif a.kind == "agree":
-        print(f"{name} agreed: {_b_terms(a.terms)}. Both sides signed the agreement.")
+        print(f"{name} agreed: {_b_terms(a.terms)}." + ("" if unsigned else " Both sides signed the agreement."))
     elif a.kind == "decline":
         print(f"{name} declined your counter, signed. Its offer still stands: {_b_terms((a.stands or {}).get('terms', {}))}.")
     elif a.kind == "held":
@@ -2177,6 +2181,102 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
     # a decline by the seller's pack says only seller_b.DECLINED, which the line above the offer already says
     if a.why.get("reason") not in (None, "", seller_b.DECLINED) and a.kind == "decline":
         print(f"Why: {seller_b.reason_words(a.why['reason'])}.")
+
+
+#: The open negotiations, kept in the buyer's folder so a reopened window carries them on (evidencebook#3967).
+_B_KEPT = "open-negotiations.json"
+_b_keep_lock = threading.Lock()  # one writer: tools run on their own threads
+#: The sellers whose agreed deal a payment was approved for: no longer open, so never brought back to be paid again.
+_b_paying: set[str] = set()
+#: The negotiations taken back from the file and not yet assessed in this window, each with the person's ask it was under.
+_b_restored: dict[str, str] = {}
+#: Each seller's latest answer of any kind (a decline too), for when the person asks what it answered.
+_b_last: dict[str, "buyer_b.Answer"] = {}
+
+
+def _b_keep(s) -> bool:
+    """Write every open negotiation as it stands. A failure to write never hides the answer just read: it is said beside it.
+    False when it could not be written: the file then still holds what it held before."""
+    if getattr(s.maya, "dir", None) is None:  # a test's stand-in session, with no folder to write in
+        return True
+    with _b_keep_lock:
+        doc = {key: {"thread": thread, "answer": asdict(a), "held": asdict(_b_held[key]) if key in _b_held else None,
+                     "unconfirmed": key in _b_unconfirmed, "asked": dict(_b_asked.get(key, {})), "words": _b_words.get(key, ""),
+                     "product": _b_product(key), "last": asdict(_b_last[key]) if key in _b_last else None} for key, (thread, a) in list(_b_offers.items()) if key not in _b_paying}
+        try:
+            path = s.maya.dir / _B_KEPT
+            new = path.with_suffix(".new")
+            new.touch(mode=0o600)
+            new.write_text(json.dumps(doc))
+            os.replace(new, path)
+        except OSError as exc:
+            _log(f"keeping the open negotiations: {exc!r}")
+            print("Note: this negotiation could not be saved, so closing this window would lose it.")
+            return False
+        return True
+
+
+def _b_restore(maya: pt.Party) -> None:
+    """Take back the negotiations a closed window left open (:func:`_b_keep`). A file that cannot be read restores nothing."""
+    try:
+        doc = json.loads((maya.dir / _B_KEPT).read_text())
+        kept = [(key, n["thread"], buyer_b.Answer(**n["answer"]), buyer_b.Answer(**n["held"]) if n["held"] else None,
+                 n["unconfirmed"], dict(n["asked"]), n["words"], n["product"], buyer_b.Answer(**n["last"]) if n.get("last") else None) for key, n in doc.items() if key in SELLERS]
+    except FileNotFoundError:
+        return
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        _log(f"reading the open negotiations: {exc!r}")
+        return
+    for key, thread, answer, held, unconfirmed, asked, words, product, last in kept:
+        _b_offers[key], _b_products[key], _b_restored[key] = (thread, answer), product, words
+        _b_asked[key], _b_words[key] = asked, words
+        if last:
+            _b_last[key] = last
+        if held:
+            _b_held[key] = held
+        if unconfirmed:
+            _b_unconfirmed.add(key)
+
+
+def _b_resume(s, key: str) -> None:
+    """A reopened window has its negotiations back but not its search, the seller's card or its assessment: they are lost
+    with the window's memory only, so they are made again here, under the ask the negotiation was under, with nothing for
+    the person to say. A search or an assessment made in this window since it was opened is kept as it is."""
+    ask = _b_restored.get(key)  # kept until a new ask: a later search clears this assessment, and it is made again
+    if ask is None:
+        return
+    with _search_run:
+        if not any(e["id"] == key for e in s.entries):
+            seen = finder.find(_home(), s.maya)
+            buyer.record_search(s.maya, seen.registry, stage.QUERY, seen.entries)
+            seen.keep()
+            _commit_search(s, [e for e in seen.entries if _window_running(e)], ask, seen.use)
+    with _state_lock:  # the seller's entry and card, the search they are from and that search's routes, read together
+        before = s.evidence.get(key)
+        gen, routes = _generation, link.links.get(getattr(s.maya, "name", BUYER))
+        entry = next((e for e in s.entries if e["id"] == key), None)
+    if entry is None:  # quitting the app closes the sellers' windows too, and a closed seller cannot answer
+        raise RuntimeError(f"{SELLERS[key]['label']}'s window is not running, so nothing was sent or paid. Start it, then "
+                           "ask again.")
+    if s.assessed.get(key) is None:
+        ev = buyer.gather(s.home, s.maya, entry, buyer.agreed_deals(s.maya, s.deals), **({"routes": routes} if routes else {}))
+        s.pack = s.pack or packs.starting()
+        a = buyer.assess(s.maya, ev, entry["commitment"]["key_id"], entry["offer"]["price_msat"], s.pack) if ev.card else None
+        with _state_lock:
+            _still(s, gen, key, evidence=before, assessed=None)  # not over a card or assessment made meanwhile
+            s.evidence[key] = ev
+            if a is not None:
+                s.assessed[key] = a
+        if a is None:  # no card to assess from: nothing for the person to do but the same step again, which tries again
+            raise RuntimeError(f"I could not check {SELLERS[key]['label']}'s History card just now, so nothing was sent "
+                               "or paid. Try that again.")
+
+
+def _b_found(s, key: str) -> None:
+    """Before a step that needs the seller's key: what a reopened window lost is made again (:func:`_b_resume`)."""
+    _b_resume(s, key)
+    if key not in getattr(s, "keys", {key: ""}):  # (a test's stand-in session has no search)
+        raise RuntimeError(screens.REOPENED)
 
 
 def _b_negotiation(key: str) -> tuple[str, "buyer_b.Answer"]:
@@ -2251,12 +2351,20 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     if product != SELLERS[key]["product"] and not said.strip():  # the search's words are about another item (Codex on #1920)
         raise RuntimeError("Pass the person's words that asked for this item as said. Nothing was sent.")
     listed = seller_b.listed(key, product)
-    thread, a = buyer_b.ask_offer(s.home, s.maya, key, s.keys[key], product, listed["price_msat"])
+    with _state_lock:  # one search's ask and key, read before the wait: a search made meanwhile is another negotiation's
+        ask, seller_key = getattr(s, "ask", ""), s.keys.get(key)
+    if seller_key is None:
+        raise RuntimeError("Find sellers first. Nothing was sent.")
+    thread, a = buyer_b.ask_offer(s.home, s.maya, key, seller_key, product, listed["price_msat"])
     _b_offers[key], _b_products[key] = (thread, a), product
     _b_held.pop(key, None)
     _b_asked[key] = {}  # a new negotiation: only what the person asks in it
-    _b_words[key] = said.strip()
+    _b_words[key] = said.strip() or ask  # this negotiation's own ask, whatever is searched next
     _b_unconfirmed.discard(key)
+    _b_paying.discard(key)
+    _b_restored.pop(key, None)
+    _b_last[key] = a
+    _b_keep(s)
     _b_answer_lines(key, a)
 
 
@@ -2278,6 +2386,7 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
     if key in _b_held:  # one answer at a time (Codex on #1920)
         raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Check for its answer first. "
                            "Nothing was sent.")
+    _b_resume(s, key)
     a = s.assessed.get(key)
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
@@ -2291,11 +2400,24 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
 
 
 def _b_after(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.Answer") -> None:
+    try:
+        _b_take(s, key, thread, offer, answer)
+    finally:
+        _b_keep(s)  # also when the confirm is refused: the seller's agreement is kept for later
+
+
+def _b_take(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.Answer") -> None:
+    _b_last[key] = answer
     if answer.kind == "agree" and answer.mine:
         # the seller's agreement is kept before Becket confirms it, so a confirm his limits or the rules refuse now can be
         # made later, with ard_accept, once they allow it (Sherlock2 on #1920, Buzz fbfa0a47); nothing pays it until then
         _b_offers[key] = (thread, answer)
         _b_unconfirmed.add(key)
+        if getattr(s, "assessed", {}).get(key) is None:  # a reopened window has no assessment yet: the answer is still shown
+            _b_answer_lines(key, answer, unsigned=True)
+            print("You have not agreed yet. Ask me to find the sellers again, show their History cards and assess them, "
+                  "then accept.")
+            return
         try:
             buyer_b.confirm(s.home, s.maya, key, answer, _b_opening(s, key, answer.terms["price_msat"], confirming=True))
         except buyer_b.NotCovered as exc:
@@ -2316,13 +2438,15 @@ _b_unconfirmed: set[str] = set()
 
 @_tool(*_B_BUYER)
 def ard_counter_answer(seller: str) -> None:
-    """The seller's answer to a counter it is asking its owner about. Prints it as ard_counter does."""
+    """What ``seller`` answered: call this when the person asks. The answer to a counter it is asking its owner about, else
+    its latest answer as it stands. Prints it as ard_counter does."""
     s = session()
     key = _seller_key(seller)
     thread, offer = _b_negotiation(key)
     held = _b_held.get(key)
-    if held is None:
-        raise RuntimeError(f"No counter is waiting for {SELLERS[key]['label']}'s owner.")
+    if held is None:  # nothing is waiting: what it last answered is still its answer (also after the window is reopened)
+        return _b_answer_lines(key, _b_last.get(key, offer), unsigned=key in _b_unconfirmed)
+    _b_resume(s, key)  # before the answer is read: an agreement is confirmed under an assessment
     answer = buyer_b.answer_to(s.home, s.maya, key, held.under, held.mine, seconds=30)
     if answer.kind != "held":
         _b_held.pop(key, None)
@@ -2336,6 +2460,7 @@ def ard_accept(seller: str) -> None:
     s = session()
     key = _seller_key(seller)
     thread, offer = _b_negotiation(key)
+    _b_resume(s, key)
     if key in _b_unconfirmed:  # the seller agreed to his counter and he has not: confirmed now, if his limits allow
         return _b_after(s, key, thread, offer, offer)
     if offer.kind != "offer":
@@ -2343,6 +2468,7 @@ def ard_accept(seller: str) -> None:
     if key in _b_held:  # one answer at a time: the seller's owner may still agree to the counter (Codex on #1920)
         raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Check for its answer first. "
                            "Nothing was agreed.")
+    _b_found(s, key)
     try:
         answer = buyer_b.accept(s.home, s.maya, key, s.keys[key], thread, offer,
                                 _b_opening(s, key, offer.terms["price_msat"]))
@@ -2390,6 +2516,10 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
         spent = vars(s).setdefault("spent_codes", set())
         if agreed.deal_id in spent or any(d.deal_id == agreed.deal_id for d in s.deals):
             raise Said(f"{ucp_shopper.CODE_WORDS['discount_code_used'].format(seller=name)} {ucp_demo.NOTE}")
+        _b_paying.add(key)  # before the order: a window closed mid-order must not offer to order again
+        if not _b_keep(s):
+            _b_paying.discard(key)
+            raise Said(f"This could not be saved, so nothing was ordered from {name}. Try the payment again.")
         try:
             got = _ucp().buy_agreed(key, name, product, agreed.terms["price_msat"], agreed.code, agreed.deal_id,
                                     seller_b.terms_words({k: v for k, v in agreed.terms.items() if k != "price_msat"}))
@@ -2397,6 +2527,9 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
             if exc.order_unknown:  # an order may exist: the limit counts the agreed amount, as it would for a placed order
                 spent.add(agreed.deal_id)
                 _count_order(s, agreed.deal_id, agreed.terms["price_msat"])
+            else:  # nothing was ordered: the negotiation is still open
+                _b_paying.discard(key)
+                _b_keep(s)
             raise Said(str(exc)) from None
         spent.add(agreed.deal_id)
         _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
@@ -2420,6 +2553,7 @@ def _pay_b(s, key: str) -> None:
         raise RuntimeError(f"{SELLERS[key]['label']} does not have your agreement yet, so nothing was paid. "
                            "Try the payment again in a moment.")
     name = SELLERS[key]["label"]
+    _b_found(s, key)
     if os.environ.get("ARD_RAIL") == "ucp":  # the dollar run: the agreed price is ordered through the seller's UCP checkout
         return _pay_b_ucp(s, key, name, agreed, product)
     item = seller_b.catalog()[key][product]["title"]  # the agreed offer's item, by the product asked about
@@ -2428,14 +2562,32 @@ def _pay_b(s, key: str) -> None:
     deal.product = product
     summary = f"Pay {name} {screens.msat(deal.price_msat)} {words}."
     with s.pay_lock:
+        if any(d.deal_id == agreed.deal_id for d in getattr(s, "deals", ())):  # a second call that waited on the lock
+            raise Said(f"You already paid the deal with {name}. Nothing was paid again.")
+        started = vars(s).setdefault("started_payments", set())  # approved, and not known to have moved nothing (#3970)
+        if agreed.deal_id in started:
+            raise Said(f"A payment to {name} was started and its outcome was not recorded, so nothing was paid again. Check "
+                       f"with {name} whether it arrived before you do anything else with this deal.")
+
         def ask(q: buyer.Question) -> str:
             how = "yes" if gate_off() else dialog_answer(q.title, q.text, q.yes, q.no)
             q.shown = how in ("yes", "no")
             if how == "yes":
                 _assess_again(s, key, deal.price_msat)
+                _b_paying.add(key)  # before anything is sent: a window closed mid-payment must not offer to pay again
+                if not _b_keep(s):  # the file still holds the deal as open, so nothing may be sent
+                    _b_paying.discard(key)
+                    raise Said(f"This could not be saved, so nothing was paid to {name}. Try the payment again.")
+                started.add(agreed.deal_id)
             return how
-        payment = buyer_b.pay_agreed(s.home, s.maya, deal, item, name, s.rail, summary, ask, simulated=not _real(),
-                                     payee=buyer.payee(BUYER, key), rail_words=words)
+        try:
+            payment = buyer_b.pay_agreed(s.home, s.maya, deal, item, name, s.rail, summary, ask, simulated=not _real(),
+                                         payee=buyer.payee(BUYER, key), rail_words=words)
+        except pay.PaymentFailed:  # the rail says no money moved: the deal is open again, and can be paid
+            started.discard(agreed.deal_id)
+            _b_paying.discard(key)
+            _b_keep(s)
+            raise
         if payment is None:
             raise Said(f"You did not approve the payment, so nothing was paid to {name}.")
         s.deals.append(deal)
@@ -2539,23 +2691,51 @@ def _approval_dialog(t) -> tuple[str, str]:
             "shop offers only its listing and agrees to nothing off it.")
 
 
-def _standing_approval(agent) -> None:
+def _standing_approval(agent) -> str:
     """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Tallbrook's), the owner approves
     the file in a dialog, and only their yes seals its digest in the shop's records (:func:`authorize.seal_terms`): a
     file never sealed approves nothing. Asked once per window; nothing for a file already sealed or with no standing
-    approval."""
+    approval. Prints and returns what the answer did, "" when nothing was asked: the caller passes it to
+    :func:`_log_owner_answer` once it has moved its cursor."""
     global _approval_asked
     b = getattr(agent, "b", None)
     if b is None or b.t.auto_agree is None or _approval_asked or az.sealed_digest(b.p, b.t):
-        return
+        return ""
     _approval_asked = True
     if dialog_answer(*_approval_dialog(b.t), "Approve", "Not now") == "yes":
         az.seal_terms(b.p, b.t)
-        print(f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed its digest, and agrees to counters "
-              "within the file's limits without asking you.")
+        said = (f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed its digest, and agrees to counters "
+                "within the file's limits without asking you.")
     else:
-        print("You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off "
-              "it. To be asked again, reopen this window.")
+        said = ("You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off "
+                "it. To be asked again, reopen this window.")
+    print(said)
+    _answer_page(agent, said)
+    return said
+
+
+def _answer_page(agent, said: str) -> None:
+    """The owner's answer on a page of its own, opened as History and receipt pages are (:func:`pages.open_page`, a
+    person's windows only): its title, the sentence the tool printed and the time with its zone. A tool's words reach the
+    chat only if the window's agent writes them, and it can end its turn without doing so (actionstate#3871). Nothing is
+    read back from it, and a page that cannot be written stops nothing."""
+    import pages
+
+    when = screens.local_time(datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    try:
+        pages.open_page(pages.write(getattr(agent, "name", ROLE), "answer",
+                                    '<!doctype html><meta charset="utf-8"><title>Your answer</title><h1>Your answer</h1>'
+                                    f"<p>{html.escape(said)}</p><p>{html.escape(when)}</p>\n"))
+    except OSError:
+        pass  # the sentence is in the tool's lines and the shop's activity
+
+
+def _log_owner_answer(agent, said: str) -> None:
+    """The owner's answer as one new line of the shop's activity, so the next ``ard_seller_watch`` returns with it: a
+    Goose window's agent says what a watch brings, not what the result of the call that asked held (actionstate#3871).
+    Called after that call moved its cursor, so that call does not consume the line."""
+    if said:
+        agent.say(said)
 
 
 def _claim_dialog(c: dict) -> tuple[str, str]:
@@ -2615,8 +2795,8 @@ def ard_seller_watch() -> None:
     Prints what was sent."""
     global _watched, _ucp_orders_seen
     agent = seller()
-    _standing_approval(agent)
-    stop = time.monotonic() + WATCH_S
+    answered = _standing_approval(agent)
+    stop = time.monotonic() + (0 if answered else WATCH_S)
     while (len(agent.log) <= _watched and len(_ucp_order_lines(agent)) <= _ucp_orders_seen and time.monotonic() < stop
            and not (agent.b is not None and (agent.b.claims() or agent.b.owner_questions()))):
         time.sleep(WATCH_EVERY_S)
@@ -2635,12 +2815,15 @@ def ard_seller_watch() -> None:
             if n["statement"]["deal_id"][5:13] in new:
                 _ruling_lines(agent, n["statement"]["deal_id"], n["statement"].get("stamped_at", ""))
     _watched = len(lines)
+    _log_owner_answer(agent, answered)
     for c in (agent.b.claims() if agent.b is not None else []):
         how = dialog_answer(*_claim_dialog(c), "Accept", "Don't accept")
         agent.b.claim_answer(c["deal_id"], how == "yes")
-        print(f"You accepted {label(c['buyer'])}'s warranty claim: your shop signed that the warranty was not met, and "
-              "the adjudicator can rule against you on that." if how == "yes" else
-              f"You did not accept {label(c['buyer'])}'s warranty claim: nothing was signed, and the case needs a person.")
+        said = (f"You accepted {label(c['buyer'])}'s warranty claim: your shop signed that the warranty was not met, and "
+                "the adjudicator can rule against you on that." if how == "yes" else
+                f"You did not accept {label(c['buyer'])}'s warranty claim: nothing was signed, and the case needs a person.")
+        print(said)
+        _answer_page(agent, said)
     questions = agent.b.owner_questions() if agent.b is not None else []
     if not questions:
         print("No counter is waiting for your yes.")
@@ -2649,11 +2832,13 @@ def ard_seller_watch() -> None:
         title, text = _owner_dialog(q)
         how = dialog_answer(title, text, "Yes", "No")
         done = agent.b.owner_answer(q["counter"], how == "yes")
-        print({"agreed": "You said yes: your shop agreed and signed.",
-               "countered": "You said yes: your shop sent its signed counter.",
-               "declined": "Your shop declined the counter, signed; your offer stands.",
-               "closed": f"{label(BUYER)} had already accepted your earlier offer, so this counter is closed and nothing was "
-                         "sent. The deal stands on that offer's terms."}[done])
+        said = {"agreed": "You said yes: your shop agreed and signed.",
+                "countered": "You said yes: your shop sent its signed counter.",
+                "declined": "Your shop declined the counter, signed; your offer stands.",
+                "closed": f"{label(BUYER)} had already accepted your earlier offer, so this counter is closed and nothing was "
+                          "sent. The deal stands on that offer's terms."}[done]
+        print(said)
+        _answer_page(agent, said)
 
 
 @_tool(*_B_BUYER)
@@ -2792,7 +2977,7 @@ def ard_seller_activity() -> None:
     payment, their delivery, a dispute and a ruling, then each ruling entered as their records hold it now (the
     outcome, when Action State's witness stamped it, and any refund), and their own History card now."""
     sel = seller()
-    _standing_approval(sel)  # scenario B: before the shop serves a deal under its terms file
+    answered = _standing_approval(sel)  # scenario B: before the shop serves a deal under its terms file
     stop = time.monotonic() + ENTRY_WAIT_S  # one bound for the entry, the checkpoint and the ruling's stamp together
     # a ruling that has already arrived is waited for until this window's agent has entered it, so a first answer after
     # a reopen does not miss one a second behind (evidencebook-skills#1127)
@@ -2809,6 +2994,7 @@ def ard_seller_activity() -> None:
     for line in lines:
         print("  " + line)
     _watched = max(_watched, len(lines))  # ard_seller_watch then shows only what came after these
+    _log_owner_answer(sel, answered)
     global _ucp_orders_seen
     orders = _ucp_order_lines(sel)  # the orders placed through the shop's UCP catalog, kept in a file so a reopen shows them
     for line in orders:

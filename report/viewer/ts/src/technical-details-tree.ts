@@ -418,13 +418,15 @@ html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-field
 
 // The result block wears the failure color when something failed, and never
 // the pass color: what was not checked sits open under it (actionstate#3307).
-const CHECKED_OVERVIEW_CSS = `
+export const CHECKED_OVERVIEW_CSS = `
 .cv-over{--tone:#225969;--wash:#eef3f6;border:1px solid #d3dfe4;border-top:4px solid var(--tone);border-radius:6px;margin:0 0 12px;overflow:hidden}
 .cv-over:not([data-failed="0"]){--tone:#9f321d;--wash:#fff1eb}
 .cv-over-result,.cv-over-scope,.cv-over-tile{padding:10px 14px}
 .cv-over-result{background:var(--wash);color:var(--tone)}
 .cv-over-scope,.cv-over-tile{border-top:1px solid #d3dfe4}
-.cv-over-totals{display:flex;gap:24px}
+.cv-over-totals{display:flex;flex-wrap:wrap;gap:8px 24px}
+.cv-over-totals span{white-space:nowrap}
+
 .cv-over-totals strong{display:block;font-size:23px}
 .cv-over-bar{display:flex;justify-content:space-between;align-items:center}
 .cv-over-copy{min-width:60px;padding:6px 10px;cursor:pointer}

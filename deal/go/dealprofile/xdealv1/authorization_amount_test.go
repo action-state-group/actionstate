@@ -60,7 +60,7 @@ func TestCheckActsHoldsTheSettledAmountToTheCheckedOne(t *testing.T) {
 	require.NoError(t, err, "no settlement member: read as CheckAuthorizations reads it")
 
 	for name, c := range map[string]struct{ member, want string }{
-		"more":              {`{"amount":{"value":"9900","assetCode":"USD","assetScale":2}}`, "settled amount differs from the checked 4500 USD"},
+		"more":              {`{"amount":{"value":"9900","assetCode":"USD","assetScale":2}}`, "settled amount differs from the checked amount in USD"},
 		"more at scale 3":   {`{"amount":{"value":"45001","assetCode":"USD","assetScale":3}}`, "settled amount differs"},
 		"another code":      {`{"amount":{"value":"4500","assetCode":"EUR","assetScale":2}}`, "settled currency EUR differs from the checked USD"},
 		"not a number":      {`{"amount":{"value":"4.5","assetCode":"USD","assetScale":2}}`, "not a whole number"},
@@ -83,7 +83,7 @@ func TestCheckActsHoldsARefundToItsCancelCheck(t *testing.T) {
 	require.NoError(t, checkLeg(t, f, payer, `{"amount":{"value":"6000","assetCode":"USD","assetScale":2}}`))
 	err := checkLeg(t, f, payer, `{"amount":{"value":"6500","assetCode":"USD","assetScale":2}}`)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "differs from the checked 6000 USD")
+	assert.Contains(t, err.Error(), "differs from the checked amount in USD")
 
 	f, payee := amountFlow(t, "cancel", &amount, "USD", LegPayee)
 	for name, member := range map[string]string{
@@ -143,7 +143,7 @@ func TestCheckActsHoldsARefundToItsCancelledAmount(t *testing.T) {
 	require.NoError(t, checkLeg(t, f, act, usd("6000")))
 	err := checkLeg(t, f, act, usd("6500"))
 	require.Error(t, err, "a refund other than the cancelled amount")
-	assert.Contains(t, err.Error(), "differs from the checked 6000 USD")
+	assert.Contains(t, err.Error(), "differs from the checked amount in USD")
 
 	f, payee := amountFlowOf(t, dealprofile.CheckBody{Action: "cancel", CancelledAmountMinor: &refund, Currency: "USD"}, LegPayee)
 	require.NoError(t, checkLeg(t, f, payee, `{"received":{"value":"5970","assetCode":"USD","assetScale":2},"receive_fee":{"value":"30","assetCode":"USD","assetScale":2}}`))

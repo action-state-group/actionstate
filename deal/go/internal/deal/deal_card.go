@@ -53,6 +53,18 @@ type cardFacts struct {
 	// denial names the rule that refused (denialSentence); "" keeps "your
 	// rules don't allow this".
 	denial string
+	// denialFigure is the amount denial states ("" for none): no other line of
+	// the refusal states it again.
+	denialFigure string
+	// alsoStop counts the rules refusing besides the old acceptance.
+	alsoStop string
+	// paidHere is that this deal already sent this party a payment: the card
+	// claims no first dealing with them.
+	paidHere bool
+	// repeatHere says this deal already sent them this amount, or "".
+	repeatHere string
+	// amountActedHere: this deal already holds such an act to this party (actedInThisDeal).
+	amountActedHere bool
 	// seller is whether the signer sells in this deal: the card names the other side a buyer.
 	seller bool
 	// limit is the per-order limit that binds when the deal has one.
@@ -159,8 +171,13 @@ var cardReasons = []cardReason{
 	{key: "card.why.under_floor", rules: []string{"under_floor"}},
 	// Ahead of what the agent picked: it is why the rules asked, and what the
 	// person can answer (Sherlock, evidencebook#2716).
-	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
-		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && repeatInAnotherDeal(r)
+	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
+		// The same-amount finding names no deal: with no such act in
+		// this one, it is another deal's (actionstate#4019).
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && (repeatInAnotherDeal(r) || repeatsSameAmount(r) && !f.amountActedHere)
+	}},
+	{key: "card.why.repeat_here", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != ""
 	}},
 	{key: "card.why.representation_missing", rules: []string{ruleRepresentationMissing}},
 	{key: "card.why.admission_not_covering", rules: []string{ruleAdmissionNotCovering}},
@@ -200,7 +217,7 @@ var cardReasons = []cardReason{
 	// next to the cause: capsulectl reads no ruleset's rule ids, so it never
 	// says which rule asked (capsule-cli#344 review).
 	{key: "card.why.first_dealing", when: func(r dealCheckResult, snap dealSnapshot, f cardFacts) bool {
-		return snap.Action == "pay" && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
+		return snap.Action == "pay" && !f.paidHere && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
 	}},
 	{key: "card.why.promised", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
 		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "promised_ask" && !isSaidNo(d.Field) })
@@ -232,6 +249,13 @@ func refundUnknownAlone(r dealCheckResult) bool {
 // nothing above it does. A reason that stops the payment (stopRules) is never
 // dropped, by the two places or by a later cut (evidencebook#2981).
 func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) []string {
+	// A limit the refusing rule's sentence states is not stated a second time.
+	limitStated := false
+	if f.denialFigure != "" && hasRule(r, "rules_deny") {
+		left := figureSaid(f.brokenLimit, f.denialFigure)
+		limitStated = len(left) == 0 && len(f.brokenLimit) > 0
+		f.brokenLimit = left
+	}
 	rules, questions := map[string]bool{}, map[string]bool{}
 	for _, d := range r.Differences {
 		rules[d.Rule], questions[d.Question] = true, true
@@ -254,7 +278,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		for _, q := range row.questions {
 			applies = applies || questions[q]
 		}
-		repeat := row.key == "card.why.repeat"
+		repeat := row.key == "card.why.repeat" || row.key == "card.why.repeat_here"
 		isPickRow := row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
 		skip := (places >= 2 && !repeat && !(itemAt >= 0 && isPickRow)) || (row.key == "card.why.rules_ask" && places > 0)
 		// The deal's cap with the rules' first-payee finding is already the rules'
@@ -307,6 +331,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			// The user's own terms pack: its rows are said in the pack's
 			// words, by name, not as "your rules" (evidencebook-deal#157).
 			text = strings.Join(words, "; ")
+		} else if row.key == "card.why.rules_deny.acceptance_too_old" {
+			text = oldAcceptance(w, f)
 		} else if row.key == "card.why.rules_deny" && f.denial != "" {
 			text = f.denial
 		} else {
@@ -342,8 +368,15 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 				text = w.Line(key, v)
 			}
 		}
+		if row.key == "card.why.repeat_here" {
+			text = f.repeatHere
+		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
+		}
+		limitRow := strings.HasPrefix(row.key, "card.why.limit_failed") || strings.HasPrefix(row.key, "card.why.over_limit") || strings.Contains(row.key, "floor")
+		if f.denialFigure != "" && hasRule(r, "rules_deny") && limitRow && (limitStated && len(f.brokenLimit) == 0 && strings.HasPrefix(row.key, "card.why.limit_failed") || strings.Contains(text+" ", f.denialFigure+" ")) {
+			continue
 		}
 		if row.key == "card.why.agent_picked" && f.picked == "" && len(packRuleWords(r.Rules, packWordsVerdict[row.key])) == 0 {
 			// Every pick was said under good to know (the shop's date or link): nothing is left to
@@ -381,7 +414,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			if stop {
 				stops = append(stops, text)
 			}
-			if f.owed != nil && (owed || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
+			// A repeat is never cut for a line put ahead of it (actionstate#4019).
+			if f.owed != nil && (owed || repeat || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
 				*f.owed = append(*f.owed, text)
 			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
@@ -407,10 +441,12 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			*f.owed = append(*f.owed, rail)
 		}
 	}
+	// This deal's own repeat stands first (actionstate#3898).
+	why = firstReason(why, f.repeatHere)
 	// The refusal for an old acceptance is always said: it takes the
 	// second place when two reasons above it apply.
 	if f.acceptanceRefused && hasRule(r, "rules_deny") {
-		refusal := w.Line("card.why.rules_deny.acceptance_too_old", cli.V{"days": strconv.Itoa(cli.RulesHistoryDays)})
+		refusal := oldAcceptance(w, f)
 		if refusal != "" && !slices.Contains(why, refusal) {
 			if len(why) == 2 && !slices.Contains(stops, why[1]) {
 				why = why[:1]
@@ -597,7 +633,9 @@ func packRuleWords(r *dealRules, verdict string) []string {
 	}
 	var words []string
 	for _, f := range r.Findings {
-		if isDeclaredRule(f) || f.Verdict != verdict || bare && !denies[f.ID] {
+		// Beside a rule that refused, one that only asks is not listed as a
+		// refusal (actionstate#3937).
+		if isDeclaredRule(f) || f.Verdict != verdict || bare && !denies[f.ID] || verdict == "fail" && len(denies) > 0 && f.Disposition == "ask" {
 			continue
 		}
 		reason := checkerLine(shownReason(f.Reason), packWordMax)
@@ -1189,11 +1227,27 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	}
 	acceptanceRefused := acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"
 	// A rule the card already states in its own row is not said again.
-	denial := denialSentence(w, r.Rules, way.onItsRail().Rail, floor, money, func(f dealRulesFinding) bool {
+	saidElsewhere := func(f dealRulesFinding) bool {
 		check, _, _ := strings.Cut(f.Check, "/")
 		return soldOnce && f.ID == oneCommitmentRule || acceptanceRefused && strings.HasSuffix(check, "release_on_acceptance")
-	})
-	ask.Why = cardWhy(w, r, snap, cardFacts{denial: denial, soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	}
+	denial := denialSentence(w, r.Rules, way.onItsRail().Rail, floor, money, saidElsewhere)
+	stops := ""
+	if acceptanceRefused {
+		others := slices.DeleteFunc(denyingFindings(r.Rules), func(f dealRulesFinding) bool {
+			check, _, _ := strings.Cut(f.Check, "/")
+			// Nothing is said after the old acceptance, so every other
+			// refusing rule is counted, the one-commitment rule too.
+			return strings.HasSuffix(check, "release_on_acceptance")
+		})
+		stops = alsoStops(w, len(others))
+	}
+	paidHere, sameAt := paidInThisDeal(state, snap, currency, events)
+	repeatHere := ""
+	if sameAt != "" && repeatsSameAmount(r) {
+		repeatHere = repeatHereLine(w, money(*snap.AmountMinor), sameAt)
+	}
+	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
@@ -1301,6 +1355,8 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			ask.Why = append([]string{line}, ask.Why...)
 		}
 	}
+	// The warnings prepended above do not take its place.
+	ask.Why = firstReason(ask.Why, repeatHere)
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
@@ -2123,6 +2179,17 @@ func ruleLimitFailed(r dealCheckResult) bool {
 	})
 }
 
+// packDefaultLimit reports whether a finding is the engine's caps check on a
+// limit the person never set: the engine's reason, without the " you set" it
+// ends a person's limit with (guard/external). Any other wording cannot tell.
+func packDefaultLimit(f dealRulesFinding) bool {
+	if personSet(f) {
+		return false
+	}
+	return f.Reason == "the amount is over the per-purchase limit" || f.Reason == "the authorised maximum is over the per-purchase limit" ||
+		strings.HasPrefix(f.Reason, "the ") && strings.HasSuffix(f.Reason, " limit") && strings.Contains(f.Reason, " total with this purchase is over the ")
+}
+
 // denialKeys are the sentences of the checks that can refuse, by the check a
 // finding names (actionstate#3897). A check not listed is named by its
 // rule's id.
@@ -2163,6 +2230,58 @@ func denyingFindings(r *dealRules) []dealRulesFinding {
 // denialSentence says which rule refused, "" when none is marked as having
 // done so, or for the person's own terms pack, whose rows are said in the
 // pack's words.
+// alsoStops counts the further refusing rules, "" for none.
+func alsoStops(w cli.Wording, more int) string {
+	switch {
+	case more <= 0:
+		return ""
+	case more == 1:
+		return w.Line("card.why.rules_deny.one_more", nil)
+	}
+	n := strconv.Itoa(more)
+	if words := []string{"Two", "Three", "Four", "Five"}; more-2 < len(words) {
+		n = words[more-2]
+	}
+	return w.Line("card.why.rules_deny.more", cli.V{"count": n})
+}
+
+// oldAcceptance is the old-acceptance refusal, with the count of the other
+// rules that refuse too, so clearing it is not read as enough.
+func oldAcceptance(w cli.Wording, f cardFacts) string {
+	line := w.Line("card.why.rules_deny.acceptance_too_old", cli.V{"days": strconv.Itoa(cli.RulesHistoryDays)})
+	if line != "" && f.alsoStop != "" {
+		line += ". " + f.alsoStop
+	}
+	return line
+}
+
+// figureSaid drops the limits whose amount the refusing rule's own sentence
+// states.
+func figureSaid(limits []limitSaid, figure string) []limitSaid {
+	if figure == "" {
+		return limits
+	}
+	return slices.DeleteFunc(slices.Clone(limits), func(l limitSaid) bool { return strings.HasPrefix(l.phrase, figure+" ") })
+}
+
+// denialFigure is the amount denialSentence states, "" for none.
+func denialFigure(r *dealRules, floor string, money func(int64) string, saidElsewhere func(dealRulesFinding) bool) string {
+	denying := slices.DeleteFunc(denyingFindings(r), saidElsewhere)
+	if len(denying) == 0 || r.Kind == "deal" {
+		return ""
+	}
+	switch check, _, _ := strings.Cut(denying[0].Check, "/"); denialKeys[check] {
+	case "floor":
+		return floor
+	case "limit":
+		var limit int64
+		if _, period, _ := strings.Cut(denying[0].ID, "#"); period != "" && json.Unmarshal(denying[0].Limit, &limit) == nil {
+			return money(limit)
+		}
+	}
+	return ""
+}
+
 func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(int64) string, saidElsewhere func(dealRulesFinding) bool) string {
 	denying := slices.DeleteFunc(denyingFindings(r), saidElsewhere)
 	if len(denying) == 0 || r.Kind == "deal" {
@@ -2192,6 +2311,9 @@ func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(
 		case ok:
 			name, v["days"] = "limit_days", days
 		}
+		if name != "limit" && packDefaultLimit(f) {
+			name += "_default"
+		}
 	case "floor":
 		if floor != "" {
 			name, v["floor"] = "floor_at", floor
@@ -2213,16 +2335,9 @@ func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(
 		}
 	}
 	said := w.Line("card.why.rules_deny."+name, v)
-	switch more := len(denying) - 1; {
-	case said == "" || more == 0:
+	more := alsoStops(w, len(denying)-1)
+	if said == "" || more == "" {
 		return said
-	case more == 1:
-		return said + ". " + w.Line("card.why.rules_deny.one_more", nil)
-	default:
-		n := strconv.Itoa(more)
-		if words := []string{"Two", "Three", "Four", "Five"}; more-2 < len(words) {
-			n = words[more-2]
-		}
-		return said + ". " + w.Line("card.why.rules_deny.more", cli.V{"count": n})
 	}
+	return said + ". " + more
 }

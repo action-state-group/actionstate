@@ -470,6 +470,10 @@ The witnessed cadence chain (`parent-log-witness/v1`) shows the holder's shelf p
 - `capsulectl-book result open` refuses a Result the gate rejects with a fixed line (the check that refused it) and no longer repeats member names, claim ids, decoder bytes or a finding count the file decides (evidencebook#2503); `report check-wording` states the unread keys of a wording pack on its error line only, not in the stdout object.
 - `capsulectl`, `deal/go`, `report/go`, `internal/plugin` and `judge/go` require the core `capsule-evidence/capsulectl` v0.1.22, and `capsulectl` requires capsule-cli v0.1.21, the plugins release built on that core (evidencebook#2447).
 
+- `deal sample never-arrived`: a scripted lamp purchase that is paid and never arrives, ending with the shop's silence or a
+  recorded refund and the shop's copy; simulated money, and each step says what it did not record (#3587).
+- `capsulectl deal sample never-arrived` also plays the shop refusing: what it wrote is kept as your note, which the sample says the shop did not sign (#3587).
+
 ## v0.1.0-rc45
 
 This release pairs with capsulectl `v0.1.0-rc45` (go.mod requires it), and is the first release with the x-deal-v1 write path: `deal offer` (and `offer cancel`), `receive`, `agree` and `dispute` on the new store layout (`deal set-version x-deal-v1 --migrate`). `deal agree` cites the holder's admission decision, the x-deal-v1 `admit` that capsule-engine `admission evaluate --admit` (go/v0.5.0) emits for the host to seal, and refuses one that is ASK or NO.

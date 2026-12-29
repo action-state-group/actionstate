@@ -83,17 +83,17 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
     ).not.toBeNull();
   });
 
-  it("no offer given: no item, quantity or total, and the rest of the receipt is unchanged", async () => {
+  it("no offer given: no item, quantity or price, and the rest of the receipt is unchanged", async () => {
     const without = await page(data("keep-copy.bundle.json"), {});
     expect(item(without)).toBeNull();
     const withOffer = await page(data("keep-copy.bundle.json"), {
       dealOffer: data("offer.json"),
     });
-    // The offer's quantity and total, under the item (#487).
+    // The offer's quantity and unit price, under the item (#487).
     expect(
       withOffer.querySelector("[data-tile='item'] .cv-rcpt-card__note")
         ?.textContent,
-    ).toBe("Quantity: 200 · Total: $60.00");
+    ).toBe("Quantity: 200 · Price each: $60.00");
     expect(without.querySelector("[data-tile='item']")).toBeNull();
     withOffer.querySelector("[data-tile='item']")?.remove();
     // The agreement's opened step states the item and the price from the same offer (#691 item 5).

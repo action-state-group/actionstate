@@ -1,0 +1,5 @@
+# The v1 deal receipt says "The words you asked in are not in this file." under the request.
+receipt-deal-1280-light
+receipt-deal-1280-dark
+receipt-deal-393-light
+receipt-deal-393-dark

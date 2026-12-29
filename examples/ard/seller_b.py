@@ -248,7 +248,7 @@ class SellerB:
         #: whether :meth:`step` keeps the buyer's confirming agreement (a seller agent keeps it in its own step)
         self.keeps_agreements = True
         #: where a line is also told (a seller agent's activity), besides :attr:`lines` and the party's log
-        self.tell: Callable[[str], None] | None = None
+        self.tell: Callable[..., None] | None = None
 
     # -- what the seller keeps -----------------------------------------------------------------------------
 
@@ -273,15 +273,19 @@ class SellerB:
     def _mark(self, key: str) -> None:
         wire.write_atomic(self.dir / "handled" / key, b"")
 
-    def tell_as(self, plain: str, narrated: str) -> None:
-        """One event: the first-person line under ``ARD_NARRATE=1``, else the plain one."""
-        self.say(narrated if NARRATE else plain)
+    def tell_as(self, plain: str, narrated: str, once: str = "") -> None:
+        """One event: the first-person line under ``ARD_NARRATE=1``, else the plain one. ``once`` names the step for a
+        line that two deals can word the same, so the window's activity does not take the second for a repeat."""
+        self.say(narrated if NARRATE else plain, once)
 
-    def say(self, line: str) -> None:
+    def say(self, line: str, once: str = "") -> None:
         self.lines.append(line)
         self.p.log(line)
         if self.tell is not None:
-            self.tell(line)
+            if once:
+                self.tell(line, once)
+            else:
+                self.tell(line)
 
     # -- the wire ------------------------------------------------------------------------------------------
 
@@ -659,11 +663,12 @@ class SellerB:
             adj.answer_again(self.p, deal_id)
             self.tell_as(f"your owner accepted the warranty claim on deal {deal_id[5:13]}: your shop signed that the "
                          "warranty was not met",
-                         "My owner accepted the claim, so I signed that the warranty was not met.")
+                         "My owner accepted the claim, so I signed that the warranty was not met.", once=f"claim {deal_id}")
         else:
             self.tell_as(f"your owner did not accept the warranty claim on deal {deal_id[5:13]}: nothing was signed, "
                          "and the case needs a person",
-                         "My owner didn't accept the claim. I signed nothing, and the case needs a person.")
+                         "My owner didn't accept the claim. I signed nothing, and the case needs a person.",
+                         once=f"claim {deal_id}")
         f.unlink()
         return "accepted" if yes else "not accepted"
 

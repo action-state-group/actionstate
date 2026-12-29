@@ -371,6 +371,11 @@ func runV1Report(c *cobra.Command) (err error) {
 		if youSaidNo {
 			result["you_said_no"] = true
 		}
+		// The shop's confirmation beside what was agreed, on your own copy
+		// alone, never in the sealed payload (actionstate#3826).
+		if withheld, _ := c.Flags().GetBool("withheld"); !withheld && agreementRole(snap.Book.Agreement) != xdealv1.RoleSeller {
+			result["confirmation"] = v1ConfirmationOf(events)
+		}
 		// What held each order and what the person answered, for the holder's
 		// own copy alone (evidencebook#2107). The withheld form is the one a
 		// countersigner is shown, so it carries none.
@@ -405,6 +410,9 @@ func runV1Report(c *cobra.Command) (err error) {
 	if line := s.chatYesApprovalNote(ctx, dealID, share == dealprofile.AudienceKeep); line != "" {
 		result["rules_approval_note"] = line
 		approvalNotes = append(approvalNotes, line)
+	}
+	if said, ok := result["confirmation"].(v1ConfirmationSection); ok {
+		approvalNotes = append(approvalNotes, said.Lines...)
 	}
 	// The payment rows' notes sit beside the report, keyed by row id, so the
 	// printed report stays the payload that is sealed (evidencebook#771).

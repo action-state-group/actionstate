@@ -2237,6 +2237,228 @@ What a `deal report` row says when the offer names no key of the shop's now says
 
 - The deal receipt shows the seller's record of the agreement among the other side's records (#3609).
 
+- `capsulectl deal` sends the rules checker `agent_effort` on a buyer's check: whether the deal's own notes hold a
+  search, a list of options, and a recommendation of the item then checked. A checker from before that member
+  refuses the whole input, and is run once more without it (#3628).
+- The rule answers in a deal's own report bundle read a purchase that no check preceded as `not_evaluable` on the
+  rule about those notes, and a check from a tool that sent no notes as not checked.
+
+- `deal report` no longer gives an earlier merchant's approval as the new merchant's after the user switches, and does not call the deal's own price or quantity approved or agreed; an agreed price is compared as quantity times the item price (#3893).
+
+- A shop's cancellation email is no longer counted as a charge: it raises no duplicate or different-charge finding (#3895).
+
+### Changed
+
+- Python: `capsule-evidencebook`, `actionstate-deal` and `capsule-engine` take `capsule-evidence` 0.28 or 0.29, and the viewer's `evidence` extra takes 0.29.0. Both need `agent-action-capsule` 0.28 and `checkpointed-local-log` 0.23. The first two also need `capsule-evidence-store`: 0.0.13 or newer, and 0.0.14 with `capsule-evidence` 0.29. A log that has a checkpoint in the draft -04 form gets its next ones in that form too.
+- Rust: `actionstate-deal` and `evidencebook` take `capsule-evidence-store` 0.0.8 and `capsule-evidence-artifact` 0.0.10. A program that passes types of these to them needs the same versions. A request with an empty `profile` is refused as before, and the refusal no longer says that the request names none, as Go's does not.
+- Known difference: the Python tools accept a checkpoint whose `iss` and `sub` are not identifiers (such as `not an id!`), as `draft-mih-scitt-checkpointed-local-log-06` requires. The Go tools still refuse it, until #3902. Opening a book under such a name is refused by both, and the tools here write no such name.
+
+### Security
+
+- If you set a limit on an MCP tool with `capsule-evidence` (`constraints=`), upgrade it to 0.29.0: up to 0.28.0 the limit does not stop the call ([security notice](https://github.com/action-state-group/capsule-evidence/security/advisories/GHSA-7crv-35cq-q5gm)). The Python packages here now install beside 0.29.0. They set no such limit themselves.
+- `capsule-evidence` 0.29.0 and `capsule-evidence-store` 0.0.14 each sign every checkpoint in the draft -04 form, also on an older log. `capsule-evidence` 0.24.0 and older cannot read it and calls the intact log `INVALID`: update every reader before you take either of the two. An install that names no version takes both.
+
+- `capsulectl deal deadlines` lists an x-deal-v1 deal's noted dates, for the profile and for `--deal` (an x-deal-v1 deal has no close, so a date on a settled one is shown only with `--all`, marked closed), and its calendar file says where each date was read; the deal skill says what to record and tell the person at a trial, a renewal or a last day to cancel (#1028).
+
+- The release set cut no longer refuses a release whose engine/go differs from the pinned tag only in the module's README.md.
+
+The plugins and the capsule-engine they ship are built with `engine/go` v0.50.1, which carries `asg/everyday/0.4.0`.
+Under `asg/everyday/0.4.0` a payment with no stated refund again says "I couldn't find out whether you can get your money back" on its card.
+
+- ARD set-up can read a release set that states its engine version (from set 13): the checker it fetches is pinned at the v0.49.0 commit.
+
+- The release plan accepts a viewer or deal module tagged ahead of the release when the module is unchanged, in the registry state read too, so the dry run and the tag run no longer refuse it.
+
+The viewer's npm publisher runs its tests in five shards, the release follows a re-run of a publisher that failed or was cut off, and a re-run after a crate was published skips it instead of refusing (actionstate#3878).
+
+### Fixed
+
+- The tau2 reader and the backfill builder keep the source's own time as given in a sealed record's `occurred_at`: a time with no zone stays one, and the record's page shows "timezone not stated". The record's own time fields, which must be RFC 3339, still read it as UTC.
+
+- The hosted `cases` service of the ARD demo is removed: `server.py cases` and `seed-cases`, `hosted/cases.py`, its deploy
+  choice and its hourly probe. It was never deployed. A holder answers fetches of the cases a report page leaves out with
+  `capsulectl book serve`, and an auditor fetches them with `capsulectl book report fetch`; both are unchanged (#2125).
+
+- Rule report pages say under the counts how many rule checks have a result of Met or Not met, and what "Could not be checked" is; the trust section says what "reported, not checked here" means (#2995).
+
+- The deal skill's selling steps say how to record a return the user received (#3177).
+
+### Added
+
+- `capsulectl-deal`: a store per seller. `deal init --store-per-seller` or `deal seller on` turns it on for a profile; each seller then has a store under its own keys, chosen with `--with NAME` on `deal offer` and `deal receive`. `deal seller add NAME` prints the key to give that seller. A known name with another key, and a known key under another name, are refused. Limits, payments already made and the send check still count every seller's store (#3567). On such a profile `deal history` takes one seller's deals, and `deal standard-history` and `deal window` are not made yet (actionstate#3735).
+
+- The rule on recorded notes reads the item as changed, counts no return as a purchase, and is not failed by a payment that failed beside a purchase that went through (#3628).
+
+- While a limit is noted, `deal agree` agrees to no offer that states no total, and says to ask for a price (#3650).
+
+### Changed
+
+- The payment question says when a term is one your agent accepted in the other side's signed counter: "battery at least (%): you asked for 90; the seller's counter, which your agent accepted, says 88", instead of "but this is 88". It still asks ([#3660](https://github.com/action-state-group/actionstate/issues/3660)).
+
+- The ARD demo says "deals as buyer … paid or not" where it said "purchases" for the buyer's count on the History
+  card, which counts agreed deals, paid or not; a seller's line now counts lost disputes (#3717).
+
+- A receipt whose checkpoint is in the earlier draft -01 form reads "Checkpointed, earlier form" where it read "Verified", and the page says why in the open, not only on hover (#3722).
+- On a phone, the history card's Signed, Witnessed and Countersigned values start at one place (#3722).
+- Where a deal's terms have two or more payment rows, each says the payment check does not yet handle more than one payment (#3476).
+
+- The hosted-witness probe stamps on demand and polls for each stamp: its fresh profiles seal nothing, so since a wait stopped stamping (#3293) every probe stamp timed out in the scheduled run (actionstate#3772).
+
+- A Mesh payment receipt no longer says each step's record was checked above steps it does not carry, and where less was billed than agreed it gives both figures and says it does not say what happens to the rest ([#3783](https://github.com/action-state-group/actionstate/issues/3783)).
+
+- Renamed `python/countersign/` from `capsule-countersign` (import `capsule_countersign`) to `actionstate-countersign` (import `actionstate_countersign`); anyone with `capsule-countersign` installed should uninstall it first (`pip uninstall capsule-countersign`), then reinstall from `python/countersign/` and update `capsule_countersign` imports (#3784).
+
+- A Mesh payment receipt names the software its records name where their content records no producer, and says of a missing witness time-stamp that this file carries none ([#3798](https://github.com/action-state-group/actionstate/issues/3798)).
+
+- A receipt says a step's carried contents do not match what the step sealed, not that they are absent, and the Extensions table no longer calls such a block covered ([#3799](https://github.com/action-state-group/actionstate/issues/3799)).
+- A case set with a carried case that does not match what its record sealed fails the page and names the case; the case is not shown and the others are ([#3799](https://github.com/action-state-group/actionstate/issues/3799)).
+
+- `judge/judge_bundle.py` verifies a bundle with `capsulectl` (`deal verify` for a deal bundle) before a model reads it: INVALID is refused, INCOMPLETE is judged and says what was not checked, and without capsulectl it refuses unless `--skip-verify` is given; a file that gives any name twice is refused (#3799).
+
+- A receipt page with a model's judgments says beside them what was checked (this copy's records), that the result does not say which file the model read, and where it holds that the result names the same deal book ([#3799](https://github.com/action-state-group/actionstate/issues/3799)).
+
+- ARD demo (scenario B): a seller no longer calls a buyer's deals sample history once the window of the buyer's card has
+  passed the sample deals (#3800).
+
+On a slow or busy machine the ARD demo seed no longer stops when its sample deals miss the 120 s window: it says
+so and makes them again, allowing 240 s, then 480 s (#3801).
+
+- ARD demo: with `ARD_DEMO_DIR` set, the demo home, Goose root, adapter, testbed, capsule-anchor checkout, release-set cache
+  and the printed reset and seed commands are inside that folder, so a run leaves nothing of its own in the home folder
+  (a folder's own variable still wins). capsulectl and its plugins stay under `~/.local`; `demo.py reset --end-of-run` names
+  them, and gives the removal command for those the set-up put there. `stage.py` with no argument now reads `ARD_HOME`, as the other commands do (#3804).
+
+- The deal skill says that `who.domain` in `deal check` is the shop's own website, never a payment processor's (#3814).
+
+- `deal note` answers a merchant email with `compared`: the total, the quantity, a charge before the cancel-by date and a likely duplicate, each as it matched, differs or was not compared (#3816).
+
+- The countersign extension holds a `payloads_mode: "none"` bundle to the same member and extension lists as a `selected` one, and its refusal names what broke them: a bundle carrying, for example, a `composed/v1` member bundle is no longer accepted (#3820). The opt-in `agent_input` overlay is unchanged, and nothing already countersigned is re-checked.
+
+- The README's install block now brings the retail purchase rules pack and prints what to tell the agent, so a first purchase no longer stops for lack of one (#3821).
+
+- An x-deal-v1 deal's recorded shop confirmations can be said in report lines that tell none recorded, agreeing and differing apart (#3826).
+
+- deal check: an account number in `terms.conditions.bank_account` is no longer refused as a phone number. The check, and a note of the request or of a change, record it as its last four and a keyed digest under a secret of the deal, and a check names a changed account. A report, History or dispute written for someone else, and a settle, perform or statement record to send, are refused when they write that number. Other fields a number can be typed into, a request for evidence, and held evidence copied on are not checked (#3827, #3954).
+
+- The viewer's Mesh payment receipt says its check count once: the line under the title carries the passed and
+  not-checked count, the check sentences are in the verifier's details, and the banner says no count
+  (actionstate#3829). The line about a step with no position in the deal's book is reworded.
+
+- `deal admit` takes the business rules pack `asg/admission_business/1.0.0`: an order paid by invoice with a stated payment term is admitted and agreed, a payment check on another rail is held, and an agreed condition a payment check does not give again is asked about rather than passed (actionstate#3836).
+
+### Changed: the actionstate plugin adds `check`, and every launcher is built on capsulectl 0.1.29 (actionstate#3840)
+
+With the actionstate plugin installed, `capsulectl check` runs that plugin's `check`. `capsulectl deal --help`
+now lists the verbs before what it says about the core's commands, and the capsulectl skill matches capsulectl
+0.1.29.
+
+### Fixed
+
+- A deal report copy now carries a refund, and the payment it reverses, when the offer
+  has no payment row or has several: every side's own and shared copies hold
+  them, shown as not checked. The row's check is unchanged. Go, Rust and
+  Python (actionstate#3852).
+
+### Fixed
+
+- An amount or a count of up to six digits under one of a fixed list of condition names (`fee_minor`,
+  `deposit_minor`, `non_refundable_minor`, `quantity` and the like) no longer withholds the buyer's signed copy,
+  and neither does a date with a time: "2026-12-28 21:30" in a term is written "2026-12-28T21:30" before
+  signing, and the command says so. A refusal names the term, never its value. An amount of seven digits or
+  more is still refused; write it with its currency, as "$15,000.00" (#3853).
+
+- The check card states the quantity and unit price when more than one is bought ("50 × $800 + $3,300 tax and fees = $43,300"), and gives the total alone when the quantity is not stated or the price is not one unit's (actionstate#3854). Retail cards change too: an order without a quantity shows "$1.90" where it showed "$1.75 + $0.15 tax and fees".
+
+- In the ARD demo, a seller window's next watch now says what the owner's answer on the offer-terms file did (approved or not), which the window did not show, and a page titled "Your answer" opens with what their answer to the offer-terms file, a warranty claim or a counter did; and with narration on, a second warranty-claim answer is no longer dropped for reading like the first (#3871).
+- The adjudicator's window is told to call the ruling tool again on every request, not repeat its earlier answer (#2187).
+- In the ARD demo, a party whose records refuse to give the adjudicator a copy no longer ends the run: the request is said as not answered, and the adjudicator rules on what it has (#3871).
+
+`scripts/build-core-main.sh` fetches capsule-evidence from GitHub, not through the Go module proxy and checksum database, so a proxy timeout on a commit version no longer fails the build (#3874).
+`.github/scripts/viewer-goproxy.sh` also reads a `go.mod` two folders down (`internal/plugin`), so the version of `report/viewer/go` it pins is served from the checkout; before, Go cloned the whole repository for it and a skills job ran past its time limit (#3873).
+
+- `capsulectl deal admission evaluate` runs an admission pack, with the same output as `capsule-engine admission evaluate`: the deal plugin is enough to reach an admission (#3882).
+
+- `capsulectl deal`: the refusal of a second refund writes the refund on record as the card does
+  ($1,200, not $1200.00) (#3890).
+
+- `capsulectl deal`: an agreement refusal and a merchant's confirmation email write amounts as the card does
+  ($12,000), and a card that stops on your rules says which rule, with its figure where the checker gives
+  one ("it takes you over the $500 a week in your rules"), and how many more also stop it (#3890, #3897).
+
+- A buyer's limit is read against the order's total: price times quantity, or what the buyer's rows owe when that is more (a seller's floor keeps the smaller). When the rows owe less than the listed total, the buyer hears both figures and each payment asks first (actionstate#3894).
+
+- A deal copy that fails its checks says what failed in plain words: the step whose contents do not match, that what was bought is not shown, and how to get a new copy. The finding codes move under the checks, and a failed countersignature is said above the ten checks (#3922, #3923, #3924, #3925).
+- On a phone, the Technical details count tiles wrap between tiles and never break "Passed" or "Failed" mid-word (#3828), and a failed deal copy's extension table puts each row's sentence under the row (#3926).
+- A half-filled circle on an agreement check says "Reported, not checked here" (#3929). A copy that carries the person's own words no longer says they are missing (#3928). Where only the witness time stamp failed, the page says the time is not confirmed, not that the records can't be trusted (#3927).
+
+- `capsulectl deal`: a card that stops on your rules no longer gives the old acceptance or the sold item
+  as the reason when that rule only asks, and the old-acceptance sentence says how many other rules stop it
+  too (#3937). A limit is said once, and a limit you never set is said as the one your rules started with.
+
+- An outcome pack's author can seal a person's yes to the compiled judge spec and the judge's own instructions (`judge/pack_approval.py approve --yes`, or `skip`). A run that judges with a compiled pack states on each claim of its Result what was approved (`x-spec-approval`: approved, criteria_only, not_approved or skipped); an unapproved pack still runs (#3944).
+
+- The author skill and the airline pack's page say that a pack's `outcome_statement` and `resolution_rule` are for people: no judge sends them to the model, so what the judge must know belongs in the criterion (#3945).
+
+- `capsulectl deal`: a payment in flight names its amount as a person reads it ("$45.00", "1,500 msat"), never its
+  minor units beside a currency code (#3946).
+
+- Viewer test kit: a signal that arrives while the headless browser is being started now ends it and removes its profile, instead of ending the test process with the profile left behind (actionstate#3966).
+
+- `capsulectl deal`: a difference on the receipt page names a condition in words ("bank account", "payment term"),
+  not by its key (#3968).
+
+- A record received from the other side that does not follow the record before it in their book, or that names a
+  different agreement, is now kept and not counted, a dispute included: `deal receive` says so, and the deal report
+  lists it in `not_counted` with its id and why. A report that lists one is read by this version or later.
+  A verifier refuses a report or copy that relies on a record the report lists there. Go, Rust and Python.
+
+countersign checks signing keys as strictly as the capsule library.
+
+- The deal module checks signing keys as strictly as the capsule library.
+
+- The pack catalog (`packs/catalog.json`) labels `asg/everyday/0.4.0` `supported`. No other pack's label changes.
+
+- The viewer's ledger page shows a record's refusal beside what happened: "executed, policy refused" with the
+  refusal mark, a dispatched effect reads `dispatched_unconfirmed` instead of "applied", and a failed one reads
+  "failed".
+
+- Dispute readiness, further (#3420): a refund counts only while it is current and reverses this agreement's payment, settled, and a buyer's signed receipt of it counts; a blank reference is none. Every claimed term needs an answer, and each claimed delivery its own receipt. The seller's record of receiving a return counts, and the return details row needs it. A delivery due counted from the payment counts. An identifier is read only from a fixed list of source fields.
+
+- Dispute readiness, further (#3420): the payment method is read from the payment that settled; a refund of nothing is no credit and a part refund names both amounts; the agreed offer describes the item; the buyer's own word that a service was done in time answers 13.1 for the seller; a delivery statement counts on whichever record carries it; a cancel request the seller never got dates nothing; a return tied to one term does not cover another; records of a fork state nothing.
+
+- Dispute readiness reads seven cases more strictly (#3420): a refund counts only when its own leg states rail `card` (record it with `--rail card`); a claim is answered only by an answer that says something on a claimed term; a payment from 23 October 2027 needs the contact used under 13.1 and 13.3; an address counts only as a whole address, one source field once, and never from a blank source; a dated return is the date of the return. The pack now says it does not check who received a refund.
+
+- An audit copy that would hold a tracking number is refused, from either side, with no override. An audit copy made since #3597 that holds a tracking number no longer gives a page (#3482).
+
+- A shared copy's disclosure record now says `tracking_numbers_included` when the copy, for anyone but the other side, carries a tracking number the person agreed to send (#3482).
+
+- `capsulectl deal disclosures` no longer fails with "stored state conflicts" on a deal that answered an adjudicator (#3764).
+
+- `asg/everyday/0.3.13`: two rules are renamed to what their checks read, `r22-large-deposit-up-front` and `r27-no-repeated-payment`. The renames change no check or outcome.
+- `r23` (`credential_pattern/1.1.0`) finds more written forms of a password, code, card security code or PIN in what an agent sends. A record made under 0.3.12 can say none was found when one was there.
+- `r07` (`recurring_charge/1.1.0`) now flags a declared subscription that sets up a repeating charge.
+- `r19` (`counterparty_identity_change/1.1.0`) finds a changed account across kinds of action, when the account is supplied.
+- An unrecognised recipient role or channel is no longer kept in the record (`recipient_role/1.2.0`, `channel_change/1.2.0`). A record made under 0.3.12 can hold one.
+- Rule sentences say only what each check does. A program that gives each payment a new key gets past the repeat rule.
+- Three payment rules check transfers, not purchases, and the task rule does not check sending, publishing, deleting, cancelling, refunding or disclosing.
+
+- `asg/everyday/0.4.0`. `r07`, `r19` and `r20` also check purchases.
+- `r27` (`dedupe/1.1.0`) asks about a payment of the same amount to the same payee under any new key, in one task too; before, it was refused there. The same key sent again is still refused.
+- `r08` (`refundability/1.2.0`) reads the stated refund terms and asks about a purchase or booking of 200.00 USD or more.
+- `r26` (`task_authority/1.2.0`) also covers sending, publishing, deleting, cancelling, refunding and disclosing.
+- `r24` and `r25` are measured where the host supplies the source of an instruction and the user's control state (`instruction_source/1.0.0`, `user_control_state/1.0.0`).
+- `r24` and `r25` refuse; a source or state that is there and cannot be read is asked about. No host of ours supplies the source of an instruction or the user's pause in this release.
+- The ask on a first payment to another website is not in `0.4.0`: its reader is not built; a deal still holds a payment on a website other than the order's.
+- `r19` reads no account from our own commands.
+- A purchase made as a deal cannot state a refund fee or a cancel-by time, so neither is read there.
+- `deal` reads the rules `0.4.0` only records as it does `0.3.11` to `0.3.13`: they are no difference. A tool released before this reads a `0.4.0` answer and lists them as not fully checked.
+
+- `capsulectl deal respond` no longer refuses to answer when the other side's profile name holds its own shop name, as `ard-tallbrook` does for "Tallbrook".
+
+- New set-ups and `deal sample` use the rules `asg/everyday/0.4.0` (the seller's stay `asg/seller/0.1.6`). Nothing changes for a set-up that pins `0.3.8` until its pin is changed.
+
+- The deal skill says that `deal agree` holds the user's noted limit, and what to do when it refuses (#3499).
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

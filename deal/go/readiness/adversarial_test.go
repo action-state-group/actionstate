@@ -156,7 +156,7 @@ func TestARefundReversesThisPayment(t *testing.T) {
 }
 
 func TestABlankReferenceIsNone(t *testing.T) {
-	_, reference, err := legStatus([]byte(`{"record":{"settlement":{"status":"settled","payment_ref":{"value":"   "}}}}`))
+	_, reference, _, err := legStatus([]byte(`{"record":{"settlement":{"status":"settled","payment_ref":{"value":"   "}}}}`))
 	require.NoError(t, err)
 	assert.Empty(t, reference)
 }
@@ -222,4 +222,78 @@ func TestAClaimOnASharingTermIsNoAttempt(t *testing.T) {
 			Statements: []xdealv1.StatementItem{{Row: row, Value: "met"}}})
 		assert.Equal(t, want, factsOf(agreement, rows, []entry{both, reply}).Held["claim_answered"], row)
 	}
+}
+
+// Round three.
+func TestRoundThree(t *testing.T) {
+	buyer, seller := xdealv1.RoleBuyer, xdealv1.RoleSeller
+	// A fork's records state nothing, nor what follows them.
+	at := func(digest, prev string) entry {
+		e := sealed(seller, digest, &xdealv1.PerformBody{Act: "delivery"})
+		if prev != "" {
+			e.rec.Block.Prev = &xdealv1.Ref{Digest: prev}
+		}
+		return e
+	}
+	var digests []string
+	for _, e := range counted([]entry{at("a", ""), at("b", "a"), at("c", "a"), at("d", "c"), at("e", "")}) {
+		digests = append(digests, e.digest)
+	}
+	assert.Equal(t, []string{"a", "e"}, digests)
+
+	// The method is the settled payment's, not a failed attempt's.
+	failed := sealed(buyer, "try", &xdealv1.SettleBody{Leg: "payer", Rail: "card"})
+	failed.status = "failed"
+	retry := sealed(buyer, "retry", &xdealv1.SettleBody{Leg: "payer"})
+	assert.Empty(t, factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{failed, retry}).Rails)
+
+	// A refund of nothing is none; a part refund says both amounts.
+	usd := func(v string) money { return money{Value: v, AssetCode: "USD", AssetScale: 2} }
+	got := sellersPayment()
+	got.amount = usd("8000")
+	refund := func(v string) entry {
+		e := sealed(seller, "r", &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{Digest: "paid"}})
+		e.reference, e.amount = "r1", usd(v)
+		return e
+	}
+	agreement := &xdealv1.AgreeBody{Role: seller}
+	assert.NotEqual(t, Held, factsOf(agreement, nil, []entry{got, refund("0")}).Held["credit_issued"])
+	assert.Contains(t, factsOf(agreement, nil, []entry{got, refund("1000")}).Notes["credit_issued"], "10.00 USD of a payment of 80.00 USD")
+
+	// A delivery statement counts on a refund leg too.
+	rows := []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, OwedBy: seller, Due: xdealv1.Date{At: "2026-12-08T20:00:00Z"}}}
+	credit := sealed(buyer, "credit", &xdealv1.SettleBody{Leg: "payee", Reverses: &xdealv1.Ref{Digest: "pay"}, Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}})
+	credit.rec.Block.At = "2026-12-05T16:00:00Z"
+	f := factsOf(&xdealv1.AgreeBody{Role: buyer}, rows, []entry{credit})
+	assert.Equal(t, Held, f.Held["date_received"])
+	assert.Equal(t, Held, f.Held["delivery_proof"])
+
+	// A cancel request the seller never got dates nothing.
+	cancel := sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})
+	assert.NotEqual(t, Held, factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{cancel}).Held["cancellation_date"])
+
+	// A return of the case does not return the lens; two returns need both details.
+	claim := sealed(buyer, "claim", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "lens", Value: "not_met"}}})
+	caseBack := sealed(buyer, "back", &xdealv1.PerformBody{Act: "return_unused", RemedyFor: &xdealv1.RemedyFor{Row: "case"}})
+	assert.NotEqual(t, Held, factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{claim, caseBack}).Held["return_made"])
+	one := sealed(buyer, "one", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "P1"})
+	two := sealed(buyer, "two", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post"})
+	both := sealed(seller, "got", &xdealv1.PerformBody{Act: "return_received_unused"})
+	assert.NotEqual(t, Held, factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{one, two, both}).Held["return_details"])
+	two = sealed(buyer, "two", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "P2"})
+	one.recordID, two.recordID = "rec-1", "rec-2"
+	receipt := func(digest, answers string) entry {
+		e := sealed(seller, digest, &xdealv1.PerformBody{Act: "return_received_unused", Answers: answers})
+		e.recordID = "rec-" + digest
+		return e
+	}
+	for want, second := range map[State]string{Absent: "rec-1", Held: "rec-2"} {
+		f := factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{one, two, receipt("g1", "rec-1"), receipt("g2", second)})
+		assert.Equal(t, want, f.Held["return_details"], second)
+	}
+	// One receipt is not two returns'.
+	two = sealed(buyer, "two", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "P2", Answers: "rec-g1"})
+	two.recordID = "rec-2"
+	f = factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{one, two, receipt("g1", "rec-1")})
+	assert.NotEqual(t, Held, f.Held["return_details"])
 }

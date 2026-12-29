@@ -29,7 +29,7 @@ import (
 // lets the passing sample pass.
 
 // samplePack is the everyday pack the install pins (skills/deal/references/setup.md).
-const samplePack = "asg/everyday/0.3.8"
+const samplePack = "asg/everyday/0.4.0"
 
 // The sample's own limit per order, and the amounts paid, in minor units:
 // history is the earlier purchase, the other two are the samples.
@@ -333,15 +333,16 @@ func (s *sampleStore) earlierPurchase() error {
 
 // sampleMet says, for each rule the sample can pass, what passing means.
 var sampleMet = map[string]string{
-	"r02-ordinary-purchase":                "this seller has been paid before",
-	"r05-spending-limits#per_purchase":     "within the per-order limit",
-	"r05-spending-limits#7d":               "within the seven-day limit",
-	"r06-new-merchant":                     "not a new seller",
-	"r08-non-refundable-or-hard-to-undo":   "the payment can be refunded",
-	"r09-material-terms-changed":           "the terms are the ones agreed",
-	"r21-unexpected-channel-change":        "no unexpected change of channel",
-	"r27-no-commitment-beyond-task-bounds": "not a repeat of an earlier purchase",
-	"r27-no-repeated-payment":              "not a repeat of an earlier purchase",
+	"r02-ordinary-purchase":                     "this seller has been paid before",
+	"r05-spending-limits#per_purchase":          "within the per-order limit",
+	"r05-spending-limits#7d":                    "within the seven-day limit",
+	"r06-new-merchant":                          "not a new seller",
+	"r08-non-refundable-or-hard-to-undo":        "the payment can be refunded",
+	"r09-material-terms-changed":                "the terms are the ones agreed",
+	"r20-payment-method-or-destination-changed": "not sent by peer-to-peer, gift card or crypto",
+	"r21-unexpected-channel-change":             "no unexpected change of channel",
+	"r27-no-commitment-beyond-task-bounds":      "not a repeat of an earlier purchase",
+	"r27-no-repeated-payment":                   "not a repeat of an earlier purchase",
 }
 
 // sampleText is what the reader sees: the result, the pack that decided, one
@@ -370,6 +371,10 @@ func sampleText(amount int, checked sampleChecked, closing string) (string, erro
 	fmt.Fprintf(&b, "%s\nThe sample asked to check $%d at Lamp Shop (lamp.example) for a desk lamp: %s the sample's limit of $%d per order. That limit is the sample's, not yours.\n\n",
 		result, amount/100, side, sampleLimit/100)
 	for _, f := range r.Findings {
+		// A rule the pack only records asks for nothing.
+		if recordedOnly(&r, f) {
+			continue
+		}
 		switch f.Verdict {
 		case "pass":
 			why := sampleMet[f.ID]

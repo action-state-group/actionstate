@@ -419,7 +419,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
         root.querySelector("[data-deal-failure-headline]")?.textContent,
       ).toBe("This record can't be trusted");
       expect(root.querySelector("[data-deal-failure-next]")?.textContent).toBe(
-        "Ask for the file again and open it here.",
+        "Get a new copy of this file and open it here. If someone sent it to you, ask them to send it again. If you made it from your own records, make it again.",
       );
       expect(root.querySelector("[data-receipt-module]")).toBeNull();
       expect(root.querySelector("[data-deal-failure-cause]")?.textContent).toBe(

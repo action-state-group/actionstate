@@ -954,6 +954,55 @@ describe("claims the page makes that a run contradicted (#733)", () => {
   });
 });
 
+describe("what a half-filled circle and the person's words say (#3928, #3929)", () => {
+  it("a reported line says in words that it was not checked here; a passed one does not", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep), {
+      assurance: {
+        counterparty_half: "verified",
+        counterparty_half_page: "pass",
+        counterparty_half_lines: { signature: "pass", keys: null, same: null },
+      },
+    });
+    const line = (name) =>
+      q(host.L0, `[data-half-check="${name}"]`).textContent;
+    expect(line("keys")).toContain("Reported, not checked here");
+    expect(line("signature")).not.toContain("Reported, not checked here");
+  });
+
+  it("a failed witness beside an agreement this page failed keeps the plain headline (#3927)", async () => {
+    const checks = Object.fromEntries(
+      [
+        "producer_signatures",
+        "checkpoint",
+        "interval_coverage",
+        "per_record_membership",
+        "graph_closure",
+      ].map((n) => [n, { status: "pass", findings: [] }]),
+    );
+    const headline = async (extra) => {
+      const { host } = await draw(bundleOf(SELLER, asKeep), {
+        assurance: { checks, book_witnessed: { status: "failed" }, ...extra },
+      });
+      return q(host.L0, '[data-top-line="failed"]').textContent;
+    };
+    expect(await headline({})).toBe(
+      "The time of these records is not confirmed",
+    );
+    expect(await headline({ counterparty_half_page: "fail" })).toBe(
+      "This record can't be trusted",
+    );
+  });
+
+  it("a keep copy that carries the person's own words does not say they are missing", async () => {
+    const without = await draw(bundleOf(SELLER, asKeep));
+    expect(without.host.L0.querySelector("[data-own-words]")).not.toBeNull();
+    const b = bundleOf(SELLER, asKeep);
+    b.extensions["x-deal-v1"].book.words = { checkpoints: [{}], lines: [{}] };
+    const carried = await draw(b);
+    expect(carried.host.L0.querySelector("[data-own-words]")).toBeNull();
+  });
+});
+
 describe("the half's check lines, ✓ only where this page ran the line (Sherlock2 on #724)", () => {
   const halves = (host) =>
     [
@@ -1014,7 +1063,8 @@ describe("what an act's step says, in words only (#3210)", () => {
     model.role = role;
     const module = lib.api.createModule("deal", envOf({}));
     const host = renderInto(lib, module, model, "L2");
-    return q(host.L0, '[data-step-kind="perform"] .cv-rcpt-step__title').textContent;
+    return q(host.L0, '[data-step-kind="perform"] .cv-rcpt-step__title')
+      .textContent;
   };
   const OTHER = "Recorded an act this page has no words for";
 
@@ -1031,22 +1081,42 @@ describe("what an act's step says, in words only (#3210)", () => {
   it.each([
     ["return_used", "buyer", "The buyer recorded a return: used"],
     ["return_unused", "buyer", "The buyer recorded a return: unused"],
-    ["return_received_used", "seller", "The seller recorded receiving the return: used"],
-    ["return_received_unused", "seller", "The seller recorded receiving the return: unused"],
-  ])("says who recorded %s, only in that side's book", async (act, side, said) => {
-    const other = side === "buyer" ? "seller" : "buyer";
-    expect(await line(act, "holder", side)).toBe(said);
-    expect(await line(act, "other", other)).toBe(said);
-    expect(await line(act, "holder", other)).toBe(OTHER);
-    expect(await line(act, "other", side)).toBe(OTHER);
-    expect(await line(act, "holder", null)).toBe(OTHER);
-    expect(await line(act, "adjudicator", side)).toBe(OTHER);
-  });
+    [
+      "return_received_used",
+      "seller",
+      "The seller recorded receiving the return: used",
+    ],
+    [
+      "return_received_unused",
+      "seller",
+      "The seller recorded receiving the return: unused",
+    ],
+  ])(
+    "says who recorded %s, only in that side's book",
+    async (act, side, said) => {
+      const other = side === "buyer" ? "seller" : "buyer";
+      expect(await line(act, "holder", side)).toBe(said);
+      expect(await line(act, "other", other)).toBe(said);
+      expect(await line(act, "holder", other)).toBe(OTHER);
+      expect(await line(act, "other", side)).toBe(OTHER);
+      expect(await line(act, "holder", null)).toBe(OTHER);
+      expect(await line(act, "adjudicator", side)).toBe(OTHER);
+    },
+  );
 });
 
 describe("the holder's role comes only from the holder's own agreement (#3243)", () => {
-  const FULL = JSON.parse(readFileSync(join(DATA, "view-model", "full-adjudicator-copy.bundle.json"), "utf8"));
-  const agree = (book, role) => ({ kind: { value: "agree" }, book: book === null ? null : { value: book }, role: { value: role } });
+  const FULL = JSON.parse(
+    readFileSync(
+      join(DATA, "view-model", "full-adjudicator-copy.bundle.json"),
+      "utf8",
+    ),
+  );
+  const agree = (book, role) => ({
+    kind: { value: "agree" },
+    book: book === null ? null : { value: book },
+    role: { value: role },
+  });
 
   it.each([
     [[agree("other", "seller"), agree("holder", "buyer")], "buyer"],
@@ -1059,11 +1129,24 @@ describe("the holder's role comes only from the holder's own agreement (#3243)",
 
   it("is read from a full adjudicator copy's own agreement, which also carries the other side's", async () => {
     const lib = loadScript("deal");
-    const module = lib.api.createModule("deal", envOf({ counterparty_half: "verified" }));
-    const ctx = { bundle: FULL, records: FULL.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    const module = lib.api.createModule(
+      "deal",
+      envOf({ counterparty_half: "verified" }),
+    );
+    const ctx = {
+      bundle: FULL,
+      records: FULL.records,
+      resolvedDisclosures: new Map(),
+      root: null,
+      completeness: { memberships: {} },
+    };
     const model = await module.buildModel(ctx);
     expect(model.role).toBe("buyer");
-    expect(model.sealed_steps.filter((s) => s.kind.value === "agree").map((s) => s.book.value)).toEqual(["holder", "other"]);
+    expect(
+      model.sealed_steps
+        .filter((s) => s.kind.value === "agree")
+        .map((s) => s.book.value),
+    ).toEqual(["holder", "other"]);
   });
 });
 
@@ -1336,7 +1419,9 @@ describe("is this record intact, and check it yourself", () => {
     b.extensions["x-deal-report/v0"].public_key = "a3";
   };
   const commandsOf = (host) =>
-    [...host.L2.querySelectorAll("[data-verify-command]")].map((c) => c.textContent);
+    [...host.L2.querySelectorAll("[data-verify-command]")].map(
+      (c) => c.textContent,
+    );
 
   it("names the holder's profile on their own ML-DSA copy, and the sender's key on a copy for someone else", async () => {
     const own = await draw(bundleOf(SELLER, asKeep, mldsa));
@@ -2560,7 +2645,7 @@ describe("the paid buyer's own receipt (#512)", () => {
     ]);
   });
 
-  it("the page: an order receipt naming the item, quantity and total, the amount paid, and the seller as the other side", async () => {
+  it("the page: an order receipt naming the item, quantity and price, the amount paid, and the seller as the other side", async () => {
     const { host } = await draw(page.bundle(), {
       assurance: page.assurance,
       depth: "L0",
@@ -2579,7 +2664,7 @@ describe("the paid buyer's own receipt (#512)", () => {
       "Oak desk lamp",
     );
     expect(item.querySelector(".cv-rcpt-card__note").textContent).toBe(
-      "Quantity: 1 · Total: $45.00",
+      "Quantity: 1 · Price: $45.00",
     );
     const paid = q(host.L0, '[data-tile="amount"]');
     expect(paid.querySelector(".cv-rcpt-card__label").textContent).toBe(
@@ -3936,7 +4021,6 @@ describe("#556 step 2: review round 1 (Codex)", () => {
           graph_closure: { status: "fail", findings: ["x"] },
         },
       },
-      { book_witnessed: { status: "failed" } },
       { countersigned: [{ kind: "invalid", name: null, at: null }] },
       { counterparty_half: "failed" },
     ]) {
@@ -3945,6 +4029,13 @@ describe("#556 step 2: review round 1 (Codex)", () => {
         "A check failed, so these records may have been changed since they were sealed. Don't rely on them until it is resolved.",
       );
     }
+    // The witness alone failing does not say the records may have changed (#3927).
+    const witness = await draw(bundleOf(SELLER, asKeep), {
+      assurance: { checks: ALL_PASS, book_witnessed: { status: "failed" } },
+    });
+    expect(closing(witness)).toBe(
+      "The signatures and the order of these records passed. The witness time-stamp failed its check, so no outside party confirms when they were sealed.",
+    );
   });
 
   it("the trust summary says a test failed when any row fails, a countersignature included", async () => {
@@ -3987,7 +4078,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
     ).toBe("-");
     expect(
       q(host.L0, '[data-tile="item"] .cv-rcpt-card__note').textContent,
-    ).toBe("Quantity: 200 · Total: $60.00");
+    ).toBe("Quantity: 200 · Price each: $60.00");
   });
 });
 
@@ -4005,20 +4096,23 @@ describe("a failed deal receipt (#557)", () => {
     });
   const NOT_POSITIVE =
     /Settled|\bYes\b|\bDone\b|Verified|Sealed and checkpointed|Unchanged since it was logged|Confirmed by them|As offered|Countersigned by|✓/;
-  const failedFirstScreen = (host, causes) => {
+  const failedFirstScreen = (
+    host,
+    causes,
+    headline = "This record can't be trusted",
+    closing = /^A check failed/,
+  ) => {
     expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe(
       "failed",
     );
-    expect(q(host.L0, "[data-top-line]").textContent).toBe(
-      "This record can't be trusted",
-    );
+    expect(q(host.L0, "[data-top-line]").textContent).toBe(headline);
     expect(
       [...host.L0.querySelectorAll("[data-failure-cause]")].map(
         (e) => e.textContent,
       ),
     ).toEqual(causes);
     expect(q(host.L0, "[data-failure-next]").textContent).toBe(
-      "Ask for the file again and open it here.",
+      "Get a new copy of this file and open it here. If someone sent it to you, ask them to send it again. If you made it from your own records, make it again.",
     );
     // No seal, no item, no state, no challenge date; the payment as recorded, not trusted.
     expect(host.L0.querySelector("[data-seal],[data-mood]")).toBeNull();
@@ -4039,9 +4133,7 @@ describe("a failed deal receipt (#557)", () => {
     ).toBeNull();
     expect(q(host.L0, '[data-surface="callout"]')).toBeNull();
     // The closing line does not say the records are unchanged.
-    expect(q(host.L0, '[data-surface="closing"]').textContent).toMatch(
-      /^A check failed/,
-    );
+    expect(q(host.L0, '[data-surface="closing"]').textContent).toMatch(closing);
   };
 
   it("a bad witness time-stamp: the first screen says so; no stamp or trust answer says 'Changed after sealing' or 'Doesn't match its log'", async () => {
@@ -4049,7 +4141,14 @@ describe("a failed deal receipt (#557)", () => {
       assurance: page.assurance,
       depth: "L0",
     });
-    failedFirstScreen(host, ["The witness time-stamp didn't verify."]);
+    failedFirstScreen(
+      host,
+      [
+        "The witness's signature did not verify, so this page cannot say when these records existed.",
+      ],
+      "The time of these records is not confirmed",
+      /^The signatures and the order of these records passed/,
+    );
     expect(host.L0.textContent).not.toMatch(
       /Changed after sealing|Doesn't match its log/,
     );
@@ -4123,7 +4222,7 @@ describe("a failed deal receipt (#557)", () => {
     failedFirstScreen(both.host, [
       "A step was changed after it was sealed.",
       "The seller's signed agreement didn't verify.",
-      "The witness time-stamp didn't verify.",
+      "The witness's signature did not verify, so this page cannot say when these records existed.",
     ]);
   });
 
@@ -4310,8 +4409,7 @@ describe("the guest run's not-met line and the delivery count", () => {
       "utf8",
     ),
   );
-  const COUNTED =
-    "The seller said delivery was not met (150 of 200 shipped).";
+  const COUNTED = "The seller said delivery was not met (150 of 200 shipped).";
   const PLAIN = "The seller said delivery was not met.";
 
   async function page({
@@ -4360,16 +4458,38 @@ describe("the guest run's not-met line and the delivery count", () => {
       const lib = loadScript("deal");
       const module = lib.api.createModule("deal", envOf());
       const bundle = structuredClone(SHORT);
-      const model = await module.buildModel({ bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } });
+      const model = await module.buildModel({
+        bundle,
+        records: bundle.records,
+        resolvedDisclosures: new Map(),
+        root: null,
+        completeness: { memberships: {} },
+      });
       edit(model);
       const doc = lib.document;
-      const host = { L0: doc.createElement("div"), L1: doc.createElement("div"), L2: doc.createElement("div"), depth: "L0" };
+      const host = {
+        L0: doc.createElement("div"),
+        L1: doc.createElement("div"),
+        L2: doc.createElement("div"),
+        depth: "L0",
+      };
       module.render(model, host, {});
-      expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("other_not_met");
+      expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe(
+        "other_not_met",
+      );
       return host.L0.querySelector('[data-tile="challenge"]');
     };
     expect(await tile(() => {})).toBeNull();
-    expect(await tile((model) => model.rows.push({ ...model.rows[0], id: "later", status: "not_reached", window_end: "2027-12-25T00:00:00Z" }))).not.toBeNull();
+    expect(
+      await tile((model) =>
+        model.rows.push({
+          ...model.rows[0],
+          id: "later",
+          status: "not_reached",
+          window_end: "2027-12-25T00:00:00Z",
+        }),
+      ),
+    ).not.toBeNull();
   });
 
   it("says the count on the short-delivery sample", async () => {
@@ -4565,7 +4685,9 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
       out.host.L1.textContent +
       out.host.L2.textContent;
     expect(out.top).toMatch(/delivery/i);
-    expect(all).toMatch(/capsulectl deal dispute --profile NAME --deal \S+ --row delivered/);
+    expect(all).toMatch(
+      /capsulectl deal dispute --profile NAME --deal \S+ --row delivered/,
+    );
   });
   it("a called-not-met term whose window ended keeps the line without an until", async () => {
     const out = await drawSaid(
@@ -4601,7 +4723,9 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
       open.host.L0.textContent +
         open.host.L1.textContent +
         open.host.L2.textContent,
-    ).toMatch(/capsulectl deal dispute --profile NAME --deal \S+ --row paid_as_agreed/);
+    ).toMatch(
+      /capsulectl deal dispute --profile NAME --deal \S+ --row paid_as_agreed/,
+    );
   });
   it("a term both sides agree was not met says so in the line and the row, never 'the same' (#1525)", async () => {
     const all = await drawSaid(

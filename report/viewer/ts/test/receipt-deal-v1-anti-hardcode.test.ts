@@ -353,6 +353,7 @@ describe("the formatters a value's text comes from", () => {
       "ordinal",
       "spent",
       "tally",
+      "total",
       "window_days",
     ]);
   });
@@ -792,4 +793,38 @@ describe("an audit copy drawn by the receipt module alone (no page core)", () =>
       expect(text).not.toMatch(/not witnessed|History card/i);
     });
   }
+});
+
+describe("a total of several records' money", () => {
+  const money = { assetCode: "USD", assetScale: 2, value: "1000" };
+  const inputs = {
+    bundle: {
+      extensions: {
+        "x-deal-v1": {
+          book: {
+            records: {
+              a: { record: { capsule_id: "a", amount: money } },
+              b: { record: { capsule_id: "b", amount: money } },
+            },
+          },
+        },
+      },
+    },
+  } as unknown as Inputs;
+  const total = (refs: string[]): number => {
+    const region = document.createElement("div");
+    const node = region.appendChild(document.createElement("span"));
+    node.setAttribute("data-src", "field");
+    node.setAttribute("data-derive", "total");
+    node.setAttribute(
+      "data-ptr",
+      refs.map((r) => `record:${r}#/record/amount`).join(" "),
+    );
+    node.textContent = "$20.00";
+    return check(region, inputs).length;
+  };
+  it("is taken from each record once", () => {
+    expect(total(["a", "b"])).toBe(0);
+    expect(total(["a", "a"])).toBeGreaterThan(0);
+  });
 });
