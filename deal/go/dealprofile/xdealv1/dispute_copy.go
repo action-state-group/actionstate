@@ -10,9 +10,9 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"sync"
 
@@ -174,8 +174,8 @@ func disputeShape(bundle []byte) error {
 		return err
 	}
 	if err := s.Validate(doc); err != nil {
-		v, ok := err.(*jsonschema.ValidationError)
-		if !ok {
+		var v *jsonschema.ValidationError
+		if !errors.As(err, &v) {
 			return err
 		}
 		var leaves []string
@@ -339,10 +339,14 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 			return bad("the copy carries the record %s, which the yes does not name", digest)
 		}
 	}
-	if err := disputeDisclosures(top, named, r.DealID); err != nil {
+	var carriedBy disputeCarried
+	if err := json.Unmarshal(bundle, &carriedBy); err != nil {
 		return bad("%v", err)
 	}
-	if err := disputeCapsules(top); err != nil {
+	if err := disputeDisclosures(carriedBy, named, r.DealID); err != nil {
+		return bad("%v", err)
+	}
+	if err := disputeCapsules(x.Book, carriedBy.Records); err != nil {
 		return bad("%v", err)
 	}
 	if err := disputePayloads(exts[payloadsExtension], named); err != nil {
@@ -360,72 +364,111 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet}, nil
 }
 
+// disputeCarried is what the bundle carries of records, beside the report and
+// its book: the shape is checked before it is read.
+type disputeCarried struct {
+	Root       string `json:"root"`
+	Checkpoint struct {
+		LogID string `json:"log_id"`
+	} `json:"checkpoint"`
+	Disclosures map[string]struct {
+		AgentInput struct {
+			PayloadCommitments []string `json:"payload_commitments"`
+			SubjectRef         string   `json:"subject_ref"`
+			BookID             string   `json:"book_id"`
+		} `json:"agent_input"`
+	} `json:"disclosures"`
+	Records []json.RawMessage `json:"records"`
+}
+
+// signedCapsule is a book pair's Capsule as it stands in records: as the pair
+// has it, and without the two members the pair's signature adds.
+type pairCapsule struct{ signed, unsigned string }
+
 // disputeCapsules refuses a Capsule in records that is not its pair's, which
 // the pair's verification reads.
-func disputeCapsules(top map[string]any) error {
-	ext, _ := top["extensions"].(map[string]any)
-	mine, _ := ext[Profile].(map[string]any)
-	book, _ := mine["book"].(map[string]any)
-	pairs := []any{book["agreement"], book["offer"]}
-	reliedOn, _ := book["relied_on"].(map[string]any)
-	for _, pair := range reliedOn {
+func disputeCapsules(book ReportBook, records []json.RawMessage) error {
+	pairs := []json.RawMessage{book.Agreement, book.Offer}
+	for _, pair := range book.ReliedOn {
 		pairs = append(pairs, pair)
 	}
-	capsules := map[string]any{}
+	capsules := map[string]pairCapsule{}
 	for _, one := range pairs {
-		pair, _ := one.(map[string]any)
-		capsule, _ := pair["record"].(map[string]any)
-		if id, ok := capsule["capsule_id"].(string); ok {
-			capsules[id] = capsule
+		if one == nil {
+			continue
 		}
+		var pair struct {
+			Record json.RawMessage `json:"record"`
+		}
+		if err := json.Unmarshal(one, &pair); err != nil {
+			return err
+		}
+		id, signed, err := capsuleOf(pair.Record)
+		if err != nil {
+			return err
+		}
+		_, unsigned, err := capsuleOf(pair.Record, "signature", "key_id")
+		if err != nil {
+			return err
+		}
+		capsules[id] = pairCapsule{signed: signed, unsigned: unsigned}
 	}
-	records, _ := top["records"].([]any)
 	for _, one := range records {
-		capsule, _ := one.(map[string]any)
-		id, _ := capsule["capsule_id"].(string)
-		// The bundle's Capsule is the pair's, with or without the two members
-		// the pair's signature adds.
-		pair, _ := capsules[id].(map[string]any)
-		unsigned := maps.Clone(pair)
-		delete(unsigned, "signature")
-		delete(unsigned, "key_id")
-		if pair == nil || (!reflect.DeepEqual(pair, one) && !reflect.DeepEqual(unsigned, one)) {
+		id, got, err := capsuleOf(one)
+		if err != nil {
+			return err
+		}
+		pair, ok := capsules[id]
+		if !ok || (got != pair.signed && got != pair.unsigned) {
 			return fmt.Errorf("the Capsule %s is not the one its record is carried with", id)
 		}
 	}
 	return nil
 }
 
+// capsuleOf is a Capsule's capsule_id and its text without the members
+// dropped: keys sorted, numbers as written.
+func capsuleOf(raw json.RawMessage, dropped ...string) (string, string, error) {
+	v, err := decodeJSON(raw)
+	if err != nil {
+		return "", "", err
+	}
+	m, _ := v.(map[string]any)
+	id, _ := m["capsule_id"].(string)
+	for _, name := range dropped {
+		delete(m, name)
+	}
+	text, err := json.Marshal(v)
+	return id, string(text), err
+}
+
 // disputeDisclosures refuses a bundle that carries anything of a record the
 // yes does not name: the log's records and their proofs are those the bundle
 // discloses, and each disclosed header is of a named record of this deal.
-func disputeDisclosures(top map[string]any, named map[string]bool, dealID string) error {
-	log, _ := top["checkpoint"].(map[string]any)
-	all, _ := top["disclosures"].(map[string]any)
-	for id, one := range all {
-		d, _ := one.(map[string]any)
-		header, _ := d["agent_input"].(map[string]any)
-		payloads, _ := header["payload_commitments"].([]any)
-		for _, p := range payloads {
-			if digest, _ := p.(string); !named[digest] {
+func disputeDisclosures(c disputeCarried, named map[string]bool, dealID string) error {
+	for id, one := range c.Disclosures {
+		header := one.AgentInput
+		for _, digest := range header.PayloadCommitments {
+			if !named[digest] {
 				return fmt.Errorf("the disclosure %s is of a record the yes does not name", id)
 			}
 		}
-		if header["subject_ref"] != dealID || header["book_id"] != log["log_id"] {
+		if header.SubjectRef != dealID || header.BookID != c.Checkpoint.LogID {
 			return fmt.Errorf("the disclosure %s is of another deal or log", id)
 		}
 	}
-	records, _ := top["records"].([]any)
 	carried := map[string]bool{}
-	for _, one := range records {
-		capsule, _ := one.(map[string]any)
-		id, _ := capsule["capsule_id"].(string)
-		if _, ok := all[id]; !ok || carried[id] {
+	for _, one := range c.Records {
+		id, _, err := capsuleOf(one)
+		if err != nil {
+			return err
+		}
+		if _, ok := c.Disclosures[id]; !ok || carried[id] {
 			return fmt.Errorf("the bundle carries the Capsule %s of a record it does not disclose, or twice", id)
 		}
 		carried[id] = true
 	}
-	if root, _ := top["root"].(string); !carried[root] {
+	if !carried[c.Root] {
 		return fmt.Errorf("the bundle's root is no record it carries")
 	}
 	return nil
