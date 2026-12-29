@@ -81,6 +81,17 @@ func TestANilPointerToAnEmbeddingBodyIsNoBody(t *testing.T) {
 	assert.ErrorContains(t, err, "has no body")
 }
 
+// A body that embeds a body type and writes itself as null is still a body.
+type writesNull struct{ CheckBody }
+
+func (writesNull) MarshalJSON() ([]byte, error) { return []byte("null"), nil }
+
+func TestABodyThatWritesNullIsABody(t *testing.T) {
+	got, err := json.Marshal(Record{Block: Block{RecordType: TypeCheck}, Body: &writesNull{}})
+	require.NoError(t, err)
+	assert.Contains(t, string(got), `"body":null`)
+}
+
 var fixedRecords = map[string]string{
 	"intent pointer":                                   "{\"x-deal-v0\":{\"profile\":\"x-deal-v0\",\"canonicalization\":\"\",\"deal_id\":\"\",\"record_type\":\"intent\",\"seq\":1,\"at\":\"\"},\"body\":{\"verbatim_commitment\":\"\"},\"counterparty_class\":\"x\"}",
 	"intent pointer on another type":                   "error: json: error calling MarshalJSON for type *dealprofile.Record: dealprofile: intent body on a deal_note record",

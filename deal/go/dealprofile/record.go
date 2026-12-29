@@ -136,11 +136,10 @@ type Record struct {
 }
 
 // isNoBody is whether body is nil or a nil pointer, of this package's types or
-// of one that embeds them. JSON writes both as null and no body type does
-// otherwise, and no method of a nil pointer may be called.
+// of one that embeds them. %p is 0x0 for a nil pointer and calls no method of
+// body, none of which may be called on one.
 func isNoBody(body Body) bool {
-	raw, err := json.Marshal(body)
-	return err == nil && string(raw) == "null"
+	return body == nil || fmt.Sprintf("%p", body) == "0x0"
 }
 
 // MarshalJSON is the record's JSON: {"x-deal-v0": block, "body": body}.

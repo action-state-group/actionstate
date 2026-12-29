@@ -3,6 +3,7 @@ package settlement
 import (
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
+	"fmt"
 	"strconv"
 )
 
@@ -75,7 +76,7 @@ func (r *LegPaymentRef) UnmarshalJSON(data []byte) error {
 	for name, raw := range members {
 		if len(raw) == 0 || raw[0] != '"' {
 			if name == "type" || name == "value" {
-				return &json.UnmarshalTypeError{Value: "non-string", Field: name}
+				return fmt.Errorf("payment_ref %s is not a string", name)
 			}
 			if out.Other == nil {
 				out.Other = map[string]json.RawMessage{}
@@ -137,11 +138,11 @@ func present(value string) *string {
 	return &value
 }
 
-// Typed is Member read into LegMember, exact for a leg that verifies. A member
-// LegMember has no place for, under that exact name, is refused, and so is
-// text that is not UTF-8: none is dropped or changed.
+// Typed is the member JSON writes, read into LegMember. A member LegMember has
+// no place for, under that exact name, is refused, and so are two members
+// whose names JSON writes alike: none is dropped.
 func (b Built) Typed() (LegMember, error) {
-	raw, err := jsonv2.Marshal(b.Member)
+	raw, err := b.JSON()
 	if err != nil {
 		return LegMember{}, err
 	}

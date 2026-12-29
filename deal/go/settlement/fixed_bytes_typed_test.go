@@ -203,12 +203,15 @@ func TestTypedReadsEveryMember(t *testing.T) {
 		"an unknown member":   {"version": Version, "extra": 1},
 		"another case":        {"version": Version, "LEG": LegTerms},
 		"a nested other case": {"version": Version, "delivery": map[string]any{"Direction": "sent"}},
-		"text not UTF-8":      {"version": Version, "delivery": map[string]any{"direction": "sent", "carrier": "\xff"}},
+		"two names alike":     {"payment_ref": map[string]any{"type": "x.other", "\xfe": "a", "\xff": "b"}},
 		"a value of another":  {"payment_ref": map[string]any{"type": 7}},
 	} {
 		_, err := Built{Member: member}.Typed()
-		assert.Error(t, err, name)
+		require.Error(t, err, name)
+		assert.NotEmpty(t, err.Error(), name)
 	}
+	_, err := Built{Member: map[string]any{"payment_ref": map[string]any{"type": 7}}}.Typed()
+	assert.ErrorContains(t, err, "payment_ref type is not a string")
 }
 
 // A member an unregistered reference type qualifies, whatever its name or
@@ -217,7 +220,8 @@ func TestTypedReadsEveryMember(t *testing.T) {
 func TestTypedKeepsWhatALegCarries(t *testing.T) {
 	leg := Built{Member: map[string]any{"version": Version, "leg": LegDelivered, "sealer_role": RolePayee, "terms_ref": strings.Repeat("a", 64),
 		"observed_at": "2026-10-01T12:00:05Z", "delivery": map[string]any{"direction": "sent", "carrier": ""}, "wrapped": []any{},
-		"payment_ref": map[string]any{"type": "x.other", "value": "v", "TYPE": json.Number("7"), "n": nil, "Value": "w"}}}
+		"payment_ref": map[string]any{"type": "x.other", "value": "v", "TYPE": json.Number("7"), "n": nil, "Value": "w",
+			"nil list": []any(nil), "nil object": map[string]any(nil), "list": []any{}, "object": map[string]any{}}}}
 	m, err := leg.Typed()
 	require.NoError(t, err)
 	got, err := json.Marshal(m)
