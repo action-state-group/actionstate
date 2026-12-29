@@ -18,7 +18,7 @@ var vocabulary = sync.OnceValue(func() map[string]bool {
 	names := map[string]bool{}
 	var walk func(v any)
 	walk = func(v any) {
-		switch x := v.(type) {
+		switch x := v.(type) { //nolint:antislop // it walks a JSON schema, which holds any JSON value
 		case map[string]any:
 			if p, ok := x["properties"].(map[string]any); ok {
 				for n := range p {
@@ -118,7 +118,7 @@ func unknownMembers(raw []byte) []string {
 // without takes the member at path out of v; false when there is none.
 func without(v any, path []string) bool {
 	for _, step := range path[:len(path)-1] {
-		switch x := v.(type) {
+		switch x := v.(type) { //nolint:antislop // it walks an arbitrary record JSON: a member of an unknown version may sit anywhere
 		case map[string]any:
 			v = x[step]
 		case []any:
@@ -151,7 +151,7 @@ func takeOne(v any, name string) bool {
 // holding are the objects of v that hold the named member.
 func holding(v any, name string) []map[string]any {
 	var out []map[string]any
-	switch x := v.(type) {
+	switch x := v.(type) { //nolint:antislop // it walks an arbitrary record JSON: a member of an unknown version may sit anywhere
 	case map[string]any:
 		if _, ok := x[name]; ok {
 			out = append(out, x)
