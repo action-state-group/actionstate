@@ -2,25 +2,17 @@
  "deal/go": {
   "nomonkeypatch": 72,
   "noreflect": 1,
-  "nountypedmap": 8,
-  "safetyassert": 1
- },
- "deal/go/dealprofile": {
-  "noadhoctypeswitch": 3,
-  "noanyreturn": 1,
-  "noerrorassert": 1,
-  "nountypedmap": 3,
-  "safetyassert": 1
+  "nountypedmap": 6
  },
  "deal/go/dealprofile/xdealv1": {
   "noadhoctypeswitch": 3,
-  "noanyreturn": 4,
+  "noanyreturn": 3,
   "noerrorassert": 1,
   "nolaundering": 1,
   "nomonkeypatch": 5,
-  "noreflect": 7,
-  "nountypedmap": 5,
-  "safetyassert": 2
+  "noreflect": 5,
+  "nountypedmap": 4,
+  "safetyassert": 1
  },
  "deal/go/internal/deal": {
   "noadhoctypeswitch": 18,
