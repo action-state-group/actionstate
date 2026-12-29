@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from capsule_engine.folds.definition import FOLD_ID_RE
+from capsule_engine.folds.definition import FOLD_ID_RE, FoldDefinitionError, parse_definition
 from capsule_engine.guards.capsule import ConstraintOutcome, _to_constraint_record
 from capsule_engine.guards.checks import plan_containment
 
@@ -24,3 +24,8 @@ def test_a_fold_id_without_a_dot_is_written_as_a_fold_uri(fold_id):
                                     plan_containment._METHOD])
 def test_a_name_the_library_takes_is_written_as_it_is(method):
     assert built(method) == method
+
+
+def test_a_fold_id_with_a_trailing_newline_is_refused_at_load():
+    with pytest.raises(FoldDefinitionError, match="must match"):
+        parse_definition({"fold_id": "spend/1.0.0\n"})
