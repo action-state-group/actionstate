@@ -315,6 +315,19 @@ func amountFlags(p *admission.Pack, a sellerAmounts) string {
 	return ", adding --under-missed " + given(a.missed) + " --under-no-card " + given(a.noCard) + " --under-card " + given(a.card)
 }
 
+// builtInLine is the built-in wording of key, for text a person signs: it
+// does not change with a wording pack pinned on the profile.
+func builtInLine(key string) string {
+	var pack struct {
+		Entries map[string]json.RawMessage `json:"entries"`
+	}
+	var line string
+	if json.Unmarshal(dealWordingBytes, &pack) != nil || json.Unmarshal(pack.Entries[key], &line) != nil {
+		return ""
+	}
+	return line
+}
+
 // sellerTerms are what a shop's person approves of a selling pack beside the
 // pack: the sizes they set and the witnesses whose time they take.
 type sellerTerms struct {
@@ -351,6 +364,7 @@ func sellerPackCard(p *admission.Pack, t sellerTerms) string {
 		}
 	}
 	b.WriteString("A buyer's History card counts only if it can be read, verifies, is tied to them, says how their disputes ended and which claims they raised, and was time-stamped by a witness you trust at most 7 days before the order. Any other card counts as no card, and the reason is printed.\n")
+	b.WriteString(builtInLine("disputes.taken_in_only") + "\n")
 	names := make([]string, len(t.witnesses))
 	for i, w := range t.witnesses {
 		names[i] = w[0]
