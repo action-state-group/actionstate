@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run anti-slop-go over every Go module here and hold its findings to a floor that only falls.
 
-    scripts/antislop.py check [--base REF]   fail on a new finding, a count above the baseline, or one below it
+    scripts/antislop.py check [--base REF]   fail on a new finding or a count above the baseline
     scripts/antislop.py baseline             rewrite scripts/antislop-baseline.json from today's findings
 
 The linter is golangci-lint with the anti-slop-go plugin, both pinned in .custom-gcl.yml; its settings and the
 written exceptions are in .golangci-antislop.yml. The first run builds the binary (a few minutes); ANTISLOP_BIN
 names one already built. The baseline holds a count per package and rule. --base also lints REF and names every
 finding the change added (see added()), so a finding added while another is fixed still fails; it also refuses a
-baseline whose total for a rule grew. An inline exception is //nolint:antislop // <reason>.
+baseline whose total for a rule grew. A count below the baseline is only a notice, so that changes merged one after
+another do not fail each other; the next `baseline` run takes it in. An inline exception is //nolint:antislop // <reason>.
 """
 import argparse
 import collections
@@ -90,17 +91,18 @@ def counts(findings: list[dict]) -> dict[str, dict[str, int]]:
     return table
 
 
-def against_baseline(now: dict, floor: dict) -> list[str]:
-    problems = []
+def against_baseline(now: dict, floor: dict) -> tuple[list[str], list[str]]:
+    """(problems, notices): a count that rose is a problem, one that fell is a notice."""
+    problems, notices = [], []
     for package in sorted(set(now) | set(floor)):
         for rule in sorted(set(now.get(package, {})) | set(floor.get(package, {}))):
             have, allowed = now.get(package, {}).get(rule, 0), floor.get(package, {}).get(rule, 0)
             if have > allowed:
                 problems.append(f"{package}: {rule} rose from {allowed} to {have}")
             elif have < allowed:
-                problems.append(f"{package}: {rule} fell from {allowed} to {have}: lower the baseline "
-                                f"(scripts/antislop.py baseline)")
-    return problems
+                notices.append(f"{package}: {rule} fell from {allowed} to {have}: the next "
+                               f"`scripts/antislop.py baseline` run takes it in")
+    return problems, notices
 
 
 def diff(root: pathlib.Path, base: str) -> dict[str, dict]:
@@ -220,7 +222,8 @@ def main(argv: list[str]) -> int:
         print(f"{BASELINE}: {len(head)} findings")
         return 0
     floor = json.loads((ROOT / BASELINE).read_text())
-    problems = against_baseline(counts(head), floor) + unexplained(ROOT)
+    problems, notices = against_baseline(counts(head), floor)
+    problems += unexplained(ROOT)
     if args.base:
         before = subprocess.run(["git", "show", f"{args.base}:{BASELINE}"], cwd=ROOT, capture_output=True, text=True)
         if before.returncode == 0:
@@ -232,6 +235,8 @@ def main(argv: list[str]) -> int:
             run(["git", "checkout", "--quiet", "--detach", sha], tree)
             new = added(head, lint(tree, tool), diff(ROOT, args.base))
         problems += [f"new finding: {f['path']}:{f['line']}: {f['rule']}: {f['message']}" for f in new]
+    for notice in notices:
+        print(f"notice: {notice}")
     for problem in problems:
         print(problem)
     print(f"antislop: {len(head)} findings, {len(problems)} problems")
