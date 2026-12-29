@@ -74,7 +74,7 @@ and tell me what is left, if anything. Delete nothing else.
 
 ### A. Click Trust and Execute in every window, and approve Brackwillow Desk Supply's terms file
 
-Click each window once to bring it forward, then click Trust and Execute in it.
+The script opens one window at a time and waits for it to load: click Trust and Execute in each as it appears, and the next opens then.
 
 **Expect:**
 
