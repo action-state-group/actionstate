@@ -43,14 +43,14 @@ capsulectl deal verify --bundle card.json
 The page needs the `book` and `presentation` plugins and the History card's module files. Get them from the release, as [install.md](install.md) path B does (`OS-ARCH` is `darwin-arm64`, `linux-arm64` or `linux-amd64`):
 
 ```bash
-base=https://github.com/action-state-group/actionstate/releases/download/actionstate/v0.51.0
-curl --fail-early -fsSL -O $base/SHA256SUMS -O $base/capsulectl-book-v0.51.0-OS-ARCH -O $base/capsulectl-presentation-v0.51.0-OS-ARCH -O $base/standard-history-v0.51.0.tar.gz
-sha256sum --ignore-missing -c SHA256SUMS
-chmod +x capsulectl-book-v0.51.0-OS-ARCH capsulectl-presentation-v0.51.0-OS-ARCH
-capsulectl plugin install ./capsulectl-book-v0.51.0-OS-ARCH
-capsulectl plugin install ./capsulectl-presentation-v0.51.0-OS-ARCH
-tar -xzf standard-history-v0.51.0.tar.gz -C ~/.local/lib/capsulectl/plugins
-capsulectl presentation build --bundle card.json --out card.html
+base=https://github.com/action-state-group/actionstate/releases/download/actionstate/v0.51.0 \
+  && curl --fail-early -fsSL -O $base/SHA256SUMS -O $base/capsulectl-book-v0.51.0-OS-ARCH -O $base/capsulectl-presentation-v0.51.0-OS-ARCH -O $base/standard-history-v0.51.0.tar.gz \
+  && sha256sum --ignore-missing -c SHA256SUMS \
+  && chmod +x capsulectl-book-v0.51.0-OS-ARCH capsulectl-presentation-v0.51.0-OS-ARCH \
+  && capsulectl plugin install ./capsulectl-book-v0.51.0-OS-ARCH \
+  && capsulectl plugin install ./capsulectl-presentation-v0.51.0-OS-ARCH \
+  && tar -xzf standard-history-v0.51.0.tar.gz -C ~/.local/lib/capsulectl/plugins \
+  && capsulectl presentation build --bundle card.json --out card.html
 ```
 
 On a Mac use `shasum -a 256` in place of `sha256sum`. Open `card.html` (screen).
