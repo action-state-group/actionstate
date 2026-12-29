@@ -1,0 +1,1 @@
+- The `otel-capsules` skill's example for sealing a payment says whether the payment can be undone: its effect states `irreversibility_class`.
