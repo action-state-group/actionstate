@@ -2289,13 +2289,14 @@ and nothing else:
 
 The buyer's software checks the signature and every member against the agreement it holds. A
 registration passes only when its `agreed_at` is within 300 seconds of the buyer's clock as it is
-received (the bound of §11.2 "Agreed no later than witnessed"); its `test` is `true` only when the
-offer the buyer accepted says the payment is a test, as the host profile names that mark (SH-2);
-and it is `false` only when the payment network is one the host profile names as real money
-(§20.3).
+received (the bound of §11.2 "Agreed no later than witnessed"); and its `test` says what the sale
+is under §20.3: `true` when the offer the buyer accepted says the payment is a test, as the host
+profile names that mark (SH-2), or the payment network is one the host profile does not name as
+real money, and `false` otherwise.
 
 **When a sale depends on it.** Only where this holder showed, in this deal, a card with a
-statement (§21.3) does the buyer's software refuse to treat the sale as agreed without a
+statement the software accepted (§21.2), as judged when it was shown and kept with the deal, does
+the buyer's software refuse to treat the sale as agreed without a
 registration that passes. Every other holder sells as today, and the software says nothing of it.
 
 The buyer sends the registration to the witness, and nothing else of the deal; the holder may send
@@ -2318,13 +2319,16 @@ whole-shelf handover the card was counted from (§11.7). The witness signs only 
 hold:
 
 - it accepts the card's envelope as the answer to its request (HF §4.3), and holds at least one
-  registration under the envelope's `responder`, which is the witness a registration names by its
-  agreement;
+  registration under the envelope's `responder`;
 - the card's `as_of` and `counts_recompute` are both `PASS` (§20.4);
 - for every registration it holds under that key, with `test` `false`, an `agreed_at` in the
   card's window and received at or before the card's `anchor_time`: the handover holds a deal
   entry whose agreement has that digest, whose `role` is `provided`, and whose `agreed_at` and
-  amount range are the registration's.
+  amount range are the registration's, and whose agreement names this witness and its key.
+
+The witness counts each agreement once for a holder key: the same registration sent again, by
+either party, is the one it already holds, with the time it first received it, and it refuses a
+second registration of an agreement that differs in any member from the first, `signature` aside.
 
 A registration received after `anchor_time` is left to the next week's card. `agreed_at` alone
 places a sale in or out of the window, so the 300 seconds a buyer allows (§21.1) let a holder move
