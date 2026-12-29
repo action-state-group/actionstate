@@ -6571,12 +6571,6 @@ const evaluationSummaryGraphModule: PresentationModule<{
 // The evaluation-summary/v1 aggregate is optional: a verified bundle whose
 // root is none of the other families (a deal root, for example) renders
 // without the aggregate panel and says so, instead of rendering nothing.
-/** Whether the file's checkpoint carries any witness entry, whatever a verifier makes of it. */
-function carriesCheckpointWitness(bundle: unknown): boolean {
-  const witnesses = object(object(bundle)?.checkpoint)?.witnesses;
-  return Array.isArray(witnesses) && witnesses.length > 0;
-}
-
 /** A top-level record as the no-aggregate page lists it (#762): its action, its time and whether it sits under the checkpoint. */
 interface ListedRecord {
   readonly capsuleId: string;
@@ -10497,8 +10491,9 @@ async function drawVerifiedContext(
     // A file that carries any witness receipt, verified here or not, never gets this sentence.
     if (
       checked.scope.dataset.witnessCarried === undefined &&
-      // Any receipt on the checkpoint counts, one the verifier sets aside (a stub) included.
-      !carriesCheckpointWitness(bundle) &&
+      // Any witness evidence counts, one the verifier sets aside (a stub), a witness chain and a composed member's
+      // included: the same reading the seal takes (#3418).
+      glyphWitness(bundle, "absent") === "absent" &&
       onlyWitnessMissing(bannerModel, coverage.uncheckpointed)
     ) {
       const unchanged = element(

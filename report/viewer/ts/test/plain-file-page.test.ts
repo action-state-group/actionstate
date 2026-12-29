@@ -36,7 +36,7 @@ function tamperCheckpoint(
 
 // A file of plain records, as the run sheet of the receipt page makes one (#4104, #4106).
 const UNCHANGED =
-  "The records have not changed since they were sealed, but no outside witness has vouched for the seal, so whoever holds the key could have sealed them again later.";
+  "The records have not changed since they were sealed, but this file carries no witness receipt, so whoever holds the key could have sealed them again later.";
 
 async function plainFile(): Promise<Record<string, unknown>> {
   const { bundle } = await sealEvidenceBundle(
@@ -79,6 +79,26 @@ it("#4104 a file that carries a witness receipt never says it, though nothing ou
   );
   expect(root.querySelector("[data-report-scope]")).not.toBeNull();
   expect(root.querySelector('[data-scope="unchanged"]')).toBeNull();
+});
+
+it("#4104 witness evidence anywhere in the file keeps the sentence off", async () => {
+  const plain = await plainFile();
+  const carriers: Record<string, unknown>[] = [
+    { ...plain, receipts: [{}] },
+    {
+      ...plain,
+      extensions: {
+        "composed/v1": {
+          members: [{ bundle: { checkpoint: { witnesses: [{}] } } }],
+        },
+      },
+    },
+  ];
+  for (const bundle of carriers) {
+    const root = document.createElement("main");
+    await renderEvidenceGraph(bundle, root);
+    expect(root.querySelector('[data-scope="unchanged"]')).toBeNull();
+  }
 });
 
 it("#4104 a refused file never says it", async () => {
