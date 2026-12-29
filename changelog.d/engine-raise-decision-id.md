@@ -1,2 +1,8 @@
 <!-- changelog: engine/go/CHANGELOG.md -->
-- Raised to the library versions the rest of the repository uses. The referee now refuses a half or a Result capsule that it accepted before when its `decision_id` is not a string (#3892), it carries a `digest_alg` member at all, `SHA-256` included: omit it, and the record is verified as SHA-256 (#3517), or a re-anchor reference carries a digest that is not of the stated algorithm's length.
+- Raised to agent-action-capsule v0.39.0, capsule-evidence v0.19.0 and checkpointed-local-log v0.18.0. The referee now refuses some input it accepted before. A half or a Result capsule is refused when:
+  - its `decision_id` is not a string (#3892);
+  - it carries a `digest_alg` member at all, `SHA-256` included: omit it, and the record is verified as SHA-256 (#3517);
+  - a reference or provenance `source_ref` digest is not of the stated algorithm's length;
+  - a provenance time is not RFC 3339, or a backfilled record claims a time rung its reference does not support;
+  - its verdict is `errored` with a planned or confirmed effect.
+  A Result document is also refused when it asserts a reconcile sufficiency its tallies do not give.

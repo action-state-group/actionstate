@@ -382,8 +382,14 @@ func TestSHA384CapsuleIDWithSHA256SignatureRefused(t *testing.T) {
 			body["signature"] = testSignEd25519COSE(buyerPriv, sum256[:])
 
 			assertCapsuleID(t, body, tc.setDigestAlg)
-			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != envelope.Authored {
-				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, envelope.Authored)
+			// The signature check reads the declaration: a SHA-384 record with an
+			// Ed25519 signature is invalid, one that declares nothing is SHA-256.
+			want := envelope.Authored
+			if tc.setDigestAlg {
+				want = envelope.Invalid
+			}
+			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != want {
+				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, want)
 			}
 
 			raw, err := json.Marshal(body)
@@ -416,8 +422,14 @@ func TestSHA384CapsuleIDWithSHA256SignatureRefused(t *testing.T) {
 			body["signature"] = testSignEd25519COSE(refPriv, sum256[:])
 
 			assertCapsuleID(t, body, tc.setDigestAlg)
-			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != envelope.Authored {
-				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, envelope.Authored)
+			// The signature check reads the declaration: a SHA-384 record with an
+			// Ed25519 signature is invalid, one that declares nothing is SHA-256.
+			want := envelope.Authored
+			if tc.setDigestAlg {
+				want = envelope.Invalid
+			}
+			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != want {
+				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, want)
 			}
 
 			raw, err := json.Marshal(body)
