@@ -158,6 +158,12 @@ func TestFixedBytesOfTheTypedRecords(t *testing.T) {
 	ev.Acceptance = &dealAcceptance{Offer: "snapshot", Channel: "email", ObservedAt: at, Words: "deal"}
 	record("counterparty acceptance", ev, fixedDeal())
 
+	ev = step("snapshot")
+	ev.RuleInputs = "1"
+	ev.Snapshot = &dealSnapshot{Action: "pay"}
+	record("proposed action under a task authority", ev, fixedDeal()[:2])
+	require.Contains(t, got["proposed action under a task authority"], `"task_authority_ref"`)
+
 	events := fixedDeal()
 	events[3].Event.Check.Differences = []dealDifference{{Question: "asked", Rule: "over_limit", Field: "price_minor"}, {Question: "remote", Rule: "x"}}
 	got["check response"] = fixedJCS(t, checkResponseFor(events[3].Event, events, events[3].Digest))

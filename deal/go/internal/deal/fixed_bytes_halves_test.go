@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
@@ -133,8 +134,49 @@ func TestTheKeptHalfIsRefusedWhenItsCopyIsChanged(t *testing.T) {
 	// no other member.
 	_, peer, _, openings := loadFixedHalves(t)
 	half := copyHalves(peer.bundle)[digest]
+	require.Equal(t, []string{"amount", "currency"}, dealHalfFields, "the fields two halves are compared on")
 	for _, f := range dealHalfFields {
 		assert.True(t, evidencebook.VerifyOpening(half.header.FieldCommitments[f], openings[f]), "%s of %s", f, dealID)
 	}
 	assert.NotEmpty(t, openings[dealprofile.AmountField].Text)
+}
+
+// A disclosed close and its outcome record are compared with the amount and
+// the currency the kept half's openings show.
+func TestADisclosedCloseIsHeldToTheOpenedTerms(t *testing.T) {
+	_, _, _, openings := loadFixedHalves(t)
+	amount, currency := openings["amount"].Text, openings["currency"].Text
+	require.NotEmpty(t, amount)
+	require.NotEmpty(t, currency)
+	for name, c := range map[string]struct {
+		closeOutcome, status, price, currency string
+		holds                                 bool
+	}{
+		"the same terms":     {"completed", "received", amount, currency, true},
+		"another price":      {"completed", "received", amount + "1", currency, false},
+		"another currency":   {"completed", "received", amount, "XTS", false},
+		"a status not taken": {"completed", "not_received", amount, currency, false},
+		"another outcome":    {"cancelled", "received", amount, currency, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID, peer, digest, openings := loadFixedHalves(t)
+			half, err := admitPeerHalf(dealID, peer, digest, openings)
+			require.NoError(t, err)
+			outcome := map[string]any{"x-deal-v0": map[string]any{"record_type": "outcome"},
+				"body": map[string]any{"status": c.status, "delivered": map[string]any{"price_minor": json.Number(c.price), "currency": c.currency}}}
+			ref, err := canonical.JSONDigest(outcome)
+			require.NoError(t, err)
+			closeRecord := map[string]any{"x-deal-v0": map[string]any{"record_type": "close", "refs": []any{map[string]any{"rel": "outcome", "digest": ref}}},
+				"body": map[string]any{"outcome": c.closeOutcome}}
+			peer.bundle["disclosures"] = map[string]any{half.recordID: map[string]any{"agent_input": closeRecord},
+				"outcome": map[string]any{"agent_input": outcome}}
+			err = disclosedCloseHolds(peer.bundle, half, openings)
+			if c.holds {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, cli.ErrInput)
+			assert.Contains(t, cli.SafeError(err), "contradict the close")
+		})
+	}
 }
