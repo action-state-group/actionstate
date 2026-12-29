@@ -316,14 +316,16 @@ func amountFlags(p *admission.Pack, a sellerAmounts) string {
 }
 
 // builtInLine is the built-in wording of key, for text a person signs: it
-// does not change with a wording pack pinned on the profile.
+// does not change with a wording pack pinned on the profile. It panics on a
+// key the built-in pack does not hold: a person would otherwise sign a page
+// with a blank line where the sentence stands.
 func builtInLine(key string) string {
 	var pack struct {
 		Entries map[string]json.RawMessage `json:"entries"`
 	}
 	var line string
-	if json.Unmarshal(dealWordingBytes, &pack) != nil || json.Unmarshal(pack.Entries[key], &line) != nil {
-		return ""
+	if json.Unmarshal(dealWordingBytes, &pack) != nil || json.Unmarshal(pack.Entries[key], &line) != nil || line == "" {
+		panic("capsulectl-deal: the built-in wording has no line " + key)
 	}
 	return line
 }

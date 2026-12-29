@@ -445,3 +445,8 @@ func TestCheckCardAnswersWithoutADealBook(t *testing.T) {
 	require.ErrorIs(t, err, evidencecli.ErrPaused, out)
 	assert.Contains(t, out, cardNotTiedToBuyer)
 }
+
+func TestAMissingBuiltInLineFailsLoudly(t *testing.T) {
+	assert.NotEmpty(t, builtInLine("disputes.taken_in_only"))
+	assert.Panics(t, func() { builtInLine("no.such.key") })
+}
