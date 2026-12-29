@@ -76,6 +76,7 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "deal.proof.lede.altered.several": "No. This page compared the contents in this copy with what each step sealed, and the contents for steps {n} do not match.",
   "deal.proof.lede.answers.failed": "No. The verifier failed a test when this page was made. The page shows its answers; it did not re-check by itself.",
   "deal.proof.lede.witness.here.failed": "{passed} passed, {reported} reported, not checked here, {unchecked} not checked, {failed} failed.",
+  "deal.proof.lede.witness.here.part.failed": "{passed} passed, {part} checked in part, {reported} reported, not checked here, {unchecked} not checked, {failed} failed.",
   "deal.proof.lede.witness.failed": "{passed} passed, {reported} reported, not checked here, {unchecked} not checked, {failed} failed. The verifier ran these when this page was made; the page did not re-check them.",
   "deal.proof.witness.audit": "Witness time-stamp: left out of this copy",
   "deal.proof.lede.answers.some": "These are the only answers the verifier gave this page; a test marked ○ was not among them. Download the proof file and check it yourself.",

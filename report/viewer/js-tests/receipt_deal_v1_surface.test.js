@@ -4226,6 +4226,24 @@ describe("a failed deal receipt (#557)", () => {
     ).toBe("settled");
   });
 
+  it("a countersignature the page checked in part is counted as that, not as a report", async () => {
+    const { host } = await draw(page.bundle(), {
+      assurance: {
+        ...page.assurance,
+        countersigned_copy: {
+          name: "Example Countersigner",
+          at: "2026-11-25T15:00:00Z",
+          k: 1,
+          n: 2,
+          independent: true,
+        },
+      },
+      depth: "L0",
+    });
+    const text = q(host.L0, "[data-proof]").textContent;
+    expect(text).toContain("1 checked in part, 6 reported, not checked here");
+  });
+
   it("a page that does not show the witness's failure as a row counts nothing and lists only what failed", async () => {
     const { host } = await draw(page.bundle(), {
       assurance: page.assurance,

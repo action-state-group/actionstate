@@ -8677,13 +8677,18 @@
     // On the holder's own copy the verifier is the holder's own capsulectl, so the legend lines (the ones that say which marks this page ran) use the History page's rule (#794).
     if (ownCopy && /^deal\.proof\.lede\.(passed|partial)\.here$/.test(lede)) lede += ".own";
     if (witnessOnly) {
-      var tally = function (states, name) {
-        return derivedNode(d, "tally", shown.filter(function (c) { return states.indexOf(c.state) >= 0; }).length, [{ pack: "id" }], { "data-where": "state=" + name });
+      var tally = function (rows, name) {
+        return derivedNode(d, "tally", rows.length, [{ pack: "id" }], { "data-where": "state=" + name });
       };
+      var inState = function (state) { return shown.filter(function (c) { return c.state === state; }); };
+      // A row the page itself checked only in part (a countersignature over some of the records) is drawn ◐, but is no report.
+      var part = inState("reported").filter(function (c) { return c.by === "page"; });
+      var reports = inState("reported").filter(function (c) { return c.by !== "page"; });
       // A verifier's report is never counted as a pass. "The page did not re-check them" is said only where it ran none itself.
-      var ran = shown.some(function (c) { return c.state === "passed"; });
-      lede = "deal.proof.lede.witness" + (ran ? ".here" : "") + ".failed";
-      ledeWords = { passed: tally(["passed"], "passed"), reported: tally(["reported"], "reported"), unchecked: tally(["not_checked"], "not_checked"), failed: tally(["failed"], "failed") };
+      var ran = part.length > 0 || inState("passed").length > 0;
+      lede = "deal.proof.lede.witness" + (ran ? ".here" : "") + (part.length ? ".part" : "") + ".failed";
+      ledeWords = { passed: tally(inState("passed"), "passed"), reported: tally(reports, "reported"), unchecked: tally(inState("not_checked"), "not_checked"), failed: tally(inState("failed"), "failed") };
+      if (part.length) ledeWords.part = tally(part, "part");
     }
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
