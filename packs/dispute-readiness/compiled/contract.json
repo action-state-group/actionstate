@@ -244,6 +244,33 @@
       "evidence_rule": "Recomputed with no model from the deal's own records: authenticated_or_earlier_purchases, for reason 10.4, merchant side (rule 11.8.5.3, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
       "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_1_merchant_one_answer",
+      "profile": "outcome",
+      "statement": "One whole answer is held: refunded, or received",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records, for reason 13.1, merchant side: every row of one answer is met (edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). A side that cannot be checked yet is never met.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_merchant_one_answer",
+      "profile": "outcome",
+      "statement": "One whole answer is held: refunded, or as described",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records, for reason 13.3, merchant side: every row of one answer is met (edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). A side that cannot be checked yet is never met.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_7_merchant_one_answer",
+      "profile": "outcome",
+      "statement": "One whole answer is held: refunded, or policy shown, or policy not followed",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records, for reason 13.7, merchant side: every row of one answer is met (edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). A side that cannot be checked yet is never met.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
     }
   ]
 }
