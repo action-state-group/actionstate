@@ -324,7 +324,7 @@ func v1InRange(l dealListing, b dealListBounds) (bool, error) {
 // v1RangeNote is the range object's word on x-deal-v1 deals (#626 B4a,
 // actionstate#732): a historical v1 report cannot be computed, so each is
 // counted with its state now.
-const v1RangeNote = "x-deal-v1 deals are counted when any of their records falls in the range, each by its state now (outcome_as_of), not as it stood at the range's end; the money of a sale's side is not counted for them"
+const v1RangeNote = "x-deal-v1 deals are counted when any of their records falls in the range, each by its state now (outcome_as_of), not as it stood at the range's end; for deals where you are the seller, the amounts are not counted"
 
 // v1ReadableSteps are the deal's local steps that can be read and say when
 // they were; unread reports that another program wrote one that cannot.
@@ -367,7 +367,7 @@ func v1RangeNoteFor(v1 []dealListing) string {
 	}
 	note := v1RangeNote
 	if pending > 0 {
-		note += fmt.Sprintf("; %d counted as open have records not yet checkpointed, so their state is not worked out", pending)
+		note += fmt.Sprintf("; %d counted as open have records not yet checkpointed, so their state is not worked out: the next cadence tick covers them (about every 5m), then list again", pending)
 	}
 	if len(unread) > 0 {
 		note += "; some steps of " + strings.Join(unread, ", ") + " cannot be read here, and what they record is not counted"
