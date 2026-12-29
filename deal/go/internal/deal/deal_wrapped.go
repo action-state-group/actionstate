@@ -470,6 +470,20 @@ func dealVerifyObjectCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				if s.v1 {
+					sealed, err := s.v1SealedHolds(ctx, se)
+					if err != nil {
+						return err
+					}
+					if !sealed {
+						r["sealed_record"], r["code"], pass = verifyFail, "sealed_record_mismatch", false
+					} else {
+						r["sealed_record"] = verifyPass
+					}
+				}
+				if note := differsNote(se, e.Wrapped, object, r); note != "" {
+					r["note"] = note
+				}
 				ok = ok && pass
 				results = append(results, r)
 				held = append(held, e.Wrapped)

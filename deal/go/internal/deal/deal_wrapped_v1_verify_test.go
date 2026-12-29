@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+const (
+	keptPage    = "<html><h1>Refunds</h1><p>Returns accepted for 30 days.</p><p>We ship on Mondays.</p></html>"
+	changedPage = "<html><h1>Refunds</h1><p>Final sale. No returns or refunds.</p><p>We ship on Mondays.</p></html>"
+)
+
+// The buyer gets the kept page back from a v1 deal and compares it with the
+// shop's page of today, which differs in one sentence (actionstate#4273).
+func TestAKeptPageIsWrittenBackAndComparedOnAV1Deal(t *testing.T) {
+	h := everydayBuyer(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--object", writeFile(t, "page.html", []byte(keptPage)),
+		"--headers", writeFile(t, "h", []byte("HTTP/1.1 200 OK")), "--object-type", "shop.refund-page")
+
+	dir := t.TempDir()
+	res, err := verifyObject(t, "--deal", h.dealID, "--out", dir)
+	require.NoError(t, err)
+	got := res["objects"].([]any)[0].(map[string]any)
+	assert.Equal(t, verifyPass, got["sealed_record"])
+	assert.Equal(t, verifyPass, got["object_digest"])
+	assert.Equal(t, verifyPass, got["carrier_headers"])
+	assert.NotContains(t, got, "note")
+	assert.Equal(t, keptPage, string(mustRead(t, filepath.Join(dir, "object"))))
+	_, err = verifyObject(t, "--deal", h.dealID, "--out", dir)
+	require.ErrorIs(t, err, cli.ErrInput, "never over a file already there")
+
+	res, err = verifyObject(t, "--deal", h.dealID, "--object", writeFile(t, "now.html", []byte(changedPage)))
+	require.ErrorIs(t, err, cli.ErrObjectUnverified)
+	got = res["objects"].([]any)[0].(map[string]any)
+	assert.Equal(t, verifyFail, got["object_digest"])
+	assert.Equal(t, verifyPass, got["sealed_record"])
+	assert.Regexp(t, `^The file you gave differs from the one kept at step \d+\. The kept copy still matches its sealed record\.$`, got["note"])
+
+	res, err = verifyObject(t, "--deal", h.dealID, "--headers", writeFile(t, "h2", []byte("HTTP/1.1 404 Not Found")))
+	require.ErrorIs(t, err, cli.ErrObjectUnverified)
+	assert.Equal(t, verifyFail, res["objects"].([]any)[0].(map[string]any)["carrier_headers"])
+}
+
+// A local step that no longer says what was sealed fails, and is not told as
+// a difference in the file given.
+func TestAChangedLocalStepFailsAgainstTheSealedRecord(t *testing.T) {
+	h := everydayBuyer(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--object", writeFile(t, "page.html", []byte(keptPage)), "--object-type", "shop.refund-page")
+	withSession(t, func(s *dealSession) {
+		events, err := s.useV1Held(t.Context(), h.dealID)
+		require.NoError(t, err)
+		se := events[len(events)-1]
+		require.NotNil(t, se.Event.Evidence)
+		ok, err := s.v1SealedHolds(t.Context(), se)
+		require.NoError(t, err)
+		assert.True(t, ok)
+		changed := *se.Event.Evidence.Wrapped
+		changed.Object = []byte(changedPage)
+		changed.Digest, err = wrappedDigest(changed.Object, changed.Octets)
+		require.NoError(t, err)
+		se.Event.Evidence = &dealEvidence{Wrapped: &changed}
+		ok, err = s.v1SealedHolds(t.Context(), se)
+		require.NoError(t, err)
+		assert.False(t, ok)
+	})
+}
