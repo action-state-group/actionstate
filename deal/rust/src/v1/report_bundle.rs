@@ -171,10 +171,15 @@ fn replacement_read(
         }
         Some(replaced) => {
             let t = verify_book(&pair(replaced)?).map_err(|e| no(format!("replaced: {e}")))?;
-            let theirs = t
-                .record
-                .agree()
-                .is_some_and(|a| a.kind == KIND_AGREEMENT && same_agreed_deal(a, ag));
+            // One with the holder, to the same rows, on the other side.
+            let theirs = t.record.agree().is_some_and(|a| {
+                a.kind == KIND_AGREEMENT
+                    && same_agreed_deal(a, ag)
+                    && a.rows_digest == ag.rows_digest
+                    && a.role == other_role
+                    && a.counterparty_layer == Some(true)
+                    && a.counterparty_key.value().map(String::as_str) == Some(holder)
+            });
             if !theirs
                 || t.seq != 1
                 || t.key_id != other
@@ -231,6 +236,15 @@ fn replacement_read(
         let side = b.record.agree().map_or("", |a| a.side.as_str());
         check_agreement(&b.record, &sent.record, &accepted)
             .map_err(|e| no(format!("{}: {e}", b.record_id)))?;
+        // The check above asks this only of an agreement that states a layer.
+        if side == SIDE_OFFERER
+            && b.record.block.seen.value().map(String::as_str) != Some(accepted.as_str())
+        {
+            return Err(no(format!(
+                "{}: the offerer's agreement names the acceptor's agreement it holds in seen",
+                b.record_id
+            )));
+        }
         let signer = if side == SIDE_ACCEPTOR {
             to
         } else {
@@ -269,8 +283,9 @@ pub(super) fn replacement_of(
     ag: &AgreeBody,
     held: Vec<(ReportReplacementBook, bool)>,
 ) -> Option<(ReportReplacement, ReportReplacementBook)> {
-    let (mut agreed, mut open, mut closed) = (Vec::new(), Vec::new(), Vec::new());
-    let mut seen = BTreeSet::new();
+    // One offer held more than once is one offer: a read with both agreements
+    // stands for it, and it is closed if any of them is.
+    let mut offers: Vec<(ReportReplacement, ReportReplacementBook, bool)> = Vec::new();
     for (mut b, is_closed) in held {
         if b.agreements.as_ref().is_some_and(|a| a.len() != 2) {
             b.agreements = None;
@@ -281,9 +296,18 @@ pub(super) fn replacement_of(
             read = replacement_read(first, ag, &b);
         }
         let Ok(m) = read else { continue };
-        if !seen.insert(m.offer.clone()) {
-            continue;
+        match offers.iter_mut().find(|o| o.0.offer == m.offer) {
+            None => offers.push((m, b, is_closed)),
+            Some(o) => {
+                o.2 |= is_closed;
+                if m.state == REPLACEMENT_REPLACED && o.0.state != REPLACEMENT_REPLACED {
+                    (o.0, o.1) = (m, b);
+                }
+            }
         }
+    }
+    let (mut agreed, mut open, mut closed) = (Vec::new(), Vec::new(), Vec::new());
+    for (m, b, is_closed) in offers {
         if m.state == REPLACEMENT_REPLACED {
             agreed.push((m, b));
         } else if is_closed {
@@ -1611,4 +1635,38 @@ fn words_inclusion(
         return Err(NOT_INCLUDED.into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod replacement_tests {
+    use super::*;
+
+    // One offer held twice reads as the fuller of the two, in either order
+    // (Go TestReportReplacement).
+    #[test]
+    fn the_fuller_read_stands_for_an_offer_held_twice() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../testdata/deal-v1/replaced/vectors.json"
+        );
+        let file: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let case = file["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == "replaced, the holder's offer")
+            .unwrap();
+        let book = &case["extension"]["book"];
+        let first = verify_book(&serde_json::to_vec(&book["agreement"]).unwrap()).unwrap();
+        let ag = first.record.agree().unwrap().clone();
+        let full: ReportReplacementBook =
+            serde_json::from_value(book["replacement"].clone()).unwrap();
+        let mut half = full.clone();
+        half.agreements = None;
+        for held in [[&half, &full], [&full, &half]] {
+            let held = held.iter().map(|b| ((*b).clone(), false)).collect();
+            let (m, _) = replacement_of(&first, &ag, held).unwrap();
+            assert_eq!(m.state, REPLACEMENT_REPLACED);
+        }
+    }
 }

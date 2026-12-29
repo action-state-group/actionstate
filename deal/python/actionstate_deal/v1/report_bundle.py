@@ -262,6 +262,10 @@ def _replacement_read(first, ag: dict, x: dict) -> dict:
             raise no(f"replaced: {exc}") from None
         theirs = t.record.record_type == TYPE_AGREE and t.record.body["kind"] == KIND_AGREEMENT \
             and same_agreed_deal(t.record.body, ag)
+        if theirs:  # one with the holder, to the same rows, on the other side
+            a = t.record.body
+            theirs = a.get("rows_digest") == ag.get("rows_digest") and a.get("role") == other_role \
+                and a.get("counterparty_layer") is True and a.get("counterparty_key") == holder
         if not theirs or t.seq != 1 or t.key_id != other or t.record.block["deal_id"] != first.record.block["deal_id"]:
             raise no("replaced is not the other side's agreement of this deal")
         target = t.digest
@@ -291,6 +295,9 @@ def _replacement_read(first, ag: dict, x: dict) -> dict:
             check_agreement(b.record, sent.record, accepted)
         except (ValueError, StageError) as exc:
             raise no(f"{b.record_id}: {exc}") from None
+        # The check above asks this only of an agreement that states a layer.
+        if side == SIDE_OFFERER and (b.record.block.get("seen") or None) != accepted:
+            raise no(f"{b.record_id}: the offerer's agreement names the acceptor's agreement it holds in seen")
         if b.key_id != (to if side == SIDE_ACCEPTOR else sent.key_id):
             raise no(f"{b.record_id} is not signed by the {side}'s party of this deal")
         sides.add(side)
@@ -310,7 +317,7 @@ def replacement_of(first, ag: dict, held: list) -> tuple[dict | None, dict | Non
     the one offer still open, else the latest of the closed ones. Two agreed,
     or two open, count neither. ``held`` is each replacement offer the holder
     holds, as ``(records, closed)``."""
-    agreed, open_, closed, seen = [], [], [], set()
+    offers: dict[str, list] = {}  # by offer digest: [member, records, closed]
     for records, is_closed in held:
         x = dict(records)
         if x.get("agreements") is not None and len(x["agreements"]) != 2:
@@ -325,9 +332,14 @@ def replacement_of(first, ag: dict, held: list) -> tuple[dict | None, dict | Non
                 m = _replacement_read(first, ag, x)
         except ValueError:
             continue
-        if m["offer"] in seen:
-            continue
-        seen.add(m["offer"])
+        o = offers.setdefault(m["offer"], [m, x, is_closed])
+        # One offer held more than once is one offer: a read with both
+        # agreements stands for it, and it is closed if any of them is.
+        o[2] = o[2] or is_closed
+        if m["state"] == REPLACEMENT_REPLACED and o[0]["state"] != REPLACEMENT_REPLACED:
+            o[0], o[1] = m, x
+    agreed, open_, closed = [], [], []
+    for m, x, is_closed in offers.values():
         (agreed if m["state"] == REPLACEMENT_REPLACED else closed if is_closed else open_).append((m, x))
     for kept in (agreed, open_):
         if kept:
