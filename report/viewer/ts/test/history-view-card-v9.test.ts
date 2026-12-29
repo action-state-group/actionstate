@@ -126,8 +126,14 @@ describe("the taken-in sentence on the counts by kind (actionstate#3792)", () =>
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, zero(x)]))
         : v;
 
-  it("stands once on a card that counts disputes on both sides", () => {
-    expect(said(render(vectorCard("label-only")).div)).toEqual([SENTENCE]);
+  it("stands once, after the last count, on a card that counts disputes on both sides", () => {
+    const { div } = render(vectorCard("label-only"));
+    expect(said(div)).toEqual([SENTENCE]);
+    expect(
+      div
+        .querySelector('[data-history="disputes-taken-in-only"]')
+        ?.previousElementSibling?.getAttribute("data-history"),
+    ).toBe("disputes-received");
   });
 
   it("stands once on a card with no received disputes", () => {
@@ -137,9 +143,7 @@ describe("the taken-in sentence on the counts by kind (actionstate#3792)", () =>
     // The claims the holder was to answer are among the received ones.
     card["unanswered"] = zero(card["unanswered"]) as Json;
     const { div } = render(card);
-    expect(
-      div.querySelector('[data-history="disputes-received"]'),
-    ).toBeNull();
+    expect(div.querySelector('[data-history="disputes-received"]')).toBeNull();
     expect(said(div)).toEqual([SENTENCE]);
   });
 });

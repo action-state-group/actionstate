@@ -474,7 +474,8 @@ describe("what the page claims", () => {
       const sec = disputesSection(p.host);
       expect(sec.textContent).toContain("Disputes not recorded yet");
       expect(sec.querySelector("[data-dispute-side]")).toBeNull();
-      expect(sec.textContent).not.toMatch(/raised/i);
+      const said = sec.querySelector("[data-sh-disputes-taken-in-only]")?.textContent ?? "";
+      expect(sec.textContent.replace(said, "")).not.toMatch(/raised/i);
     }
     for (const p of counted) {
       const sec = disputesSection(p.host);
