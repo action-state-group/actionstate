@@ -107,7 +107,26 @@ func TestABodyThatHoldsItselfIsWritten(t *testing.T) {
 	require.NoError(t, err)
 }
 
+// A record the rules cannot read is a refusal, not a panic: the text for a
+// seq that is no number, one that is no integer, and none.
+func TestFixedRefusalsOfARecordTheChainRulesCannotRead(t *testing.T) {
+	for name, record := range map[string]string{
+		"no number":  `{"x-deal-v0":{"record_type":"baseline","seq":"one"},"body":{}}`,
+		"no integer": `{"x-deal-v0":{"record_type":"baseline","seq":1.5},"body":{}}`,
+		"no seq":     `{"x-deal-v0":{"record_type":"baseline"},"body":{}}`,
+	} {
+		err := CheckChain([]any{[]byte(record)})
+		var refused *StageError
+		require.ErrorAs(t, err, &refused, name)
+		assert.Equal(t, StageChain, refused.Stage, name)
+		pin(t, "chain "+name, fmt.Sprint(err))
+	}
+}
+
 var fixedRecords = map[string]string{
+	"chain no integer":                                 "[chain] a record the chain rules cannot read: float at $.x-deal-v0.seq: §5.1 forbids floating-point values in digest-bearing fields",
+	"chain no number":                                  "[chain] a record the chain rules cannot read: one is not a number",
+	"chain no seq":                                     "[chain] a record the chain rules cannot read: <nil> is not a number",
 	"intent pointer":                                   "{\"x-deal-v0\":{\"profile\":\"x-deal-v0\",\"canonicalization\":\"\",\"deal_id\":\"\",\"record_type\":\"intent\",\"seq\":1,\"at\":\"\"},\"body\":{\"verbatim_commitment\":\"\"},\"counterparty_class\":\"x\"}",
 	"intent pointer on another type":                   "error: json: error calling MarshalJSON for type *dealprofile.Record: dealprofile: intent body on a deal_note record",
 	"intent value":                                     "{\"x-deal-v0\":{\"profile\":\"x-deal-v0\",\"canonicalization\":\"\",\"deal_id\":\"\",\"record_type\":\"intent\",\"seq\":1,\"at\":\"\"},\"body\":{\"verbatim_commitment\":\"\"},\"counterparty_class\":\"x\"}",
