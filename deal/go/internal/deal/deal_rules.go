@@ -1963,7 +1963,13 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	askedFields := map[string]bool{}
 	for _, d := range termFieldDiffs(intent.Asked, proposed) {
 		askedFields[d.key] = true
-		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
+		text := fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b)
+		if d.key == "conditions."+bankAccountCondition {
+			if ending, ok := s.askedUncompared(intent.Asked.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]); ok {
+				text = "The offer came without its account number, so the account you asked for (ending " + ending + ") cannot be compared with it"
+			}
+		}
+		add("asked", "not_asked", d.key, text)
 	}
 	// The user's limit and floor are in the currency of their intent: the one
 	// they asked in, else the one the deal opened in. A proposal in another

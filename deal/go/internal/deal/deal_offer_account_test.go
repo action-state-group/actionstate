@@ -169,6 +169,17 @@ func TestANumberBesideAnOfferIsHeldToItsDigest(t *testing.T) {
 			} else {
 				assert.Contains(t, string(b), "did not arrive")
 				assert.Contains(t, got["bank_account"], "did not arrive")
+				// The account asked for is not called another one, with the
+				// number given again or not.
+				for _, in := range []string{`{"action":"commit"}`, `{"action":"commit","terms":{"conditions":{"bank_account":"` + offeredAccount + `"}}}`} {
+					again, err := json.Marshal(dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in)))
+					require.NoError(t, err)
+					assert.NotContains(t, string(again), "another account", in)
+					assert.NotContains(t, string(again), "not the same account", in)
+				}
+				omitted := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"commit"}`))
+				assert.Contains(t, omitted["card"], "I cannot compare the bank account you asked for (ending 6819)")
+				assert.NotContains(t, omitted["card"], "not what you asked for")
 			}
 		})
 	}

@@ -242,6 +242,7 @@
     "card.why.not_asked.change": "{label}: you asked for {asked}, but this is {this}",
     "card.why.not_asked.change.long": "{label}: it differs from what you asked for",
     "card.why.not_asked.label.battery_min_pct": "battery at least (%)",
+    "card.why.not_asked.uncompared": "the offer came without its account number, so I cannot compare the bank account you asked for (ending {ending}) with it",
     "card.why.not_asked.what": "it's not what you asked for ({changes})",
     "card.why.off_platform": "they asked to move off the platform",
     "card.why.over_limit": "it's over {whose} {limit}",

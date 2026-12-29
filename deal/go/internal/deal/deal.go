@@ -4021,6 +4021,15 @@ func (s dealState) notSigned(a, b string) (now, was string, ok bool) {
 	return now, was, true
 }
 
+// askedUncompared reports that of the account asked for and the one proposed
+// one is the offer's digest, whose number never arrived, and the other was
+// recorded under the deal's key with the same ending: they may or may not be
+// one number.
+func (s dealState) askedUncompared(a, b string) (ending string, ok bool) {
+	change, _, now := compareAccounts(a, b)
+	return now, !s.signedHeld && s.signedAccount != "" && a != b && change == accountSameEnding && (a == s.signedAccount || b == s.signedAccount)
+}
+
 // fingerprintState writes the accounts of the terms a check is compared with
 // (the request, the agreed offer and the terms so far) as a check records its
 // own. The maps are copied: the sealed events they come from stay as read.
