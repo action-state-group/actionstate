@@ -114,6 +114,31 @@ def test_a_page_that_cannot_be_written_stops_nothing(shop, monkeypatch):
     assert APPROVED in ds.ard_seller_watch()
 
 
+@pytest.mark.parametrize("failing", ["seal_terms", "claim_answer", "owner_answer"])
+def test_an_answer_that_fails_part_way_still_opens_a_page(shop, monkeypatch, failing):
+    def broken(*a):
+        raise RuntimeError("the file could not be handed over")
+
+    monkeypatch.setattr(shop.b, "claims", lambda: [{"deal_id": "deal-0123456789", "buyer": ds.BUYER}], raising=False)
+    monkeypatch.setattr(shop.b, "owner_questions", lambda: [{"counter": "c1"}], raising=False)
+    monkeypatch.setattr(shop.b, "claim_answer", lambda *a: None, raising=False)
+    monkeypatch.setattr(ds.az, "seal_terms", broken) if failing == "seal_terms" else \
+        monkeypatch.setattr(shop.b, failing, broken, raising=False)
+    monkeypatch.setattr(ds, "_approval_asked", failing != "seal_terms")
+    if failing == "claim_answer":
+        monkeypatch.setattr(shop.b, "owner_questions", lambda: [], raising=False)
+    elif failing == "owner_answer":
+        monkeypatch.setattr(shop.b, "claims", lambda: [], raising=False)
+    monkeypatch.setattr(ds, "_claim_dialog", lambda c: ("Warranty claim", "Accept?"))
+    monkeypatch.setattr(ds, "_owner_dialog", lambda q: ("A counter", "Yes?"))
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
+    shown = []
+    monkeypatch.setattr(ds, "_answer_page", lambda agent, said: shown.append(said))
+    out = ds.ard_seller_watch()  # the tool answers with the failure, not with a success sentence
+    assert "could not be handed over" in out, out
+    assert shown == [ds.ANSWER_NOT_FINISHED]
+
+
 @pytest.mark.parametrize("answer", ["yes", ds.NO])
 def test_a_claim_and_a_counter_answer_each_open_their_page(shop, monkeypatch, answer):
     claims = [{"deal_id": "deal-0123456789", "buyer": ds.BUYER}]

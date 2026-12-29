@@ -2691,6 +2691,10 @@ def _approval_dialog(t) -> tuple[str, str]:
             "shop offers only its listing and agrees to nothing off it.")
 
 
+#: The answer page's sentence when acting on the owner's answer failed: it claims neither that it was done nor undone.
+ANSWER_NOT_FINISHED = "Your shop could not finish acting on your answer. Ask in this window what happened."
+
+
 def _standing_approval(agent) -> str:
     """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Tallbrook's), the owner approves
     the file in a dialog, and only their yes seals its digest in the shop's records (:func:`authorize.seal_terms`): a
@@ -2703,7 +2707,7 @@ def _standing_approval(agent) -> str:
         return ""
     _approval_asked = True
     if dialog_answer(*_approval_dialog(b.t), "Approve", "Not now") == "yes":
-        az.seal_terms(b.p, b.t)
+        _act_on_answer(agent, lambda: az.seal_terms(b.p, b.t))
         said = (f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed its digest, and agrees to counters "
                 "within the file's limits without asking you.")
     else:
@@ -2731,6 +2735,16 @@ def _answer_page(agent, said: str) -> None:
             print(f"Your answer page {_not_opened(path)}")
     except OSError:
         pass  # the sentence is in the tool's lines and the shop's activity
+
+
+def _act_on_answer(agent, act):
+    """What the owner's answer does. When it fails part way, the answer page still opens and says so, and the failure
+    goes on to the tool's caller (actionstate#3871)."""
+    try:
+        return act()
+    except Exception:
+        _answer_page(agent, ANSWER_NOT_FINISHED)
+        raise
 
 
 def _log_owner_answer(agent, said: str) -> None:
@@ -2821,7 +2835,7 @@ def ard_seller_watch() -> None:
     _log_owner_answer(agent, answered)
     for c in (agent.b.claims() if agent.b is not None else []):
         how = dialog_answer(*_claim_dialog(c), "Accept", "Don't accept")
-        agent.b.claim_answer(c["deal_id"], how == "yes")
+        _act_on_answer(agent, lambda: agent.b.claim_answer(c["deal_id"], how == "yes"))
         said = (f"You accepted {label(c['buyer'])}'s warranty claim: your shop signed that the warranty was not met, and "
                 "the adjudicator can rule against you on that." if how == "yes" else
                 f"You did not accept {label(c['buyer'])}'s warranty claim: nothing was signed, and the case needs a person.")
@@ -2834,7 +2848,7 @@ def ard_seller_watch() -> None:
     for q in questions:
         title, text = _owner_dialog(q)
         how = dialog_answer(title, text, "Yes", "No")
-        done = agent.b.owner_answer(q["counter"], how == "yes")
+        done = _act_on_answer(agent, lambda: agent.b.owner_answer(q["counter"], how == "yes"))
         said = {"agreed": "You said yes: your shop agreed and signed.",
                 "countered": "You said yes: your shop sent its signed counter.",
                 "declined": "Your shop declined the counter, signed; your offer stands.",
