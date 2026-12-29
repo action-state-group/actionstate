@@ -113,14 +113,22 @@ describe("the check reports handed over as null", () => {
 });
 
 describe("the taken-in sentence on the counts by kind (actionstate#3792)", () => {
-  it("stands once on a card whose lines count disputes", () => {
-    const { div } = render(vectorCard("label-only"));
-    expect(
-      [...div.querySelectorAll('[data-history="disputes-taken-in-only"]')].map(
-        (e) => e.textContent,
+  const said = (card: Json) =>
+    [
+      ...render(card).div.querySelectorAll(
+        '[data-history="disputes-taken-in-only"]',
       ),
-    ).toEqual([
-      "Disputes are counted only from files the card's holder took in, so none shown does not mean none was raised.",
+    ].map((e) => [
+      e.previousElementSibling?.getAttribute("data-history"),
+      e.textContent,
+    ]);
+
+  it("stands once, under the line counting disputes raised against the holder", () => {
+    expect(said(vectorCard("label-only"))).toEqual([
+      [
+        "disputes-received",
+        "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.",
+      ],
     ]);
   });
 });
