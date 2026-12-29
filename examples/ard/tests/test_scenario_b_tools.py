@@ -160,6 +160,20 @@ def test_the_watch_waits_for_the_next_event_and_shows_it_once(monkeypatch):
     assert _time.monotonic() - t0 < 2 and out.strip() == ds.NOTHING_CHANGED
 
 
+def test_a_watch_that_printed_an_event_never_also_says_nothing_changed(monkeypatch):
+    """Another watch can move the shared cursor while this one prints: what it printed still counts as news (#3996)."""
+    class Line(str):
+        def __str__(self):
+            monkeypatch.setattr(ds, "_watched", 99)  # the other call, mid-print
+            return "becket found my listing"
+
+    agent = type("Agent", (), {"b": None, "log": [Line("x")]})()
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(ds, "_watched", 0)
+    out = ds.ard_seller_watch()
+    assert "becket found my listing" in out and ds.NOTHING_CHANGED not in out
+
+
 def test_tallbrooks_owner_approves_its_terms_file_once_and_only_a_yes_seals_it(world, monkeypatch):  # noqa: F811
     # design note §3.3 step 3a: a file with auto_agree approves nothing until its owner's yes seals its digest; the
     # end-to-end run of #1818 found no step that asked, so Tallbrook never offered per-buyer terms or agreed on its own

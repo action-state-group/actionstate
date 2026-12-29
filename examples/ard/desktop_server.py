@@ -2803,17 +2803,18 @@ def ard_seller_watch() -> None:
            and not (agent.b is not None and (agent.b.claims() or agent.b.owner_questions()))):
         time.sleep(WATCH_EVERY_S)
     lines = list(agent.log)
-    for line in lines[_watched:]:
+    fresh = lines[_watched:]  # one slice: another watch can move the cursor while this one prints
+    for line in fresh:
         print(line)
     with _ucp_orders_lock:
         orders = _ucp_order_lines(agent)
         new_orders, _ucp_orders_seen = orders[_ucp_orders_seen:], len(orders)
     for line in new_orders:
         print(line)
-    news = bool(answered or lines[_watched:] or new_orders)
+    news = bool(answered or fresh or new_orders)
     if agent.b is not None:  # scenario B: this window watches until the person types, so a ruling entered is said in
         # full here, as the activity says it; the person never has to stop the watch to read it (hand run of #1920)
-        new = {l.split(flow.RULING_ENTERED_LINE + " ", 1)[1][:8] for l in lines[_watched:] if flow.RULING_ENTERED_LINE in l}
+        new = {l.split(flow.RULING_ENTERED_LINE + " ", 1)[1][:8] for l in fresh if flow.RULING_ENTERED_LINE in l}
         for n in (agent.party.notes(flow.RULING_ENTERED) if new else []):
             if n["statement"]["deal_id"][5:13] in new:
                 _ruling_lines(agent, n["statement"]["deal_id"], n["statement"].get("stamped_at", ""))
