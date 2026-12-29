@@ -83,7 +83,10 @@ jq -n --slurpfile p "$P/pack.json" --arg a "$AUDITOR" '{document: $p[0], recipie
   > holder-store/book/derivations/goose-record-keeping.json
 ```
 
-**Expect:** `Digested N new host records ...`. The last file is the holder's permission: the auditor may ask by this pack,
+**Expect:** `Digested N new host records and sealed 0 records of their own ...`. Every row read is committed to the book by
+its digest. A reader can also mark a row as a spend request, a handoff, a payment page or an approval; a marked row, and
+the rows within 30 minutes of one, are then sealed as records of their own as well. The reader in step 2 marks none, so
+this run seals none. The last file is the holder's permission: the auditor may ask by this pack,
 and is shown only the pack's four fields.
 
 If the reader could not read part of the log, the `Digested` line counts the gaps: the import is recorded all the same,
