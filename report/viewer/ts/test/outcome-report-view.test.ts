@@ -1056,14 +1056,15 @@ it("two levels: the missed line opens (toggle 1) into every missed conversation,
     const claimId = `${id}::${row.dataset.crit}`;
     const report = reports.get(claimId)!;
     expect(report).toBeDefined();
-    // the proofs carry the rationale exactly as sealed, never rewritten
+    // the proofs column reads as words; the judge's line stays in the sealed
+    // record the column beside it names (actionstate#4139)
     const sealedRow = proofBox.querySelector<HTMLElement>(
       `tr[data-proof-crit="${row.dataset.crit}"]`,
     )!;
     expect(
-      sealedRow.querySelector<HTMLElement>('[data-rationale="sealed"]')!
-        .textContent,
-    ).toBe(report.rationale);
+      sealedRow.querySelector('[data-rationale="words"]')!.textContent,
+    ).toMatch(/^The judge gave this verdict a probability of \d+%\.$/u);
+    expect(sealedRow.textContent).not.toContain("jev choice");
     // level 1 says how sure the judge was, in plain words
     expect(row.querySelector(".sealed")!.textContent).toMatch(
       /^The judge gave this verdict a probability of \d+%\.$/u,
@@ -2350,8 +2351,28 @@ it("the proofs say how to read the judge's notes once, after the last case: deri
     "The judge's note is derived from its probabilities",
   );
   expect(part.textContent).toContain(
-    "Where a note is the judge's probability line",
+    "Where a note states the judge's probability",
   );
+});
+
+it("a rationale that is not the judge's probability line is shown in the proofs column as sealed, with no toggle (actionstate#4139)", async () => {
+  let free = "";
+  const { bundle } = await sealedOutcomeReportBundle((source) => {
+    for (const disclosed of Object.values(source.disclosures as Obj)) {
+      const report = (disclosed as Obj).agent_input as Obj | undefined;
+      if (report === undefined || typeof report.rationale !== "string")
+        continue;
+      free = report.rationale = "the checker found no confirmation turn";
+      break;
+    }
+  });
+  const root = expand(await render(bundle));
+  const cells = [...root.querySelectorAll<HTMLElement>("details.conv")].flatMap(
+    (conv) => [...proofs(conv).querySelectorAll<HTMLElement>("td.rat")],
+  );
+  const cell = cells.find((td) => td.textContent === free)!;
+  expect(cell).toBeDefined();
+  expect(cell.querySelector('[data-rationale="sealed"]')).not.toBeNull();
 });
 
 it("an undecided rule whose report is withheld reads 'could not decide', with the note that the report is withheld, never 'not checked'", async () => {
