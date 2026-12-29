@@ -748,7 +748,10 @@ func (s *Store) sealedPayeeLike(ctx context.Context, a *actDeal, body xdealv1.Se
 			}
 			return i + 1, nil
 		}
-		replaced = i + 1
+		// Of equal refunds the earlier one's repeat is the plain call.
+		if replaced == 0 || body.Reverses == nil {
+			replaced = i + 1
+		}
 	}
 	return replaced, nil
 }

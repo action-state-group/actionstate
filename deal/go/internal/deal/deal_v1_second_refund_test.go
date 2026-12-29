@@ -176,4 +176,7 @@ func TestARepeatOfAReplacedEqualRefundIsNotAReceipt(t *testing.T) {
 	dealRun(t, refund("failed", "--supersedes", first)...)
 	assert.Contains(t, v1Err(t, refund("settled")...), "since been replaced")
 	assert.Equal(t, second, dealRun(t, refund("settled", "--second-refund-after", first)...)["digest"])
+	// Both replaced: the plain call is still the first one's repeat.
+	dealRun(t, refund("pending", "--supersedes", second)...)
+	assert.Contains(t, v1Err(t, refund("settled")...), "latest one says failed")
 }
