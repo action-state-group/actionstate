@@ -460,7 +460,7 @@ describe("what the page claims", () => {
       expect(win).toMatch(/ · as of [A-Z][a-z]{2} \d{1,2} \d{2}:\d{2} UTC$/);
       const level = p.host.L0.querySelector('[data-sh-lead="level"]');
       expect(level !== null).toBe(p.model.own === true);
-      if (level) expect(level.textContent).toMatch(/^Level they see: Standard · .+ · snapshot [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+      if (level) expect(level.textContent).toMatch(/^Standard card · .+ · snapshot [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
       expect(win + (level ? level.textContent : "")).not.toMatch(/witness/i);
     }
   });

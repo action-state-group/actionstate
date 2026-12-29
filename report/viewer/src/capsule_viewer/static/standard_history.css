@@ -12,6 +12,13 @@
 .cv-notice[data-banner="private"], .cv-sh > .cv-notice { border-radius: var(--cv-radius); padding: var(--cv-space-3); }
 .cv-sh__cols { columns: 22rem 2; column-gap: var(--cv-space-5); }
 .cv-sh__cols > * { break-inside: avoid; margin: 0 0 var(--cv-space-3); }
+/* actionstate#4185: on a wide screen the card stands in one column and everything about it in the other, so the tall
+   card does not leave a blank under a short column. The last row takes the card's extra height. */
+@media (min-width: 48rem) {
+  .cv-sh__cols:has(> [data-sh="card"]) { columns: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, max-content) 1fr; align-items: start; }
+  .cv-sh__cols:has(> [data-sh="card"]) > * { grid-column: 1; }
+  .cv-sh__cols:has(> [data-sh="card"]) > [data-sh="card"] { grid-column: 2; grid-row: 1 / -1; margin-bottom: 0; }
+}
 .cv-sh__lead { border: 1px solid var(--cv-color-border); border-radius: var(--cv-radius); padding: var(--cv-space-3); background: var(--cv-color-surface-sunken); }
 .cv-sh__card { border: 2px solid var(--cv-color-text); border-radius: var(--cv-radius); padding: var(--cv-space-3) var(--cv-space-4); display: flex; flex-direction: column; gap: var(--cv-space-2); }
 .cv-sh__kicker { font-size: var(--cv-font-size-sm); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cv-color-text-muted); }
