@@ -14,15 +14,16 @@
       "bundle_jcs_sha256": "55e36edb730bcc647260bfe589dfbff213f4ab351762ce16dfbc9b0b5f8aaa58"
     },
     {
-      "name": "valid_artifact_copy_missing_key_id",
-      "bundle_jcs": "{\"bundle_kind\":\"evidence-bundle/v2\",\"checkpoint\":{\"mmr_size\":3,\"timestamp\":\"2026-10-19T10:00:10Z\"},\"disclosures\":{},\"records\":[{\"amount_minor\":9007199254740891,\"capsule_id\":\"f3e816f22f4759f60d9c7152ad6a0b0ad18b815893d3e55be5a7a64950962723\",\"seq\":1}],\"z_extra\":\"Zürich ✓ <&>\"}",
-      "bundle_jcs_sha256": "004359b5d95cdda88581b256177847574a451f71ecfdf248d5d02a20a4eeaa79"
+      "name": "refuse_missing_key_id",
+      "error_kind": "ErrConflict",
+      "error": "the record of response c55a1a287600d614a8d487d6b771880163581d20319bdbe4a61b06bfcdf28f76 names no responder key as a string",
+      "safe_error": "stored state conflicts with the selected target or identity: the record of response c55a1a287600d614a8d487d6b771880163581d20319bdbe4a61b06bfcdf28f76 names no responder key as a string"
     },
     {
-      "name": "valid_artifact_copy_numeric_key_id",
-      "pinned": "12345",
-      "bundle_jcs": "{\"bundle_kind\":\"evidence-bundle/v2\",\"checkpoint\":{\"mmr_size\":3,\"timestamp\":\"2026-10-19T10:00:10Z\"},\"disclosures\":{},\"records\":[{\"amount_minor\":9007199254740891,\"capsule_id\":\"f3e816f22f4759f60d9c7152ad6a0b0ad18b815893d3e55be5a7a64950962723\",\"seq\":1}],\"z_extra\":\"Zürich ✓ <&>\"}",
-      "bundle_jcs_sha256": "004359b5d95cdda88581b256177847574a451f71ecfdf248d5d02a20a4eeaa79"
+      "name": "refuse_numeric_key_id",
+      "error_kind": "ErrConflict",
+      "error": "the record of response 82022db3c23c29cc1c4f5853cc9494d61fdd2f77c5929806cfbedde3c4889958 names no responder key as a string",
+      "safe_error": "stored state conflicts with the selected target or identity: the record of response 82022db3c23c29cc1c4f5853cc9494d61fdd2f77c5929806cfbedde3c4889958 names no responder key as a string"
     },
     {
       "name": "refuse_unknown_response",

@@ -996,7 +996,7 @@ func TestPinnedHalvesPeerCopy(t *testing.T) {
 		cases = append(cases, capturePeerCopyCase(t, "valid_artifact_copy_unknown_response_members", ps.session, pinnedDealID, respID))
 	}
 
-	// 3. Valid artifact copy with missing key_id in deal_requests row -> fmtAny(nil) == "".
+	// 3. Refusal: a response row with no key_id.
 	{
 		ps := newPinnedHalvesStore(t, "peer-missing-key-id", pinnedDealID)
 		replyRaw := pinnedSignedArtifactResponse(t, ps.peerKey, reqDigest, anchor, syntheticBundle, "2026-10-19T10:00:15Z")
@@ -1009,10 +1009,10 @@ func TestPinnedHalvesPeerCopy(t *testing.T) {
 			ResponseDigest: cli.BytesDigest(replyRaw),
 		})
 		require.NoError(t, ps.session.keepReply(t.Context(), respID, replyRaw))
-		cases = append(cases, capturePeerCopyCase(t, "valid_artifact_copy_missing_key_id", ps.session, pinnedDealID, respID))
+		cases = append(cases, capturePeerCopyCase(t, "refuse_missing_key_id", ps.session, pinnedDealID, respID))
 	}
 
-	// 4. Valid artifact copy with numeric key_id -> fmtAny(json.Number("12345")) == "12345".
+	// 4. Refusal: a response row whose key_id is a number.
 	{
 		ps := newPinnedHalvesStore(t, "peer-numeric-key-id", pinnedDealID)
 		replyRaw := pinnedSignedArtifactResponse(t, ps.peerKey, reqDigest, anchor, syntheticBundle, "2026-10-19T10:00:15Z")
@@ -1026,7 +1026,7 @@ func TestPinnedHalvesPeerCopy(t *testing.T) {
 			ResponseDigest: cli.BytesDigest(replyRaw),
 		})
 		require.NoError(t, ps.session.keepReply(t.Context(), respID, replyRaw))
-		cases = append(cases, capturePeerCopyCase(t, "valid_artifact_copy_numeric_key_id", ps.session, pinnedDealID, respID))
+		cases = append(cases, capturePeerCopyCase(t, "refuse_numeric_key_id", ps.session, pinnedDealID, respID))
 	}
 
 	// 5. Refusal: unknown response digest.

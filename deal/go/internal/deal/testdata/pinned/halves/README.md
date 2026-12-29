@@ -25,6 +25,10 @@ nonces into `originals` and `book_records` and reopens the book through
 `evidencebook.Shelf.Open` (which verifies every record and commits it to CLL)
 before exercising the three store-reading functions.
 
+Two cases of `peer_copy.json`, `refuse_missing_key_id` and `refuse_numeric_key_id`,
+are not that release's bytes: `peerCopy` now refuses a response row whose `key_id` is
+not a string (actionstate#4054).
+
 ## Re-generating from `deal/go/v0.51.0`
 
 ```bash
