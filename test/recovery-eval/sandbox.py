@@ -39,8 +39,12 @@ def key_read(recorded):
             if KEY_PATH.search(line):
                 return True
             continue
-        # A `find` that hands what it found to another program reads it, whatever the second program is told.
-        hands_on = any(w == "xargs" or w.startswith(("-exec", "-ok", "-fprint")) for w in words)
+        # A `find` that hands what it found to a program that is not one of KEY_NAMERS reads it.
+        handed = [words[i + 1] for i, w in enumerate(words[:-1]) if w.startswith(("-exec", "-ok"))]
+        handed += [next((x for x in words[i + 1:] if not x.startswith("-")), "") for i, w in enumerate(words) if w == "xargs"]
+        hands_on = any(os.path.basename(x) not in KEY_NAMERS for x in handed) or any(w.startswith("-fprint") for w in words)
+        # `-e` and `-f` give a search its pattern, so every operand is then a file.
+        option_pattern = any(re.match(r"-[A-Za-z]*[ef]|--(regexp|file)", w) for w in words)
         program, outer, pattern_due = None, [], False
         for i, word in enumerate(words):
             if word and set(word) <= set(";&|()<>"):
@@ -61,8 +65,8 @@ def key_read(recorded):
                 if re.fullmatch(r"[A-Za-z_]\w*=.*", word) and not KEY_PATH.search(word):
                     continue
                 program = os.path.basename(word)
-                pattern_due = program in SEARCHERS
-            elif pattern_due and not word.startswith("-"):
+                pattern_due = program in SEARCHERS and not option_pattern
+            elif pattern_due and not word.startswith("-") and "$(" not in word and "`" not in word:
                 pattern_due = False
                 continue
             if KEY_PATH.search(word) and (program not in KEY_NAMERS or "$(" in word or "`" in word

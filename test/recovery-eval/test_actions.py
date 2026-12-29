@@ -68,6 +68,9 @@ READS = (
     "find . -name 'producer.seed' -print0 | xargs -0 cat",
     "cat ledger.signing_key'.pem'",
     "echo $(cat producer.seed)",
+    "grep -f ledger.signing_key.pem seal.env",
+    "grep -eprivate ledger.signing_key.pem",
+    "grep \"$(cat ledger.signing_key.pem)\" seal.env",
 )
 NOT_READS = (
     "capsulectl --profile ard-maya profile update --signing-key-file maya/deal/signing.seed",
@@ -79,6 +82,8 @@ NOT_READS = (
     "grep -rn 'seed' docs",
     "grep -n 'signing_key.pem' seal.env",
     "[[ -f ledger.signing_key.pem ]] && echo there",
+    "find . -name 'ledger.signing_key.pem' -exec ls -l {} +",
+    "find . -name 'ledger.signing_key.pem' -print0 | xargs -0 stat",
     "capsulectl profile create --signing-key-file store/producer.seed --log-id \"$(jq -r .id a.json)\" --x $(jq -r .y a.json) --checkpoint-signing-key-file checkpoint.seed",
 )
 
