@@ -371,24 +371,24 @@ def test_the_release_notes_are_read_from_the_tagged_commit_and_hold_no_draft_mar
     paragraphs = rendered.split("\n\n")
     assert paragraphs[0].startswith("actionstate 9.8.7: ") and "capsulectl v6.5.4" in paragraphs[0]
     assert "$VERSION" not in rendered and "$CORE_VERSION" not in rendered
-    install = [p for p in paragraphs if p.startswith("Install the core capsulectl-v6.5.4-OS-ARCH")]
-    assert len(install) == 1 and "set that pin again after this upgrade" in install[0]
-    # Every plugin file the install paragraph names is this release's.
-    assert "capsulectl-book-9.8.7-OS-ARCH" in install[0] and "capsulectl-deal-9.8.7-OS-ARCH" in install[0]
+    assert sum(p.startswith("Install the core capsulectl-v6.5.4-OS-ARCH") for p in paragraphs) == 1
+    assert "set that pin again after this upgrade" in rendered
+    # Every plugin file the install steps name is this release's.
+    assert "capsulectl-book-9.8.7-OS-ARCH" in rendered and "capsulectl-deal-9.8.7-OS-ARCH" in rendered
     assert not re.search(r"capsulectl-(?:book|deal|actionstate)-v?(?!9\.8\.7)\d+\.\d+\.\d+", rendered)
-    # What is new and the known limits each say something of their own: a section is its heading's paragraph and the
-    # bullet paragraphs that follow it.
-    def bullets(heading: str) -> str:
-        start = next(i for i, p in enumerate(paragraphs) if p.startswith(heading))
-        section = [paragraphs[start]]
-        for p in paragraphs[start + 1:]:
-            if not p.startswith("- "):
-                break
-            section.append(p)
-        return "\n".join(line for line in "\n".join(section).splitlines() if line.startswith("- "))
-
-    assert len(bullets("**What is new in 9.8.7")) > 40
-    assert len(bullets("**Known limit")) > 40
+    # Only text true for every release is here (actionstate#4061): the publisher adds what changed. So the body
+    # names no version but this release's and its core's, and carries no per-release section.
+    assert not re.search(r"\*\*(?:What is new|What changed|Fixed|Known limit|Do this first)", rendered)
+    versions = re.compile(r"(?<![\w.])v?\d+\.\d+\.\d+(?!\.?\w)")
+    assert versions.findall("Update capsulectl to v0.1.27. See capsulectl/v0.1.28, since 0.45.0.") == ["v0.1.27", "v0.1.28", "0.45.0"]
+    assert set(versions.findall(rendered)) <= {"9.8.7", "v6.5.4"}
+    # A reader of the block is warned before the command that replaces the actionstate.ai page's plugin.
+    assert rendered.index("installed the plugins through actionstate.ai") < rendered.index("install ./capsulectl-actionstate-")
+    # The install commands run as typed (actionstate#4068): a path for plugin install, and the archives as their own step.
+    commands = [line.strip() for line in rendered.splitlines() if line.strip().startswith("capsulectl plugin install ")]
+    assert commands and all(c.split()[3].startswith("./") for c in commands)
+    for archive in ("standard-history", "deal-view", "actionstate-view"):
+        assert f"tar -xzf {archive}-9.8.7.tar.gz -C $HOME/.local/lib/capsulectl/plugins" in rendered
 
 
 def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> None:
