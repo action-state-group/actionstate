@@ -264,7 +264,8 @@ Before anything is switched off:
    was lost, the rerun prints the generation and the failed run's log names the backup. If the run fails, keep both services off and run the same command again: it
    leaves a published base alone and finishes the rest. Deploy only after a run that ends without an error.
 4. Run the redeploy workflow (section 6) for both sellers with `ref` set to that full SHA. It switches them on again.
-5. Read both back: `curl https://SELLER-svc.yzhang.io/commitments/SELLER.json` lists no `full_history`; its
+5. Read both back: `curl https://SELLER-svc.yzhang.io/commitments/SELLER.json` lists no `full_history` and has the
+   `derivations` of `examples/ard/sellers/SELLER.yaml` at that commit, and a request for each of them gets an artifact; its
    `lcap.policy_digest` is the SHA-256 of the file at `lcap.policy_uri`; and that file's `policy` member equals
    `packs/ard-demo-disclosure/compiled/compiled.json` at that commit.
 6. Once both read back right, delete the backups the log named (`gcloud storage rm
@@ -295,8 +296,8 @@ the change is merged right before this deploy, with nothing else waiting between
 1. What asks and verifies is on the release already (section 11, step 1), and `examples/release-set.pin` at the merge commit names the
    release set of `actionstate/v0.51.0` or a later one: `examples/ard/release_set.sh pinned set.json`, then
    `examples/ard/release_set.sh get set.json components.capsulectl.tag` prints the tag. The image of the seed jobs and the redeploy
-   both install that set. With an older set the new books would have to be replaced again (section 11). The approval
-   names the merge commit, the set and its capsulectl tag.
+   both install that set. Books seeded from an earlier set (`release-set/v12`, v0.47.0, or older) would refuse `evidence-interop/3`
+   and have to be replaced again (section 11). The approval names the merge commit, the set and its capsulectl tag.
 2. No **hosted sellers deploy** run is active or waiting for approval. One that waits from before the merge is rejected, and none is
    approved until step 5: it would put the old code on the new books.
 3. Note, for each seller, the commit (`/build.json`), the serving revision and its image digest.
@@ -336,7 +337,8 @@ file from a new log changed, so the readers go first.
      the new store. Until the first tick, about five minutes later, a History card is refused with
      `coverage_unsatisfiable`.
 3. **Ask it once from another machine.** Section 7 for a seller.
-4. **Its commitment last.** Publish it again only when the answer in step 3 is an artifact, not a refusal.
+4. **Its commitment last.** Publish it again only when the answer in step 3 is an artifact, not a refusal. A hosted seller replaced
+   as in section 8 needs no publishing: its seed wrote the commitment and policy of the image's commit.
 
 The old log stays readable as `NAME-retired-YYYYMMDD` on a machine that keeps its store. Open deals and past records stay
 with it, so any record the demo has to show is made again on the new log.
