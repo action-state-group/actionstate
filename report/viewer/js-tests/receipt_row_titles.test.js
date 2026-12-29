@@ -131,6 +131,7 @@ describe("what the list of steps says beside the steps", () => {
   const said = (panel, mark) => [...panel.querySelectorAll(mark)].map((n) => n.textContent);
   // The shared copy's holder is the seller, so the buyer's records are in the other book.
   const act = (step, value) => {
+    step.kind = { value: "perform", src: { bundle: "/records" } };
     step.act = { value, src: { bundle: "/records" } };
     step.book = { value: /^return_received_/.test(value) ? "holder" : "other", src: { bundle: "/records" } };
   };
@@ -148,6 +149,14 @@ describe("what the list of steps says beside the steps", () => {
       m.sealed_steps[1].book = m.sealed_steps[0].book;
     });
     expect(said(panel, "[data-no-receipt]")).toHaveLength(1);
+  });
+
+  it("reads a return only off a performance record", async () => {
+    const panel = await steps((m) => {
+      act(m.sealed_steps[0], "return_unused");
+      m.sealed_steps[0].kind = { value: "claim", src: { bundle: "/records" } };
+    });
+    expect(said(panel, "[data-no-receipt]")).toEqual([]);
   });
 
   it("names neither side where the holder's role is not known", async () => {
