@@ -291,6 +291,19 @@ func TestPinnedV1RulingCheck(t *testing.T) {
 			Name: "refuse_missing_answer_file", ErrorKind: k, Error: pg3NormPath(txt, h.adj.dir), SafeError: pg3NormPath(safe, h.adj.dir),
 		})
 	}
+	// gatherAnswered refusal: same valid opening copy passed twice (duplicate role).
+	// Pins that gatherAnswered actually forwards cc into xdealv1.GatherCase (deal_v1_ruling_check.go:62).
+	{
+		_, dupCopies, rdErr := readCaseInputs(disputePath, []string{buyerCopyPath, buyerCopyPath})
+		require.NoError(t, rdErr)
+		require.Len(t, dupCopies, 2)
+		_, gErr := h.adj.session.gatherAnswered(disputeRec, dupCopies, []string{buyerAnsSilent, sellerAnsSilent}, dealID, me)
+		require.Error(t, gErr)
+		k, txt, safe := pg3ErrInfo(gErr)
+		gatherCases = append(gatherCases, pg3GatherCase{
+			Name: "refuse_duplicate_opening_copy", ErrorKind: k, Error: txt, SafeError: safe,
+		})
+	}
 
 	// 5. sealedRulingOf (valid + all 8 refusal branches).
 	var sealedCases []pg3SealedRulingCase
@@ -519,6 +532,11 @@ func TestPinnedV1RulingCheck(t *testing.T) {
 			"ruling", "check", "--deal", dealID, "--row", "delivered",
 			"--dispute", disputePath, "--offer", h.offerPath,
 			"--answer", sellerAnsLaterMet, "--ruling", rulingPath)
+		runCmd("cmd_refuse_duplicate_opening_copy", true, h.adj, sellerNorm,
+			"ruling", "check", "--deal", dealID, "--row", "delivered",
+			"--dispute", disputePath, "--offer", h.offerPath,
+			"--copy", buyerCopyPath, "--copy", buyerCopyPath,
+			"--answer", buyerAnsSilent, "--answer", sellerAnsLaterMet)
 
 		buyerNorm := []string{hb.adj.dir, hb.buyer.dir, hb.seller.dir}
 		runCmd("cmd_buyer_owed_later_met_unbounded_needs_person", false, hb.adj, buyerNorm,

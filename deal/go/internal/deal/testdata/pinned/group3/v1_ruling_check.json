@@ -155,6 +155,12 @@
       "error_kind": "ErrInput",
       "error": "cannot read --answer <tmp>/missing-answer.json",
       "safe_error": "cannot read --answer <tmp>/missing-answer.json"
+    },
+    {
+      "name": "refuse_duplicate_opening_copy",
+      "error_kind": "ErrInput",
+      "error": "the dispute, the copies and the answers are not a case for you: [case] two opening copies of the buyer",
+      "safe_error": "the dispute, the copies and the answers are not a case for you: [case] two opening copies of the buyer"
     }
   ],
   "sealed_ruling_of": [
@@ -337,6 +343,12 @@
       "error_kind": "ErrInput",
       "error": "--ruling <tmp>/ruling.json read the seller's book from other sources than these answers give: give the answers the ruling was made on",
       "safe_error": "--ruling <tmp>/ruling.json read the seller's book from other sources than these answers give: give the answers the ruling was made on"
+    },
+    {
+      "name": "cmd_refuse_duplicate_opening_copy",
+      "error_kind": "ErrInput",
+      "error": "the dispute, the copies and the answers are not a case for you: [case] two opening copies of the buyer",
+      "safe_error": "the dispute, the copies and the answers are not a case for you: [case] two opening copies of the buyer"
     },
     {
       "name": "cmd_buyer_owed_later_met_unbounded_needs_person",

@@ -30,8 +30,9 @@ function is used. Wall-clock timestamps are never pinned or compared:
 `countersignBundle` calls `storeCountersigned` (`deal_countersign.go:249` ->
 `deal_grade.go:228`), which writes `cli.Clock()` to
 `deal_countersignatures.stored_at`; tests validate that `stored_at` parses as
-RFC3339 while pinning `bundle_digest` and the stored `bundle` bytes
-byte-for-byte. CLI profile entrypoints (`dealRulingCheckCommand`,
+RFC3339 while pinning `bundle_digest` and the stored bundle's canonical JSON
+hash (rejecting trailing tokens and duplicate object keys via `pg3RawJCS`). CLI
+profile entrypoints (`dealRulingCheckCommand`,
 `dealCountersignCommand`, `runV1Countersign`, and `dealReceiveCommand`) run
 against temporary profiles written under `t.Setenv("XDG_CONFIG_HOME", ...)`.
 

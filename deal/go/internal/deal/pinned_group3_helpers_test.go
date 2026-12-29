@@ -42,7 +42,8 @@ import (
 // No network, no system randomness, and no patched package functions are used.
 // Wall-clock values are never pinned or compared: storeCountersigned writes
 // cli.Clock() to deal_countersignatures.stored_at, which tests validate for
-// RFC3339 format while pinning bundle_digest and bundle bytes byte-for-byte.
+// RFC3339 format while pinning bundle_digest and the stored bundle's canonical
+// JSON hash (rejecting trailing tokens and duplicate object keys).
 
 const (
 	pg3Dir               = "testdata/pinned/group3"
@@ -190,6 +191,7 @@ func pg3JCS(t *testing.T, v any) (string, string) {
 
 func pg3RawJCS(t *testing.T, raw []byte) (string, string) {
 	t.Helper()
+	pg3RequireUniqueJSONKeys(t, raw)
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var generic any
@@ -199,6 +201,48 @@ func pg3RawJCS(t *testing.T, raw []byte) (string, string) {
 	jcs, err := canonical.JCS(generic)
 	require.NoError(t, err)
 	return string(jcs), cli.BytesDigest(jcs)
+}
+
+func pg3RequireUniqueJSONKeys(t *testing.T, raw []byte) {
+	t.Helper()
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	pg3CheckJSONValueUniqueKeys(t, dec)
+	_, err := dec.Token()
+	require.ErrorIs(t, err, io.EOF, "unexpected trailing tokens in JSON")
+}
+
+func pg3CheckJSONValueUniqueKeys(t *testing.T, dec *json.Decoder) {
+	t.Helper()
+	tok, err := dec.Token()
+	require.NoError(t, err)
+	delim, ok := tok.(json.Delim)
+	if !ok {
+		return
+	}
+	switch delim {
+	case '{':
+		seen := map[string]bool{}
+		for dec.More() {
+			kTok, kErr := dec.Token()
+			require.NoError(t, kErr)
+			key, ok := kTok.(string)
+			require.True(t, ok, "expected JSON object key string")
+			require.False(t, seen[key], "duplicate JSON object key %q", key)
+			seen[key] = true
+			pg3CheckJSONValueUniqueKeys(t, dec)
+		}
+		endTok, endErr := dec.Token()
+		require.NoError(t, endErr)
+		require.Equal(t, json.Delim('}'), endTok)
+	case '[':
+		for dec.More() {
+			pg3CheckJSONValueUniqueKeys(t, dec)
+		}
+		endTok, endErr := dec.Token()
+		require.NoError(t, endErr)
+		require.Equal(t, json.Delim(']'), endTok)
+	}
 }
 
 func pg3Compare(t *testing.T, name string, got []byte) {
