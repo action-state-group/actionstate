@@ -364,11 +364,26 @@ func (s *dealSession) v1Notices(ctx context.Context, d *v1Deal) (json.RawMessage
 			}
 		}
 	}
+	refusals, err := s.standingRefusals(ctx, d, book)
+	if err != nil {
+		return nil, err
+	}
+	out.Refusals = refusals
+	if len(out.Challenges) == 0 && len(out.Refusals) == 0 {
+		return nil, nil
+	}
+	return json.Marshal(out)
+}
+
+// standingRefusals are the refusals kept beside the deal that its records do
+// not contradict: a notice kept before its dispute arrived is checked against
+// it now.
+func (s *dealSession) standingRefusals(ctx context.Context, d *v1Deal, book []xdealv1.Record) ([]json.RawMessage, error) {
 	kept, err := s.keptRefusals(ctx, d.DealID)
 	if err != nil {
 		return nil, err
 	}
-	// A notice kept before its dispute arrived is checked against it now.
+	var out []json.RawMessage
 	for _, raw := range kept {
 		n, err := parseRefusalNotice(raw)
 		if err != nil {
@@ -379,11 +394,27 @@ func (s *dealSession) v1Notices(ctx context.Context, d *v1Deal) (json.RawMessage
 			return nil, err
 		}
 		if !held || row == n.Row {
-			out.Refusals = append(out.Refusals, raw)
+			out = append(out, raw)
 		}
 	}
-	if len(out.Challenges) == 0 && len(out.Refusals) == 0 {
-		return nil, nil
+	return out, nil
+}
+
+// v1RefusalNotices is the x-deal-notices/v0 extension of a copy made for
+// someone else (actionstate#3643): the refusals alone, each as received, so
+// that no copy shows a refused dispute as open. The other side's challenges
+// are its own records and stay on the holder's page. nil when none stands.
+func (s *dealSession) v1RefusalNotices(ctx context.Context, d *v1Deal) (json.RawMessage, error) {
+	var book []xdealv1.Record
+	if d.OwnAgreementID != "" {
+		var err error
+		if book, err = s.ownBookV1(ctx, d); err != nil {
+			return nil, err
+		}
 	}
-	return json.Marshal(out)
+	refusals, err := s.standingRefusals(ctx, d, book)
+	if err != nil || len(refusals) == 0 {
+		return nil, err
+	}
+	return json.Marshal(map[string]any{"refusals": refusals})
 }

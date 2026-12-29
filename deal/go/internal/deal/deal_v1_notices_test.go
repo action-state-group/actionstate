@@ -136,6 +136,15 @@ func TestAReceivedRefusal(t *testing.T) {
 	require.Len(t, notices(t, h.dealID).Refusals, 1)
 	assert.JSONEq(t, string(mustRead(t, file)), string(notices(t, h.dealID).Refusals[0]))
 	onTheOwnPageAlone(t, h.dealID, 0, 1)
+
+	// What a copy for someone else carries: the refusal as received.
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(t.Context(), h.dealID)
+		require.NoError(t, err)
+		raw, err := s.v1RefusalNotices(t.Context(), d)
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"refusals":[`+string(mustRead(t, file))+`]}`, string(raw))
+	})
 }
 
 // onTheOwnPageAlone checks that the holder's own page carries the notices and
@@ -235,6 +244,14 @@ func challengeIsANotice(t *testing.T, final bool) {
 	require.True(t, isDispute)
 	assert.Equal(t, digest, body.Ruling.Digest)
 	onTheOwnPageAlone(t, h.dealID, 1, 0)
+	// A challenge alone gives a copy for someone else nothing.
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(t.Context(), h.dealID)
+		require.NoError(t, err)
+		raw, err := s.v1RefusalNotices(t.Context(), d)
+		require.NoError(t, err)
+		assert.Nil(t, raw)
+	})
 }
 
 // The vector of REFUSAL-NOTICE.md: a producer that signs these bytes writes a
