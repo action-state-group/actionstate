@@ -1,1 +1,1 @@
-- The everyday pack's guide and the older-deal guide now say the deal skill's documented setup compares no per-order or 7-day cap of the rules.
+- The older-deal guide says a limit over a week is checked against earlier payments only when the pinned check compares one; the deal skill's documented setup compares none.
