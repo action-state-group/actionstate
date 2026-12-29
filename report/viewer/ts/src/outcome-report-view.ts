@@ -67,6 +67,7 @@ import {
   byCaseNumber,
   caseParts,
   judgeNote,
+  isJudgeLine,
   assuranceRow,
   withheldMark,
   reportSummary,
@@ -1350,7 +1351,7 @@ function conversationNotes(
   const rationales = conversations
     .flatMap((c) => c.criteria.map((cr) => cr.rationale))
     .filter((r): r is string => r !== undefined);
-  const lines = rationales.filter((r) => /^jev choice:/u.test(r)).length;
+  const lines = rationales.filter(isJudgeLine).length;
   if (lines > 0 && lines === rationales.length)
     note(w.t("lines.pf.derived"), "derived");
   else if (rationales.length > 0) {

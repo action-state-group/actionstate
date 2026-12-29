@@ -2355,6 +2355,33 @@ it("the proofs say how to read the judge's notes once, after the last case: deri
   );
 });
 
+it("the line of an answer below the minimum confidence reads as words in the proofs column (actionstate#4139)", async () => {
+  const line =
+    "jev choice met at confidence=0.41 is below the pinned min_confidence=0.6: recorded not_evaluable, not taken (probabilities={'met': 0.55, 'not_met': 0.45}).";
+  const { bundle } = await sealedOutcomeReportBundle((source) => {
+    for (const disclosed of Object.values(source.disclosures as Obj)) {
+      const report = (disclosed as Obj).agent_input as Obj | undefined;
+      if (report === undefined || typeof report.rationale !== "string")
+        continue;
+      report.rationale = line;
+      break;
+    }
+  });
+  const root = expand(await render(bundle));
+  const notes = [...root.querySelectorAll<HTMLElement>("details.conv")].flatMap(
+    (conv) =>
+      [...proofs(conv).querySelectorAll('[data-rationale="words"]')].map(
+        (p) => p.textContent,
+      ),
+  );
+  expect(notes).toContain(
+    "The judge's confidence was below the minimum set for this rule, so its answer was not taken.",
+  );
+  expect(root.textContent).not.toContain("min_confidence");
+  // every note is a judge line, so none is said to be shown as sealed
+  expect(root.querySelector('[data-rationale-label="sealed"]')).toBeNull();
+});
+
 it("a rationale that is not the judge's probability line is shown in the proofs column as sealed, with no toggle (actionstate#4139)", async () => {
   let free = "";
   const { bundle } = await sealedOutcomeReportBundle((source) => {

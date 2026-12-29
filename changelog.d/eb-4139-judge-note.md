@@ -1,1 +1,1 @@
-- The outcome report's proofs table shows the judge's note in words, under "Judge's note"; the line the judge backend sealed is one step away, under "As sealed". Reports already sealed read the same way (actionstate#4139).
+- The outcome report's proofs table shows the judge's note in words, under "Judge's note"; the line the judge backend sealed stays in the report's record. Reports already sealed read the same way (actionstate#4139).
