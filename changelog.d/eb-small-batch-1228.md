@@ -4,4 +4,4 @@
 - `docs/ADAPTERS.md` shows how to try the ACP adapter on a published fixture (#2068).
 - The deal setup guide's approver-key steps say what to give for an ML-DSA deal store (actionstate#3201).
 - `pack_compile.py` answers a wrong source path with the refusal an invalid source gets, not a traceback (actionstate#1778).
-- The Go Standard History reader refuses a deal entry member whose name differs only in case, as Rust and Python do (actionstate#3182).
+- The Go Standard History reader reads a deal entry member only under its exact name, as Rust and Python do (actionstate#3182).

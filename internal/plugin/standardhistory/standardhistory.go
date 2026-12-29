@@ -393,6 +393,14 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 // UnmarshalJSON refuses a local member that is not true: SH §11.2 writes a
 // row that is not local without the member.
 func (r *Row) UnmarshalJSON(data []byte) error {
+	// The member sets are judged on the names as written, the values read from the exact ones.
+	members, err := memberNames(data)
+	if err != nil {
+		return err
+	}
+	if data, err = exactOnly(data, rowMembers6...); err != nil {
+		return err
+	}
 	type plain Row
 	var p plain
 	if err := json.Unmarshal(data, &p); err != nil {
@@ -414,13 +422,6 @@ func (r *Row) UnmarshalJSON(data []byte) error {
 		if m != nil && (bytes.Equal(m, []byte(`""`)) || bytes.Equal(m, []byte("null"))) {
 			return fmt.Errorf("row value or remedy is empty: %s", data)
 		}
-	}
-	if err := exactNames(data, rowMembers6...); err != nil {
-		return err
-	}
-	members, err := memberNames(data)
-	if err != nil {
-		return err
 	}
 	p.unknownMember = !subset(members, rowMembers6)
 	p.has6 = slices.Contains(members, "kind") || slices.Contains(members, "stated_by")
@@ -483,7 +484,8 @@ type Dispute struct {
 // UnmarshalJSON reads row_kind without failing on a value that is not a
 // string: only a /6 check refuses it (checkEntry).
 func (x *Dispute) UnmarshalJSON(data []byte) error {
-	if err := exactNames(data, disputeMembers...); err != nil {
+	data, err := exactOnly(data, disputeMembers...)
+	if err != nil {
 		return err
 	}
 	type plain Dispute
@@ -580,7 +582,14 @@ type Deal struct {
 // that is not a JSON integer (SR "Amounts" rule 2). A deal without the amount
 // member is Unpriced.
 func (d *Deal) UnmarshalJSON(data []byte) error {
-	if err := exactNames(data, dealMembers...); err != nil {
+	members, err := memberNames(data)
+	if err != nil {
+		return err
+	}
+	if data, err = exactOnly(data, dealMembers...); err != nil {
+		return err
+	}
+	if data, err = exactAmount(data); err != nil {
 		return err
 	}
 	type plain Deal
@@ -649,10 +658,6 @@ func (d *Deal) UnmarshalJSON(data []byte) error {
 		}
 		p.Forums = f
 	}
-	members, err := memberNames(data)
-	if err != nil {
-		return err
-	}
 	p.members = members
 	if raw.Amount == nil {
 		p.Unpriced = true
@@ -662,9 +667,6 @@ func (d *Deal) UnmarshalJSON(data []byte) error {
 		}
 		if bytes.Equal(raw.Amount, []byte("null")) || json.Unmarshal(raw.Amount, &amount) != nil {
 			return fmt.Errorf("deal %s: amount is not an object", p.Deal)
-		}
-		if err := exactNames(raw.Amount, amountMembers...); err != nil {
-			return fmt.Errorf("deal %s: amount: %w", p.Deal, err)
 		}
 		if !intLiteral.Match(amount.AssetScale) {
 			return fmt.Errorf("deal %s: assetScale is not a JSON integer", p.Deal)
@@ -952,28 +954,46 @@ func memberNames(data []byte) ([]string, error) {
 	return names, nil
 }
 
-// exactNames refuses a member whose name differs from one of known only in
-// case: encoding/json would read it as that member, and the Rust and Python
-// readers do not.
-func exactNames(data []byte, known ...string) error {
-	names, err := memberNames(data)
-	if err != nil {
-		return err
+// exactOnly is the object without any member whose name differs from one of
+// known only in case: encoding/json would read it as that member, and the Rust
+// and Python readers read it as a member they do not know.
+func exactOnly(data []byte, known ...string) ([]byte, error) {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
 	}
-	for _, name := range names {
+	found := false
+	for name := range raw {
 		if !slices.Contains(known, name) && slices.ContainsFunc(known, func(k string) bool { return strings.EqualFold(k, name) }) {
-			return fmt.Errorf("member name %q is not exact", name)
+			delete(raw, name)
+			found = true
 		}
 	}
-	return nil
+	if !found {
+		return data, nil
+	}
+	return json.Marshal(raw)
+}
+
+// exactAmount is a deal entry with exactOnly applied to its amount; an amount
+// that is not an object is left for the decoder to refuse.
+func exactAmount(data []byte) ([]byte, error) {
+	var deal map[string]json.RawMessage
+	if err := json.Unmarshal(data, &deal); err != nil {
+		return nil, err
+	}
+	amount, err := exactOnly(deal["amount"], amountMembers...)
+	if err != nil || bytes.Equal(amount, deal["amount"]) {
+		return data, nil
+	}
+	deal["amount"] = amount
+	return json.Marshal(deal)
 }
 
 var (
 	dealMembers = []string{"deal", "agreed_at", "counterparty_class", "left_out", "no_witness_time", "role", "amount",
 		"outcome", "rows", "happened", "disputes", "returns", "forums"}
-	// finality and answer are read from their exact keys below, so another
-	// case of them is a missing member.
-	disputeMembers = []string{"side", "outcome", "forum", "row_kind"}
+	disputeMembers = []string{"side", "outcome", "forum", "row_kind", "finality", "answer"}
 	amountMembers  = []string{"value", "assetCode", "assetScale"}
 )
 

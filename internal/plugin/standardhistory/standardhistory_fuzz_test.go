@@ -4,11 +4,11 @@ package standardhistory_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"maps"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/actionstate/internal/plugin/standardhistory"
 )
@@ -67,18 +67,19 @@ func FuzzStandardHistoryCheck(f *testing.F) {
 
 // A deal entry member is read only under its exact name, at every level, as
 // the Rust and Python readers read it (actionstate#3182).
-func TestADealEntryMemberNameMustBeExact(t *testing.T) {
-	const dispute = `{"side":"raised","outcome":"open","forum":"none",%s:"payment"}`
-	for level, entry := range map[string]string{
-		"deal":    `{"Deal":"d","disputes":[]}`,
-		"amount":  `{"deal":"d","amount":{"value":"1","assetcode":"USD","assetScale":2},"disputes":[]}`,
-		"dispute": `{"deal":"d","disputes":[` + fmt.Sprintf(dispute, `"ROW_KIND"`) + `]}`,
-	} {
+func TestADealEntryMemberIsReadOnlyUnderItsExactName(t *testing.T) {
+	read := func(entry string) standardhistory.Deal {
 		var d standardhistory.Deal
-		assert.ErrorContains(t, json.Unmarshal([]byte(entry), &d), "is not exact", level)
+		require.NoError(t, json.Unmarshal([]byte(entry), &d), entry)
+		return d
 	}
+	assert.Empty(t, read(`{"Deal":"d","disputes":[]}`).Deal)
+	assert.True(t, read(`{"deal":"d","Amount":{"value":"1"},"disputes":[]}`).Unpriced)
+	amount := read(`{"deal":"d","amount":{"assetCode":"USD","AssetCode":"EUR","assetScale":2},"disputes":[]}`).Amount
+	assert.Equal(t, "USD", amount.AssetCode)
+	assert.Empty(t, read(`{"deal":"d","disputes":[{"side":"raised","ROW_KIND":"payment"}]}`).Disputes[0].RowKind)
+	assert.Equal(t, "payment", read(`{"deal":"d","disputes":[{"row_kind":"payment","Row_Kind":"delivery"}]}`).Disputes[0].RowKind)
 	var row standardhistory.Row
-	assert.ErrorContains(t, json.Unmarshal([]byte(`{"owed_by":"buyer","Status":"met"}`), &row), "is not exact")
-	var exact standardhistory.Deal
-	assert.NoError(t, json.Unmarshal([]byte(`{"deal":"d","amount":{"value":"1","assetCode":"USD","assetScale":2},"disputes":[`+fmt.Sprintf(dispute, `"row_kind"`)+`]}`), &exact))
+	require.NoError(t, json.Unmarshal([]byte(`{"owed_by":"buyer","Status":"met"}`), &row))
+	assert.Empty(t, row.Status)
 }
