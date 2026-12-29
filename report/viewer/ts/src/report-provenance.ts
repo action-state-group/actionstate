@@ -383,8 +383,13 @@ export async function tallyJudges(
       .filter(
         (c) =>
           c.type !== "calibration" &&
-          // A claim the page counts a judge for is judged, whatever its tier says.
-          (c.tier !== "recomputed" || claimJudgePin(records, c) !== undefined),
+          // A claim the page draws as judged, or counts a judge for, is judged
+          // whatever its tier says.
+          (c.tier !== "recomputed" ||
+            claimJudgePin(records, c) !== undefined ||
+            (c.evidence[0]?.digest !== undefined &&
+              asString(reportPayload(records, c)?.epistemic_type) ===
+                "semantic_judgment")),
       )
       .map((c) => approvals.get(c)),
   );

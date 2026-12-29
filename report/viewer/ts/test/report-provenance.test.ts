@@ -908,6 +908,21 @@ it("says whether a person's yes is on record, the worst any claim states (#3944)
   expect(judgeLine(await tallyJudges(report, tiered)).text).toContain(
     "approval of these criteria is not on record",
   );
+  // The same where the report is a judgment that names no judge pin.
+  const unpinned = new Map([
+    [
+      "d1",
+      {
+        agentInput: {
+          state: "disclosed",
+          payload: { epistemic_type: "semantic_judgment" },
+        },
+      },
+    ],
+  ]) as unknown as Parameters<typeof tallyJudges>[0];
+  expect(judgeLine(await tallyJudges(unpinned, tiered)).text).toContain(
+    "approval of these criteria is not on record",
+  );
   // A status the page does not know is no yes.
   expect(await read(3)).toContain(
     "approval of these criteria is not on record",
