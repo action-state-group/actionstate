@@ -86,7 +86,7 @@ func (*laterRefund) RecordType() string { return xdealv1.TypeSettle }
 
 func (b *laterRefund) MarshalJSON() ([]byte, error) {
 	b.calls++
-	if b.calls < 3 {
+	if b.calls < 4 {
 		first := b.then
 		first.Reverses = nil
 		return json.Marshal(first)
