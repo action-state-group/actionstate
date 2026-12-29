@@ -188,7 +188,7 @@ func (s *dealSession) v1Words(ctx context.Context, dealID string, audience strin
 				return nil, err
 			}
 			// A proof in another leaf format is one no reader takes.
-			if inclusion.Leaf != "" && inclusion.Leaf != string(mmr.LeafFormatCLL02) {
+			if !slices.Contains(wordsLeafFormats, inclusion.Leaf) {
 				continue
 			}
 			words.Lines = append(words.Lines, xdealv1.WordsLine{Checkpoint: len(words.Checkpoints), RecordID: digest, Record: payload,
@@ -206,6 +206,10 @@ func (s *dealSession) v1Words(ctx context.Context, dealID string, audience strin
 	}
 	return words, nil
 }
+
+// wordsLeafFormats are the leaf formats a reader takes in an inclusion proof of
+// the words: cll-02, which a proof may leave unnamed, and mmr-profile-01.
+var wordsLeafFormats = []string{"", string(mmr.LeafFormatCLL02), string(mmr.LeafFormatMMR01)}
 
 // pageSlots are the marks the page writer (report/viewer's emitter) fills,
 // and refuses a bundle for holding.
