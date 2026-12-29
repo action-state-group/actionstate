@@ -130,7 +130,8 @@ class TimestampGrammar(unittest.TestCase):
 
     def test_both_readers_refuse_the_same_values(self):
         for value in ("\u0662027-12-02T00:00:00Z", "2027-12-02T24:00:00Z", "2027-12-02T00:00:00+00:99",
-                      "2027-02-30T00:00:00Z", "2027-12-02T00:00:00", "2027-12-02 00:00:00Z"):
+                      "2027-02-30T00:00:00Z", "2027-12-02T00:00:00", "2027-12-02 00:00:00Z",
+                      "0001-01-01t00:00:00+01:00", "9999-12-31T23:00:00-01:00"):
             for read in (lambda v: dr.rfc3339(v, "at"), as_of_date):
                 with self.assertRaises(RollupError, msg=value):
                     read(value)

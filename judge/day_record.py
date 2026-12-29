@@ -49,8 +49,10 @@ def rfc3339(value, what):
     if date_time_match(value):
         upper = value.upper()
         try:
-            return datetime.datetime.fromisoformat(upper[:-1] + "+00:00" if upper.endswith("Z") else upper)
-        except ValueError:
+            at = datetime.datetime.fromisoformat(upper[:-1] + "+00:00" if upper.endswith("Z") else upper)
+            at.astimezone(datetime.timezone.utc)  # its UTC date is in years 0001 to 9999, as as_of_date requires
+            return at
+        except (ValueError, OverflowError):
             pass
     raise RollupError(f"{what} must be an RFC 3339 timestamp with a UTC offset, got {value!r}")
 
