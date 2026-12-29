@@ -1,0 +1,15 @@
+{
+  "target": "deal/go/internal/deal/deal_cadence.go (main-pinned witness_sees: PR #4116)",
+  "cases": [
+    {
+      "name": "scheduled_tick_witness_sees",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cad-sees\",\"checkpoint\":4,\"delivered\":[],\"delivered_ticks\":[],\"due\":\"<wall-clock-rfc3339>\",\"pending\":[{\"checkpoint\":3,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":1},{\"checkpoint\":4,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":2}],\"state\":\"ticked\",\"tick\":2,\"witness_sees\":\"The witness sees one checkpoint per tick of this profile's checkpoint cadence: hashes, a size and a time on the cadence. It never sees content. The size of each send shows how many parts of your record changed since the one before, and each deal is one part or more. So the witness can tell that something was recorded in those minutes, and how many of your deals it touched, but not what it was. A few steps also add a stamp with its own time, off the schedule: agreeing a deal with someone who keeps signed records too, ruling on a dispute, and completing a purchase while the scheduled task isn't running. The stamp goes to the witness with the next send, and from it the witness can see when such a step happened, and count them.\"}",
+      "output_sha256": "34d5377581684de00e6c0bbfd0d8bcfac4f59b05c08c2dd5dfb7fab038ee2c58"
+    },
+    {
+      "name": "on_demand_tick_witness_sees_now",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cad-sees\",\"checkpoint\":7,\"delivered\":[],\"delivered_ticks\":[],\"due\":\"<wall-clock-rfc3339>\",\"pending\":[{\"checkpoint\":3,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":1},{\"checkpoint\":4,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":2},{\"checkpoint\":7,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":3}],\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":3,\"witness_sees\":\"This stamp was made on demand, off the cadence, so the witness sees the minute it was made, and can count such stamps. It never sees content. The size of each send shows how many parts of your record changed since the one before, and each deal is one part or more. So the witness can tell that something was recorded in those minutes, and how many of your deals it touched, but not what it was.\"}",
+      "output_sha256": "3db31332da815b2d6316d4467c95e5e6c397d93ca915847798de8a792275d516"
+    }
+  ]
+}
