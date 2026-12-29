@@ -154,7 +154,10 @@ func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]an
 			entry["as_of"] = dealReportAsOf(ctx.Value, witnesses, r.anchored, r.registeredOnly)
 		}
 		var claims []aacbundle.ClaimResult
-		if findings, ok := entry["findings"].([]string); ok && (entry["status"] == "fail" || entry["status"] == "pass") {
+		if findings, ok := entry["findings"].([]string); ok && entry["status"] == "incomplete" {
+			// A report this version cannot check is not shown: INCOMPLETE.
+			claims = append(claims, aacbundle.ClaimResult{Status: "not_shown", Findings: findings})
+		} else if ok && (entry["status"] == "fail" || entry["status"] == "pass") {
 			// A pass that names an unchecked finding keeps the verdict from
 			// reading VALID (INCOMPLETE).
 			claims = append(claims, aacbundle.ClaimResult{Status: entry["status"].(string), Findings: findings})
