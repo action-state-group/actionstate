@@ -1,10 +1,15 @@
 package deal
 
 import (
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // A payment the refundability rule holds says the amount and what is recorded
@@ -14,7 +19,7 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 	yes, no := true, false
 	amount := int64(25000)
 	dollars := func(v int64) string { return markedMoney(v, "USD") }
-	failed := dealCheckResult{Differences: diffs("rules_escalate"), Rules: &dealRules{Findings: []dealRulesFinding{{Check: "refundability/1.1.0", Verdict: "fail"}}}}
+	failed := dealCheckResult{Differences: diffs("rules_escalate"), Rules: &dealRules{RulesetID: "asg/everyday/0.4.0", Findings: []dealRulesFinding{{Check: "refundability/1.1.0", Verdict: "fail"}}}}
 	for _, c := range []struct {
 		name       string
 		refundable *bool
@@ -36,6 +41,8 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 	assert.Equal(t, "it's $250, $200 or more, and only the seller can give it back", heldForRefund(w, failed, dealState{}, lightning, "USD", dollars))
 	ceiling := dealSnapshot{Action: "pay", AmountMinor: &most, AuthorizedMaxMinor: &amount, Recourse: &dealRecourse{Rail: "card", Refundable: &yes}}
 	assert.Equal(t, "it can come to $250, $200 or more, though you can get it back", heldForRefund(w, failed, dealState{}, ceiling, "USD", dollars))
+	other := dealCheckResult{Differences: failed.Differences, Rules: &dealRules{RulesetID: "shop/rules/1.0.0", Findings: failed.Rules.Findings}}
+	assert.Empty(t, heldForRefund(w, other, dealState{}, lightning, "USD", dollars), "another pack's threshold is not known")
 	snap := dealSnapshot{Action: "pay", AmountMinor: &amount}
 	assert.Empty(t, heldForRefund(w, dealCheckResult{Rules: &dealRules{}}, dealState{}, snap, "USD", dollars), "the rule did not fail")
 	got := cardWhy(w, failed, snap, cardFacts{refundLine: "it's $250, and you can't get it back"})
@@ -49,4 +56,19 @@ func TestTheEverydayRefundRuleIsSaidOnTheCard(t *testing.T) {
 	in := `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"recourse":{"rail":"card","refundable":false},"payment_ref":"` + v1LnHash + `"}`
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, in))
 	assert.Contains(t, out["card"], "It's $60, and you can't get it back", "%v", out["rules"])
+}
+
+// The figure the card says is the one every Everyday pack asks at.
+func TestTheSaidThresholdIsThePacks(t *testing.T) {
+	sources, err := filepath.Glob("../../../../engine/go/packs/everyday-*/wickets/refundability*.yaml")
+	require.NoError(t, err)
+	require.NotEmpty(t, sources)
+	for _, source := range sources {
+		raw, err := os.ReadFile(source)
+		require.NoError(t, err)
+		if !strings.Contains(string(raw), "large:") {
+			continue
+		}
+		assert.Contains(t, string(raw), "minor: "+strconv.Itoa(everydayLargeMinor)+", currency: USD}", source)
+	}
 }

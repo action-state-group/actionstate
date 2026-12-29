@@ -240,6 +240,11 @@ func isRefundUnknown(f dealRulesFinding) bool {
 	return strings.HasPrefix(f.Check, "refundability/1.") && f.Verdict == "not_evaluable" && f.Disposition == "ask"
 }
 
+// everydayLargeMinor is the purchase the Everyday pack's refundability check
+// asks about though it can be refunded, in USD minor units (the pack's
+// large.minor).
+const everydayLargeMinor = 20000
+
 // heldForRefund says why the rules' refundability check asked: the amount,
 // with what is recorded of getting it back. "" when it did not fail, or when
 // the money comes back and the amount is under the 200 USD that asks anyway
@@ -264,7 +269,8 @@ func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 			if m := snap.AuthorizedMaxMinor; m != nil && *m > amount {
 				amount, key = *m, "card.why.refund.large_max"
 			}
-			if !strings.EqualFold(currency, "USD") || amount < 20000 {
+			// Only a pack whose threshold is known is said to have one.
+			if !strings.HasPrefix(r.Rules.RulesetID, everydayRuleset) || !strings.EqualFold(currency, "USD") || amount < everydayLargeMinor {
 				return ""
 			}
 			// On a rail that cannot be reversed it is only the seller's promise.
@@ -273,7 +279,7 @@ func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 			}
 		}
 	}
-	return w.Line(key, cli.V{"amount": money(amount)})
+	return w.Line(key, cli.V{"amount": money(amount), "threshold": money(everydayLargeMinor)})
 }
 
 // refundUnknownAlone reports whether that is the only thing the rules ask
