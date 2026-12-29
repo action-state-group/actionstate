@@ -1380,7 +1380,7 @@ def main(argv):
             p.add_argument("--profile", default="deal", help="the capsulectl profile whose checker pin and key are used (default: deal)")
         if name == "test":
             p.add_argument("--engine", help="a capsule-engine binary, to decide admission cases (default: $CAPSULE_ENGINE)")
-            p.add_argument("--live-engine", help="the Python capsule-engine CLI, to decide live cases (default: $CAPSULE_LIVE_ENGINE)")
+            p.add_argument("--live-engine", help="the Python CLI capsule-engine-py, to decide live cases (default: $CAPSULE_LIVE_ENGINE)")
             p.add_argument("--judge", choices=["live"], help="run a judged pack's cases through its pinned judge: one paid model call per case "
                            "(a report or conduct row has two, a deal row one per labelled sale; default: not run)")
             p.add_argument("--engine-commit", help=f"refuse an engine not built from this commit (at least {MIN_COMMIT_PREFIX} characters of it)")

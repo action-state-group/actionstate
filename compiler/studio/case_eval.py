@@ -201,7 +201,7 @@ def live_engine_identity(engine):
     interpreter, which also runs the script (isolated, so what was identified is what runs)."""
     found = shutil.which(engine)
     if not found:
-        return None, f"{engine} is not an executable capsule-engine"
+        return None, f"{engine} is not an executable capsule-engine-py"
     p = pathlib.Path(found).resolve()
     try:
         first = p.read_bytes()[:256].split(b"\n", 1)[0].decode()
