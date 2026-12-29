@@ -817,3 +817,12 @@ if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, 
     }
   }
 });
+
+describe("the card on a dark screen (actionstate#2656)", () => {
+  const css = readFileSync(join(ROOT, "src", "capsule_viewer", "static", "standard_history.css"), "utf8");
+  it("declares the scheme on screen only, at no specificity, and gives the card the kit's dark values", () => {
+    expect(css).toContain("@media screen { :where(html:has([data-sh-module])) { color-scheme: light dark; } }");
+    expect(css).toMatch(/\.cv-kit\[data-sh-module\] \{\s*--cv-color-text: light-dark\(/);
+    expect(SCRIPT).toContain("html:has([data-sh-module])");
+  });
+});
