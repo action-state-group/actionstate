@@ -42,8 +42,12 @@ func TestASecondSendOverTheCapIsRefused(t *testing.T) {
 	assert.Nil(t, sendRow(t, h.dealID, b))
 	assert.Len(t, v1ActEvents(t, h.dealID), 1)
 
+	// The failed one still counts, and was not asked about when b was checked
+	// (actionstate#3587).
 	dealRun(t, "settle", "--deal", h.dealID, "--check", a, "--status", "failed", "--out", filepath.Join(t.TempDir(), "a.json"))
-	dealRun(t, "settle", "--deal", h.dealID, "--check", b, "--sent", "--payment-ref-type", "ln.payment_hash")
+	msg = v1Err(t, "settle", "--deal", h.dealID, "--check", b, "--sent", "--payment-ref-type", "ln.payment_hash")
+	assert.Contains(t, msg, "was recorded as failed")
+	assert.Contains(t, msg, "Nothing was sent")
 }
 
 // sequencedChecker is a rules checker that answers first, on the check, and
