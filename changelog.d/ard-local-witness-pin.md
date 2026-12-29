@@ -1,0 +1,1 @@
+- The ARD demo's local witness (`testbed.sh --witness local`) and its countersigner run capsule-anchor v0.4.0, which takes the checkpoints today's capsulectl writes; the seed stops at once when a witness refuses them for good, instead of after 14 minutes (#4171)

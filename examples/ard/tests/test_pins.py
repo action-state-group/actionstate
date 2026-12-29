@@ -129,12 +129,13 @@ def test_ci_and_the_local_check_follow_capsule_anchor_main_and_the_testbed_keeps
     assert 'ARD_COUNTERSIGN_PYTHON="$cpy/bin/python"' in body and "direct_url.json" in body
     assert "LOCAL_WITNESS" not in check and "ANCHOR_REF" not in check
 
-    # the testbed checks out and starts its own pins, never main
-    for pin in (testbed.CAPSULE_ANCHOR_PIN, testbed.LOCAL_WITNESS_START_PIN):
-        assert re.fullmatch(r"[0-9a-f]{40}", pin)
+    # the testbed checks out and starts its own pin, never main, and CI starts that pin too (actionstate#4171)
+    assert re.fullmatch(r"[0-9a-f]{40}", testbed.CAPSULE_ANCHOR_PIN)
+    step = job.split("name: the witness the testbed pins takes a stamp", 1)[1].split("\n      - name:", 1)[0]
+    assert "ARD_PINNED_WITNESS=1" in step and "tests/test_pinned_witness.py" in step
     src = (HERE / "testbed.py").read_text()
     assert '"checkout", "--quiet", "--detach", CAPSULE_ANCHOR_PIN]' in src
-    assert 'f"{LOCAL_WITNESS_START_PIN}:ci/local-witness/start.sh"' in src
+    assert 'f"{CAPSULE_ANCHOR_PIN}:ci/local-witness/start.sh"' in src
 
 
 def test_tau2_live_follows_the_latest_release_for_readers_and_main_for_ci():
