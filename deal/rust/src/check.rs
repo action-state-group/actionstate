@@ -382,7 +382,14 @@ fn record_strings<'a>(v: &'a Value, path: &str, out: &mut Vec<(String, &'a str)>
         Value::Object(m) => {
             for k in sorted_keys(m) {
                 out.push((format!("{path}.<key>"), k));
-                record_strings(&m[k], &format!("{path}.{k}"), out);
+                // A name holding "." or "[" is bracketed, so it never reads
+                // as the path of a nested member.
+                let member = if k.contains(['.', '[']) {
+                    format!("{path}[\"{k}\"]")
+                } else {
+                    format!("{path}.{k}")
+                };
+                record_strings(&m[k], &member, out);
             }
         }
         Value::Array(a) => {
@@ -513,6 +520,47 @@ fn only_dates(p: &Scans, m: &str) -> bool {
     p.space.split(m).all(|tok| p.date_token.is_match(tok))
 }
 
+// A build's own version, and the other payment system's reference: a run of
+// digits there is no phone number (actionstate#4158). A path is matched whole,
+// so a member of the same name elsewhere is scanned as free text.
+const VERSION_PATHS: [&str; 4] = [
+    "$.x-deal-v0.producer.version",
+    "$.x-deal-v1.producer.version",
+    "$.producer.version",
+    "$.block.producer.version",
+];
+const PAYMENT_REF_PATHS: [&str; 2] = ["$.body.payment_ref", "$.settlement.payment_ref.value"];
+
+/// A telephone URI, or "tel" set straight before digits.
+fn is_telephone(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() < 4 || !b[..3].eq_ignore_ascii_case(b"tel") {
+        return false;
+    }
+    let rest = &b[3..];
+    let rest = match rest.first() {
+        Some(c) if b"._:/#-".contains(c) => &rest[1..],
+        _ => rest,
+    };
+    rest.first().is_some_and(u8::is_ascii_digit)
+}
+
+/// Whether the phone test is not run over `s`: a build's version, or a payment
+/// reference that is plainly an identifier, one token of letters and digits
+/// mixed (a telephone URI is not one). Digits alone there are tested as
+/// anywhere else.
+fn is_identifier_at(path: &str, s: &str) -> bool {
+    if VERSION_PATHS.contains(&path) {
+        return true;
+    }
+    PAYMENT_REF_PATHS.contains(&path)
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._:/#-".contains(&b))
+        && s.bytes().any(|b| b.is_ascii_alphabetic())
+        && s.bytes().any(|b| b.is_ascii_digit())
+        && !is_telephone(s)
+}
+
 /// Refuses a raw phone number, email address or local-store value anywhere
 /// in the record, a member name included.
 fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> {
@@ -531,7 +579,8 @@ fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> 
         let unhashed = hide_digests(p, s);
         let refs = model_ref_spans(p, s);
         let mut next = 0;
-        for m in p.phone.find_iter(&unhashed) {
+        let phones = (!is_identifier_at(&path, s)).then(|| p.phone.find_iter(&unhashed));
+        for m in phones.into_iter().flatten() {
             // Matches and spans both run in order, so the cursor only moves forward.
             while next < refs.len() && refs[next].1 < m.end() {
                 next += 1;
@@ -610,5 +659,36 @@ fn stage_schema(doc: &Value) -> Result<(), Error> {
             detail: leaves[0].clone(),
             causes: leaves,
         })),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The vectors Go, Python and Rust read (actionstate#4158).
+    #[test]
+    fn personal_data_vectors() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../testdata/personal-data/scan.json"
+        );
+        let cases: Vec<Value> =
+            serde_json::from_slice(&std::fs::read(path).expect("vectors")).expect("json");
+        assert!(!cases.is_empty());
+        for c in &cases {
+            let local: Vec<&str> = c["local_values"]
+                .as_array()
+                .map(|a| a.iter().filter_map(Value::as_str).collect())
+                .unwrap_or_default();
+            let got = stage_personal_data(&c["record"], &local);
+            match c["refused"].as_str() {
+                None => assert!(got.is_ok(), "{}: {got:?}", c["name"]),
+                Some(want) => {
+                    let message = got.expect_err(c["name"].as_str().unwrap()).to_string();
+                    assert!(message.contains(want), "{}: {message}", c["name"]);
+                }
+            }
+        }
     }
 }
