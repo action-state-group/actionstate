@@ -150,6 +150,7 @@ var storeClasses = map[string]string{
 	"init":                     classSettings,
 	"pack approve":             classSettings,
 	"pack deny":                classSettings,
+	"pack get":                 classProfile,
 	"pack withdraw":            classSettings,
 	"pin":                      classSettings,
 	"seller on":                classSettings,
