@@ -1,0 +1,1 @@
+- A receipt's checks list states a result only where the check passed or was reported: a check that did not run or that failed is headed by the question and says why, where it was headed "…half matches…" with nothing compared (actionstate#4008).

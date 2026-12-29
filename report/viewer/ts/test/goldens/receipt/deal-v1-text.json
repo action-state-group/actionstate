@@ -2345,7 +2345,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4586,7 +4586,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6827,7 +6827,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7137,11 +7137,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -7179,12 +7179,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -7192,7 +7192,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -8359,7 +8359,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8561,11 +8561,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -8607,12 +8607,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -8620,7 +8620,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -9677,7 +9677,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9883,11 +9883,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -9929,12 +9929,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -9942,7 +9942,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -10999,7 +10999,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11217,11 +11217,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -11263,12 +11263,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -11276,7 +11276,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -12844,7 +12844,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13066,11 +13066,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the seller's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -13112,12 +13112,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the seller's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -13125,7 +13125,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -14693,7 +14693,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14915,11 +14915,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the seller's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -14961,12 +14961,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the seller's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -14974,7 +14974,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -16542,7 +16542,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18170,7 +18170,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19734,7 +19734,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21298,7 +21298,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23019,7 +23019,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24583,7 +24583,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26147,7 +26147,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27848,7 +27848,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29412,7 +29412,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30976,7 +30976,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32794,7 +32794,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34475,7 +34475,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36156,7 +36156,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38198,7 +38198,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40114,7 +40114,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42030,7 +42030,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42324,11 +42324,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -42370,12 +42370,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -42383,7 +42383,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -43513,7 +43513,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43734,11 +43734,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -43780,12 +43780,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -43793,7 +43793,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -44923,7 +44923,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45144,11 +45144,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -45190,12 +45190,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -45203,7 +45203,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -46333,7 +46333,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46554,11 +46554,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -46600,12 +46600,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -46613,7 +46613,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -47833,7 +47833,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48050,11 +48050,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -48096,12 +48096,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -48109,7 +48109,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -49329,7 +49329,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49546,11 +49546,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -49592,12 +49592,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -49605,7 +49605,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -50825,7 +50825,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52778,7 +52778,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54682,7 +54682,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56586,7 +56586,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58616,7 +58616,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60520,7 +60520,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62424,7 +62424,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64454,7 +64454,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66358,7 +66358,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68262,7 +68262,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70348,7 +70348,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72273,7 +72273,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74198,7 +74198,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76284,7 +76284,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78209,7 +78209,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80134,7 +80134,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82176,7 +82176,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84084,7 +84084,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85992,7 +85992,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86318,11 +86318,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -86360,12 +86360,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -86373,7 +86373,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -87695,7 +87695,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87960,11 +87960,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -88002,12 +88002,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -88015,7 +88015,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -89337,7 +89337,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89602,11 +89602,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -89644,12 +89644,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -89657,7 +89657,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -90979,7 +90979,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91236,11 +91236,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -91278,12 +91278,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -91291,7 +91291,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -92605,7 +92605,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92862,11 +92862,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -92904,12 +92904,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -92917,7 +92917,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -94231,7 +94231,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94488,11 +94488,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -94530,12 +94530,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -94543,7 +94543,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -95857,7 +95857,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96121,11 +96121,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -96163,12 +96163,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -96176,7 +96176,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -97637,7 +97637,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97905,11 +97905,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -97947,12 +97947,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -97960,7 +97960,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -99421,7 +99421,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99689,11 +99689,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -99731,12 +99731,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -99744,7 +99744,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -101205,7 +101205,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101489,11 +101489,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -101531,12 +101531,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -101544,7 +101544,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -103445,7 +103445,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103725,11 +103725,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -103767,12 +103767,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -103780,7 +103780,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -105681,7 +105681,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105961,11 +105961,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -106003,12 +106003,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -106016,7 +106016,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -107917,7 +107917,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109612,7 +109612,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111231,7 +111231,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -112850,7 +112850,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f17c4c2d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
