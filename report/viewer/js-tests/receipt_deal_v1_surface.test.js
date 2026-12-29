@@ -4072,7 +4072,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
       assurance: { checks: ALL_PASS, book_witnessed: { status: "failed" } },
     });
     expect(closing(witness)).toBe(
-      "The signatures and the order of these records passed. The witness time-stamp failed its check, so no outside party confirms when they were sealed.",
+      "The verifier reported that the signatures and the order of these records passed. The witness time-stamp failed its check, so no outside party confirms when they were sealed.",
     );
   });
 
@@ -4186,7 +4186,7 @@ describe("a failed deal receipt (#557)", () => {
       "The witness's signature did not verify, so this page cannot say when these records existed.",
     );
     expect(q(host.L0, '[data-surface="closing"]').textContent).toMatch(
-      /^The signatures and the order of these records passed/,
+      /^The verifier reported that the signatures and the order of these records passed/,
     );
     expect(host.L0.querySelector("[data-seal],[data-mood]")).toBeNull();
     for (const tile of ["state", "challenge"])
@@ -4208,7 +4208,7 @@ describe("a failed deal receipt (#557)", () => {
     const count = (...states) =>
       rows.filter((r) => states.includes(r.getAttribute("data-state"))).length;
     expect(q(host.L0, "[data-proof]").textContent).toContain(
-      `${count("passed", "reported")} passed, ${count("not-checked")} not checked, ${count("failed")} failed.`,
+      `${count("passed")} passed, ${count("reported")} reported, not checked here, ${count("not-checked")} not checked, ${count("failed")} failed.`,
     );
     expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe(
       "failed",

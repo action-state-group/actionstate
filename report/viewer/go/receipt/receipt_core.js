@@ -8680,10 +8680,10 @@
       var tally = function (states, name) {
         return derivedNode(d, "tally", shown.filter(function (c) { return states.indexOf(c.state) >= 0; }).length, [{ pack: "id" }], { "data-where": "state=" + name });
       };
-      // "The page did not re-check them" is said only where it ran none of the rows itself.
+      // A verifier's report is never counted as a pass. "The page did not re-check them" is said only where it ran none itself.
       var ran = shown.some(function (c) { return c.state === "passed"; });
       lede = "deal.proof.lede.witness" + (ran ? ".here" : "") + ".failed";
-      ledeWords = { passed: tally(["passed", "reported"], "passed"), unchecked: tally(["not_checked"], "not_checked"), failed: tally(["failed"], "failed") };
+      ledeWords = { passed: tally(["passed"], "passed"), reported: tally(["reported"], "reported"), unchecked: tally(["not_checked"], "not_checked"), failed: tally(["failed"], "failed") };
     }
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
@@ -9100,7 +9100,12 @@
     return key;
   };
   P.closing = function (model, list, verdict) {
-    var key = witnessOnlyFailure(model) ? "deal.closing.failed.witness" : this.closingKey(model, list, verdict);
+    var key = this.closingKey(model, list, verdict);
+    if (witnessOnlyFailure(model)) {
+      // The signatures "passed" in the page's own words only where it, or the holder's verifier, checked them; else they are a report.
+      var checked = list.some(function (c) { return c.key === "producer_signatures" && c.state === "passed"; });
+      key = "deal.closing.failed.witness" + (checked ? "" : ".reported");
+    }
     // The caveat on the seller's name and site, moved here from the seller block (#814 item 2), unchanged.
     var caveat = this.namedSeller(model) ? this.d.el("span", { "data-party-note": "" }, [" ", w("deal.party.card.note")]) : null;
     return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model), caveat].filter(function (n) { return n; }));
