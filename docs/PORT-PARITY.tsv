@@ -187,6 +187,7 @@ dealprofile/xdealv1	func	HeldCounterpartyHalf	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	func	HeldCounterpartyHalfLog	x-deal-v1	frozen #2240	frozen #2240
 dealprofile/xdealv1	func	HeldCounterpartyHalfSeen	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	func	HeldDispute	x-deal-v1	frozen #2190	frozen #2191
+dealprofile/xdealv1	func	HeldReturnReceipts	x-deal-v1	frozen #4029	frozen #4029
 dealprofile/xdealv1	func	HeldRuling	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	HeldStatement	x-deal-v1	frozen #3488	frozen #3489
 dealprofile/xdealv1	func	KnownTime	x-deal-v1	ported	frozen #653
@@ -238,6 +239,7 @@ dealprofile/xdealv1	func	VerifyCounterpartyHalf	x-deal-v1	frozen #882	frozen #88
 dealprofile/xdealv1	func	VerifyFullCopy	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	VerifyReport	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	VerifyReportBundle	x-deal-v1	ported	ported
+dealprofile/xdealv1	func	VerifyReturnReceipts	x-deal-v1	frozen #4029	frozen #4029
 dealprofile/xdealv1	func	VerifySent	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	WordsCommitment	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	ActAuthorization	x-deal-v1	ported	ported
@@ -329,6 +331,7 @@ dealprofile/xdealv1	type	ReportRuling	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportSnapshot	x-deal-v1	frozen #724	frozen #724
 dealprofile/xdealv1	type	ReportSource	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportWords	x-deal-v1	ported	ported
+dealprofile/xdealv1	type	ReturnReceipts	x-deal-v1	frozen #4029	frozen #4029
 dealprofile/xdealv1	type	Row	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	RowBooks	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	RowRemedy	x-deal-v1	ported	not needed
