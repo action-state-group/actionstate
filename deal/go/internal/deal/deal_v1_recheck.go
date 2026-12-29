@@ -91,6 +91,22 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 			added = append(added, d.Text)
 		}
 	}
+	// A payment to this seller recorded as failed after the check was sealed,
+	// an approved retry included, was not asked about (actionstate#3587).
+	if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
+		words, _ := cli.ActiveWording(s.p)
+		line, failed, err := s.failedPayments(ctx, words, state, snap)
+		if err != nil {
+			return err
+		}
+		var asked []string
+		for _, d := range orig.Differences {
+			asked = append(asked, d.Seen...)
+		}
+		if slices.ContainsFunc(failed, func(id string) bool { return !slices.Contains(asked, id) }) {
+			added = append(added, line)
+		}
+	}
 	if checkRank(now.Verdict) > checkRank(orig.Verdict) || len(added) > 0 {
 		// What the deal's own evaluation reads changed (the counterparty
 		// memory, the pinned materiality), not what was paid.

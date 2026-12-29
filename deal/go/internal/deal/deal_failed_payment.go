@@ -1,0 +1,129 @@
+package deal
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// A payment recorded as failed (`deal settle --status failed`) is the agent's
+// own word: the money may have left all the same, and paying again is the
+// usual way to pay twice. So it counts toward the limits, and any new payment
+// to that seller inside the rules' history window asks (actionstate#3587).
+//
+// failedPaymentCounts is the one switch for the limits: false leaves a failed
+// payment out of the rules' history.
+const failedPaymentCounts = true
+
+// ruleFailedPaymentBefore is the difference that asks about a payment to a
+// seller an earlier payment to whom was recorded as failed.
+const ruleFailedPaymentBefore = "failed_payment_before"
+
+// failedAct is a payment of this store recorded as failed: its act, which
+// counts no amount (failedActStep), and what its send bound.
+func failedAct(ev dealEvent) bool {
+	return ev.Act != nil && ev.Act.Action != "commit" && ev.Act.AmountMinor == nil
+}
+
+// sentAmount is the amount and currency the send at step n of the deal bound;
+// ok is false when the store holds none.
+func (s *dealSession) sentAmount(ctx context.Context, dealID string, n int64) (amount int64, currency string, ok bool) {
+	err := s.db.QueryRowContext(ctx, `SELECT amount_minor, currency FROM deal_v1_sends WHERE deal_id=? AND event_n=?`, dealID, n).Scan(&amount, &currency)
+	return amount, currency, err == nil
+}
+
+// failedSendHistory is the deal's events as the rules history reads the act
+// actID, when it is a failed send: with what was sent, or ok false when it is
+// left out. Any other act's events are returned unchanged. The copy is read
+// only here: the stored event and the sealed records are unchanged, so a store
+// written before this reads the same way.
+func (s *dealSession) failedSendHistory(ctx context.Context, dealID, actID string, evs []sealedEvent) (_ []sealedEvent, ok bool) {
+	for i, se := range evs {
+		if se.CapsuleID != actID || !failedAct(se.Event) {
+			continue
+		}
+		amount, currency, found := s.sentAmount(ctx, dealID, se.Event.N)
+		if !failedPaymentCounts || !found {
+			return nil, false
+		}
+		act := *se.Event.Act
+		act.AmountMinor, act.Currency = &amount, currency
+		if act.Action == "pay" {
+			act.Direction = "out"
+		}
+		out := slices.Clone(evs)
+		out[i].Event.Act = &act
+		return out, true
+	}
+	return evs, true
+}
+
+// failedPaymentLine is the card's line for the latest payment recorded as
+// failed, inside the history window, to the party snap pays, in any of the
+// person's stores; "" when there is none.
+func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, error) {
+	line, _, err := s.failedPayments(ctx, w, state, snap)
+	return line, err
+}
+
+// failedPayments is failedPaymentLine with the acts of every such payment.
+func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, []string, error) {
+	paying := state.who
+	if snap.Who != nil {
+		paying = overlayWho(paying, *snap.Who)
+	}
+	keys := counterpartyKeys(paying, state.open.Channel)
+	stores, _, err := s.readableStores(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	since := cli.Clock().Add(-cli.RulesHistoryDays * 24 * time.Hour)
+	var latest time.Time
+	line := ""
+	var seen []string
+	for _, store := range stores {
+		acts, _, err := store.v1RulesActs(ctx)
+		if err != nil {
+			return "", nil, err
+		}
+		for _, a := range acts {
+			if a.at.Before(since) {
+				continue
+			}
+			evs, err := store.v1Events(ctx, a.deal)
+			if err != nil {
+				continue
+			}
+			i := slices.IndexFunc(evs, func(se sealedEvent) bool { return se.CapsuleID == a.id })
+			if i < 0 || !failedAct(evs[i].Event) || evs[i].Event.Act.Action != "pay" {
+				continue
+			}
+			amount, currency, found := store.sentAmount(ctx, a.deal, evs[i].Event.N)
+			then, err := foldDeal(evs[:i])
+			if !found || err != nil {
+				continue
+			}
+			paid := then.who
+			if sn, ok := actSnapshot(evs, evs[i].Event.Act.AuthorizedBy); ok && sn.Event.Snapshot != nil && sn.Event.Snapshot.Who != nil {
+				paid = overlayWho(paid, *sn.Event.Snapshot.Who)
+			}
+			paidKeys := counterpartyKeys(paid, then.open.Channel)
+			same := sameParty(keys, paidKeys)
+			if len(keys) == 0 && len(paidKeys) == 0 {
+				same = sameName(paying, paid)
+			}
+			if !same {
+				continue
+			}
+			seen = append(seen, a.id)
+			if line != "" && !a.at.After(latest) {
+				continue
+			}
+			latest = a.at
+			line = w.Line("card.why.failed_before", cli.V{"amount": spokenMoney(amount, currency), "date": a.at.Format("2 January")})
+		}
+	}
+	return line, seen, nil
+}
