@@ -456,6 +456,8 @@ export async function cardFacts(bytes: Uint8Array): Promise<CardResult> {
     ...dispute("disputes_raised", w("disputes.raised.shared"), raised),
     f("disputes_received", w("disputes.received.shared"), n(receivedOf)),
     ...dispute("disputes_received", w("disputes.received.shared"), received),
+    // Both forms print dispute counts, so both say what they are counted from (actionstate#3792).
+    f("disputes_taken_in_only", w("disputes.taken_in_only"), ""),
   ];
   return {
     ok: true,

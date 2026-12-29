@@ -24,7 +24,8 @@
     "counts.class_missing",
     "disputes.outcomes",
     "disputes.forums",
-    "disputes.who.shared"
+    "disputes.who.shared",
+    "disputes.taken_in_only"
   ],
   "entries": {
     "window.months.one": "last month",
@@ -43,6 +44,7 @@
     "happened.no_record": "No record",
     "disputes.raised.shared": "The holder raised",
     "disputes.received.shared": "Raised with the holder",
+    "disputes.taken_in_only": "Disputes are counted only from files the card's holder took in, so none shown does not mean none was raised.",
     "counts.not_counted.shared": "Not counted: {n} of {of} deals in the window, shop purchases paid up front. They stay in the holder's book.",
     "counts.class_missing": "Kind of other party not stated: {n} of {of} counted deals. A deal that doesn't say is still counted.",
     "card.title": "History card",
