@@ -49,7 +49,7 @@ func TestAHeldObjectSealsOnAV1Deal(t *testing.T) {
 			dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, v1Opening))
 			return dealID
 		},
-		"after the agreement":  func(t *testing.T) string { return everydayBuyer(t).dealID },
+		"after the agreement": func(t *testing.T) string { return everydayBuyer(t).dealID },
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := open(t)

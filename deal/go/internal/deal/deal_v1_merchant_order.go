@@ -163,7 +163,7 @@ func v1GateScrubbed(data []byte, events []sealedEvent, audience string, own ...s
 	for _, ref := range paymentRefValues(data) {
 		text := removeAllowed([]byte(foldText(ref)), allowed)
 		if err := gateCheck(text, secrets, words, placeWords, allowed, 0); err != nil {
-			return err
+			return refRefusal(err, events, ref, text, allowed)
 		}
 		// An audit copy also refuses the short identifiers (a first name)
 		// the generic check leaves alone, in a reference as on the page.
@@ -176,6 +176,28 @@ func v1GateScrubbed(data []byte, events []sealedEvent, audience string, own ...s
 		}
 	}
 	return nil
+}
+
+// refRefusal is a payment reference's refusal with the steps that repeat the
+// reference named by number and kind, never by value, so an agent can write
+// its next note without it (actionstate#4255). When no step alone repeats it,
+// or the reference holds card data, err is returned as it is.
+func refRefusal(err error, events []sealedEvent, ref string, text []byte, allowed []string) error {
+	if holdsCardData(ref) {
+		return err
+	}
+	var steps []string
+	for _, se := range events {
+		secrets, words, placeWords := gateSecretsFor([]sealedEvent{se}, true)
+		if gateCheck(text, secrets, words, placeWords, allowed, 0) != nil {
+			steps = append(steps, fmt.Sprintf("step %d (%s)", se.Event.N, se.Event.Kind))
+		}
+	}
+	if len(steps) == 0 {
+		return err
+	}
+	return cli.InputError("refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in " +
+		strings.Join(steps, ", ") + ". A sealed step cannot be changed; on a later deal, leave the reference out of notes")
 }
 
 // paymentRefValues are the non-empty payment_ref values of data, found by the
