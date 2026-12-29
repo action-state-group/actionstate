@@ -95,11 +95,13 @@ func TestABodyThatWritesNullIsABody(t *testing.T) {
 // A body holding itself, outside its JSON, is written without being walked.
 type holdsItself struct {
 	CheckBody
-	Self map[string]any `json:"-"`
+	Self cycle `json:"-"`
 }
 
+type cycle map[string]cycle
+
 func TestABodyThatHoldsItselfIsWritten(t *testing.T) {
-	self := map[string]any{}
+	self := cycle{}
 	self["self"] = self
 	_, err := json.Marshal(Record{Block: Block{RecordType: TypeCheck}, Body: holdsItself{Self: self}})
 	require.NoError(t, err)

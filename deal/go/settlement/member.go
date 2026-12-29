@@ -155,7 +155,7 @@ func (b Built) Typed() (LegMember, error) {
 // holds it, numbers as json.Number. It refuses the leg if it would not verify.
 func (b Built) publish(m LegMember) (Built, error) {
 	member := map[string]any{"version": m.Version, "leg": m.Leg, "sealer_role": m.SealerRole}
-	text := func(into map[string]any, name string, value *string) {
+	text := func(into map[string]any, name string, value *string) { //nolint:antislop // it writes into the objects of Built.Member, the exported map form of LegMember
 		if value != nil {
 			into[name] = *value
 		}
