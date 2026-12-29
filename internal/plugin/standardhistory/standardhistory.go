@@ -29,6 +29,7 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -414,6 +415,9 @@ func (r *Row) UnmarshalJSON(data []byte) error {
 			return fmt.Errorf("row value or remedy is empty: %s", data)
 		}
 	}
+	if err := exactNames(data, rowMembers6...); err != nil {
+		return err
+	}
 	members, err := memberNames(data)
 	if err != nil {
 		return err
@@ -479,6 +483,9 @@ type Dispute struct {
 // UnmarshalJSON reads row_kind without failing on a value that is not a
 // string: only a /6 check refuses it (checkEntry).
 func (x *Dispute) UnmarshalJSON(data []byte) error {
+	if err := exactNames(data, disputeMembers...); err != nil {
+		return err
+	}
 	type plain Dispute
 	var p plain
 	w := struct {
@@ -573,6 +580,9 @@ type Deal struct {
 // that is not a JSON integer (SR "Amounts" rule 2). A deal without the amount
 // member is Unpriced.
 func (d *Deal) UnmarshalJSON(data []byte) error {
+	if err := exactNames(data, dealMembers...); err != nil {
+		return err
+	}
 	type plain Deal
 	var p plain
 	// left_out, no_witness_time and rows are read below, so that a value /3
@@ -652,6 +662,9 @@ func (d *Deal) UnmarshalJSON(data []byte) error {
 		}
 		if bytes.Equal(raw.Amount, []byte("null")) || json.Unmarshal(raw.Amount, &amount) != nil {
 			return fmt.Errorf("deal %s: amount is not an object", p.Deal)
+		}
+		if err := exactNames(raw.Amount, amountMembers...); err != nil {
+			return fmt.Errorf("deal %s: amount: %w", p.Deal, err)
 		}
 		if !intLiteral.Match(amount.AssetScale) {
 			return fmt.Errorf("deal %s: assetScale is not a JSON integer", p.Deal)
@@ -938,6 +951,31 @@ func memberNames(data []byte) ([]string, error) {
 	slices.Sort(names) // a decoded Deal or Row compares equal whatever the map order
 	return names, nil
 }
+
+// exactNames refuses a member whose name differs from one of known only in
+// case: encoding/json would read it as that member, and the Rust and Python
+// readers do not.
+func exactNames(data []byte, known ...string) error {
+	names, err := memberNames(data)
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		if !slices.Contains(known, name) && slices.ContainsFunc(known, func(k string) bool { return strings.EqualFold(k, name) }) {
+			return fmt.Errorf("member name %q is not exact", name)
+		}
+	}
+	return nil
+}
+
+var (
+	dealMembers = []string{"deal", "agreed_at", "counterparty_class", "left_out", "no_witness_time", "role", "amount",
+		"outcome", "rows", "happened", "disputes", "returns", "forums"}
+	// finality and answer are read from their exact keys below, so another
+	// case of them is a missing member.
+	disputeMembers = []string{"side", "outcome", "forum", "row_kind"}
+	amountMembers  = []string{"value", "assetCode", "assetScale"}
+)
 
 func subset(names, allowed []string) bool {
 	for _, n := range names {
