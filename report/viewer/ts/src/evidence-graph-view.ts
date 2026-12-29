@@ -754,6 +754,15 @@ function renderVerificationBanner(
     node.style.marginInline = "auto";
   };
   cardWidth(bar);
+  // "Checked in part" adds lines above a receipt, and its first screen at phone width must still hold the item: the
+  // link shares the headline's row, the line takes its own under them, and the gaps close up (actionstate#4117).
+  const tight = receiptPage && trust === "partial";
+  if (tight) {
+    banner.style.order = "1";
+    banner.style.flexBasis = "100%";
+    bar.style.rowGap = "0.25rem";
+    bar.style.marginBottom = "0.375rem";
+  }
   root.append(bar);
   // The detail paragraph under it. Under "Checked in part" it starts with what the line it replaced said of the witness:
   // the missing one, or whose check found one.
@@ -778,6 +787,7 @@ function renderVerificationBanner(
     detail.className = "cv-banner-detail";
     detail.dataset.bannerDetail = "";
     cardWidth(detail);
+    if (tight) detail.style.marginBottom = "0.5rem";
     root.append(detail);
   }
   // On a receipt page, capsulectl's verified witness time of the holder's
