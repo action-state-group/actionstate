@@ -910,6 +910,8 @@ ard_setup() {
 }
 
 # ard-demo's tests but the end-to-end one, as skills.yml's ard-demo job runs them first.
+# worksteal, not loadfile: by file, test_setup.py and the other long files each ran on one worker while the rest idled
+# (actionstate#3850).
 job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
   local eb ce deal core act home py vm words t=examples/ard/tests
@@ -918,7 +920,7 @@ job_ard_demo_unit() {
   # capsule-evidence's UCP reader at this checkout's test/interop pin, as skills.yml's ard-demo job builds it (actionstate#2175)
   (cd test/interop && go build -o "$home/ucp-link" ./ucp-link)
   UCP_LINK_READER="$home/ucp-link" HOME="$home" ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
-    python -m pytest -q --durations=20 -n "$workers" --dist loadfile "$@"
+    python -m pytest -q --durations=20 -n "$workers" --dist worksteal "$@"
 }
 
 job_ard_demo() {
