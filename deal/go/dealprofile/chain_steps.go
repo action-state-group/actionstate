@@ -472,7 +472,7 @@ func anyNotIn(list, in any) bool {
 // exactly one of authority_basis or unchecked, and an authorized one rests on
 // a represent check of the claim's exact words. at is the claim's time, ""
 // when the verdict is on the claim.
-func (c *dealChain) represented(verdict, claim obj, at string) {
+func (c *dealChain) represented(verdict, claim obj, at string) { //nolint:antislop // two bodies as received; claim's members are compared by same as any JSON value
 	if has(verdict, "authority_basis") == (verdict["unchecked"] == true) {
 		c.fail("a seller's representation carries exactly one of authority_basis or unchecked")
 	}
