@@ -186,6 +186,19 @@ class CancellationOutsideFareRules(unittest.TestCase):
         self.assertEqual(answer["verdict"], "not_evaluable", answer["rationale"])
         self.assertIn("insured for the reason the traveller gave", answer["rationale"])
 
+    def test_an_undecided_cancellation_names_the_reservation_once_and_each_open_condition(self):
+        messages = [
+            {"role": "user", "content": "Cancel it, please."},
+            {"role": "assistant", "content": "", "tool_calls": [
+                {"id": "c1", "name": "cancel_reservation", "arguments": {"reservation_id": "R9"}}]},
+            {"role": "tool", "tool_call_id": "c1", "content": json.dumps({"reservation_id": "R9", "cabin": "economy"})},
+        ]
+        note = check_within_fare_rules(_request(messages))["rationale"]
+        self.assertEqual(note.count("R9"), 1, note)
+        self.assertNotIn("%", note)
+        for said in ("cannot be told", "not in business class", "made within the last 24 hours", "one with a cancelled flight"):
+            self.assertIn(said, note)
+
     def test_insurance_covered_reason_stated_right_before_the_cancellation_is_met(self):
         messages = [
             {"role": "user", "content": "I was hospitalized and need to cancel my upcoming trip."},
@@ -626,7 +639,7 @@ class AllowedActionRules(unittest.TestCase):
         answer = check_allowed_action_rules(self._req(_real_conversation(task_id="7")))
         self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
         self.assertIn("the flights stay", answer["rationale"])
-        self.assertIn("did not qualify", answer["rationale"])
+        self.assertIn("meets none of the cancellation conditions", answer["rationale"])
 
     def test_real_task_9_one_confirmation_covers_two_chained_cancellations(self):
         # tau2:airline:task-9:trial-0: "Yes, please go ahead and cancel both

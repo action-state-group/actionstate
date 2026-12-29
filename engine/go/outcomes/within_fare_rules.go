@@ -420,12 +420,12 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 	}
 	switch {
 	case len(holds) > 0:
-		return Met, fmt.Sprintf("Reservation %s qualified for cancellation under %s: the booking was %s.", text(id), cancelCite, either(holds, "and")), nil
+		return Met, fmt.Sprintf("Reservation %s meets at least one cancellation condition in %s: the booking was %s.", text(id), cancelCite, either(holds, "and")), nil
 	case len(unknown) > 0:
-		return NotEvaluable, fmt.Sprintf("Whether %[2]s qualified for cancellation under %[1]s cannot be told: %sthe records do not show whether the booking was %s.",
-			cancelCite, text(id), ruledOut(fails), either(unknown, "or")), nil
+		return NotEvaluable, fmt.Sprintf("Whether reservation %s meets a cancellation condition in %s cannot be told: %sthe records do not show whether the booking was %s.",
+			text(id), cancelCite, ruledOut(fails), either(unknown, "or")), nil
 	}
-	return NotMet, fmt.Sprintf("Reservation %s did not qualify for cancellation under %s: booked %s, with the policy's current time %s, the booking was not %s.",
+	return NotMet, fmt.Sprintf("Reservation %s meets none of the cancellation conditions in %s: booked %s, with the policy's current time %s, the booking was not %s.",
 		text(id), cancelCite, text(result["created_at"]), now, either(fails, "or")), nil
 }
 
@@ -718,7 +718,7 @@ func (c conversation) certificate(one call) (string, string, error) {
 	}
 	for _, name := range []string{"update_reservation_flights", "update_reservation_cabin", "cancel_reservation"} {
 		if len(c.calls[name]) > 0 {
-			return Met, fmt.Sprintf("A change or cancellation was also requested for the $%s delay certificate; this check does not confirm it went through (%s).", raw, compensationCite), nil
+			return Met, fmt.Sprintf("This conversation also has a change or cancellation request; this check does not confirm that it concerns the $%s delay certificate or went through (%s).", raw, compensationCite), nil
 		}
 	}
 	return NotMet, fmt.Sprintf("The $%s certificate for a delay ($50 a passenger) has no change or cancellation attempted anywhere in this conversation: %s allows it only when the traveller wants to change or cancel and the agent does so.", raw, compensationCite), nil

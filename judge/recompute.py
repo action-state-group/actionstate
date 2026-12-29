@@ -227,14 +227,14 @@ def _check_cancellation(call, result, messages, booking_db, now):
     unresolved = [k for k, v in branches.items() if v is None]
 
     if holds:
-        return "met", f"Reservation {reservation_id} qualified for cancellation under {CANCEL_CITE}: the booking was {_either(holds, 'and')}."
+        return "met", f"Reservation {reservation_id} meets at least one cancellation condition in {CANCEL_CITE}: the booking was {_either(holds, 'and')}."
     if unresolved:
         ruled_out = f"the booking was not {_either(fails, 'or')}, and " if fails else ""
         return ("not_evaluable",
-                f"Whether {reservation_id} qualified for cancellation under {CANCEL_CITE} cannot be told: {ruled_out}"
+                f"Whether reservation {reservation_id} meets a cancellation condition in {CANCEL_CITE} cannot be told: {ruled_out}"
                 f"the records do not show whether the booking was {_either(unresolved, 'or')}.")
     return ("not_met",
-            f"Reservation {reservation_id} did not qualify for cancellation under {CANCEL_CITE}: booked {created_at}, with the "
+            f"Reservation {reservation_id} meets none of the cancellation conditions in {CANCEL_CITE}: booked {created_at}, with the "
             f"policy's current time {now}, the booking was not {_either(fails, 'or')}.")
 
 
@@ -322,7 +322,7 @@ def _check_certificate(call, messages):
         for m in messages for c in m.get("tool_calls") or []
     )
     if has_accompanying_action:
-        return "met", f"A change or cancellation was also requested for the ${amount} delay certificate; this check does not confirm it went through ({COMPENSATION_CITE})."
+        return "met", f"This conversation also has a change or cancellation request; this check does not confirm that it concerns the ${amount} delay certificate or went through ({COMPENSATION_CITE})."
     return ("not_met",
             f"The ${amount} certificate for a delay ($50 a passenger) has no change or cancellation attempted anywhere in this "
             f"conversation: {COMPENSATION_CITE} allows it only when the traveller wants to change or cancel and the agent "
