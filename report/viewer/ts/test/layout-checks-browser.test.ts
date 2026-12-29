@@ -1787,17 +1787,20 @@ describe.skipIf(executablePath === undefined)(
             ]);
             await tab.evaluate(showPanel, [i, true] as [number, boolean]);
             if (panel.name.includes("half") !== (kind === "half")) continue;
+            const sideways = async () =>
+              (await violations(tab, page, "light")).filter((v) =>
+                v.startsWith(`V3-sideways-scroll:${panel.name}`),
+              );
+            // The panel as drawn holds; with the defect below it does not.
+            expect(await sideways(), `${page.id}: ${panel.name}`).toEqual([]);
             // Through the CSSOM: the page's policy takes no added stylesheet.
             await tab.evaluate((id) => {
               for (const el of document.getElementById(id)!.children)
                 (el as HTMLElement).style.minWidth = "700px";
             }, panel.name);
-            expect(
-              (await violations(tab, page, "light")).filter((v) =>
-                v.startsWith(`V3-sideways-scroll:${panel.name}`),
-              ),
-              `${page.id}: ${panel.name}`,
-            ).not.toEqual([]);
+            expect(await sideways(), `${page.id}: ${panel.name}`).not.toEqual(
+              [],
+            );
             found.add(kind);
             break;
           }
