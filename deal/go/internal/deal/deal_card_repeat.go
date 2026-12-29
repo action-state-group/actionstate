@@ -72,11 +72,16 @@ func actedInThisDeal(state dealState, snap dealSnapshot, currency string, events
 		return false
 	}
 	class := dealActionClass(state.open.Type, snap.Action, "")
+	// The rules read the opening currency where the step states none, the card
+	// the deal's current one: either counts.
+	in := func(c string) bool {
+		c = cli.FirstNonEmpty(c, state.open.Terms.Currency)
+		return strings.EqualFold(c, currency) || strings.EqualFold(c, state.open.Terms.Currency)
+	}
 	return slices.ContainsFunc(events, func(se sealedEvent) bool {
 		a := se.Event.Act
 		if se.Event.Kind != "act" || a == nil || a.AmountMinor == nil || *a.AmountMinor != *snap.AmountMinor ||
-			dealActionClass(state.open.Type, a.Action, "") != class ||
-			!strings.EqualFold(cli.FirstNonEmpty(a.Currency, state.open.Terms.Currency), currency) {
+			dealActionClass(state.open.Type, a.Action, "") != class || !in(a.Currency) {
 			return false
 		}
 		sent, ok := actSnapshot(events, a.AuthorizedBy)
