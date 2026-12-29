@@ -12,8 +12,9 @@ set -euo pipefail
 
 ROOT=${1:-$(cd "$(dirname "$0")/../../.." && pwd)}
 VIEWER=github.com/action-state-group/actionstate/report/viewer/go
-RUNTIME=pageruntime/evidence-graph.iife.js.sha256
-want=$(cat "$ROOT/report/viewer/go/$RUNTIME")
+RUNTIME=pageruntime/evidence-graph.iife.js
+want=$ROOT/report/viewer/go/$RUNTIME
+[ -s "$want" ] || { echo "check-viewer-runtime.sh: $want is missing" >&2; exit 1; }
 
 status=0 linked=0
 for dir in plugin/go deal/go report/go internal/plugin judge/go; do
@@ -26,8 +27,9 @@ for dir in plugin/go deal/go report/go internal/plugin judge/go; do
   version=$(printf '%s\n' "$versions" | sed '/^$/d' | sort -u)
   [ -n "$version" ] || continue
   linked=$((linked + 1))
-  got=$(cat "$(go -C "$ROOT/$dir" list -m -f '{{.Dir}}' "$VIEWER")/$RUNTIME") || got=""
-  if [ "$got" != "$want" ]; then
+  got=$(go -C "$ROOT/$dir" list -m -f '{{.Dir}}' "$VIEWER")/$RUNTIME
+  # The script itself, not its recorded checksum: it is what a launcher embeds.
+  if ! cmp -s "$want" "$got"; then
     echo "check-viewer-runtime.sh: $dir builds pages with report/viewer/go $version, whose page runtime is not this tree's; tag report/viewer/go ahead and raise the pin" >&2
     status=1
   fi
