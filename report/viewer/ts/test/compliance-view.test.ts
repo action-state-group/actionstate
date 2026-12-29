@@ -977,9 +977,10 @@ describe("an EU session card for a session whose only applicable tests are infor
 
   it("counts, on a clean conversation, the requirements it met of those that applied (#3994)", async () => {
     const card = (await cards([], allMet("task-1")))[second]!;
-    expect(pills(card)).toEqual([
-      expect.stringMatching(/^ok: Met in (\d+) of \1 requirements?$/u),
-    ]);
+    expect(pills(card)).toEqual(["ok: Met in 3 of 3 requirements"]);
+    // An informational requirement decides nothing, so it is not counted.
+    const one = (await cards([ids[0]!], allMet("task-1")))[second]!;
+    expect(pills(one)).toEqual(["ok: Met in 2 of 2 requirements"]);
   });
 
   it("reads only informational requirements applied, whatever the raw verdicts: not met, then met", async () => {
