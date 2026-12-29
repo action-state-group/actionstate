@@ -18,10 +18,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
+	"testing/cryptotest"
 	"time"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -36,8 +39,10 @@ import (
 //
 // Every expected file under testdata/pinned/v1_events/ was generated from the
 // released deal/go/v0.51.0 tag (see testdata/pinned/v1_events/README.md).
-// No network, no wall clock, no system randomness, and no patched package
-// functions are used: every key, secret, nonce, and timestamp is fixed.
+// No network, no wall clock, no unseeded system randomness, and no patched
+// package functions are used: every key, secret, nonce, and timestamp is fixed,
+// and tests that exercise crypto/rand (xdealv1.NewNonce and fixStep per-text
+// nonces) seed it deterministically via testing/cryptotest.SetGlobalRandom.
 
 const pv1Dir = "testdata/pinned/v1_events"
 
@@ -1101,11 +1106,20 @@ type pv1StoreFixture struct {
 
 func newPV1StoreFixture(t *testing.T, label string, migrate bool) *pv1StoreFixture {
 	t.Helper()
+	return newPV1StoreFixtureWithKeys(
+		t,
+		label,
+		migrate,
+		pv1Ed25519Key("own-signing"),
+		pv1Ed25519Key("own-checkpoint"),
+		pv1Ed25519Key("peer-signing"),
+	)
+}
+
+func newPV1StoreFixtureWithKeys(t *testing.T, label string, migrate bool, ownKey, cpKey, peerKey ed25519.PrivateKey) *pv1StoreFixture {
+	t.Helper()
 	ctx := t.Context()
 	dir := t.TempDir()
-	ownKey := pv1Ed25519Key("own-signing")
-	cpKey := pv1Ed25519Key("own-checkpoint")
-	peerKey := pv1Ed25519Key("peer-signing")
 
 	ownSeedPath := filepath.Join(dir, "signing.seed")
 	cpSeedPath := filepath.Join(dir, "checkpoint.seed")
@@ -1215,14 +1229,24 @@ func newPV1StoreFixture(t *testing.T, label string, migrate bool) *pv1StoreFixtu
 
 func (f *pv1StoreFixture) offerBuyerDeal(label string) dealapi.Sent {
 	f.t.Helper()
-	body := xdealv1.ProposeBody{
-		Role: xdealv1.RoleBuyer,
-		To:   xdealv1.Some(pv1PubHex(f.peerKey)),
-		Terms: dealprofile.Terms{
+	return f.offerDeal(
+		xdealv1.RoleBuyer,
+		xdealv1.Some(pv1PubHex(f.peerKey)),
+		dealprofile.Terms{
 			Item:       "example lamp",
 			PriceMinor: pv1Int64Ptr(4500),
 			Currency:   "USD",
 		},
+		label,
+	)
+}
+
+func (f *pv1StoreFixture) offerDeal(role string, to xdealv1.Null[string], terms dealprofile.Terms, label string) dealapi.Sent {
+	f.t.Helper()
+	body := xdealv1.ProposeBody{
+		Role:       role,
+		To:         to,
+		Terms:      terms,
 		PackDigest: pv1Hex32("pack-digest"),
 		AgreeBy:    "2026-11-02T10:00:00Z",
 		TermsRows: xdealv1.TermsRows{
@@ -1384,7 +1408,7 @@ func TestPinnedV1EventsStoreOps(t *testing.T) {
 		}
 		base := []sealedEvent{openSealed, intentSealed}
 
-		captureStepBuild := func(name string, p v1PendingStep, facts dealapi.StepFacts) {
+		captureStepBuild := func(name string, p v1PendingStep, facts dealapi.StepFacts) error {
 			parts, bErr := p.step.Build(facts)
 			c := pv1StepBuildCase{Name: name}
 			if bErr != nil {
@@ -1416,6 +1440,7 @@ func TestPinnedV1EventsStoreOps(t *testing.T) {
 				}{Local: c.LocalJCS, Digest: c.Digest, Record: c.RecordJCS})
 			}
 			stepBuildCases = append(stepBuildCases, c)
+			return bErr
 		}
 
 		// Textless detail_change step through v1Step (builds JournalRecord).
@@ -1461,10 +1486,14 @@ func TestPinnedV1EventsStoreOps(t *testing.T) {
 		}, false), dealapi.StepFacts{N: 3, Prev: intentSealed.Digest, At: "2026-11-01T09:06:00Z"})
 
 		// v1Step drift on N -> stepsMovedError.
-		captureStepBuild("v1Step_drift_n_returns_stepsMovedError", s.v1Step(pv1DealID, base, dealEvent{
+		driftNErr := captureStepBuild("v1Step_drift_n_returns_stepsMovedError", s.v1Step(pv1DealID, base, dealEvent{
 			Kind:     "evidence",
 			Evidence: &dealEvidence{About: "drift", Source: "agent"},
 		}, false), dealapi.StepFacts{N: 99, Prev: intentSealed.Digest, At: "2026-11-01T09:06:00Z"})
+		var movedN *stepsMovedError
+		require.ErrorAs(t, driftNErr, &movedN)
+		assert.Equal(t, pv1DealID, movedN.dealID)
+		assert.False(t, movedN.afterRecord)
 
 		// v1LocalStep for textless act -> keeps caller at and digest, Record == nil.
 		captureStepBuild("v1LocalStep_act_keeps_at_and_digest", s.v1LocalStep(pv1DealID, base, dealEvent{
@@ -1473,10 +1502,14 @@ func TestPinnedV1EventsStoreOps(t *testing.T) {
 		}, "2026-11-01T09:07:00Z", pv1Hex32("book-act-digest")), dealapi.StepFacts{N: 3, Prev: intentSealed.Digest, At: "2026-11-01T09:99:00Z"})
 
 		// v1LocalStep drift on Prev -> stepsMovedError.
-		captureStepBuild("v1LocalStep_drift_prev_returns_stepsMovedError", s.v1LocalStep(pv1DealID, base, dealEvent{
+		driftPrevErr := captureStepBuild("v1LocalStep_drift_prev_returns_stepsMovedError", s.v1LocalStep(pv1DealID, base, dealEvent{
 			Kind: "act",
 			Act:  &dealAct{Action: "pay"},
 		}, "2026-11-01T09:07:00Z", pv1Hex32("book-act-digest")), dealapi.StepFacts{N: 3, Prev: pv1Hex32("wrong-prev"), At: "2026-11-01T09:07:00Z"})
+		var movedPrev *stepsMovedError
+		require.ErrorAs(t, driftPrevErr, &movedPrev)
+		assert.Equal(t, pv1DealID, movedPrev.dealID)
+		assert.False(t, movedPrev.afterRecord)
 	}
 
 	// 2. Full storeV1 + sealV1Step + sealV1 + v1Events + v1StoredEvents round-trip
@@ -1884,4 +1917,466 @@ func TestPinnedV1EventsStoreOps(t *testing.T) {
 		UnsentDealsRows: unsentDealsRows,
 	}
 	pv1Compare(t, "store_ops.json", pv1Marshal(t, suite))
+}
+
+// --- Seeded crypto/rand suite: v1Record Nonce bytes ---
+
+type pv1RecordNonceCase struct {
+	Name         string `json:"name"`
+	RecordType   string `json:"record_type"`
+	Nonce        string `json:"nonce"`
+	BlockJCS     string `json:"block_jcs"`
+	BodyJCS      string `json:"body_jcs"`
+	CombinedHash string `json:"combined_jcs_sha256"`
+}
+
+type pv1RecordNonceSuite struct {
+	Target string               `json:"target"`
+	Seed   uint64               `json:"cryptotest_seed"`
+	Cases  []pv1RecordNonceCase `json:"cases"`
+}
+
+func TestPinnedV1EventsRecordNonces(t *testing.T) {
+	const seed uint64 = 405401
+	cryptotest.SetGlobalRandom(t, seed)
+
+	dkey := dealprofile.DealKey(pv1Secret32("v1record"), pv1DealID)
+	s := &dealSession{dkey: dkey, secret: pv1Secret32("v1record")}
+	sellerKeyHex := pv1PubHex(pv1Ed25519Key("seller"))
+
+	t0 := pv1BaseTime
+	t1 := t0.Add(time.Minute)
+	t2 := t0.Add(2 * time.Minute)
+	t3 := t0.Add(3 * time.Minute)
+
+	openEv := pv1FixEvent(pv1DealID, nil, t0, pv1BuyerOpenEvent())
+	openRaw, err := json.Marshal(openEv)
+	require.NoError(t, err)
+	openSealed := sealedEvent{
+		CapsuleID: v1EventID(pv1DealID, 1),
+		Digest:    digestBytesHex(openRaw),
+		Sequence:  1,
+		Event:     openEv,
+	}
+	intentOpenEv := pv1FixEvent(pv1DealID, []sealedEvent{openSealed}, t1, dealEvent{
+		Kind:   "intent",
+		Intent: &openEv.Open.Intent,
+		Seller: &dealSeller{Key: pv1StringPtr(sellerKeyHex), Name: "Example Seller", Domain: "seller.example"},
+	})
+	intentOpenEv.Journey = ""
+	intentSealed := sealedEvent{
+		CapsuleID: v1EventID(pv1DealID, 2),
+		Digest:    pv1Hex32("opening-intent-digest"),
+		Sequence:  2,
+		Event:     intentOpenEv,
+	}
+	baseEvents := []sealedEvent{openSealed, intentSealed}
+
+	snapEv := pv1FixEvent(pv1DealID, baseEvents, t2, dealEvent{
+		Kind: "snapshot",
+		Snapshot: &dealSnapshot{
+			Action:      "pay",
+			AmountMinor: pv1Int64Ptr(4500),
+			PaymentRef:  pv1Hex32("ln-payment-hash"),
+			Terms:       &dealTerms{Item: "example lamp", PriceMinor: pv1Int64Ptr(4500), Currency: "USD"},
+			Recourse:    &dealRecourse{Rail: "card", Refundable: pv1BoolPtr(true)},
+		},
+	})
+	snapSealed := sealedEvent{
+		CapsuleID: v1EventID(pv1DealID, 3),
+		Digest:    pv1Hex32("snap-3-digest"),
+		Sequence:  3,
+		Event:     snapEv,
+	}
+	eventsWithSnap := append(slices.Clone(baseEvents), snapSealed)
+
+	verdictEv := pv1FixEvent(pv1DealID, eventsWithSnap, t3, dealEvent{
+		Kind: "check",
+		Check: &dealCheckResult{
+			Action:      "pay",
+			Snapshot:    snapSealed.CapsuleID,
+			Verdict:     "pause",
+			Differences: []dealDifference{{Question: "safety", Rule: "rules_escalate"}},
+			Unverified:  []string{},
+			Notes:       []string{},
+			Card:        "Pay $45 to Example Seller?",
+			Options:     []dealOption{{ID: "hold", Label: "Hold"}, {ID: "proceed", Label: "Pay $45"}},
+			Remote:      dealRemoteResult{Status: "not_configured"},
+			Rules: &dealRules{
+				Status:           "evaluated",
+				RulesetID:        "example-pack",
+				DefinitionDigest: pv1Hex32("pack-def"),
+				CheckerSHA256:    pv1Hex32("checker-bin"),
+				Verdict:          "escalate",
+				History:          &dealRulesHistory{Days: 30, Acts: 0, Complete: true},
+				ReceivedHistory: &xdealv1.ReceivedHistoryDigests{
+					HistorySHA256: []string{pv1Hex32("hist-doc-1")},
+					InputSHA256:   pv1Hex32("hist-input"),
+					AloneDeny:     true,
+				},
+				InputID: pv1Hex32("rules-input-rec"),
+			},
+		},
+	})
+
+	sOpen := pv1FixEvent(pv1DealID, nil, t0, pv1SellerOpenEvent())
+	sOpenRaw, err := json.Marshal(sOpen)
+	require.NoError(t, err)
+	sOpenSealed := sealedEvent{
+		CapsuleID: v1EventID(pv1DealID, 1),
+		Digest:    digestBytesHex(sOpenRaw),
+		Sequence:  1,
+		Event:     sOpen,
+	}
+	sIntent := pv1FixEvent(pv1DealID, []sealedEvent{sOpenSealed}, t1, dealEvent{
+		Kind:   "intent",
+		Intent: &sOpen.Open.Intent,
+	})
+	sIntent.Journey = ""
+	sIntentSealed := sealedEvent{
+		CapsuleID: v1EventID(pv1DealID, 2),
+		Digest:    pv1Hex32("seller-intent-digest"),
+		Sequence:  2,
+		Event:     sIntent,
+	}
+	prevOrd := []string{"condition"}
+	newOrd := []string{"condition", "authenticity"}
+	sProp := pv1FixEvent(pv1DealID, []sealedEvent{sOpenSealed, sIntentSealed}, t2, dealEvent{
+		Kind: "intent",
+		Intent: &dealIntent{
+			Verbatim:               "allow share_contact and also state authenticity",
+			PartyRole:              dealRoleSeller,
+			Allowed:                []string{"offer", "commit", "share_contact"},
+			OrderedRepresentations: &newOrd,
+		},
+	})
+	sPropSealed := sealedEvent{
+		CapsuleID: v1EventID(pv1DealID, 3),
+		Digest:    pv1Hex32("seller-prop-digest"),
+		Sequence:  3,
+		Event:     sProp,
+	}
+	sellerEvents := []sealedEvent{sOpenSealed, sIntentSealed, sPropSealed}
+	appEv := pv1FixEvent(pv1DealID, sellerEvents, t3, dealEvent{
+		Kind: "approval",
+		Approval: &dealApproval{
+			Check:    sPropSealed.CapsuleID,
+			Choice:   "confirm_limits",
+			Approver: "user",
+			Said:     "yes, update the limits",
+			Proceed:  true,
+			Limits: &dealLimits{
+				Previous: dealLimitSet{
+					Allowed:                []string{"offer", "commit"},
+					OrderedRepresentations: &prevOrd,
+				},
+				New: dealLimitSet{
+					Allowed:                []string{"offer", "commit", "share_contact"},
+					OrderedRepresentations: &newOrd,
+				},
+			},
+		},
+	})
+
+	capture := func(name string, events []sealedEvent, ev dealEvent) pv1RecordNonceCase {
+		rec, recErr := s.v1Record(events, ev)
+		require.NoError(t, recErr, name)
+		blockJCS, _ := pv1JCS(t, rec.Block)
+		bodyJCS, _ := pv1JCS(t, rec.Body)
+		_, sum := pv1JCS(t, struct {
+			RecordType string          `json:"record_type"`
+			Nonce      string          `json:"nonce"`
+			Block      json.RawMessage `json:"block"`
+			Body       json.RawMessage `json:"body"`
+		}{
+			RecordType: rec.RecordType,
+			Nonce:      rec.Nonce,
+			Block:      json.RawMessage(blockJCS),
+			Body:       json.RawMessage(bodyJCS),
+		})
+		return pv1RecordNonceCase{
+			Name:         name,
+			RecordType:   rec.RecordType,
+			Nonce:        rec.Nonce,
+			BlockJCS:     blockJCS,
+			BodyJCS:      bodyJCS,
+			CombinedHash: sum,
+		}
+	}
+
+	cases := []pv1RecordNonceCase{
+		capture("check_with_payment_ref", baseEvents, snapEv),
+		capture("verdict_with_received_history_and_rules_input", eventsWithSnap, verdictEv),
+		capture("approval_confirm_limits_strips_ordered_representations", sellerEvents, appEv),
+		capture("intent_no_nonce", []sealedEvent{openSealed}, intentOpenEv),
+	}
+
+	suite := pv1RecordNonceSuite{
+		Target: "deal/go/internal/deal.(*dealSession).v1Record (seeded Nonce bytes)",
+		Seed:   seed,
+		Cases:  cases,
+	}
+	pv1Compare(t, "v1_record_nonces.json", pv1Marshal(t, suite))
+}
+
+// --- Seeded crypto/rand suite: openV1 success paths & useV1Note("intent") ---
+
+type pv1OpenV1SuccessCase struct {
+	Name                string `json:"name"`
+	Seed                uint64 `json:"cryptotest_seed"`
+	DealID              string `json:"deal_id"`
+	Opened              *bool  `json:"opened,omitempty"`
+	EventsJCS           string `json:"events_jcs,omitempty"`
+	EventsSHA256        string `json:"events_jcs_sha256,omitempty"`
+	StoredEventsJCS     string `json:"stored_events_jcs,omitempty"`
+	LiveEventsJCS       string `json:"live_events_jcs,omitempty"`
+	JournalJCS          string `json:"journal_records_jcs,omitempty"`
+	JournalSHA256       string `json:"journal_records_sha256,omitempty"`
+	SecondCallOpened    *bool  `json:"second_call_opened,omitempty"`
+	SecondCallEventsJCS string `json:"second_call_events_jcs,omitempty"`
+	ErrorKind           string `json:"error_kind,omitempty"`
+	Error               string `json:"error,omitempty"`
+	SafeError           string `json:"safe_error,omitempty"`
+}
+
+type pv1OpenV1Suite struct {
+	Target string                 `json:"target"`
+	Cases  []pv1OpenV1SuccessCase `json:"cases"`
+}
+
+func TestPinnedV1EventsOpenV1(t *testing.T) {
+	ctx := t.Context()
+
+	buyerTermsWithHandover := dealprofile.Terms{
+		Item:         "example lamp",
+		Quantity:     pv1Int64Ptr(2),
+		PriceMinor:   pv1Int64Ptr(4500),
+		DepositMinor: pv1Int64Ptr(500),
+		Currency:     "USD",
+		When:         "2026-11-05",
+		Place:        "Example Depot",
+		Handover:     "shipped",
+		Conditions:   map[string]string{"warranty": "30d"},
+	}
+	buyerOpening := []byte(`{"type":"purchase","channel":"web","who":{"name":"Example Seller","domain":"seller.example"},"recourse":{"rail":"card","refundable":true}}`)
+	buyerOpeningNoDomain := []byte(`{"type":"purchase","channel":"web","who":{"name":"Corner Shop"},"recourse":{"rail":"card","refundable":true}}`)
+	buyerIntent := []byte(`{"verbatim":"buy the example lamp for at most 50 USD","max_total_minor":5000,"allowed":["pay"]}`)
+
+	sellerOpening := []byte(`{"type":"purchase","channel":"web","who":{"name":"Example Buyer","domain":"buyer.example"},"recourse":{"rail":"card","refundable":true}}`)
+	sellerIntent := []byte(`{"verbatim":"sell the example lamp for at least 40 USD","min_total_minor":4000,"allowed":["offer","commit"]}`)
+
+	var cases []pv1OpenV1SuccessCase
+
+	recordSuccess := func(name string, seed uint64, s *dealSession, dealID string, opened *bool, evs []sealedEvent, secondOpened *bool, secondEvs []sealedEvent) {
+		stored, err := s.v1StoredEvents(ctx, dealID)
+		require.NoError(t, err, name)
+		live, err := s.v1Events(ctx, dealID)
+		require.NoError(t, err, name)
+		journal, err := s.store.DealJournal(ctx, dealID)
+		require.NoError(t, err, name)
+
+		evsJCS, evsSum := pv1JCS(t, summarizeSealedEvents(evs))
+		storedJCS, _ := pv1JCS(t, summarizeSealedEvents(stored))
+		liveJCS, _ := pv1JCS(t, summarizeSealedEvents(live))
+		journalJCS, journalSum := pv1JCS(t, journal)
+
+		c := pv1OpenV1SuccessCase{
+			Name:            name,
+			Seed:            seed,
+			DealID:          dealID,
+			Opened:          opened,
+			EventsJCS:       evsJCS,
+			EventsSHA256:    evsSum,
+			StoredEventsJCS: storedJCS,
+			LiveEventsJCS:   liveJCS,
+			JournalJCS:      journalJCS,
+			JournalSHA256:   journalSum,
+		}
+		if secondOpened != nil {
+			c.SecondCallOpened = secondOpened
+			c.SecondCallEventsJCS, _ = pv1JCS(t, summarizeSealedEvents(secondEvs))
+		}
+		cases = append(cases, c)
+	}
+
+	recordRefusal := func(name string, seed uint64, dealID string, err error) {
+		require.Error(t, err, name)
+		k, txt, safe := pv1ErrInfo(err)
+		cases = append(cases, pv1OpenV1SuccessCase{
+			Name:      name,
+			Seed:      seed,
+			DealID:    dealID,
+			ErrorKind: k,
+			Error:     txt,
+			SafeError: safe,
+		})
+	}
+
+	// 1. Buyer own offer with non-empty Handover ("shipped"), To: Some(peerKey), default materiality ("none").
+	// Covers: buyer Handover reset, default Materiality Ref(), v1OpeningSeller(own, To: Some), opening digest -> step 2 Prev.
+	{
+		const seed uint64 = 405411
+		f := newPV1StoreFixture(t, "openv1-buyer-default", true)
+		offer := f.offerDeal(xdealv1.RoleBuyer, xdealv1.Some(pv1PubHex(f.peerKey)), buyerTermsWithHandover, "offer-openv1-buyer-default")
+		s := f.session
+		s.dkey = dealprofile.DealKey(s.secret, offer.DealID)
+
+		cryptotest.SetGlobalRandom(t, seed)
+		evs, err := s.openV1(ctx, offer.DealID, buyerIntent, buyerOpening)
+		require.NoError(t, err)
+		require.Len(t, evs, 2)
+		recordSuccess("openV1_buyer_clears_handover_default_materiality", seed, s, offer.DealID, nil, evs, nil, nil)
+	}
+
+	// 2. Buyer own offer with To: null, Handover: "in_person", pinned built-in materiality ("builtin:neutral").
+	// Covers: dealcheck.PinnedMateriality non-nil predicate Ref(), v1OpeningSeller(own, To: null) -> Seller.Key == nil, no domain.
+	{
+		const seed uint64 = 405412
+		f := newPV1StoreFixture(t, "openv1-buyer-pinned-mat", true)
+		terms := buyerTermsWithHandover
+		terms.Handover = "in_person"
+		offer := f.offerDeal(xdealv1.RoleBuyer, xdealv1.NullOf[string](), terms, "offer-openv1-buyer-pinned-mat")
+		s := f.session
+		s.dkey = dealprofile.DealKey(s.secret, offer.DealID)
+		require.NoError(t, dealcheck.PinMateriality(&s.p, "builtin:neutral"))
+
+		cryptotest.SetGlobalRandom(t, seed)
+		evs, err := s.openV1(ctx, offer.DealID, buyerIntent, buyerOpeningNoDomain)
+		require.NoError(t, err)
+		require.Len(t, evs, 2)
+		recordSuccess("openV1_buyer_pinned_materiality_null_to", seed, s, offer.DealID, nil, evs, nil, nil)
+	}
+
+	// 3. Buyer received offer from seller (Own == false, Handover == "shipped").
+	// Covers: v1OpeningSeller(received offer) -> Seller.Key == offer.Signer, buyer Handover reset.
+	{
+		const seed uint64 = 405413
+		sellerKey := pv1Ed25519Key("openv1-seller-signing")
+		sellerCP := pv1Ed25519Key("openv1-seller-checkpoint")
+		buyerKey := pv1Ed25519Key("openv1-buyer-signing")
+		buyerCP := pv1Ed25519Key("openv1-buyer-checkpoint")
+
+		sellerFix := newPV1StoreFixtureWithKeys(t, "openv1-received-seller", true, sellerKey, sellerCP, buyerKey)
+		buyerFix := newPV1StoreFixtureWithKeys(t, "openv1-received-buyer", true, buyerKey, buyerCP, sellerKey)
+
+		offer := sellerFix.offerDeal(xdealv1.RoleSeller, xdealv1.Some(pv1PubHex(buyerKey)), buyerTermsWithHandover, "offer-openv1-from-seller")
+		sent, err := xdealv1.VerifySent(offer.Pair, nil)
+		require.NoError(t, err)
+		require.NoError(t, buyerFix.session.store.NoteReceived(ctx, dealapi.Received{Sent: &sent, Pair: offer.Pair}))
+
+		s := buyerFix.session
+		s.dkey = dealprofile.DealKey(s.secret, offer.DealID)
+
+		cryptotest.SetGlobalRandom(t, seed)
+		evs, err := s.openV1(ctx, offer.DealID, buyerIntent, buyerOpening)
+		require.NoError(t, err)
+		require.Len(t, evs, 2)
+		recordSuccess("openV1_buyer_received_offer_uses_signer_key", seed, s, offer.DealID, nil, evs, nil, nil)
+	}
+
+	// 4. Seller own offer with non-empty Handover ("shipped").
+	// Covers: Handover preserved when role == seller, normalizeOpen sets OrderedRepresentations = [], Seller == nil.
+	{
+		const seed uint64 = 405414
+		f := newPV1StoreFixture(t, "openv1-seller-handover", true)
+		offer := f.offerDeal(xdealv1.RoleSeller, xdealv1.Some(pv1PubHex(f.peerKey)), buyerTermsWithHandover, "offer-openv1-seller")
+		s := f.session
+		s.dkey = dealprofile.DealKey(s.secret, offer.DealID)
+
+		cryptotest.SetGlobalRandom(t, seed)
+		evs, err := s.openV1(ctx, offer.DealID, sellerIntent, sellerOpening)
+		require.NoError(t, err)
+		require.Len(t, evs, 2)
+		recordSuccess("openV1_seller_preserves_handover_nil_seller", seed, s, offer.DealID, nil, evs, nil, nil)
+	}
+
+	// 5. Real useV1Note with kind == "intent" opening an empty v1 deal, then a follow-up useV1Note read.
+	{
+		const seed uint64 = 405415
+		f := newPV1StoreFixture(t, "use-v1-note-open", true)
+		offer := f.offerDeal(xdealv1.RoleBuyer, xdealv1.Some(pv1PubHex(f.peerKey)), buyerTermsWithHandover, "offer-use-v1-note-open")
+		s := f.session
+		s.dkey = nil
+		s.v1 = false
+
+		cryptotest.SetGlobalRandom(t, seed)
+		evs, opened, err := s.useV1Note(ctx, offer.DealID, "intent", buyerIntent, buyerOpening)
+		require.NoError(t, err)
+		require.True(t, opened)
+		require.Len(t, evs, 2)
+
+		evs2, opened2, err := s.useV1Note(ctx, offer.DealID, "message", nil, nil)
+		require.NoError(t, err)
+		require.False(t, opened2)
+		require.Len(t, evs2, 2)
+
+		recordSuccess("useV1Note_intent_opens_deal_and_subsequent_read", seed, s, offer.DealID, pv1BoolPtr(opened), evs, pv1BoolPtr(opened2), evs2)
+	}
+
+	// 6. Refusal: corrupt offer record in deal_sent (valid agree record stored under kind = propose).
+	{
+		const seed uint64 = 405416
+		f := newPV1StoreFixture(t, "openv1-corrupt-offer", true)
+		offer := f.offerBuyerDeal("offer-openv1-corrupt")
+		cancel, err := f.session.store.CancelOffer(ctx, offer.Digest, "cancel-for-corrupt-payload")
+		require.NoError(t, err)
+
+		var cancelPayload []byte
+		require.NoError(t, f.session.db.QueryRowContext(ctx,
+			`SELECT payload FROM deal_sent WHERE record_digest=?`, cancel.Digest,
+		).Scan(&cancelPayload))
+		_, err = f.session.db.ExecContext(ctx,
+			`UPDATE deal_sent SET payload=? WHERE record_digest=? AND kind=?`,
+			cancelPayload, offer.Digest, xdealv1.TypePropose,
+		)
+		require.NoError(t, err)
+
+		cryptotest.SetGlobalRandom(t, seed)
+		_, openErr := f.session.openV1(ctx, offer.DealID, buyerIntent, buyerOpening)
+		recordRefusal("openV1_refuse_corrupt_offer", seed, offer.DealID, openErr)
+	}
+
+	// 7. Refusal: profile materiality predicate set without pinned digest.
+	{
+		const seed uint64 = 405417
+		f := newPV1StoreFixture(t, "openv1-unpinned-mat", true)
+		offer := f.offerBuyerDeal("offer-openv1-unpinned-mat")
+		f.session.p.Materiality.Predicate = "builtin:neutral"
+		f.session.p.Materiality.Digest = ""
+
+		cryptotest.SetGlobalRandom(t, seed)
+		_, openErr := f.session.openV1(ctx, offer.DealID, buyerIntent, buyerOpening)
+		recordRefusal("openV1_refuse_unpinned_materiality", seed, offer.DealID, openErr)
+	}
+
+	// 8. Refusal: intent.asked bank_account carries a fingerprint instead of the account number (notedAccounts).
+	{
+		const seed uint64 = 405418
+		f := newPV1StoreFixture(t, "openv1-noted-accounts", true)
+		offer := f.offerBuyerDeal("offer-openv1-noted-accounts")
+		fp := "ending 0000 sha256-" + strings.Repeat("0", 64)
+		badAskedIntent := []byte(`{"verbatim":"buy the example lamp","allowed":["pay"],"asked":{"conditions":{"bank_account":"` + fp + `"}}}`)
+
+		cryptotest.SetGlobalRandom(t, seed)
+		_, openErr := f.session.openV1(ctx, offer.DealID, badAskedIntent, buyerOpening)
+		recordRefusal("openV1_refuse_noted_accounts_fingerprint", seed, offer.DealID, openErr)
+	}
+
+	// 9. Refusal: normalizeOpen refuses buyer intent with ordered_representations.
+	{
+		const seed uint64 = 405419
+		f := newPV1StoreFixture(t, "openv1-normalize-refuse", true)
+		offer := f.offerBuyerDeal("offer-openv1-normalize-refuse")
+		badOrderedIntent := []byte(`{"verbatim":"buy the example lamp","allowed":["pay"],"ordered_representations":["condition"]}`)
+
+		cryptotest.SetGlobalRandom(t, seed)
+		_, openErr := f.session.openV1(ctx, offer.DealID, badOrderedIntent, buyerOpening)
+		recordRefusal("openV1_refuse_buyer_ordered_representations", seed, offer.DealID, openErr)
+	}
+
+	suite := pv1OpenV1Suite{
+		Target: "deal/go/internal/deal.(*dealSession).openV1 and useV1Note (seeded success & remaining refusals)",
+		Cases:  cases,
+	}
+	pv1Compare(t, "open_v1.json", pv1Marshal(t, suite))
 }

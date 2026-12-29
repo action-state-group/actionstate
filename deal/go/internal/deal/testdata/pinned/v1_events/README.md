@@ -7,21 +7,21 @@ or read by `deal/go/internal/deal/deal_v1_events.go`:
 |---|---|
 | `pure.json` | `v1NoteRefusal`, `v1EventID`, `digestBytesHex`, `v1EventsOf`, `stepsMovedError`, `afterRecord`, `afterRecordStep`, `sellerMember`, `v1OpeningSeller`, `dealTermsOf` |
 | `v1_record.json` | `(*dealSession).v1Record` across all 11 journal record types (plus opening-ref rewrite, `payment_ref`, `received_history`, `rules_input`, `seller`, `ordered_representations` stripping, and 5 refusal paths) |
-| `store_ops.json` | `v1Step`, `v1LocalStep`, `sealV1Step`, `sealV1`, `storeV1`, `v1Events`, `v1StoredEvents`, `useV1Note`, `openV1` (refusal paths), `v1MemorySteps`, `unsentOfferDeal`, `markDealUnsent`, `v1UnsentDeals` |
+| `v1_record_nonces.json` | `(*dealSession).v1Record` exact `Nonce` bytes for `check`, `verdict`, and `approval` (plus empty-nonce control for `intent`), seeded via `testing/cryptotest.SetGlobalRandom` |
+| `store_ops.json` | `v1Step`, `v1LocalStep`, `sealV1Step`, `sealV1`, `storeV1`, `v1Events`, `v1StoredEvents`, `useV1Note`, `openV1` (initial refusal paths), `v1MemorySteps`, `unsentOfferDeal`, `markDealUnsent`, `v1UnsentDeals` |
+| `open_v1.json` | `(*dealSession).openV1` and `(*dealSession).useV1Note(..., "intent", ...)` full success paths (buyer handover reset, seller handover preservation, default and pinned materiality, own/null-to/received offers, opening digest chain) and remaining refusal paths, seeded via `testing/cryptotest.SetGlobalRandom` |
 
 ## Source release
 
 Every expected byte in this directory was generated from the released Go module
 tag **`deal/go/v0.51.0`** (commit `a51112d7699be52786cfd5ba34307b49560dd3b0`),
 using synthetic keys from fixed 32-byte seeds, fixed timestamps, fixed nonces,
-and fixed deterministic `io.Reader` streams passed into `ShelfConfig.Random`
-and `dealapi.Config.Random`. No real key, no network, no wall clock, and no
-patched package function is used.
-
-## Unpinnable without changing product code
-
-1. **`(*dealSession).v1Record` `Nonce` for `check`, `verdict`, and `approval`** (`deal_v1_events.go:357`): calls `xdealv1.NewNonce()` (`deal/go/dealprofile/xdealv1/nonce.go:16-18`), which reads directly from `crypto/rand.Read`. `v1_record.json` pins `RecordType`, `Block`, and `Body` byte-for-byte for these three types and asserts `Nonce` format (64 lowercase hex).
-2. **`(*dealSession).v1BuildStep` -> `s.fixStep` (`deal_v1_events.go:163`, `deal.go:937`) for events with committed texts** (`open`, `intent`, `message`, `claim`, `approval`, text-bearing `evidence`/`agent_move`/`disclosure`) — including the success path of `openV1`: `fixStep` draws per-text commitment nonces directly from `crypto/rand.Read`. Textless events (`change`, `counterparty_profile`, textless `evidence`, textless `act`) make 0 `crypto/rand` calls and overwrite `At` from `StepFacts.At` / caller `at`, so they are pinned end-to-end through `v1Step`, `v1LocalStep`, `sealV1Step`, `sealV1`, and `storeV1`.
+fixed deterministic `io.Reader` streams passed into `ShelfConfig.Random` and
+`dealapi.Config.Random`, and `testing/cryptotest.SetGlobalRandom` to seed
+`crypto/rand` for `xdealv1.NewNonce` (`check`/`verdict`/`approval` record
+nonces) and `fixStep` per-text commitment nonces (including `openV1` and
+`useV1Note` with `intent`). No real key, no network, no wall clock, and no
+patched package function is used. Nothing in `deal_v1_events.go` is unpinnable.
 
 ## Re-generating from `deal/go/v0.51.0`
 
