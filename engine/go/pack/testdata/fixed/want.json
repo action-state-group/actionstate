@@ -43,6 +43,15 @@
       "wording.en.sha256": "b7d8aec640f76a6a9ed813ef6c609d556a762f185358b45c4cdc1bd064f1d22b"
     }
   },
+  "deal-judged": {
+    "files": {
+      "(summary)": "c8cb6551cc5238a373a6a0794434a202e0e7d1032d6eee440adae5d233ca01fa",
+      "compiled.json": "e01ef58d7566c2015edaa498ad8039d2c41c1a56b0b0628a80022ca717e387ed",
+      "contract.json": "aff74ea45da05900b16cf51b02e18f8a234827eb1fe376488c564b7fe1fdc402",
+      "history-frame.json": "1b4824b2391cda35e4357c09c3ef09fb5b90d709135f63cfd533fcef893e8b53",
+      "receipt-obligations.json": "d2162b0151b2925852d2ef2fbebe830481bde0d482ebda49423091319c868cae"
+    }
+  },
   "dispute-readiness": {
     "files": {
       "(summary)": "8a29993ef8251e5434da7cce968e5e5e2a2e65ab2ad85ad689c4b571ac05f8a0",
