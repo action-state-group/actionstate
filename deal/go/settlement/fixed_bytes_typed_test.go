@@ -125,6 +125,7 @@ func TestFixedBytesOfVerify(t *testing.T) {
 	require.NoError(t, err)
 	terms, payer := seal(t, "terms", 0, b)
 	in := buyerPayment()
+	// seal set capsule_id to the string ComputeCapsuleID returned.
 	in.TermsRef = terms.Capsule["capsule_id"].(string)
 	paid, err := PayerObservedX402(in)
 	require.NoError(t, err)

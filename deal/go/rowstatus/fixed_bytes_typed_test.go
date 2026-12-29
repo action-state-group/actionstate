@@ -3,13 +3,16 @@ package rowstatus
 import (
 	"encoding/json"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // fixedRefusals pins what ParseInput accepts and refuses, and in which words
@@ -39,72 +42,104 @@ func TestFixedRefusalsOfParseInput(t *testing.T) {
 	}
 }
 
+// declared is the shape of the type name as rowstatus.go declares it, read
+// from the source so that the table ParseInput walks is held to it.
+func declared(t *testing.T, name string) *shape {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), "rowstatus.go", nil, 0)
+	require.NoError(t, err)
+	types := map[string]ast.Expr{}
+	ast.Inspect(file, func(n ast.Node) bool {
+		if spec, ok := n.(*ast.TypeSpec); ok {
+			types[spec.Name.Name] = spec.Type
+		}
+		return true
+	})
+	var of func(expr ast.Expr) *shape
+	of = func(expr ast.Expr) *shape {
+		switch x := expr.(type) {
+		case *ast.StarExpr:
+			s := of(x.X)
+			s.optional = true
+			return s
+		case *ast.ArrayType:
+			return &shape{element: of(x.Elt)}
+		case *ast.MapType:
+			return &shape{values: of(x.Value)}
+		case *ast.StructType:
+			s := &shape{members: map[string]*shape{}}
+			for _, f := range x.Fields.List {
+				require.NotNil(t, f.Tag, "every member is named by its tag")
+				_, tag, ok := strings.Cut(f.Tag.Value, `json:"`)
+				require.True(t, ok, f.Tag.Value)
+				member, _, _ := strings.Cut(tag, `"`)
+				member, _, _ = strings.Cut(member, ",")
+				s.members[member] = of(f.Type)
+			}
+			return s
+		case *ast.Ident:
+			if decl, ok := types[x.Name]; ok {
+				return of(decl)
+			}
+			return &shape{}
+		}
+		t.Fatalf("a member of a form the table has no shape for: %v", expr)
+		return nil
+	}
+	require.Contains(t, types, name)
+	return of(types[name])
+}
+
+// The member table ParseInput walks is Input's own types.
+func TestInputShapeIsInput(t *testing.T) {
+	assert.Equal(t, declared(t, "Input"), inputShape)
+}
+
 // Every member of every type ParseInput reads, met under its own name, under
 // another case, twice and as null: the walk's answer for each.
 func TestFixedRefusalsOfEveryMember(t *testing.T) {
+	input := declared(t, "Input")
 	var paths []string
-	var walk func(t reflect.Type, at string, depth int)
-	walk = func(typ reflect.Type, at string, depth int) {
-		for typ.Kind() == reflect.Pointer || typ.Kind() == reflect.Slice || typ.Kind() == reflect.Array || typ.Kind() == reflect.Map {
-			typ = typ.Elem()
-		}
-		if typ.Kind() != reflect.Struct || depth > 6 {
-			return
-		}
-		for i := range typ.NumField() {
-			f := typ.Field(i)
-			name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-			if name == "-" || !f.IsExported() {
-				continue
+	var walk func(s *shape, at string)
+	walk = func(s *shape, at string) {
+		for s.element != nil || s.values != nil {
+			if s.element != nil {
+				s = s.element
+			} else {
+				s = s.values
 			}
-			if name == "" {
-				name = f.Name
-			}
+		}
+		for name, member := range s.members {
 			paths = append(paths, at+name)
-			walk(f.Type, at+name+"/", depth+1)
+			walk(member, at+name+"/")
 		}
 	}
-	walk(reflect.TypeOf(Input{}), "", 0)
+	walk(input, "")
 	slices.Sort(paths)
 
 	for _, path := range paths {
 		names := strings.Split(path, "/")
 		for _, form := range []string{"null", "number", "object", "array", "upper", "twice"} {
-			raw := nest(reflect.TypeOf(Input{}), names, form)
-			_, err := ParseInput([]byte(raw))
+			_, err := ParseInput([]byte(nest(input, names, form)))
 			pin(t, path+" "+form, fmt.Sprint(err))
 		}
 	}
 }
 
-// nest is the input holding one member at the path names, in the shape typ has.
-func nest(typ reflect.Type, names []string, form string) string {
-	for typ.Kind() == reflect.Pointer {
-		typ = typ.Elem()
-	}
-	switch typ.Kind() {
-	case reflect.Slice, reflect.Array:
-		return "[" + nest(typ.Elem(), names, form) + "]"
-	case reflect.Map:
-		return `{"k":` + nest(typ.Elem(), names, form) + "}"
-	}
-	var next reflect.Type
-	for i := range typ.NumField() {
-		f := typ.Field(i)
-		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		if name == "" {
-			name = f.Name
-		}
-		if name == names[0] {
-			next = f.Type
-		}
+// nest is the input holding one member at the path names, in the shape s has.
+func nest(s *shape, names []string, form string) string {
+	switch {
+	case s.element != nil:
+		return "[" + nest(s.element, names, form) + "]"
+	case s.values != nil:
+		return `{"k":` + nest(s.values, names, form) + "}"
 	}
 	member := func(name, value string) string {
 		key, _ := json.Marshal(name)
 		return string(key) + ":" + value
 	}
 	if len(names) > 1 {
-		return "{" + member(names[0], nest(next, names[1:], form)) + "}"
+		return "{" + member(names[0], nest(s.members[names[0]], names[1:], form)) + "}"
 	}
 	value := map[string]string{"null": "null", "number": "7", "object": "{}", "array": "[]", "upper": "null", "twice": "null"}[form]
 	switch form {
@@ -114,32 +149,6 @@ func nest(typ reflect.Type, names []string, form string) string {
 		return "{" + member(names[0], value) + "," + member(names[0], value) + "}"
 	}
 	return "{" + member(names[0], value) + "}"
-}
-
-// The member table ParseInput walks is Input's own types.
-func TestInputShapeIsInput(t *testing.T) {
-	var of func(typ reflect.Type) *shape
-	of = func(typ reflect.Type) *shape {
-		s := &shape{}
-		for typ.Kind() == reflect.Pointer {
-			s.optional, typ = true, typ.Elem()
-		}
-		switch typ.Kind() {
-		case reflect.Slice, reflect.Array:
-			s.element = of(typ.Elem())
-		case reflect.Map:
-			s.values = of(typ.Elem())
-		case reflect.Struct:
-			s.members = map[string]*shape{}
-			for i := range typ.NumField() {
-				f := typ.Field(i)
-				name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-				s.members[name] = of(f.Type)
-			}
-		}
-		return s
-	}
-	assert.Equal(t, of(reflect.TypeOf(Input{})), inputShape)
 }
 
 var fixedRefusals = map[string]string{

@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // fixedRecords pins what Record.MarshalJSON writes and refuses for every body
@@ -32,14 +32,39 @@ func marshalled(r Record) string {
 // Every body type, as a pointer, a value and a nil pointer, on its own record
 // type and on another.
 func TestFixedBytesOfARecordOfEveryBody(t *testing.T) {
-	for _, rt := range RecordTypes() {
-		ptr := newBody(rt)
-		value := reflect.ValueOf(ptr).Elem().Interface().(Body)
-		none := reflect.Zero(reflect.TypeOf(ptr)).Interface().(Body)
+	bodies := []struct{ pointer, value, none Body }{
+		{&IntentBody{}, IntentBody{}, (*IntentBody)(nil)},
+		{&BaselineBody{}, BaselineBody{}, (*BaselineBody)(nil)},
+		{&MessageBody{}, MessageBody{}, (*MessageBody)(nil)},
+		{&Claim{}, Claim{}, (*Claim)(nil)},
+		{&EvidenceBody{}, EvidenceBody{}, (*EvidenceBody)(nil)},
+		{&DetailChangeBody{}, DetailChangeBody{}, (*DetailChangeBody)(nil)},
+		{&CheckBody{}, CheckBody{}, (*CheckBody)(nil)},
+		{&VerdictBody{}, VerdictBody{}, (*VerdictBody)(nil)},
+		{&ApprovalBody{}, ApprovalBody{}, (*ApprovalBody)(nil)},
+		{&ActionBody{}, ActionBody{}, (*ActionBody)(nil)},
+		{&OutcomeBody{}, OutcomeBody{}, (*OutcomeBody)(nil)},
+		{&CloseBody{}, CloseBody{}, (*CloseBody)(nil)},
+		{&DisclosureBody{}, DisclosureBody{}, (*DisclosureBody)(nil)},
+		{&SaleBody{}, SaleBody{}, (*SaleBody)(nil)},
+		{&CounterpartyProfileBody{}, CounterpartyProfileBody{}, (*CounterpartyProfileBody)(nil)},
+		{&ThreadBody{}, ThreadBody{}, (*ThreadBody)(nil)},
+		{&RulesVerdictBody{}, RulesVerdictBody{}, (*RulesVerdictBody)(nil)},
+		{&OutcomeNoteBody{}, OutcomeNoteBody{}, (*OutcomeNoteBody)(nil)},
+		{&ClaimAuthorityBody{}, ClaimAuthorityBody{}, (*ClaimAuthorityBody)(nil)},
+		{&ThreadOpenedBody{}, ThreadOpenedBody{}, (*ThreadOpenedBody)(nil)},
+		{&SaleCutBody{}, SaleCutBody{}, (*SaleCutBody)(nil)},
+		{&SaleCloseBody{}, SaleCloseBody{}, (*SaleCloseBody)(nil)},
+		{&SaleUnpostBody{}, SaleUnpostBody{}, (*SaleUnpostBody)(nil)},
+		{&AgentMoveBody{}, AgentMoveBody{}, (*AgentMoveBody)(nil)},
+	}
+	require.Len(t, bodies, len(RecordTypes()), "every record type has a body here")
+	for _, b := range bodies {
+		rt := b.value.RecordType()
 		for _, c := range []struct {
 			form string
 			body Body
-		}{{"pointer", ptr}, {"value", value}, {"nil pointer", none}} {
+		}{{"pointer", b.pointer}, {"value", b.value}, {"nil pointer", b.none}} {
 			pin(t, rt+" "+c.form, marshalled(Record{Block: Block{Profile: Profile, RecordType: rt, Seq: 1}, Body: c.body, CounterpartyClass: "x"}))
 			pin(t, rt+" "+c.form+" on another type", marshalled(Record{Block: Block{RecordType: "deal_note"}, Body: c.body}))
 		}
