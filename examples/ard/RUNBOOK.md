@@ -63,14 +63,14 @@ export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 ```
 
-**Expect:** the reset worked when it prints a line starting `removed` that ends with the demo's data folder (by default `.config/ard-commerce-demo` in your home folder). Only that data is removed; the install in `~/ard-demo` stays. On a first run that line may be all it says.
+**Expect:** the reset worked when the command ends with no error and has printed a line starting `removed` that ends with the demo's data folder (by default `.config/ard-commerce-demo` in your home folder). Only that data is removed; the install in `~/ard-demo` stays. On a first run that line may be all it says.
 
 Also normal, in some runs:
 
 - after an earlier run: a line that it stopped the demo's background programs, one that it cleared Goose's trust in the demo's recipes (a recipe is the set of instructions and settings a Goose window opens with), and `Removed the saved Maya recipe.`;
 - after a set-up with `--main` (for developers): about 30 more lines while it checks which newer versions of the demo's parts it needs, with nothing to do.
 
-If it refuses, it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
+If it ends by saying main could not be followed (only after a set-up with `--main`), the data was removed but the reset did not finish: stop at this step. If it refuses, it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
 
 ### 4. Make the sample history
 
@@ -330,12 +330,15 @@ I received all 200.
 Show your History card, then your receipt.
 ```
 
-**Expect:** two pages open in the browser, and the chat itself says only "Your History card page opened in the browser." and "Your receipt page opened in the browser."
+**Expect:** two pages open in the browser. In the chat, Maya first writes "Making your History card. This can take up to a minute, so it includes your latest deals.", and after that the reply says only "Your History card page opened in the browser." and "Your receipt page opened in the browser."
 
 - **The History card page:** 2 deals. The Kestrel row reads "Ruled for you". The Alder deal reads "Still open to dispute", and the page counts it as still open.
 - **The receipt page:** your Alder deal (200 conference badges from Alder Print Co. for $240.00 on the dollar run), going as agreed so far, on a simulated rail with no real money.
 
-While the witness is slow, the History card differs in this way, and that is also a pass: the Alder deal reads "Nothing is due yet" with "Since this card was signed, your records say: ... Not in a signed card yet." below it. A deal not stamped yet is counted too, and its row does not read as witnessed.
+While the witness is slow, the History card may differ in one of these ways, and that is also a pass:
+
+- The Alder deal reads "Nothing is due yet" with "Since this card was signed, your records say: ... Not in a signed card yet." below it. The page still counts it as open. A deal not stamped yet is counted too, and its row does not read as witnessed.
+- The page says "This card doesn't count 1 of your deals yet. It was agreed after the card was made. Open your History card again in a few minutes." Wait a few minutes and type `Show your History card.`
 
 ### Run 16. Maya's window: the countersign upgrade
 
