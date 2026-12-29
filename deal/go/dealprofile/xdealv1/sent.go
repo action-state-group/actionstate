@@ -116,6 +116,13 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 		return bad("agent_input is not the record the Capsule commits (agent_input_digest)")
 	}
 	if err := Check([]byte(p.AgentInput)); err != nil {
+		// "From a newer version" is said only of a file whose one fault is
+		// members this version does not know, so a fault of the pair takes it
+		// away (actionstate#4028).
+		var se *StageError
+		if errors.As(err, &se) && !pairStands(c.ActionID, p.Record[SettlementMember], p.AgentInput) {
+			se.Unknown = nil
+		}
 		return Sent{}, err
 	}
 	r, err := Decode(p.AgentInput)
@@ -233,4 +240,27 @@ func verifySignature(capsuleID string, envelope []byte, keyID string, publicKey 
 		return "", errors.New("the Capsule is signed by another key than its public_key")
 	}
 	return text, nil
+}
+
+// pairStands is whether the pair's Capsule and record still agree, on the rules
+// a newer version keeps: the action_id is the deal's or the conversation's, and
+// only an offer with one payment row carries a settlement member. It reads the
+// record passing over members it does not know.
+func pairStands(actionID string, member, input json.RawMessage) bool {
+	var r struct {
+		Block Block `json:"x-deal-v1"`
+		Body  struct {
+			Conversation string    `json:"conversation"`
+			TermsRows    TermsRows `json:"terms_rows"`
+		} `json:"body"`
+	}
+	if json.Unmarshal(input, &r) != nil {
+		return false
+	}
+	scope := r.Block.DealID
+	if r.Body.Conversation != "" {
+		scope = r.Body.Conversation
+	}
+	oneRow := r.Block.RecordType == TypePropose && len(PaymentRows(r.Body.TermsRows)) == 1
+	return actionID == scope+SentSuffix && (member != nil) == oneRow
 }

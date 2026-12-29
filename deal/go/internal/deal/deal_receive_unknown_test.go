@@ -106,3 +106,21 @@ func TestReceiveSaysAFileOfANewerVersion(t *testing.T) {
 		assert.NotContains(t, got, "newer version", name)
 	}
 }
+
+// An unknown member beside a fault of the pair keeps the words of a file that
+// does not verify.
+func TestReceiveDoesNotSayNewerOfAPairWithAnotherFault(t *testing.T) {
+	v1Fixture(t)
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	in := strings.Replace(v1OfferInput, `"to": null`, `"to": "`+strings.Repeat("ab", 32)+`"`, 1)
+	offer := filepath.Join(t.TempDir(), "offer.json")
+	dealRun(t, "offer", "--input", writeJSON(t, in), "--out", offer)
+	// offerWith seals the record without the terms leg this offer must carry.
+	got := v1Err(t, "receive", offerWith(t, offer, func(record, terms map[string]any) {
+		terms["refunds"] = 1
+		rows := record["body"].(map[string]any)["terms_rows"].(map[string]any)["rows"].([]any)
+		rows[0].(map[string]any)["recomputed"] = true
+	}))
+	assert.Contains(t, got, "the sent record does not verify")
+	assert.NotContains(t, got, "newer version")
+}
