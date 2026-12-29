@@ -9,6 +9,7 @@ at 91c6df7f, "HTTP API" and "Requester Authentication"). The tests need capsulec
 test is no check of the API. Tests stay on the folder transport (``ARD_TRANSPORT=wire``): this is a separate door."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import http.client
 import json
@@ -228,6 +229,30 @@ def test_a_derivation_the_commitment_does_not_list_is_refused_and_not_held(selle
     status, _, reply = seller.post(body, key)
     assert status == 200
     verify_refusal(reply, body, seller.key_id, "derivation_unsupported")
+
+
+def test_a_listed_history_card_2_is_answered_with_the_staples_card_and_the_buyers_book_takes_it(seller, tmp_path):
+    """``deal respond`` answers ``history_card/2`` once a commitment lists it (no seller file does): the store's own reader, in the
+    buyer's book, checks the answer and records it, and the card is the one the seller's staple carries."""
+    import flow
+    import party as pt
+    seller.handler.listed = lambda: seller.commitment() | {"history_card/2"}
+    _, key = requester(tmp_path)
+    buyer = pt.Party(tmp_path / "buyer", "maya").create("person", neutral=True, witness=False)
+    source, sent, answer = (tmp_path / f"hc2.{n}" for n in ("source", "request", "reply"))
+    source.write_text(json.dumps(req({"coverage": {"min_freshness": 1}, "derivation": "history_card/2", "subject": {"full_history": None}})))
+    asked = buyer.run("node", "request", "--book", flow.ASK_BOOK, "--request", str(source), "--responder", seller.key_id, "--output", str(sent))
+    status, _, reply = seller.post(sent.read_bytes(), key)
+    assert status == 200 and "artifact_digest" in json.loads(reply), reply
+    answer.write_bytes(reply)
+    shop = pt.Party(seller.tmp / "seed", SELLER)
+    got = buyer.run("node", "request", "--book", flow.ASK_BOOK, "--response", str(answer), "--for", asked["record_id"],
+                    "--responder-key", seller.key_id, "--responder-checkpoint-key", shop.checkpoint_key_id)
+    assert got["outcome"] == "artifact", got
+    staple = shop.run("standard-history", "staple")["staple"]["reply"]
+    card, stapled = (json.loads(base64.urlsafe_b64decode(a + "=" * (-len(a) % 4))) for a in (json.loads(reply)["artifact"], staple["artifact"]))
+    assert card.pop("subject") == {"full_history": None} and stapled.pop("subject") == {"checkpoints": None}
+    assert card["history"] and card == stapled
 
 
 def test_only_the_subject_forms_the_manifest_lists_are_answered(tmp_path, monkeypatch):

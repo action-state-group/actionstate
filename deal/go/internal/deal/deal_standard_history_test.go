@@ -418,6 +418,144 @@ func pinRequest(t *testing.T, pin string) string {
 	return path
 }
 
+// historyCard2Request writes a history_card/2 request with this subject and
+// coverage, both JSON.
+func historyCard2Request(t *testing.T, subject, coverage string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "request.json")
+	body := `{"coverage":` + coverage + `,"derivation":"history_card/2","profile":"` + evidencerequest.ProfileID + `","subject":` + subject + `}`
+	require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
+	return path
+}
+
+// cardOver is a card's members but for the subject it names.
+func cardOver(t *testing.T, artifact []byte, subject string) map[string]any {
+	t.Helper()
+	var card map[string]any
+	require.NoError(t, json.Unmarshal(artifact, &card))
+	assert.Equal(t, map[string]any{subject: nil}, card["subject"])
+	delete(card, "subject")
+	return card
+}
+
+// A holder that answers card requests by itself answers history_card/2 with
+// the card its staple carries, over the two subjects the draft names, at the
+// checkpoint the coverage names, and refuses any other subject
+// (actionstate#4047).
+func TestANodeAnswersHistoryCard2(t *testing.T) {
+	dealFixture(t)
+	now := clockAt(t, time.Date(2026, 10, 4, 18, 24, 30, 0, time.UTC))
+	retailDeal(t)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	checkpoints, size1 := `{"checkpoints":null}`, `{"min_freshness":1}`
+	assert.Equal(t, evidencebook.ReasonCoverageUnsatisfiable, refusedWith(t, respondCard(t, historyCard2Request(t, checkpoints, size1))), "no finished tick yet")
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	staple := func() evidencebook.Staple {
+		out, err := stapleRun(t)
+		require.NoError(t, err, out)
+		_, s := readStaple(t, out)
+		return s
+	}
+	first := staple().Reply.Envelope
+	retailDeal(t)
+	*now = now.Add(3 * time.Hour)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	newest := staple().Reply.Envelope
+	require.NotEqual(t, first.Anchor.Digest, newest.Anchor.Digest)
+
+	verified := func(request string, want *evidencerequest.Envelope, subject string) *evidencerequest.Envelope {
+		reply := respondCard(t, request)
+		require.NotNil(t, reply.Envelope, "%+v", reply.Refusal)
+		got := reply.Envelope
+		require.NoError(t, got.Verify())
+		assert.Equal(t, want.Responder, got.Responder)
+		assert.Equal(t, want.Anchor.Digest, got.Anchor.Digest)
+		assert.Equal(t, evidencerequest.Digest(got.Artifact), got.ArtifactDigest)
+		require.NoError(t, evidencebook.CheckHistoryCard2(got.Artifact, got.Anchor.Digest))
+		assert.Equal(t, cardOver(t, want.Artifact, "checkpoints"), cardOver(t, got.Artifact, subject), "the staple's card")
+		return got
+	}
+	verified(historyCard2Request(t, checkpoints, size1), newest, "checkpoints")
+	verified(historyCard2Request(t, `{"full_history":null}`, size1), newest, "full_history")
+	verified(historyCard2Request(t, checkpoints, `{"expected_pin":"`+first.Anchor.Digest+`"}`), first, "checkpoints")
+	verified(historyCard2Request(t, checkpoints, `{"min_freshness":"2026-10-04T18:30:00Z"}`), newest, "checkpoints")
+
+	// The store's own reader takes each answer for the request that asked,
+	// freshness included.
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	signer, checkpointKey := p.TrustedKeys[0], p.Checkpoint.TrustedKeys[0]
+	for _, coverage := range []string{size1, `{"expected_pin":"` + first.Anchor.Digest + `"}`, `{"min_freshness":"2026-10-04T18:30:00Z"}`} {
+		for _, subject := range []string{checkpoints, `{"full_history":null}`} {
+			request, out := filepath.Join(t.TempDir(), "request.json"), filepath.Join(t.TempDir(), "reply.json")
+			asked, err := nodeVerb(t, "request", "--request", writeJSON(t, `{"subject":`+subject+`,"coverage":`+coverage+`,"derivation":"history_card/2"}`), "--responder", signer, "--output", request)
+			require.NoError(t, err)
+			dealRun(t, "respond", "--request", request, "--requester", "the asking party", "--output", out)
+			recorded, err := nodeVerb(t, "request", "--response", out, "--for", asked["record_id"].(string), "--responder-key", signer, "--responder-checkpoint-key", checkpointKey)
+			require.NoError(t, err, "%s %s", subject, coverage)
+			assert.Equal(t, evidencebook.OutcomeArtifact, recorded["outcome"], "%s %s", subject, coverage)
+		}
+	}
+
+	digest := strings.Repeat("a", 64)
+	for name, subject := range map[string]string{"record": `{"record":"` + digest + `"}`, "exchange": `{"exchange":"` + digest + `"}`, "checkpoint_range": `{"checkpoint_range":[0,1]}`, "correlation": `{"correlation":"x"}`} {
+		assert.Equal(t, evidencebook.ReasonNoSuchSubject, refusedWith(t, respondCard(t, historyCard2Request(t, subject, size1))), name)
+	}
+	assert.Equal(t, evidencebook.ReasonCoverageUnsatisfiable, refusedWith(t, respondCard(t, historyCard2Request(t, checkpoints, `{"expected_pin":"`+otherDigest(first.Anchor.Digest)+`"}`))))
+	assert.Equal(t, evidencebook.ReasonCoverageUnsatisfiable, refusedWith(t, respondCard(t, historyCard2Request(t, checkpoints, `{"min_freshness":"2030-01-01T00:00:00Z"}`))))
+}
+
+// A holder that does not answer card requests by itself is asked, whatever
+// the subject, and a request held then stays the one pending item after the
+// holder starts answering: only its decision completes it.
+func TestAPersonIsAskedForHistoryCard2(t *testing.T) {
+	dealFixture(t)
+	now := clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
+	retailDeal(t)
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	out := filepath.Join(t.TempDir(), "reply.json")
+	respond := func(request string) map[string]any {
+		return dealRun(t, "respond", "--request", request, "--requester", "the asking party", "--output", out)
+	}
+	request := historyCard2Request(t, `{"checkpoints":null}`, `{"min_freshness":1}`)
+	held := respond(request)
+	assert.Equal(t, "held", held["outcome"], "undeclared")
+	for _, declare := range [][]string{{"person"}, {"person", "--no-answer"}} {
+		dealRun(t, append([]string{"standard-history", "declare", "--holder-kind"}, declare...)...)
+		assert.Equal(t, held["record_id"], respond(request)["record_id"], declare)
+	}
+	assert.Equal(t, "held", respond(historyCard2Request(t, `{"record":"`+strings.Repeat("a", 64)+`"}`, `{"min_freshness":1}`))["outcome"], "a record subject is held too")
+
+	dealRun(t, "standard-history", "declare", "--holder-kind", "person", "--answer")
+	assert.Equal(t, held["record_id"], respond(request)["record_id"], "the same request is still the one held")
+	assert.NoFileExists(t, out)
+	assert.Len(t, dealRun(t, "held")["held"], 2)
+	require.NotNil(t, respondCard(t, historyCard2Request(t, `{"checkpoints":null}`, `{"min_freshness":0}`)).Envelope, "a new request is answered")
+}
+
+// A request already answered is never held afterwards: the earlier answer would
+// read as the hold's decision, and nothing could end the hold.
+func TestAnAnsweredHistoryCard2RequestIsNotHeldLater(t *testing.T) {
+	dealFixture(t)
+	now := clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
+	retailDeal(t)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	card := historyCard2Request(t, `{"checkpoints":null}`, `{"min_freshness":1}`)
+	refused := historyCard2Request(t, `{"checkpoints":null}`, `{"min_freshness":"2030-01-01T00:00:00Z"}`)
+	require.NotNil(t, respondCard(t, card).Envelope)
+	assert.Equal(t, evidencebook.ReasonCoverageUnsatisfiable, refusedWith(t, respondCard(t, refused)))
+
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node", "--no-answer")
+	for _, request := range []string{card, refused} {
+		assert.Equal(t, evidencebook.ReasonPolicyDeclined, refusedWith(t, respondCard(t, request)))
+	}
+	assert.Empty(t, dealRun(t, "held")["held"])
+}
+
 // Coverage of the request: a time floor is met by the anchor's own time and
 // the envelope states it; both members, or none, is the request reader's
 // refusal in an interop reply; a deadline already past is deadline_unmet.
