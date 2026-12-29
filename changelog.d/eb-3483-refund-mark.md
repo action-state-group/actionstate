@@ -1,0 +1,1 @@
+- **deal: a refund takes no mark** (actionstate#3483). Sealing a leg that reverses a payment with `--mark` is refused, so no new refund can be read as a named record such as `paid`. Known limit: a refund already sealed with `--mark paid` is still read as that record and still starts the dates that hang on it.
