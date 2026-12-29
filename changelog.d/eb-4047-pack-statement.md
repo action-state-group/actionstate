@@ -1,1 +1,2 @@
 - The demo sellers' disclosure pack no longer says the other party to a deal may ask for the seller's records of it.
+- The demo sellers' disclosure policy lists no answer for the other party to a deal; the policies served before are kept in `examples/ard/hosted/published-policies/`.
