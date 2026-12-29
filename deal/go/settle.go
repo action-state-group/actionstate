@@ -44,21 +44,13 @@ func errRefundMark() error {
 	return fieldError("mark", " does not go with a refund: a refund is not a record the terms name")
 }
 
-// refundTakesNoMark holds errRefundMark on a record as it will be sealed. The
-// body is read from what would be written, as notWrittenYet reads it.
-func refundTakesNoMark(rec xdealv1.Record) error {
-	if len(rec.Block.Marks) == 0 || rec.Body.RecordType() != xdealv1.TypeSettle {
-		return nil
-	}
-	raw, err := json.Marshal(rec.Body)
+// refundTakesNoMark holds errRefundMark on an encoded record.
+func refundTakesNoMark(payload []byte) error {
+	rec, err := xdealv1.Decode(payload)
 	if err != nil {
 		return err
 	}
-	var body xdealv1.SettleBody
-	if err := json.Unmarshal(raw, &body); err != nil {
-		return err
-	}
-	if body.Reverses != nil {
+	if b, ok := settleOf(rec); ok && b.Reverses != nil && len(rec.Block.Marks) > 0 {
 		return errRefundMark()
 	}
 	return nil

@@ -194,9 +194,6 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 		if err := notWrittenYet(rec.Body); err != nil {
 			return placeappend.Try{}, err
 		}
-		if err := refundTakesNoMark(rec); err != nil {
-			return placeappend.Try{}, err
-		}
 		if err := xdealv1.Check(rec); err != nil {
 			return placeappend.Try{}, inputError("the record does not pass the x-deal-v1 checks: " + err.Error())
 		}
@@ -214,6 +211,9 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 		// Held on the very bytes appended: no caller's body or callback gets
 		// round it.
 		if err := s.refuseOrderRecord(ctx, d, entry.Payloads[0]); err != nil {
+			return placeappend.Try{}, err
+		}
+		if err := refundTakesNoMark(entry.Payloads[0]); err != nil {
 			return placeappend.Try{}, err
 		}
 		entry.Members = in.Members
