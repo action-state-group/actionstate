@@ -122,8 +122,9 @@ Ask Tallbrook for its offer on the dock.
 **Expect:**
 
 - "Tallbrook offers: price 1,500 msat; delivery (days) 3; returns (days) 30."
-- "It read the buyer's History card: deals 7, as buyer 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
+- "It read the buyer's History card: deals 7, as buyer 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>."
+- "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
 
 Tallbrook's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
 
