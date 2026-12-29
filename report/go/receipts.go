@@ -473,7 +473,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 				}
 				out.uncarried = append(out.uncarried, UncarriedReceipt{Exchange: r.Exchange, Deal: out.nameDeal(deal), Reason: cannotCarry})
 				if prior, dup := left[deal]; dup && prior != "bundle "+digest {
-					return checkedReceipts{}, refusef("receipts: %s has receipts that differ, so which one is the deal's is ambiguous", out.nameDeal(deal))
+					return checkedReceipts{}, refusef("receipts: %s has receipts that differ, so none is carried", out.nameDeal(deal))
 				}
 				left[deal] = "bundle " + digest
 				continue
@@ -482,7 +482,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		}
 		if prior, dup := state[deal]; dup {
 			if prior != signature {
-				return checkedReceipts{}, refusef("receipts: %s has receipts that differ (%q is %s, %q is %s), so which one the page carries is ambiguous", out.nameDeal(deal), via[deal], prior, r.Exchange, signature)
+				return checkedReceipts{}, refusef("receipts: %s has receipts that differ (%q is %s, %q is %s), so none is carried", out.nameDeal(deal), via[deal], prior, r.Exchange, signature)
 			}
 			continue
 		}
@@ -502,7 +502,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	for _, u := range out.uncarried {
 		for deal := range citedBy[u.Exchange] {
 			if other, ok := state[deal]; ok && other != left[deal] {
-				return checkedReceipts{}, refusef("receipts: %s has receipts that differ, so which one the page carries is ambiguous", out.nameDeal(deal))
+				return checkedReceipts{}, refusef("receipts: %s has receipts that differ, so none is carried", out.nameDeal(deal))
 			}
 		}
 	}

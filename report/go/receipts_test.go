@@ -340,6 +340,7 @@ func TestAMultiDealResultMapsEachReceiptToItsOwnDeal(t *testing.T) {
 	assert.Equal(t, []string{"d1"}, got.withheld, "two records of one deal with one state are one receipt")
 	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: payerExchange, Held: true}, {Exchange: payerLeg, NotClosed: true}}}, claims, nil)
 	assert.ErrorContains(t, err, `deal d1 (claims[0]) has receipts that differ`)
+	assert.ErrorContains(t, err, "so none is carried")
 	// Two carried copies of one receipt, serialized differently, are one
 	// receipt (equal bundle digests, as the evaluator compares); a changed
 	// bundle is a different one.
