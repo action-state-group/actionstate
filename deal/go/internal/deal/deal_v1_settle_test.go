@@ -1241,8 +1241,16 @@ func TestAReplacedReceiptIsNotSealedAnew(t *testing.T) {
 			a := dealRun(t, first...)["digest"].(string)
 			dealRun(t, seen("failed", append([]string{"--supersedes", a}, c.then...)...)...)
 			before := dealBookLen(t, h.dealID)
-			assert.NotEmpty(t, v1Err(t, first...))
+			// The same call, to a file of its own.
+			msg := v1Err(t, seen("settled", c.first...)...)
+			assert.Regexp(t, "since been replaced|later corrected", msg)
 			assert.Equal(t, before, dealBookLen(t, h.dealID), "nothing is sealed")
+			if name == "corrected cash" {
+				// The person's word that it is another payment records it.
+				after := msg[strings.LastIndex(msg, "--second-payment-after ")+len("--second-payment-after "):]
+				dealRun(t, seen("settled", "--second-payment-after", after[:64])...)
+				assert.Greater(t, dealBookLen(t, h.dealID), before)
+			}
 		})
 	}
 }

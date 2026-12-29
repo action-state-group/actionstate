@@ -160,3 +160,20 @@ func TestAConfirmationIsNotRevivedByALaterFailure(t *testing.T) {
 	assert.Equal(t, c, dealRun(t, refund("73", "settled", "--second-refund-after", b)...)["digest"], "the same call stays a repeat")
 	assert.Contains(t, v1Err(t, refund("73", "settled", "--second-refund-after", a)...), "--second-refund-after")
 }
+
+// Two equal refunds: once the first is replaced, its repeat is not answered
+// with the second (#3530).
+func TestARepeatOfAReplacedEqualRefundIsNotAReceipt(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	paid := dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))["digest"].(string)
+	refund := func(status string, extra ...string) []string {
+		return append([]string{"settle", "--deal", h.dealID, "--reverses", paid, "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat("71", 32),
+			"--received", "2000", "--receive-fee", "0", "--status", status, "--out", filepath.Join(t.TempDir(), "r.json")}, extra...)
+	}
+	first := dealRun(t, refund("settled")...)["digest"].(string)
+	second := dealRun(t, refund("settled", "--second-refund-after", first)...)["digest"].(string)
+	dealRun(t, refund("failed", "--supersedes", first)...)
+	assert.Contains(t, v1Err(t, refund("settled")...), "since been replaced")
+	assert.Equal(t, second, dealRun(t, refund("settled", "--second-refund-after", first)...)["digest"])
+}

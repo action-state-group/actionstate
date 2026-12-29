@@ -741,6 +741,11 @@ func (s *Store) sealedPayeeLike(ctx context.Context, a *actDeal, body xdealv1.Se
 			continue
 		}
 		if !gone {
+			// Two equal refunds are told apart only by the word that named
+			// the second: without it the call is the earlier one's repeat.
+			if replaced > 0 && body.Reverses != nil {
+				return replaced, nil
+			}
 			return i + 1, nil
 		}
 		replaced = i + 1
@@ -878,7 +883,7 @@ func (s *Store) cashAlready(ctx context.Context, a *actDeal, body xdealv1.Settle
 		// Every record of this cash was replaced: the same call again is not
 		// a new receipt.
 		if len(seqs) > 0 && after == "" {
-			return Acted{}, false, coded(CodeCashCorrected, "", "Not recorded: you already recorded this cash, and that record was later corrected. If this is another payment, say so.")
+			return Acted{}, false, coded(CodeCashCorrected, "", "Not recorded: you already recorded this cash, and that record was later corrected. If this is another payment, say so; it is then recorded with --second-payment-after "+digests[len(digests)-1]+".")
 		}
 		return Acted{}, false, nil
 	}
