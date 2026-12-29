@@ -1120,7 +1120,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// The question takes the facts line's unit: the amount reads as the
 	// limit beside it does (#2868).
 	ask.Question = resolveBitcoinBeside(ask.Question, ask.Facts)
-	return resolveBitcoinAsk(ask)
+	return maskAccountAsk(accountMask(w, state, snap, events), resolveBitcoinAsk(ask))
 }
 
 // markedCheckCard is checkCard with its Lightning amounts still marked.

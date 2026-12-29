@@ -61,6 +61,7 @@
     "business.retail.refused.wrong_command": "I tried to check this order against your business rules in the wrong way, so this try decided nothing.",
     "business.retail.waiting.checkpoint": "I can't place this order yet. Your rules first look at how your earlier orders from this seller went, and one of them has new records that aren't in a checkpoint yet. The next checkpoint is due {when}; ask me again after it.",
     "business.retail.waiting.stopped": "I can't place this order yet. Your rules first look at how your earlier orders from this seller went, and one of them has new records that aren't in a checkpoint yet. The record schedule, which makes the checkpoints, doesn't seem to be running. Ask me to check it, then try this order again after the next checkpoint.",
+    "card.account.ending": "the bank account ending {ending}",
     "card.button.cancel": "Cancel",
     "card.button.cancel.anyway": "Cancel anyway",
     "card.button.commit": "Confirm",

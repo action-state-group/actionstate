@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -91,6 +92,73 @@ func actedInThisDeal(state dealState, snap dealSnapshot, currency string, events
 		was := payee(sent.Event.Snapshot)
 		return was == to || was != "" && sameID("payee", was, to)
 	})
+}
+
+var (
+	ibanShape   = regexp.MustCompile(`^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$`)
+	digitsShape = regexp.MustCompile(`^[0-9]([0-9 ]{6,20})[0-9]$`)
+)
+
+// accountPayee is whether a payee is a bank account number: an IBAN whose
+// check digits hold, or 8 to 17 digits, written whole or in groups. A name, a
+// phone number written with + or dashes, and a node id are none.
+func accountPayee(v string) bool {
+	v = strings.TrimSpace(v)
+	n := strings.ToUpper(strings.ReplaceAll(v, " ", ""))
+	if digitsShape.MatchString(v) {
+		return len(n) >= 8 && len(n) <= 17
+	}
+	if !ibanShape.MatchString(n) {
+		return false
+	}
+	rem := 0
+	for _, c := range n[4:] + n[:4] {
+		if c >= 'A' {
+			rem = (rem*100 + int(c-'A') + 10) % 97
+		} else {
+			rem = (rem*10 + int(c-'0')) % 97
+		}
+	}
+	return rem == 1
+}
+
+// accountMask says each payee of the deal that is a bank account number by its
+// last four, wherever a line quotes it (actionstate#4022). No record changes.
+func accountMask(w cli.Wording, state dealState, snap dealSnapshot, events []sealedEvent) *strings.Replacer {
+	var pairs []string
+	seen := map[string]bool{}
+	add := func(who dealWho) {
+		for _, v := range []string{who.Payee, who.Name} {
+			if v = strings.TrimSpace(v); !seen[v] && accountPayee(v) {
+				seen[v] = true
+				pairs = append(pairs, v, w.Line("card.account.ending", cli.V{"ending": lastFour(strings.ToUpper(strings.ReplaceAll(v, " ", "")))}))
+			}
+		}
+	}
+	for _, who := range []dealWho{state.who, state.open.Who, state.legFirst} {
+		add(who)
+	}
+	if snap.Who != nil {
+		add(*snap.Who)
+	}
+	for _, se := range events {
+		if sn := se.Event.Snapshot; sn != nil && sn.Who != nil {
+			add(*sn.Who)
+		}
+	}
+	return strings.NewReplacer(pairs...)
+}
+
+func maskAccountAsk(m *strings.Replacer, ask cli.Ask) cli.Ask {
+	for _, s := range []*string{&ask.Question, &ask.Facts, &ask.Terms, &ask.GoodToKnow, &ask.Next, &ask.Reply, &ask.HoldSay} {
+		*s = m.Replace(*s)
+	}
+	why := slices.Clone(ask.Why)
+	for i := range why {
+		why[i] = m.Replace(why[i])
+	}
+	ask.Why = why
+	return ask
 }
 
 // sameName compares two parties that carry no identity key: by name, or by
