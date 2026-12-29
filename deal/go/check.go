@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 )
 
@@ -19,7 +20,7 @@ import (
 type CheckIn struct {
 	Check       xdealv1.CheckBody
 	Verdict     xdealv1.VerdictBody
-	Producer    map[string]any
+	Producer    *dealprofile.Producer
 	LocalValues []string
 }
 
@@ -49,35 +50,32 @@ func (s *Store) Check(ctx context.Context, dealID string, in CheckIn) (Checked, 
 	if in.Verdict.Rules == nil {
 		return Checked{}, fieldError("verdict", " carries no rules block: say which rules evaluated the act")
 	}
-	check, err := bodyMap(in.Check)
-	if err != nil {
+	var check, verdict map[string]any
+	if err := jsonObject(in.Check, &check); err != nil {
 		return Checked{}, err
 	}
-	verdict, err := bodyMap(in.Verdict)
-	if err != nil {
+	if err := jsonObject(in.Verdict, &verdict); err != nil {
 		return Checked{}, err
 	}
 	delete(check, "nonce")
 	delete(verdict, "nonce")
-	block := func(refs ...any) map[string]any {
-		b := map[string]any{}
-		if in.Producer != nil {
-			b["producer"] = in.Producer
-		}
-		if len(refs) > 0 {
-			b["refs"] = refs
-		}
-		return b
+	// The block members the caller owns: both records name the producer, and
+	// the verdict cites the check.
+	checkBlock, verdictBlock := map[string]any{}, map[string]any{}
+	if p := in.Producer; p != nil {
+		producer := map[string]any{"name": p.Name, "version": p.Version, "commit": p.Commit}
+		checkBlock["producer"], verdictBlock["producer"] = producer, producer
 	}
 	steps, err := s.SealJournal(ctx, dealID,
 		JournalStep{Kind: xdealv1.TypeCheck, Build: func(StepFacts) (StepParts, error) {
-			return StepParts{Record: &JournalRecord{RecordType: xdealv1.TypeCheck, Block: block(), Body: check, LocalValues: in.LocalValues}}, nil
+			return StepParts{Record: &JournalRecord{RecordType: xdealv1.TypeCheck, Block: checkBlock, Body: check, LocalValues: in.LocalValues}}, nil
 		}},
 		JournalStep{Kind: xdealv1.TypeVerdict, Build: func(f StepFacts) (StepParts, error) {
 			// The step before it is the check: its digest is the ref.
 			ref := xdealv1.RefTo(f.Prev)
 			rel := map[string]any{"rel": "checks", "type": ref.Type, "digest_alg": ref.DigestAlg, "digest": ref.Digest}
-			return StepParts{Record: &JournalRecord{RecordType: xdealv1.TypeVerdict, Block: block(rel), Body: verdict, LocalValues: in.LocalValues}}, nil
+			verdictBlock["refs"] = []any{rel}
+			return StepParts{Record: &JournalRecord{RecordType: xdealv1.TypeVerdict, Block: verdictBlock, Body: verdict, LocalValues: in.LocalValues}}, nil
 		}},
 	)
 	if err != nil {
@@ -86,14 +84,13 @@ func (s *Store) Check(ctx context.Context, dealID string, in CheckIn) (Checked, 
 	return Checked{Check: steps[0].Digest, Verdict: steps[1].Digest}, nil
 }
 
-// bodyMap is a body as the JSON object a JournalRecord takes.
-func bodyMap(body any) (map[string]any, error) {
+// jsonObject reads body's JSON into into, keeping its numbers as written.
+func jsonObject(body, into any) error {
 	raw, err := json.Marshal(body)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
-	var m map[string]any
-	return m, dec.Decode(&m)
+	return dec.Decode(into)
 }

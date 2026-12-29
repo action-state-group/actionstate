@@ -6,7 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"reflect"
+	"reflect" //nolint:antislop // Body is open: another package embeds a body type, and whether any such value is a nil pointer can only be asked of reflect, which calls and formats nothing
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 )

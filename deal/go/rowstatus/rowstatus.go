@@ -42,8 +42,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"reflect"
-	"strings"
 	"time"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -197,7 +195,7 @@ type Result struct {
 // a repeated one).
 func ParseInput(b []byte) (Input, error) {
 	var in Input
-	if err := exactMembers(b, reflect.TypeOf(in)); err != nil {
+	if err := exactMembers(b, inputShape); err != nil {
 		return Input{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
 	dec := json.NewDecoder(bytes.NewReader(b))
@@ -695,9 +693,45 @@ func parseTime(s string) (time.Time, error) {
 	return t, nil
 }
 
+// shape is the form ParseInput reads at one place: what exactMembers holds
+// the text to. A nil *shape holds it to nothing.
+type shape struct {
+	// optional allows null.
+	optional bool
+	// element is an array's element, values a map's values and members an
+	// object's members by their JSON names.
+	element, values *shape
+	members         map[string]*shape
+}
+
+// inputShape is Input as JSON. A test holds it to Input's types.
+var inputShape = func() *shape {
+	value, optional := &shape{}, &shape{optional: true}
+	object := func(members map[string]*shape) *shape { return &shape{members: members} }
+	list := func(element *shape) *shape { return &shape{element: element} }
+	said := object(map[string]*shape{"side": value, "time": optional})
+	date := object(map[string]*shape{"at": optional, "after": value, "seconds": value})
+	return object(map[string]*shape{
+		"at":            value,
+		"parties":       list(value),
+		"row":           object(map[string]*shape{"id": value, "owed_by": value, "due": date, "window_end": date, "recomputed": value}),
+		"named":         {values: object(map[string]*shape{"time": optional, "latest": value})},
+		"no_concession": value,
+		"statements":    list(object(map[string]*shape{"side": value, "value": value, "time": optional})),
+		"check":         value,
+		"disputes":      list(object(map[string]*shape{"side": value, "time": optional, "seen_in_time": value})),
+		"withdrawals":   list(said),
+		"rulings":       list(object(map[string]*shape{"final": value, "value": value, "time": optional, "remedy_due": optional})),
+
+		"conflicting_final_rulings": value,
+
+		"remedies": list(object(map[string]*shape{"time": optional})),
+	})
+}()
+
 // exactMembers checks that every object in b names only members of t (by
 // their JSON names, exactly) and none twice.
-func exactMembers(b []byte, t reflect.Type) error {
+func exactMembers(b []byte, t *shape) error {
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.UseNumber()
 	if err := walk(dec, t); err != nil {
@@ -709,16 +743,13 @@ func exactMembers(b []byte, t reflect.Type) error {
 	return validUnicode(b)
 }
 
-func walk(dec *json.Decoder, t reflect.Type) error {
+func walk(dec *json.Decoder, t *shape) error {
 	tok, err := dec.Token()
 	if err != nil {
 		return err
 	}
-	if tok == nil && t != nil && t.Kind() != reflect.Pointer {
+	if tok == nil && t != nil && !t.optional {
 		return errors.New("null where a value is required")
-	}
-	for t != nil && t.Kind() == reflect.Pointer {
-		t = t.Elem()
 	}
 	d, ok := tok.(json.Delim)
 	if !ok {
@@ -726,12 +757,12 @@ func walk(dec *json.Decoder, t reflect.Type) error {
 	}
 	switch d {
 	case '[':
-		var elem reflect.Type
-		if t != nil && (t.Kind() == reflect.Slice || t.Kind() == reflect.Array) {
-			elem = t.Elem()
+		var element *shape
+		if t != nil {
+			element = t.element
 		}
 		for dec.More() {
-			if err := walk(dec, elem); err != nil {
+			if err := walk(dec, element); err != nil {
 				return err
 			}
 		}
@@ -742,22 +773,23 @@ func walk(dec *json.Decoder, t reflect.Type) error {
 			if err != nil {
 				return err
 			}
+			// The decoder returns an object's member name as a string.
 			k := kt.(string)
 			if seen[k] {
 				return fmt.Errorf("member %q repeated", k)
 			}
 			seen[k] = true
-			var next reflect.Type
+			var next *shape
 			switch {
 			case t == nil:
-			case t.Kind() == reflect.Map:
-				next = t.Elem()
-			case t.Kind() == reflect.Struct:
-				f, ok := field(t, k)
+			case t.values != nil:
+				next = t.values
+			case t.members != nil:
+				m, ok := t.members[k]
 				if !ok {
 					return fmt.Errorf("unknown member %q", k)
 				}
-				next = f
+				next = m
 			}
 			if err := walk(dec, next); err != nil {
 				return err
@@ -766,17 +798,6 @@ func walk(dec *json.Decoder, t reflect.Type) error {
 	}
 	_, err = dec.Token() // the closing delimiter
 	return err
-}
-
-func field(t reflect.Type, name string) (reflect.Type, bool) {
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
-		tag, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		if tag == name {
-			return f.Type, true
-		}
-	}
-	return nil, false
 }
 
 // validUnicode refuses invalid UTF-8 and an escaped surrogate that is not

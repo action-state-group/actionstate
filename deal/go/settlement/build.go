@@ -24,7 +24,7 @@ import (
 // binds by digest. Objects stay with the sealer: a leg never carries them
 // (Member has no content), and they are disclosed out of band.
 type Built struct {
-	Member  map[string]any
+	Member  map[string]any //nolint:antislop // exported map kept for callers that build and edit it; its typed form is LegMember, read by Built.Typed
 	Objects map[string][]byte
 	// AccountIDs are the account identifiers the rail's objects carry (the
 	// payee's pay-to and the payer's address). They never enter the leg;
@@ -106,17 +106,16 @@ func PayeeObservedX402(in X402Receipt) (Built, error) {
 		return Built{}, errors.New("the receive fee must be an integer string in the asset's atomic units")
 	}
 	b := Built{Objects: map[string][]byte{}, AccountIDs: nonEmpty(x.payTo, x.payer)}
-	wrapped := []any{b.wrap("x402.settle-response", in.SettleResponse)}
+	wrapped := []LegWrapped{b.wrap("x402.settle-response", in.SettleResponse)}
 	if len(in.Receipt) > 0 {
 		wrapped = append(wrapped, b.wrap("x402.receipt", in.Receipt))
 	}
-	b.Member = map[string]any{
-		"version": Version, "leg": LegPayeeObserved, "sealer_role": RolePayee, "terms_ref": in.TermsRef,
-		"received": x.amountOf(x.amount), "receive_fee": x.amountOf(fee),
-		"payment_ref": x.paymentRef(),
-		"status":      x.status, "observed_at": in.ObservedAt, "wrapped": wrapped,
-	}
-	return b, b.check()
+	return b.publish(LegMember{
+		Version: Version, Leg: LegPayeeObserved, SealerRole: RolePayee, TermsRef: &in.TermsRef,
+		Received: x.amountOf(x.amount), ReceiveFee: x.amountOf(fee),
+		PaymentRef: x.paymentRef(),
+		Status:     &x.status, ObservedAt: &in.ObservedAt, Wrapped: wrapped,
+	})
 }
 
 // x402Facts is what both sides read from the same two x402 objects: the
@@ -126,12 +125,12 @@ type x402Facts struct {
 	scale                                                                 int
 }
 
-func (x x402Facts) amountOf(value string) map[string]any {
-	return map[string]any{"value": value, "assetCode": x.assetCode, "assetScale": json.Number(fmt.Sprint(x.scale))}
+func (x x402Facts) amountOf(value string) *LegAmount {
+	return &LegAmount{Value: value, AssetCode: x.assetCode, AssetScale: x.scale}
 }
 
-func (x x402Facts) paymentRef() map[string]any {
-	return map[string]any{"type": "x402.transaction", "value": x.transaction, "network": x.network}
+func (x x402Facts) paymentRef() *LegPaymentRef {
+	return &LegPaymentRef{Type: "x402.transaction", Value: x.transaction, Qualifiers: map[string]string{"network": x.network}}
 }
 
 // readX402 reads every value a leg records from the rail's objects, never
@@ -235,27 +234,16 @@ func DeliveredSent(in Delivery) (Built, error) { return delivered(in, "sent", Ro
 func DeliveredReceived(in Delivery) (Built, error) { return delivered(in, "received", RolePayer) }
 
 func delivered(in Delivery, direction, role string) (Built, error) {
-	d := map[string]any{"direction": direction}
-	set := func(name, value string) {
-		if value != "" {
-			d[name] = value
-		}
-	}
-	set("content_digest", in.ContentDigest)
-	set("carrier", in.Carrier)
-	set("status", in.Status)
-	set("shipped_at", in.ShippedAt)
-	set("delivered_at", in.DeliveredAt)
-	set("tracking_digest", in.TrackingDigest)
 	b := Built{Objects: map[string][]byte{}, AccountIDs: nonEmpty(in.AccountIDs...)}
-	b.Member = map[string]any{
-		"version": Version, "leg": LegDelivered, "sealer_role": role, "terms_ref": in.TermsRef,
-		"observed_at": in.ObservedAt, "delivery": d,
+	m := LegMember{
+		Version: Version, Leg: LegDelivered, SealerRole: role, TermsRef: &in.TermsRef, ObservedAt: &in.ObservedAt,
+		Delivery: &LegDelivery{Direction: direction, ContentDigest: present(in.ContentDigest), Carrier: present(in.Carrier), Status: present(in.Status),
+			ShippedAt: present(in.ShippedAt), DeliveredAt: present(in.DeliveredAt), TrackingDigest: present(in.TrackingDigest)},
 	}
 	if len(in.Proof) > 0 {
-		b.Member["wrapped"] = []any{b.wrap("delivery.proof", in.Proof)}
+		m.Wrapped = []LegWrapped{b.wrap("delivery.proof", in.Proof)}
 	}
-	return b, b.check()
+	return b.publish(m)
 }
 
 // Amount is an exact amount (§6): a value in the asset's atomic units, its
@@ -266,8 +254,8 @@ type Amount struct {
 	AssetScale int
 }
 
-func (a Amount) member() map[string]any {
-	return map[string]any{"value": a.Value, "assetCode": a.AssetCode, "assetScale": json.Number(fmt.Sprint(a.AssetScale))}
+func (a Amount) member() *LegAmount {
+	return &LegAmount{Value: a.Value, AssetCode: a.AssetCode, AssetScale: a.AssetScale}
 }
 
 // PaymentRef names the payment a terms leg expects, as the registered type's
@@ -296,31 +284,24 @@ type Terms struct {
 // agreement on them (§5.5).
 func TermsPayer(in Terms) (Built, error) {
 	b := Built{Objects: map[string][]byte{}, AccountIDs: nonEmpty(in.AccountIDs...)}
-	b.Member = map[string]any{"version": Version, "leg": LegTerms, "sealer_role": RolePayer, "amount": in.Amount.member()}
+	m := LegMember{Version: Version, Leg: LegTerms, SealerRole: RolePayer, Amount: in.Amount.member()}
 	if r := in.PaymentRef; r != nil {
-		ref := map[string]any{"type": r.Type, "value": r.Value}
+		ref := &LegPaymentRef{Type: r.Type, Value: r.Value, Qualifiers: map[string]string{}}
 		for name, value := range r.Qualifiers {
 			if name == "type" || name == "value" {
 				return Built{}, errors.New("a payment reference qualifier cannot be named " + name + ": it would replace the reference's own member")
 			}
-			ref[name] = value
+			ref.Qualifiers[name] = value
 		}
-		b.Member["payment_ref"] = ref
+		m.PaymentRef = ref
 	}
-	deliverable := map[string]any{}
-	if in.ContentDigest != "" {
-		deliverable["content_digest"] = in.ContentDigest
-	}
-	if in.DescriptionDigest != "" {
-		deliverable["description_digest"] = in.DescriptionDigest
-	}
-	if len(deliverable) > 0 {
-		b.Member["deliverable"] = deliverable
+	if in.ContentDigest != "" || in.DescriptionDigest != "" {
+		m.Deliver = &LegDeliverable{ContentDigest: present(in.ContentDigest), DescriptionDigest: present(in.DescriptionDigest)}
 	}
 	if in.ValidUntil != "" {
-		b.Member["valid_until"] = in.ValidUntil
+		m.ValidUntil = &in.ValidUntil
 	}
-	return b, b.check()
+	return b.publish(m)
 }
 
 // X402Payment is what the buyer's own system holds for one x402 payment: the
@@ -362,7 +343,7 @@ func PayerObservedX402(in X402Payment) (Built, error) {
 		return Built{}, errors.New("the routing fee must be an integer string in the asset's atomic units")
 	}
 	b := Built{Objects: map[string][]byte{}, AccountIDs: nonEmpty(append([]string{x.payTo, x.payer}, in.AccountIDs...)...)}
-	wrapped := []any{b.wrap("x402.settle-response", in.SettleResponse)}
+	wrapped := []LegWrapped{b.wrap("x402.settle-response", in.SettleResponse)}
 	if len(in.PaymentPayload) > 0 {
 		if x.status != "settled" {
 			// The octets stay with the sealer for disclosure, and an
@@ -392,25 +373,25 @@ func PayerObservedX402(in X402Payment) (Built, error) {
 		b.AccountIDs = append(b.AccountIDs, nonEmpty(payload.Payload.Authorization.From, payload.Payload.Authorization.To)...)
 		wrapped = append(wrapped, b.wrap("x402.payment-payload", in.PaymentPayload))
 	}
-	b.Member = map[string]any{
-		"version": Version, "leg": LegPayerObserved, "sealer_role": RolePayer, "terms_ref": in.TermsRef,
-		"amount": x.amountOf(x.amount), "payment_ref": x.paymentRef(),
-		"status": x.status, "observed_at": in.ObservedAt, "wrapped": wrapped,
+	m := LegMember{
+		Version: Version, Leg: LegPayerObserved, SealerRole: RolePayer, TermsRef: &in.TermsRef,
+		Amount: x.amountOf(x.amount), PaymentRef: x.paymentRef(),
+		Status: &x.status, ObservedAt: &in.ObservedAt, Wrapped: wrapped,
 	}
 	if in.RoutingFee != nil {
-		b.Member["routing_fee"] = x.amountOf(*in.RoutingFee)
+		m.RoutingFee = x.amountOf(*in.RoutingFee)
 	}
-	return b, b.check()
+	return b.publish(m)
 }
 
 // wrap binds an object by the SHA-256 of its exact octets and keeps the
 // octets with the sealer; content is never carried (the rail's objects carry
 // account identifiers).
-func (b Built) wrap(kind string, octets []byte) map[string]any {
+func (b Built) wrap(kind string, octets []byte) LegWrapped {
 	sum := sha256.Sum256(octets)
 	digest := hex.EncodeToString(sum[:])
 	b.Objects[digest] = octets
-	return map[string]any{"type": kind, "digest_alg": "SHA-256", "digest": digest}
+	return LegWrapped{Type: kind, DigestAlg: "SHA-256", Digest: digest}
 }
 
 // check refuses a leg the verifier would report malformed, or one that
@@ -431,10 +412,10 @@ var amountMembers = map[string]bool{"amount": true, "routing_fee": true, "receiv
 // receive_fee) equals or contains one of the account identifiers. The
 // exemption is by location, never by name: a qualifier or any other member
 // named assetCode is not exempt.
-func NeverEnters(member map[string]any, accounts []string) error {
+func NeverEnters(member map[string]any, accounts []string) error { //nolint:antislop // it walks every member of a leg, whatever JSON value it holds, qualifiers included
 	var walk func(value any) error
 	walk = func(value any) error {
-		switch typed := value.(type) {
+		switch typed := value.(type) { //nolint:antislop // any JSON value is walked for an account identifier
 		case string:
 			for _, account := range accounts {
 				if account != "" && strings.Contains(strings.ToLower(typed), strings.ToLower(account)) {

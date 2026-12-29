@@ -1,0 +1,2 @@
+- **Breaking (Go API):** `deal.CheckIn.Producer` is a `*dealprofile.Producer` (name, version, commit) instead of a `map[string]any`. The sealed records are unchanged ([#4053](https://github.com/action-state-group/actionstate/issues/4053)).
+- `settlement.LegMember` is a settlement member with its members typed; `Built.Typed` reads it from a leg's `Member`, which stays as it was. The legs, verdicts and refusals are unchanged.
