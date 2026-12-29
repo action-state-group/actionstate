@@ -16,11 +16,11 @@ const PASS = { status: "pass", findings: [] };
 const NAMES = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
 const checks = (of) => ({ ...Object.fromEntries(NAMES.map((n) => [n, of])), witnesses: { status: "withheld", findings: ["witness_receipt_absent"] } });
 
-async function rows(bundle, assurance, ran = []) {
+async function rows(bundle, assurance, ran = [], strict = undefined) {
   const lib = loadScript("deal");
   const module = lib.api.createModule("deal", {
     audience: null,
-    verification: () => ({ verifier: "test", outcome: "verified", checks: ran }),
+    verification: () => ({ verifier: "test", outcome: "verified", checks: ran, strict_pass: strict }),
     assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS), ...assurance }),
   });
   const context = { bundle: structuredClone(bundle), records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
@@ -71,6 +71,11 @@ describe("the other rows that state a result", () => {
   it("says no verifier answered, not that nothing checked, where the page ran the test itself", async () => {
     const row = await rows(COPIES.shared.bundle, { checks: null }, [{ name: "graph closure", outcome: "verified" }]);
     expect(row("graph_closure")).toEqual(["not_checked", TITLES.graph_closure, "Not checked here: this page has no verifier's answer for this test."]);
+  });
+
+  it("says the same of a checkpoint signature the page checked itself", async () => {
+    const row = await rows(COPIES.shared.bundle, { checks: null }, [], { checkpoint: true });
+    expect(row("checkpoint")[2]).toBe("Not checked here: this page has no verifier's answer for this test.");
   });
 
   it("asks whether the only signature holds where only the agent signed and no check ran", async () => {
