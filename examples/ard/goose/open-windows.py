@@ -31,6 +31,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent / "desktop_server.py"
@@ -738,6 +739,7 @@ FRONT = ["osascript", "-e", 'tell application "System Events" to tell process "G
 NEW_WINDOW_READS = 20
 NO_VERSION = ("Could not read the Goose version in {plist}, so it is not known whether each recipe would get its own "
               "window; nothing was opened. Run setup.sh to install the demo's Goose.")
+DO_NOT_CLICK = "Opening the windows one by one: do not click another window or app until they are all open."
 NOT_NEW = ("Goose did not show a new window in front, so the next recipe was not sent: it would have replaced a window "
            "already open. Quit Goose and run this line again, without clicking another app while the windows open.")
 
@@ -746,8 +748,9 @@ def reuses_windows() -> bool | None:
     """Whether the installed Goose sends a recipe link into an open window; None when its version cannot be read."""
     try:
         version = plistlib.loads(GOOSE_PLIST.read_bytes())["CFBundleShortVersionString"]
-        return tuple(int(part) for part in version.split(".")[:2]) >= REUSES_WINDOWS
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, plistlib.InvalidFileException):
+        major, minor = version.split(".")[:2]
+        return (int(major), int(minor)) >= REUSES_WINDOWS
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, plistlib.InvalidFileException, ExpatError):
         return None
 
 
@@ -1022,6 +1025,8 @@ def main(argv: list[str] | None = None) -> int:
         if fresh is None and len(recipes) > 1:
             print(NO_VERSION.format(plist=GOOSE_PLIST), file=sys.stderr)
             return _failed("not_set_up")
+        if fresh and len(recipes) > 1:
+            print(DO_NOT_CLICK)
         # Goose starts on the first window's link, so it opens no window of its own for the tile to count (#322)
         if failed := launch_goose(root, first=to_link(recipes[0])):
             print(failed, file=sys.stderr)

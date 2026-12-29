@@ -147,12 +147,13 @@ def _links(calls):
     return [c[1] if c[0] == "open" and c[1] != "-a" else c[-1] for c in calls if c[0] == "open"]
 
 
-def test_a_goose_that_reuses_windows_is_asked_for_a_new_one_before_each_further_link(calls, monkeypatch):
+def test_a_goose_that_reuses_windows_is_asked_for_a_new_one_before_each_further_link(calls, capsys, monkeypatch):
     _installed("1.64.0")
     _new_windows(calls, monkeypatch, lambda n: f"true {n + 1}\n")
     assert ow.main([]) == 0
     first, *rest = [f"goose://recipe?config={role}" for role in ow.roles()]
     assert _links(calls) == [first, *(link for r in rest for link in (ow.NEW_WINDOW, r))]
+    assert ow.DO_NOT_CLICK in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("version", ["1.59.2", "1.61.1"])
@@ -178,7 +179,8 @@ def test_no_permission_to_read_the_windows_stops_and_says_how_to_allow_it(calls,
     assert ow.GRANT in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("plist", [None, b"not a plist"])
+@pytest.mark.parametrize("plist", [None, b"not a plist", b'<?xml version="1.0"?><plist version="1.0"><dict><key>CF',
+                                   plistlib.dumps({"CFBundleShortVersionString": "1"})])
 def test_an_unreadable_goose_version_opens_nothing_and_says_so(calls, capsys, plist):
     ow.GOOSE_PLIST.unlink()
     if plist is not None:
