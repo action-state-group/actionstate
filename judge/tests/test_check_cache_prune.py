@@ -487,7 +487,7 @@ class PrePushSweep(unittest.TestCase):
     def test_it_removes_a_gone_runs_marked_folder(self):
         repo = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, repo, True)
-        for name in ("scripts/pre-push.sh", "scripts/run-tmp.py", ".github/scripts/race-packages.sh"):
+        for name in ("scripts/pre-push.sh", "scripts/run-tmp.py", "scripts/go-test-reads.py", ".github/scripts/race-packages.sh"):
             (repo / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, repo / name)
         for module in ("test/interop", "plugin/go", "deal/go", "report/go"):  # race-packages.sh looks into each
