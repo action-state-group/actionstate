@@ -34,7 +34,7 @@ func TestPackGetSavesTheCheckedPackAndApprovesNothing(t *testing.T) {
 		assert.Equal(t, path, out["path"])
 		assert.Equal(t, "Rules pack: "+id+". This is the pack this program was released with.", out["rules_pack"])
 		assert.Equal(t, "Saved to "+path+".", out["saved"])
-		assert.Equal(t, "Nothing is approved yet. To approve, run: capsulectl deal pack approve --pack '"+path+"'", out["next"])
+		assert.Equal(t, "This command approves nothing. To approve this pack, run: capsulectl deal pack approve --pack '"+path+"'", out["next"])
 		assert.NotEmpty(t, out["card"])
 		held, err := os.ReadFile(path)
 		require.NoError(t, err)
@@ -73,7 +73,7 @@ func TestPackGetRefusesADirectoryNameAndQuotesThePath(t *testing.T) {
 	assert.NoDirExists(t, dir)
 	path := filepath.Join(t.TempDir(), "my packs", "r.json")
 	out := dealRun(t, "pack", "get", "retail", "--out", path)
-	assert.Equal(t, "Nothing is approved yet. To approve, run: capsulectl deal pack approve --pack '"+path+"'", out["next"])
+	assert.Equal(t, "This command approves nothing. To approve this pack, run: capsulectl deal pack approve --pack '"+path+"'", out["next"])
 	assert.Equal(t, `'it'\''s'`, shellWord("it's"))
 	assert.Equal(t, `'=ls'`, shellWord("=ls"))
 }

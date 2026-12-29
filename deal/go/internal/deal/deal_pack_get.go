@@ -67,7 +67,7 @@ with other contents is left as it is.`,
 				"rules_pack": "Rules pack: " + p.ID + ". This is the pack this program was released with.",
 				"saved":      "Saved to " + path + ".",
 				"card":       retailPackCard(p),
-				"next":       "Nothing is approved yet. To approve, run: capsulectl deal pack approve --pack " + shellWord(path),
+				"next":       "This command approves nothing. To approve this pack, run: capsulectl deal pack approve --pack " + shellWord(path),
 			})
 		},
 	}
