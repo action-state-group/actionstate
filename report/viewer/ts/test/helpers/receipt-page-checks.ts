@@ -391,8 +391,8 @@ export function violations(
       /checked by your verifier|or your verifier/giu,
       "checked",
     );
-    const near = (m0: RegExpMatchArray): string =>
-      aboveText
+    const near = (m0: RegExpMatchArray, text = aboveText): string =>
+      text
         .slice(
           Math.max(0, (m0.index ?? 0) - 30),
           (m0.index ?? 0) + m0[0].length + 20,
@@ -408,7 +408,8 @@ export function violations(
       out.push(`tool-name-above-for-checkers:${name} (…${near(t)}…)`);
     }
     const hex = LONG_HEX.exec(m.above);
-    if (hex !== null) out.push(`long-hex-above-for-checkers (…${near(hex)}…)`);
+    if (hex !== null)
+      out.push(`long-hex-above-for-checkers (…${near(hex, m.above)}…)`);
   }
   for (const c of headlineContradictions(m.headline))
     out.push(`headline-contradicts-a-row:${c}`);

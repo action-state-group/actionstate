@@ -258,6 +258,14 @@ describe.skipIf(executablePath === undefined)(
       snapshotOf(browser, directory, "synthetic", html, false);
 
     describe("each check fires on a page built to break it, and passes its good twin", () => {
+      it("a mark the page carries itself hides nothing", async () => {
+        const marked = await open(
+          synthetic("<p data-ruled-sentence>capsulectl</p>"),
+        );
+        const plain = await open(synthetic("<p>capsulectl</p>"));
+        expect(violationsOf(marked)).toEqual(violationsOf(plain));
+      });
+
       it("V13: the closing line is the last text on the page", async () => {
         const ok = await open(
           synthetic(

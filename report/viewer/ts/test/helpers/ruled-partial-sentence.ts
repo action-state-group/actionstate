@@ -16,6 +16,9 @@ export const RULED_BANNER = {
 
 /** Runs inside the page (it closes over nothing): marks the banner's sentence node where it is exactly the ruled one. */
 export function markRuledSentence(ruled: typeof RULED_BANNER): void {
+  // A mark the page itself carries would hide its node from the page rules.
+  for (const el of document.querySelectorAll("[data-ruled-sentence]"))
+    el.removeAttribute("data-ruled-sentence");
   const node = document.querySelector("[data-verify]");
   const word = node
     ?.closest(".cv-shell-bar")
