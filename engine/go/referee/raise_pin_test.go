@@ -8,10 +8,12 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/agent-action-capsule/go/verify"
 )
 
 // sealByHand seals a body whatever it declares: the library refuses to compute
@@ -76,37 +78,54 @@ func TestHalvesRefusedSinceTheRaise(t *testing.T) {
 		return mode
 	}
 	errored := func(status string) map[string]any {
+		effect := map[string]any{"type": "write_order", "status": status, "irreversibility_class": "two_way", "request_digest": digest}
+		mode := "not_applicable"
+		if status == "confirmed" {
+			effect["response_digest"], effect["effect_attestation"], mode = digest, "gateway_executed", "confirmed"
+		}
 		return map[string]any{
+			"assurance":   map[string]any{"attestation_mode": "self_attested", "effect_mode": mode, "ledger_mode": "standalone"},
 			"disposition": map[string]any{"approver": "policy", "decision": "accept", "human_disposed": false, "verdict_class": "errored"},
-			"effect":      map[string]any{"type": "write_order", "status": status, "irreversibility_class": "two_way", "request_digest": digest},
+			"effect":      effect,
 		}
 	}
 	for _, tc := range []struct {
 		name    string
 		members map[string]any
 		sha384  bool
+		finding string // Class 1's error; empty where the signature check refuses
 	}{
-		{"digest_alg SHA-256 spelled out", map[string]any{"digest_alg": "SHA-256"}, false},
-		{"digest_alg SHA-512", map[string]any{"digest_alg": "SHA-512"}, false},
-		{"digest_alg null", map[string]any{"digest_alg": nil}, false},
-		{"SHA-384 with an Ed25519 signature over SHA-384", map[string]any{"digest_alg": "SHA-384"}, true},
-		{"SHA-384 with an Ed25519 signature over SHA-256", map[string]any{"digest_alg": "SHA-384"}, false},
+		{"digest_alg SHA-256 spelled out", map[string]any{"digest_alg": "SHA-256"}, false, "digest_alg_unsupported"},
+		{"digest_alg SHA-512", map[string]any{"digest_alg": "SHA-512"}, false, "digest_alg_unsupported"},
+		{"digest_alg null", map[string]any{"digest_alg": nil}, false, "digest_alg_unsupported"},
+		{"SHA-384 with an Ed25519 signature over SHA-384", map[string]any{"digest_alg": "SHA-384"}, true, ""},
+		{"SHA-384 with an Ed25519 signature over SHA-256", map[string]any{"digest_alg": "SHA-384"}, false, ""},
 		{"SHA-384 reference with a short digest", map[string]any{"references": []any{
-			map[string]any{"type": "agent-action-capsule", "digest_alg": "SHA-384", "digest": "abc"}}}, false},
-		{"errored verdict with a planned effect", errored("planned"), false},
-		{"errored verdict with a confirmed effect", errored("confirmed"), false},
+			map[string]any{"type": "agent-action-capsule", "digest_alg": "SHA-384", "digest": "abc"}}}, false, "reference_malformed"},
+		{"errored verdict with a planned effect", errored("planned"), false, "verdict_effect_conflict"},
+		{"errored verdict with a confirmed effect", errored("confirmed"), false, "verdict_effect_conflict"},
 		{"provenance source_ref digest of the wrong length", map[string]any{"provenance_mode": backfilled(map[string]any{
-			"source_ref": map[string]any{"type": "agent-action-capsule", "digest_alg": "SHA-384", "digest": digest}})}, false},
+			"source_ref": map[string]any{"type": "agent-action-capsule", "digest_alg": "SHA-384", "digest": digest}})}, false, "provenance_mode_source_ref_malformed"},
 		{"provenance time that is a date only", map[string]any{"provenance_mode": backfilled(map[string]any{
-			"source_asserted_at": "2026-01-01"})}, false},
+			"source_asserted_at": "2026-01-01"})}, false, "provenance_mode_time_malformed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			body := testHalfBody(ad, "buyer")
 			for k, v := range tc.members {
 				body[k] = v
 			}
+			half := sealByHand(t, body, buyerPriv, tc.sha384)
+			var codes []string
+			for _, f := range verify.Verify(body, nil, nil).Findings {
+				if f.Severity == "error" {
+					codes = append(codes, f.Code)
+				}
+			}
+			if tc.finding != "" && !slices.Contains(codes, tc.finding) {
+				t.Fatalf("Class 1 errors %v, want %s", codes, tc.finding)
+			}
 			var refused *Error
-			if err := bind(sealByHand(t, body, buyerPriv, tc.sha384)); !errors.As(err, &refused) || refused.Code != CodeHalfUnverified {
+			if err := bind(half); !errors.As(err, &refused) || refused.Code != CodeHalfUnverified {
 				t.Fatalf("BindOpenings = %v, want %s", err, CodeHalfUnverified)
 			}
 		})
