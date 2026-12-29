@@ -43,8 +43,9 @@ class OneObject(unittest.TestCase):
             for cmd in (["validate"], ["compile", "--out", "a/b"]):
                 with self.subTest(cmd=cmd[0]):
                     proc = run([compiler, cmd[0], "no-such-pack.yaml", *cmd[1:]])
-                    self.one(proc, 1, "invalid_input")
-                    self.assertIn("FileNotFoundError", proc.stderr)
+                    got = self.one(proc, 1, "invalid_input")
+                    self.assertEqual((got["valid"], proc.stderr), (False, ""))  # no traceback (actionstate#1778)
+                    self.assertIn("no-such-pack.yaml", got["issues"][0])
                     proc = run([compiler, cmd[0], str(bad), *cmd[1:]])
                     self.one(proc, 1, "invalid_input")
                     self.assertIn("yaml.", proc.stderr)

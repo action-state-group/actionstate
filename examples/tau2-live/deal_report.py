@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -34,7 +35,11 @@ def checkpoint_now(store: records.Store, book: str) -> dict:
 
     A stamp checkpoints every book at its current size, which ``deal report`` needs. The store is
     made with ``--no-witness``, so the stamp is a local checkpoint only and no outside party sees it."""
-    return store.run("deal", "tick", "--now", profile=book)
+    try:
+        return store.run("deal", "tick", "--now", profile=book)
+    except KeyboardInterrupt:  # the wait can be minutes long; stopping it is the person's choice, not a failure
+        print("stopped while waiting for the checkpoint; no report was sealed. Run it again.", file=sys.stderr)
+        raise SystemExit(130) from None
 
 
 def verify(store: records.Store, bundle: Path, deal: bool = True) -> dict:

@@ -225,7 +225,10 @@ describe.skipIf(executablePath === undefined)(
         // each reaches a section of its own that exists.
         expect(links).toHaveLength(3);
         expect(new Set(links).size).toBe(3);
-        for (const link of links) expect(await page.$(link!)).not.toBeNull();
+        // Waited for: a section can be drawn after its link under load
+        // (actionstate#2257). One that never comes still fails.
+        for (const link of links)
+          await page.waitForSelector(link!, { state: "attached" });
         // The page's own link opens the page's section, not a receipt's.
         await page.click(".cv-first-body > .cv-shell-bar a.cv-shell-link");
         const opened = await page.$$eval("details[data-checked]", (nodes) =>

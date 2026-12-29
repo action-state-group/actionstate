@@ -91,7 +91,7 @@ func namedPageText(t *testing.T, name string, page []byte) string {
 	dir := t.TempDir()
 	file := filepath.Join(dir, name)
 	require.NoError(t, os.WriteFile(file, page, 0o600))
-	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	// Read once the page has drawn its check counts, not when a --dump-dom
 	// virtual-time budget runs out, which on a loaded host was before the

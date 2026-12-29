@@ -129,7 +129,7 @@ The holder imports the host's log. The first pass has nothing missing:
 capsulectl book backfill run --profile holder --source $T/fixtures/pass1.jsonl | jq -r .summary
 ```
 
-**Expect:** `Digested 5 new host records (Tier A) and retained 0 as backfilled Capsules ...; 0 refused, 0 anomalies, 0 gaps declared.`
+**Expect:** `Digested 5 new host records and sealed 0 records of their own ...; 0 refused, 0 anomalies, 0 gaps declared.`
 
 The second pass reads two later calls, but the host's log no longer held cursors 6 and 7. The pass says so and exits 3: that is the importer reporting a gap, not a failure, and the pass is still recorded.
 

@@ -188,14 +188,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Until main has this scanner (the pull request that adds it), the head's copy
-      # is used, once; after that the base's copy always is.
-      - name: Bootstrap (main has no skills scanner yet)
-        if: steps.decide.outputs.skip != 'true' && github.event_name == 'pull_request'
+      # Only the base's scanner ever runs: a pull request's own copy would run
+      # with the term list in its environment (#1912).
+      - name: The base carries the scanner
+        if: steps.decide.outputs.skip != 'true'
         run: |
           if [ ! -f .github/neutrality_scan_skills.py ]; then
-            echo "main has no skills scanner: using the pull request's copy, this once"
-            cp pr/.github/neutrality_scan_skills.py .github/neutrality_scan_skills.py
+            echo "::error::the base commit has no .github/neutrality_scan_skills.py: the scan cannot run"
+            exit 1
           fi
 
       # The base scanner's own self-test; needs no secret.
