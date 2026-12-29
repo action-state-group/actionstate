@@ -10,11 +10,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 import capsule_engine
 from capsule_engine.guards import Action
 from capsule_engine.guards.checks import CONFIGURED_CHECKS
 from capsule_engine.guards.history import MemoryHistory, Query
-from capsule_engine.guards.history_state import LIVE_HISTORY, NO_DISPOSITION
+from capsule_engine.guards.history_state import DISPOSITION, LIVE_HISTORY, NO_DISPOSITION
 from capsule_engine.guards.wickets import load_definition_text
 from capsule_engine.report.live_history import history_ledger
 from capsule_engine.report.replay import action_for_check_input, action_for_history_entry
@@ -38,8 +40,14 @@ def _run(check: str, definition: str, ledger: MemoryHistory, **fields) -> str:
     return CONFIGURED_CHECKS[check](Action(**{**base, **fields}), ledger, loaded.config).constraint.result
 
 
-def test_no_act_or_checked_record_of_a_live_history_brings_an_account():
-    envelope = _envelope()
+def _accepted(envelope: dict) -> dict:
+    """The envelope with every entry's capsule sealing an accepted disposition: what counterparty_identity_change reads."""
+    return {**envelope, "history": [{**e, "disposition": {"decision": "accept"}} for e in envelope["history"]]}
+
+
+@pytest.mark.parametrize("accepted", [False, True], ids=["as sealed", "accepted"])
+def test_no_act_or_checked_record_of_a_live_history_brings_an_account(accepted):
+    envelope = _accepted(_envelope()) if accepted else _envelope()
     assert envelope["history"]
     for entry in envelope["history"]:
         action = action_for_history_entry(entry)
@@ -52,7 +60,7 @@ def test_no_act_or_checked_record_of_a_live_history_brings_an_account():
         payload = record.capsule.get("asg_payload") or {}
         assert "counterparty_account_ref" not in payload
         states.append(payload.get(LIVE_HISTORY))
-    assert NO_DISPOSITION in states, states
+    assert (DISPOSITION if accepted else NO_DISPOSITION) in states, states
 
 
 def test_an_act_with_no_disposition_is_not_an_earlier_acceptance_to_checkout_domain():
