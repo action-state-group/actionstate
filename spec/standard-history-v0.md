@@ -2195,9 +2195,11 @@ range's deals by how they ended, a provisional ruling never as decided; the fina
 each was made good or not; and the losses not made good in any range. For example, the sentence a
 reader prints, beside those dates:
 
-> By its own count: 250 or more sales of $100 to under $1,000 in the last 12 months. 3 disputes in
-> this range: it lost 1 and made it good, 2 were decided for the shop. No loss left unpaid in any
-> range.
+> By its own count: 250 or more sales of $100 to under $1,000 in the last 12 months. 3 disputes
+> received in this range, on its sales and its purchases: it lost 1 and made it good, 2 were decided
+> for the shop. No loss left unpaid in any range.
+
+The floor is of sales and the disputes are of both sides, so a reader says which each one is.
 
 No verifier says, of this derivation, that an outside record confirms the counts or that none is
 left out. A statement of that kind needs a later token with what supports it on the card.
@@ -2230,7 +2232,9 @@ A disclosure of more to a named requester is SH-6, never a sliced card.
 **Documents and vectors.** A counting table, a wording pack and their digests, the vectors
 (`testdata/standard-history-v0/`) and the token family's entry in `REGISTRY.md`, which registers the pattern of §20.1, come with the code.
 The vectors cover: each floor value; a slice with no deal; a deal of 1,000.00 units in the decade
-of 1,000 and one of 999.99 in the decade below it; 9 and 10 sales; a purchase beside 9 sales, which does not raise the floor; the zero band and a negative
+of 1,000 and one of 999.99 in the decade below it; 9 and 10 sales; a purchase beside 9 sales with a dispute
+received and finally lost, not made good, which leaves the floor `under_10` and is in `disputes`,
+`lost` and `unpaid_losses_all_ranges`; the zero band and a negative
 decade; each way a dispute ends, provisional and final; one deal with a provisional and a final
 ruling; an unpaid loss in another range and on an unpriced deal; an unmet row beside a disputed one
 that is not yet a loss; a test order left out; a week across a year's end; the same card twice, a second
