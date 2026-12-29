@@ -85,8 +85,18 @@ def test_classify_everything_else_is_full():
         assert out.strip() == "full", path
 
 
+def test_classify_a_deal_vector_beside_a_source_is_full():
+    for path in [
+        "testdata/deal-v1/own-words/cases.json",
+        "testdata/x-deal-v1-mldsa/vectors.json",
+        "deal/go/testdata/deal-v1-report-bundle/vectors.json",
+        "deal/go/internal/deal/testdata/deal-verify/x.json",
+    ]:
+        out, _ = run("classify", [a_source(), path])
+        assert out.strip() == "full", path
+
+
 def test_classify_paths_no_ts_test_reads_do_not_force_full():
-    # Only report/viewer and viewer.yml reach the ts tests (grep of ts/test and ts/scripts).
     out, _ = run("classify", [a_source(), "changelog.d/x.md", "README.md", "docs/x.md"])
     assert out.strip() == "related"
 
