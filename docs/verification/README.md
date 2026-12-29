@@ -10,9 +10,9 @@ actionstate/v0.51.0, run from published files on 2026-12-29. Nothing was sent to
 |---|---|---|---|---|
 | [install](install.md) | install and first record | [#4071](https://github.com/action-state-group/actionstate/issues/4071) | nothing | run; a clean Mac without Homebrew stops ([#4065](https://github.com/action-state-group/actionstate/issues/4065)); the site installs v0.47.0 ([#4066](https://github.com/action-state-group/actionstate/issues/4066)) |
 | [verify-a-file](verify-a-file.md) | verify a file someone sent | [#4072](https://github.com/action-state-group/actionstate/issues/4072) | nothing | passed ([#4067](https://github.com/action-state-group/actionstate/issues/4067)) |
-| [check-before-paying](check-before-paying.md) | the check before a payment | [#4073](https://github.com/action-state-group/actionstate/issues/4073) | agent | sample passed; with Claude Code the rules refused the over-limit order (typed by hand) |
+| [check-before-paying](check-before-paying.md) | the check before a payment | [#4073](https://github.com/action-state-group/actionstate/issues/4073) | agent | sample passed; with Claude Code an over-limit order refused and a card shown before payment, with findings |
 | [buy-and-sell](buy-and-sell.md) | buy and sell with evidence | [#4074](https://github.com/action-state-group/actionstate/issues/4074) | agent, screen | not run |
-| [receipt-page](receipt-page.md) | the receipt and its page | [#4075](https://github.com/action-state-group/actionstate/issues/4075) | screen | written, not viewed |
+| [receipt-page](receipt-page.md) | the receipt and its page | [#4075](https://github.com/action-state-group/actionstate/issues/4075) | screen | viewed by a tester: passed, with findings |
 | [dispute-file](dispute-file.md) | a purchase that never arrives | [#4076](https://github.com/action-state-group/actionstate/issues/4076) | nothing; agent for the ruling | sample passed |
 | [history-card](history-card.md) | the History card | [#4077](https://github.com/action-state-group/actionstate/issues/4077) | nothing for an empty card | empty card passed; with deals not run |
 | [outcomes-report](outcomes-report.md) | outcome report, packs, judge | [#4078](https://github.com/action-state-group/actionstate/issues/4078) | nothing with the mock judge | passed with the mock judge and, on three conversations, a live Claude judge |

@@ -48,4 +48,6 @@ Screenshots (light, dark, narrow), the page file.
 
 Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
 
-Linux arm64, after path A: the commands ran and wrote `receipt.html` (2.1 MB); `verify` passed. Path C of the install sheet also wrote one, at v0.47.0. **Neither page has been viewed.**
+Linux arm64, after path A: the commands ran and wrote `receipt.html` (2.1 MB); `verify` passed. Path C of the install sheet also wrote one, at v0.47.0. Those two pages were not viewed.
+
+Run by hand by a tester (macOS, Apple silicon, v0.51.0 release files, path B of the install sheet): the commands ran and `verify` passed; the page was viewed at 1280 and 390 px, light and dark, offline, with no overflow, page error or network request: **pass, with findings** [#4103](https://github.com/action-state-group/actionstate/issues/4103) to [#4107](https://github.com/action-state-group/actionstate/issues/4107).

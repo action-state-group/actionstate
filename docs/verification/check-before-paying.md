@@ -32,8 +32,10 @@ Then, after `export PATH="$HOME/.local/bin:$PATH"`, in a new session started fro
 
 1. Ask for something over a limit you state (`buy a $60 lamp, my limit is $50`). The agent asks you to approve the
    rules, then refuses at admission: no payment card appears.
-2. To reach the card before payment, ask at a test shop you have never paid for an item under $10 and within your
-   limit (`buy a $5 item, my limit is $50`), and answer the card. **Not yet run.**
+2. To reach the card before payment, ask for an item under $10 and within your limit (`buy a $5 blue ballpoint pen
+   from Test Store (teststore.example), my limit is $50`), and answer the cards. There is no test shop to visit and
+   `teststore.example` does not resolve: when the agent asks for the checkout, answer as the shop: `Test Store, blue
+   ballpoint pen, $5, paid by card, refundable`.
 
 ## What you should see
 
@@ -45,10 +47,18 @@ Stop before any real payment.
 
 ## What to save
 
-Output, the card's screenshot, `capsulectl deal report`.
+The output and the card's screenshot. After case 2, the report:
+
+```bash
+capsulectl deal tick --profile deal          # makes the checkpoint a report needs; prints witness not_configured
+capsulectl deal list --profile deal          # shows the deal id
+capsulectl deal report --profile deal --deal DEAL_ID
+```
 
 ## Results at v0.51.0 (2026-12-29)
 
 Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
 
-Sample: pass on Linux arm64 and the clean macOS account (no network needed). With Claude Code on the clean macOS account: the site's Mac block installed the skill into `~/.claude/skills` (it installs **v0.47.0**, and needs `gh`, added without admin rights). Typed by hand: asked to buy a $60 lamp with a $50 limit, the agent asked for approval of the rules, then refused ($60 over $50; no refundable card known) and ordered and paid nothing: **pass** for case 1. The card before payment (case 2) is **not yet run**.
+Sample: pass on Linux arm64 and the clean macOS account (no network needed). With Claude Code on the clean macOS account: the site's Mac block installed the skill into `~/.claude/skills` (it installs **v0.47.0**, and needs `gh`, added without admin rights). Typed by hand: asked to buy a $60 lamp with a $50 limit, the agent asked for approval of the rules, then refused ($60 over $50; no refundable card known) and ordered and paid nothing: **pass** for case 1. 
+
+Run by hand by a tester (macOS, Apple silicon, v0.51.0 release, the site block with `--no-witness`, Claude Code driven with `claude -p`): case 2 **pass**, a card appeared before the payment. Findings: [#4108](https://github.com/action-state-group/actionstate/issues/4108), [#4109](https://github.com/action-state-group/actionstate/issues/4109), [#4110](https://github.com/action-state-group/actionstate/issues/4110).
