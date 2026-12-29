@@ -32,6 +32,9 @@ request merged in between declared fails it.
 | history-owner | `vectors/history-view/cases.json` `owner-deals-v5` | `historyViewDocument` | `[data-history="view"][data-layout="deals"]` | light, dark |
 | history-card | `vectors/history-view/cases.json` `card-yours` | `historyViewDocument` | `[data-history="view"][data-layout="card"]` | light, dark |
 | report-eu | `vectors/contract-report-page/cases.json` `eu-groups` | emitted page, no module, depth L0 | `[data-page="compliance"][data-level="L0"]` | light, dark |
+| report-generic | `vectors/contract-report-page/cases.json` `result-generic` | emitted page, no module, depth L0 | `[data-page="contract-report"][data-level="L0"]` | light, dark |
+| report-rows | `ts/test/testdata/report-rows-bundle.json`, sealed unsigned: the `report/v1` rules page | emitted page, no module, depth L0 | `[data-page="report-rows"]` | light, dark |
+| report-evaluation-summary | `ts/test/testdata/week-bundle.json`, sealed unsigned: the `evaluation-summary/v1` graph page | emitted page, no module, depth L0 | `[data-report-date]` | light, dark |
 | report-outcomes | `ts/test/testdata/outcome-report-bundle.json`, sealed unsigned | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light, dark |
 | report-airline-week | `ts/test/testdata/airline-case-set-week.{bundle,options}.json`: the quickstart airline-week page (evidencebook-skills `tests/quickstart_guide.sh`, book plugin from evidencebook main), its bundle and its `caseDays` and `charts` options | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` and the drawn calendar `figure[data-view="calendar"] table.cv-cal` (a refused calendar never becomes a golden) | light, dark |
 | report-airline-week-case-set | the same quickstart week with evidencebook's case-set notice (`div.aac-banner[data-case-set]`) after `#app`, which scopes the case-set report look (capsule-viewer#963) | emitted page, no module, depth L0 | as report-airline-week | light, dark |
@@ -70,9 +73,9 @@ listed selector that is not on the page fails, so a renamed block cannot slip
 past; `each` checks every consecutive card of a stack; `axis: "x"` checks a
 label against its number on a phone. A violation names the page, width,
 scheme and the two elements. Rows of one list, tiles of one grid and sections of
-one card are not blocks and are not listed. The generic contract report and
-generic Result page have no entry in the page matrix, so the guard does not
-cover them.
+one card are not blocks and are not listed. The report-generic, report-rows and
+report-evaluation-summary pages list no pairs, so the guard does not cover
+them.
 
 ## Running them
 
