@@ -49,7 +49,7 @@ var businessPacks = map[string]string{
 // (actionstate#3586), id to published digest, and sellerCardRows the card's
 // words for their rows.
 var sellerPacks = map[string]string{
-	"asg/admission_seller/1.0.0": "4b8d5f1ba6326875d65d5db02a65a97e82b3daab95246c6758a2bcaa1af20bde",
+	"asg/admission_seller/1.0.0": "773eb608dc2553c3f461bf567f0941cb389699c1b7029cbdeda4297ea6e15c16",
 }
 
 var sellerCardRows = map[string]string{
@@ -374,7 +374,7 @@ func sellerPackCard(p *admission.Pack, t sellerTerms) string {
 	// The example holds only where a 5,000 USD order needs a card and a card
 	// can allow it.
 	if a.noCard < 3 && a.card >= 3 {
-		b.WriteString("An order of 5,000 USD needs 3 deals that are all from 100 to 999 USD, or all from 1,000 to 9,999 USD.\n")
+		b.WriteString("An order of 5,000 USD needs 3 deals that are all from 100 to 999 USD, or all in one higher class, such as 1,000 to 9,999 USD.\n")
 	}
 	fmt.Fprintf(&b, "A card never lifts an order of %s or more.\n", dollars(a.card))
 	names := make([]string, len(t.witnesses))

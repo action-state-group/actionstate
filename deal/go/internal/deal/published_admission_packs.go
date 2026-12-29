@@ -20,6 +20,6 @@ var publishedAdmissionPacks = map[string]string{
 	"asg/admission_muse_buyer/1.4.0":    "ac4a6d946b14ffb6ce99692b95e7cf278f5be0c6d8569946adf78270184b8fba",
 	"asg/admission_node_baseline/1.0.0": "e7bc80bb49038774a90d91a037ab7ea3479f78ee8e9fbbd589ba2339a7884526",
 	"asg/admission_retail/1.0.0":        "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
-	"asg/admission_seller/1.0.0":        "4b8d5f1ba6326875d65d5db02a65a97e82b3daab95246c6758a2bcaa1af20bde",
+	"asg/admission_seller/1.0.0":        "773eb608dc2553c3f461bf567f0941cb389699c1b7029cbdeda4297ea6e15c16",
 	"asg/mesh_admission_base/1.0.0":     "37c67c3c2a973f81b6ac270502fbd85ebb7a689d5cf066329068beab512d84b3",
 }

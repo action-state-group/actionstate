@@ -45,6 +45,7 @@ func TestASellersCardLiftsOnlyWithHistory(t *testing.T) {
 		"history":                             {card(0, kept), "GO", "GO"},
 		"history and a lost dispute":          {card(1, kept), "LIMIT", "LIMIT"},
 		"three deals of a higher class":       {card(0, admission.BandCount{Currency: "USD", Decade: 3, Subjects: 3}), "GO", "GO"},
+		"three deals two classes higher":      {card(0, admission.BandCount{Currency: "USD", Decade: 4, Subjects: 3}), "GO", "GO"},
 		"three deals, one in each class": {card(0, admission.BandCount{Currency: "USD", Decade: 2, Subjects: 1},
 			admission.BandCount{Currency: "USD", Decade: 3, Subjects: 1}, admission.BandCount{Currency: "USD", Decade: 4, Subjects: 1}), "GO", "LIMIT"},
 		"one in ten did not hold":   {card(0, admission.BandCount{Currency: "USD", Decade: 2, Subjects: 10, Adverse: 1}), "GO", "GO"},
@@ -77,7 +78,7 @@ func TestACardWithNoHistoryIsNotRememberedAsFailed(t *testing.T) {
 	s.sellerWith(t, pack, c)
 	page := dealRun(t, "pack", "approve", "--pack", pack, "--show-card")["card"].(string)
 	assert.Contains(t, page, "A card lifts the limit only when it shows history. A card that shows none counts as no card.")
-	assert.Contains(t, page, "An order of 5,000 USD needs 3 deals that are all from 100 to 999 USD, or all from 1,000 to 9,999 USD.")
+	assert.Contains(t, page, "An order of 5,000 USD needs 3 deals that are all from 100 to 999 USD, or all in one higher class, such as 1,000 to 9,999 USD.")
 	// The ceiling named is the shop's own amount.
 	assert.Contains(t, page, "A card never lifts an order of $10,000 or more.")
 	own := dealRun(t, "pack", "approve", "--pack", pack, "--show-card", "--under-no-card", "100", "--under-card", "1000")["card"].(string)
