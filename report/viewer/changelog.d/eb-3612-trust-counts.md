@@ -6,3 +6,7 @@
 ### Removed
 
 - The EU report no longer says above its cards that each card gives only its rule's wording (actionstate#3614).
+
+### Fixed
+
+- A contract report whose records check could not finish says the records as a whole are not shown as passed, instead of saying none is shown as passed beside lines that show passes (actionstate#3612).
