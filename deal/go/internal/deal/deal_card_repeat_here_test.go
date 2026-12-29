@@ -1,0 +1,84 @@
+package deal
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+)
+
+const (
+	repeatHereSaid = "I already sent this seller"
+	firstDealingWords   = "first time dealing with this seller"
+)
+
+// The same amount twice in one deal (actionstate#3898): the card says this
+// deal already sent it, first, and claims no first dealing.
+func TestARepeatInThisDealIsSaidFirst(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 100000)
+	first := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
+	assert.NotContains(t, first["card"], repeatHereSaid)
+
+	// Checked and never sent: not a payment made.
+	noted := everydayPayCheck(t, h.dealID, 6000, strings.Repeat("cd", 32))
+	assert.NotContains(t, noted["card"], repeatHereSaid)
+
+	payOn(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	again := everydayPayCheck(t, h.dealID, 6000, strings.Repeat("cd", 32))
+	card := again["card"].(string)
+	assert.Contains(t, card, repeatHereSaid+" $60")
+	assert.Contains(t, card, "in this deal, and I can't tell if this is the same thing again")
+	assert.NotContains(t, card, firstDealingWords)
+	assert.NotContains(t, card, "another deal went through")
+	assert.Less(t, strings.Index(card, repeatHereSaid), strings.Index(card, "Your rules ask for your OK"), card)
+}
+
+func TestPaidInThisDealIsTheSamePayeeAndAmount(t *testing.T) {
+	amount := func(v int64) *int64 { return &v }
+	shop := dealWho{Name: "Shop", Domain: "shop.example"}
+	state := dealState{who: shop, open: dealOpen{Who: shop}}
+	sent := func(a *int64) []sealedEvent {
+		return []sealedEvent{{Event: dealEvent{Kind: "act", At: "2026-01-02T03:04:05Z", Act: &dealAct{Action: "pay", AmountMinor: a, Currency: "USD"}}}}
+	}
+	for name, c := range map[string]struct {
+		who    *dealWho
+		events []sealedEvent
+		toThem bool
+		same   bool
+	}{
+		"the same":            {nil, sent(amount(3000)), true, true},
+		"another amount":      {nil, sent(amount(100)), true, false},
+		"a failed send":       {nil, sent(nil), false, false},
+		"nothing sent":        {nil, nil, false, false},
+		"another payee":       {&dealWho{Name: "Other", Domain: "other.example"}, sent(amount(3000)), false, false},
+		"another destination": {&dealWho{Payee: "acct-2"}, sent(amount(3000)), true, false},
+	} {
+		toThem, at := paidInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: amount(3000), Who: c.who}, "USD", c.events)
+		assert.Equal(t, c.toThem, toThem, name)
+		assert.Equal(t, c.same, at != "", name)
+	}
+}
+
+// The same seller at a changed account: no first dealing, and no claim that
+// this account was sent anything.
+func TestAChangedAccountIsNoFirstDealingAndNoRepeatHere(t *testing.T) {
+	w := cli.BuiltinWording()
+	r := dealCheckResult{Differences: diffs("rules_escalate"), Recipient: &dealRecipient{FirstTime: true}, Rules: &dealRules{}}
+	pay := dealSnapshot{Action: "pay"}
+	assert.Contains(t, cardWhy(w, r, pay, cardFacts{}), firstDealingWords)
+	assert.Equal(t, []string{"your rules ask for your OK on this"}, cardWhy(w, r, pay, cardFacts{paidHere: true}))
+}
+
+// Another deal keeps its own words, and a match with nothing sent in this
+// deal says neither of the new ones.
+func TestTheRepeatHereLineNeedsThisDealsPayment(t *testing.T) {
+	w := cli.BuiltinWording()
+	rules := &dealRules{Findings: []dealRulesFinding{{Check: "dedupe/x", Verdict: "fail", Reason: "a payment of the same amount to the same payee was recorded inside the window"}}}
+	r := dealCheckResult{Differences: diffs("rules_escalate"), Rules: rules}
+	assert.True(t, repeatsSameAmount(r))
+	assert.Equal(t, []string{"your rules ask for your OK on this"}, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{}))
+	deny := dealCheckResult{Differences: diffs("rules_deny", "rules_escalate"), Rules: rules}
+	assert.Equal(t, []string{"your rules don't allow this"}, cardWhy(w, deny, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}))
+}

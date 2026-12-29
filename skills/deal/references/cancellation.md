@@ -14,7 +14,8 @@ Part of the [deal skill](../SKILL.md): its [Rules](../SKILL.md#rules-never-break
   check and names the leg of the user's own book it refunds:
   `deal settle --deal ID --sent --check CANCEL_CHECK_ID --reverses LEG
   --payment-ref-type TYPE --payment-ref REF` (the refund's own reference:
-  a cancel check records none), then `--status` as in [Purchase](purchase.md#purchase) step 9. When the
+  a cancel check records none), then `--status` as in [Purchase](purchase.md#purchase) step 9, with
+  `--reverses LEG` repeated on it (without it the command looks for what you received). When the
   money goes back to the card, give `--rail card` with `--status settled`: the
   dispute check counts no other refund.
 - **A refund the user receives** is a payee leg that reverses the user's own
