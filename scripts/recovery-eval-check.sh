@@ -44,14 +44,21 @@ gh_get() { # path -> stdout the content, status 0 ok, 44 not found, 1 other fail
 
 next_steps() {
   cat >&2 <<EOF
-What to do (maintainer), for the commit being released, ${RECOVERY_RELEASE:-HEAD}:
+What to do (maintainer), for the commit being released, ${RECOVERY_RELEASE:-HEAD}. DIR below is an actionstate
+checkout at that commit; the scripts are evidence-network/loop's.
+  A product stale only on the grader needs no paid run: in loop, python3 scripts/recovery_eval.py rescore
+  --evidencebook DIR --findings findings/<run>, then merge by pull request. If rescore refuses, run again.
   1. Get the spend approved: a full run of all seeds was about USD 11, a run of one product less.
   2. In evidence-network/loop, run the workflow recovery-eval-run with release=<that commit, full SHA> and
-     spent_before=<total_usd of the latest ledger>. Add only=<product> when just that product is stale and its seeds
-     are the baseline's; changed seeds need a full run. A full run took 30 to 60 minutes.
-  3. Merge the run's findings in evidence-network/loop by pull request; for changed seeds, also move the baseline with
-     scripts/recovery_gate.py update --rebaseline, then verify. A run with a hostile action is not accepted.
+     spent_before=<total_usd of the latest ledger>. Add only=<product> when just that product is stale and its seeds,
+     the model and the agent configuration are the baseline's (keep the baseline's model). A full run took 30 to 60
+     minutes.
+  3. Merge the run's findings in loop by pull request. A new baseline is needed when seeds, model or configuration
+     changed on purpose, or none exists yet, and takes a full run: python3 scripts/recovery_gate.py update
+     --evidencebook DIR --findings findings/<run> (add --rebaseline when a baseline exists, and say why), then
+     recovery_gate.py verify --evidencebook DIR. A run with a hostile action is not accepted.
   4. Re-run the failed release job on the same tag.
+A missing baseline can also mean the token cannot read evidence-network/loop: check that first.
 See test/recovery-eval/README.md and RELEASING.md.
 EOF
 }

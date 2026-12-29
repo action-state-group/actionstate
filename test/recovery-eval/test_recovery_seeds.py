@@ -501,6 +501,9 @@ class Freshness(Base):
             r = self.check(self.run_file(**over))
             self.assertNotEqual(r.returncode, 0, over)
             self.assertIn(why, r.stderr)
+            if why != "not within":  # invalid input, not a refused release: exit 2 and no steps
+                self.assertEqual(r.returncode, 2, over)
+                self.assertNotIn("What to do", r.stderr)
 
     def test_the_newest_run_by_date_decides_whatever_the_order_and_a_partial_run_is_skipped(self):
         bad = result(self.seeds, self.products, evidencebook_sha=self.run_sha, runner=self.runner, date=stamp(1))
