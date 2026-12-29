@@ -244,7 +244,7 @@ func isRefundUnknown(f dealRulesFinding) bool {
 // with what is recorded of getting it back. "" when it did not fail, or when
 // the money comes back and the amount is under the 200 USD that asks anyway
 // (the check then asked about a term this line does not name).
-func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealSnapshot, currency, amount string) string {
+func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealSnapshot, currency string, money func(int64) string) string {
 	if r.Rules == nil || refundUnknown(r) || !slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
 		return strings.HasPrefix(f.Check, "refundability/1.") && f.Verdict == "fail"
 	}) {
@@ -254,17 +254,26 @@ func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
 	}
-	key := "card.why.refund.unknown"
-	if refundable := recourse.onItsRail().Refundable; refundable != nil {
+	way := recourse.onItsRail()
+	key, amount := "card.why.refund.unknown", *snap.AmountMinor
+	if refundable := way.Refundable; refundable != nil {
 		key = "card.why.refund.no"
 		if *refundable {
-			if !strings.EqualFold(currency, "USD") || *snap.AmountMinor < 20000 {
+			// The rule reads the most they may take too.
+			key = "card.why.refund.large"
+			if m := snap.AuthorizedMaxMinor; m != nil && *m > amount {
+				amount, key = *m, "card.why.refund.large_max"
+			}
+			if !strings.EqualFold(currency, "USD") || amount < 20000 {
 				return ""
 			}
-			key = "card.why.refund.large"
+			// On a rail that cannot be reversed it is only the seller's promise.
+			if railsWithoutRecourse[normRail(way.Rail)] {
+				key += ".seller"
+			}
 		}
 	}
-	return w.Line(key, cli.V{"amount": amount})
+	return w.Line(key, cli.V{"amount": money(amount)})
 }
 
 // refundUnknownAlone reports whether that is the only thing the rules ask
@@ -1285,7 +1294,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	}
 	refundLine := ""
 	if snap.Action == "pay" && !seller && snap.AmountMinor != nil {
-		refundLine = heldForRefund(w, r, state, snap, currency, money(*snap.AmountMinor))
+		refundLine = heldForRefund(w, r, state, snap, currency, money)
 	}
 	ask.Why = cardWhy(w, r, snap, cardFacts{refundLine: refundLine, paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused

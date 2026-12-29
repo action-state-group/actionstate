@@ -13,6 +13,7 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 	w := cli.BuiltinWording()
 	yes, no := true, false
 	amount := int64(25000)
+	dollars := func(v int64) string { return markedMoney(v, "USD") }
 	failed := dealCheckResult{Differences: diffs("rules_escalate"), Rules: &dealRules{Findings: []dealRulesFinding{{Check: "refundability/1.1.0", Verdict: "fail"}}}}
 	for _, c := range []struct {
 		name       string
@@ -28,10 +29,15 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 		{"another currency is not compared with 200", &yes, "EUR", amount, ""},
 	} {
 		snap := dealSnapshot{Action: "pay", AmountMinor: &c.minor, Recourse: &dealRecourse{Rail: "card", Refundable: c.refundable}}
-		assert.Equal(t, c.want, heldForRefund(w, failed, dealState{}, snap, c.currency, "$250"), c.name)
+		assert.Equal(t, c.want, heldForRefund(w, failed, dealState{}, snap, c.currency, dollars), c.name)
 	}
+	most := int64(5000)
+	lightning := dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: "lightning", Refundable: &yes}}
+	assert.Equal(t, "it's $250, $200 or more, and only the seller can give it back", heldForRefund(w, failed, dealState{}, lightning, "USD", dollars))
+	ceiling := dealSnapshot{Action: "pay", AmountMinor: &most, AuthorizedMaxMinor: &amount, Recourse: &dealRecourse{Rail: "card", Refundable: &yes}}
+	assert.Equal(t, "it can come to $250, $200 or more, though you can get it back", heldForRefund(w, failed, dealState{}, ceiling, "USD", dollars))
 	snap := dealSnapshot{Action: "pay", AmountMinor: &amount}
-	assert.Empty(t, heldForRefund(w, dealCheckResult{Rules: &dealRules{}}, dealState{}, snap, "USD", "$250"), "the rule did not fail")
+	assert.Empty(t, heldForRefund(w, dealCheckResult{Rules: &dealRules{}}, dealState{}, snap, "USD", dollars), "the rule did not fail")
 	got := cardWhy(w, failed, snap, cardFacts{refundLine: "it's $250, and you can't get it back"})
 	assert.Equal(t, []string{"it's $250, and you can't get it back", "your rules ask for your OK on this"}, got)
 }
