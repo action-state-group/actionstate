@@ -3,7 +3,7 @@ module github.com/action-state-group/actionstate/engine/go
 go 1.27.5
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.39.0
+	github.com/action-state-group/agent-action-capsule/go v0.40.0
 	github.com/action-state-group/capsule-evidence/go v0.19.0
 	github.com/action-state-group/checkpointed-local-log/go v0.18.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
