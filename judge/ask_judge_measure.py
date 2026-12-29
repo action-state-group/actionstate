@@ -101,13 +101,14 @@ def command_files(out, command):
     an interpreter). A resume reads the same paths, so a file the judge writes during a run is not one."""
     manifest = out / "manifest.json"
     if manifest.exists():
-        files = json.loads(manifest.read_text())["command_files"]
+        frozen = json.loads(manifest.read_text())
+        files = [frozen["program"], *(f for f in frozen["command_files"] if f != frozen["program"])]
     else:
         found = shutil.which(command[0])
         if found is None:
             raise AgreementError(f"no judge command {command[0]!r}")
-        files = [found] + [a for a in command[1:] if pathlib.Path(a).is_file()]
-    return {f: hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest() for f in files}
+        files = [str(pathlib.Path(found).absolute())] + [a for a in command[1:] if pathlib.Path(a).is_file()]
+    return {f: hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest() for f in files}  # the program first
 
 
 def sync_directory(path):
@@ -184,12 +185,14 @@ def main(argv):
             raise AgreementError("--runs must be at least 1")
         question, messages = load_messages(args.messages)
         lock = hold_lock(args.out)
+        sync_directory(args.out.resolve().parent)  # a new --out is on disk before any call
+        files = command_files(args.out, args.command)
         freeze(args.out, {
-            "command": args.command, "command_files": command_files(args.out, args.command),
+            "command": args.command, "command_files": files,
             "question": question, "runs": args.runs, "timeout": args.timeout,
             "messages_sha256": sha256_json([[m["id"], m["message"]] for m in messages]),
         })
-        run(args.out, args.command, question, messages, args.runs, args.timeout, args.retry_unknown)
+        run(args.out, [next(iter(files)), *args.command[1:]], question, messages, args.runs, args.timeout, args.retry_unknown)
         doc = report(args.out, messages, args.runs)
         atomic_write(args.out / "report.json", doc)
         lock.close()
