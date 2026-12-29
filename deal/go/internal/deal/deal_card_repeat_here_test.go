@@ -101,14 +101,31 @@ func TestTheRepeatHereLineStandsAheadOfAPrependedWarning(t *testing.T) {
 	assert.Equal(t, []string{"moved"}, firstReason([]string{"moved"}, ""))
 }
 
-// Another deal keeps its own words, and a match with nothing sent in this
-// deal says neither of the new ones.
-func TestTheRepeatHereLineNeedsThisDealsPayment(t *testing.T) {
+// Another deal that just paid the same seller the same amount is said, in the
+// reason the pinned engine gives (actionstate#4019). The engine's words are
+// matched: this fails when they change.
+func TestTheSameAmountPaidInAnotherDealIsSaid(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 100000)
+	payOn(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	other := againWith(t, h)
+	got := everydayPayCheck(t, other.dealID, 6000, strings.Repeat("cd", 32))
+	assert.Contains(t, differenceTexts(got), "same amount to the same payee", "the engine's words, which the card matches")
+	card := got["card"].(string)
+	assert.Contains(t, card, "another deal went through recently, and I can't tell if this is the same thing again")
+	assert.NotContains(t, card, repeatHereSaid)
+}
+
+// Another deal keeps its own words, and a match with this deal's payment
+// says that instead.
+func TestTheRepeatLineFollowsWhichDealPaid(t *testing.T) {
 	w := cli.BuiltinWording()
 	rules := &dealRules{Findings: []dealRulesFinding{{Check: "dedupe/x", Verdict: "fail", Reason: "a payment of the same amount to the same payee was recorded inside the window"}}}
 	r := dealCheckResult{Differences: diffs("rules_escalate"), Rules: rules}
 	assert.True(t, repeatsSameAmount(r))
-	assert.Equal(t, []string{"your rules ask for your OK on this"}, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{}))
+	const another = "another deal went through recently, and I can't tell if this is the same thing again"
+	assert.Contains(t, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{}), another)
+	assert.NotContains(t, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}), another)
 	deny := dealCheckResult{Differences: diffs("rules_deny", "rules_escalate"), Rules: rules}
 	assert.Equal(t, []string{"your rules don't allow this"}, cardWhy(w, deny, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}))
 }

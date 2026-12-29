@@ -169,8 +169,10 @@ var cardReasons = []cardReason{
 	{key: "card.why.under_floor", rules: []string{"under_floor"}},
 	// Ahead of what the agent picked: it is why the rules asked, and what the
 	// person can answer (Sherlock, evidencebook#2716).
-	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
-		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && repeatInAnotherDeal(r)
+	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
+		// The same-amount finding names no deal: with no such payment in this
+		// one, it is another deal's (actionstate#4019).
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && (repeatInAnotherDeal(r) || repeatsSameAmount(r) && f.repeatHere == "")
 	}},
 	{key: "card.why.repeat_here", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
 		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != ""
