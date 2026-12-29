@@ -82,6 +82,7 @@ func TestACardWithNoHistoryIsNotRememberedAsFailed(t *testing.T) {
 	assert.Contains(t, page, "A card never lifts an order of $10,000 or more.")
 	own := dealRun(t, "pack", "approve", "--pack", pack, "--show-card", "--under-no-card", "100", "--under-card", "1000")["card"].(string)
 	assert.Contains(t, own, "A card never lifts an order of $1,000 or more.")
+	assert.NotContains(t, own, "An order of 5,000 USD", "no card can allow that order under these amounts")
 	approveSelling(t, pack)
 
 	res, err := admitSale(t, s.dealID, pack, "--card", c.answer, "--card-anchor", c.anchor)
