@@ -80,10 +80,10 @@ func TestDealShareListedLeaksAreWithheldAndRefused(t *testing.T) {
 // The same leaks end to end: in a message, through `deal report --share
 // adjudicator`, each withheld from the copy (or the share refused).
 func TestDealShareListedLeaksEndToEnd(t *testing.T) {
+	dealFixture(t)
 	for i, leak := range listedLeaks {
 		t.Run(leak, func(t *testing.T) {
 			raceSample(t, i)
-			dealFixture(t)
 			dealID := openPrivateDeal(t)
 			msg, err := json.Marshal(map[string]any{"from": "counterparty", "channel": "web", "text": "Here it is: " + leak + " (thanks)"})
 			require.NoError(t, err)
