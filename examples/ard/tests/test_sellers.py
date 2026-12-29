@@ -270,7 +270,7 @@ def _edited(change):
     _edited(lambda m: m["tiers"].pop("identified")),
     _edited(lambda m: m["tiers"]["stranger"]["budget"].__setitem__("asks", 1000)),
     lambda t: t.replace('"placeholder": true', '"placeholder": 1', 1),  # equal in Python, not in JSON
-    lambda t: t.replace('"asks": 3', '"asks": 3.0', 1),
+    lambda t: t.replace('"asks": null', '"asks": 3.0', 1),
     lambda t: t + "\n",  # whitespace only
 ])
 def test_an_edited_compiled_file_is_never_signed_and_the_refusal_says_how_to_rebuild_it(tmp_path, monkeypatch, edit):

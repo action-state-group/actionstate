@@ -14,16 +14,13 @@
     "stranger": {
       "answers": [],
       "budget": {
-        "asks": 3,
+        "asks": null,
         "per": "P7D",
-        "placeholder": true,
-        "shared": true
+        "placeholder": true
       }
     },
     "identified": {
-      "answers": [
-        "standard_history/6"
-      ],
+      "answers": [],
       "budget": {
         "asks": null,
         "per": "P7D",

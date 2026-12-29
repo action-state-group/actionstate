@@ -104,6 +104,7 @@ class TheMember(unittest.TestCase):
 
     def test_only_a_finite_stranger_budget_is_shared(self):
         s = source()
+        s["tiers"]["stranger"]["budget"]["asks"] = 3
         self.assertTrue(disclosure_pack.member(s)["tiers"]["stranger"]["budget"]["shared"])
         s["tiers"]["stranger"]["budget"]["asks"] = None
         self.assertNotIn("shared", disclosure_pack.member(s)["tiers"]["stranger"]["budget"])

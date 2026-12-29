@@ -47,7 +47,7 @@ DRAFT = "draft-mih-agent-evidence-request-04"
 #: The subject forms answered over HTTP: the standard History card. An adjudicator's copy of a deal stays on the wire (its answer is no
 #: signed envelope the draft's HTTP API can carry), and is refused ``derivation_unsupported`` here.
 ADJUDICATOR_COPY = "deal_adjudicator_copy/1"
-SUBJECT_FORMS = ["full_history"]
+SUBJECT_FORMS = ["full_history"]  #: the manifest's list; any other subject is refused ``no_such_subject``
 STATE_DIR = "http-ask"
 
 MAX_BODY = 64 << 10  #: a request larger than this is refused ``capacity_exceeded`` (read no further than MAX_READ)
@@ -263,13 +263,23 @@ class Store:
         return sum(1 for r in self.records() if r.get("refused"))
 
 
+def listed_derivations(commitment: Path) -> Callable[[], frozenset[str]]:
+    """The derivations the commitment at ``commitment`` lists; none when the file is missing."""
+    def read() -> frozenset[str]:
+        if not commitment.is_file():
+            return frozenset()
+        return frozenset(json.loads(commitment.read_bytes())["answers"]["derivations"])
+    return read
+
+
 class EvidenceHttp:
     """The handler: :meth:`post`, :meth:`status` and :meth:`decide` are synchronous (a request's work holds the book's lock for its
     length, DESIGN.md 3); :class:`EvidenceRoutes` runs them in a thread."""
 
     def __init__(self, provider, seller: str, origin: str, signer: Signer, clock: Callable[[], float] = time.time,
-                 key_limiter=None):
+                 key_limiter=None, *, listed: Callable[[], frozenset[str]]):
         import hostlimits as limits
+        self.listed = listed  # the derivations the seller's signed commitment lists
         self.provider, self.seller, self.origin, self.signer, self.clock = provider, seller, origin.rstrip("/"), signer, clock
         self.key_limiter = key_limiter or limits.RateLimiter(limits.KEY_PER_MIN)
         self.manifest = manifest_bytes(origin)
@@ -302,6 +312,15 @@ class EvidenceHttp:
         if not isinstance(nonce, str) or not 0 < len(nonce) <= MAX_NONCE:  # an authenticated request MUST carry a nonce
             return self._refused(body, "request_malformed")
         digest = request_digest(body)
+        subject = doc.get("subject")
+        derivation = doc.get("derivation")
+        # Only what is published is answered, decided from the request alone and before the book is touched: the subject forms
+        # the manifest lists, and the derivations the seller's commitment lists. The adjudicator's copy of a deal is on the wire
+        # only (its answer is no envelope this API carries), so no commitment lists it here.
+        if isinstance(derivation, str) and derivation and derivation not in self.listed():
+            return self._refused(body, "derivation_unsupported")
+        if not (isinstance(subject, dict) and len(subject) == 1 and next(iter(subject)) in SUBJECT_FORMS):
+            return self._refused(body, "no_such_subject")
 
         def work(home: Path) -> Reply:
             store = Store(home, self.seller, self.clock)
@@ -317,8 +336,6 @@ class EvidenceHttp:
             deadline = _epoch(doc.get("deadline"))
             if deadline is not None and deadline > self.clock() + MAX_DEADLINE_S:  # keeping its reply would pin the store for good
                 return self._keep_refusal(store, requester, nonce, digest, doc, body, "capacity_exceeded")
-            if doc.get("derivation") == ADJUDICATOR_COPY:  # on the wire only: its answer is no envelope this API carries
-                return self._keep_refusal(store, requester, nonce, digest, doc, body, "derivation_unsupported")
             if store.over_bounds(requester) or _headroom(home, self.seller) < MAX_REPLY + _reserved(store.pending() + 1):
                 return self._keep_refusal(store, requester, nonce, digest, doc, body, "capacity_exceeded")
             return self._run(home, store, requester, nonce, digest, doc, body)

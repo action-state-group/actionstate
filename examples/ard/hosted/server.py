@@ -365,7 +365,9 @@ def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mo
     if evidence_http.enabled():  # default off (evidencebook-skills#1203): a seller without the switch serves none of its paths
         signer = evidence_http.Signer(root / "base" / seller / "deal" / "signing.seed")
         provider.reserve = evidence_http.reserve_for(seller)
-        app = evidence_http.EvidenceRoutes(app, evidence_http.EvidenceHttp(provider, seller, origin, signer), hosts)
+        app = evidence_http.EvidenceRoutes(app, evidence_http.EvidenceHttp(
+            provider, seller, origin, signer,
+            listed=evidence_http.listed_derivations(root / "base" / "stage" / "commitments" / f"{seller}.json")), hosts)
     limited = hostlimits.IpLimits(app)
     limited.provider = provider
     return limited
