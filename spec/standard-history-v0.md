@@ -2114,9 +2114,11 @@ depends on its records. Any other token is `derivation_unsupported`.
   are §11.1 to §11.4's, as §14 and §15 hold them.
 - **Test and simulated orders** are not deals of this derivation: a host MUST NOT form a deal entry
   for one, so it is in no member of the card. Which orders those are is the host profile's (SH-2).
-- **The floor.** The card does not say how many deals the slice holds. It says the highest of these
-  the number reaches: `"under_10"` (0 to 9), `"10_or_more"`, `"50_or_more"`, `"250_or_more"`,
-  `"1000_or_more"`. A slice with no deal is `"under_10"`: it is a card, never a failure and never
+- **The floor** counts the slice's **sales**: its deals on which the holder's `role` is `provided`
+  (§5.2). A deal the holder bought is in no floor, so a holder cannot raise it by buying; it stays a
+  deal of the slice for every other member. The card does not say how many sales the slice holds. It
+  says the highest of these the number reaches: `"under_10"` (0 to 9), `"10_or_more"`, `"50_or_more"`, `"250_or_more"`,
+  `"1000_or_more"`. A slice with no sale is `"under_10"`: it is a card, never a failure and never
   `no_such_subject`.
 - **Disputes** are the disputes with `side` `received` of the slice's deals, counted exactly, by
   outcome and finality as §16.2's `by_outcome`: `open`, `withdrawn`, and `for`, `against`, `split`
@@ -2149,7 +2151,7 @@ A `standard_history_slice/1` card is a JSON object with exactly these members, a
 | `coverage_start` | as §11.6 (§11.5) |
 | `window` | `{"months": 12}` and no other value |
 | `counts_label` | `"self_reported"` (§18.1) |
-| `deals` | one of §20.3's five floor values |
+| `sales` | one of §20.3's five floor values |
 | `disputes` | a tally: `of`, `open`, `withdrawn`, `for_provisional`, `for_final`, `against_provisional`, `against_final`, `split_provisional`, `split_final`, `no_finding_provisional`, `no_finding_final` |
 | `lost` | a tally: `of`, `made_good`, `not_made_good`, `no_remedy_ordered` |
 | `unpaid_losses_all_ranges` | an integer, 0 or more |
@@ -2186,14 +2188,14 @@ reports it unknown, checks no property and shows none of its counts: never `PASS
 ### 20.5 What a verifier shows
 
 From the card alone: the range; that the counts are the holder's own ("by its own count"); the
-floor, in words ("fewer than 10", "10 or more", and so on), never a number of deals; the 12 months
+floor, in words ("fewer than 10", "10 or more", and so on), never a number of sales; the 12 months
 and the date they end (`anchor_time`), never as the 12 months before today; `since`; the coverage
 start, where it is inside those months, with what §11.8 says of it; the disputes received on the
 range's deals by how they ended, a provisional ruling never as decided; the final losses, and how
 each was made good or not; and the losses not made good in any range. For example, the sentence a
 reader prints, beside those dates:
 
-> By its own count: 250 or more deals of $100 to under $1,000 in the last 12 months. 3 disputes in
+> By its own count: 250 or more sales of $100 to under $1,000 in the last 12 months. 3 disputes in
 > this range: it lost 1 and made it good, 2 were decided for the shop. No loss left unpaid in any
 > range.
 
@@ -2228,7 +2230,7 @@ A disclosure of more to a named requester is SH-6, never a sliced card.
 **Documents and vectors.** A counting table, a wording pack and their digests, the vectors
 (`testdata/standard-history-v0/`) and the token family's entry in `REGISTRY.md`, which registers the pattern of §20.1, come with the code.
 The vectors cover: each floor value; a slice with no deal; a deal of 1,000.00 units in the decade
-of 1,000 and one of 999.99 in the decade below it; 9 and 10 deals; the zero band and a negative
+of 1,000 and one of 999.99 in the decade below it; 9 and 10 sales; a purchase beside 9 sales, which does not raise the floor; the zero band and a negative
 decade; each way a dispute ends, provisional and final; one deal with a provisional and a final
 ruling; an unpaid loss in another range and on an unpriced deal; an unmet row beside a disputed one
 that is not yet a loss; a test order left out; a week across a year's end; the same card twice, a second
