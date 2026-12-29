@@ -1373,7 +1373,8 @@
       return section(doc, words("heading.disputes"), [
         el(doc, "p", { "data-sh-disputes-not-recorded": "true" }, [words("disputes.not_recorded")]),
         el(doc, "p", { class: "cv-muted" }, [words("disputes.not_recorded.note")]),
-      ], { "data-sh-section": "disputes" });
+        // A card that counts by kind still prints its dispute counts, as zeros, above (actionstate#3792).
+      ].concat(kinded(c.derivation) ? [takenIn] : []), { "data-sh-section": "disputes" });
     }
     var body = SIDES.map(function (side) {
       var d = c.disputes[side], bo = d.by_outcome, bf = d.by_forum;
