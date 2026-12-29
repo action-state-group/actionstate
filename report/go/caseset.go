@@ -335,6 +335,9 @@ type CaseSetInput struct {
 type CaseSetFile struct {
 	Records int
 	Names   map[string]bool
+	// Unread is true when a record's header is withheld, so only its id was
+	// compared.
+	Unread bool
 }
 
 // decodeStrictJSON decodes raw into v, refusing an unknown member and
@@ -908,13 +911,18 @@ func overlapSentence(book [][]string, entries uint64, file *CaseSetFile) string 
 			shared++
 		}
 	}
+	// The sentence claims no more than was compared.
+	opening, none := " ", "None"
+	if file.Unread {
+		opening, none = " By record id, ", "none"
+	}
 	switch shared {
 	case 0:
-		return fmt.Sprintf(" None of the %d is counted in this file's %d.", entries, file.Records)
+		return fmt.Sprintf("%s%s of the %d is counted in this file's %d.", opening, none, entries, file.Records)
 	case 1:
-		return fmt.Sprintf(" 1 of the %d is also among this file's %d.", entries, file.Records)
+		return fmt.Sprintf("%s1 of the %d is also among this file's %d.", opening, entries, file.Records)
 	}
-	return fmt.Sprintf(" %d of the %d are also among this file's %d.", shared, entries, file.Records)
+	return fmt.Sprintf("%s%d of the %d are also among this file's %d.", opening, shared, entries, file.Records)
 }
 
 // caseWire is what a case set reads from a bundle's own JSON beyond what
@@ -1122,10 +1130,11 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 	// Every record of the file is compared by its id. A record whose header
 	// this copy withholds (every built copy carries some: the log's own
 	// index and disclosure records) cannot be read for a Capsule it
-	// publishes, so the sentence says what the page found.
+	// publishes, and the sentence then says it compared record ids.
 	in.File = &CaseSetFile{Records: len(verified.Records), Names: map[string]bool{}}
 	for _, r := range verified.Records {
 		in.File.Names[r.RecordID] = true
+		in.File.Unread = in.File.Unread || r.Header == nil || !r.HeaderVerified
 		if r.Header != nil && r.HeaderVerified {
 			for _, n := range recordNames(r) {
 				in.File.Names[n] = true
