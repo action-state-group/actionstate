@@ -121,7 +121,7 @@ var checkCardNotRead = []string{"deny-list", "adverse-adjudication", "no-conflic
 func dealCheckCardCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "check-card", Short: "Run the selling rules on a buyer's History card, without an agent or a deal book", Long: "Runs the published selling rules on the History card a buyer showed and prints the answer, one JSON line: " +
 		"verdict, the rules not met, the claims the card counts, and the rules it could not check because they rest on your own records. " +
-		"It reads only the files named, seals nothing and asks no one. Exit 0: admitted; 7: limited; 8: refused.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+		"It reads only the files named, seals nothing and asks no one. Its card.read_at is the time the check judged at (--at), not when the file was read. Exit 0: admitted; 7: limited; 8: refused.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		flag := func(name string) string { v, _ := c.Flags().GetString(name); return v }
 		p, packBytes, err := loadRetailPackBytes(flag("pack"))
 		if err != nil {

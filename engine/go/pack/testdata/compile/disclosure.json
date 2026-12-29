@@ -1,0 +1,728 @@
+[
+ {
+  "name": "as shipped",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9"
+ },
+ {
+  "name": "no private_extra",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "a60f053a9d8d6796e6b1e5cda0d8c2af31331b86cc01cdd79ff97cb7f2c273aa"
+ },
+ {
+  "name": "unknown members",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\nsettings: {}\njudged: []\n",
+  "issues": [
+   "judged is not a disclosure pack member",
+   "settings is not a disclosure pack member"
+  ]
+ },
+ {
+  "name": "tier not a mapping",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger: 1\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger must be a mapping"
+  ]
+ },
+ {
+  "name": "tier member",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n    note: x\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.identified.note is not a tier member (only ['answers', 'budget'])"
+  ]
+ },
+ {
+  "name": "tiers missing",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers must have exactly ['stranger', 'identified', 'counterparty'] (under_contract stays empty until contracts name it)"
+  ]
+ },
+ {
+  "name": "tiers extra",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  under_contract:\n    answers: []\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers must have exactly ['stranger', 'identified', 'counterparty'] (under_contract stays empty until contracts name it)"
+  ]
+ },
+ {
+  "name": "pack_id 0",
+  "source": "scope:\n  kind: disclosure\npack_id: null\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_id must be a non-empty string"
+  ]
+ },
+ {
+  "name": "pack_id 1",
+  "source": "scope:\n  kind: disclosure\npack_id: '  '\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_id must be a non-empty string"
+  ]
+ },
+ {
+  "name": "pack_id 2",
+  "source": "scope:\n  kind: disclosure\npack_id: 1\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_id must be a non-empty string"
+  ]
+ },
+ {
+  "name": "pack_id 3",
+  "source": "scope:\n  kind: disclosure\npack_id: Bad Id\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_id must be lowercase letters, digits, - and _"
+  ]
+ },
+ {
+  "name": "pack_id 4",
+  "source": "scope:\n  kind: disclosure\npack_id: ' a'\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_id must be lowercase letters, digits, - and _"
+  ]
+ },
+ {
+  "name": "pack_id 5",
+  "source": "scope:\n  kind: disclosure\npack_id: 'a\n\n  '\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_id must be lowercase letters, digits, - and _"
+  ]
+ },
+ {
+  "name": "pack_version 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: null\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_version must be a non-empty string"
+  ]
+ },
+ {
+  "name": "pack_version 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: '  '\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_version must be a non-empty string"
+  ]
+ },
+ {
+  "name": "pack_version 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 1\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_version must be a non-empty string"
+  ]
+ },
+ {
+  "name": "pack_version 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: Bad Id\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_version must look like 0.1.0"
+  ]
+ },
+ {
+  "name": "pack_version 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: ' a'\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_version must look like 0.1.0"
+  ]
+ },
+ {
+  "name": "pack_version 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 'a\n\n  '\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "pack_version must look like 0.1.0"
+  ]
+ },
+ {
+  "name": "title 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: null\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "title must be a non-empty string"
+  ]
+ },
+ {
+  "name": "title 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: '  '\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "title must be a non-empty string"
+  ]
+ },
+ {
+  "name": "title 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: 1\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "title must be a non-empty string"
+  ]
+ },
+ {
+  "name": "title 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Bad Id\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9"
+ },
+ {
+  "name": "title 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: ' a'\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9"
+ },
+ {
+  "name": "title 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: 'a\n\n  '\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9"
+ },
+ {
+  "name": "statement 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: null\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "statement must be a non-empty string"
+  ]
+ },
+ {
+  "name": "statement 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: '  '\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "statement must be a non-empty string"
+  ]
+ },
+ {
+  "name": "statement 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: 1\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "statement must be a non-empty string"
+  ]
+ },
+ {
+  "name": "statement 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: Bad Id\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9"
+ },
+ {
+  "name": "statement 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: ' a'\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9"
+ },
+ {
+  "name": "statement 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: 'a\n\n  '\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9"
+ },
+ {
+  "name": "max_request_bytes 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: null\n",
+  "issues": [
+   "max_request_bytes must be a whole number above 0"
+  ]
+ },
+ {
+  "name": "asks 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9"
+ },
+ {
+  "name": "max_request_bytes 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 0\n",
+  "issues": [
+   "max_request_bytes must be a whole number above 0"
+  ]
+ },
+ {
+  "name": "asks 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: 0\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget.asks must be a whole number above 0, or null for no limit"
+  ]
+ },
+ {
+  "name": "max_request_bytes 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: -1\n",
+  "issues": [
+   "max_request_bytes must be a whole number above 0"
+  ]
+ },
+ {
+  "name": "asks 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: -1\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget.asks must be a whole number above 0, or null for no limit"
+  ]
+ },
+ {
+  "name": "max_request_bytes 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: true\n",
+  "issues": [
+   "max_request_bytes must be a whole number above 0"
+  ]
+ },
+ {
+  "name": "asks 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: true\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget.asks must be a whole number above 0, or null for no limit"
+  ]
+ },
+ {
+  "name": "max_request_bytes 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 1.0\n",
+  "issues": [
+   "max_request_bytes must be a whole number above 0"
+  ]
+ },
+ {
+  "name": "asks 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: 1.0\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget.asks must be a whole number above 0, or null for no limit"
+  ]
+ },
+ {
+  "name": "max_request_bytes 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: '9'\n",
+  "issues": [
+   "max_request_bytes must be a whole number above 0"
+  ]
+ },
+ {
+  "name": "asks 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: '9'\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget.asks must be a whole number above 0, or null for no limit"
+  ]
+ },
+ {
+  "name": "max_request_bytes 6",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 1\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 1\n}\n",
+  "digest": "cc1196e3fde6ea75f653eda13948e2101326b64851c413656d82861dfc693d63"
+ },
+ {
+  "name": "asks 6",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: 1\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": 1,\n        \"per\": \"P7D\",\n        \"placeholder\": true,\n        \"shared\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "8f4e60290c5ca4e22bdf85d3e0eafcfc42500dc9c17185f2cb8de2361d0a852c"
+ },
+ {
+  "name": "max_request_bytes 7",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 9007199254740991\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 9007199254740991\n}\n",
+  "digest": "7113e82b64df13579d8a580648a87a6b06cc74f65b1d31eef1daf5cf5fcaf86f"
+ },
+ {
+  "name": "asks 7",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: 9007199254740991\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": 9007199254740991,\n        \"per\": \"P7D\",\n        \"placeholder\": true,\n        \"shared\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "f8f6ed04ef0ee3c0d7af87cbcdb9a2b85c4787a0750d38a2c861f0d8c680652f"
+ },
+ {
+  "name": "max_request_bytes 8",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 9007199254740992\n",
+  "issues": [
+   "max_request_bytes must be a whole number above 0"
+  ]
+ },
+ {
+  "name": "asks 8",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: 9007199254740992\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget.asks must be a whole number above 0, or null for no limit"
+  ]
+ },
+ {
+  "name": "private_extra 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra: null\nmax_request_bytes: 16384\n",
+  "issues": [
+   "private_extra must be a list of class names: lowercase letters, digits and _"
+  ]
+ },
+ {
+  "name": "private_extra 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra: name\nmax_request_bytes: 16384\n",
+  "issues": [
+   "private_extra must be a list of class names: lowercase letters, digits and _"
+  ]
+ },
+ {
+  "name": "private_extra 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- 1\nmax_request_bytes: 16384\n",
+  "issues": [
+   "private_extra must be a list of class names: lowercase letters, digits and _"
+  ]
+ },
+ {
+  "name": "private_extra 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- Name\nmax_request_bytes: 16384\n",
+  "issues": [
+   "private_extra must be a list of class names: lowercase letters, digits and _"
+  ]
+ },
+ {
+  "name": "private_extra 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- 'name\n\n  '\nmax_request_bytes: 16384\n",
+  "issues": [
+   "private_extra must be a list of class names: lowercase letters, digits and _"
+  ]
+ },
+ {
+  "name": "private_extra 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- amounts\nmax_request_bytes: 16384\n",
+  "issues": [
+   "private_extra names each further class once, and none of the baseline's"
+  ]
+ },
+ {
+  "name": "private_extra 6",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- name\nmax_request_bytes: 16384\n",
+  "issues": [
+   "private_extra names each further class once, and none of the baseline's"
+  ]
+ },
+ {
+  "name": "private_extra 7",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra: []\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "a60f053a9d8d6796e6b1e5cda0d8c2af31331b86cc01cdd79ff97cb7f2c273aa"
+ },
+ {
+  "name": "private_extra 8",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- b\n- a\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"b\",\n    \"a\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "f89bdb96431f073543c6f42cc33f0c8f32998dcc5591b449af3c41016b16c821"
+ },
+ {
+  "name": "answers stranger 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers: null\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers identified 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: null\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.identified.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers counterparty 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: null\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers stranger 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers: x\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers identified 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: x\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.identified.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers counterparty 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: x\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers stranger 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - 1\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers identified 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers:\n    - 1\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.identified.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers counterparty 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers:\n    - 1\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.answers must be a list of names"
+  ]
+ },
+ {
+  "name": "answers stranger 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - full_history\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.answers: 'full_history' is above this tier's ceiling"
+  ]
+ },
+ {
+  "name": "answers identified 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers:\n    - full_history\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.identified.answers: 'full_history' is above this tier's ceiling"
+  ]
+ },
+ {
+  "name": "answers counterparty 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers:\n    - full_history\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.answers: 'full_history' is above this tier's ceiling"
+  ]
+ },
+ {
+  "name": "answers stranger 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - standard_history/5\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.answers: 'standard_history/5' is above this tier's ceiling"
+  ]
+ },
+ {
+  "name": "answers identified 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers:\n    - standard_history/5\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [\n        \"standard_history/5\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "f852ef332c0de14a6f596c992beb109346333afdf06e7b2b7aacd68c691acfd8"
+ },
+ {
+  "name": "answers counterparty 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers:\n    - standard_history/5\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [\n        \"standard_history/5\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "7df76826a8341328e1c53901ed268e401e64630b28d79b6057582092e303957d"
+ },
+ {
+  "name": "answers stranger 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - checkpoints\n    - checkpoints\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.answers lists a name twice"
+  ]
+ },
+ {
+  "name": "answers identified 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers:\n    - checkpoints\n    - checkpoints\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.identified.answers lists a name twice"
+  ]
+ },
+ {
+  "name": "answers counterparty 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers:\n    - checkpoints\n    - checkpoints\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.answers lists a name twice"
+  ]
+ },
+ {
+  "name": "answers stranger 6",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - it's\n    - record\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.answers: \"it's\" is above this tier's ceiling",
+   "tiers.stranger.answers: 'record' is above this tier's ceiling"
+  ]
+ },
+ {
+  "name": "answers identified 6",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers:\n    - it's\n    - record\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.identified.answers: \"it's\" is above this tier's ceiling",
+   "tiers.identified.answers: 'record' is above this tier's ceiling"
+  ]
+ },
+ {
+  "name": "answers counterparty 6",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers:\n    - it's\n    - record\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.answers: \"it's\" is above this tier's ceiling"
+  ]
+ },
+ {
+  "name": "answers stranger 7",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - checkpoints\n    - history_card/1\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"checkpoints\",\n        \"history_card/1\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "2979f618661205f1004fa1c747ef427e385a3cd895cc0cbf69b02e04349ebb26"
+ },
+ {
+  "name": "answers identified 7",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers:\n    - checkpoints\n    - history_card/1\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [\n        \"checkpoints\",\n        \"history_card/1\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "1e7b0067a98ce2545cf6e9831c96a1770d8449678cea0afea50f880a2d24b7d5"
+ },
+ {
+  "name": "answers counterparty 7",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers:\n    - checkpoints\n    - history_card/1\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [\n        \"checkpoints\",\n        \"history_card/1\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "c3972a2490d13bc06c8dcdba7cabb26b48fecc4982d61db2f77911c147bfb70d"
+ },
+ {
+  "name": "per 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: null\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: 7\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: P\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: PT\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: P0D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: PT0S\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 6",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: P1DT\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 7",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: P1D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": 3,\n        \"per\": \"P1D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "936ba383c82e41e3d6937f5b703580162d8c282ba3434220174a5d68e4cd4d45"
+ },
+ {
+  "name": "per 8",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: PT1H\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": 3,\n        \"per\": \"PT1H\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "b502538d2d0ecc5e6be22cb82516d8eaa3c1ed7e49c4ae7fdb7f2af4d3d06a43"
+ },
+ {
+  "name": "per 9",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: PT1M30S\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": 3,\n        \"per\": \"PT1M30S\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "2c91b0d7634b3ec2cffb1c5b2bd8952c69c4f17eb5c2412f1ea1bd102ebc4673"
+ },
+ {
+  "name": "per 10",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: P1DT2H\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": 3,\n        \"per\": \"P1DT2H\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "9abd1d41bf50d1a7e7726aac756b370f58e5ab8254124c9b67e01790c73b4367"
+ },
+ {
+  "name": "per 11",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: PT10S\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": 3,\n        \"per\": \"PT10S\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "b7d5795804657ef620e148ac819d3c97b6968e3e5c3bcb760d433fb7a32ee59a"
+ },
+ {
+  "name": "per 12",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: P1W\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 13",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: P1Y\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 14",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: 1D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 15",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: 'P1D\n\n        '\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 16",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: \"P1\\u0662D\"\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 17",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: PT1S1H\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "per 18",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: null\n      per: P7D\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: 3\n      per: T1H\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.counterparty.budget.per must be a nonzero ISO 8601 duration in days, hours, minutes or seconds"
+  ]
+ },
+ {
+  "name": "budget 0",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget: null\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget must have exactly asks and per"
+  ]
+ },
+ {
+  "name": "budget 1",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget: 1\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget must have exactly asks and per"
+  ]
+ },
+ {
+  "name": "budget 2",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget: {}\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget must have exactly asks and per"
+  ]
+ },
+ {
+  "name": "budget 3",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: 1\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget must have exactly asks and per"
+  ]
+ },
+ {
+  "name": "budget 4",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      asks: 1\n      per: P1D\n      x: 1\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "issues": [
+   "tiers.stranger.budget must have exactly asks and per"
+  ]
+ },
+ {
+  "name": "budget 5",
+  "source": "scope:\n  kind: disclosure\npack_id: muse-default-disclosure\npack_version: 0.1.0\ntitle: Muse default disclosure\nstatement: The person's offer may carry their History card without deal counts; nothing else about them or their deals is given out by itself.\ntiers:\n  stranger:\n    answers:\n    - history_card/2\n    budget:\n      per: P1D\n      asks: 1\n  identified:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\n  counterparty:\n    answers: []\n    budget:\n      asks: null\n      per: P7D\nprivate_extra:\n- name\n- contact\n- asked_of_you_log\n- shop_purchases\n- pre_book_history\nmax_request_bytes: 16384\n",
+  "compiled": "{\n  \"profile\": \"disclosure-pack/0\",\n  \"baseline\": \"disclosure-baseline@1\",\n  \"private\": [\n    \"payload_content\",\n    \"amounts\",\n    \"counterparty_identities\",\n    \"free_text\",\n    \"reasoning\",\n    \"other_customers\",\n    \"exact_timestamps\",\n    \"name\",\n    \"contact\",\n    \"asked_of_you_log\",\n    \"shop_purchases\",\n    \"pre_book_history\"\n  ],\n  \"tiers\": {\n    \"stranger\": {\n      \"answers\": [\n        \"history_card/2\"\n      ],\n      \"budget\": {\n        \"per\": \"P1D\",\n        \"asks\": 1,\n        \"placeholder\": true,\n        \"shared\": true\n      }\n    },\n    \"identified\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"counterparty\": {\n      \"answers\": [],\n      \"budget\": {\n        \"asks\": null,\n        \"per\": \"P7D\",\n        \"placeholder\": true\n      }\n    },\n    \"under_contract\": {\n      \"answers\": []\n    }\n  },\n  \"judged\": [],\n  \"max_request_bytes\": 16384\n}\n",
+  "digest": "a5ae947e5c397e3335ed7d91dbf6e7aaefe52a64e959eec2909e747872fb1146"
+ }
+]

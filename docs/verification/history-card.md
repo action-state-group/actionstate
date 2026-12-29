@@ -19,6 +19,8 @@ capsulectl deal standard-history card --profile card --out card.json
 capsulectl deal verify --bundle card.json
 ```
 
+If `card` is refused after `declare` (`the History card was not built … The next checkpoint is due in about 5 minutes`), no `card.json` is written and `verify` then says `input file not found: card.json`: wait the minutes it says, then run the last three lines again.
+
 ### A card with deals
 
 The commands above make the card of the profile `card`, which holds no deal. An agent records its deals in the profile `deal`, so for a card with deals:
@@ -32,7 +34,7 @@ capsulectl deal tick --profile deal
 capsulectl deal standard-history card --profile deal --out card.json
 ```
 
-Right after `declare` the card is refused and no `card.json` is written: wait the minutes it says, then run `tick` and `card` again. Once the card is written, check it:
+If this card is refused the same way, wait, then run `tick` and `card` again. Once the card is written, check it:
 
 ```bash
 capsulectl deal verify --bundle card.json
