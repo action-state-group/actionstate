@@ -310,6 +310,15 @@ func (p disputeProposal) states(other disputeProposal) bool {
 	return errA == nil && errB == nil && bytes.Equal(a, b)
 }
 
+// dropDisputeCopy removes the kept proposal of a copy that was written.
+func (s *dealSession) dropDisputeCopy(dealID string) error {
+	name, err := disputeFileName(s.p, dealID)
+	if err != nil {
+		return err
+	}
+	return os.Remove(name)
+}
+
 // id is what the person's yes names: the copy, the file, the reader, the
 // reason and the side.
 func (p disputeProposal) id() (string, error) {
@@ -339,8 +348,8 @@ func (p disputeProposal) id() (string, error) {
 	return hex.EncodeToString(digest[:]), nil
 }
 
-// confirmDisputeCopy records the person's yes to the proposal id and writes
-// the copy. The request is given again and must be the one that was shown.
+// confirmDisputeCopy records the person's yes to the proposal id and gives
+// the copy to write (Sealed, to Out). The request is given again and must be the one that was shown.
 func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest, side, id string) (disputeProposal, error) {
 	var none disputeProposal
 	name, err := disputeFileName(s.p, req.DealID)
@@ -410,10 +419,7 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 	if err := s.recordDisputeShare(ctx, p, append(slices.Clone(file), '\n')); err != nil {
 		return none, err
 	}
-	if err := cli.AtomicFile(p.Out, append(file, '\n'), false); err != nil {
-		return none, err
-	}
-	return p, os.Remove(name)
+	return p, nil
 }
 
 // recordDisputeShare puts the file on record with the other copies made of the
@@ -875,7 +881,15 @@ func runDisputeCopy(c *cobra.Command) (err error) {
 		if err != nil {
 			return err
 		}
-		return cli.Output(c, cli.Speak(map[string]any{"deal_id": dealID, "bundle": made.Out, "share": dealprofile.AudienceDispute}, p, func(w cli.Wording) cli.Narration {
+		if err := cli.AtomicFile(made.Out, append(slices.Clone(made.Sealed), '\n'), false); err != nil {
+			return err
+		}
+		if err := s.dropDisputeCopy(dealID); err != nil {
+			return err
+		}
+		result := map[string]any{"deal_id": dealID, "bundle": made.Out, "share": dealprofile.AudienceDispute}
+		addReaderNotice(c, result, made.Sealed)
+		return cli.Output(c, cli.Speak(result, p, func(w cli.Wording) cli.Narration {
 			return cli.Narration{Voice: cli.VoiceReport, Say: w.Line("say.dispute.written", cli.V{"file": made.Out})}
 		}))
 	}
