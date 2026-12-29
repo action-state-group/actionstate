@@ -13,7 +13,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -56,7 +55,7 @@ with other contents is left as it is.`,
 				}
 				path = filepath.Join(home, ".local", "share", "capsule-deal", "admission-"+args[0]+".json")
 			}
-			if os.IsPathSeparator(path[len(path)-1]) {
+			if base := filepath.Base(path); os.IsPathSeparator(path[len(path)-1]) || base == "." || base == ".." {
 				return cli.InputError("--out names the file to write, not a directory: " + path)
 			}
 			if err := keepPack(path, raw); err != nil {
@@ -76,16 +75,9 @@ with other contents is left as it is.`,
 	return cmd
 }
 
-// plainShellWord is a path a shell reads as one word as it stands.
-var plainShellWord = regexp.MustCompile(`^[A-Za-z0-9_./:@%+=,-]+$`)
-
-// shellWord is path as one word of the command the person copies.
-func shellWord(path string) string {
-	if plainShellWord.MatchString(path) {
-		return path
-	}
-	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
-}
+// shellWord is path as one word of the command the person copies, always
+// quoted: no shell expands anything inside single quotes.
+func shellWord(path string) string { return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'" }
 
 // keepPack writes raw at path, whole or not at all. A file already there is
 // kept when it holds raw, and refused otherwise.
