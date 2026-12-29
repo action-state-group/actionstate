@@ -102,6 +102,12 @@ class TheMember(unittest.TestCase):
         self.assertNotEqual(disclosure_pack.member(changed), disclosure_pack.member(source()))
         self.assertNotEqual(disclosure_pack.policy_digest(changed), disclosure_pack.policy_digest(source()))
 
+    def test_no_tier_below_the_counterparty_lists_an_answer_or_claims_a_limit(self):
+        for name in ("stranger", "identified"):
+            tier = disclosure_pack.member(source())["tiers"][name]
+            self.assertEqual(tier["answers"], [], name)
+            self.assertIsNone(tier["budget"]["asks"], name)
+
     def test_only_a_finite_stranger_budget_is_shared(self):
         s = source()
         s["tiers"]["stranger"]["budget"]["asks"] = 3
