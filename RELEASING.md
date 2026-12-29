@@ -81,6 +81,12 @@ registry). The old names get a final pointer release each (see "Final releases o
 8. **Confirm.** Read the run summary (each package's tag and publisher run), install from a clean machine
    from the install page's text, and check that `pairing.json` names the core you meant. Post the transcript
    on evidencebook#1628 before the release is announced.
+9. **Write what changed.** The run's release body holds only what is true for every release: the introduction and
+   the install steps. Edit the published release and add its own sections above them (what to do first, what is new,
+   what is fixed, known limits).
+10. **Move the install page.** Open the actionstate-site pull request that moves actionstate.ai/install to the
+    release (`scripts/install-fill.sh`; the Mac block's values by hand until actionstate-site#486) and deploy it.
+    The release is not done while that repository's `install-latest` check is red (actionstate#4066).
 
 ### What the run does
 
