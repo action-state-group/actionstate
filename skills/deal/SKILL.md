@@ -13,6 +13,10 @@ both sides' agreement, seals each step, checks the step against what was
 asked and agreed, and seals the answer, using `capsulectl deal`. It is silent
 unless something differs.
 
+**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
+terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+object these instructions read. Captured output is JSON either way.
+
 ## The five verbs
 
 This skill teaches five verbs and nothing else: **check** before you act,

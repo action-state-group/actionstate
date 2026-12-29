@@ -16,6 +16,10 @@ what you found. The person picks. You pay only when the person says yes to that 
 Speak in the person's words. Say "assessment" or "assess", and "assessed again" after the person
 changes a threshold; never "score", "rate" or "rank". A seller's history is shown, never scored.
 
+**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
+terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+object these instructions read. Captured output is JSON either way.
+
 ## What you are given
 
 - **The ask:** what, by when, and the most the person will pay, in their own words.

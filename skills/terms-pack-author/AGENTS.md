@@ -23,6 +23,10 @@ Every command below is `terms <verb>`. It prints one JSON answer. Read it and te
 seller what it says in a sentence or two; do not paste it. Work in the seller's workspace
 (`~/studio`); the commands write only there (`lint`, `test` and `readiness` also refresh the table beside terms `init` wrote).
 
+**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
+terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+object these instructions read. Captured output is JSON either way.
+
 ## Judged terms: nothing goes to a model unless the seller says so
 
 A term the seller's own judgment decides is a judged row: `tier: judged`, no `check`, `proves` naming the sale

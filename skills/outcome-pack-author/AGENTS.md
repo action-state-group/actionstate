@@ -25,6 +25,10 @@ This is also the skill for two example packs, `eu-ai-act-obligations` (EU AI Act
 [Outcome Pack quickstart](../../examples/quickstart/RUNBOOK.md) walks a whole run, from set-up to report, with the
 airline support outcomes pack and the EU AI Act obligations pack; it does not cover the Buzz pack.
 
+**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
+terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+object these instructions read. Captured output is JSON either way.
+
 ## Step 1: draft the source
 
 Start from the **value proposition**: what should improve, and for whom. Derive the rest from it and

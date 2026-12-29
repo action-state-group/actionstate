@@ -334,6 +334,10 @@ verbs:
     emission_mode: primary-action
 
 five_verbs_elsewhere: |-
+  **Read the JSON.** Set `CAPSULECTL_JSON=1` before the first command: at a
+  terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+  object these instructions read. Captured output is JSON either way.
+
   **Check before an act.** With the actionstate plugin installed, the `check`
   command of `capsulectl` compares what is about to happen with rules before it
   happens. Call it as `check --emit external-check-result/v0`, with the check

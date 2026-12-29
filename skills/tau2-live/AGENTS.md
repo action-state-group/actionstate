@@ -15,6 +15,10 @@ it. `evaluate.py` judges with [`airline-support`](../airline-support/SKILL.md)'s
 (`packs/airline-support-outcomes/compiled/`) and builds an Evidence Result and its report page; a report over many
 results is [`evidencebook-report`](../evidencebook-report/SKILL.md).
 
+**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
+terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+object these instructions read. Captured output is JSON either way.
+
 ## Commands
 
 Run from `examples/tau2-live`, in a shell with the README's `export` line, after `uv sync`.

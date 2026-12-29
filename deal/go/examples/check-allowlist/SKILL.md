@@ -7,6 +7,10 @@ description: The static allow-list check plugin for capsulectl: before a consequ
 
 This is the example check plugin of the `check-plugin/v0` contract (docs/CHECK-PLUGIN.md). It allows the actions named in its pin, asks a person about the ones named with `--ask`, and refuses everything else.
 
+**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
+terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+object these instructions read. Captured output is JSON either way.
+
 ## Use
 
 Run a consequential action through the check, never around it:

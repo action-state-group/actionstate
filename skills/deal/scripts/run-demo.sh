@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export CAPSULECTL_JSON=1 # capsulectl prints JSON at a terminal too
 
 # Plays the DEMO desk lamp purchase end to end, both sides, on x-deal-v1:
 # the buyer offers -> the seller receives -> each side seals its admission

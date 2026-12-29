@@ -24,6 +24,10 @@ Grade 3 is never narrated: a question about one deal is answered by reading its 
 and saying so. Grade 1 may be answered freely, under the rules below. Grade 2 is produced
 only through the verbs, never written by the agent.
 
+**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
+terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+object these instructions read. Captured output is JSON either way.
+
 ## The five verbs
 
 Agent skills teach five verbs: **check**, **record**, **ask**, **verify** and **show**. This skill uses three

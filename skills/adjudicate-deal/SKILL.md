@@ -14,6 +14,10 @@ record it signed, that the row was not met, and has not stated otherwise since. 
 and nothing is ruled. You show what the case holds and what the adjudicator ruled and why. You never decide a ruling,
 suggest one, or record one.
 
+**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
+terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
+object these instructions read. Captured output is JSON either way.
+
 ## Steps
 
 1. **Show the case.** Which deal and which row; that each side was asked for its books, and which side answered and
