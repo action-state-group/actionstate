@@ -88,4 +88,6 @@ After `report.html` is written; open it (screen).
 
 Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
 
-Clean macOS account after a one-call Claude Code session: pass (VALID, 3 claims). The page is **not yet viewed**. Every run also printed, twice, `Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid`.
+Clean macOS account after a one-call Claude Code session: pass (VALID, 3 claims). Every run also printed, twice, `Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid`.
+
+Run by hand by a tester (macOS on Apple silicon, v0.51.0 release, 2026-12-29), over a 4-tool-call Claude Code session: **pass, with findings**. Every expected line appeared and the page read "Passed, with limits" and "Checks passed" (headless Chrome at 1280 and 390 px, light and dark, offline; not a window on the desktop). Typed differently: the source was pinned with `QUICKSTART_REF`, the Python packages came from a local cache, and `CLAUDE_CONFIG_DIR` was set for the reader. Findings: [#4186](https://github.com/action-state-group/actionstate/issues/4186), [#4187](https://github.com/action-state-group/actionstate/issues/4187), [#4140](https://github.com/action-state-group/actionstate/issues/4140), [#4143](https://github.com/action-state-group/actionstate/issues/4143), [#4069](https://github.com/action-state-group/actionstate/issues/4069).
