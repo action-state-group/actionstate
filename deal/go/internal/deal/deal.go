@@ -2766,6 +2766,9 @@ func dealCheckCommand() *cobra.Command {
 			if err := checkAccountInput(snap.Terms); err != nil {
 				return err
 			}
+			if err := s.refuseAccountReference(ctx, dealID, snap.PaymentRef, snap.Terms); err != nil {
+				return err
+			}
 			// The account is sealed as its fingerprint and last four
 			// (actionstate#3827), never in full.
 			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {

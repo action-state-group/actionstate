@@ -95,7 +95,6 @@ func actedInThisDeal(state dealState, snap dealSnapshot, currency string, events
 }
 
 var (
-	ibanShape   = regexp.MustCompile(`^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$`)
 	digitsShape = regexp.MustCompile(`^[0-9]([0-9 ./-]*)[0-9]$`)
 	// A North American phone number, which is none.
 	phoneShape = regexp.MustCompile(`^(1[ .-])?[0-9]{3}[ .-][0-9]{3}[ .-][0-9]{4}$`)
@@ -110,18 +109,7 @@ func accountPayee(v string) bool {
 	if digitsShape.MatchString(v) && !phoneShape.MatchString(v) {
 		return len(n) >= 6 && len(n) <= 17
 	}
-	if !ibanShape.MatchString(n) {
-		return false
-	}
-	rem := 0
-	for _, c := range n[4:] + n[:4] {
-		if c >= 'A' {
-			rem = (rem*100 + int(c-'A') + 10) % 97
-		} else {
-			rem = (rem*10 + int(c-'0')) % 97
-		}
-	}
-	return rem == 1
+	return isIBAN(v)
 }
 
 // accountMask says each payee of the deal that is a bank account number by its
@@ -152,7 +140,7 @@ func accountMask(w cli.Wording, state dealState, snap dealSnapshot, events []sea
 	slices.SortStableFunc(numbers, func(a, b string) int { return len(b) - len(a) })
 	var pairs []string
 	for _, v := range numbers {
-		pairs = append(pairs, v, w.Line("card.account.ending", cli.V{"ending": lastFour(strings.ToUpper(accountSeparators.Replace(v)))}))
+		pairs = append(pairs, v, w.Line("card.account.ending", cli.V{"ending": lastFour(referenceForm(v))}))
 	}
 	return strings.NewReplacer(pairs...)
 }

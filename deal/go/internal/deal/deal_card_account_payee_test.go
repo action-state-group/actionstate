@@ -54,3 +54,10 @@ func TestAPayeeThatIsAnAccountNumberIsSaidByItsEnding(t *testing.T) {
 	require.NotEmpty(t, held)
 	assert.NotContains(t, held, number)
 }
+
+// The last four said for an IBAN written in full-width digits are its own.
+func TestAnIBANInWideDigitsKeepsItsOwnEnding(t *testing.T) {
+	const wide = "GB29NWBK601613319268\uff11\uff19"
+	require.True(t, accountPayee(wide))
+	assert.Equal(t, "6819", lastFour(referenceForm(wide)))
+}

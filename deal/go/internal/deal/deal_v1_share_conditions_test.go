@@ -639,11 +639,15 @@ func TestAReferenceFromTheCheckNamingTheAccountIsNotSealed(t *testing.T) {
 	const account = "771100"
 	dealID := noLayerAgreed(t)
 	dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
+	// Sealed as an earlier version did, past the check's own refusal.
+	refuseAccountReferences = false
+	t.Cleanup(func() { refuseAccountReferences = true })
 	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+account+`"`)))
 	check := out["check_id"].(string)
 	if out["verdict"] != "pass" {
 		dealRun(t, "approve", "--deal", dealID, "--check", check, "--text", "yes")
 	}
+	refuseAccountReferences = true
 	sealed := func() (n int) {
 		withSession(t, func(s *dealSession) {
 			journal, err := s.v1DealJournal(t.Context(), dealID)
