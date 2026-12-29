@@ -74,7 +74,7 @@ capsulectl book report build --bundle bundle.json --card obligation \
 
 ## What you should see
 
-`N tool calls from ...`, `Digested ...`, `{"verdict":"VALID","claims":3,"page":"written"}`; the page's banner reads Incomplete (no outside witness).
+`N tool calls from ...`, `Digested ...`, `{"verdict":"VALID","claims":3,"page":"written"}`; the page's banner reads "Passed, with limits", and inside "Checks passed" with "No outside witness has vouched for this log".
 
 ## Where to stop
 
