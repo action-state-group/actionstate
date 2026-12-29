@@ -38,6 +38,32 @@ func settleOf(r xdealv1.Record) (*xdealv1.SettleBody, bool) {
 	return nil, false
 }
 
+// errRefundMark refuses a mark on a refund: a marked refund would be read as
+// the named record the terms' dates hang on (actionstate#3483).
+func errRefundMark() error {
+	return fieldError("mark", " does not go with a refund: a refund is not a record the terms name")
+}
+
+// refundTakesNoMark holds errRefundMark on a record as it will be sealed. The
+// body is read from what would be written, as notWrittenYet reads it.
+func refundTakesNoMark(rec xdealv1.Record) error {
+	if len(rec.Block.Marks) == 0 || rec.Body.RecordType() != xdealv1.TypeSettle {
+		return nil
+	}
+	raw, err := json.Marshal(rec.Body)
+	if err != nil {
+		return err
+	}
+	var body xdealv1.SettleBody
+	if err := json.Unmarshal(raw, &body); err != nil {
+		return err
+	}
+	if body.Reverses != nil {
+		return errRefundMark()
+	}
+	return nil
+}
+
 // owedCurrency is the currency of a row whose owed carries an amount.
 func owedCurrency(r *xdealv1.Row) (string, bool) {
 	var owed struct {
@@ -517,10 +543,10 @@ func (s *Store) Settle(ctx context.Context, dealID string, in SettleIn) (Acted, 
 	if in.Rail != "" && !xdealv1.ValidRail(in.Rail) {
 		return Acted{}, fieldError("rail", " is a lowercase token: simulated, or the id of the rail the payment ran on")
 	}
-	// A marked refund would be read as the named record the terms' dates hang
-	// on (actionstate#3483).
+	// SealInBook holds this on every writer; here it refuses before a payer
+	// leg's send or check is read.
 	if in.Reverses != "" && len(in.Marks) > 0 {
-		return Acted{}, fieldError("mark", " does not go with a refund: a refund is not a record the terms name")
+		return Acted{}, errRefundMark()
 	}
 	if in.CounterpartyClass != "" {
 		if !xdealv1.ValidCounterpartyClass(in.CounterpartyClass) {
