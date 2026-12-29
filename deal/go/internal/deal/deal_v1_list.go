@@ -135,6 +135,13 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 			return dealListing{}, false, err
 		}
 	}
+	if in != nil || named {
+		// Steps another program wrote do not stop the list; the range says
+		// what it could not count.
+		if l.local, err = s.v1StoredEvents(ctx, dealID); err != nil || !allTimed(l.local) {
+			l.local, l.unread = nil, true
+		}
+	}
 	if hasBook {
 		state, asOf, report, err := s.v1ListState(ctx, d)
 		if err != nil {
@@ -312,10 +319,64 @@ func v1InRange(l dealListing, b dealListBounds) (bool, error) {
 	return false, nil
 }
 
-// v1RangeNote is the range object's word on x-deal-v1 deals (#626 B4a): a
-// historical v1 report cannot be computed, so each is listed with its state
-// now, and none is in the totals or the disclosures yet (evidencebook#732).
-const v1RangeNote = "x-deal-v1 deals are listed when any of their records falls in the range, each with its state now (outcome_as_of); they are not yet counted in the totals or the disclosures"
+// v1RangeNote is the range object's word on x-deal-v1 deals (#626 B4a,
+// actionstate#732): a historical v1 report cannot be computed, so each is
+// counted with its state now.
+const v1RangeNote = "x-deal-v1 deals are counted when any of their records falls in the range, each by its state now (outcome_as_of), not as it stood at the range's end; the money of a sale's side is not counted for them"
+
+// allTimed reports whether every step says when it was, which a range reads.
+func allTimed(events []sealedEvent) bool {
+	for _, se := range events {
+		if _, err := stepTime(se.Event); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+// v1RangeNoteFor is v1RangeNote, naming the listed deals whose checks and
+// money could not be read.
+func v1RangeNoteFor(v1 []dealListing) string {
+	var unread []string
+	for _, l := range v1 {
+		if l.unread {
+			unread = append(unread, l.DealID)
+		}
+	}
+	if len(unread) == 0 {
+		return v1RangeNote
+	}
+	return v1RangeNote + "; the checks and money of " + strings.Join(unread, ", ") + " cannot be read here and are not counted"
+}
+
+// v1CalledOff reports a state in which a v1 deal ended with nothing agreed or
+// sent.
+func v1CalledOff(state string) bool { return state == "declined" || state == "cancelled" }
+
+// v1ListingSay is a v1 deal's line for "show my receipts", in the words v0's
+// lines use. No amount is said: the listing's is the offer's, not one paid.
+func v1ListingSay(w cli.Wording, l dealListing) string {
+	item := ""
+	if l.Summary.What != dealNotRecorded {
+		item = shortTitle(l.Summary.What)
+	}
+	if item == "" {
+		item = w.Line("say.list.untitled", nil)
+	}
+	if len(l.local) > 0 && l.local[0].Event.Open != nil && l.local[0].Event.Open.Demo {
+		item = w.Line("say.list.demo", cli.V{"item": item})
+	}
+	key, date := "say.list.deal.open", l.OpenedAt
+	switch {
+	case l.State == v1ListSettled && l.Role == dealRoleSeller:
+		key, date = "say.list.deal.sold.no_amount", l.LastRecordAt
+	case l.State == v1ListSettled:
+		key, date = "say.list.deal.bought.no_amount", l.LastRecordAt
+	case v1CalledOff(l.State):
+		key, date = "say.list.deal.called_off", l.LastRecordAt
+	}
+	return w.Line(key, cli.V{"item": item, "date": listingDate(date)})
+}
 
 // mergeListings puts v1 listings among v0's, in deal id order.
 func mergeListings(v0, v1 []dealListing) []dealListing {

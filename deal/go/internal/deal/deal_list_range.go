@@ -247,7 +247,10 @@ func stepTime(ev dealEvent) (time.Time, error) {
 // stood at the range's end, with the range's totals and disclosures. A sale
 // is listed when it, or a buyer thread opened under it, has a step in the
 // range.
-func dealListInRange(logs []dealLog, b dealListBounds) (dealListRange, error) {
+// v1 are the x-deal-v1 deals with a record in the range: each is counted by
+// its state now, and its own steps in the range as a v0 deal's are
+// (actionstate#732).
+func dealListInRange(logs []dealLog, v1 []dealListing, b dealListBounds) (dealListRange, error) {
 	r := dealListRange{Deals: []dealListing{}, Totals: dealListTotals{Money: []dealListMoneyIn{}, Checks: newDealListChecks(), Anomalies: newDealListAnomalies()}}
 	rulesets := map[dealListRuleset]int{}
 	if !b.since.IsZero() {
@@ -329,28 +332,10 @@ func dealListInRange(logs []dealLog, b dealListBounds) (dealListRange, error) {
 				continue
 			}
 			ev := se.Event
-			if a := ev.Act; a != nil {
-				cur := a.Currency
-				if cur == "" {
-					cur = currency
-				}
-				if a.AmountMinor != nil {
-					switch {
-					case actOut(*a):
-						moneyIn(cur).SpentOutMinor += *a.AmountMinor
-					case a.Direction == "in":
-						moneyIn(cur).RefundedInMinor += *a.AmountMinor
-					}
-				}
-				// A cancellation's fee is its own amount, paid out.
-				if a.FeeMinor != nil {
-					moneyIn(cur).SpentOutMinor += *a.FeeMinor
-				}
+			if ev.Act != nil {
+				countMoney(moneyIn, *ev.Act, currency)
 			}
 			if d := ev.Disclosure; ev.Kind == "disclosure" && d != nil && open != nil {
-				// Each leg's counterparty is its own: a telling is keyed to
-				// the leg it was made in, never merged with another
-				// merchant's in the same errand.
 				key := l.id
 				if from := currentLegStart(asOf[:i+1]); from > 0 {
 					key += "#" + strconv.Itoa(from)
@@ -367,6 +352,44 @@ func dealListInRange(logs []dealLog, b dealListBounds) (dealListRange, error) {
 				moneyIn(cur).SoldForMinor += minor
 			} else {
 				moneyIn(currency).SoldUnpriced++
+			}
+		}
+	}
+	for _, l := range v1 {
+		r.Totals.Deals++
+		switch {
+		case l.State == v1ListSettled && l.Role == dealRoleSeller:
+			r.Totals.Outcomes.Sold++
+		case l.State == v1ListSettled:
+			r.Totals.Outcomes.Bought++
+		case v1CalledOff(l.State):
+			r.Totals.Outcomes.CalledOff++
+		default:
+			r.Totals.Outcomes.Open++
+		}
+		var open *dealOpen
+		currency := ""
+		if len(l.local) > 0 && l.local[0].Event.Open != nil {
+			open = l.local[0].Event.Open
+			currency = open.Terms.Currency
+		}
+		for i, se := range l.local {
+			t, err := stepTime(se.Event)
+			if err != nil {
+				return r, err
+			}
+			if !b.contains(t) {
+				continue
+			}
+			ev := se.Event
+			r.Totals.count(ev, rulesets)
+			// A seller's side of a v1 deal records what came in, which v0's
+			// money has no column for: not counted (v1RangeNote).
+			if ev.Act != nil && l.Role != dealRoleSeller {
+				countMoney(moneyIn, *ev.Act, currency)
+			}
+			if d := ev.Disclosure; ev.Kind == "disclosure" && d != nil && open != nil {
+				told.addAt(l.DealID, *d, legWho(l.local[:i+1]), open.Channel, l.Role)
 			}
 		}
 	}
@@ -521,4 +544,24 @@ func (t *dealToldTally) rows() []dealListTold {
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Class < rows[j].Class })
 	return rows
+}
+
+// countMoney adds what one act sent out or got back, in its currency or the
+// deal's.
+func countMoney(in func(string) *dealListMoneyIn, a dealAct, currency string) {
+	cur := a.Currency
+	if cur == "" {
+		cur = currency
+	}
+	if a.AmountMinor != nil {
+		switch {
+		case actOut(a):
+			in(cur).SpentOutMinor += *a.AmountMinor
+		case a.Direction == "in":
+			in(cur).RefundedInMinor += *a.AmountMinor
+		}
+	}
+	if a.FeeMinor != nil {
+		in(cur).SpentOutMinor += *a.FeeMinor
+	}
 }

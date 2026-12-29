@@ -45,7 +45,7 @@ func evaluated(id, digest, verdict string, findings ...dealRulesFinding) *dealRu
 var countsRange = dealListBounds{since: time.Date(2026, 10, 10, 0, 0, 0, 0, time.UTC), until: time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)}
 
 func TestDealListCountsEmptyRange(t *testing.T) {
-	r, err := dealListInRange(nil, countsRange)
+	r, err := dealListInRange(nil, nil, countsRange)
 	require.NoError(t, err)
 	raw, err := json.Marshal(r.Totals)
 	require.NoError(t, err)
@@ -86,7 +86,7 @@ func TestDealListCountsChecks(t *testing.T) {
 			countsCheck(16, "pass", &dealRules{Status: "not_configured"}),
 		}},
 	}
-	r, err := dealListInRange(logs, countsRange)
+	r, err := dealListInRange(logs, nil, countsRange)
 	require.NoError(t, err)
 	c := r.Totals.Checks
 	assert.Equal(t, map[string]int{"pass": 3, "pause": 5, "deny": 2}, c.Verdicts)
@@ -114,7 +114,7 @@ func TestDealListCountsUnknownWords(t *testing.T) {
 		countsOpen(11),
 		countsCheck(11, "hold", &dealRules{Status: "suspended"}),
 	}}}
-	r, err := dealListInRange(logs, countsRange)
+	r, err := dealListInRange(logs, nil, countsRange)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]int{"pass": 0, "pause": 0, "deny": 0, "hold": 1}, r.Totals.Checks.Verdicts)
 	assert.Equal(t, 1, r.Totals.Checks.Rules["suspended"])
@@ -147,12 +147,12 @@ func TestDealListCountsAnomalies(t *testing.T) {
 			countsAct(22, true, "differs_from_check"),
 		}},
 	}
-	r, err := dealListInRange(logs, countsRange)
+	r, err := dealListInRange(logs, nil, countsRange)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]int{"acted_against_answer": 1, "skipped_check": 1, "unsealed_approval": 2, "differs_from_check": 1, "unapproved_disclosure": 1, "unapproved_representation": 1}, r.Totals.Anomalies)
 	assert.Equal(t, 1, r.Totals.Checks.Verdicts["pass"])
 
-	later, err := dealListInRange(logs, dealListBounds{since: countsRange.until})
+	later, err := dealListInRange(logs, nil, dealListBounds{since: countsRange.until})
 	require.NoError(t, err)
 	assert.Equal(t, map[string]int{"acted_against_answer": 0, "skipped_check": 0, "unsealed_approval": 0, "differs_from_check": 1, "unapproved_disclosure": 0, "unapproved_representation": 0}, later.Totals.Anomalies)
 	assert.Equal(t, 0, later.Totals.Checks.Verdicts["pass"])

@@ -1,0 +1,1 @@
+- `deal list --since/--until` counts x-deal-v1 deals in its totals and disclosures, each by its state now, and gives each a `say` line (#732).
