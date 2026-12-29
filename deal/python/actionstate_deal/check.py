@@ -343,6 +343,23 @@ def _only_dates(m: str) -> bool:
     return all(_SCAN_DATE_TOKEN.fullmatch(t) for t in m.split())
 
 
+# A build's own version, and the other payment system's reference: a run of digits there is no phone number
+# (actionstate#4158). A path is matched whole, so a member of the same name elsewhere is scanned as free text.
+_VERSION_PATHS = frozenset({"$.x-deal-v0.producer.version", "$.x-deal-v1.producer.version", "$.producer.version", "$.block.producer.version"})
+_PAYMENT_REF_PATHS = frozenset({"$.body.payment_ref", "$.settlement.payment_ref.value"})
+# An identifier is one token; a telephone URI is not one.
+_SCAN_TOKEN = re.compile(r"[A-Za-z0-9._:/#-]+")
+
+
+def _is_identifier_at(path, s):
+    """Whether the phone test is not run over s: a build's version, or a payment reference that is plainly an
+    identifier, letters and digits mixed. Digits alone there are tested as anywhere else."""
+    if path in _VERSION_PATHS:
+        return True
+    return (path in _PAYMENT_REF_PATHS and _SCAN_TOKEN.fullmatch(s) is not None and re.search(r"[A-Za-z]", s) is not None
+            and re.search(r"[0-9]", s) is not None and not s.lower().startswith("tel"))
+
+
 def _stage_personal_data(doc: Any, local_values: list[str]) -> None:
     """Refuses a raw phone number, email address or local-store value
     anywhere in the record, a member name included."""
@@ -352,7 +369,8 @@ def _stage_personal_data(doc: Any, local_values: list[str]) -> None:
         if _SCAN_EXEMPT.match(s):
             continue
         refs, nxt = _model_ref_spans(s), 0
-        for m in _SCAN_PHONE.finditer(_hide_digests(s)):
+        phones = () if _is_identifier_at(path, s) else _SCAN_PHONE.finditer(_hide_digests(s))
+        for m in phones:
             # Matches and spans both run in order, so the cursor only moves forward.
             while nxt < len(refs) and refs[nxt][1] < m.end():
                 nxt += 1

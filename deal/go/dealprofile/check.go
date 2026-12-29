@@ -326,6 +326,30 @@ var (
 	}
 )
 
+// versionPaths hold a build's own version, and paymentRefPaths the other
+// payment system's reference: a run of digits there is no phone number
+// (actionstate#4158). A path is matched whole, so a member of the same name
+// elsewhere is scanned as free text.
+var (
+	versionPaths    = map[string]bool{"$.x-deal-v0.producer.version": true, "$.x-deal-v1.producer.version": true, "$.producer.version": true, "$.block.producer.version": true}
+	paymentRefPaths = map[string]bool{"$.body.payment_ref": true, "$.settlement.payment_ref.value": true}
+	// An identifier is one token; a telephone URI is not one.
+	scanToken  = regexp.MustCompile(`^[A-Za-z0-9._:/#-]+$`)
+	scanLetter = regexp.MustCompile(`[A-Za-z]`)
+	scanDigit  = regexp.MustCompile(`[0-9]`)
+)
+
+// isIdentifierAt reports whether the phone test is not run over s: a build's
+// version, or a payment reference that is plainly an identifier, letters and
+// digits mixed. Digits alone there are tested as anywhere else.
+func isIdentifierAt(path, s string) bool {
+	if versionPaths[path] {
+		return true
+	}
+	return paymentRefPaths[path] && scanToken.MatchString(s) && scanLetter.MatchString(s) && scanDigit.MatchString(s) &&
+		!strings.HasPrefix(strings.ToLower(s), "tel")
+}
+
 // stagePersonalData refuses a raw phone number, email address or local-store
 // value anywhere in the record, a member name included.
 func stagePersonalData(doc any, localValues []string) error {
@@ -337,7 +361,11 @@ func stagePersonalData(doc any, localValues []string) error {
 			continue
 		}
 		hidden, refs := hideDigests(s), refCursor{spans: modelRefSpans(s)}
-		for _, loc := range scanPhone.FindAllStringIndex(hidden, -1) {
+		var phones [][]int
+		if !isIdentifierAt(rs.path, s) {
+			phones = scanPhone.FindAllStringIndex(hidden, -1)
+		}
+		for _, loc := range phones {
 			if refs.inside(loc) {
 				continue
 			}

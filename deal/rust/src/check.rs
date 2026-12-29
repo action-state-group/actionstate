@@ -513,6 +513,33 @@ fn only_dates(p: &Scans, m: &str) -> bool {
     p.space.split(m).all(|tok| p.date_token.is_match(tok))
 }
 
+// A build's own version, and the other payment system's reference: a run of
+// digits there is no phone number (actionstate#4158). A path is matched whole,
+// so a member of the same name elsewhere is scanned as free text.
+const VERSION_PATHS: [&str; 4] = [
+    "$.x-deal-v0.producer.version",
+    "$.x-deal-v1.producer.version",
+    "$.producer.version",
+    "$.block.producer.version",
+];
+const PAYMENT_REF_PATHS: [&str; 2] = ["$.body.payment_ref", "$.settlement.payment_ref.value"];
+
+/// Whether the phone test is not run over `s`: a build's version, or a payment
+/// reference that is plainly an identifier, one token of letters and digits
+/// mixed (a telephone URI is not one). Digits alone there are tested as
+/// anywhere else.
+fn is_identifier_at(path: &str, s: &str) -> bool {
+    if VERSION_PATHS.contains(&path) {
+        return true;
+    }
+    PAYMENT_REF_PATHS.contains(&path)
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._:/#-".contains(&b))
+        && s.bytes().any(|b| b.is_ascii_alphabetic())
+        && s.bytes().any(|b| b.is_ascii_digit())
+        && !s.to_ascii_lowercase().starts_with("tel")
+}
+
 /// Refuses a raw phone number, email address or local-store value anywhere
 /// in the record, a member name included.
 fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> {
@@ -531,7 +558,8 @@ fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> 
         let unhashed = hide_digests(p, s);
         let refs = model_ref_spans(p, s);
         let mut next = 0;
-        for m in p.phone.find_iter(&unhashed) {
+        let phones = (!is_identifier_at(&path, s)).then(|| p.phone.find_iter(&unhashed));
+        for m in phones.into_iter().flatten() {
             // Matches and spans both run in order, so the cursor only moves forward.
             while next < refs.len() && refs[next].1 < m.end() {
                 next += 1;
@@ -610,5 +638,36 @@ fn stage_schema(doc: &Value) -> Result<(), Error> {
             detail: leaves[0].clone(),
             causes: leaves,
         })),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The vectors Go, Python and Rust read (actionstate#4158).
+    #[test]
+    fn personal_data_vectors() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../testdata/personal-data/scan.json"
+        );
+        let cases: Vec<Value> =
+            serde_json::from_slice(&std::fs::read(path).expect("vectors")).expect("json");
+        assert!(!cases.is_empty());
+        for c in &cases {
+            let local: Vec<&str> = c["local_values"]
+                .as_array()
+                .map(|a| a.iter().filter_map(Value::as_str).collect())
+                .unwrap_or_default();
+            let got = stage_personal_data(&c["record"], &local);
+            match c["refused"].as_str() {
+                None => assert!(got.is_ok(), "{}: {got:?}", c["name"]),
+                Some(want) => {
+                    let message = got.expect_err(c["name"].as_str().unwrap()).to_string();
+                    assert!(message.contains(want), "{}: {message}", c["name"]);
+                }
+            }
+        }
     }
 }
