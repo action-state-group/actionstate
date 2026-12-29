@@ -216,8 +216,8 @@ main() {
   # Two ways to a newer Python: Homebrew's, and uv's, which needs no admin rights (actionstate#4065).
   local brew_path="PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\""
   local uv="\"\$HOME/.local/bin/uv\""
-  local uv_get="curl -LsSf https://astral.sh/uv/install.sh | sh && $uv python install 3.12 && "
-  local uv_path="PATH=\"\$(dirname \"\$($uv python find --managed-python 3.12)\"):\$PATH\""
+  local uv_get="curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=\"\$HOME/.local/bin\" sh && $uv python install 3.12 && py=\"\$($uv python find --managed-python 3.12)\" && "
+  local uv_path="PATH=\"\$(dirname \"\$py\"):\$PATH\""
   local rest
   if [ -n "$SCRIPT_SOURCE" ] && [ -f "$SCRIPT_SOURCE" ] && [ -r "$SCRIPT_SOURCE" ]; then
     rest="${RETRY_ENV}/bin/bash $(printf '%q' "$0")${retry_args}"
