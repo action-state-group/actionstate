@@ -1289,8 +1289,8 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   commit to. The member, its lines, proofs and openings state every member of theirs, none
   `null` (a `words` member that is itself `null` reads as left out, as `opening` does); a proof's `leaf` names the leaf format of the log it comes from: left out or `cll-02` for the
   CLL -02 leaf, `mmr-profile-01` for the MMR profile leaf. A reader checks the proof in the
-  format named and does not check any other value: it does not accept the copy, and it may report
-  the value as one it does not know. A proof from a log with the MMR profile leaf that leaves
+  format named. Any other value, the empty string included, it does not check: it does not accept
+  the copy, and it may report the value as one it does not know. A proof from a log with the MMR profile leaf that leaves
   `leaf` out, or names `cll-02`, fails that check, so a writer names it there. A reader
   (`VerifyReportBundle`, `verify_report_bundle` in Rust and Python) checks all of it and refuses the
   copy when any line fails. A copy of another audience that carries the member, and a receipt that
