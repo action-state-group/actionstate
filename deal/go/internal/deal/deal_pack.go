@@ -195,7 +195,7 @@ func retailPackCard(p *admission.Pack) string {
 		return businessPackCard(p)
 	}
 	if isSellerPack(p) {
-		return approvalRequest(p)["card"].(string)
+		return approvalRequest(p).Card
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "Approve the shopping rules %s?\n", p.ID)
@@ -379,22 +379,31 @@ func sellerPackCard(p *admission.Pack, t sellerTerms) string {
 	return b.String()
 }
 
-func approvalRequest(p *admission.Pack) map[string]any {
+// approvalShape is what a person approves. Its JSON bytes are what the signed
+// answer binds, so the fields stay in the order of their names.
+type approvalShape struct {
+	Card       string `json:"card"`
+	PackDigest string `json:"pack_digest"`
+	PackID     string `json:"pack_id"`
+	Witnesses  []any  `json:"witnesses,omitzero"`
+}
+
+func approvalRequest(p *admission.Pack) approvalShape {
 	return approvalRequestAt(p, sellerTerms{amounts: sellerStart, witnesses: [][2]string{{DealDefaultWitness, DealDefaultWitnessKey}}})
 }
 
 // approvalRequestAt is approvalRequest on the terms a shop approves, which
 // only a selling pack's has: the card says them, and the request carries the
 // witnesses' keys, so a later change of witnesses changes neither.
-func approvalRequestAt(p *admission.Pack, t sellerTerms) map[string]any {
+func approvalRequestAt(p *admission.Pack, t sellerTerms) approvalShape {
 	if !isSellerPack(p) {
-		return map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": retailPackCard(p)}
+		return approvalShape{PackID: p.ID, PackDigest: p.Digest, Card: retailPackCard(p)}
 	}
 	witnesses := make([]any, len(t.witnesses))
 	for i, w := range t.witnesses {
 		witnesses[i] = []any{w[0], w[1]}
 	}
-	return map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": sellerPackCard(p, t), "witnesses": witnesses}
+	return approvalShape{PackID: p.ID, PackDigest: p.Digest, Card: sellerPackCard(p, t), Witnesses: witnesses}
 }
 
 // recordedWitnesses are the witnesses an approval record names.
@@ -415,7 +424,7 @@ func recordedWitnesses(e packEntry) [][2]string {
 // to approve (or to take a shop off the deny list), committing to the pack's
 // id and digest and the card's text. It names no command line, working
 // directory or program, so every later read computes it again from the pack.
-func packActionDigest(name string, request map[string]any) (string, []byte, error) {
+func packActionDigest(name string, request any) (string, []byte, error) {
 	body, err := json.Marshal(request)
 	if err != nil {
 		return "", nil, err
@@ -932,7 +941,7 @@ func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *adm
 			out["approval"], out["note"], terms = id, "this pack is already approved", standing
 		}
 	}
-	out["card"] = approvalRequestAt(p, terms)["card"]
+	out["card"] = approvalRequestAt(p, terms).Card
 	return cli.Output(c, out)
 }
 
@@ -970,9 +979,9 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 	// no other record or shared copy repeats them (the admission names only the
 	// record's id).
 	record := map[string]any{"action_name": packActionApprove, "action_digest": actionDigest, "pack_id": p.ID, "pack_digest": p.Digest,
-		"card": request["card"], "decision": decisionChatYes, "ran": true, "check": "chat_yes",
+		"card": request.Card, "decision": decisionChatYes, "ran": true, "check": "chat_yes",
 		"chat_yes": map[string]any{"words": words, "at": at.Format(time.RFC3339), "recorded_by": "agent", "signed_by_person": false}}
-	if w, ok := request["witnesses"]; ok {
+	if w := request.Witnesses; w != nil {
 		record["witnesses"] = w
 	}
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
@@ -1016,16 +1025,16 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return err
 	}
 	record := map[string]any{"action_name": packActionApprove, "action_digest": actionDigest, "pack_id": p.ID, "pack_digest": p.Digest,
-		"card": request["card"]}
-	if w, ok := request["witnesses"]; ok {
+		"card": request.Card}
+	if w := request.Witnesses; w != nil {
 		record["witnesses"] = w
 	}
 	if approvalPath == "" {
-		answerID, err := s.sealAskHuman(ctx, checker, actionDigest, "approve_pack", request["card"].(string))
+		answerID, err := s.sealAskHuman(ctx, checker, actionDigest, "approve_pack", request.Card)
 		if err != nil {
 			return err
 		}
-		out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": request["card"], "answer_capsule_id": answerID, "next": packApproveNext + amountFlags(p, a)}
+		out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": request.Card, "answer_capsule_id": answerID, "next": packApproveNext + amountFlags(p, a)}
 		if rec, gerr := checker.Log.Get(ctx, answerID); gerr == nil {
 			out["check_answer"] = rec
 		}

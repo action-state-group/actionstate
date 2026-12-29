@@ -203,7 +203,11 @@ func dealCheckCardCommand() *cobra.Command {
 		}
 		dec := admission.Evaluate(evaluated, in)
 		out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "verdict": dec.Verdict, "at": wire.Now, "amount": wire.Amount, "currency": currency}
-		why := saleWhy(out, dec, card)
+		failed, raised, why := saleWhy(dec, card)
+		out["rules_failed"] = failed
+		if raised != nil {
+			out["claims_raised"] = raised
+		}
 		if card != nil {
 			out["card"] = card
 		}

@@ -131,7 +131,7 @@ func newSellerSaleAt(t *testing.T, price int64) sellerSale {
 func (s sellerSale) sellerWith(t *testing.T, pack string, c shopCard) {
 	t.Helper()
 	s.seller.act(t)
-	evidencecli.Clock = func() time.Time { return *c.now }
+	setClock(t, func() time.Time { return *c.now })
 	dealRun(t, "receive", s.agreement)
 	p, err := evidencecli.LoadProfile("deal")
 	require.NoError(t, err)
@@ -281,7 +281,7 @@ func TestAWitnessPinnedAfterTheApprovalDoesNotCount(t *testing.T) {
 	s := newSellerSale(t)
 	c := cardServedBy(t, &handshakeV1{seller: s.buyer}, "standard_history/7")
 	s.seller.act(t)
-	evidencecli.Clock = func() time.Time { return *c.now }
+	setClock(t, func() time.Time { return *c.now })
 	dealRun(t, "receive", s.agreement)
 	approveSelling(t, pack)
 	p, err := evidencecli.LoadProfile("deal")

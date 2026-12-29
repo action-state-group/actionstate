@@ -298,7 +298,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	if !dec.AdmitsDeal && sale {
 		result := admissionResult(dealID, ev, dec.Verdict, "")
-		why := saleWhy(result, dec, card)
+		failed, raised, why := saleWhy(dec, card)
+		result["rules_failed"] = failed
+		if raised != nil {
+			result["claims_raised"] = raised
+		}
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
@@ -637,29 +641,31 @@ func (s *dealSession) buyerOf(ctx context.Context, d *v1Deal) (cardHolder, error
 	return cardHolder{}, nil
 }
 
-// saleWhy puts on a refused sale's result the rules that failed, in their
-// words, the claims the card counts and why a card was not read, and returns
-// them as one sentence.
-func saleWhy(result map[string]any, dec admission.Decision, card *servedCard) string {
-	var failed []map[string]string
+// failedRule is a rule a refused sale did not meet, in its words.
+type failedRule struct {
+	Rule  string `json:"rule"`
+	Words string `json:"words"`
+}
+
+// saleWhy is why a sale was refused: the rules that failed, the claims the card
+// counts, and those with why a card was not read as one sentence.
+func saleWhy(dec admission.Decision, card *servedCard) (failed []failedRule, raised *admission.Raised, why string) {
 	var said []string
 	for _, r := range dec.Rows {
 		if r.Effect != admission.LIMIT && r.Effect != admission.NO {
 			continue
 		}
-		failed = append(failed, map[string]string{"rule": r.Row, "words": sellerCardRows[r.Row]})
+		failed = append(failed, failedRule{Rule: r.Row, Words: sellerCardRows[r.Row]})
 		said = append(said, "Not met: "+r.Row+".")
 	}
-	result["rules_failed"] = failed
 	if card != nil && card.disputes != nil && card.disputes.Raised != nil {
-		raised := card.disputes.Raised
-		result["claims_raised"] = raised
+		raised = card.disputes.Raised
 		said = append(said, fmt.Sprintf("The buyer's card counts %d claim(s) they raised: %d open, %d decided against them.", raised.Of, raised.Open, raised.Against))
 	}
 	if card != nil && card.Reason != "" {
 		said = append(said, "The buyer's History card: "+card.Reason+".")
 	}
-	return strings.Join(said, " ")
+	return failed, raised, strings.Join(said, " ")
 }
 
 // cardFiles are the files of a card the shop showed: its signed answer, and
