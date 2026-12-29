@@ -12,7 +12,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"strings"
 	"time"
 
@@ -166,7 +165,8 @@ func standaloneReportEntry(value map[string]interface{}, x map[string]interface{
 			// (the plugin's own rule, dealV1ReportVerifier): the pass below rests on it.
 			entry := map[string]any{"kind": profile, "status": "pass", DealReportPointer: id, "report": "standalone", "as_of": dealReportAsOfV1(asOf)}
 			ruleErr := runDealV1ReportRule(record, input, x["public_key"], section)
-			if err := ruleErr; err != nil && dealReportUnknownEntry(profile, err) == nil {
+			note, unknown := unknownReportNote(ruleErr)
+			if err := ruleErr; err != nil && !unknown {
 				entry["status"] = "fail"
 				entry["findings"] = []string{DealV1ReportRuleFailed}
 				entry["note"] = "the x-deal-v1 report rule failed: " + err.Error()
@@ -184,7 +184,9 @@ func standaloneReportEntry(value map[string]interface{}, x map[string]interface{
 				return entry
 			}
 			// An unknown value, and nothing failed (actionstate#3787).
-			maps.Copy(entry, dealReportUnknownEntry(profile, ruleErr))
+			if unknown {
+				entry["status"], entry["findings"], entry["note"] = "incomplete", []string{DealReportFormUnknown}, note
+			}
 			return entry
 		}
 		// What this verifier checked is the neutral part: the bindings, the

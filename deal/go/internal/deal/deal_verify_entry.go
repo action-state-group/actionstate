@@ -56,7 +56,9 @@ func CheckDealStandaloneReport(value map[string]interface{}) error {
 	}
 	// A report this version cannot check is still not admitted, as something
 	// not shown rather than a failed check (actionstate#3787).
-	if err := dealReportUnknownRefusal(entry); err != nil {
+	findings, _ := entry["findings"].([]string)
+	note, _ := entry["note"].(string)
+	if err := dealReportUnknownRefusal(findings, note); err != nil {
 		return err
 	}
 	if (carried || entry["kind"] == DealProfileV1) && entry["status"] == "fail" || carried && entry["status"] != "pass" {
@@ -72,23 +74,22 @@ func CheckDealStandaloneReport(value map[string]interface{}) error {
 // version does not know and fails no other check (actionstate#3787).
 const DealReportFormUnknown = "report_form_unknown"
 
-// dealReportUnknownEntry is the report entry of such a report, or nil when err
-// is any other error: verify reads it INCOMPLETE, never VALID or INVALID.
-func dealReportUnknownEntry(profile string, err error) map[string]any {
+// unknownReportNote is the sentence for such a report, and false when err is
+// any other error: verify reads that report INCOMPLETE, never VALID or INVALID.
+func unknownReportNote(err error) (string, bool) {
 	var unknown *xdealv1.UnknownValueError
 	if !errors.As(err, &unknown) {
-		return nil
+		return "", false
 	}
-	return map[string]any{"kind": profile, "status": "incomplete", "findings": []string{DealReportFormUnknown}, "note": unknown.Note()}
+	return unknown.Note(), true
 }
 
-// dealReportUnknownRefusal is CheckDealStandaloneReport's refusal of that
-// entry, or nil for any other.
-func dealReportUnknownRefusal(entry map[string]any) error {
-	if findings, _ := entry["findings"].([]string); !slices.Contains(findings, DealReportFormUnknown) {
+// dealReportUnknownRefusal is CheckDealStandaloneReport's refusal of an entry
+// with these findings and this note, or nil when the report's form is known.
+func dealReportUnknownRefusal(findings []string, note string) error {
+	if !slices.Contains(findings, DealReportFormUnknown) {
 		return nil
 	}
-	note, _ := entry["note"].(string)
 	return errors.Join(cli.ErrPartial, errors.New(note))
 }
 
