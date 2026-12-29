@@ -1410,6 +1410,24 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return null;
   }
 
+  // Whether this is a sale's copy, as Go's DealReportEntry and saleBundleEntry
+  // take one (deal/go/internal/deal): the file claims a sale section, its log
+  // holds no report record, and it discloses a sale record and a sale's task
+  // authority. The claim alone is not taken. The sale's threads are not checked
+  // here.
+  function saleCopy(v) {
+    if (!own(map(v.bundle.extensions), "x-deal-sale/v0")) return false;
+    if (seq(v.bundle.records).some(function (r) { return map(r).action_id === REPORT_ACTION_ID; })) return false;
+    var sale = false, authority = false;
+    v.records.forEach(function (cid) {
+      var payload = map(v.disclosed(cid, "agent_input"));
+      if (get(payload, "type") === "task-authority/v0") {
+        if (/^sale-[0-9a-f]{16}$/.test(str(get(payload, "chain_id")) || "")) authority = true;
+      } else if (get(map(get(payload, EXTENSION)), "record_type") === "sale") sale = true;
+    });
+    return sale && authority;
+  }
+
   // ---- the receipt model (model.py) -----------------------------------------
 
   // model.group_thousands: ``2000`` -> ``2,000``, by hand and never by locale, so every reader and both twins agree.
@@ -9903,12 +9921,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // draws one line saying so in place of the receipt and reads nothing from
     // the block. capsulectl deal verify calls such a copy INVALID
     // (sealed_report_not_named), so this holds whatever verifier report env gives.
+    // It does not call a sale's copy that, whose section names no sealed report
+    // either (actionstate#4259; saleCopy).
     var downgraded = function (context) {
       if (!settles) return false;
       var extensions = map(get(map(map(context).bundle), "extensions"));
       if (!own(extensions, EXTENSION)) return false;
       if (str(get(map(get(extensions, EXTENSION)), "sealed_report")) !== null) return false;
-      return view(context, e).verified === true;
+      var v = view(context, e);
+      return v.verified === true && !saleCopy(v);
     };
     var build = function (context) {
       if (cannotCheckHere(context)) return { cannot_check: true };
@@ -10235,7 +10256,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8b366ed231282ab2611497dc11eb2c2eed2fc6df598138227735af8da761f018",
+      "script_sha256": "53ea7aa3b038c45b75019d28018e247fe9a932fb98ab5ae19107c9267ceb53b3",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10282,7 +10303,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e4ad302e2ae1f709a16487b3554a4dc37c104cb7f53cce0539a49f8668ba180b",
+      "script_sha256": "70a2ef8098ec737c5a312ce729331d18c244fe7763a229646984807eb2fd65a0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10328,7 +10349,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6f6b6edc92b3445f4014ea286f548e0dd79934dd35c83fd1f9633b816f35689b",
+      "script_sha256": "36ed7a391432f39bbe254c000ee988a99d68f232d42e2463196ad891c40041bb",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10376,7 +10397,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2ff97ccb5c76931f6fd0f781eb6c777ddd6c9e5cbcdf094ad4f999a303888958",
+      "script_sha256": "04cdf2a4cbe74e260d0f02e19b075e43617e6e560a4494a44cd6eed3fa5ef9b7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10418,7 +10439,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "07c5c94ff961c14cbc132655933849aaf2f159647cf75ca3d779b8799a0ac960",
+      "script_sha256": "c1a6165de2c36c313f249e78f8b3c8eee3e9b5ea0307f771a8188b5dbf3640e7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

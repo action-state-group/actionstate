@@ -9193,11 +9193,14 @@ async function drawVerifiedContext(
   if (refuseModule) refusal = "presentation-failed";
   // A receipt module that took the file and refuses it (#1135): nothing on
   // the page may say the file is unchanged or that all its checks passed.
+  // The same holds for a file claiming a sale section: the page does not check
+  // a sale's threads, which `deal verify` does (actionstate#4259).
   const moduleRefused =
-    selected !== undefined &&
-    RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) &&
-    (selected.model as { cannot_check?: unknown } | undefined)?.cannot_check ===
-      true;
+    "x-deal-sale/v0" in object(object(bundle)["extensions"]) ||
+    (selected !== undefined &&
+      RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) &&
+      (selected.model as { cannot_check?: unknown } | undefined)
+        ?.cannot_check === true);
   let bannerModel: VerificationBanner =
     reportFailed.length > 0
       ? {

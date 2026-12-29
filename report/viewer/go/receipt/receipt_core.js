@@ -1353,6 +1353,24 @@
     return null;
   }
 
+  // Whether this is a sale's copy, as Go's DealReportEntry and saleBundleEntry
+  // take one (deal/go/internal/deal): the file claims a sale section, its log
+  // holds no report record, and it discloses a sale record and a sale's task
+  // authority. The claim alone is not taken. The sale's threads are not checked
+  // here.
+  function saleCopy(v) {
+    if (!own(map(v.bundle.extensions), "x-deal-sale/v0")) return false;
+    if (seq(v.bundle.records).some(function (r) { return map(r).action_id === REPORT_ACTION_ID; })) return false;
+    var sale = false, authority = false;
+    v.records.forEach(function (cid) {
+      var payload = map(v.disclosed(cid, "agent_input"));
+      if (get(payload, "type") === "task-authority/v0") {
+        if (/^sale-[0-9a-f]{16}$/.test(str(get(payload, "chain_id")) || "")) authority = true;
+      } else if (get(map(get(payload, EXTENSION)), "record_type") === "sale") sale = true;
+    });
+    return sale && authority;
+  }
+
   // ---- the receipt model (model.py) -----------------------------------------
 
   // model.group_thousands: ``2000`` -> ``2,000``, by hand and never by locale, so every reader and both twins agree.
@@ -9846,12 +9864,15 @@
     // draws one line saying so in place of the receipt and reads nothing from
     // the block. capsulectl deal verify calls such a copy INVALID
     // (sealed_report_not_named), so this holds whatever verifier report env gives.
+    // It does not call a sale's copy that, whose section names no sealed report
+    // either (actionstate#4259; saleCopy).
     var downgraded = function (context) {
       if (!settles) return false;
       var extensions = map(get(map(map(context).bundle), "extensions"));
       if (!own(extensions, EXTENSION)) return false;
       if (str(get(map(get(extensions, EXTENSION)), "sealed_report")) !== null) return false;
-      return view(context, e).verified === true;
+      var v = view(context, e);
+      return v.verified === true && !saleCopy(v);
     };
     var build = function (context) {
       if (cannotCheckHere(context)) return { cannot_check: true };
