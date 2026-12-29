@@ -267,8 +267,13 @@ func writeAgreement(c *cobra.Command, ag dealapi.Agreement, out string, said fun
 		// A file already there is the earlier run's only if it holds the same record.
 		prev, rerr := os.ReadFile(out)
 		var was v1Push
-		if rerr != nil || json.Unmarshal(prev, &was) != nil || string(was.Record) != string(ag.Pair) {
+		switch {
+		case rerr != nil && !errors.Is(err, os.ErrExist):
 			return err
+		case rerr != nil:
+			return cli.InputError("--out " + out + " already exists and cannot be read to compare it with what is to be written; ask again with a new file name")
+		case json.Unmarshal(prev, &was) != nil || string(was.Record) != string(ag.Pair):
+			return cli.InputError("--out " + out + " already exists with other contents; the record is sealed, so ask again with a new file name")
 		}
 		// An earlier version wrote the offerer's file with no stamp proof: the
 		// same record with no proof is completed with it, so the file the
