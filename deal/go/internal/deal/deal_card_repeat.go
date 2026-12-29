@@ -57,31 +57,35 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 	return toThem, sameAmountAt
 }
 
-// actedInThisDeal is whether this deal holds an act of snap's amount and
-// action class to the party snap pays: the engine's same-amount finding, which
-// matches one class and one target, may then be about it.
+// actedInThisDeal is whether this deal holds an act the engine's same-amount
+// finding may be about, matched as the engine matches: the amount, currency
+// and action class, and the payee its step named (the engine's target).
 func actedInThisDeal(state dealState, snap dealSnapshot, currency string, events []sealedEvent) bool {
-	if snap.AmountMinor == nil {
+	payee := func(sn *dealSnapshot) string {
+		if sn == nil || sn.Who == nil {
+			return ""
+		}
+		return sn.Who.Payee
+	}
+	to := payee(&snap)
+	if snap.AmountMinor == nil || to == "" {
 		return false
 	}
 	class := dealActionClass(state.open.Type, snap.Action, "")
-	// Such an act is read as a payment, every other one as none, so that the
-	// party is matched as paidInThisDeal matches it.
-	like := slices.Clone(events)
-	for i, se := range like {
-		if se.Event.Kind != "act" || se.Event.Act == nil {
-			continue
+	return slices.ContainsFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Act
+		if se.Event.Kind != "act" || a == nil || a.AmountMinor == nil || *a.AmountMinor != *snap.AmountMinor ||
+			dealActionClass(state.open.Type, a.Action, "") != class ||
+			!strings.EqualFold(cli.FirstNonEmpty(a.Currency, state.open.Terms.Currency), currency) {
+			return false
 		}
-		a := *se.Event.Act
-		if a.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && dealActionClass(state.open.Type, a.Action, "") == class {
-			a.Action = "pay"
-		} else {
-			a.AmountMinor = nil
+		sent, ok := actSnapshot(events, a.AuthorizedBy)
+		if !ok {
+			return false
 		}
-		like[i].Event.Act = &a
-	}
-	toThem, _ := paidInThisDeal(state, snap, currency, like)
-	return toThem
+		was := payee(sent.Event.Snapshot)
+		return was == to || was != "" && sameID("payee", was, to)
+	})
 }
 
 // sameName compares two parties that carry no identity key: by name, or by

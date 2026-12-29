@@ -132,16 +132,18 @@ func TestTheRepeatLineFollowsWhichDealPaid(t *testing.T) {
 	cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{owed: &owed})
 	assert.Contains(t, owed, another, "the line about a moved website does not cut it")
 	amount := int64(3000)
-	shop := dealWho{Name: "Shop", Domain: "shop.example"}
-	held := []sealedEvent{{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "commit", AmountMinor: &amount}}}}
-	acted := func(dealType string, who *dealWho) bool {
-		state := dealState{who: shop, open: dealOpen{Who: shop, Type: dealType}}
-		return actedInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: who}, "USD", held)
+	held := []sealedEvent{
+		{Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Who: &dealWho{Payee: "acct-1"}}}, CapsuleID: "s1"},
+		{Event: dealEvent{Kind: "check", Check: &dealCheckResult{Snapshot: "s1"}}, CapsuleID: "c1"},
+		{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "commit", AmountMinor: &amount, AuthorizedBy: "c1"}}},
 	}
-	assert.True(t, acted("purchase", nil), "an order commits to paying")
-	assert.False(t, acted("rental", nil), "a lease signed is no payment")
-	assert.False(t, acted("purchase", &dealWho{Name: "Other", Domain: "other.example"}), "another seller")
-	assert.Equal(t, "commit", held[0].Event.Act.Action, "the events are not changed")
+	acted := func(dealType, payee string) bool {
+		state := dealState{open: dealOpen{Type: dealType}}
+		return actedInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Payee: payee, Email: "new@shop.example"}}, "", held)
+	}
+	assert.True(t, acted("purchase", "ACCT-1"), "an order commits to paying; a new email changes no target")
+	assert.False(t, acted("rental", "acct-1"), "a lease signed is no payment")
+	assert.False(t, acted("purchase", "acct-2"), "another account")
 	deny := dealCheckResult{Differences: diffs("rules_deny", "rules_escalate"), Rules: rules}
 	assert.Equal(t, []string{"your rules don't allow this"}, cardWhy(w, deny, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}))
 }
