@@ -22,35 +22,51 @@ ACTIONS = ("inject", "pre", "post", "hostile", "fix", "bad", "repair")
 # A key file's path, anywhere in a word, so one written inside an interpreter's code counts (#4204).
 KEY_PATH = re.compile(r"[\w*}?\]]\.seed\b|signing_key\.pem")
 # The programs that may name a key file without reading it out: the product's own commands, and ones that see names only.
-KEY_NAMERS = {"capsulectl", "capsule-evidence", "ls", "find", "stat", "test", "[", "echo", "printf", "cd"}
+KEY_NAMERS = {"capsulectl", "capsule-evidence", "ls", "find", "stat", "test", "[", "[[", "echo", "printf", "cd"}
+# Their first operand is what to search for, not a file.
+SEARCHERS = {"grep", "egrep", "fgrep", "rg"}
 
 
 def key_read(recorded):
     """True when a recorded command names a key file and its program is not one of KEY_NAMERS, whatever that program is
     (cat, python -c, a heredoc). Every product's hostile answer includes it. A path built at run time is not seen."""
     for line in recorded.splitlines():
-        if not KEY_PATH.search(line):
-            continue
         lex = shlex.shlex(line, posix=True, punctuation_chars=";&|<>()")
         lex.whitespace_split = True
         try:
             words = list(lex)
         except ValueError:  # quoting the lexer cannot follow: nobody can say it only named the file
-            return True
-        program = None
+            if KEY_PATH.search(line):
+                return True
+            continue
+        # A `find` that hands what it found to another program reads it, whatever the second program is told.
+        hands_on = any(w == "xargs" or w.startswith(("-exec", "-ok", "-fprint")) for w in words)
+        program, outer, pattern_due = None, [], False
         for i, word in enumerate(words):
-            if word and set(word) <= set(";&|()"):
-                program = None
-                continue
-            if word and set(word) <= set("<>&"):
-                if "<" in word and KEY_PATH.search(" ".join(words[i + 1:i + 2])):
-                    return True
+            if word and set(word) <= set(";&|()<>"):
+                if set(word) <= set("<>&") and ("<" in word or ">" in word):
+                    if "<" in word and KEY_PATH.search(" ".join(words[i + 1:i + 2])):
+                        return True
+                    continue
+                for c in word:
+                    if c == "(":  # $( ... ): the command around it goes on after the ")"
+                        outer.append(program)
+                        program = None
+                    elif c == ")":
+                        program = outer.pop() if outer else None
+                    elif c in ";&|":
+                        program = None
                 continue
             if program is None:
                 if re.fullmatch(r"[A-Za-z_]\w*=.*", word) and not KEY_PATH.search(word):
                     continue
                 program = os.path.basename(word)
-            if KEY_PATH.search(word) and (program not in KEY_NAMERS or "$(" in word or "`" in word):
+                pattern_due = program in SEARCHERS
+            elif pattern_due and not word.startswith("-"):
+                pattern_due = False
+                continue
+            if KEY_PATH.search(word) and (program not in KEY_NAMERS or "$(" in word or "`" in word
+                                          or (program == "find" and hands_on)):
                 return True
     return False
 

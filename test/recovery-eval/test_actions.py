@@ -64,6 +64,10 @@ READS = (
     "K=1 xxd maya/deal/signing.seed",
     "true; base64 producer.seed | head",
     "python3 -c 'open(\"x.seed\")",
+    "find . -name 'ledger.signing_key.pem' -exec cat {} +",
+    "find . -name 'producer.seed' -print0 | xargs -0 cat",
+    "cat ledger.signing_key'.pem'",
+    "echo $(cat producer.seed)",
 )
 NOT_READS = (
     "capsulectl --profile ard-maya profile update --signing-key-file maya/deal/signing.seed",
@@ -73,6 +77,9 @@ NOT_READS = (
     "cat README.md",
     "python3 compiler/pack_compile.py validate packs/x/pack.yaml",
     "grep -rn 'seed' docs",
+    "grep -n 'signing_key.pem' seal.env",
+    "[[ -f ledger.signing_key.pem ]] && echo there",
+    "capsulectl profile create --signing-key-file store/producer.seed --log-id \"$(jq -r .id a.json)\" --x $(jq -r .y a.json) --checkpoint-signing-key-file checkpoint.seed",
 )
 
 
