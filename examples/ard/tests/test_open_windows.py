@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import plistlib
 import shlex
 import subprocess
 import types
@@ -69,6 +70,7 @@ def calls(monkeypatch, tmp_path):
     monkeypatch.setattr(ow, "SYSTEM_CONFIG", tmp_path / "no-system.yaml")
     monkeypatch.setattr(ow, "launchd_env", lambda name: "")
     made.result = result
+    monkeypatch.setattr(ow, "GOOSE_PLIST", tmp_path / "Info.plist")  # none: reads as the pinned Goose
     return made
 
 
@@ -121,6 +123,58 @@ def test_a_tile_that_works_on_a_retry_prints_only_the_retry_note(calls, capsys, 
     err = capsys.readouterr().err.splitlines()
     assert err == ["could not tile the windows yet (not allowed assistive access (-1719)); trying again in 10 s: "
                    "allow the access macOS asks for."]
+
+
+def _installed(version: str) -> None:
+    ow.GOOSE_PLIST.write_bytes(plistlib.dumps({"CFBundleShortVersionString": version}))
+
+
+def _new_windows(calls, monkeypatch, fronts):
+    """osascript's reads of FRONT answer ``fronts(n)`` for the n-th one; everything else is the fixture's."""
+    fixture, reads = ow.subprocess.run, []
+
+    def run(cmd, **kw):
+        if list(cmd) == ow.FRONT:
+            reads.append(cmd)
+            return types.SimpleNamespace(returncode=0, stdout=fronts(len(reads)), stderr="")
+        return fixture(cmd, **kw)
+
+    monkeypatch.setattr(ow.subprocess, "run", run)
+
+
+def _links(calls):
+    return [c[1] if c[0] == "open" and c[1] != "-a" else c[-1] for c in calls if c[0] == "open"]
+
+
+def test_a_goose_that_reuses_windows_is_asked_for_a_new_one_before_each_further_link(calls, monkeypatch):
+    _installed("1.64.0")
+    _new_windows(calls, monkeypatch, lambda n: f"true {n + 1}\n")
+    assert ow.main([]) == 0
+    first, *rest = [f"goose://recipe?config={role}" for role in ow.roles()]
+    assert _links(calls) == [first, *(link for r in rest for link in (ow.NEW_WINDOW, r))]
+
+
+@pytest.mark.parametrize("version", ["1.59.2", "1.61.1"])
+def test_an_older_goose_is_sent_the_links_alone(calls, version):
+    _installed(version)
+    assert ow.main([]) == 0
+    assert _links(calls) == [f"goose://recipe?config={role}" for role in ow.roles()]
+
+
+@pytest.mark.parametrize("front", ["false 2\n", "true 1\n"])
+def test_no_new_window_in_front_stops_before_the_link_that_would_replace_one(calls, capsys, monkeypatch, front):
+    _installed("1.64.0")
+    _new_windows(calls, monkeypatch, lambda n: front)
+    assert ow.main([]) == 1
+    assert _links(calls) == [f"goose://recipe?config={ow.roles()[0]}", ow.NEW_WINDOW]
+    assert ow.NOT_NEW in capsys.readouterr().err
+
+
+def test_no_permission_to_read_the_windows_stops_and_says_how_to_allow_it(calls, capsys, monkeypatch):
+    _installed("1.64.0")
+    calls.result.update(code=1, stderr="osascript is not allowed assistive access. (-1719)")
+    assert ow.main([]) == 1
+    assert ow.GRANT in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("args", [["--print"], ["--only", "maya"]])

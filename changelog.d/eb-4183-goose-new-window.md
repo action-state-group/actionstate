@@ -1,0 +1,1 @@
+- ARD demo: with Goose Desktop 1.62 or later, `open-windows.py` asks for a new window before each further recipe link, so the four parties no longer replace each other in one window (#4183).

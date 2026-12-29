@@ -7,7 +7,8 @@ adjudicator.
 
 Each window is a recipe with its own embedded extension (``desktop_server.py`` with ``ARD_ROLE``), so each
 party's Goose has its own keys and data directory. It opens ``goose://recipe?config=...`` links, which
-Goose Desktop answers with one window each (it asks once per recipe: Trust and Execute). Open the sellers and the
+Goose Desktop answers with one window each (it asks once per recipe: Trust and Execute). From Goose 1.62 a link
+goes into a window already open, so the script first asks for a new one (``goose://new-session``). Open the sellers and the
 adjudicator first and Maya last, then tiles them in quarters (:func:`tile`), Maya's in front.
 With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Brackwillow Desk Supply, the adjudicator, Becket (buyer) and
 Marlowick Refurb instead, Marlowick's in front; ``ARD_NARRATE=1`` has scenario B's parties narrate each step.
@@ -22,6 +23,7 @@ import argparse
 import base64
 import json
 import os
+import plistlib
 import re
 import shutil
 import shlex
@@ -724,6 +726,44 @@ def use_demo_folder(root: Path) -> None:
         print(f"note: Goose's last-used folder could not be set ({exc.strerror or exc}); its windows may open in another folder")
 
 
+#: The Goose Desktop that ``open -a Goose`` starts, and the first version that sends a recipe link into a window already
+#: open (aaif-goose/goose#12919) instead of opening one for it (actionstate#4183).
+GOOSE_PLIST = Path("/Applications/Goose.app/Contents/Info.plist")
+REUSES_WINDOWS = (1, 62)
+#: A link Goose answers with a new chat window, which it focuses: the recipe link sent next goes into it.
+NEW_WINDOW = "goose://new-session"
+#: Whether Goose is the front app, then how many windows it has.
+FRONT = ["osascript", "-e", 'tell application "System Events" to tell process "Goose" to return (frontmost as text) & " " & '
+         '(count of windows)']
+NEW_WINDOW_READS = 20
+NOT_NEW = ("Goose did not show a new window in front, so the next recipe was not sent: it would have replaced a window "
+           "already open. Quit Goose and run this line again, without clicking another app while the windows open.")
+
+
+def reuses_windows() -> bool:
+    """Whether the installed Goose sends a recipe link into an open window. An unreadable version reads as the pinned one,
+    which opens a window for each link."""
+    try:
+        version = plistlib.loads(GOOSE_PLIST.read_bytes())["CFBundleShortVersionString"]
+        return tuple(int(part) for part in version.split(".")[:2]) >= REUSES_WINDOWS
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, plistlib.InvalidFileException):
+        return False
+
+
+def new_window(count: int) -> str | None:
+    """Ask Goose for a window and wait until it is in front with ``count`` windows open; None, else what to print."""
+    subprocess.run(["open", NEW_WINDOW], check=True)
+    why = ""
+    for _ in range(NEW_WINDOW_READS):
+        time.sleep(SETTLE_S)
+        out, why, grant = _osascript(FRONT)
+        if out is None and grant:
+            return f"could not read Goose's windows ({why}). {GRANT}{NOT_NEW}"
+        if out is not None and out.split() == ["true", str(count)]:
+            return None
+    return NOT_NEW + (f" ({why})" if why else "")
+
+
 def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: str | None = None) -> str | None:
     """Start Goose Desktop on ``root``, opening the recipe link ``first`` as it starts; None once it runs, else why not.
     Started with a link, Goose 1.59.2 opens that recipe's window and no window of its own (ui/desktop/src/main.ts: the
@@ -981,7 +1021,11 @@ def main(argv: list[str] | None = None) -> int:
         if failed := launch_goose(root, first=to_link(recipes[0])):
             print(failed, file=sys.stderr)
             return _failed("other", 1)
-        for r in recipes[1:]:
+        fresh = reuses_windows()
+        for opened_before, r in enumerate(recipes[1:], start=1):
+            if fresh and (failed := new_window(opened_before + 1)):
+                print(failed, file=sys.stderr)
+                return _failed("other", 1)
             subprocess.run(["open", to_link(r)], check=True)
             time.sleep(3)
     unset = [v for v in PLACEHOLDER if not os.environ.get(v)]
