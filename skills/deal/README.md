@@ -1055,8 +1055,10 @@ capsulectl --profile deal deal verify-object --deal ID [--out DIR]
 ```
 
 On an x-deal-v1 deal that command is not served yet (actionstate#4273), and no
-shared copy carries the object's record: give the recipient the file and its
-SHA-256 (`shasum -a 256 FILE`), and they check it with the command below.
+shared copy carries the object's record: give the recipient the file with the
+`wrapped.digest` and `wrapped.wrapped_octets` that `deal note` printed, and
+they check it with the command below. That checks the file against the digest
+you gave them, not against the deal's seal.
 
 Someone you gave the object to checks it against the `wrapped` digest and
 `wrapped_octets` in their copy's record, with no deal:
