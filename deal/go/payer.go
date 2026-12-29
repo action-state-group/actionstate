@@ -219,6 +219,9 @@ type PaymentSent struct {
 	Currency      string
 	Gate          xdealv1.ActGate
 	Authorization *xdealv1.ActAuthorization
+	// Test is whether the deal's offer says its payment is a test: nothing
+	// is handed to a rail, and the leg names the simulated one.
+	Test bool
 }
 
 // SendIn is a payment's send: the check it rests on (a pay check, or a
@@ -307,6 +310,10 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	if err != nil {
 		return PaymentSent{}, err
 	}
+	rail, err := p.a.holdToTest("", ref.Type)
+	if err != nil {
+		return PaymentSent{}, err
+	}
 	member, err := s.payerMember(p.termsRef, p.amount, p.currency, ref, LegSettled, nil)
 	if err != nil {
 		return PaymentSent{}, err
@@ -353,7 +360,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	if err != nil {
 		return PaymentSent{}, err
 	}
-	return PaymentSent{Evidence: evidence, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, Gate: gate, Authorization: auth}, nil
+	return PaymentSent{Evidence: evidence, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, Gate: gate, Authorization: auth, Test: rail == xdealv1.RailSimulated}, nil
 }
 
 // afterSendStoredHook lets a test stop a run as a dying process would,
@@ -510,9 +517,6 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 	if in.Status != LegSettled && in.Status != LegFailed {
 		return Acted{}, inputError("a payer leg's status is settled or failed, when the rail answers")
 	}
-	// The rail is known when the rail answers: it is sealed here, not on the
-	// send, which is a local event and seals no record.
-	p.body.Rail = in.Rail
 	send, err := s.SendOf(ctx, dealID, in.Check)
 	if err != nil {
 		return Acted{}, err
@@ -534,6 +538,11 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 	}
 	ref, err := checkPaymentRef(rawRef, in.Status == LegFailed || send.RefType == xdealv1.MerchantOrderType, false)
 	if err != nil {
+		return Acted{}, err
+	}
+	// The rail is known when the rail answers: it is sealed here, not on the
+	// send, which is a local event and seals no record.
+	if p.body.Rail, err = p.a.holdToTest(in.Rail, ref.Type); err != nil {
 		return Acted{}, err
 	}
 	member, err := s.payerMember(p.termsRef, send.AmountMinor, p.currency, ref, in.Status, in.RoutingFee)

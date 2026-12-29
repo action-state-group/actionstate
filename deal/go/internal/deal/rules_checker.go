@@ -2134,7 +2134,21 @@ func (s *dealSession) v1RulesActs(ctx context.Context) ([]v1RulesAct, bool, erro
 		}
 		out = append(out, v1RulesAct{deal, v1EventID(deal, n), at})
 	}
-	return out, len(failed) > 0, rows.Err()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return nil, false, err
+	}
+	// A test payment moved no money: it uses up no limit, and is no earlier
+	// payment to the shop. Only the shop's own word counts, so an agent
+	// cannot take a payment out of the count by calling it a test.
+	tests := map[string]bool{}
+	return slices.DeleteFunc(out, func(a v1RulesAct) bool {
+		test, seen := tests[a.deal]
+		if !seen {
+			test = s.shopSaysTest(ctx, a.deal)
+			tests[a.deal] = test
+		}
+		return test
+	}), len(failed) > 0, nil
 }
 
 // reconcileAllV1 reconciles every x-deal-v1 deal whose book this profile holds

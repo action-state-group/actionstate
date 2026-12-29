@@ -287,16 +287,26 @@ func (s *dealSession) offerConditions(ctx context.Context, dealID string) map[st
 	if !s.v1 {
 		return nil
 	}
+	if _, offer := s.agreedOfferOf(ctx, dealID); offer != nil {
+		return offer.Terms.Conditions
+	}
+	return nil
+}
+
+// agreedOfferOf is an x-deal-v1 deal and the offer it rests on, as this device
+// holds them; nil where it holds none.
+func (s *dealSession) agreedOfferOf(ctx context.Context, dealID string) (*dealapi.Deal, *xdealv1.ProposeBody) {
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil || d.OfferDigest == "" {
-		return nil
+		return nil, nil
 	}
 	held, err := s.offerByDigest(ctx, d.OfferDigest)
 	if err != nil || held == nil {
-		return nil
+		return nil, nil
 	}
-	if p, ok := proposeOf(held.Record); ok {
-		return p.Terms.Conditions
+	p, ok := proposeOf(held.Record)
+	if !ok {
+		return nil, nil
 	}
-	return nil
+	return d, p
 }
