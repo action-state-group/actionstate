@@ -1,0 +1,410 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+// actionstate#4117: an x-deal-v1 copy whose carried book was changed must not
+// read passed, and no x-deal-v1 copy reads "Sealed" or "Checks passed": the
+// page runs the digests and signatures of the book, not the deal rules.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  buildVerifiedBundleContext,
+  jcs,
+  sha256Hex,
+} from "@action-state-group/agent-action-capsule";
+import { describe, expect, it } from "vitest";
+import { dealBookFailure } from "../src/deal-book-check.js";
+import {
+  createPresentationRegistry,
+  renderEvidenceGraph,
+} from "../src/evidence-graph-view.js";
+import { receiptModules } from "../src/receipt.js";
+import {
+  CHECKS_PASSED_LIMIT,
+  DEAL_PARTIAL_COMMAND,
+  DEAL_PARTIAL_HEADLINE,
+  DEAL_PARTIAL_LINE,
+  trustGlyphState,
+} from "../src/trust-glyph.js";
+
+type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const ROOT = resolve(process.cwd(), "..", "..", "..");
+const VIEWER = resolve(process.cwd(), "..", "tests", "testdata", "deal-v1");
+const SHARED = resolve(ROOT, "testdata", "deal-v1");
+const json = (...path: string[]): any =>
+  JSON.parse(readFileSync(resolve(...path), "utf8")); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** A pair or extension a vector gives as an object, or as the hex of its bytes. */
+const given = (
+  v: unknown,
+): any =>  // eslint-disable-line @typescript-eslint/no-explicit-any
+  typeof v === "string"
+    ? JSON.parse(Buffer.from(v, "hex").toString("utf8"))
+    : v;
+
+const host = (): Obj => json(VIEWER, "buyer-paid", "keep-copy.bundle.json");
+
+async function draw(bundle: Obj, verifierReport?: Obj): Promise<HTMLElement> {
+  document.head.innerHTML = "";
+  document.body.innerHTML = "";
+  const registry = createPresentationRegistry();
+  for (const module of receiptModules()) registry.register(module);
+  const root = document.createElement("main");
+  document.body.append(root);
+  await renderEvidenceGraph(bundle, root, undefined, {
+    depth: "L2",
+    registry,
+    ...(verifierReport === undefined ? {} : { verifierReport }),
+  });
+  return root;
+}
+
+/** The words the page gives its mark: the headline and every glyph's accessible name. */
+const headlines = (root: HTMLElement): string[] => [
+  ...[...root.querySelectorAll("[data-trust-word]")].map(
+    (n) => n.textContent ?? "",
+  ),
+  ...[...root.querySelectorAll("[data-trust-glyph][aria-label]")].map(
+    (n) => n.getAttribute("aria-label") ?? "",
+  ),
+];
+
+function expectNeitherSealedNorPassed(root: HTMLElement): void {
+  for (const words of headlines(root))
+    expect(["Sealed", "Checks passed"]).not.toContain(words);
+  expect(root.textContent).not.toContain("Checks passed");
+  expect(root.querySelector('[data-trust-glyph="sealed"]')).toBeNull();
+  expect(root.querySelector('[data-trust-glyph="checked"]')).toBeNull();
+}
+
+const outcome = (root: HTMLElement): "failed" | "partial" | "incomplete" => {
+  const state = root.dataset.trustState;
+  if (state === "conflicting") return "failed";
+  expect(["partial", "incomplete"]).toContain(state);
+  return state as "partial" | "incomplete";
+};
+
+/** A host copy carrying a vector's book, and its report where it gives one. */
+function carrying(extension: unknown, report?: unknown): Obj {
+  const bundle = host();
+  bundle["extensions"]["x-deal-v1"] = extension;
+  if (report !== undefined) bundle["extensions"]["x-deal-report/v0"] = report;
+  return bundle;
+}
+
+type Vector = {
+  readonly set: string;
+  readonly name: string;
+  readonly refused: boolean;
+  readonly bundle: () => Obj;
+  readonly verify?: () => Obj;
+};
+
+function vectors(): Vector[] {
+  const out: Vector[] = [];
+  for (const [set, path] of [
+    ["report-bundle", [SHARED, "report-bundle", "vectors.json"]],
+    [
+      "deal-go-report-bundle",
+      [ROOT, "deal", "go", "testdata", "deal-v1-report-bundle", "vectors.json"],
+    ],
+  ] as const)
+    for (const c of json(...path).cases)
+      out.push({
+        set,
+        name: c.name,
+        refused: c.want.error !== undefined,
+        bundle: () => carrying(given(c.extension), given(c.report)),
+      });
+  for (const c of json(SHARED, "report-verify", "vectors.json").cases)
+    out.push({
+      set: "report-verify",
+      name: c.name,
+      refused: c.want.error !== undefined,
+      bundle: () => {
+        const bundle = host();
+        bundle["extensions"]["x-deal-v1"].book = {
+          agreement: given(c.first),
+          relied_on: {},
+        };
+        bundle["extensions"]["x-deal-report/v0"] = given(c.report);
+        return bundle;
+      },
+    });
+  const agreement = json(SHARED, "own-words", "base.json").agreement;
+  for (const c of json(SHARED, "own-words", "cases.json"))
+    out.push({
+      set: "own-words",
+      name: c.name,
+      refused: !c.ok,
+      bundle: () =>
+        carrying({
+          sealed_report: "",
+          book: { agreement, relied_on: {}, words: c.words },
+        }),
+    });
+  for (const c of json(ROOT, "testdata", "x-deal-v1-mldsa", "vectors.json")
+    .cases)
+    out.push({
+      set: "mldsa",
+      name: c.name,
+      refused: !c.valid,
+      bundle: () => {
+        const bundle = host();
+        const pair = given(c.pair);
+        const book = bundle["extensions"]["x-deal-v1"].book;
+        if (c.kind === "book") book.relied_on[pair.record.capsule_id] = pair;
+        else if (c.kind === "sent") book.offer = pair;
+        else bundle["extensions"]["x-deal-report/v0"] = pair;
+        return bundle;
+      },
+    });
+  const golden = resolve(ROOT, "deal/go/internal/deal/testdata/deal-verify");
+  for (const file of readdirSync(golden).sort()) {
+    const m = /^(v1-.*|v0-with-a-v1-.*)\.rc47\.json$/u.exec(file);
+    if (m === null) continue;
+    out.push({
+      set: "deal-verify",
+      name: m[1]!,
+      refused: json(golden, file).verdict === "INVALID",
+      bundle: () => json(golden, `${m[1]}.json`),
+    });
+  }
+  for (const name of [
+    "tampered",
+    "dropped-step",
+    "missing-step",
+    "failed-countersign",
+  ])
+    out.push({
+      set: "viewer-failures",
+      name,
+      refused: true,
+      bundle: () => json(VIEWER, "failures", `${name}.bundle.json`),
+      verify: () => json(VIEWER, "failures", `${name}.verify.json`),
+    });
+  return out;
+}
+
+describe("every copy deal verify refuses (#4117)", () => {
+  it("reads neither Sealed nor Checks passed, with and without capsulectl's report", async () => {
+    const table: Record<string, Record<string, string[]>> = {};
+    for (const v of vectors()) {
+      if (!v.refused) continue;
+      const root = await draw(v.bundle());
+      expectNeitherSealedNorPassed(root);
+      const read = outcome(root);
+      ((table[v.set] ??= {})[read] ??= []).push(v.name);
+      if (v.verify !== undefined)
+        expectNeitherSealedNorPassed(await draw(v.bundle(), v.verify()));
+    }
+    await expect(`${JSON.stringify(table, null, 2)}\n`).toMatchFileSnapshot(
+      "testdata/deal-book-check/refused-outcomes.json",
+    );
+  }, 300_000);
+
+  it("and the copies it accepts hold on this page too", async () => {
+    const failed: string[] = [];
+    for (const v of vectors()) {
+      if (v.refused) continue;
+      const why = await dealBookFailure(v.bundle());
+      if (why !== null) failed.push(`${v.set}: ${v.name}: ${why}`);
+    }
+    for (const file of readdirSync(VIEWER, { recursive: true }) as string[]) {
+      if (!file.endsWith(".bundle.json") || file.startsWith("failures"))
+        continue;
+      const why = await dealBookFailure(json(VIEWER, file));
+      if (why !== null) failed.push(`${file}: ${why}`);
+    }
+    expect(failed).toEqual([]);
+  }, 300_000);
+});
+
+const first = (value: Obj): Obj => Object.values(value)[0] as Obj;
+
+/** One change to a carried part of the book, the record that sealed it left as it was. */
+const CHANGES: readonly (readonly [string, (book: Obj) => void])[] = [
+  [
+    "the offer's item name (the #4117 case)",
+    (b) => (b["offer"].agent_input.body.item.name = "Another lamp"),
+  ],
+  ["the offer's signature", (b) => flip(b["offer"].record, "signature")],
+  ["the offer's record", (b) => (b["offer"].record.action_id += "x")],
+  ["the offer set to null", (b) => (b["offer"] = null)],
+  ["the agreement's payload", (b) => (b["agreement"].payload.body.role += "x")],
+  ["the agreement's header", (b) => (b["agreement"].header.seq += 1)],
+  [
+    "the agreement's signature",
+    (b) => flip(b["agreement"].record, "signature"),
+  ],
+  [
+    "the agreement unsigned",
+    (b) => {
+      delete b["agreement"].record.signature;
+      delete b["agreement"].record.key_id;
+    },
+  ],
+  ["no agreement", (b) => delete b["agreement"]],
+  [
+    "a relied-on payload",
+    (b) => (first(b["relied_on"])["payload"].body.extra = "x"),
+  ],
+  [
+    "a relied-on value under another id",
+    (b) => {
+      const [a, z] = Object.keys(b["relied_on"]) as [string, string];
+      [b["relied_on"][a], b["relied_on"][z]] = [
+        b["relied_on"][z],
+        b["relied_on"][a],
+      ];
+    },
+  ],
+  ["no relied_on", (b) => delete b["relied_on"]],
+  ["a member this page cannot read", (b) => (b["something"] = {})],
+];
+
+function flip(obj: Obj, member: string): void {
+  const hex = obj[member] as string;
+  const at = hex.length - 2;
+  obj[member] =
+    hex.slice(0, at) + (hex[at] === "0" ? "1" : "0") + hex.slice(at + 1);
+}
+
+const withOffer = (): Obj =>
+  json(VIEWER, "money-direction", "sale-buyer.bundle.json");
+
+async function expectFailedPage(root: HTMLElement): Promise<void> {
+  expect(root.dataset.trustState).toBe("conflicting");
+  expect(root.querySelector("[data-deal-failure]")).not.toBeNull();
+  expect(root.querySelector("[data-deal-failure]")?.textContent).toContain(
+    "A step was changed after it was sealed.",
+  );
+  expectNeitherSealedNorPassed(root);
+}
+
+describe("a changed book", () => {
+  it.each(CHANGES)("fails the page: %s", async (_, change) => {
+    const bundle = withOffer();
+    change(bundle["extensions"]["x-deal-v1"].book);
+    await expectFailedPage(await draw(bundle));
+  });
+
+  it("fails though the carried report of capsulectl passes it", async () => {
+    const bundle = withOffer();
+    bundle["extensions"]["x-deal-v1"].book.offer.agent_input.body.item.name =
+      "Another lamp";
+    const report = json(
+      VIEWER,
+      "money-direction",
+      "sale-buyer.verify.json",
+    ) as Obj;
+    report["bundle_digest"] = (
+      await buildVerifiedBundleContext(bundle)
+    ).verification.bundleDigest;
+    await expectFailedPage(await draw(bundle, report));
+  });
+
+  it("fails an offer the agreement does not cite, genuine as it is", async () => {
+    const bundle = withOffer();
+    bundle["extensions"]["x-deal-v1"].book.offer = json(
+      VIEWER,
+      "cash",
+      "cash-one.bundle.json",
+    ).extensions["x-deal-v1"].book.offer;
+    await expectFailedPage(await draw(bundle));
+  });
+});
+
+/** capsulectl's report of the copy, saying how its witness check ended. */
+function witnessed(status: "verified" | "failed"): Obj {
+  const report = json(VIEWER, "buyer-paid", "keep-copy.verify.json") as Obj;
+  for (const e of report["extensions"] as Obj[])
+    if (e["kind"] === "x-deal-v1")
+      e["witnessed"] = { status, witness: "Action State's witness" };
+  return report;
+}
+
+const pill = (root: HTMLElement): string =>
+  root.querySelector(".cv-shell-bar .cv-pill")?.textContent ?? "";
+const second = (root: HTMLElement): HTMLElement | null =>
+  root.querySelector("[data-banner-witness-line]");
+
+describe("an honest x-deal-v1 copy", () => {
+  it("with no witness reads Checked in part, its own line first, the missing witness under it", async () => {
+    for (const report of [
+      undefined,
+      json(VIEWER, "buyer-paid", "keep-copy.verify.json") as Obj,
+    ]) {
+      const root = await draw(host(), report);
+      expect(root.dataset.trustState).toBe("partial");
+      expect(root.querySelector("[data-trust-word]")?.textContent).toBe(
+        DEAL_PARTIAL_HEADLINE,
+      );
+      expect(pill(root)).toBe(DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND);
+      expect(root.querySelector(".cv-pill code")?.textContent).toBe(
+        DEAL_PARTIAL_COMMAND,
+      );
+      expect(second(root)).not.toBeNull();
+      const text = root.textContent ?? "";
+      expect(text.indexOf(DEAL_PARTIAL_LINE)).toBeLessThan(
+        text.indexOf(second(root)!.textContent!),
+      );
+      expectNeitherSealedNorPassed(root);
+    }
+    expect(second(await draw(host()))?.textContent).toBe(CHECKS_PASSED_LIMIT);
+  });
+
+  it("with a witness the holder's verifier checked still reads Checked in part, the witness result below", async () => {
+    const root = await draw(host(), witnessed("verified"));
+    expect(root.dataset.trustState).toBe("partial");
+    expect(root.querySelector('[data-trust-glyph="partial"]')).not.toBeNull();
+    expect(pill(root)).toBe(DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND);
+    expect(second(root)?.textContent).toMatch(/witness/iu);
+    expect(second(root)?.textContent).not.toBe(CHECKS_PASSED_LIMIT);
+    expectNeitherSealedNorPassed(root);
+  });
+
+  it("with a failed witness stays as it was: not passed, and no Checked in part", async () => {
+    const root = await draw(host(), witnessed("failed"));
+    expect(root.dataset.trustState).toBe("incomplete");
+    expect(root.textContent).not.toContain(DEAL_PARTIAL_LINE);
+    expectNeitherSealedNorPassed(root);
+  });
+
+  it("draws the open mark, witnessed or not", () => {
+    const facts = { bannerState: "verified", dealRules: true } as const;
+    expect(trustGlyphState({ ...facts, witness: "verified" })).toBe("partial");
+    expect(trustGlyphState({ ...facts, witness: "absent" })).toBe("partial");
+    expect(trustGlyphState({ ...facts, witness: "not-checked" })).toBe(
+      "incomplete",
+    );
+    expect(
+      trustGlyphState({
+        ...facts,
+        witness: "verified",
+        bannerState: "failed",
+      }),
+    ).toBe("conflicting");
+  });
+});
+
+it("a file that is no x-deal-v1 copy, its witness missing, reads as before", async () => {
+  const bundle = json(
+    VIEWER,
+    "..",
+    "receipt",
+    "main-standalone-keep.bundle.json",
+  );
+  expect(await dealBookFailure(bundle)).toBeNull();
+  const root = await draw(bundle);
+  expect(root.textContent).not.toContain(DEAL_PARTIAL_LINE);
+  expect(second(root)).toBeNull();
+  expect(pill(root)).toContain("No outside witness has vouched for this log");
+});
+
+it("names its digest of the offer as the agreement does", async () => {
+  const book = withOffer()["extensions"]["x-deal-v1"].book;
+  expect(await sha256Hex(jcs(book.offer.agent_input))).toBe(
+    book.agreement.payload.body.offer.digest,
+  );
+});

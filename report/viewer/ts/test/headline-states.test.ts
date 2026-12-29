@@ -10,7 +10,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
-import { CHECKS_PASSED_LIMIT, trustGlyphState } from "../src/trust-glyph.js";
+import {
+  CHECKS_PASSED_LIMIT,
+  DEAL_PARTIAL_COMMAND,
+  DEAL_PARTIAL_HEADLINE,
+  DEAL_PARTIAL_LINE,
+  trustGlyphState,
+} from "../src/trust-glyph.js";
 import { drawPage, read } from "./helpers/receipt-deal-v1-pages.js";
 
 const passed = { bannerState: "incomplete", verdict: "valid" } as const;
@@ -54,7 +60,7 @@ describe("the headline state", () => {
     ).toBe("conflicting");
   });
 
-  it("draws the word and the limit line on a receipt with no witness receipt", async () => {
+  it("reads Checked in part on a deal receipt, its line then the witness line (#4117)", async () => {
     const el = await drawPage(
       {
         name: "cash/cash-one",
@@ -64,9 +70,14 @@ describe("the headline state", () => {
       "page",
     );
     expect(el.querySelector("[data-trust-word]")?.textContent).toBe(
-      "Checks passed",
+      DEAL_PARTIAL_HEADLINE,
     );
-    expect(el.querySelector(".cv-pill")?.textContent).toBe(CHECKS_PASSED_LIMIT);
+    expect(el.querySelector(".cv-pill")?.textContent).toBe(
+      DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND,
+    );
+    expect(el.querySelector("[data-banner-witness-line]")?.textContent).toBe(
+      CHECKS_PASSED_LIMIT,
+    );
     expect(el.querySelector('[data-trust-glyph="sealed"]')).toBeNull();
   });
 
