@@ -36,7 +36,7 @@ var knownValues = map[string][]string{
 	fieldIndependence: {IndependenceSharedOperator},
 	fieldFinality:     {FinalityFinal, FinalityProvisional},
 	fieldAgainst:      {RoleBuyer, RoleSeller},
-	fieldLeaf:         {string(mmr.LeafFormatCLL02)},
+	fieldLeaf:         {string(mmr.LeafFormatCLL02), string(mmr.LeafFormatMMR01)},
 }
 
 // printable is what a value taken from a file may be to appear in a message.
