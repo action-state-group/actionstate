@@ -123,6 +123,23 @@ class LineDirective(unittest.TestCase):
             self.assertEqual([p.split(": ")[0] for p in antislop.unexplained(root)], ["a.go:1", "a.go:2", "a.go:3", "a_test.go:1"])
 
 
+class Settings(unittest.TestCase):
+    def test_another_tree_is_linted_with_this_checkouts_settings_and_left_as_it_was(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = pathlib.Path(tmp)
+            (tree / antislop.CONFIG).write_text("old settings\n")
+            seen = []
+
+            def run(cmd, cwd, **kw):
+                seen.append((tree / antislop.CONFIG).read_text())
+                pathlib.Path(next(a for a in cmd if a.startswith("--output.json.path=")).split("=", 1)[1]).write_text("{}")
+
+            with mock.patch.object(antislop, "modules", lambda root: [root]), mock.patch.object(antislop, "run", run):
+                self.assertEqual(antislop.lint(tree, "tool"), [])
+            self.assertEqual(seen, [(antislop.ROOT / antislop.CONFIG).read_text()])
+            self.assertEqual((tree / antislop.CONFIG).read_text(), "old settings\n")
+
+
 class Diff(unittest.TestCase):
     def test_renames_and_hunks_are_read_from_git(self):
         with tempfile.TemporaryDirectory() as tmp:

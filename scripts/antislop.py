@@ -62,17 +62,22 @@ def lint(root: pathlib.Path, tool: str) -> list[dict]:
     for module in modules(root):
         with tempfile.TemporaryDirectory() as tmp:
             config = root / CONFIG
-            borrowed = not config.exists()  # a base from before this check: lint it with today's settings
-            if borrowed:
-                config.write_text((ROOT / CONFIG).read_text())
+            # Both sides of --base are linted with this checkout's settings: a base still counting what the head
+            # excludes could pay for a finding the change moved into shipped code.
+            before = config.read_text() if config.exists() else None
+            settings = (ROOT / CONFIG).read_text()
+            if before != settings:
+                config.write_text(settings)
             out = pathlib.Path(tmp) / "report.json"
             try:
                 run([tool, "run", "-c", str(config), "--path-mode=abs", "--issues-exit-code=0", "--allow-parallel-runners",
                      f"--output.json.path={out}", "--output.text.path=/dev/null", "./..."], module,
                     env={**os.environ, **PLATFORM, "GOTOOLCHAIN": "auto", "GOWORK": "off"}, stdout=subprocess.DEVNULL)
             finally:
-                if borrowed:
+                if before is None:
                     config.unlink()
+                elif before != settings:
+                    config.write_text(before)
             for issue in json.loads(out.read_text()).get("Issues") or []:
                 path = os.path.relpath(os.path.realpath(issue["Pos"]["Filename"]), os.path.realpath(root))
                 rule, _, message = issue["Text"].partition(": ")
