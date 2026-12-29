@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -163,7 +164,7 @@ func v1GateScrubbed(data []byte, events []sealedEvent, audience string, own ...s
 	for _, ref := range paymentRefValues(data) {
 		text := removeAllowed([]byte(foldText(ref)), allowed)
 		if err := gateCheck(text, secrets, words, placeWords, allowed, 0); err != nil {
-			return refRefusal(err, events, ref, text, allowed)
+			return refRefusal(err, events, ref, text, allowed, slices.Concat(secrets, words, placeWords))
 		}
 		// An audit copy also refuses the short identifiers (a first name)
 		// the generic check leaves alone, in a reference as on the page.
@@ -180,15 +181,20 @@ func v1GateScrubbed(data []byte, events []sealedEvent, audience string, own ...s
 
 // refRefusal is a payment reference's refusal with the steps that repeat the
 // reference named by number and kind, never by value, so an agent can write
-// its next note without it (actionstate#4255). When no step alone repeats it,
+// its next note without it (actionstate#4255). held is what the whole deal
+// keeps private: one step read alone loses the deal's exemptions (an amount
+// stated in the clear elsewhere), so only needles in held count. When no step
+// alone repeats it,
 // or the reference holds card data, err is returned as it is.
-func refRefusal(err error, events []sealedEvent, ref string, text []byte, allowed []string) error {
+func refRefusal(err error, events []sealedEvent, ref string, text []byte, allowed, held []string) error {
 	if holdsCardData(ref) {
 		return err
 	}
 	var steps []string
 	for _, se := range events {
 		secrets, words, placeWords := gateSecretsFor([]sealedEvent{se}, true)
+		exempt := func(v string) bool { return !slices.Contains(held, v) }
+		secrets, words, placeWords = slices.DeleteFunc(secrets, exempt), slices.DeleteFunc(words, exempt), slices.DeleteFunc(placeWords, exempt)
 		if gateCheck(text, secrets, words, placeWords, allowed, 0) != nil {
 			steps = append(steps, fmt.Sprintf("step %d (%s)", se.Event.N, se.Event.Kind))
 		}
@@ -197,7 +203,7 @@ func refRefusal(err error, events []sealedEvent, ref string, text []byte, allowe
 		return err
 	}
 	return cli.InputError("refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in " +
-		strings.Join(steps, ", ") + ". A sealed step cannot be changed; on a later deal, leave the reference out of notes")
+		strings.Join(steps, ", ") + ". A sealed step cannot be changed")
 }
 
 // paymentRefValues are the non-empty payment_ref values of data, found by the

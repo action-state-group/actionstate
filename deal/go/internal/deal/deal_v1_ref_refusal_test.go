@@ -22,6 +22,6 @@ func TestARepeatedOrderNumbersRefusalNamesTheStep(t *testing.T) {
 	tickCovering(t)
 	got := v1Err(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", filepath.Join(t.TempDir(), "shared.json"))
 	assert.Contains(t, got, "private value")
-	assert.Regexp(t, `held in step \d+ \(evidence\)\. A sealed step`, got)
+	assert.Regexp(t, `held in step \d+ \(evidence\)\. A sealed step cannot be changed`, got)
 	assert.NotContains(t, got, "7f3a9c2e")
 }
