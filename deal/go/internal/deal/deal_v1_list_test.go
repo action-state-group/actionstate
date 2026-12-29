@@ -443,7 +443,7 @@ func TestV1ListingDatesAndDisclosuresFromSteps(t *testing.T) {
 		{Event: dealEvent{Kind: "act", At: at(1), Act: &dealAct{Action: "pay"}}},
 		{Event: dealEvent{Kind: "act", At: at(2), Act: &dealAct{Action: "pay", AmountMinor: &paid}}},
 		{Event: dealEvent{Kind: "disclosure", At: at(3), Disclosure: &dealDisclosure{To: "counterparty", Fields: []dealDisclosureField{{Class: "email"}}}}},
-		{Event: dealEvent{Kind: "act", At: at(4), Act: &dealAct{Action: "pay", AmountMinor: &paid, Direction: "in", Reverses: "x"}}},
+		{Event: dealEvent{Kind: "act", At: at(4), Act: &dealAct{Action: "cancel", AmountMinor: &paid}}},
 	}}
 	w, _ := cli.ActiveWording(v1Profile(t))
 	require.NotNil(t, w)
@@ -456,4 +456,18 @@ func TestV1ListingDatesAndDisclosuresFromSteps(t *testing.T) {
 		told += d.Recipients
 	}
 	assert.Equal(t, 1, told, "%+v", r.Told)
+}
+
+// A range that holds only a step in the deal's own journal, after its offer
+// and book records, lists and counts the deal (actionstate#732).
+func TestAV1ListRangeByAStepOfItsOwn(t *testing.T) {
+	h := openedV1(t)
+	deals, _ := v1List(t)
+	later := v1Time(t, deals[h.dealID]["last_record_at"].(string)).Add(72 * time.Hour)
+	clockAt(t, later)
+	note(t, h.dealID, "claim", `{"text":"the kettle is new","source_kind":"agent","class":"condition"}`)
+
+	in, r := v1List(t, "--since", later.Format(time.RFC3339))
+	assert.Contains(t, in, h.dealID)
+	assert.Equal(t, float64(1), r["totals"].(map[string]any)["deals"])
 }

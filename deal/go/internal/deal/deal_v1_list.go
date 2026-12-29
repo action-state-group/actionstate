@@ -405,7 +405,7 @@ func v1ListingSay(w cli.Wording, l dealListing) string {
 		// The latest payment that moved money: a failed one keeps its act
 		// with no amount, and a refund is not the purchase.
 		for _, se := range l.local {
-			if a := se.Event.Act; a != nil && a.AmountMinor != nil && a.Reverses == "" {
+			if a := se.Event.Act; a != nil && a.Action == "pay" && a.AmountMinor != nil && a.Reverses == "" {
 				date = se.Event.At
 			}
 		}
