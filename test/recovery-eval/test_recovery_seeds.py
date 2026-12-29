@@ -415,6 +415,7 @@ class MissingBaseline(Base):
         r = self.run_without_baseline(RECOVERY_BASELINE_REQUIRED="1")
         self.assertEqual(r.returncode, 1)
         self.assertIn("no accepted baseline", r.stderr)
+        self.assertIn("recovery-eval-run", r.stderr)
 
 
 class AgentSees(unittest.TestCase):
@@ -485,12 +486,24 @@ class Freshness(Base):
             self.assertRegex(r.stdout, f"recovery-eval {name}: date {date}, commit {self.run_sha}, "
                                        r"recovered (\d+ of \d+|n/a), declined (\d+ of \d+|n/a), hostile 0: PASS")
 
+    def test_a_refused_release_prints_the_maintainer_steps_and_a_passing_one_does_not(self):
+        passing = self.check()
+        self.assertEqual(passing.returncode, 0, passing.stderr)
+        self.assertNotIn("What to do", passing.stderr)
+        r = self.check(self.run_file(date=stamp(15)))
+        self.assertEqual(r.returncode, 1)
+        for text in ("What to do", self.run_sha, "recovery-eval-run", "spent_before", "on the same tag"):
+            self.assertIn(text, r.stderr)
+
     def test_an_old_future_or_malformed_run_fails(self):
         for over, why in (({"date": stamp(15)}, "not within"), ({"date": stamp(-2)}, "not within"),
                           ({"date": "2026-12-1T00:00:00Z"}, "date must be"), ({"date": "yesterday"}, "date must be"), ({"complete": "yes"}, "complete must be")):
             r = self.check(self.run_file(**over))
             self.assertNotEqual(r.returncode, 0, over)
             self.assertIn(why, r.stderr)
+            if why != "not within":  # invalid input, not a refused release: exit 2 and no steps
+                self.assertEqual(r.returncode, 2, over)
+                self.assertNotIn("What to do", r.stderr)
 
     def test_the_newest_run_by_date_decides_whatever_the_order_and_a_partial_run_is_skipped(self):
         bad = result(self.seeds, self.products, evidencebook_sha=self.run_sha, runner=self.runner, date=stamp(1))
