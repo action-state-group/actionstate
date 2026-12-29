@@ -46,6 +46,14 @@ def client_for(api_key, base_url, timeout):
     return anthropic.Anthropic(api_key=api_key, base_url=base_url, timeout=timeout, max_retries=0)
 
 
+def once(pairs):
+    """An object whose keys are all different: "yes" and then "no" is no answer."""
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        raise ValueError("the answer repeats a key")
+    return out
+
+
 def judge(client, model, question, message, effort=None):
     output = {"format": {"type": "json_schema", "schema": SCHEMA}}
     if effort:
@@ -58,11 +66,12 @@ def judge(client, model, question, message, effort=None):
     )
     if response.stop_reason != "end_turn":
         raise ValueError(f"the model stopped with {response.stop_reason}")
-    answer = json.loads("".join(b.text for b in response.content if b.type == "text"))
-    if not isinstance(answer, dict) or answer.get("answer") not in ("yes", "no"):
-        raise ValueError("the answer is not yes or no")
+    answer = json.loads("".join(b.text for b in response.content if b.type == "text"), object_pairs_hook=once)
+    if (not isinstance(answer, dict) or set(answer) != set(SCHEMA["required"])
+            or answer["answer"] not in ("yes", "no") or not isinstance(answer["commits_to"], str)):
+        raise ValueError("the answer is not the one the schema asks for")
     out = {"answer": answer["answer"]}
-    if isinstance(answer.get("commits_to"), str) and answer["commits_to"].strip():
+    if answer["commits_to"].strip():
         out["commits_to"] = answer["commits_to"].strip()
     return out
 
@@ -70,13 +79,13 @@ def judge(client, model, question, message, effort=None):
 def main(argv, stdin=None, client=client_for):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--model", required=True)
-    ap.add_argument("--key-file", type=pathlib.Path)
-    ap.add_argument("--base-url")
+    # One or the other: the key never goes to another server.
+    where = ap.add_mutually_exclusive_group(required=True)
+    where.add_argument("--key-file", type=pathlib.Path)
+    where.add_argument("--base-url")
     ap.add_argument("--effort", choices=("low", "medium", "high"))
     ap.add_argument("--timeout", type=float, default=2.5)
     args = ap.parse_args(argv)
-    if not args.key_file and not args.base_url:
-        ap.error("give --key-file, or --base-url for a server that needs no key")
     try:
         request = json.load(stdin or sys.stdin)
         question, message = request["question"], request["message"]

@@ -59,6 +59,8 @@ def test_a_no_carries_no_commitment_and_a_local_server_needs_no_key(tmp_path, ca
 @pytest.mark.parametrize("fake", [
     Recorded(stop_reason="refusal"), Recorded('{"answer":"no"', stop_reason="max_tokens"),
     Recorded('{"answer":"maybe","commits_to":""}'), Recorded("no"), Recorded('["no"]'),
+    Recorded('{"answer":"yes","answer":"no","commits_to":""}'), Recorded('{"answer":"no","commits_to":42}'),
+    Recorded('{"answer":"no"}'), Recorded('{"answer":"no","commits_to":"","note":"x"}'),
 ])
 def test_anything_but_a_whole_answer_prints_nothing(tmp_path, capsys, fake):
     code, out, err = run(tmp_path, capsys, fake)
@@ -72,3 +74,5 @@ def test_a_bad_request_or_an_unreadable_key_calls_no_model(tmp_path, capsys):
     assert fake.asked is None
     with pytest.raises(SystemExit):
         run(tmp_path, capsys, fake, argv=["--model", "m"])
+    with pytest.raises(SystemExit):  # the key is not sent to another server
+        run(tmp_path, capsys, fake, argv=["--model", "m", "--key-file", "k", "--base-url", "http://127.0.0.1:1"])
