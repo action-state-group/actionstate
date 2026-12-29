@@ -65,8 +65,9 @@ describe("countersign, blind check and case order", () => {
     const lines = (regraded: boolean): number =>
       spotCheckGaps(DEFAULT_WORDS.groups, regraded).querySelectorAll(".sc-gap")
         .length;
-    expect(lines(false)).toBe(3);
-    expect(lines(true)).toBe(2);
+    // The EU page defines "met" itself, so it has no line about that (actionstate#3614).
+    expect(lines(false)).toBe(2);
+    expect(lines(true)).toBe(1);
   });
   it("lists cases by task number, as Proofs does", () => {
     const card = (name: string) => () => {

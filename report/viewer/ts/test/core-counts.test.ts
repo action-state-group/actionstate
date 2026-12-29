@@ -233,12 +233,12 @@ describe("the first screen's check counts", () => {
     expect(Number(node.dataset.failed)).toBeGreaterThanOrEqual(
       rows.filter((s) => s === "failed").length,
     );
-    // Each check is counted once: the ladder's two rungs not checked (6, 8), the witness row and the judge row; the records row rolls up checks already named.
+    // Each check is counted once: the producer signatures, rungs 5, 6 and 8, interval coverage, the witness row and the judge row.
     expect([
       node.dataset.passed,
       node.dataset.failed,
       node.dataset.notChecked,
-    ]).toEqual(["8", "0", "4"]);
+    ]).toEqual(["8", "0", "7"]);
   });
 
   it("a row link opens its row with the not_met claims visible and puts focus on the first (generic page)", async () => {
