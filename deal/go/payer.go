@@ -11,6 +11,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	legs "github.com/action-state-group/actionstate/deal/go/settlement"
 	"github.com/action-state-group/agent-action-capsule/go/settlement"
 )
 
@@ -190,19 +191,20 @@ func (s *Store) loadPayerLeg(ctx context.Context, dealID, check, row, reverses s
 }
 
 // payerMember is a payer leg's settlement member.
-func (s *Store) payerMember(termsRef string, amount int64, currency string, ref map[string]any, status string, routingFee *int64) (json.RawMessage, error) {
+func (s *Store) payerMember(termsRef string, amount int64, currency string, ref legs.LegPaymentRef, status string, routingFee *int64) (json.RawMessage, error) {
 	amt, err := legAmount(amount, currency)
 	if err != nil {
 		return nil, err
 	}
-	m := map[string]any{"version": settlement.Version, "leg": "payer_observed", "sealer_role": "payer", "terms_ref": termsRef,
-		"amount": amt, "payment_ref": ref, "status": status, "observed_at": s.nowText()}
+	observed := s.nowText()
+	m := legs.LegMember{Version: settlement.Version, Leg: "payer_observed", SealerRole: "payer", TermsRef: &termsRef,
+		Amount: amt, PaymentRef: &ref, Status: &status, ObservedAt: &observed}
 	if routingFee != nil {
 		fee, err := legAmount(*routingFee, currency)
 		if err != nil {
 			return nil, err
 		}
-		m["routing_fee"] = fee
+		m.RoutingFee = fee
 	}
 	return settlementMember(m)
 }
@@ -331,8 +333,6 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 			return PaymentSent{}, err
 		}
 	}
-	refType, _ := ref["type"].(string)
-	refValue, _ := ref["value"].(string)
 	refJSON, err := json.Marshal(ref)
 	if err != nil {
 		return PaymentSent{}, err
@@ -343,7 +343,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 			return PaymentSent{}, err
 		}
 	}
-	evidence, err := s.storeSend(ctx, dealID, in.Producer, Send{DealID: dealID, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, RefType: refType, Ref: refValue, RefJSON: refJSON, Reverses: in.Reverses, Binding: binding},
+	evidence, err := s.storeSend(ctx, dealID, in.Producer, Send{DealID: dealID, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, RefType: ref.Type, Ref: ref.Value, RefJSON: refJSON, Reverses: in.Reverses, Binding: binding},
 		func(f StepFacts) (json.RawMessage, string, error) {
 			if in.Step == nil {
 				return nil, "", nil
