@@ -1,0 +1,1 @@
+- A payment marked failed (`deal settle --status failed`) no longer leaves the profile's rules unchecked. It still counts toward the spending limits, any new payment to that seller within 31 days asks and says so, and the same deal can be paid again after the yes (#3587).

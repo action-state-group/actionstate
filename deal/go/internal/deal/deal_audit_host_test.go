@@ -463,9 +463,10 @@ func TestAuditHostAFailedV1PaymentCoversNothing(t *testing.T) {
 	dealRun(t, "settle", "--deal", h.dealID, "--check", first, "--sent", "--payment-ref-type", "ln.payment_hash")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", first, "--status", "failed", "--out", filepath.Join(t.TempDir(), "failed.json"))
 	retry := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+strings.Repeat("cd", 32)+`"`)))
-	require.Equal(t, "pass", retry["verdict"], "%v", retry)
+	// A payment after a failed one asks (actionstate#3587).
+	require.Equal(t, "pause", retry["verdict"], "%v", retry)
 	second := retry["check_id"].(string)
-	dealRun(t, "settle", "--deal", h.dealID, "--check", second, "--sent", "--payment-ref-type", "ln.payment_hash")
+	payOn(t, h.dealID, retry)
 	dealRun(t, "settle", "--deal", h.dealID, "--check", second, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
 
 	path := filepath.Join(t.TempDir(), "executions.jsonl")

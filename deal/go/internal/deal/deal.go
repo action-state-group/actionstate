@@ -2888,6 +2888,17 @@ func dealCheckCommand() *cobra.Command {
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
+			// A payment to this seller recorded as failed may still have
+			// gone through: any new one asks (actionstate#3587).
+			failedBefore := ""
+			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
+				if failedBefore, err = s.failedPaymentLine(ctx, words, state, snap); err != nil {
+					return err
+				}
+				if failedBefore != "" {
+					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleFailedPaymentBefore, Text: failedBefore})
+				}
+			}
 			settleCheck(&result, state)
 			result.Snapshot = snapped.CapsuleID
 			// The card, in the profile's words (capsule-cli#344): one tag,
@@ -2903,6 +2914,9 @@ func dealCheckCommand() *cobra.Command {
 				// A pass asks nothing: its text is the question and the facts.
 				// Nor does it agree to any term: nothing it carries is adopted.
 				card.Tag, card.Terms, card.Why, card.GoodToKnow, card.Next = "", "", nil, "", ""
+			}
+			if failedBefore != "" {
+				card.Why = append([]string{failedBefore}, card.Why...)
 			}
 			approvalText := cli.AskText(words, card)
 			if result.Verdict != "pass" {

@@ -1745,7 +1745,11 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 				scope.Complete = false
 				continue
 			}
-			record, complete := a.store.v1HistoryAct(a.deal, a.id, evs)
+			read, counted := a.store.failedSendHistory(ctx, a.deal, a.id, evs)
+			if !counted {
+				continue
+			}
+			record, complete := a.store.v1HistoryAct(a.deal, a.id, read)
 			if !complete {
 				scope.Complete = false
 			}

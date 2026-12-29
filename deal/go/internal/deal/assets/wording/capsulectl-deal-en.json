@@ -217,6 +217,7 @@
     "card.why.check_item": "Check the item: {what}.",
     "card.why.contact_changed": "their contact details changed since you first talked",
     "card.why.credentials_requested": "they asked for a login or a code",
+    "card.why.failed_before": "An earlier payment of {amount} to this seller on {date} was recorded as failed. Check that it did not go through before you pay again.",
     "card.why.first_dealing": "first time dealing with this seller",
     "card.why.first_dealing.seller": "first time dealing with this buyer",
     "card.why.first_disclosure": "first time they get your details",
