@@ -41,9 +41,13 @@ def becket(world, monkeypatch):  # noqa: F811
     for name in ("_b_offers", "_b_held", "_b_products", "_b_asked", "_b_words"):  # each test's own negotiations
         monkeypatch.setattr(ds, name, {})
     monkeypatch.setattr(ds, "_b_unconfirmed", set())
+    monkeypatch.setattr(ds, "_b_paying", set())
+    monkeypatch.setattr(ds, "_b_restored", {})
+    monkeypatch.setattr(ds, "_b_last", {})
     s = type("S", (), {})()
     s.home, s.maya, s.ask = home, p, "a USB4 dock by Friday"
     s.keys = {n: x.p.key_id for n, x in sellers.items()}
+    s.entries = [_entry(n, s.keys[n]) for n in sellers]
     s.assessed = {n: _assessed(1500 if n == "tallbrook" else 8490) for n in sellers}
     s.evidence, s.pack, s.reassessed = {n: f"ev-{n}" for n in sellers}, "pack", []
 
@@ -544,3 +548,215 @@ def test_a_return_to_a_different_payee_is_still_held_and_sends_nothing(becket, m
     out = ds.ard_return_item("Tallbrook", "used", WORDS)
     assert out.startswith("REFUSED:") and "not one of the options the check offered: hold" in out, out
     assert "return sent" not in out and not s.maya.notes(ds.buyer_b.RETURN_SENT)
+
+
+def _entry(seller, key_id):
+    return {"id": seller, "commitment": {"key_id": key_id}, "offer": {"price_msat": 1500 if seller == "tallbrook" else 8490}}
+
+
+def _new_window(s, monkeypatch, found=None):
+    """A window that has searched nothing: its search, card read and assessment are stand-ins that record what was asked."""
+    calls, keys = [], s.keys
+    entries = [_entry(n, k) for n, k in keys.items() if found is None or n in found]
+    s.entries, s.keys, s.assessed, s.evidence, s.ask, s.deals = [], {}, {}, {}, "", getattr(s, "deals", [])
+    seen = type("Seen", (), {"entries": entries, "registry": "r", "keep": lambda self: None, "use": lambda self: None})()
+    monkeypatch.setattr(ds.finder, "find", lambda *a: seen)
+    monkeypatch.setattr(buyer, "record_search", lambda *a: None)
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+
+    def commit(s, found, ask, use):
+        calls.append(("search", ask))
+        s.entries, s.ask, s.keys = found, ask, {e["id"]: e["commitment"]["key_id"] for e in found}
+    monkeypatch.setattr(ds, "_commit_search", commit)
+    monkeypatch.setattr(buyer, "gather", lambda home, maya, e, deals, **k: type("Ev", (), {"card": {"seller": e["id"]}})())
+    return calls
+
+
+def _reopen(s):
+    """The buyer's window closed and opened again: the negotiations come back from the buyer's folder alone."""
+    for kept in (ds._b_offers, ds._b_held, ds._b_products, ds._b_asked, ds._b_words, ds._b_unconfirmed, ds._b_restored, ds._b_last):
+        kept.clear()
+    ds._b_restore(s.maya)
+
+
+def test_a_reopened_window_keeps_an_offer_and_a_counter_still_waiting(becket, monkeypatch):
+    s, sellers = becket
+    ds.ard_ask_offer("Sparrow", said="Ask it for its offer on the used laptop.")
+    before = dict(ds._b_offers)
+    _reopen(s)
+    assert ds._b_offers == before and ds._b_words["sparrow"] == "Ask it for its offer on the used laptop."
+    assert "asking its owner" in ds.ard_counter("Sparrow", warranty_days=60)
+    _reopen(s)
+    assert ds._b_asked["sparrow"] == {"warranty_days": 60} and "sparrow" in ds._b_held
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": sellers["sparrow"], "log": []})())
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
+    ds.ard_seller_watch()
+    assert "Sparrow Refurb agreed:" in ds.ard_counter_answer("Sparrow")
+    _reopen(s)
+    assert ds._b_offers["sparrow"][1].kind == "agree" and "sparrow" not in ds._b_held
+
+
+def test_a_reopened_window_searches_and_assesses_again_itself_and_never_offers_a_paid_deal_twice(becket, monkeypatch):
+    s, _ = becket
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    s.pay_lock, s.deals = threading.Lock(), []
+    ds.ard_ask_offer("Tallbrook")
+    _reopen(s)
+    calls = _new_window(s, monkeypatch)
+    assert ds._b_words["tallbrook"] == "a USB4 dock by Friday"
+    s.ask = "a laptop"  # a later search's ask never becomes this negotiation's
+    assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook")
+    assert calls == [("search", "a USB4 dock by Friday")] and s.assessed["tallbrook"] is not None
+    _reopen(s)
+    monkeypatch.setattr(ds, "gate_off", lambda: True)
+
+    def closed_mid_payment(*a, **k):
+        a[7](type("Q", (), {"title": "t", "text": "x", "yes": "y", "no": "n"})())  # the person says yes
+        raise RuntimeError("the window closed")
+    monkeypatch.setattr(ds, "_assess_again", lambda *a: None)
+    monkeypatch.setattr(ds.buyer_b, "pay_agreed", closed_mid_payment)
+    assert "the window closed" in ds.ard_pay("Tallbrook")
+    _reopen(s)
+    assert "tallbrook" not in ds._b_offers  # it may be paid: nothing offers to pay it again
+
+
+def test_nothing_is_paid_when_the_approved_deal_cannot_be_taken_out_of_the_file(becket, monkeypatch):
+    s, _ = becket
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    s.pay_lock, s.deals = threading.Lock(), []
+    ds.ard_ask_offer("Tallbrook")
+    ds.ard_accept("Tallbrook")
+    monkeypatch.setattr(ds, "gate_off", lambda: True)
+    monkeypatch.setattr(ds, "_assess_again", lambda *a: None)
+    monkeypatch.setattr(ds.buyer_b, "pay_agreed", lambda *a, **k: a[7](type("Q", (), {"title": "t", "text": "x", "yes": "y", "no": "n"})()))
+    (s.maya.dir / ds._B_KEPT).unlink()
+    (s.maya.dir / ds._B_KEPT).mkdir()
+    assert "nothing was paid to Tallbrook" in ds.ard_pay("Tallbrook")
+    assert "tallbrook" not in ds._b_paying
+    s.deals = [type("Paid", (), {"deal_id": ds._b_offers["tallbrook"][1].deal_id})()]
+    assert "You already paid the deal with Tallbrook." in ds.ard_pay("Tallbrook")
+
+
+def test_a_reopened_window_confirms_a_counter_the_owner_accepted(becket, monkeypatch):
+    s, sellers = becket
+    ds.ard_ask_offer("Sparrow")
+    ds.ard_counter("Sparrow", warranty_days=60)
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": sellers["sparrow"], "log": []})())
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
+    ds.ard_seller_watch()
+    _reopen(s)
+    calls = _new_window(s, monkeypatch)
+    out = ds.ard_counter_answer("Sparrow")
+    assert "Sparrow Refurb agreed:" in out and "Both sides signed" in out and "not agreed" not in out
+    assert [c[0] for c in calls] == ["search"] and ds._b_unconfirmed == set()
+
+
+def test_a_card_that_cannot_be_read_asks_for_the_same_step_again(becket, monkeypatch):
+    s, _ = becket
+    ds.ard_ask_offer("Tallbrook")
+    _reopen(s)
+    _new_window(s, monkeypatch)
+    monkeypatch.setattr(buyer, "gather", lambda *a, **k: type("Ev", (), {"card": None})())
+    assert "Try that again." in ds.ard_accept("Tallbrook")
+    assert "tallbrook" in ds._b_restored
+    monkeypatch.setattr(buyer, "gather", lambda *a, **k: type("Ev", (), {"card": {"seller": "tallbrook"}})())
+    assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook")
+
+
+def test_what_did_the_seller_answer_shows_the_offer_after_a_reopen(becket):
+    s, _ = becket
+    offered = ds.ard_ask_offer("Sparrow")
+    _reopen(s)
+    out = ds.ard_counter_answer("Sparrow")  # "What did Sparrow Refurb answer?" (#3971's hand run)
+    assert out.splitlines()[0] == offered.splitlines()[0] and "Sparrow Refurb offers:" in out, out
+    assert "No counter is waiting" not in out
+
+
+def test_a_signed_decline_is_still_the_answer_after_a_reopen(becket):
+    s, _ = becket
+    ds.ard_ask_offer("Tallbrook")
+    declined = ds.ard_counter("Tallbrook", delivery_days=2)
+    _reopen(s)
+    assert ds.ard_counter_answer("Tallbrook").splitlines()[0] == declined.splitlines()[0]
+
+
+def test_a_search_redone_for_one_seller_does_not_lose_the_other(becket, monkeypatch):
+    s, _ = becket
+    ds.ard_ask_offer("Tallbrook")
+    ds.ard_ask_offer("Sparrow")
+    _reopen(s)
+    calls = _new_window(s, monkeypatch)
+    ds._b_resume(s, "tallbrook")
+    s.assessed = {}  # what a new search does to every assessment
+    ds._b_resume(s, "tallbrook")
+    assert s.assessed["tallbrook"] is not None and len(calls) == 1
+
+
+def test_a_seller_whose_window_is_closed_is_said_and_the_next_try_searches_again(becket, monkeypatch):
+    s, _ = becket
+    ds.ard_ask_offer("Tallbrook")
+    _reopen(s)
+    calls = _new_window(s, monkeypatch)
+    monkeypatch.setattr(ds, "_window_running", lambda e, **k: e["id"] != "tallbrook")
+    out = ds.ard_accept("Tallbrook")
+    assert "Tallbrook's window is not running" in out and "find the sellers" not in out
+    assert ds._b_offers["tallbrook"][1].kind == "offer" and "tallbrook" in ds._b_restored
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook") and len(calls) == 2
+
+
+def test_an_unconfirmed_agreement_is_still_unconfirmed_after_a_reopen(becket):
+    s, _ = becket
+    ds._b_offers["sparrow"] = ("t", ds.buyer_b.Answer("agree", "deal-x", {"price_msat": 8490}, {}, mine="d" * 64))
+    ds._b_unconfirmed.add("sparrow")
+    ds._b_keep(s)
+    _reopen(s)
+    assert ds._b_unconfirmed == {"sparrow"} and ds._b_offers["sparrow"][1].mine == "d" * 64
+
+
+def test_a_damaged_file_restores_nothing_and_a_failed_write_is_said(becket):
+    s, _ = becket
+    (s.maya.dir / ds._B_KEPT).write_text('{"sparrow": {"thread"')
+    _reopen(s)
+    assert ds._b_offers == {}
+
+    (s.maya.dir / ds._B_KEPT).unlink()
+    (s.maya.dir / ds._B_KEPT).mkdir()  # nothing can be written where the file goes
+    out = ds.ard_ask_offer("Tallbrook")
+    assert "could not be saved" in out and "Tallbrook offers:" in out
+
+
+def test_a_search_made_while_an_offer_is_awaited_does_not_become_its_ask(becket, monkeypatch):
+    s, _ = becket
+    real = ds.buyer_b.ask_offer
+
+    def meanwhile(*a, **k):
+        s.ask = "a laptop"
+        return real(*a, **k)
+    monkeypatch.setattr(ds.buyer_b, "ask_offer", meanwhile)
+    ds.ard_ask_offer("Tallbrook")
+    assert ds._b_words["tallbrook"] == "a USB4 dock by Friday"
+
+
+@pytest.mark.parametrize("failure", ["recording", "rail"])
+def test_a_payment_that_may_have_gone_out_is_never_made_twice(becket, monkeypatch, failure):
+    s, _ = becket
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    s.pay_lock, s.deals = threading.Lock(), []
+    ds.ard_ask_offer("Tallbrook")
+    ds.ard_accept("Tallbrook")
+    monkeypatch.setattr(ds, "gate_off", lambda: True)
+    monkeypatch.setattr(ds, "_assess_again", lambda *a: None)
+    sent = []
+
+    def pay_agreed(*a, **k):
+        a[7](type("Q", (), {"title": "t", "text": "x", "yes": "y", "no": "n"})())  # the person says yes
+        sent.append(1)
+        raise ds.pay.PaymentFailed("no route") if failure == "rail" else RuntimeError("the book could not be written")
+    monkeypatch.setattr(ds.buyer_b, "pay_agreed", pay_agreed)
+    ds.ard_pay("Tallbrook")
+    again = ds.ard_pay("Tallbrook")
+    if failure == "rail":  # nothing moved: paying again is what they should be able to do
+        assert len(sent) == 2 and "tallbrook" not in ds._b_paying
+    else:
+        assert len(sent) == 1 and "its outcome was not recorded, so nothing was paid again" in again
