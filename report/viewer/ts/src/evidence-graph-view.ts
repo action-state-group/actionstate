@@ -15,6 +15,7 @@ import {
 } from "./trust-glyph.js";
 import { dealBookFailure } from "./deal-book-check.js";
 import {
+  dealSaleClaimUnmet,
   dealStandaloneReportFailures,
   type StandaloneReportFailure,
 } from "./deal-standalone-report.js";
@@ -3385,13 +3386,17 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   report:
     "Didn't verify: the deal report carried outside the log is not a report of this deal.",
   second:
-    "Didn't verify: this deal's log has more than one report record, so the page can't tell which report counts.",
+    "Didn't verify: this file carries more than one deal report, so the page can't tell which report counts.",
   signer:
     "Didn't verify: the deal report carried outside the log was not signed by the deal's last step.",
   capsule:
     "Didn't verify: the deal report carried outside the log does not match its Capsule.",
   checkpoint:
     "Didn't verify: the deal report carried outside the log was not made at this deal's checkpoint.",
+  // A copy without the report its section names, or naming none (actionstate#4165).
+  absent: "Didn't verify: this file names a deal report it does not carry.",
+  unnamed:
+    "The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.",
   // A carried check report naming another file (#1135).
   unbound:
     "Didn't verify: the check report this page carries does not match this file.",
@@ -9209,7 +9214,9 @@ async function drawVerifiedContext(
   // The checks ran and the records show, so the state is not `unable` (#1214);
   // `verified` would claim all of them passed. A display override: AAC's
   // verdict is unchanged, and an incomplete or failed one keeps its own banner.
-  if (moduleRefused && bannerModel.state === "verified") {
+  // A sale section the records do not support is never read as passed.
+  const saleUnmet = await dealSaleClaimUnmet(bundle);
+  if ((moduleRefused || saleUnmet) && bannerModel.state === "verified") {
     const notChecked = verificationCheckLists(
       context.bundle,
       context.verification,
@@ -9450,7 +9457,8 @@ async function drawVerifiedContext(
       bannerModel.refusal !== undefined ||
       bookFailed ||
       moduleRefused ||
-      coverage.uncheckpointed > 0,
+      coverage.uncheckpointed > 0 ||
+      saleUnmet,
     dealRules: isDealReceipt(bundle),
   });
   // A deal receipt that did not verify and draws no receipt: its page says so in the reader's words (#557).

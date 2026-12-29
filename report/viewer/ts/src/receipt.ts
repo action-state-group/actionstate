@@ -27,7 +27,11 @@ import {
   type PresentationHost,
   type PresentationModule,
 } from "./presentation-registry.js";
-import { dealStandaloneReport } from "./deal-standalone-report.js";
+import {
+  dealSaleClaimUnmet,
+  dealStandaloneReport,
+  dealStandaloneReportFailures,
+} from "./deal-standalone-report.js";
 import { checkpointNotChecked } from "./checkpoint-checked.js";
 import {
   memberOptions,
@@ -238,6 +242,11 @@ function onlyUnbound(findings: unknown): boolean {
 }
 
 type Verified = {
+  /**
+   * The copy's section names no sealed report and `deal verify` refuses it:
+   * only the module's `downgraded` line may stand for it (#452).
+   */
+  readonly downgradedOnly: boolean;
   readonly context: VerifiedBundleContext;
   readonly runtimeLine: string;
   readonly records: { readonly total: number; readonly tied: number };
@@ -279,11 +288,17 @@ async function verified(
     return refused;
   // A deal copy whose standalone report fails the page's own check did not
   // verify, and says so, never as a receipt that is simply not there
-  // (Sherlock2, #398 follow-up).
-  if ((await dealStandaloneReport(value)) === "fail") return refused;
+  // (Sherlock2, #398 follow-up). A copy that names no sealed report is left
+  // to the receipt module, which says that in its own words (#452).
+  const failures = (await dealStandaloneReportFailures(value)) ?? [];
+  const downgradedOnly = failures.length === 1 && failures[0] === "unnamed";
+  if (failures.length > 0 && !downgradedOnly) return refused;
+  // No receipt says a file with an unsupported sale section was checked.
+  if (await dealSaleClaimUnmet(value)) return { kind: "cannot_check" };
   const records = (value as { records?: unknown }).records;
   const total = Array.isArray(records) ? records.length : 0;
   return {
+    downgradedOnly,
     context,
     runtimeLine: runtimeLine(context, banner),
     // A record is tied to a signed checkpoint only where its signature was checked (#1398).
@@ -378,7 +393,13 @@ async function resolved(
   const registry = new PresentationRegistry();
   for (const module of receiptModules()) registry.register(module);
   const resolution = await registry.resolve(checked.context, audience, "html");
-  if (resolution.kind !== "module") return { result: { kind: "no_module" } };
+  const refusedResult: Found = {
+    result: { kind: "did_not_verify", line: VERIFICATION_BANNER_LINES.refused },
+  };
+  if (resolution.kind !== "module")
+    return checked.downgradedOnly
+      ? refusedResult
+      : { result: { kind: "no_module" } };
   // The registry's canRender built the model once already; building it again
   // costs a second pass over a two-sided receipt's carried copies, which the
   // modules' contract (canRender, then buildModel) asks for.
@@ -388,6 +409,11 @@ async function resolved(
       ? await providerReceiptContext(checked.context)
       : checked.context,
   );
+  if (
+    checked.downgradedOnly &&
+    (model as { reason?: unknown } | null)?.reason !== "downgraded"
+  )
+    return refusedResult;
   return { ...checked, reading: passing, module: resolution.module, model };
 }
 
