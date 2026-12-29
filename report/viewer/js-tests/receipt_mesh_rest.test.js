@@ -43,7 +43,7 @@ const finalBlock = (bundle) =>
 describe("what a Mesh payer's receipt says of the rest", () => {
   it("says both lines for a smaller bill under a term that is not refundable", async () => {
     expect(await lines()).toEqual([true, true]);
-    expect(said).toMatch(/^Charged .+; the first invoice was .+\. This receipt does not say how much was paid\.$/u);
+    expect(said).toMatch(/^Charged .+; the first invoice was .+\. This receipt does not say what happens to any amount not billed\.$/u);
   });
 
   it("leaves the refundability line out where the term says refundable", async () => {

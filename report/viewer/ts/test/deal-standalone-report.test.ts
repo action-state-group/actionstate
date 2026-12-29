@@ -350,7 +350,7 @@ describe("a deal copy's standalone report, checked in the page (#397)", () => {
     expect(note?.textContent).toBe(
       "This report's text is carried in the file outside the log. This page checked it itself: signed by the deal's last step, matching its Capsule, and made at this deal's checkpoint.",
     );
-    expect(drawn.textContent).not.toContain("capsulectl verify reported");
+    expect(drawn.textContent).not.toContain("capsulectl deal verify reported");
     // A change only this check sees: the bundle's own checks still pass, and
     // the copy reads as one that did not verify, never as one not there.
     const b = keep();
