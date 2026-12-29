@@ -224,7 +224,9 @@ func ReadSettlementLeg(path string) (settlement.Leg, error) {
 	return l, nil
 }
 
-func DecodeLegCapsule(path string, raw []byte) (map[string]any, error) {
+// DecodeLegCapsule is the leg Capsule raw holds, every member as received and
+// numbers as written.
+func DecodeLegCapsule(path string, raw []byte) (map[string]any, error) { //nolint:antislop // any JSON object is a Capsule here: the verifier checks every member it holds
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	var capsule map[string]any

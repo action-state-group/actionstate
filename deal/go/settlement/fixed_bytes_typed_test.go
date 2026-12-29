@@ -158,6 +158,41 @@ func TestFixedBytesOfVerify(t *testing.T) {
 	}
 }
 
+// Typed reads each leg a builder writes, and one a caller wrote into Member,
+// with no member lost, and refuses a member it has no place for.
+func TestTypedReadsEveryMember(t *testing.T) {
+	terms := buyerTerms()
+	terms.DescriptionDigest = strings.Repeat("b", 64)
+	terms.PaymentRef = &PaymentRef{Type: "ap2.payment_id", Value: "<&> ü台", Qualifiers: nil}
+	for name, build := range map[string]func() (Built, error){
+		"terms": func() (Built, error) { return TermsPayer(terms) },
+		"payer": func() (Built, error) { return PayerObservedX402(buyerPayment()) },
+		"payee": func() (Built, error) { return PayeeObservedX402(x402Input("exact")) },
+		"sent": func() (Built, error) {
+			return DeliveredSent(Delivery{TermsRef: strings.Repeat("a", 64), ObservedAt: "2026-10-01T12:00:05Z", Carrier: "ups", Status: "failed", Proof: []byte("p")})
+		},
+		"received": func() (Built, error) {
+			return DeliveredReceived(Delivery{TermsRef: strings.Repeat("a", 64), ObservedAt: "2026-10-01T12:00:05Z", ContentDigest: strings.Repeat("d", 64)})
+		},
+		"written by a caller": func() (Built, error) {
+			return Built{Member: map[string]any{"version": Version, "leg": LegPayeeObserved, "terms_ref": "", "payment_ref": map[string]any{"type": "ln.payment_hash", "value": "x"},
+				"received": map[string]any{"value": "1", "assetCode": "a", "assetScale": json.Number("11")}, "sealer_role": RolePayee}}, nil
+		},
+	} {
+		b, err := build()
+		require.NoError(t, err, name)
+		m, err := b.Typed()
+		require.NoError(t, err, name)
+		got, err := json.Marshal(m)
+		require.NoError(t, err, name)
+		want, err := b.JSON()
+		require.NoError(t, err, name)
+		assert.JSONEq(t, string(want), string(got), name)
+	}
+	_, err := Built{Member: map[string]any{"version": Version, "extra": 1}}.Typed()
+	assert.ErrorContains(t, err, `unknown field "extra"`)
+}
+
 var fixedLegs = map[string]string{
 	"payee":                                "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-10-01T12:00:05Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"}]} | 8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3 | 0x1111111111111111111111111111111111111aaa,0x2222222222222222222222222222222222222bbb",
 	"payee receipt":                        "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-10-01T12:00:05Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"},{\"digest\":\"b8cc7dd5077a7f74fc0ab6a7289d7c4a1b60a09c605ddc290dea02911bb94bf5\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.receipt\"}]} | 8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3,b8cc7dd5077a7f74fc0ab6a7289d7c4a1b60a09c605ddc290dea02911bb94bf5 | 0x1111111111111111111111111111111111111aaa,0x2222222222222222222222222222222222222bbb",
