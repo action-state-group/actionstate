@@ -102,13 +102,13 @@ var (
 )
 
 // accountPayee is whether a payee is a bank account number: an IBAN whose
-// check digits hold, or 8 to 17 digits, however they are grouped. A name, a
+// check digits hold, or 6 to 17 digits, however they are grouped. A name, a
 // phone number (with +, or grouped as one), and a node id are none.
 func accountPayee(v string) bool {
 	v = strings.TrimSpace(v)
 	n := strings.ToUpper(accountSeparators.Replace(v))
 	if digitsShape.MatchString(v) && !phoneShape.MatchString(v) {
-		return len(n) >= 8 && len(n) <= 17
+		return len(n) >= 6 && len(n) <= 17
 	}
 	if !ibanShape.MatchString(n) {
 		return false
