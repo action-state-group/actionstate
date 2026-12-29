@@ -144,6 +144,15 @@ func TestAReceivedRefusal(t *testing.T) {
 		raw, err := s.v1RefusalNotices(t.Context(), d)
 		require.NoError(t, err)
 		assert.JSONEq(t, `{"refusals":[`+string(mustRead(t, file))+`]}`, string(raw))
+
+		book, err := s.ownBookV1(t.Context(), d)
+		require.NoError(t, err)
+		refused, err := s.refusedDisputes(t.Context(), d, book)
+		require.NoError(t, err)
+		require.Len(t, refused, 1, "the other side's dispute, matched by its record")
+		assert.Equal(t, "paid_as_agreed", refused[0].row)
+		assert.Equal(t, xdealv1.RoleBuyer, refused[0].claimant)
+		assert.Len(t, refused[0].notice, 64)
 	})
 }
 
@@ -328,4 +337,16 @@ func TestAChallengeInASecondBookIsNoNotice(t *testing.T) {
 	dealRun(t, "receive", naming)
 	dealRun(t, "receive", challenge)
 	assert.Empty(t, notices(t, h.dealID).Challenges)
+}
+
+// A notice marks the one entry it names, never one of two alike by order.
+func TestARefusalMarksOnlyTheEntryItNames(t *testing.T) {
+	entry := func(row, claimant string) xdealv1.StatusDispute {
+		return xdealv1.StatusDispute{Row: row, Claimant: claimant, Outcome: xdealv1.OutcomeOpen}
+	}
+	refused := []refusedDispute{{row: "delivery", claimant: xdealv1.RoleBuyer, notice: "n"}}
+	got := refusedEntries([]xdealv1.StatusDispute{entry("delivery", xdealv1.RoleSeller), entry("delivery", xdealv1.RoleBuyer), entry("paid_as_agreed", xdealv1.RoleBuyer)}, refused)
+	assert.Equal(t, map[int]adjudicatorRefusal{1: {NoticeDigest: "n"}}, got)
+	assert.Empty(t, refusedEntries([]xdealv1.StatusDispute{entry("delivery", xdealv1.RoleBuyer), entry("delivery", xdealv1.RoleBuyer)}, refused), "two alike: neither")
+	assert.Empty(t, refusedEntries(nil, refused))
 }
