@@ -173,3 +173,35 @@ describe("what the list of steps says beside the steps", () => {
     expect(said(panel, "[data-no-receipt]")).toEqual(expected);
   });
 });
+
+// actionstate#4017: the seller's receipt of a return, which the buyer's own copy carries in its own extension.
+describe("the records a copy carries in x-deal-v1-return-receipts", () => {
+  const RECEIPTS = "x-deal-v1-return-receipts";
+  const keep = read("keep-copy.bundle.json");
+  // Any signed book pair of another record stands in for the seller's: what says whose it is is capsulectl's check.
+  const other = read("view-model/adjudicator-copy.bundle.json");
+  const extra = () => {
+    const have = new Set(keep.records.map((r) => r.capsule_id));
+    const [id, pair] = Object.entries(other.extensions["x-deal-v1"].book.relied_on).find(([k]) => !have.has(k));
+    return { records: { [id]: pair } };
+  };
+  const steps = async (bundle) => {
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", { audience: null, verification: () => ({ verifier: "test", outcome: "verified", checks: [] }), assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS) }) });
+    const context = { bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    await module.canRender(context);
+    return (await module.buildModel(context)).sealed_steps.length;
+  };
+
+  it("are steps of the buyer's own copy", async () => {
+    const carried = structuredClone(keep);
+    carried.extensions[RECEIPTS] = extra();
+    expect(await steps(carried)).toBe((await steps(structuredClone(keep))) + 1);
+  });
+
+  it("are refused on a copy made to send", async () => {
+    const carried = structuredClone(COPIES.shared.bundle);
+    carried.extensions[RECEIPTS] = extra();
+    await expect(steps(carried)).rejects.toThrow(/only the holder's own copy/u);
+  });
+});

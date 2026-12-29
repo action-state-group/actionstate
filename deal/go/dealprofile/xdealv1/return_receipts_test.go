@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package xdealv1
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+)
+
+// Which records a buyer's own copy may carry as the seller's receipt of a
+// return (actionstate#4017).
+func TestReturnReceiptsACopyMayCarry(t *testing.T) {
+	h := newHandshake(t, nil)
+	_, _, holder := gateBook(t, h, true)
+	seq := int64(1)
+	seal := func(body Body) (string, []byte) {
+		seq++
+		r := gateAct(seq, body)
+		d, err := Digest(h.agreement)
+		require.NoError(t, err)
+		prev := RefTo(d)
+		r.Block.Prev, r.Block.AgreementRef, r.Block.Seen = &prev, &prev, NullOf[string]()
+		require.NoError(t, Check(r))
+		return h.seller.seal(h.sellerLog, r)
+	}
+	id, receipt := seal(&PerformBody{Act: ActReturnReceivedUnused, Observed: "carrier_scan", Statements: []StatementItem{}})
+	read, err := VerifyBook(receipt)
+	require.NoError(t, err)
+	report := Report{
+		DealID: read.Record.Block.DealID, Audience: dealprofile.AudienceKeep,
+		RestsOn: ReportRestsOn{Counterparty: &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2}},
+	}
+	c, ok, err := receiptsOf(report, holder)
+	require.NoError(t, err)
+	require.True(t, ok)
+	none := map[string]json.RawMessage{}
+	assert.NoError(t, c.check(id, receipt, none))
+	assert.ErrorContains(t, c.check(id, receipt, map[string]json.RawMessage{id: receipt}), "already in relied_on")
+
+	for name, change := range map[string]struct {
+		edit func(r *Report)
+		want string
+	}{
+		"past the counted prefix": {func(r *Report) { r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 1} }, "prefix"},
+		"at a fork": {func(r *Report) {
+			r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2, ForkAt: 2}
+		}, "prefix"},
+		"another log":  {func(r *Report) { r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: "deal/other", Counted: 2} }, "prefix"},
+		"not counted":  {func(r *Report) { r.NotCounted = []ReportNotCounted{{RecordID: id}} }, "not_counted"},
+		"another deal": {func(r *Report) { r.DealID = "deal-0000000000000000" }, "is of deal"},
+	} {
+		changed := report
+		change.edit(&changed)
+		other, ok, err := receiptsOf(changed, holder)
+		require.NoError(t, err)
+		require.True(t, ok)
+		assert.ErrorContains(t, other.check(id, receipt, none), change.want, name)
+	}
+
+	// The two below sit later in their book.
+	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 4}
+	statement, pair := seal(&StatementBody{Statements: statements(item("delivered", ValueMet))})
+	assert.ErrorContains(t, c.check(statement, pair, none), "not a seller's receipt")
+	returned, pair := seal(&PerformBody{Act: ActReturnUnused, Observed: "carrier_scan", Statements: []StatementItem{}})
+	assert.ErrorContains(t, c.check(returned, pair, none), "not a seller's receipt")
+
+	// No copy but the buyer's own, counting the seller's book, carries any.
+	for name, edit := range map[string]func(r *Report){
+		"a copy made to send": func(r *Report) { r.Audience = dealprofile.AudienceCounterparty },
+		"nothing of theirs":   func(r *Report) { r.RestsOn.Counterparty = nil },
+	} {
+		changed := report
+		edit(&changed)
+		_, ok, err := receiptsOf(changed, holder)
+		require.NoError(t, err)
+		assert.False(t, ok, name)
+	}
+}

@@ -1,0 +1,1 @@
+- The buyer's own copy of a receipt carries the seller's record that a return arrived, in a new private extension that older readers leave unread, and the receipt draws it as the seller's step (actionstate#4017).
