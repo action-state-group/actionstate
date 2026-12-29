@@ -117,6 +117,7 @@ def test_an_unknown_task_is_refused():
 
 
 def test_a_missing_file_of_the_programs_own_keeps_its_traceback(capsys):
+    sys.path.insert(0, str(DEMO))
     import r1_exit
 
     def main():
@@ -126,3 +127,8 @@ def test_a_missing_file_of_the_programs_own_keeps_its_traceback(capsys):
         r1_exit.run(main)
     out = capsys.readouterr()
     assert "Traceback" in out.err and json.loads(out.out)["error_class"] == "operation_failed"
+
+
+def test_a_missing_case_with_a_newline_in_its_name_is_still_one_line(tmp_path):
+    _, _, stderr = failed("deal_report.py", tmp_path / "no\ncase")
+    assert stderr.count("\n") == 1 and "no\\ncase" in stderr

@@ -78,7 +78,9 @@ def run(main) -> None:
     except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as e:
         given = _given(e.filename)
         if given:  # the person's own path: say which, without a traceback
-            print(f"error: {e.strerror}: {e.filename}", file=sys.stderr)
+            # One line whatever the name holds.
+            name = str(e.filename).replace("\r", "\\r").replace("\n", "\\n")
+            print(f"error: {e.strerror}: {name}", file=sys.stderr)
         else:
             traceback.print_exc()
         _say("input" if given else "other")
