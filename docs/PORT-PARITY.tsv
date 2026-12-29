@@ -379,6 +379,7 @@ dealprofile/xdealv1	type	Terms	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	TermsPack	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	TermsRows	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	TimedRecord	x-deal-v1	ported	ported
+dealprofile/xdealv1	type	UnknownValueError	x-deal-v1	frozen #3787	frozen #3787
 dealprofile/xdealv1	type	ValueBand	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	VerdictBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Witness	x-deal-v1	ported	ported
