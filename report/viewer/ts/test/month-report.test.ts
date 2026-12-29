@@ -167,7 +167,8 @@ describe("the page", () => {
         checks: {
           passed: 8,
           failed: 1,
-          notChecked: 1,
+          // One not run, one unanchored, one passed in part.
+          notChecked: 3,
           failedNames: ["Seal"],
           notRunNames: ["Witness"],
           unanchoredNames: ["interval coverage"],
@@ -176,7 +177,7 @@ describe("the page", () => {
       }),
     );
     expect(page.querySelector(".cv-month-check")!.textContent).toBe(
-      "8 of 10 report checks passedFailed: SealNot run: WitnessHolds only against a checkpoint this page could not authenticate: interval coveragePassed in part: references",
+      "8 of 12 report checks passedFailed: SealNot run: WitnessHolds only against a checkpoint this page could not authenticate: interval coveragePassed in part: references",
     );
   });
 
