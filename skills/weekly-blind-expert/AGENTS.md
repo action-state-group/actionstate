@@ -31,6 +31,12 @@ blind packets and stops (exit 3); given them, it seals the ratings, the calibrat
 and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case books;
 `judge/tests/stub_rater.py` is the deterministic test rater that rates the packets in place of a designated one.
 
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. It
+matters when your tool runs a command in a terminal: a `capsulectl` that prints
+plain lines there prints its JSON object instead, and an older one ignores the
+variable. Output that is piped or captured is the same with or without it. A
+command that prints text unless given `--json` still needs `--json`.
+
 ## Verbs this skill may call, and nothing else
 
 - `book window list` — first, whether the profile's own book is split by window; the run refuses a

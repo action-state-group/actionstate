@@ -33,6 +33,12 @@ never judges a ticket imported after its day's run: run `run_daily.py --date <it
 over the range) to judge it. The day comes from the source's own stated time, as imported: it is
 self-attested, not witnessed. A Close covers what its book committed in its period, by commit time.
 
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. It
+matters when your tool runs a command in a terminal: a `capsulectl` that prints
+plain lines there prints its JSON object instead, and an older one ignores the
+variable. Output that is piped or captured is the same with or without it. A
+command that prints text unless given `--json` still needs `--json`.
+
 ## Verbs this skill may call, and nothing else
 
 - `book case list` — whether the profile has a case shelf at all: an empty shelf is a day with no
