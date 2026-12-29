@@ -37,3 +37,6 @@ A copy that shows a dispute (counterparty, auditor, adjudicator) carries the ref
 received, in the bundle extension `x-deal-notices/v0` as `{"refusals": [...]}` (actionstate#3643). It
 never carries the other side's challenges, which are that side's records. A reader that does not know the
 extension ignores it and shows the dispute as its records leave it.
+
+A copy from which the refusal has been removed reads as open, and its absence cannot be detected from the
+copy: the notice is sealed in no record, and nothing the report signs names it.
