@@ -179,3 +179,37 @@ func TestUncheckedCapsSuppressesADefaultTrip(t *testing.T) {
 		})
 	}
 }
+
+// asg/everyday/0.4.1's r05 says that with both limits switched off it checks
+// nothing: an act that states no amount is not held over it.
+func TestBothCapsUncheckedNeedNoAmount(t *testing.T) {
+	p, err := pack.LoadEveryday041()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := NewEngine(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := sixDollarPurchase(t)
+	a.AmountMinor, a.SpendMinor, a.SpendAuthorizedMinor = nil, nil, nil
+	_, checked, _ := capsEvidence(t, e, a)
+	if checked.MissingField() != "amount_minor" || !e.asksMissingFact(checked) {
+		t.Fatalf("with its limits checked a missing amount asks: %+v", checked)
+	}
+	one, err := e.WithUncheckedCaps(CapsKeyWindow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, c, _ := capsEvidence(t, one, a); c.MissingField() != "amount_minor" {
+		t.Fatalf("with one limit checked too: %+v", c)
+	}
+	none, err := e.WithUncheckedCaps(CapsKeyWindow, CapsKeyPerAction)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, c, _ := capsEvidence(t, none, a)
+	if c.MissingField() != "" || none.asksMissingFact(c) || slices.Contains(d.askedUnevaluated, "caps") {
+		t.Fatalf("nothing is compared, so nothing is missing: %+v", c)
+	}
+}

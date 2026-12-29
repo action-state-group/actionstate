@@ -392,6 +392,11 @@ func (e *Engine) checkCaps(a Action, h *historyReader, at time.Time, in checkInp
 	engineAmount, amountReads := a.engineAmount()
 	rd = append(rd, amountReads...)
 	if engineAmount == nil {
+		// With both periods left unchecked nothing is compared, so no amount
+		// is needed and none is missing.
+		if windowUnchecked && e.uncheckedCaps[CapsKeyPerAction] {
+			return outOfScope(id, method)
+		}
 		return missingField(id, method, "amount_minor")
 	}
 	keyValue := a.Developer
