@@ -131,7 +131,9 @@ describe("the taken-in sentence on a card that counts by kind (actionstate#3792)
   for (const [name, zeroed] of [["both sides", []], ["no received dispute", ["received"]], ["no dispute at all", ["raised", "received"]]]) {
     it(`stands once, after the last count: ${name}`, () => {
       const found = marks(zeroed);
-      expect(found.length).toBeGreaterThan(1);
+      // With no dispute recorded the card draws no dispute count (actionstate#4184), so the sentence stands alone.
+      if (zeroed.length === 2) expect(found.length).toBe(1);
+      else expect(found.length).toBeGreaterThan(1);
       expect(found.filter((e) => e.hasAttribute("data-sh-disputes-taken-in-only")).length).toBe(1);
       expect(found.at(-1).hasAttribute("data-sh-disputes-taken-in-only")).toBe(true);
     });

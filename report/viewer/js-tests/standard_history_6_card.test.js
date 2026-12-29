@@ -170,6 +170,15 @@ describe("a /6 card in the page", () => {
     expect(line(host, "returns")).toContain(`${first.card.returns.both} of ${first.card.returns.of}`);
     expect(host.L0.querySelectorAll("[data-sh-kind-line]")).toHaveLength(6);
   });
+  it("where no dispute is recorded, no line counts disputes beside the section that says so", () => {
+    const m = modelOf(contextOf(first));
+    for (const side of ["raised", "received"]) m.card.disputes[side].of = 0;
+    const host = renderAll(l, m);
+    expect(text(host)).toContain("This card does not record disputes yet");
+    for (const name of ["condition-claims", "rulings", "claim-final", "unanswered"]) expect(host.L0.querySelector(`[data-sh-kind-line="${name}"]`), name).toBeNull();
+    expect(host.L0.querySelectorAll("[data-sh-kind-line]")).toHaveLength(5);
+    expect(text(host)).not.toMatch(/Disputes you raised/);
+  });
   it("a card without disputes.raised.of fails the denominator, and does not throw", () => {
     const card = clone(first.card);
     delete card.disputes.raised.of;
