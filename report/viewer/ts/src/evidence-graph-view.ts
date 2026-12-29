@@ -10494,6 +10494,7 @@ async function drawVerifiedContext(
       // Any witness evidence counts, one the verifier sets aside (a stub), a witness chain and a composed member's
       // included: the same reading the seal takes (#3418).
       glyphWitness(bundle, "absent") === "absent" &&
+      checked.counts.failed === 0 &&
       onlyWitnessMissing(bannerModel, coverage.uncheckpointed)
     ) {
       const unchanged = element(

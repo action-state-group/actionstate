@@ -101,6 +101,23 @@ it("#4104 witness evidence anywhere in the file keeps the sentence off", async (
   }
 });
 
+it("#4104 a failed check anywhere keeps the sentence off", async () => {
+  const root = document.createElement("main");
+  await renderEvidenceGraph(
+    {
+      ...(await plainFile()),
+      extensions: {
+        "composed/v1": {
+          members: [{ bundle: { checkpoint: { witnesses: [] } } }],
+        },
+      },
+    },
+    root,
+  );
+  expect(root.textContent).toContain("1 failed");
+  expect(root.querySelector('[data-scope="unchanged"]')).toBeNull();
+});
+
 it("#4104 a refused file never says it", async () => {
   const root = document.createElement("main");
   await renderEvidenceGraph(tamperCheckpoint(await plainFile()), root);
