@@ -1,0 +1,1 @@
+- deal: a merchant email report states a charge date only when the email states one; an email that lists a total and no charge date, such as a free trial confirmation, is no longer flagged as charged before the cancel-by date, and its date is shown as the email's date (#3953).
