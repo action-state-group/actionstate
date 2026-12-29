@@ -142,6 +142,8 @@
       "an inclusion proof whose version is true",
       "an empty leaf format",
       "another leaf format",
+      "an mmr-profile-01 proof that names no leaf",
+      "a leaf format no reader takes",
       "a Capsule that carries a signature",
       "a Capsule that carries a key_id",
       "a checkpoint issued at another instant of its second",
