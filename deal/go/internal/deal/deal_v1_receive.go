@@ -10,8 +10,10 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"unicode"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -230,6 +232,42 @@ type receivedInfo struct {
 	raw []byte
 }
 
+// receivedRefusal refuses a received record that does not verify. One whose
+// only fault is members this version does not know is most likely from a
+// newer version, and is said so: the schema's words read as tampering.
+func receivedRefusal(prefix string, err error) error {
+	var se *dealprofile.StageError
+	if !errors.As(err, &se) || len(se.Unknown) == 0 {
+		return cli.InputError(prefix + err.Error())
+	}
+	return cli.InputError("This version can't read this file: it holds something this version doesn't know (" + shownNames(se.Unknown) +
+		"). It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded.")
+}
+
+// shownNames are member names the other side chose, safe to print: letters,
+// digits, _ - and . kept, anything else "?", at most 40 characters a name and
+// five names.
+func shownNames(names []string) string {
+	const maxNames, maxRunes = 5, 40
+	var out []string
+	for _, n := range names[:min(len(names), maxNames)] {
+		r := []rune(strings.Map(func(c rune) rune {
+			if c < 128 && (unicode.IsLetter(c) || unicode.IsDigit(c) || strings.ContainsRune("_-.", c)) {
+				return c
+			}
+			return '?'
+		}, n))
+		if len(r) > maxRunes {
+			r = append(r[:maxRunes], '…')
+		}
+		out = append(out, string(r))
+	}
+	if more := len(names) - maxNames; more > 0 {
+		out = append(out, fmt.Sprintf("and %d more", more))
+	}
+	return strings.Join(out, ", ")
+}
+
 // readReceived tells which form a record file is in and verifies it on its
 // own: a sent journal record (an offer, a decline, a cancellation) or a
 // deal-book record.
@@ -242,7 +280,7 @@ func (s *dealSession) readReceived(ctx context.Context, raw []byte) (*receivedIn
 	case members["agent_input"] != nil:
 		first, err := xdealv1.VerifySent(raw, nil)
 		if err != nil {
-			return nil, cli.InputError("the sent record does not verify: " + err.Error())
+			return nil, receivedRefusal("the sent record does not verify: ", err)
 		}
 		// A decline or a cancellation is read against the offer it names when
 		// the holder has it: its signer and its digest.
@@ -253,7 +291,7 @@ func (s *dealSession) readReceived(ctx context.Context, raw []byte) (*receivedIn
 			}
 			if held != nil {
 				if first, err = xdealv1.VerifySent(raw, &xdealv1.OfferContext{Offer: held.Record, Signer: held.Signer}); err != nil {
-					return nil, cli.InputError("the sent record does not verify against the offer it answers: " + err.Error())
+					return nil, receivedRefusal("the sent record does not verify against the offer it answers: ", err)
 				}
 			}
 		}
@@ -261,7 +299,7 @@ func (s *dealSession) readReceived(ctx context.Context, raw []byte) (*receivedIn
 	case members["payload"] != nil:
 		read, err := xdealv1.VerifyBook(raw)
 		if err != nil {
-			return nil, cli.InputError("the deal-book record does not verify: " + err.Error())
+			return nil, receivedRefusal("the deal-book record does not verify: ", err)
 		}
 		return &receivedInfo{kind: read.Record.Block.RecordType, dealID: read.Record.Block.DealID, book: &read}, nil
 	}

@@ -848,7 +848,12 @@ func checkV0Body(v0 any, def string) error {
 		cached, _ = v0Bodies.LoadOrStore(def, s)
 	}
 	if err := cached.(*jsonschema.Schema).Validate(doc); err != nil {
-		return stageErr(StageSchema, "the %s body is not v0's %s: %v", strings.TrimPrefix(def, "body_"), def, err)
+		out := stageErr(StageSchema, "the %s body is not v0's %s: %v", strings.TrimPrefix(def, "body_"), def, err)
+		var v *jsonschema.ValidationError
+		if errors.As(err, &v) {
+			out.Unknown = dealprofile.UnknownMembers(v)
+		}
+		return out
 	}
 	return nil
 }
@@ -903,7 +908,7 @@ func stageSchema(doc any) error {
 		}
 		var leaves []string
 		schemaLeaves(v, &leaves)
-		return &StageError{Stage: StageSchema, Detail: leaves[0], Causes: leaves}
+		return &StageError{Stage: StageSchema, Detail: leaves[0], Causes: leaves, Unknown: dealprofile.UnknownMembers(v)}
 	}
 	return nil
 }

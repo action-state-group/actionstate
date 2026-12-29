@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 )
@@ -37,6 +39,10 @@ type StageError struct {
 	// Causes are, at the schema stage, every failed leaf of the validation
 	// ("/location: why"); Detail is the first.
 	Causes []string
+	// Unknown are, at the schema stage, the member names the schema does not
+	// know, when every failed leaf is one: a record of a newer version. Nil
+	// when anything else failed. The names are the sender's text.
+	Unknown []string
 }
 
 func (e *StageError) Error() string { return "[" + e.Stage + "] " + e.Detail }
@@ -472,9 +478,36 @@ func stageSchema(doc any) error {
 		}
 		var leaves []string
 		schemaLeaves(v, &leaves)
-		return &StageError{Stage: StageSchema, Detail: leaves[0], Causes: leaves}
+		return &StageError{Stage: StageSchema, Detail: leaves[0], Causes: leaves, Unknown: UnknownMembers(v)}
 	}
 	return nil
+}
+
+// UnknownMembers are the member names a validation error refuses as not in
+// the schema, sorted and each once; nil when any failed leaf is anything else.
+func UnknownMembers(v *jsonschema.ValidationError) []string {
+	var names []string
+	var walk func(v *jsonschema.ValidationError) bool
+	walk = func(v *jsonschema.ValidationError) bool {
+		if len(v.Causes) == 0 {
+			k, ok := v.ErrorKind.(*kind.AdditionalProperties)
+			if ok {
+				names = append(names, k.Properties...)
+			}
+			return ok
+		}
+		for _, c := range v.Causes {
+			if !walk(c) {
+				return false
+			}
+		}
+		return true
+	}
+	if !walk(v) || len(names) == 0 {
+		return nil
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 var schemaPrinter = message.NewPrinter(language.English)
