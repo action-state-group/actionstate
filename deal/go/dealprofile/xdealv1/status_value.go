@@ -693,7 +693,7 @@ func valueBand(t Terms) *ValueBand {
 	if !ok {
 		return nil
 	}
-	return &ValueBand{Currency: t.Currency, Decade: len(amount.value) - amount.assetScale - 1}
+	return &ValueBand{Currency: t.Currency, Decade: len(amount.Value) - amount.AssetScale - 1}
 }
 
 func rawJSON(v any) json.RawMessage {
