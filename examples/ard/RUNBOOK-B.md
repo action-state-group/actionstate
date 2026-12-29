@@ -295,8 +295,9 @@ Ask Tallbrook for its offer on the dock again.
 **Expect:**
 
 - "Tallbrook offers: price 1,500 msat; delivery (days) 3; returns (days) 14."
-- "It read the buyer's History card: deals 9, as buyer 9, disputes lost 0, used returns 2 (7 of those 9 deals as buyer are sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
+- "It read the buyer's History card: deals 9, as buyer 9, disputes lost 0, used returns 2 (7 of those 9 deals as buyer are sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>." and "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is sample history, backfilled by the demo operator. Terms file: <the same 12 characters>."
+- "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
 - Before the return the same ask read "used returns 1" and offered 30 days.
 - If it still reads "used returns 1", wait one minute and ask again: the card counts records up to its time, which it states to the minute.
 
