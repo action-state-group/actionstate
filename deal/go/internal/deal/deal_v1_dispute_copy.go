@@ -439,7 +439,9 @@ func (s *dealSession) recordDisputeShare(ctx context.Context, p disputeProposal,
 	}
 	for _, r := range records {
 		if r.Record.Audience == dealprofile.AudienceDispute && r.Record.Receipt == hex.EncodeToString(sum[:]) {
-			return nil
+			// Listed; a failure may have come before its checkpoint, and
+			// no file goes out until one covers it.
+			return s.checkpointDisclosures(ctx, p.DealID)
 		}
 	}
 	recipient := p.Reader.Name
@@ -447,6 +449,20 @@ func (s *dealSession) recordDisputeShare(ctx context.Context, p disputeProposal,
 		recipient = p.Reader.Key
 	}
 	_, err = s.recordV1Share(ctx, s.p, p.DealID, "bundle", dealprofile.AudienceDispute, recipient, "", file, p.Book)
+	return err
+}
+
+// checkpointDisclosures cuts the checkpoint over the deal's disclosure log, as
+// persistShare does after it appends.
+func (s *dealSession) checkpointDisclosures(ctx context.Context, dealID string) error {
+	lp := s.p
+	lp.LogID, lp.Namespace = dealDisclosureLogID(dealID), ""
+	t, err := openOwnedTarget(ctx, lp, cli.UseInitialization, s)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = t.Close() }()
+	_, err = cutCheckpoint(ctx, lp, t.Log)
 	return err
 }
 
