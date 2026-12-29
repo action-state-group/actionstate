@@ -36,7 +36,7 @@
     "holder.since": "keeping records since {month}",
     "outcome.held": "went as agreed",
     "outcome.did_not_hold": "didn't",
-    "outcome.undecided": "we couldn't tell",
+    "outcome.undecided": "not settled yet",
     "role.provided.shared": "Sold or provided",
     "role.bought.shared": "Bought from people",
     "happened.stamped_by_both": "Stamped by both sides",
