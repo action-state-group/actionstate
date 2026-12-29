@@ -1,0 +1,26 @@
+# ard-demo-negotiation-sparrow -- the ARD demo's used-laptop seller's negotiation rules (actionstate#2167):
+# examples/ard/scenario_b/terms/sparrow.md as a pack. A DEMO pack: every number is a placeholder for the demo
+# only. Published here, so its bounds are public; a seller's own pack stays in its pack home.
+pack_id: demo/ard_negotiation_sparrow/1.0.0
+pack_version: 1.0.0
+scope:
+  kind: negotiation
+source: "the ARD demo's Sparrow Refurb; placeholder numbers, for this demo only"
+# Random, drawn for this pack: the buyer is shown the digest, which must not be searchable for the bounds.
+salt: "2c901e64ab0c6a359c639e124630f353a6acf5e0887ae6c756231338a7c050b1"
+seller: sparrow
+reads_from_buyer_card: [deals, bought, disputes_lost]
+per_buyer:
+  no_record: {return_days: 14, restocking_fee_pct: 10}
+  clean_record: {return_days: 30}
+  any_dispute_lost: {return_days: 14, restocking_fee_pct: 10}
+bounds:
+  laptop-x1-used: {price_msat: 8000, warranty_days: 90, battery_min_pct: 89}
+# What Sparrow offers when a buyer asks past the limit. Always short of the limit, so the limit stays private.
+counter_at:
+  laptop-x1-used: {battery_min_pct: 88}
+max_rounds: 3
+confirm_with_owner: "always"
+# Counters only on terms listed in counter_at. Past any other limit, such as price, it declines.
+beyond_bounds: counter
+never_changes: [currency, rail, adjudicator]

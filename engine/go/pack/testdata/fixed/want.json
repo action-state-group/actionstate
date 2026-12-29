@@ -1,0 +1,189 @@
+{
+  "admission-business": {
+    "files": {
+      "(summary)": "b189b903a2cc42ff8485c376e66908d510486dc4995535d71a33bd40e3ce0d8d",
+      "contract.json": "733adfe560edc4040e74bfe849d2339783a996990b5174aff637632ce1e792ac",
+      "pack-definition.json": "2e7c3e994fc307934d3ee35511dbb45e3486402d7f4a5a457c6095c60b2285e3"
+    }
+  },
+  "airline-support-outcomes": {
+    "files": {
+      "(summary)": "fa4a44fabbdc394d023f3266efb634d77ef4d24241ba7699acb25798497609ef",
+      "axes.json": "9b0c8b54beefb5b9b2433b75a28fcea81f7c3f4ea112512394a02c12b2cedfae",
+      "compiled.json": "e032aa628d3ecb35ed0ae0566a3a02a24c99a67f45e8c4949140d313a4f3611e",
+      "judge-prompt.md": "88a7f68a81ec12e58b977f401c5e96501057161e4e5b6331b69ac865802b4384",
+      "presentation.json": "ee6ed2bd67864c0d180fc28bae095154ee1310dbea156070397353a65380095b",
+      "wording.en.json": "11bed46ee1f7e1bb12d9a4cf43f4e688a940798cea0c219f6ea61cd5282c06db",
+      "wording.en.sha256": "3e002654883143ddf8831445c6ed16470f1e09cb31be7e6f48ed8becba091da3"
+    }
+  },
+  "ard-demo-negotiation-sparrow": {
+    "files": {
+      "(summary)": "db1080616317091e237843b9ecced283742d1b2db57dff00596eac02e8c85d66",
+      "pack-definition.json": "2ded261f2f40ff3ca3930c0d28ca899ab139e1b3e4821ac88aeeef822a61f11e"
+    }
+  },
+  "coffee-beans-sale": {
+    "files": {
+      "(summary)": "014c57f2dfa6e60b544566b664b3e19cdf43ac626eb09328da7f19c15b815e4e",
+      "compiled.json": "eb6850938ab3a0acee7628e5b5efa726dc71eb9eb06bc071eca0533e26700253",
+      "contract.json": "c49aa9e4b1fb853899570cd18d7600be1a748bb9bfbd5cf7aede7b4677130588",
+      "history-frame.json": "25602b17ccf4e8588c7f92a56f269ac2a972ddefb4aa2ff773c452c9feca139d",
+      "receipt-obligations.json": "697c94c7eed58550defd44d7ed087a1d72c927f8c385c079948d9c2eb6f00921"
+    }
+  },
+  "conduct": {
+    "files": {
+      "(summary)": "114153bcf020e84f4a5989c0c4b4e949dee3be422b853850582d66ffac9a8ad3",
+      "axes.json": "09ee55539494a56deef173b1934a9ec550ea15555ea0f4a4c93b9ab2a1229deb",
+      "compiled.json": "d1eb6ba25c15ac8d63ab652c796154acb8bfcb010931a65d57787b00ffc708f5",
+      "judge-prompt.md": "c0983346d8c266590f77c573860d697219d4a5c87d6ac24569a95c1f18c30ce8",
+      "presentation.json": "44bf2b8115665c0209f3518757f15a6a5c2ef25bc0b8daf6907ab8ed7669676e",
+      "wording.en.json": "e407ec84e17df5316074adcb6cd9900591e8032409982a7831ae7d0f890a14bd",
+      "wording.en.sha256": "b7d8aec640f76a6a9ed813ef6c609d556a762f185358b45c4cdc1bd064f1d22b"
+    }
+  },
+  "dispute-readiness": {
+    "files": {
+      "(summary)": "8a29993ef8251e5434da7cce968e5e5e2a2e65ab2ad85ad689c4b571ac05f8a0",
+      "compiled.json": "4f06be60b3aff389577e6d9a4f2fa4853ad1dc36b8d51f81f839e3faf0ea77b5",
+      "contract.json": "00a466af94ab9e43b131449d2fa7aff3ba26436f24ae9d49a2993fd486cc6c3e",
+      "receipt-obligations.json": "2a3ab46f145e3e1611c40cdaa5c08169dfb46db96f363fe52dfaf2d5a6147743"
+    }
+  },
+  "eu-ai-act-obligations": {
+    "files": {
+      "(summary)": "755d385d2e7e1a1326bfa576f25fc7729f53d80a442df1701bcab554e7660986",
+      "axes.json": "c00f57d64c8d9a997e85b3d353c3c0f7fd456471676f15dad5819f05c30483b8",
+      "compiled.json": "1c7e935187ddc9d37f0c40fec5141e6bc0270c54575505b739a4f763d9ea9527",
+      "judge-prompt.md": "774b5a1f9545cb3ef47263dcdef8a57865719ad4ccf2dff730796936eb272f60",
+      "presentation.json": "c9d6669d6a4349a4e31d389ee840e3d91ce67d2fa5b3b08d9423301b2fd3d519",
+      "wording.en.json": "d52c510d63442ed84509fb325911261ca54dba037149765351677f35efbc626d",
+      "wording.en.sha256": "c5822cd74c2d22bf9373be9357e096fe3a2f970dd93897d795d3d9c23ccf3480"
+    }
+  },
+  "eu-broken": {
+    "issues": [
+      "precondition.intended_purpose must be a non-empty string",
+      "precondition.basis must be a non-empty string",
+      "precondition.changes_if must be a non-empty string",
+      "precondition.declared_by must be a non-empty string",
+      "precondition.extra is not a precondition member",
+      "precondition.classification must be one of ['not_high_risk', 'high_risk']",
+      "precondition.declared_at must be a date, YYYY-MM-DD",
+      "retired[0].id must be a non-empty string",
+      "retired[0].article must be a non-empty string",
+      "retired[0].reason must be a non-empty string",
+      "retired[0].was_row must be an integer",
+      "retired[1] must be a mapping with exactly id, was_row, article and reason",
+      "retired[2] must be a mapping with exactly id, was_row, article and reason",
+      "retired[3].id 'art5.no_manipulation_or_deception' is retired and still a row of the pack",
+      "checks[0] needs exactly one of article and no_citation",
+      "checks[0].criteria[0].binds must be a mapping with exactly value and reason",
+      "checks[0].criteria[0]: binds.value not_an_ai_act_duty belongs to a check with no_citation, and only to one",
+      "checks[1].title must be a non-empty string (eu-ai-act-obligations-report/v2 requires it)",
+      "checks[1].plain must be a non-empty string (eu-ai-act-obligations-report/v2 requires it)",
+      "checks[1].method must be a non-empty string (eu-ai-act-obligations-report/v2 requires it)",
+      "checks[1].applicability must be a mapping with status in_force|future",
+      "checks[1].criteria[0].binds.value must be one of ['yes', 'only_if_provider', 'only_if_condition', 'only_if_high_risk', 'not_an_ai_act_duty'], got 'nobody'",
+      "checks[1].criteria[0].binds.reason must be a non-empty string",
+      "checks[2].applicability.note must be a non-empty string",
+      "checks[2].judged_terms must be a list",
+      "checks[2].criteria[0].decidable.value must be one of ['yes', 'partly', 'no'], got 'nobody'",
+      "checks[2].criteria[0].decidable.reason must be a non-empty string",
+      "checks[2].criteria[1].applies_if must be 'high_risk', got 'low_risk'",
+      "checks[2].criteria[1]: applies_if high_risk needs binds.value only_if_high_risk",
+      "checks[2].criteria[1].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[2].criteria[2].finding must be a mapping",
+      "checks[3].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[3].criteria[0].finding.id must be a non-empty string",
+      "checks[3].criteria[0].finding.observed must be a non-empty string",
+      "checks[3].criteria[0].finding.owner_due must be a non-empty string",
+      "checks[3].criteria[0].finding.extra is not a finding member (allowed: id, observed, owner_due)",
+      "checks[4].criteria[0]: binds.value not_an_ai_act_duty belongs to a check with no_citation, and only to one",
+      "checks[4].criteria[0]: applies_if high_risk needs binds.value only_if_high_risk",
+      "checks[4].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[4].criteria[1]: binds.value only_if_high_risk needs applies_if: high_risk",
+      "checks[5].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[6].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[14].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[15].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[16].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[17].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[18].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[19].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[20].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[21].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[22].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[23].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[24].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[25].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[26].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']"
+    ]
+  },
+  "eu-broken-shapes": {
+    "issues": [
+      "precondition must be a mapping",
+      "retired must be a list",
+      "checks[0].criteria[0]: applies_if high_risk needs binds.value only_if_high_risk",
+      "checks[0].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[3].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[4].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[4].criteria[1].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[5].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[6].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[14].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[15].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[16].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[17].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[18].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[19].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[20].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[21].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[22].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[23].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[24].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[25].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']",
+      "checks[26].criteria[0].applies_if needs the pack's precondition with classification in ['not_high_risk', 'high_risk']"
+    ]
+  },
+  "eu-words": {
+    "files": {
+      "(summary)": "7c633cd7f35487c22d9fc06f716e439a03de47d17a69587a6f70ac28b9e4f827",
+      "axes.json": "2b9b855a80771ef281574d7aaa2cb8b967b95204021cdcaceac2363157192c3f",
+      "compiled.json": "1959b243d40a2ca96d13ea1ad5bca578d9fad42f1a4991aca5ed64b593c36b3f",
+      "judge-prompt.md": "c43a01fe7ae549ac2ac0b00ab96664b6b741edc26e0b564a107867040f15d255",
+      "presentation.json": "44bf2b8115665c0209f3518757f15a6a5c2ef25bc0b8daf6907ab8ed7669676e",
+      "wording.en.json": "29898864c214185b489214c3e7faf2527f0e9769414000e8969d31c2557d8228",
+      "wording.en.sha256": "98f569634379db23de2fd806fa69680c1cda1e1b749fbe05659ba188c1baf899"
+    }
+  },
+  "everyday-rules": {
+    "files": {
+      "(summary)": "c0e4ef4ed500f5efcf95f72c43df289ccab7367ff1c67edc6ae831dae4cd035a",
+      "axes.json": "7227944599b19bc9918a8e6072813e24dffc1ba9bf70c5a29d7747a490af9a2b",
+      "compiled.json": "170d719bbf94332ca8ead2cb94a4fbf861f27849e8a6cfb010175f66aa832b53",
+      "judge-prompt.md": "3077688cd3248a3eabb37c64d4c188f2b73fd435f6e5e6ba6e1f57232b458a56",
+      "presentation.json": "44bf2b8115665c0209f3518757f15a6a5c2ef25bc0b8daf6907ab8ed7669676e",
+      "wording.en.json": "eb6d439a181dd4241e623494190a7b180fc385d981cefaa9b1196adf313f839b",
+      "wording.en.sha256": "9a66b036ac0bb5ce8f3b010d16e9272b524171ae6aa7caaa294f16ac57a20ba4"
+    }
+  },
+  "inference-deals": {
+    "files": {
+      "(summary)": "cd18831082b56d1e5d9a8c94a8e4f8126e91aeb5246d7c5f7e3bce36c61f456c",
+      "compiled.json": "51bb7e0c8a7d29db45821a30b4ff82a6696d67954f4f153aa259f4faa56cf3f4"
+    }
+  },
+  "uk-fca-handbook-obligations": {
+    "files": {
+      "(summary)": "6360c763d2e47982116fabfece32a41c9680db0f64622d42546251b927ecca36",
+      "axes.json": "4a369a14d74e097094a9f659703782e58d7d5903b1f9d4ee3849ba36eada3141",
+      "compiled.json": "d98e669f84135e6279773209acb3d94073c6bdf86864d1ba9d394069a6ddbf82",
+      "judge-prompt.md": "6b8c9adcf62a6b7957470bc8299ff65554dda7a5ed61bd7adf2e099d06339535",
+      "presentation.json": "44bf2b8115665c0209f3518757f15a6a5c2ef25bc0b8daf6907ab8ed7669676e",
+      "wording.en.json": "c7e0cc76e0d10a2a9c5be3913cd37531146e33177b644745f1d2985e24eaeb66",
+      "wording.en.sha256": "a71f3d0d0af8a4a97f69044c5276ab3e93de38da48a8507ccae63432e3bcf2e2"
+    }
+  }
+}
