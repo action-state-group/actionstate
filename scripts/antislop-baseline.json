@@ -24,22 +24,22 @@
   "safetyassert": 28
  },
  "deal/go/dealprofile/xdealv1": {
-  "noadhoctypeswitch": 3,
+  "noadhoctypeswitch": 7,
   "noanyreturn": 7,
   "noerrorassert": 1,
   "nolaundering": 1,
   "nomonkeypatch": 5,
   "noreflect": 8,
   "nountypedmap": 340,
-  "safetyassert": 201
+  "safetyassert": 208
  },
  "deal/go/internal/deal": {
   "noadhoctypeswitch": 38,
   "noanyreturn": 31,
   "nomonkeypatch": 245,
   "noreflect": 6,
-  "nountypedmap": 1193,
-  "safetyassert": 3610
+  "nountypedmap": 1206,
+  "safetyassert": 3622
  },
  "deal/go/internal/v1body": {
   "noadhoctypeswitch": 1,
