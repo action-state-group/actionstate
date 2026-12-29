@@ -37,7 +37,7 @@ within() {
   rm -f "$scratch/probe.json"
   show "${probe[@]}"
   refusal=$("${probe[@]}" 2>&1) && return 0
-  outside=$(printf '%s\n' "$refusal" | sed -n "s/.*names no record of this bundle's closure: \([0-9a-f, ]*\).*/\1/p" | head -1 | tr -d ,)
+  outside=$(printf '%s\n' "$refusal" | awk -v at="names no record of this bundle's closure: " 'i = index($0, at) { if (!n++) { s = substr($0, i + length(at)); match(s, /^[0-9a-f, ]*/); print substr(s, 1, RLENGTH) } }' | tr -d ,)
   [ -n "$outside" ] || { printf '%s\n' "$refusal" >&2; exit 1; }
   for ((i = 1; i < ${#withhold[@]}; i += 2)); do
     case " $outside " in *" ${withhold[i]} "*) ;; *) keep+=(--withhold-payload "${withhold[i]}") ;; esac
