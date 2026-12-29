@@ -1,0 +1,1 @@
+- `deal list --json` puts an adjudicator's signed refusal on the open row whose every open dispute it covers; the row status stays what the sealed records say (#3643).

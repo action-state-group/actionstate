@@ -46,6 +46,47 @@ func refusedEntries(disputes []xdealv1.StatusDispute, refused []refusedDispute) 
 	return out
 }
 
+// refusedRows are the rows whose every open dispute is a marked entry, with
+// those entries' refusals: a row with one dispute still open is not refused.
+func refusedRows(disputes []xdealv1.StatusDispute, refused []refusedDispute) map[string][]adjudicatorRefusal {
+	marked := refusedEntries(disputes, refused)
+	out, standing := map[string][]adjudicatorRefusal{}, map[string]bool{}
+	for i, d := range disputes {
+		if d.Outcome != xdealv1.OutcomeOpen {
+			continue
+		}
+		if r, ok := marked[i]; ok {
+			out[d.Row] = append(out[d.Row], r)
+		} else {
+			standing[d.Row] = true
+		}
+	}
+	for row := range standing {
+		delete(out, row)
+	}
+	return out
+}
+
+// markRefusedRows puts on each listed row the refusals that cover it.
+func (s *dealSession) markRefusedRows(ctx context.Context, d *v1Deal, disputes []xdealv1.StatusDispute, rows []v1OpenRow) error {
+	if len(disputes) == 0 {
+		return nil
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return err
+	}
+	refused, err := s.refusedDisputes(ctx, d, book)
+	if err != nil {
+		return err
+	}
+	byRow := refusedRows(disputes, refused)
+	for i := range rows {
+		rows[i].AdjudicatorRefusals = byRow[rows[i].ID]
+	}
+	return nil
+}
+
 // refusedDisputes are the deal's refused dispute records, matched by the
 // record each notice names: the holder's own in book, else one received from
 // the other side.

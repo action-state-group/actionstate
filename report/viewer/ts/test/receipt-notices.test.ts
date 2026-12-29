@@ -111,7 +111,10 @@ async function drawn(bundle: Obj, edit?: (model: Obj) => void) {
   };
 }
 
-async function refusal(change: (n: Obj) => Obj = (n) => n) {
+async function refusal(
+  change: (n: Obj) => Obj = (n) => n,
+  edit?: (model: Obj) => void,
+) {
   const r = run();
   const row = (await drawn(r.bundle)).model["rows"][0].id as string;
   const notice = {
@@ -128,7 +131,7 @@ async function refusal(change: (n: Obj) => Obj = (n) => n) {
   r.bundle["extensions"]["x-deal-notices/v0"] = {
     refusals: [change(signed(notice))],
   };
-  return (await drawn(r.bundle)).notices;
+  return (await drawn(r.bundle, edit)).notices;
 }
 
 describe("a refusal and a received challenge on the receipt (#3640)", () => {
@@ -253,5 +256,28 @@ describe("a refusal and a received challenge on the receipt (#3640)", () => {
     const altered = challenge(ruled, other);
     altered["payload"]["body"]["extra"] = 1;
     expect(await shown(altered)).toBe("");
+  });
+});
+
+// The page of a copy made for someone else (#3643). No shared copy of a disputed deal is among the fixtures yet, so the
+// kept copy's model is read as the other side's.
+describe("a refusal on a copy made for someone else (#3643)", () => {
+  const shared = (model: Obj) => {
+    model["audience"] = "counterparty";
+  };
+
+  it("draws nothing for a forged notice: a bad signature, or another deal's case", async () => {
+    for (const change of [
+      (n: Obj) => ({ ...n, signature: "0".repeat(128) }),
+      (n: Obj) => signed({ ...n, case_log: caseLog("e".repeat(64)) }),
+    ])
+      expect(await refusal(change, shared)).toBe("");
+  });
+
+  // Turns red when the page carries the approved words: make it a plain test then.
+  it.fails("reads a verified one as refused by the adjudicator", async () => {
+    expect(await refusal((n) => n, shared)).toContain(
+      "Refused by the adjudicator",
+    );
   });
 });

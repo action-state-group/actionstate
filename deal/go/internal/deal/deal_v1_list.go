@@ -149,6 +149,9 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 		switch state {
 		case v1ListOpen:
 			rows := v1OpenRows(report)
+			if err := s.markRefusedRows(ctx, d, report.Disputes, rows); err != nil {
+				return dealListing{}, false, fmt.Errorf("deal %s: %w", dealID, err)
+			}
 			l.OpenStart, l.OpenRows = report.Start.State, &rows
 		case v1ListSettled:
 			l.SettledNote = v1ListSettledNote
@@ -262,6 +265,9 @@ type v1OpenRow struct {
 	Check      string  `json:"check"`
 	Due        string  `json:"due"`
 	WindowEnd  string  `json:"window_end"`
+	// AdjudicatorRefusals are the refusals that cover every open dispute on
+	// the row; absent otherwise. Status stays the sealed records'.
+	AdjudicatorRefusals []adjudicatorRefusal `json:"adjudicator_refusals,omitempty"`
 }
 
 func v1OpenRows(r xdealv1.Report) []v1OpenRow {

@@ -154,6 +154,26 @@ func TestAReceivedRefusal(t *testing.T) {
 		assert.Equal(t, xdealv1.RoleBuyer, refused[0].claimant)
 		assert.Len(t, refused[0].notice, 64)
 	})
+
+	// The list: the row's refusal beside its status, which stays the records'.
+	var rows []any
+	out, err := invoke(t, "", "deal", "list", "--profile", "deal", "--json")
+	require.NoError(t, err, out)
+	var listed []map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &listed))
+	for _, m := range listed {
+		if m["deal_id"] == h.dealID {
+			assert.Equal(t, "open", m["state"])
+			rows, _ = m["open_rows"].([]any)
+		}
+	}
+	var marked []string
+	for _, r := range rows {
+		if m := r.(map[string]any); m["adjudicator_refusals"] != nil {
+			marked = append(marked, m["id"].(string))
+		}
+	}
+	assert.Equal(t, []string{"paid_as_agreed"}, marked)
 }
 
 // onTheOwnPageAlone checks that the holder's own page carries the notices and
@@ -349,4 +369,16 @@ func TestARefusalMarksOnlyTheEntryItNames(t *testing.T) {
 	assert.Equal(t, map[int]adjudicatorRefusal{1: {NoticeDigest: "n"}}, got)
 	assert.Empty(t, refusedEntries([]xdealv1.StatusDispute{entry("delivery", xdealv1.RoleBuyer), entry("delivery", xdealv1.RoleBuyer)}, refused), "two alike: neither")
 	assert.Empty(t, refusedEntries(nil, refused))
+}
+
+// A row reads as refused only when every open dispute on it is refused.
+func TestARowIsRefusedOnlyWhenEveryOpenDisputeOnItIs(t *testing.T) {
+	entry := func(row, claimant, outcome string) xdealv1.StatusDispute {
+		return xdealv1.StatusDispute{Row: row, Claimant: claimant, Outcome: outcome}
+	}
+	refused := []refusedDispute{{row: "delivery", claimant: xdealv1.RoleBuyer, notice: "n"}}
+	mine := entry("delivery", xdealv1.RoleBuyer, xdealv1.OutcomeOpen)
+	assert.Equal(t, map[string][]adjudicatorRefusal{"delivery": {{NoticeDigest: "n"}}},
+		refusedRows([]xdealv1.StatusDispute{mine, entry("delivery", xdealv1.RoleSeller, xdealv1.OutcomeNoFinding)}, refused), "a decided one does not stand")
+	assert.Empty(t, refusedRows([]xdealv1.StatusDispute{mine, entry("delivery", xdealv1.RoleSeller, xdealv1.OutcomeOpen)}, refused), "one still open")
 }
