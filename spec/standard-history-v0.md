@@ -2281,27 +2281,34 @@ which it gives **last**, the holder gives the buyer a **registration**:
 | `holder_key` | the key the holder's card envelopes are signed with |
 | `witness_key` | the witness the agreement names |
 | `agreement` | the SHA-256 of the JCS form of the signed agreement |
-| `agreed_at` | the deal entry's `agreed_at` (§11.2) |
+| `agreed_at` | the time of the agreement as the holder gives it when it signs; a deal entry made for the sale has the same `agreed_at` (§11.2) to the minute |
 | `slice` | the range of the agreed amount (§20.1), or `null` for a sale with no amount |
 | `test` | `true` for a test or simulated order, else `false` |
 | `signature` | by `holder_key`, label `standard_history_slice/2 sale` |
 
 The buyer's software checks the signature and every member against the agreement it holds, and
-does not treat the sale as agreed without a registration that passes. It sends the registration
+does not treat the sale as agreed without a registration that passes. It refuses an `agreed_at`
+more than ten minutes from its own clock as it receives the registration, so that a sale cannot be
+dated out of a card's window, and a `test` of `true` unless the offer it accepted says the payment
+is a test, as the host profile names that mark (SH-2). It sends the registration
 to the witness, and nothing else of the deal; the holder may send it too. The witness checks the
-signature, records the registration and the time it received it, and answers with that object and
-`received_at`, signed by its own key with the label `standard_history_slice/2 receipt`.
+signature, records the registration and the time it received it, and answers with a receipt:
+`{"receipt": "standard_history_slice_receipt/1", "registration": <the signed registration>,
+"received_at", "witness_key", "signature"}`, signed with the label
+`standard_history_slice/2 receipt`.
 
 A buyer uses **one key for each holder** it deals with, so that a buyer key does not join its
 purchases from two holders.
 
 ### 21.2 The statement
 
-The holder asks the witness for a statement about one card: it hands the witness the card in its
-envelope, and the whole-shelf handover the card was counted from (§11.7). The witness signs only
-when all of these hold:
+The holder asks the witness for a statement about one card. The witness asks the holder for that
+card as any requester does (§20.1), so that it holds its own request, and the holder hands it the
+whole-shelf handover the card was counted from (§11.7). The witness signs only when all of these
+hold:
 
-- the envelope is accepted (HF §4.3) and its `responder` is the holder;
+- it accepts the card's envelope as the answer to its request (HF §4.3), and holds at least one
+  registration under the envelope's `responder`;
 - the card's `as_of` and `counts_recompute` are both `PASS` (§20.4);
 - for every registration it holds under that key, with `test` `false`, an `agreed_at` in the
   card's window and received at or before the card's `anchor_time`: the handover holds a deal
@@ -2319,7 +2326,6 @@ The statement has exactly these members:
 | `witness_key` | the witness's own key |
 | `card` | the SHA-256 of the card's octets |
 | `complete` | `true`: there is no statement that says otherwise |
-| `registered_since` | the time of the first registration the witness holds for this key |
 | `issued_at` | the time it was signed |
 | `signature` | by `witness_key`, label `standard_history_slice/2 complete` |
 
@@ -2335,10 +2341,11 @@ the reader trusts that is not the holder's; `holder_key` is the accepted envelop
 
 With a statement it accepts, a reader adds to §20.5's words:
 
-> An outside record, kept by {witness}, confirms that no sale reported to it since {date} is left
-> out.
+> An outside record, kept by {witness}, confirms that no sale reported to it for the 12 months to
+> {date} is left out.
 
-where `{witness}` is the reader's own name for that key and `{date}` is `registered_since`.
+where `{witness}` is the reader's own name for that key and `{date}` is the card's `anchor_time`,
+as §20.5 writes it. It speaks of sales agreed in those months and reported by that date.
 Without an accepted statement it says nothing of the kind, and shows the card as the holder's own
 count. A statement never changes a count, and no reader says of it that the disputes are complete.
 
