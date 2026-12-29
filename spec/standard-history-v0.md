@@ -2177,7 +2177,7 @@ holder's volume.
 A **standard card** has `card_form`, `counts_integral` and `denominator` `PASS` and no property
 `FAIL`. `as_of` and `counts_recompute` may be `NOT_CHECKED`. `envelope_binding` is `NOT_CHECKED` only
 for a card held without its envelope, and `one_per_week` only when no card of the same holder key
-and week is remembered; otherwise each is `PASS` or `FAIL`. A
+is remembered for that week or for that anchor; otherwise each is `PASS` or `FAIL`. A
 card held without its envelope is shown from the card alone, never as the answer to a request. The
 handover shows every deal, so a buyer is not normally given it, and `counts_recompute` is then
 `NOT_CHECKED`: the counts are the holder's statement. A verifier that does not know this derivation
@@ -2233,6 +2233,6 @@ decade; each way a dispute ends, provisional and final; one deal with a provisio
 ruling; an unpaid loss in another range and on an unpriced deal; an unmet row beside a disputed one
 that is not yet a loss; a test order left out; a week across a year's end; the same card twice, a second
 card for one slice and week, then the second again (still `FAIL`), and two slices with different
-anchors. As
+anchors, and one anchor given a time in another week. As
 negatives: an exact number of deals on the card, a second range, another window, a token that does
 not match the slice, and an unknown requester asking for `/9` or for the handover.
