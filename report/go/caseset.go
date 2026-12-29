@@ -335,6 +335,8 @@ type CaseSetInput struct {
 type CaseSetFile struct {
 	Records int
 	Names   map[string]bool
+	// IDs are the record ids alone.
+	IDs map[string]bool
 	// Unread is true when a record's header is withheld, so only its id was
 	// compared.
 	Unread bool
@@ -905,15 +907,25 @@ func overlapSentence(book [][]string, entries uint64, file *CaseSetFile) string 
 	if file == nil || uint64(len(book)) != entries {
 		return ""
 	}
-	shared := 0
+	shared, byID := 0, 0
 	for _, names := range book {
 		if slices.ContainsFunc(names, func(n string) bool { return file.Names[n] }) {
 			shared++
+		}
+		// names[0] is the record's own id.
+		if file.IDs[names[0]] {
+			byID++
 		}
 	}
 	// The sentence claims no more than was compared.
 	opening, none := " ", "None"
 	if file.Unread {
+		// Only record ids were compared over the whole file. A Capsule found
+		// under another record id leaves no number to state by record id,
+		// and no whole count of Capsules, so nothing is said.
+		if shared != byID {
+			return ""
+		}
 		opening, none = " By record id, ", "none"
 	}
 	switch shared {
@@ -1131,9 +1143,9 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 	// this copy withholds (every built copy carries some: the log's own
 	// index and disclosure records) cannot be read for a Capsule it
 	// publishes, and the sentence then says it compared record ids.
-	in.File = &CaseSetFile{Records: len(verified.Records), Names: map[string]bool{}}
+	in.File = &CaseSetFile{Records: len(verified.Records), Names: map[string]bool{}, IDs: map[string]bool{}}
 	for _, r := range verified.Records {
-		in.File.Names[r.RecordID] = true
+		in.File.Names[r.RecordID], in.File.IDs[r.RecordID] = true, true
 		in.File.Unread = in.File.Unread || r.Header == nil || !r.HeaderVerified
 		if r.Header != nil && r.HeaderVerified {
 			for _, n := range recordNames(r) {

@@ -1390,14 +1390,15 @@ func TestACaseLineSaysWhetherItsRecordsAreAlsoInTheFile(t *testing.T) {
 		assert.Regexp(t, `its own book, the records of this one conversation, holds 6 at its signed checkpoint, 1 of them a published Capsule, .*\. By record id, none of the 6 is counted in this file's \d+\.$`, line.Line)
 	})
 	t.Run("a Capsule published into both books", func(t *testing.T) {
-		assert.Regexp(t, `\. By record id, 1 of the 6 is also among this file's \d+\.$`, build(t, true).Line)
+		assert.Regexp(t, `older logs\.$`, build(t, true).Line, "the Capsule is found, and sealed records leave no count to state")
 	})
 	t.Run("the plural, and nothing when not every record was compared", func(t *testing.T) {
-		file := &CaseSetFile{Records: 11, Names: map[string]bool{"a": true, "c": true}}
+		file := &CaseSetFile{Records: 11, Names: map[string]bool{"a": true, "c": true}, IDs: map[string]bool{"a": true}}
 		book := [][]string{{"a"}, {"b", "c"}, {"d"}}
 		assert.Equal(t, " 2 of the 3 are also among this file's 11.", overlapSentence(book, 3, file))
-		unread := &CaseSetFile{Records: 11, Names: file.Names, Unread: true}
-		assert.Equal(t, " By record id, 2 of the 3 are also among this file's 11.", overlapSentence(book, 3, unread))
+		unread := &CaseSetFile{Records: 11, Names: file.Names, IDs: file.IDs, Unread: true}
+		assert.Equal(t, " By record id, 1 of the 2 is also among this file's 11.", overlapSentence([][]string{{"a"}, {"z"}}, 2, unread))
+		assert.Empty(t, overlapSentence(book, 3, unread), "a Capsule found under another record id: no count can be stated")
 		assert.Equal(t, " By record id, none of the 1 is counted in this file's 11.", overlapSentence([][]string{{"z"}}, 1, unread))
 		assert.Equal(t, " None of the 1 is counted in this file's 11.", overlapSentence([][]string{{"z"}}, 1, file))
 		assert.Empty(t, overlapSentence(book, 4, file))
