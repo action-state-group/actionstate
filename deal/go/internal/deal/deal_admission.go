@@ -217,7 +217,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		// One already read as theirs on this order and not admitted, for
 		// want of a trusted time too, is not replaced by one that is not.
 		for _, e := range events {
-			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && ev.Card.State == servedCardVerified {
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && ev.Card.State == servedCardVerified && !showsNoHistory(ev) {
 				return s.refusedByRules("retail.refused.buyer_card_missing", "the buyer showed a History card for this order that the selling rules did not pass, so it is not decided on one that is not tied to them")
 			}
 		}
@@ -545,6 +545,9 @@ func (c servedCard) wire() *retailCard {
 // cardFreshRow is the pack's row on a card's age.
 const cardFreshRow = "card-fresh"
 
+// cardHistoryRow is the selling pack's recorded row on the deals a card shows.
+const cardHistoryRow = "card-history"
+
 // failedRows says, for a card that verified, which card rows it did not pass
 // and why; "" when it passed them all. A card of no known time already says
 // so in its reason.
@@ -685,7 +688,7 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 		for _, e := range slices.Backward(events) {
 			// For a sale only a card that was read counts as shown: one the
 			// rules could not use costs no more than none.
-			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && (!facts.sale || ev.Card.State == servedCardVerified) {
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && (!facts.sale || ev.Card.State == servedCardVerified && !showsNoHistory(ev)) {
 				if facts.sale {
 					return nil, s.refusedByRules("retail.refused.buyer_card_missing", "the buyer showed a History card for this order, so it is not decided as if there were none")
 				}
@@ -772,6 +775,31 @@ func (s *dealSession) failedCardHeld(ctx context.Context, shop []string, sale bo
 		}
 	}
 	return failed, nil
+}
+
+// showsNoHistory reports a card that passed every rule but the history one,
+// which counts as no card (actionstate#3586). One that cannot be read is not
+// reported as such.
+func showsNoHistory(ev *dealAdmission) bool {
+	timeless, others, err := cardRowsFailed(ev)
+	if err != nil || timeless || others {
+		return false
+	}
+	var out struct {
+		Rows []struct {
+			Row    string `json:"row"`
+			Result string `json:"result"`
+		} `json:"rows"`
+	}
+	if json.Unmarshal(ev.Output, &out) != nil {
+		return false
+	}
+	for _, r := range out.Rows {
+		if r.Row == cardHistoryRow {
+			return r.Result != admission.Pass
+		}
+	}
+	return false
 }
 
 // cardRowsFailed reads which card rows of an admission's pack did not pass:

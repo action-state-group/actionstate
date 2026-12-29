@@ -122,3 +122,32 @@ func TestAServedCardsDealsReachTheRules(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, in.Card.Bands, 1)
 }
+
+// An order refused over the no-card amount on a card with no history is
+// decided again as no card, at the amounts then in force.
+func TestACardWithNoHistoryNeedNotBeShownAgain(t *testing.T) {
+	pack := testSellerPack(t)
+	s := newSellerSaleAt(t, 500000)
+	c := cardServedBy(t, &handshakeV1{seller: s.buyer}, "standard_history/7")
+	s.sellerWith(t, pack, c)
+	keys := pinApprover(t)
+	approve := func(amounts ...string) {
+		t.Helper()
+		args := append([]string{"--profile", "deal", "deal", "pack", "approve", "--pack", pack}, amounts...)
+		out, err := invoke(t, "", args...)
+		require.ErrorIs(t, err, evidencecli.ErrPaused, out)
+		caps := checkLogCapsules(t)
+		answer := caps[len(caps)-1]
+		out, err = invoke(t, "", append(args, "--approval", humanAnswer(t, keys.person, answer.Payload, answer.ID, "allow"))...)
+		require.NoError(t, err, out)
+	}
+	approve()
+	res, err := admitSale(t, s.dealID, pack, "--card", c.answer, "--card-anchor", c.anchor)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, "$5,000 is over the no-card amount: %v", res)
+
+	dealRun(t, "pack", "withdraw", "--pack", pack)
+	approve("--under-missed", "10", "--under-no-card", "10000", "--under-card", "100000")
+	res, err = admitSale(t, s.dealID, pack)
+	require.NoError(t, err, "%v", res)
+	assert.Equal(t, "GO", res["verdict"])
+}
