@@ -114,3 +114,26 @@ describe("a business holder's card with its entries and no check reports", () =>
     expect(() => api.checkCard(clone(c.card), c.policy, c.as_of, c.deals, c.derivation, null)).toThrow(/settlement_reports/u);
   });
 });
+
+describe("the taken-in sentence on a card that counts by kind (actionstate#3792)", () => {
+  const zero = (v) => (typeof v === "number" ? 0 : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, zero(x)])) : v);
+  const marks = (names) => {
+    const card = clone(set.cases.find((c) => c.id === "label-only").inputs.card);
+    for (const side of names) card.disputes[side] = zero(card.disputes[side]);
+    if (names.includes("received")) card.unanswered = zero(card.unanswered);
+    if (names.includes("raised")) card.condition_claims = zero(card.condition_claims);
+    const loaded = load();
+    const model = JSON.parse(JSON.stringify(loaded.api.buildModelSync(contextOf({ ...SHELL, card }, { withDeals: false }))));
+    const host = renderAll(loaded, model);
+    return [host.L0, host.L1].flatMap((r) => [...r.querySelectorAll('[data-sh-kind-line="condition-claims"], [data-sh-kind-line="rulings"], [data-sh-kind-line="unanswered"], [data-dispute-side], [data-sh-disputes-taken-in-only]')]);
+  };
+
+  for (const [name, zeroed] of [["both sides", []], ["no received dispute", ["received"]], ["no dispute at all", ["raised", "received"]]]) {
+    it(`stands once, after the last count: ${name}`, () => {
+      const found = marks(zeroed);
+      expect(found.length).toBeGreaterThan(1);
+      expect(found.filter((e) => e.hasAttribute("data-sh-disputes-taken-in-only")).length).toBe(1);
+      expect(found.at(-1).hasAttribute("data-sh-disputes-taken-in-only")).toBe(true);
+    });
+  }
+});

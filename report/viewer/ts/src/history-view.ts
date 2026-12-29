@@ -3825,15 +3825,14 @@ function drawCardParts(f: CardFrame): CardParts {
   };
   // Each line is one sentence of the viewer's own words with every count beside its total (Sherlock2's wording for the
   // /6 card, #1561); the holder's own page says "you" where the shared copy says "the holder", as the shop line does.
-  // Said once on a page that prints a count of disputes (actionstate#3792): after the counts by kind, else under the
-  // received disputes.
+  // Said once on a page that prints a count of disputes, after the last one (actionstate#3792): under the received
+  // disputes when the page has that line, else after the counts by kind.
   const takenInOnly = (): HistoryElement =>
     el(
       "p",
       { class: "cvh-hero-note", "data-history": "disputes-taken-in-only" },
       say("disputes.taken_in_only"),
     );
-  let takenInSaid = false;
   const kindNotes = (): HistoryElement[] => {
     const k = obj.kinds;
     if (k === undefined) return [];
@@ -3952,7 +3951,7 @@ function drawCardParts(f: CardFrame): CardParts {
         },
         false,
       ),
-      ((takenInSaid = true), takenInOnly()),
+      ...(failed || disputesLine() === null ? [takenInOnly()] : []),
     ];
   };
   const slotNum = (s: Slot, which: "k" | "n"): string =>
@@ -5916,7 +5915,7 @@ function drawCardParts(f: CardFrame): CardParts {
             "section",
             { class: "cvh-disputes" },
             line,
-            line !== null && !takenInSaid ? takenInOnly() : null,
+            line === null ? null : takenInOnly(),
             ...more,
           );
     })(),
