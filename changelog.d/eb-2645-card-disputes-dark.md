@@ -5,3 +5,5 @@
   print stays light (actionstate#2645).
 - The History card says "not settled yet" where it said "we couldn't tell" and "unsure", explains what that
   means, and, where it records disputes, says how many are open (actionstate#2645).
+- The History card names its own level and says that only deals carried into its log, if any, are covered before
+  its start date; on a wide screen the card stands beside its notes without a blank column (actionstate#4185).
