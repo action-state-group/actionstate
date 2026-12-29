@@ -234,8 +234,11 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if ext == nil || report == nil {
 		return bad("the bundle carries no %s or no %s extension", Profile, dealprofile.ReportExtension)
 	}
+	// A value this version does not know is the verdict only once every
+	// check has passed, so the reading goes on past it.
+	var u unknownValues
 	read, _, err := verifyReportBundle(report, ext, true)
-	if err != nil {
+	if err := u.passes(err); err != nil {
 		return DisputeRead{}, err
 	}
 	var x ReportBundle
@@ -262,7 +265,6 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err != nil {
 		return bad("the yes's checkpoint: %v", err)
 	}
-	var u unknownValues
 	if _, err := verifyJournalRecord(d.Record, d.RecordID, d.Header, d.Capsule, d.Inclusion, signed, &u); err != nil {
 		return bad("the yes: %v", err)
 	}
@@ -356,8 +358,6 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err != nil {
 		return bad("%v", err)
 	}
-	// A leaf format no reader takes leaves the yes's proof unchecked: that
-	// is the verdict once every other check has passed.
 	if err := u.verdict(nil); err != nil {
 		return DisputeRead{}, err
 	}

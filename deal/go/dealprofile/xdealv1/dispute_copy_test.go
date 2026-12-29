@@ -575,3 +575,18 @@ func TestDisputeCopyRefusals(t *testing.T) {
 		}
 	}
 }
+
+// An unknown value in the report does not stop the reading of the dispute
+// copy: a later check that fails is the verdict.
+func TestDisputeCopyUnknownValueHidesNoFailure(t *testing.T) {
+	file := disputeCopy(t, func(c *disputeCase) { c.report.RowsState = "later" }, nil)
+
+	_, err := VerifyDisputeCopy(file, disputeDefinition(t))
+	var unknown *UnknownValueError
+	require.ErrorAs(t, err, &unknown)
+	assert.Equal(t, fieldRowsState, unknown.Field)
+
+	_, err = VerifyDisputeCopy(file, []byte(strings.Replace(string(disputeDefinition(t)), "You say what did not arrive", "You say nothing", 1)))
+	require.ErrorContains(t, err, "definition_digest")
+	assert.False(t, errors.As(err, &unknown), "a failed check is not an unknown value")
+}
