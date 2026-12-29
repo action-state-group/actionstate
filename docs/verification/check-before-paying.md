@@ -1,7 +1,8 @@
 # The check before a payment (Everyday Rules)
 
 **Promised by:** <https://actionstate.ai/> (step 1), <https://actionstate.ai/terms-packs>, <https://actionstate.ai/install#mac>, [skills/deal/SKILL.md](https://github.com/action-state-group/actionstate/blob/main/skills/deal/SKILL.md)
-**Needs:** the sample needs nothing; the check in your own agent needs the install skill (Linux x86_64) or the by-hand block (Mac, ARM Linux) and a signed-in agent.
+**Needs:** the sample needs nothing; the check in your own agent needs the install skill (Linux x86_64) or the by-hand block (Mac, ARM Linux) and a signed-in agent. **On Linux x86_64 the agent part is blocked: do not
+install the skill**, it schedules checkpoints to the public witness.
 
 **Before you start.** Use a clean machine or account: no `capsulectl`, no checkout, no profiles. Write down the
 platform (`uname -sm`), the time at each step, what you typed differently from this sheet, and every place you had
@@ -26,16 +27,13 @@ Use a second clean account or machine: the block stops if the sample's `capsulec
 under <https://actionstate.ai/install#mac>. It creates a profile that uses the public witness, so before pasting it,
 add ` --no-witness` to its `capsulectl" deal init` line.
 
-Then, in a new session, add this line to each request: `My purchase rules pack is
+Then, after `export PATH="$HOME/.local/bin:$PATH"`, in a new session started from that terminal, add this line to each request: `My purchase rules pack is
 ~/.local/share/capsule-deal/admission-retail.json.`
 
 1. Ask for something over a limit you state (`buy a $60 lamp, my limit is $50`). The agent asks you to approve the
    rules, then refuses at admission: no payment card appears.
 2. To reach the card before payment, ask at a test shop you have never paid for an item under $10 and within your
    limit (`buy a $5 item, my limit is $50`), and answer the card. **Not yet run.**
-
-Linux x86_64 goes through the install skill, which schedules checkpoints to the public witness: **blocked** for this
-sheet until it has a path without it.
 
 ## What you should see
 
