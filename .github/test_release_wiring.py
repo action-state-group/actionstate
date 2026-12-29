@@ -379,7 +379,11 @@ def test_the_release_notes_are_read_from_the_tagged_commit_and_hold_no_draft_mar
     # Only text true for every release is here (actionstate#4061): the publisher adds what changed. So the body
     # names no version but this release's and its core's, and carries no per-release section.
     assert not re.search(r"\*\*(?:What is new|What changed|Fixed|Known limit|Do this first)", rendered)
-    assert set(re.findall(r"(?<![\w.])v?\d+\.\d+\.\d+(?![\w.])", rendered.replace("capsulectl/v0.1", "capsulectl/x"))) <= {"9.8.7", "v6.5.4"}
+    versions = re.compile(r"(?<![\w.])v?\d+\.\d+\.\d+(?!\.?\w)")
+    assert versions.findall("Update capsulectl to v0.1.27. See capsulectl/v0.1.28, since 0.45.0.") == ["v0.1.27", "v0.1.28", "0.45.0"]
+    assert set(versions.findall(rendered)) <= {"9.8.7", "v6.5.4"}
+    # A reader of the block is warned before the command that replaces the actionstate.ai page's plugin.
+    assert rendered.index("installed the plugins through actionstate.ai") < rendered.index("install ./capsulectl-actionstate-")
     # The install commands run as typed (actionstate#4068): a path for plugin install, and the archives as their own step.
     commands = [line.strip() for line in rendered.splitlines() if line.strip().startswith("capsulectl plugin install ")]
     assert commands and all(c.split()[3].startswith("./") for c in commands)
