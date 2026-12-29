@@ -50,7 +50,7 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 		// The party alone: a changed account is not a first dealing.
 		toThem = true
 		samePayee := paid.Payee == paying.Payee || sameID("payee", paid.Payee, paying.Payee)
-		if samePayee && snap.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && strings.EqualFold(cli.FirstNonEmpty(a.Currency, state.open.Terms.Currency, currency), currency) {
+		if samePayee && snap.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && strings.EqualFold(cli.FirstNonEmpty(a.Currency, state.open.Terms.Currency), currency) {
 			sameAmountAt = se.Event.At
 		}
 	}

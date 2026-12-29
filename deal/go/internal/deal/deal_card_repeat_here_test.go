@@ -88,6 +88,10 @@ func TestPaidInThisDealReadsNameAloneAndDealCurrency(t *testing.T) {
 	assert.NotEmpty(t, at, "an act with no currency is in the deal's")
 	_, at = paidInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: amount(3000)}, "EUR", events)
 	assert.Empty(t, at, "it is sealed in the deal's currency, not the check's")
+	bare := state
+	bare.open.Terms.Currency = ""
+	_, at = paidInThisDeal(bare, dealSnapshot{Action: "pay", AmountMinor: amount(3000)}, "USD", []sealedEvent{{Event: dealEvent{Kind: "open", Open: &bare.open}}, events[1]})
+	assert.Empty(t, at, "a payment sealed with no currency is claimed in none")
 	_, at = paidInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: amount(3000), Who: &dealWho{Payee: "ACCT-1"}}, "USD", events)
 	assert.NotEmpty(t, at, "the same payee written another way")
 }
