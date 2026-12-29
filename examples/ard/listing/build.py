@@ -115,7 +115,7 @@ def public_entry(name: str, own: dict, octets: bytes, origin: str, publisher: st
                 "type": ard.PROFILE, "uri": uri, "mediaType": ard.MEDIA,
                 "digest": "sha256:" + hashlib.sha256(octets).hexdigest(), "description": ard.DESCRIPTION}]},
             # the seller's own offer without its catalog link: that names the demo stage on the buyer's own computer
-            "x-demo-offer": {k: offer[k] for k in ("item", "price_msat", "currency") if k in offer}}
+            "x-demo-offer": {k: offer[k] for k in ("item", "price_msat", "currency", "payment") if k in offer}}
 
 
 def build(origin: str, publisher: str, sources: dict[str, str] = SOURCES,

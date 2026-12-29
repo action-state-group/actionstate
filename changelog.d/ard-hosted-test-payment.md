@@ -1,0 +1,1 @@
+- The hosted demo sellers' listing says how they are paid: a test payment, agreed as a refundable card and marked as a test in the offer, so a buyer whose rules ask for a refundable card can buy from them. They record every payment as simulated. The demo's order numbers have letters only, since a long run of digits is refused as a phone number (#4161, #4158)
