@@ -888,6 +888,26 @@ it("says whether a person's yes is on record, the worst any claim states (#3944)
   expect(judgeLine(await tallyJudges(new Map(), mixed)).text).toContain(
     "approval of these criteria is not on record",
   );
+  // Nor is a claim tiered recomputed whose cited report names a judge.
+  const tiered = [
+    { id: claims[0]!.id, evidence: [] },
+    { id: "pinned", tier: "recomputed", evidence: [{ digest: "d1" }] },
+  ] as unknown as ResultClaim[];
+  registerStatedJudgePins({ claims: tiered }, doc);
+  const report = new Map([
+    [
+      "d1",
+      {
+        agentInput: {
+          state: "disclosed",
+          payload: { judge_pin_digest: "ab".repeat(32) },
+        },
+      },
+    ],
+  ]) as unknown as Parameters<typeof tallyJudges>[0];
+  expect(judgeLine(await tallyJudges(report, tiered)).text).toContain(
+    "approval of these criteria is not on record",
+  );
   // A status the page does not know is no yes.
   expect(await read(3)).toContain(
     "approval of these criteria is not on record",

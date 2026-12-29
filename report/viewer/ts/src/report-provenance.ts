@@ -380,7 +380,12 @@ export async function tallyJudges(
   // Where any claim states a status, a judged claim that states none is not approved.
   const said = new Set(
     claims
-      .filter((c) => c.type !== "calibration" && c.tier !== "recomputed")
+      .filter(
+        (c) =>
+          c.type !== "calibration" &&
+          // A claim the page counts a judge for is judged, whatever its tier says.
+          (c.tier !== "recomputed" || claimJudgePin(records, c) !== undefined),
+      )
       .map((c) => approvals.get(c)),
   );
   const approval = claims.some((c) => approvals.has(c))
