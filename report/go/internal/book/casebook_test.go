@@ -116,7 +116,7 @@ func TestCaseBooksPlaceEachCase(t *testing.T) {
 	// retained some (evidencebook#1273).
 	assert.NotContains(t, result.Summary, "sealed 0")
 	assert.Contains(t, result.Summary, "Records sealed on their own are kept in each case's own book")
-	assert.Contains(t, a.Summary, "sealed 2 of them as records of their own")
+	assert.Contains(t, a.Summary, "sealed 2 records of their own")
 	assert.Empty(t, b.Retained)
 	assert.Contains(t, strings.Join(b.Notes, "\n"), "the source names no person for this case: the task names no user")
 	assert.Contains(t, strings.Join(a.Notes, "\n"), "commits the id")
@@ -190,7 +190,7 @@ func TestCaseBooksRepeatAndRecovery(t *testing.T) {
 		assert.Equal(t, caseOf(t, first, id).ImportRecordID, c.ImportRecordID, "its earlier import record stands")
 	}
 	assert.Empty(t, again.TierA, "the pass record digests nothing twice")
-	assert.NotContains(t, again.Summary, "sealed 0 of them", "the pass counts no Tier B of its own")
+	assert.NotContains(t, again.Summary, "sealed 0 records", "the pass counts no Tier B of its own")
 	assert.Equal(t, 3, again.RereadVerified)
 
 	// The next pass's oldest row is cursor 5: cursors 3..4 were lost

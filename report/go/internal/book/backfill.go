@@ -982,7 +982,7 @@ func appendBackfillImport(ctx context.Context, book *evidencebook.Book, st backf
 }
 
 func backfillSummary(st backfillImport) string {
-	return fmt.Sprintf("Digested %d new host records and sealed %d of them as records of their own (%d already sealed, %d re-read rows verified); %d refused, %d anomalies, %d gaps declared. "+backfillSummaryLimits,
+	return fmt.Sprintf("Digested %d new host records and sealed %d records of their own (%d already sealed, %d re-read rows verified); %d refused, %d anomalies, %d gaps declared. "+backfillSummaryLimits,
 		len(st.TierA), len(st.Retained), st.AlreadyRetained, st.RereadVerified, len(st.Refused), len(st.Anomalies), len(st.Gaps))
 }
 
