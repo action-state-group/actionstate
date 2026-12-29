@@ -262,6 +262,17 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     expect(
       dealFailureHeading(bundle("buyer", { as_of: "x" }), () => undefined).asOf,
     ).toBeUndefined();
+    for (const records of [[null], [{}], [{ capsule_id: "" }]])
+      expect(
+        dealRecordsWord(
+          {
+            extensions: {
+              "x-deal-v1-counterparty-half": { bundle: { records } },
+            },
+          },
+          1,
+        ),
+      ).toBe("1 record in this file");
     expect(dealRecordsWord({}, 1)).toBe("1 record in this file");
     const causes = (failed: string[], mismatch = true): string[] =>
       dealFailureCauses({
@@ -365,7 +376,13 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
   });
 
   it("a date the page cannot read draws no time line and does not break the page", async () => {
-    for (const written of ["2026-11-6", "2026-11-6T09:00:00Z", "soon", ""]) {
+    for (const written of [
+      "2026-11-6",
+      "2026-11-6T09:00:00Z",
+      "0000-11-06T09:00:00Z",
+      "soon",
+      "",
+    ]) {
       expect(sealedInstant(written)).toBeUndefined();
       const root = await drawChanged("tampered", (bundle) => {
         (

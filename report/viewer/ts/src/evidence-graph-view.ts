@@ -560,7 +560,9 @@ export function sealedInstant(written: string): Date | undefined {
   const day = written.slice(0, 10);
   const at = new Date(written);
   // `Date` reads some forms ("2026-11-6") whose first ten characters are no day.
-  return Number.isNaN(at.getTime()) ||
+  // A year before 1000 (0000 reads as "1") would be written as another year.
+  return day < "1000" ||
+    Number.isNaN(at.getTime()) ||
     Number.isNaN(Date.parse(`${day}T00:00:00Z`)) ||
     written.slice(11, 13) > "23" ||
     new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day

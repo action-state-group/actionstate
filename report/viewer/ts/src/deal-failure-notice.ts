@@ -190,7 +190,13 @@ export function dealRecordsWord(bundle: unknown, count: number): string {
   const words = `${count} ${count === 1 ? "record" : "records"} in this file`;
   const half = obj(obj(bundle)["extensions"])["x-deal-v1-counterparty-half"];
   const theirs = obj(obj(half)["bundle"])["records"];
-  return Array.isArray(theirs) && theirs.length > 0
+  const carried =
+    Array.isArray(theirs) &&
+    theirs.some((r) => {
+      const id = obj(r)["capsule_id"];
+      return typeof id === "string" && id !== "";
+    });
+  return carried
     ? `${words}, and, as the file says, the other side's signed agreement`
     : words;
 }
