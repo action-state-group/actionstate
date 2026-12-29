@@ -32,8 +32,8 @@ func TestShippedSkillsKeepTheJSONOutput(t *testing.T) {
 			if strings.Contains(path, "skills/otel-capsules/") || !strings.Contains(text, "capsulectl ") {
 				continue
 			}
-			if !strings.Contains(text, "CAPSULECTL_JSON=1") {
-				t.Errorf("%s runs capsulectl without setting CAPSULECTL_JSON=1", path)
+			if !strings.Contains(text, "export CAPSULECTL_JSON=1") {
+				t.Errorf("%s runs capsulectl without exporting CAPSULECTL_JSON=1", path)
 			}
 		}
 	}
