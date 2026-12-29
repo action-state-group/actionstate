@@ -2281,15 +2281,14 @@ which it gives **last**, the holder gives the buyer a **registration**:
 | `holder_key` | the key the holder's card envelopes are signed with |
 | `witness_key` | the witness the agreement names |
 | `agreement` | the SHA-256 of the JCS form of the signed agreement |
-| `agreed_at` | the time of the agreement as the holder gives it when it signs; a deal entry made for the sale has the same `agreed_at` (§11.2) to the minute |
+| `agreed_at` | the time of the agreement as the holder gives it when it signs; a deal entry made for the sale has the identical `agreed_at` (§11.2), to the second (§1) |
 | `slice` | the range of the agreed amount (§20.1), or `null` for a sale with no amount |
 | `test` | `true` for a test or simulated order, else `false` |
 | `signature` | by `holder_key`, label `standard_history_slice/2 sale` |
 
 The buyer's software checks the signature and every member against the agreement it holds, and
 does not treat the sale as agreed without a registration that passes. It refuses an `agreed_at`
-more than ten minutes from its own clock as it receives the registration, so that a sale cannot be
-dated out of a card's window, and a `test` of `true` unless the offer it accepted says the payment
+more than ten minutes from its own clock as it receives the registration, and a `test` of `true` unless the offer it accepted says the payment
 is a test, as the host profile names that mark (SH-2). It sends the registration
 to the witness, and nothing else of the deal; the holder may send it too. The witness checks the
 signature, records the registration and the time it received it, and answers with a receipt:
@@ -2315,7 +2314,9 @@ hold:
   entry whose agreement has that digest, whose `role` is `provided`, and whose `agreed_at` and
   amount range are the registration's.
 
-A registration received after `anchor_time` is left to the next week's card.
+A registration received after `anchor_time` is left to the next week's card. `agreed_at` alone
+places a sale in or out of the window, so the ten minutes a buyer allows (§21.1) let a holder move
+a sale agreed within ten minutes of either end of the window out of it.
 
 The statement has exactly these members:
 
@@ -2345,7 +2346,8 @@ With a statement it accepts, a reader adds to §20.5's words:
 > {date} is left out.
 
 where `{witness}` is the reader's own name for that key and `{date}` is the card's `anchor_time`,
-as §20.5 writes it. It speaks of sales agreed in those months and reported by that date.
+as §20.5 writes it. It speaks of sales dated in those months and reported by that date; a sale
+agreed within ten minutes of either end may have been dated outside them (§21.2).
 Without an accepted statement it says nothing of the kind, and shows the card as the holder's own
 count. A statement never changes a count, and no reader says of it that the disputes are complete.
 
