@@ -39,10 +39,10 @@ func TestDisputeCopyIsMadeAfterAYes(t *testing.T) {
 	id := shown["proposal_id"].(string)
 	say := shown["say"].(string)
 	for _, want := range []string{"Nothing has been made or approved yet", "for Card issuer", "the buyer says they cancelled and were still charged", "It will not hold the words you used",
-		"a file you have handed over cannot be taken back", "not tied to a key of theirs", out, "Saying yes also says that Card issuer is not the other party", "Say yes to have this copy made."} {
+		"a file you have handed over cannot be taken back", "not tied to a key of theirs", out, "By saying yes you also state that Card issuer is not Kettle Shop, the other side of this deal.", "Say yes to have this copy made."} {
 		assert.Contains(t, say, want)
 	}
-	assert.Contains(t, say, "met, but its record does not go with this copy")
+	assert.Contains(t, say, "met in your records, but the record that shows it does not go with this copy, so Card issuer cannot check it")
 	assert.NoFileExists(t, out)
 
 	dealRun(t, append(args, "--confirm", id)...)
@@ -111,7 +111,10 @@ func TestDisputeCopyOfASeller(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "dispute.json")
 	args := []string{"report", "--deal", h.dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.6", "--bundle", out}
 	shown := dealRun(t, args...)
-	dealRun(t, append(args, "--confirm", shown["proposal_id"].(string))...)
+	assert.Contains(t, shown["say"], "is not the buyer, the other side of this deal.")
+	assert.Contains(t, shown["say"], "a payment record")
+	made := dealRun(t, append(args, "--confirm", shown["proposal_id"].(string))...)
+	assert.Contains(t, made["say"], "The copy has been written to "+out)
 	file, err := os.ReadFile(out)
 	require.NoError(t, err)
 	read, err := xdealv1.VerifyDisputeCopy(file, nil)

@@ -56,6 +56,8 @@ type disputeProposal struct {
 	Yes     xdealv1.DisclosureYesBody `json:"yes"`
 	// Held is how many records the deal book had when the copy was built.
 	Held int `json:"held"`
+	// OtherSide is the shop's name when you bought; empty when you sold.
+	OtherSide string `json:"other_side,omitempty"`
 	// Statements are the pack's words for each point, by row id.
 	Statements map[string]string `json:"statements"`
 	// Book is what the copy carries, for the share gate's own identifiers.
@@ -221,6 +223,11 @@ func (s *dealSession) proposeDisputeCopy(ctx context.Context, req disputeRequest
 	p.Held = len(own)
 	if p.ID, err = p.id(); err != nil {
 		return none, err
+	}
+	for _, sealed := range events {
+		if ev := sealed.Event; ag.Role == xdealv1.RoleBuyer && ev.Seller != nil && ev.Seller.Name != "" {
+			p.OtherSide = ev.Seller.Name
+		}
 	}
 	name, err := disputeFileName(s.p, req.DealID)
 	if err != nil {
@@ -670,28 +677,42 @@ func disputeProposalLines(w cli.Wording, p disputeProposal, reason string) strin
 	if p.Book.Offer != nil {
 		records = append(records, w.Line("report.dispute.record.offer", nil))
 	}
-	kinds := []string{}
+	var others []string
 	for _, pair := range p.Book.ReliedOn {
-		if r, err := xdealv1.VerifyBook(pair); err == nil {
-			kinds = append(kinds, strings.ReplaceAll(r.Record.Block.RecordType, "_", " "))
+		r, err := xdealv1.VerifyBook(pair)
+		if err != nil {
+			continue
 		}
+		// A kind with no plain name is not named by its code.
+		kind := "other"
+		switch r.Record.Block.RecordType {
+		case xdealv1.TypePerform:
+			kind = "perform"
+		case xdealv1.TypeSettle:
+			kind = "settle"
+		case xdealv1.TypeStatement:
+			kind = "statement"
+		}
+		others = append(others, w.Line("report.dispute.record."+kind, nil))
 	}
-	slices.Sort(kinds)
-	for _, kind := range kinds {
-		records = append(records, w.Line("report.dispute.record.other", cli.V{"kind": kind}))
-	}
+	slices.Sort(others)
+	records = append(records, others...)
 	var points []string
 	for _, row := range p.Rows {
 		state := row.Verdict
 		if state == readiness.Met && !row.Disclosed {
 			state = "met_no_record"
 		}
-		points = append(points, w.Line("report.dispute.point", cli.V{"point": p.Statements[row.ID], "state": w.Line("report.dispute.state."+state, nil)}))
+		points = append(points, w.Line("report.dispute.point", cli.V{"point": p.Statements[row.ID], "state": w.Line("report.dispute.state."+state, cli.V{"reader": reader})}))
 	}
 	tied := ""
 	if p.Reader.Key == "" {
 		tied = " " + w.Line("say.dispute.name_only", cli.V{"reader": reader})
 	}
-	return w.Line("say.dispute.propose", cli.V{"reader": reader, "reason": reason, "edition": p.Edition,
+	shop := p.OtherSide
+	if shop == "" {
+		shop = w.Line("report.dispute.other_side_buyer", nil)
+	}
+	return w.Line("say.dispute.propose", cli.V{"shop": shop, "reader": reader, "reason": reason, "edition": p.Edition,
 		"records": strings.Join(records, ", "), "points": strings.Join(points, "; "), "tied": tied, "file": p.Out})
 }
