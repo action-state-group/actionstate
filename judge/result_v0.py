@@ -122,6 +122,12 @@ def applies_from_date(value, where="applies_from"):
     return value
 
 
+def sealed_spelling(generated_at):
+    """`generated_at` as a Result carries it: section 4.3 allows `t` and `z`, but `capsulectl book result
+    build` reads it with Go's time.RFC3339, which takes only the capitals (#1797, #863)."""
+    return generated_at.upper() if isinstance(generated_at, str) else generated_at
+
+
 def as_of_date(generated_at):
     """The UTC calendar date (YYYY-MM-DD) of `generated_at`, read by section 4.3's grammar as AAC's
     checker reads it (schemas/check_evidence_result_examples.py `_utc_date`): an RFC 3339 date-time
@@ -499,7 +505,7 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     _refuse_no_claims(claims, f"case {case_id!r}")
     document = {
         "result_version": "evidence-result-v0",
-        "generated_at": generated_at,
+        "generated_at": sealed_spelling(generated_at),
         "claims": claims,
         "aggregate": aggregate_of(claims, excluded, generated_at),
         "view": {
@@ -670,7 +676,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
     _refuse_no_claims(claims, f"period {period!r}")
     document = {
         "result_version": "evidence-result-v0",
-        "generated_at": generated_at,
+        "generated_at": sealed_spelling(generated_at),
         "claims": claims,
         "aggregate": aggregate_of(claims, excluded_not_applicable, generated_at),
         "view": {
@@ -789,7 +795,7 @@ def merge_result_v0_documents(docs, title, generated_at):
     excluded_not_applicable = sum(d["aggregate"]["coverage"]["excluded_not_applicable"] for d in docs)
     merged = {
         "result_version": "evidence-result-v0",
-        "generated_at": generated_at,
+        "generated_at": sealed_spelling(generated_at),
         "claims": claims,
         "aggregate": aggregate_of(claims, excluded_not_applicable, generated_at),
         "view": {
