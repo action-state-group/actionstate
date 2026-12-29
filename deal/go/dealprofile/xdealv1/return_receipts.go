@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -146,7 +145,7 @@ func VerifyReturnReceipts(report, section, ext []byte) ([]string, error) {
 	if err := strictUnmarshal(ext, &carried); err != nil {
 		return bad("%v", err)
 	}
-	if err := exactObject(ext, reflect.TypeOf(carried), false, "the extension"); err != nil {
+	if err := exactAs[ReturnReceipts](ext, "the extension"); err != nil {
 		return bad("%v", err)
 	}
 	if len(carried.Records) == 0 {

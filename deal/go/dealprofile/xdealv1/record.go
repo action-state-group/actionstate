@@ -224,6 +224,11 @@ func sameRecord(data []byte, v any) error {
 	return nil
 }
 
+// exactAs checks that raw has exactly T's members.
+func exactAs[T any](raw []byte, at string) error {
+	return exactObject(raw, reflect.TypeFor[T](), false, at)
+}
+
 // exactObject is the one rule for every object a verify path decodes into a
 // Go type (evidencebook#559): a pair, a signed Capsule, a settlement
 // member, a record header and the links in it. json.Unmarshal matches a
