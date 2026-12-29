@@ -1393,10 +1393,8 @@ export function annotateTrustRows(
     if (row.dataset.trustRow === "producer-signatures") {
       const said = document.createElement("span");
       said.className = "trust-count-lines";
-      said.style.display = "block";
       for (const { key, text } of countLineTexts(lines)) {
         const line = document.createElement("span");
-        line.style.display = "block";
         line.dataset.countLine = key;
         line.textContent = text;
         said.append(line);
