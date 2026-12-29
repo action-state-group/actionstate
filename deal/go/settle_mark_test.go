@@ -4,8 +4,10 @@ package deal
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -73,6 +75,51 @@ func TestSealInBookRefusesAMarkOnARefund(t *testing.T) {
 			assert.Equal(t, "mark", refused.Field, name)
 		}
 	}
+}
+
+// The send of a marked refund is refused before anything is stored, so the
+// money does not leave for a leg Settle would refuse.
+func TestSendPaymentRefusesAMarkOnARefund(t *testing.T) {
+	ctx := t.Context()
+	// The offer names "paid" for the refunder, so only the refund refuses it.
+	_, seller, dealID, held := agreedOn(t, func(t *testing.T, key string) xdealv1.ProposeBody {
+		offer := fullOffer(t, key)
+		offer.TermsRows.Named["paid"] = xdealv1.Named{Side: xdealv1.RoleSeller, Latest: offer.TermsRows.Named["shipped"].Latest}
+		return offer
+	})
+	seller.receiveAgreement(held)
+	received, err := seller.store.Settle(ctx, dealID, payeeIn(LegSettled))
+	require.NoError(t, err)
+	_, err = seller.store.SealJournal(ctx, dealID, JournalStep{Kind: xdealv1.TypeIntent, Build: func(StepFacts) (StepParts, error) {
+		return StepParts{Record: &JournalRecord{RecordType: xdealv1.TypeIntent, Body: map[string]any{"verbatim_commitment": nonceOf("seller intent"), "allowed": []any{"cancel"}}}}, nil
+	}})
+	require.NoError(t, err)
+	cancelled, fee := int64(6000), int64(500)
+	card := nonceOf("cancel card")
+	seller.tick()
+	checked, err := seller.store.Check(ctx, dealID, CheckIn{Check: xdealv1.CheckBody{CheckBody: dealprofile.CheckBody{Action: "cancel", CancelledAmountMinor: &cancelled, FeeMinor: &fee, Currency: "USD"}},
+		Verdict: passVerdict(card)})
+	require.NoError(t, err)
+	seller.tick()
+	_, err = seller.store.SealJournal(ctx, dealID, approvalStep(checked.Verdict, card, nonceOf("said")))
+	require.NoError(t, err)
+	seller.tick()
+	refundFeeGuard = false
+	t.Cleanup(func() { refundFeeGuard = true })
+	refund := SendIn{Check: checked.Check, Reverses: received.Digest, Marks: []string{"paid"},
+		PaymentRef: json.RawMessage(`{"type":"ln.payment_hash","value":"` + strings.Repeat("7", 64) + `"}`)}
+	_, err = seller.store.SendPayment(ctx, dealID, refund)
+	var refused *InputError
+	if assert.ErrorAs(t, err, &refused) {
+		assert.Equal(t, "mark", refused.Field)
+		assert.Contains(t, refused.Reason, "does not go with a refund")
+	}
+	send, err := seller.store.SendOf(ctx, dealID, checked.Check)
+	require.NoError(t, err)
+	assert.Nil(t, send, "nothing was stored")
+	refund.Marks = nil
+	_, err = seller.store.SendPayment(ctx, dealID, refund)
+	require.NoError(t, err)
 }
 
 // laterRefund encodes as a payment that reverses nothing first and as then
