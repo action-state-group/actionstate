@@ -292,7 +292,8 @@ func (s *dealSession) keepDisputeCopy(p disputeProposal) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(name, raw, 0o600)
+	_, err = os.Lstat(name)
+	return cli.AtomicFile(name, raw, err == nil)
 }
 
 // disputeReportState is a report without what differs on every build.
@@ -400,9 +401,11 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 		return none, err
 	}
 	// Kept before it is put on record: a retry seals no second yes.
-	p.Sealed = file
-	if err := s.keepDisputeCopy(p); err != nil {
-		return none, err
+	if p.Sealed == nil {
+		p.Sealed = file
+		if err := s.keepDisputeCopy(p); err != nil {
+			return none, err
+		}
 	}
 	if err := s.recordDisputeShare(ctx, p, append(slices.Clone(file), '\n')); err != nil {
 		return none, err
@@ -425,8 +428,19 @@ func (s *dealSession) recordDisputeShare(ctx context.Context, p disputeProposal,
 	if err != nil {
 		return err
 	}
-	if bytes.Contains(all, []byte(hex.EncodeToString(sum[:]))) {
-		return nil
+	var records []struct {
+		Record struct {
+			Audience string `json:"audience"`
+			Receipt  string `json:"receipt_sha256"`
+		} `json:"record"`
+	}
+	if err := json.Unmarshal(all, &records); err != nil {
+		return err
+	}
+	for _, r := range records {
+		if r.Record.Audience == dealprofile.AudienceDispute && r.Record.Receipt == hex.EncodeToString(sum[:]) {
+			return nil
+		}
 	}
 	recipient := p.Reader.Name
 	if recipient == "" {
@@ -438,12 +452,10 @@ func (s *dealSession) recordDisputeShare(ctx context.Context, p disputeProposal,
 
 // disputeOtherSide is every name and key held for the other side: the opening's
 // name, and the name and keys of each seller this profile keeps under the
-// agreement's counterparty key, or as this deal's seller.
+// agreement's counterparty key, or as this deal's seller. A buyer of yours may
+// be a seller you buy from, so this is asked on either side.
 func (s *dealSession) disputeOtherSide(ctx context.Context, agreement *xdealv1.AgreeBody, opened string) (names, keys []string, err error) {
 	names = []string{opened, s.label}
-	if agreement.Role != xdealv1.RoleBuyer {
-		return names, nil, nil
-	}
 	stores, err := s.root().profileStores(ctx)
 	if err != nil {
 		return nil, nil, err
