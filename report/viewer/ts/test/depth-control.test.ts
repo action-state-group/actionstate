@@ -509,3 +509,25 @@ describe("the address", () => {
     expect(root.querySelector("[data-depth-control]")).toBeNull();
   });
 });
+
+describe("a file of plain records has no Review view (actionstate#4106)", () => {
+  it("an address or a start that asks for Review gets Audit, and level 1 shows with level 2", () => {
+    const report = document.createElement("main");
+    const [into, L1, L2] = ["div", "div", "div"].map((tag) =>
+      report.appendChild(document.createElement(tag)),
+    ) as [HTMLElement, HTMLElement, HTMLElement];
+    installDepthControl({
+      L1,
+      L2,
+      after: null,
+      into,
+      report,
+      initial: "review",
+      plain: true,
+    });
+    expect(report.dataset.depthShown).toBe("audit");
+    expect(L1.hidden).toBe(false);
+    revealRecord(L1, "none");
+    expect(report.dataset.depthShown).toBe("audit");
+  });
+});

@@ -1481,8 +1481,8 @@ it("#762: a bundle with no aggregate lists its records (action, time, status) an
   const root = document.createElement("main");
   document.body.replaceChildren(root);
   await renderEvidenceGraph(bundle, root);
-  const note = root.querySelector('[data-notice="no-aggregate"]')!;
-  expect(note.textContent).not.toContain("below");
+  // The list stands for itself (#4106): no sentence about a summary the file does not have.
+  expect(root.textContent).not.toContain("no aggregate view");
   const item = root.querySelector<HTMLElement>(
     '[data-records="listed"] li[data-capsule-id]',
   )!;

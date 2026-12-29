@@ -4688,6 +4688,7 @@ function reportScope(
   const scope = element("section");
   scope.className = "cv-report-scope";
   scope.dataset.reportScope = "";
+  if (carriesWitness) scope.dataset.witnessCarried = "";
   for (const key of [checksKey, "scope.passed"] as const) {
     const line = element("p", W.t(key));
     line.dataset.scope = key === "scope.passed" ? "passed" : "checks";
@@ -6570,6 +6571,12 @@ const evaluationSummaryGraphModule: PresentationModule<{
 // The evaluation-summary/v1 aggregate is optional: a verified bundle whose
 // root is none of the other families (a deal root, for example) renders
 // without the aggregate panel and says so, instead of rendering nothing.
+/** Whether the file's checkpoint carries any witness entry, whatever a verifier makes of it. */
+function carriesCheckpointWitness(bundle: unknown): boolean {
+  const witnesses = object(object(bundle)?.checkpoint)?.witnesses;
+  return Array.isArray(witnesses) && witnesses.length > 0;
+}
+
 /** A top-level record as the no-aggregate page lists it (#762): its action, its time and whether it sits under the checkpoint. */
 interface ListedRecord {
   readonly capsuleId: string;
@@ -6615,13 +6622,18 @@ const noAggregateModule: PresentationModule<readonly ListedRecord[]> = {
   buildModel: (context) => listedRecords(context),
   render: (records, host) => {
     const W = REPORT_PAGE_WORDS;
-    const note = document.createElement("p");
-    note.setAttribute("data-notice", "no-aggregate");
-    note.textContent = W.t("no-aggregate.lede");
-    host.L1.append(note);
-    if (records.length === 0) return;
+    // A file of plain records just lists them (#4106): the missing summary is said only where there is nothing to list.
+    if (records.length === 0) {
+      const note = document.createElement("p");
+      note.setAttribute("data-notice", "no-aggregate");
+      note.textContent = W.t("no-aggregate.lede");
+      host.L1.append(note);
+      return;
+    }
     const section = element("section");
     section.dataset.records = "listed";
+    // Still the built-in no-aggregate view, though it no longer says a sentence about it.
+    section.dataset.notice = "no-aggregate";
     section.append(
       element(
         "p",
@@ -10480,7 +10492,24 @@ async function drawVerifiedContext(
     layoutLadderOverview(drawn, checked.linesOf(drawn.parentElement ?? root));
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
-  if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);
+  if (checked.scope !== undefined) {
+    // Where the missing witness is all that is open, say outright that nothing changed, and what that rests on (#4104).
+    // A file that carries any witness receipt, verified here or not, never gets this sentence.
+    if (
+      checked.scope.dataset.witnessCarried === undefined &&
+      // Any receipt on the checkpoint counts, one the verifier sets aside (a stub) included.
+      !carriesCheckpointWitness(bundle) &&
+      onlyWitnessMissing(bannerModel, coverage.uncheckpointed)
+    ) {
+      const unchanged = element(
+        "p",
+        REPORT_PAGE_WORDS.t("scope.unchanged-unwitnessed"),
+      );
+      unchanged.dataset.scope = "unchanged";
+      checked.scope.prepend(unchanged);
+    }
+    root.insertBefore(checked.scope, regions.L0);
+  }
   // Its styles go before the module's content too: the verification
   // section stays the page's last element.
   if (explain) {
@@ -10712,6 +10741,12 @@ async function drawVerifiedContext(
       : "audit";
     installDepthControl({
       L1: regions.L1,
+      // Level 1 holds nothing but the list of records: there are no rules or conversations for Review to add.
+      ...(receipt === undefined &&
+      regions.L1.childElementCount === 1 &&
+      regions.L1.firstElementChild!.matches('[data-records="listed"]')
+        ? { plain: true }
+        : {}),
       ...(receipt !== undefined ? { receipt: true } : {}),
       ...(receipt?.dealV1 === true ? { card: true } : {}),
       L2: l2Wrap,
