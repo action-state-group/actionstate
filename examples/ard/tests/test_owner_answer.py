@@ -93,6 +93,16 @@ def test_the_answer_opens_as_a_page(shop, monkeypatch, answer, sentence):
     assert "<button" not in page and "<script" not in page
 
 
+@pytest.mark.parametrize("opened", [True, False])
+def test_a_page_that_was_not_opened_is_said_with_its_path(shop, monkeypatch, opened):
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
+    monkeypatch.setattr(ds.screens, "local_time", lambda iso: iso)
+    monkeypatch.setattr(pages, "write", lambda name, kind, page: "/pages/answer.html")
+    monkeypatch.setattr(pages, "open_page", lambda path: opened)
+    out = ds.ard_seller_watch()
+    assert ("/pages/answer.html" in out) is not opened
+
+
 def test_a_page_that_cannot_be_written_stops_nothing(shop, monkeypatch):
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     monkeypatch.setattr(ds.screens, "local_time", lambda iso: iso)

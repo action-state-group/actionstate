@@ -2718,14 +2718,17 @@ def _answer_page(agent, said: str) -> None:
     """The owner's answer on a page of its own, opened as History and receipt pages are (:func:`pages.open_page`, a
     person's windows only): its title, the sentence the tool printed and the time with its zone. A tool's words reach the
     chat only if the window's agent writes them, and it can end its turn without doing so (actionstate#3871). Nothing is
-    read back from it, and a page that cannot be written stops nothing."""
+    read back from it, and a page that cannot be written stops nothing. One written and not opened is said with its
+    path, as the other pages are, so it can still be found."""
     import pages
 
     when = screens.local_time(datetime.now(timezone.utc).isoformat(timespec="seconds"))
     try:
-        pages.open_page(pages.write(getattr(agent, "name", ROLE), "answer",
-                                    '<!doctype html><meta charset="utf-8"><title>Your answer</title><h1>Your answer</h1>'
-                                    f"<p>{html.escape(said)}</p><p>{html.escape(when)}</p>\n"))
+        path = pages.write(getattr(agent, "name", ROLE), "answer",
+                           '<!doctype html><meta charset="utf-8"><title>Your answer</title><h1>Your answer</h1>'
+                           f"<p>{html.escape(said)}</p><p>{html.escape(when)}</p>\n")
+        if not pages.open_page(path):
+            print(f"Your answer page {_not_opened(path)}")
     except OSError:
         pass  # the sentence is in the tool's lines and the shop's activity
 
