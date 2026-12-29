@@ -41,6 +41,17 @@ func TestAnotherPayeeOfAPaidSellerIsNotSaidToBeUnpaid(t *testing.T) {
 		got, err := s.sayPaidToAnotherPayee(t.Context(), w, dealState{who: who}, dealSnapshot{}, why)
 		require.NoError(t, err)
 		assert.Equal(t, []string{other}, got)
+		// The line naming the old and new receiving address says it already.
+		moved := w.Line("card.why.receiving_address_changed", cli.V{"shop": "Kettle Shop", "was": "acct-1", "now": "acct-2"})
+		got, err = s.sayPaidToAnotherPayee(t.Context(), w, dealState{who: who}, dealSnapshot{}, append([]string{moved}, why...))
+		require.NoError(t, err)
+		assert.Equal(t, []string{moved}, got)
+		// On a marketplace the site and the name are no one seller's.
+		market := dealState{who: who}
+		market.open.Channel = "marketplace"
+		got, err = s.sayPaidToAnotherPayee(t.Context(), w, market, dealSnapshot{}, why)
+		require.NoError(t, err)
+		assert.Equal(t, why, got)
 		who.Name, who.Domain = "Chair Shop", "chairs.example"
 		got, err = s.sayPaidToAnotherPayee(t.Context(), w, dealState{who: who}, dealSnapshot{}, why)
 		require.NoError(t, err)

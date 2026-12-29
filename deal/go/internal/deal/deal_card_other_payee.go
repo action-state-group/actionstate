@@ -43,12 +43,19 @@ func (s *dealSession) sayPaidToAnotherPayee(ctx context.Context, w cli.Wording, 
 	return out, nil
 }
 
-// startsAs is whether line reads as the wording key's line up to its first
-// value.
+// startsAs is whether line reads as the wording key's line: its words in
+// order, whatever its values are.
 func startsAs(line string, w cli.Wording, key string) bool {
 	const mark = "\x00"
-	head, _, _ := strings.Cut(w.Line(key, cli.V{"old": mark, "new": mark, "shop": mark, "was": mark, "now": mark}), mark)
-	return head != "" && strings.HasPrefix(line, head)
+	parts := strings.Split(w.Line(key, cli.V{"old": mark, "new": mark, "shop": mark, "was": mark, "now": mark}), mark)
+	rest, ok := strings.CutPrefix(line, parts[0])
+	for _, part := range parts[1:] {
+		if !ok {
+			return false
+		}
+		_, rest, ok = strings.Cut(rest, part)
+	}
+	return ok
 }
 
 // paidUnderAnotherPayee is whether any of the person's stores holds a payment,
@@ -99,10 +106,21 @@ func (s *dealSession) paidUnderAnotherPayee(ctx context.Context, state dealState
 			}
 			sameSeller := paid.Name != "" && paying.Name != "" && sameID("name", paid.Name, paying.Name) ||
 				paid.Domain != "" && paying.Domain != "" && sameSite(paid.Domain, paying.Domain)
+			// On a marketplace many sellers share the site and may share a
+			// name: only an identity of their own says it is the same one.
+			if onMarketplace(paying, state.open.Channel) || onMarketplace(paid, then.open.Channel) {
+				sameSeller = sharesKey(counterpartyKeys(paid, "marketplace"), counterpartyKeys(paying, "marketplace"))
+			}
 			if sameSeller && paid.Payee != "" && !sameID("payee", paid.Payee, paying.Payee) {
 				return true, nil
 			}
 		}
 	}
 	return false, nil
+}
+
+// onMarketplace is whether w is a party of a marketplace: the deal's channel,
+// or a site many independent sellers share.
+func onMarketplace(w dealWho, channel string) bool {
+	return channel == "marketplace" || w.Domain != "" && len(counterpartyKeys(dealWho{Domain: w.Domain}, "")) == 0
 }

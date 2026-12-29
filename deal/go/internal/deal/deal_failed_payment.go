@@ -64,6 +64,12 @@ func (s *dealSession) failedSendHistory(ctx context.Context, dealID, actID strin
 // failed, inside the history window, to the party snap pays, in any of the
 // person's stores; "" when there is none.
 func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, error) {
+	line, _, err := s.latestFailedPayment(ctx, w, state, snap)
+	return line, err
+}
+
+// latestFailedPayment is failedPaymentLine with when that payment was sent.
+func (s *dealSession) latestFailedPayment(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, time.Time, error) {
 	paying := state.who
 	if snap.Who != nil {
 		paying = overlayWho(paying, *snap.Who)
@@ -71,7 +77,7 @@ func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, stat
 	keys := counterpartyKeys(paying, state.open.Channel)
 	stores, _, err := s.readableStores(ctx)
 	if err != nil {
-		return "", err
+		return "", time.Time{}, err
 	}
 	since := cli.Clock().Add(-cli.RulesHistoryDays * 24 * time.Hour)
 	var latest time.Time
@@ -79,7 +85,7 @@ func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, stat
 	for _, store := range stores {
 		acts, _, err := store.v1RulesActs(ctx)
 		if err != nil {
-			return "", err
+			return "", time.Time{}, err
 		}
 		for _, a := range acts {
 			if a.at.Before(since) || !a.at.After(latest) && line != "" {
@@ -114,5 +120,5 @@ func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, stat
 			line = w.Line("card.why.failed_before", cli.V{"amount": spokenMoney(amount, currency), "date": a.at.Format("2 January")})
 		}
 	}
-	return line, nil
+	return line, latest, nil
 }

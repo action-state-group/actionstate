@@ -88,3 +88,18 @@ func TestAFailedRefundLeavesTheRulesChecked(t *testing.T) {
 	next := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"cancel","amount_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
 	assert.Equal(t, "evaluated", next["rules"].(map[string]any)["status"], "%v", next["rules"])
 }
+
+// Two retries approved after one failure: once the first retry fails too, the
+// second is asked about again, its approval having been given before that.
+func TestASecondFailureSinceTheCheckStopsTheSend(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 100000, 200000)
+	failPaid(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, strings.Repeat("c1", 32)))
+	g := againWith(t, h)
+	later := everydayPayCheck(t, g.dealID, 3000, strings.Repeat("c3", 32))
+	require.Contains(t, later["card"], failedLine)
+	failPaid(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, strings.Repeat("c2", 32)))
+	_, err := answer(t, g.dealID, later["check_id"].(string), "Buy anyway", shownCard(t, later["card"].(string)))
+	require.NoError(t, err)
+	assert.Contains(t, v1Err(t, "settle", "--deal", g.dealID, "--check", later["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash"), "no longer passes")
+}
