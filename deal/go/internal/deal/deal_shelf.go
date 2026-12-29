@@ -386,6 +386,7 @@ func (s *dealSession) cadenceOf(ctx context.Context) (*evidencebook.Cadence, cli
 	if s.cadence, err = s.shelf.Cadence(ctx, cc); err != nil {
 		return nil, cli.Profile{}, err
 	}
+	noteUnusedPadBucket(ctx, s.cadence, p.Connection.Database, cfg.PadBucket)
 	return s.cadence, p, nil
 }
 

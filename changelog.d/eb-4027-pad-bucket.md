@@ -1,0 +1,1 @@
+- A deal command says once that `cadence.pad_bucket` above 1 has no effect on a store on the log of book facts, and may be removed (#4027).
