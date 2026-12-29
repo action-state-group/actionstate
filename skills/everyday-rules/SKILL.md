@@ -24,10 +24,11 @@ Of the commands below only `check_catalog.py` needs capsule-engine: it compiles 
 
 Run from the repository root. Install the scripts' requirements first: `pip install -r scripts/skills-requirements.txt`.
 
-**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. A
-`capsulectl` that prints plain lines at a terminal then prints its JSON object
-there too; an older one ignores the variable. It changes nothing about captured
-output.
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. It
+matters when your tool runs a command in a terminal: a `capsulectl` that prints
+plain lines there prints its JSON object instead, and an older one ignores the
+variable. Output that is piped or captured is the same with or without it. A
+command that prints text unless given `--json` still needs `--json`.
 
 ## Commands
 

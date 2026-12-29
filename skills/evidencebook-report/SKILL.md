@@ -24,10 +24,11 @@ Grade 3 is never narrated: a question about one deal is answered by reading its 
 and saying so. Grade 1 may be answered freely, under the rules below. Grade 2 is produced
 only through the verbs, never written by the agent.
 
-**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. A
-`capsulectl` that prints plain lines at a terminal then prints its JSON object
-there too; an older one ignores the variable. It changes nothing about captured
-output.
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. It
+matters when your tool runs a command in a terminal: a `capsulectl` that prints
+plain lines there prints its JSON object instead, and an older one ignores the
+variable. Output that is piped or captured is the same with or without it. A
+command that prints text unless given `--json` still needs `--json`.
 
 ## The five verbs
 

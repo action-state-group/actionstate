@@ -23,10 +23,11 @@ Every command below is `terms <verb>`. It prints one JSON answer. Read it and te
 seller what it says in a sentence or two; do not paste it. Work in the seller's workspace
 (`~/studio`); the commands write only there (`lint`, `test` and `readiness` also refresh the table beside terms `init` wrote).
 
-**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. A
-`capsulectl` that prints plain lines at a terminal then prints its JSON object
-there too; an older one ignores the variable. It changes nothing about captured
-output.
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. It
+matters when your tool runs a command in a terminal: a `capsulectl` that prints
+plain lines there prints its JSON object instead, and an older one ignores the
+variable. Output that is piped or captured is the same with or without it. A
+command that prints text unless given `--json` still needs `--json`.
 
 ## Judged terms: nothing goes to a model unless the seller says so
 
