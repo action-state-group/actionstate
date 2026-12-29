@@ -8424,6 +8424,8 @@
       if (c.stated && c.note) return;
       var reason = c.state === "failed" ? "deal.row.open.failed"
         : c.key === "words_sealed" ? "deal.row.words_sealed.none"
+        // The page's own run of a proof test is not an answer on its own, so "no check gave one" would not be true of it.
+        : c.ranPage ? "deal.row.open.no_verifier"
         : c.key !== "counterparty_half" || agentOnly ? "deal.row.open.not_checked"
         : model.counterparty_half_page === "checkpoint_not_checked" ? "deal.row.counterparty_half.checkpoint_not_checked" : "deal.row.counterparty_half.not_compared";
       // Where only the agent signed, that the other side did not stays said.

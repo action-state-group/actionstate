@@ -1465,6 +1465,7 @@
     "deal.row.counterparty_half.not_compared": "Not checked here: this page has no comparison of the two halves.",
     "deal.row.open.not_checked": "Not checked here: no check gave this page an answer.",
     "deal.row.open.failed": "Failed: this check did not pass.",
+    "deal.row.open.no_verifier": "Not checked here: this page has no verifier's answer for this test.",
     "deal.row.producer_signatures.open": "Whether each record is signed by a key the deal names",
     "deal.row.checkpoint.open": "Whether anything was changed after sealing",
     "deal.row.interval_coverage.open": "Whether a step is missing from first to last",

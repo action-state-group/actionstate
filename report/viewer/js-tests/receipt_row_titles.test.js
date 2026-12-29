@@ -16,11 +16,11 @@ const PASS = { status: "pass", findings: [] };
 const NAMES = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
 const checks = (of) => ({ ...Object.fromEntries(NAMES.map((n) => [n, of])), witnesses: { status: "withheld", findings: ["witness_receipt_absent"] } });
 
-async function rows(bundle, assurance) {
+async function rows(bundle, assurance, ran = []) {
   const lib = loadScript("deal");
   const module = lib.api.createModule("deal", {
     audience: null,
-    verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+    verification: () => ({ verifier: "test", outcome: "verified", checks: ran }),
     assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS), ...assurance }),
   });
   const context = { bundle: structuredClone(bundle), records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
@@ -64,5 +64,18 @@ describe.each(Object.entries(COPIES))("the proof rows on the %s copy", (_, { bun
   ])("ask the question where %s", async (state, given, reason) => {
     const row = await rows(bundle, { checks: given });
     for (const [key, title] of Object.entries(TITLES)) expect([key, row(key)]).toEqual([key, [state, title, reason]]);
+  });
+});
+
+describe("the other rows that state a result", () => {
+  it("says no verifier answered, not that nothing checked, where the page ran the test itself", async () => {
+    const row = await rows(COPIES.shared.bundle, { checks: null }, [{ name: "graph closure", outcome: "verified" }]);
+    expect(row("graph_closure")).toEqual(["not_checked", TITLES.graph_closure, "Not checked here: this page has no verifier's answer for this test."]);
+  });
+
+  it("asks whether the only signature holds where only the agent signed and no check ran", async () => {
+    const [state, title, reason] = (await rows(read("shop-unsigned/seller-shared.bundle.json"), {}))("counterparty_half");
+    expect([state, title]).toEqual(["not_checked", "Whether the seller's agent's signature holds"]);
+    expect(reason).toMatch(/^Not checked here: no check gave this page an answer\. .+ did not sign this record\.$/u);
   });
 });
