@@ -1,0 +1,1 @@
+- The studio card says an undecided outcome is "not settled yet".

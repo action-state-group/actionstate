@@ -99,7 +99,7 @@ describe("the History card in two forms", () => {
     expect(cardViewHtml(r.card)).toContain("1 of 3 counted deals");
     expect(cardViewHtml(r.card)).toContain("last 3 months");
     expect(view.facts.get("band_0")).toBe(
-      "2 went as agreed, 0 didn't, 1 we couldn't tell, of 3",
+      "2 went as agreed, 0 didn't, 1 not settled yet, of 3",
     );
     // every count of the card is in the stapled line too; only who the holder
     // is, since when and the window are left to the full card
@@ -113,6 +113,22 @@ describe("the History card in two forms", () => {
       expect(staple.facts.has(id)).toBe(true);
     for (const id of ["holder", "since", "window"])
       expect(staple.facts.has(id)).toBe(false);
+  });
+
+  it("says an undecided outcome is not settled yet, in the total, the band and the unpriced line", async () => {
+    const c = card();
+    c["derivation"] = "standard_history/2";
+    c["unpriced"] = { did_not_hold: 0, held: 0, of: 0, undecided: 0 };
+    const r = await cardFacts(bytes(c));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const html = cardViewHtml(r.card);
+    const facts = read(html).facts;
+    expect(html).toContain("not settled yet");
+    expect(html).not.toMatch(/couldn(&#39;|')t tell/);
+    expect(facts.get("band_0")).toContain("not settled yet");
+    expect(facts.get("unpriced")).toContain("0 not settled yet");
+    expect(html).toMatch(/>not settled yet</);
   });
 
   it("reads a /2 card with its unpriced tally", async () => {
