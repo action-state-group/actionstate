@@ -37,7 +37,7 @@ func TestFixedBytesOfACheckWithAProducer(t *testing.T) {
 	checked, err := seller.store.Check(ctx, offer.DealID, CheckIn{
 		Check:    xdealv1.CheckBody{CheckBody: dealprofile.CheckBody{Action: "commit", AmountMinor: &amount, Currency: "USD"}, PaymentRef: "réf-台-ü✓ <&>"},
 		Verdict:  passVerdict(nonceOf("fixed card")),
-		Producer: map[string]any{"name": "Zürich <&>", "version": "1.0", "commit": strings.Repeat("9", 40)},
+		Producer: &dealprofile.Producer{Name: "Zürich <&>", Version: "1.0", Commit: strings.Repeat("9", 40)},
 	})
 	require.NoError(t, err)
 	pinTyped(t, "check", string(seller.journalPayload(checked.Check)))
