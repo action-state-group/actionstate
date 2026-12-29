@@ -1,1 +1,1 @@
-- History card and History view: where disputes are counted, the page says that disputes are counted only from files the card's holder took in, so none shown does not mean none was raised (actionstate#3792).
+- History card and History view: where disputes raised against the card's holder are counted, the page says that such a dispute is counted only if the holder took in its file, so none shown does not mean that none was raised (actionstate#3792).

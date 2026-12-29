@@ -291,7 +291,7 @@ describe("the History card in two forms", () => {
     expect(
       r.card.facts.find((f) => f.id === "disputes_taken_in_only")?.label,
     ).toBe(
-      "Disputes are counted only from files the card's holder took in, so none shown does not mean none was raised.",
+      "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.",
     );
   });
 

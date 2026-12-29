@@ -265,7 +265,7 @@
     "card.band.unpriced.shared": "No recorded amount, so in no size band. Deals: {of} of {total}. Went as agreed: {held} of {of}. Didn't go as agreed: {did_not_hold} of {of}. Not final yet: {undecided} of {of}.",
     "card.band.unpriced.own": "No recorded amount, so in no size band. Deals: {of} of {total}. Met: {held} of {of}. Not met: {did_not_hold} of {of}. Not final yet: {undecided} of {of}.",
     "card.disputes.separate": " These are separate tallies in the signed file: one deal can carry several disputes, and this page does not match disputes to deals.",
-    "disputes.taken_in_only": "Disputes are counted only from files the card's holder took in, so none shown does not mean none was raised.",
+    "disputes.taken_in_only": "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.",
     "card.failed": "This card didn't verify, so its counts are not shown. See \"Is this record intact?\".",
     "card.reported.owner": "As your own records show.",
     "card.reported": "As {name} reported.",
