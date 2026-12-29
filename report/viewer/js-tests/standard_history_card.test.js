@@ -482,6 +482,12 @@ describe("what the page claims", () => {
       expect([...sec.querySelectorAll("[data-dispute-side]")].map((e) => e.getAttribute("data-dispute-side"))).toEqual(["raised", "received"]);
     }
   });
+  it("a disputes tally says they are counted only from files the holder took in (actionstate#3792)", () => {
+    const sentence = "Disputes are counted only from files the card's holder took in, so none shown does not mean none was raised.";
+    const counted = everyPage(l).filter((x) => x.model.state === "card" && disputesSection(x.host)?.querySelector("[data-dispute-side]"));
+    expect(counted.length).toBeGreaterThan(0);
+    for (const p of counted) expect(disputesSection(p.host).textContent).toContain(sentence);
+  });
   it("draws the outcomes tally as one bar of the three counts, with no figure of its own, and none when there is no counted deal", () => {
     for (const p of everyPage(l).filter((x) => x.depth === "L0" && x.model.state === "card")) {
       const o = p.model.card.outcomes;
