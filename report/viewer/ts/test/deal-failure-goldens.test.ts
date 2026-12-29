@@ -464,18 +464,27 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       capsuleId,
       identityOk: i !== 1,
     }));
-    expect(await dealAlteredPaymentStep(bundle, [], records, [2])).toBe(2);
+    const others = [ids[0]!, ids[2]!].map((capsuleId) => ({
+      capsuleId,
+      member: "agent_input",
+      status: "disclosure_match",
+    }));
+    expect(await dealAlteredPaymentStep(bundle, others, records, [2])).toBe(2);
+    // No other record says which deal this is.
+    expect(
+      await dealAlteredPaymentStep(bundle, [], records, [2]),
+    ).toBeUndefined();
     const match = {
       capsuleId: ids[1]!,
       member: "agent_input",
       status: "disclosure_match",
     };
     expect(
-      await dealAlteredPaymentStep(bundle, [match], records, [2]),
+      await dealAlteredPaymentStep(bundle, [...others, match], records, [2]),
     ).toBeUndefined();
     for (const steps of [null, [], [1, 2], [3]])
       expect(
-        await dealAlteredPaymentStep(bundle, [], records, steps),
+        await dealAlteredPaymentStep(bundle, others, records, steps),
       ).toBeUndefined();
     // A leg that reverses another, carried under the name the step commits to.
     const header = (bundle["disclosures"] as Record<string, Obj>)[ids[1]!]![
@@ -503,7 +512,23 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       header["payload_commitments"] = [name];
       payloads[name] = refund.toString("base64url");
       expect(
-        await dealAlteredPaymentStep(bundle, [], records, [2]),
+        await dealAlteredPaymentStep(bundle, others, records, [2]),
+      ).toBeUndefined();
+    }
+    // The step's header and payload both name another deal, or none.
+    for (const deal of ["deal-other", ""]) {
+      header["subject_ref"] = deal;
+      const moved = Buffer.from(
+        JSON.stringify({
+          body: { leg: "payer" },
+          "x-deal-v1": { ...block, deal_id: deal },
+        }),
+      );
+      const name = createHash("sha256").update(moved).digest("hex");
+      header["payload_commitments"] = [name];
+      payloads[name] = moved.toString("base64url");
+      expect(
+        await dealAlteredPaymentStep(bundle, others, records, [2]),
       ).toBeUndefined();
     }
   });

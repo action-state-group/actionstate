@@ -235,10 +235,29 @@ export async function dealAlteredPaymentStep(
   const body = obj(payload["body"]);
   const block = obj(payload["x-deal-v1"]);
   // The payload is that step's own, of the same deal, and states a leg.
-  const dealId = obj(header)["subject_ref"];
+  // The deal is the one the other records name, from values the page matched.
+  const deals = new Set(
+    disclosures
+      .filter(
+        (d) =>
+          d.capsuleId !== id &&
+          d.member === "agent_input" &&
+          d.status === "disclosure_match",
+      )
+      .map(
+        (d) =>
+          obj(obj(obj(obj(bundle)["disclosures"])[d.capsuleId])["agent_input"])[
+            "subject_ref"
+          ],
+      ),
+  );
+  const [dealId] = deals;
   return block["record_type"] === "settle" &&
     block["seq"] === alteredSteps[0] &&
+    deals.size === 1 &&
     typeof dealId === "string" &&
+    dealId !== "" &&
+    obj(header)["subject_ref"] === dealId &&
     block["deal_id"] === dealId &&
     (body["leg"] === "payer" || body["leg"] === "payee") &&
     !("reverses" in body) &&
