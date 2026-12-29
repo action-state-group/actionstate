@@ -233,7 +233,13 @@ export async function dealAlteredPaymentStep(
   if (obj(header)["seq"] !== alteredSteps[0]) return undefined;
   const payload = obj(await committedPayload(obj(bundle), header));
   const body = obj(payload["body"]);
-  return obj(payload["x-deal-v1"])["record_type"] === "settle" &&
+  const block = obj(payload["x-deal-v1"]);
+  // The payload is that step's own, of the same deal, and states a leg.
+  const dealId = obj(header)["deal_id"];
+  return block["record_type"] === "settle" &&
+    block["seq"] === alteredSteps[0] &&
+    (dealId === undefined || block["deal_id"] === dealId) &&
+    (body["leg"] === "payer" || body["leg"] === "payee") &&
     !("reverses" in body) &&
     !("remedy_for" in body)
     ? alteredSteps[0]

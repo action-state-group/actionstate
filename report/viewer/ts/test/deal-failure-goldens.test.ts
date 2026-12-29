@@ -484,13 +484,17 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     const payloads = (bundle["extensions"] as Record<string, Obj>)[
       "evidencebook/payloads"
     ]!;
-    for (const mark of ["reverses", "remedy_for"]) {
-      const refund = Buffer.from(
-        JSON.stringify({
-          body: { leg: "payer", [mark]: {} },
-          "x-deal-v1": { record_type: "settle" },
-        }),
-      );
+    const block = { record_type: "settle", seq: 2 };
+    const deal = header["deal_id"];
+    const own = deal === undefined ? block : { ...block, deal_id: deal };
+    for (const carried of [
+      { body: { leg: "payer", reverses: {} }, "x-deal-v1": own },
+      { body: { leg: "payer", remedy_for: {} }, "x-deal-v1": own },
+      // Another step's payment, and a settle record with no leg.
+      { body: { leg: "payer" }, "x-deal-v1": { ...own, seq: 3 } },
+      { "x-deal-v1": own },
+    ]) {
+      const refund = Buffer.from(JSON.stringify(carried));
       const name = createHash("sha256").update(refund).digest("hex");
       header["payload_commitments"] = [name];
       payloads[name] = refund.toString("base64url");
