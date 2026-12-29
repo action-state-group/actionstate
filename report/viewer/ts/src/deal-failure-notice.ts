@@ -235,10 +235,11 @@ export async function dealAlteredPaymentStep(
   const body = obj(payload["body"]);
   const block = obj(payload["x-deal-v1"]);
   // The payload is that step's own, of the same deal, and states a leg.
-  const dealId = obj(header)["deal_id"];
+  const dealId = obj(header)["subject_ref"];
   return block["record_type"] === "settle" &&
     block["seq"] === alteredSteps[0] &&
-    (dealId === undefined || block["deal_id"] === dealId) &&
+    typeof dealId === "string" &&
+    block["deal_id"] === dealId &&
     (body["leg"] === "payer" || body["leg"] === "payee") &&
     !("reverses" in body) &&
     !("remedy_for" in body)
