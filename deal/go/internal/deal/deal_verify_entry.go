@@ -239,7 +239,7 @@ var coreReadKinds = []string{aacbundle.RecordKeysKind, aacbundle.ParentLogWitnes
 
 // uncheckedIn adds to kinds the parts of a nested bundle's report that no one
 // checked, by the rule `verify --bundle` applies to the file itself.
-func uncheckedIn(report map[string]any, kinds []string) []string {
+func uncheckedIn(report map[string]any, kinds []string) []string { //nolint:antislop // the report as the core returns it
 	var nested nestedReport
 	raw, err := json.Marshal(report)
 	if err == nil {

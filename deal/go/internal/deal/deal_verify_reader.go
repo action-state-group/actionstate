@@ -119,7 +119,7 @@ func (r *dealReader) Witnesses(ctx *cli.ExtensionContext) (aacbundle.ClaimResult
 // Read is the plugin's entry for one extension, saying what else of the bundle
 // its check read (checked_parts, actionstate#4118), so that `verify --bundle`
 // can tell a part that was checked from one no one looked at.
-func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) {
+func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // the signature cli.ExtensionReader requires
 	entry, claims, ok := r.read(ctx, kind)
 	if ok {
 		entry[checkedPartsMember] = r.checkedParts(ctx.Value, entry)
@@ -129,7 +129,7 @@ func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]an
 
 // checkedParts are the kinds of other parts of the bundle a passing entry's
 // check verified against something signed; empty for none.
-func (r *dealReader) checkedParts(value map[string]interface{}, entry map[string]any) []string {
+func (r *dealReader) checkedParts(value map[string]interface{}, entry map[string]any) []string { //nolint:antislop // the decoded bundle and the entry as the reader returns it
 	parts := []string{}
 	if entry["status"] != "pass" {
 		return parts
@@ -162,7 +162,7 @@ func (r *dealReader) checkedParts(value map[string]interface{}, entry map[string
 	return parts
 }
 
-func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) {
+func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // the signature cli.ExtensionReader requires
 	switch kind {
 	case evidencebook.ExtensionPayloads:
 		entry, claims := payloadsEntry(ctx.Value)
