@@ -105,7 +105,7 @@ def test_the_owners_no_declines_and_nothing_else_waits(becket, monkeypatch):
     assert "declined the counter, signed; your offer stands" in ds.ard_seller_watch()
     monkeypatch.setattr(ds, "WATCH_S", 0.2)
     again = ds.ard_seller_watch()  # the cursor: an activity line is shown once
-    assert "No counter is waiting for your yes." in again and "found becket" not in again
+    assert again.strip() == ds.NOTHING_CHANGED
     assert "declined your counter, signed" in ds.ard_counter_answer("Sparrow")
 
 
@@ -170,7 +170,21 @@ def test_the_watch_waits_for_the_next_event_and_shows_it_once(monkeypatch):
     monkeypatch.setattr(ds, "WATCH_S", 0.2)
     t0 = _time.monotonic()
     out = ds.ard_seller_watch()
-    assert _time.monotonic() - t0 < 2 and "becket found" not in out and "No counter is waiting for your yes." in out
+    assert _time.monotonic() - t0 < 2 and out.strip() == ds.NOTHING_CHANGED
+
+
+def test_a_watch_that_printed_an_event_never_also_says_nothing_changed(monkeypatch):
+    """Another watch can move the shared cursor while this one prints: what it printed still counts as news (#3996)."""
+    class Line(str):
+        def __str__(self):
+            monkeypatch.setattr(ds, "_watched", 99)  # the other call, mid-print
+            return "becket found my listing"
+
+    agent = type("Agent", (), {"b": None, "log": [Line("x")]})()
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(ds, "_watched", 0)
+    out = ds.ard_seller_watch()
+    assert "becket found my listing" in out and ds.NOTHING_CHANGED not in out
 
 
 def test_tallbrooks_owner_approves_its_terms_file_once_and_only_a_yes_seals_it(world, monkeypatch):  # noqa: F811

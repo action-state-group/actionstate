@@ -1,0 +1,1 @@
+- ARD demo: a seller watch with nothing new prints only "Nothing has changed.", and the seller window is told to write no text after it (#3996).
