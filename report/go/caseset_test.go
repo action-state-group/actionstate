@@ -1377,10 +1377,10 @@ func TestACaseLineSaysWhetherItsRecordsAreAlsoInTheFile(t *testing.T) {
 			published, err := f.profile.Append(f.ctx, evidencebook.Entry{RecordType: recordTypePublishedCapsule, EpistemicType: evidencebook.ProducerClaim, SubjectRef: c.CapsuleID, Links: []evidencebook.Link{},
 				Payloads: [][]byte{c.Payload, c.Envelope}})
 			require.NoError(t, err)
-			// Cited, so the file carries its header for the page to read.
 			cited, links = append(cited, published.RecordID), append(links, published.RecordID)
 		}
-		got, err := VerifyCaseSet(f.resultBundleWithholding(caseResult(t, s.set, cited, true), links), CaseSetOptions{CheckpointKey: holderKeyID()})
+		bundle := f.resultBundleWithholding(caseResult(t, s.set, cited, true), links)
+		got, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: holderKeyID()})
 		require.NoError(t, err)
 		require.Len(t, got.Cases, 1)
 		return got.Cases[0]
@@ -1399,4 +1399,11 @@ func TestACaseLineSaysWhetherItsRecordsAreAlsoInTheFile(t *testing.T) {
 		assert.Empty(t, overlapSentence(book, 4, file))
 		assert.Empty(t, overlapSentence(book, 3, nil))
 	})
+}
+
+func TestAMigratedEntryNamesACapsuleOnlyWhenItPublishedOne(t *testing.T) {
+	for statement, want := range map[string]int{`{"capsule":true}`: 2, `{}`: 1} {
+		r := evidencebook.PeerRecord{RecordID: "r", Header: &evidencebook.Header{RecordType: recordTypeBackfilledEntry, SubjectRef: "c", Statement: json.RawMessage(statement)}}
+		assert.Len(t, recordNames(r), want, statement)
+	}
 }

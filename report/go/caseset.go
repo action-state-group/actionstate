@@ -876,13 +876,21 @@ func publishedCount(n int) string {
 }
 
 // recordNames are the ids a record is known by: its own, and, for a record
-// that publishes a Capsule, that Capsule's (subject_ref).
+// that publishes a Capsule, that Capsule's (subject_ref). A migrated entry
+// publishes one only when its statement says so.
 func recordNames(r evidencebook.PeerRecord) []string {
+	publishes := false
 	switch r.Header.RecordType {
-	case recordTypeOwnCapsule, recordTypePublishedCapsule, recordTypeBackfilledEntry:
-		if r.Header.SubjectRef != "" {
-			return []string{r.RecordID, r.Header.SubjectRef}
+	case recordTypeOwnCapsule, recordTypePublishedCapsule:
+		publishes = true
+	case recordTypeBackfilledEntry:
+		var st struct {
+			Capsule bool `json:"capsule"`
 		}
+		publishes = json.Unmarshal(r.Header.Statement, &st) == nil && st.Capsule
+	}
+	if publishes && r.Header.SubjectRef != "" {
+		return []string{r.RecordID, r.Header.SubjectRef}
 	}
 	return []string{r.RecordID}
 }
@@ -1111,8 +1119,10 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 	}
 	in := CaseSetInput{Sets: map[string]CaseSetRecord{}, Bundles: map[string]CaseBundleRecord{}, ProducerKeys: opts.ProducerKeys}
 	var results []evidencebook.PeerRecord
-	// Every record of the file is compared by its id. One whose header this
-	// copy withholds cannot be read for the Capsule it publishes.
+	// Every record of the file is compared by its id. A record whose header
+	// this copy withholds (every built copy carries some: the log's own
+	// index and disclosure records) cannot be read for a Capsule it
+	// publishes, so the sentence says what the page found.
 	in.File = &CaseSetFile{Records: len(verified.Records), Names: map[string]bool{}}
 	for _, r := range verified.Records {
 		in.File.Names[r.RecordID] = true
