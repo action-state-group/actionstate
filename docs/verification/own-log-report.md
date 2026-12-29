@@ -11,11 +11,10 @@ to guess, wait without a word or read a term nobody explained: each is a finding
 
 ## Commands
 
-Go to the folder in which you used Claude Code first:
+Go to the folder in which you used Claude Code first (put yours in place of `~/my-project`):
 
 ```bash
-cd ~/my-project   # your folder
-PROJECT=$PWD
+cd ~/my-project && PROJECT=$PWD
 ```
 
 ```bash

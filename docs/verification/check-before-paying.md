@@ -20,17 +20,22 @@ capsulectl deal sample pay
 capsulectl deal sample over-limit
 ```
 
-### With your agent (Mac with Apple silicon or ARM Linux: the block under <https://actionstate.ai/install#mac>; Linux x86_64: the install skill on that page)
+### With your agent (Mac with Apple silicon or ARM Linux)
 
-The page's block creates a profile that uses the public witness. Before pasting it, add ` --no-witness` to its
-`capsulectl" deal init` line.
+Use a second clean account or machine: the block stops if the sample's `capsulectl` is already there. Take the block
+under <https://actionstate.ai/install#mac>. It creates a profile that uses the public witness, so before pasting it,
+add ` --no-witness` to its `capsulectl" deal init` line.
 
-Then, in a new session:
+Then, in a new session, add this line to each request: `My purchase rules pack is
+~/.local/share/capsule-deal/admission-retail.json.`
 
 1. Ask for something over a limit you state (`buy a $60 lamp, my limit is $50`). The agent asks you to approve the
    rules, then refuses at admission: no payment card appears.
-2. To reach the card before payment, ask at a test shop for an item under $10 and within your limit (`buy a $5 item,
-   my limit is $50`), and answer the card. **Not yet run.**
+2. To reach the card before payment, ask at a test shop you have never paid for an item under $10 and within your
+   limit (`buy a $5 item, my limit is $50`), and answer the card. **Not yet run.**
+
+Linux x86_64 goes through the install skill, which schedules checkpoints to the public witness: **blocked** for this
+sheet until it has a path without it.
 
 ## What you should see
 

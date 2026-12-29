@@ -26,7 +26,7 @@ f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/a
 ```
 
 To test the release's own files rather than the current `main` checkout, run the same line with `QUICKSTART_REF=bb34c5a98c6ed342394b01f583e0d5e384860b9c` in front of `/bin/bash`. That pins the source only: the installer still takes the newest release. Check
-`capsulectl plugin ls` afterwards; if it does not list v0.51.0, do not count the run as a v0.51.0 run.
+`"$HOME/.local/bin/capsulectl" plugin ls` afterwards; if it does not list v0.51.0, do not count the run as a v0.51.0 run.
 
 ### B. The release notes' install
 
