@@ -456,27 +456,26 @@ def test_a_refused_record_whose_action_ran_says_both(decision, status, shown):
 
 
 @pytest.mark.parametrize(
-    "verdict, status, ran",
+    "verdict, status, note",
     [
-        ("executed", "dispatched", True),
-        ("executed", "failed", True),
-        ("", "confirmed", True),
-        ("blocked", "dispatched", True),
-        ("blocked", "planned", False),
-        ("blocked", "", False),
+        ("executed", "dispatched", "1 executed anyway"),
+        ("executed", "failed", "1 executed anyway"),
+        ("", "confirmed", "1 executed anyway"),
+        ("blocked", "dispatched", "1 dispatched, unconfirmed"),
+        ("blocked", "planned", ""),
+        ("blocked", "", ""),
     ],
 )
-def test_the_refusals_tile_says_how_many_were_executed_anyway(verdict, status, ran):
+def test_the_refusals_tile_says_what_happened_to_a_refused_action(verdict, status, note):
     record = {"disposition": {"decision": "denied", "verdict_class": verdict}, "effect": {"type": "spend", "status": status}}
     model = LedgerModel("demo.jsonl", (row(record),))
-    assert (model.refusals, model.refused_but_executed) == (1, 1 if ran else 0)
+    assert model.refusals == 1
     tiles = []
     services = types.SimpleNamespace(
         metric_grid=lambda metrics: tiles.extend(metrics) or "", data_table=lambda *a: "", drilldown=lambda *a, **k: ""
     )
-    module = LedgerModule("demo.jsonl")
-    module.render(model, services)
-    assert [t.note for t in tiles if t.label == "Refusals"] == ["1 executed anyway" if ran else ""]
+    LedgerModule("demo.jsonl").render(model, services)
+    assert [t.note for t in tiles if t.label == "Refusals"] == [note]
 
 
 def test_an_accepted_record_keeps_its_words():

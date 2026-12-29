@@ -77,6 +77,7 @@ class Row:
     time: str
     refusal: bool
     executed_anyway: bool
+    dispatched_unconfirmed: bool
     gate_checks: tuple[GateCheck, ...]
 
 
@@ -92,6 +93,10 @@ class LedgerModel:
     @property
     def refused_but_executed(self) -> int:
         return sum(1 for row in self.rows if row.executed_anyway)
+
+    @property
+    def refused_but_dispatched(self) -> int:
+        return sum(1 for row in self.rows if row.dispatched_unconfirmed)
 
 
 def _get(value: Frozen, key: str) -> Frozen:
@@ -151,8 +156,9 @@ def row(record: Frozen) -> Row:
         chain=chain_label,
         time=(_text(_get(record, "ts")) or _text(_get(record, "timestamp")))[:19],
         refusal=refusal,
-        # The verdict says it ran, or the effect left (dispatched or confirmed): the count of refusals must not read as "nothing was done".
-        executed_anyway=refusal and (verdict == "executed" or status in ("dispatched", "confirmed")),
+        # The count of refusals must not read as "nothing was done". A dispatch alone does not say the action ran.
+        executed_anyway=refusal and (verdict == "executed" or status == "confirmed"),
+        dispatched_unconfirmed=refusal and verdict != "executed" and status == "dispatched",
         gate_checks=_gate_checks(record),
     )
 
@@ -213,10 +219,13 @@ class LedgerModule:
         return LedgerModel(self.source, tuple(row(r) for r in records if isinstance(r, Mapping)))
 
     def render(self, model: LedgerModel, services: KitServices) -> str:
-        ran = model.refused_but_executed
+        ran, sent = model.refused_but_executed, model.refused_but_dispatched
+        said = [f"{ran} executed anyway"] if ran else []
+        if sent:
+            said.append(f"{sent} dispatched, unconfirmed")
         metrics = [
             Metric("Records", str(len(model.rows))),
-            Metric("Refusals", str(model.refusals), f"{ran} executed anyway" if ran else ""),
+            Metric("Refusals", str(model.refusals), "; ".join(said)),
         ]
         if model.source:
             metrics.insert(0, Metric("Ledger", model.source))
