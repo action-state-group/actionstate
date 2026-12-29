@@ -832,7 +832,7 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 		// side that has noted nothing has none to follow (actionstate#4258).
 		// With no agreement the book is empty too, and Settle says that.
 		if len(book) > 0 && len(events) == 0 {
-			return cli.InputError("not recorded: you have noted nothing on deal " + in.dealID + " yet. Seal your own intent for the sale first, with `deal note --deal " + in.dealID + " --kind intent --input FILE --opening FILE`, then run this again")
+			return cli.InputError("not recorded: you have noted nothing on deal " + in.dealID + " yet, so the proof has no step to follow. The missing step is your own intent for the sale (`deal note --deal " + in.dealID + " --kind intent --input FILE --opening FILE`)")
 		}
 		// The node id's fingerprint is checked before anything is sealed: a
 		// leg is never sealed whose proof then cannot be.
