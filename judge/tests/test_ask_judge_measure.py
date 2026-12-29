@@ -101,3 +101,20 @@ def test_a_file_the_judge_writes_is_not_part_of_the_judge(tmp_path):
     assert log.exists()
     assert measure.main(argv + [str(log)]) == 0
     assert len(log.read_text().split()) == 2
+
+
+def test_the_first_runs_program_is_the_one_run_whatever_path_says(tmp_path, monkeypatch):
+    argv, _, calls = setup(tmp_path, ("no x", None), ("no y", None))
+    script = (tmp_path / "judge.py").read_text()
+    for name, body in (("first", script), ("other", "raise SystemExit(1)")):
+        program = tmp_path / name / "judge"
+        program.parent.mkdir()
+        program.write_text(f"#!{sys.executable}\n{body}")
+        program.chmod(0o755)
+    argv = argv[:argv.index("--") + 1] + ["judge", str(calls.parent)]
+    monkeypatch.setenv("PATH", str(tmp_path / "first"))
+    assert measure.main(argv) == 0
+    (tmp_path / "out" / "attempts" / "m1.2.jsonl").unlink()
+    monkeypatch.setenv("PATH", str(tmp_path / "other"))
+    assert measure.main(argv) == 0
+    assert result(tmp_path)["no_answer"] == {}

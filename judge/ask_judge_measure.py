@@ -188,7 +188,7 @@ def main(argv):
         sync_directory(args.out.resolve().parent)  # a new --out is on disk before any call
         files = command_files(args.out, args.command)
         freeze(args.out, {
-            "command": args.command, "command_files": files,
+            "command": args.command, "command_files": files, "program": next(iter(files)),  # what runs, whatever PATH says later
             "question": question, "runs": args.runs, "timeout": args.timeout,
             "messages_sha256": sha256_json([[m["id"], m["message"]] for m in messages]),
         })
