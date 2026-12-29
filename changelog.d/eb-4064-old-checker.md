@@ -1,0 +1,1 @@
+- With the Action State plugin 0.0.19 as the rules checker, the rules are checked again instead of every payment asking because they could not be.

@@ -85,6 +85,19 @@ func TestACheckerWithoutAgentEffortRunsAgainWithoutIt(t *testing.T) {
 	assert.Equal(t, string(read), string(got.Input.Input), "the kept input is the bytes the answering run read")
 }
 
+// The Action State plugin 0.0.19 words the refusal its own way, as its
+// linux-amd64 binary printed it (actionstate#4064).
+func TestThePlugin0019RunsAgainWithoutAgentEffort(t *testing.T) {
+	p, path := effortChecker(t, `if grep -q agent_effort "$0.input"; then
+  echo "capsulectl actionstate: external-check-input-v0.schema.json: the input does not validate: at '/': additionalProperties" >&2
+  exit 1
+fi
+`+checkerPrints("allow", passFinding))
+	got := runRulesChecker(context.Background(), p, dealRoleBuyer, []byte(effortInput), nil, true)
+	require.Equal(t, "evaluated", got.Status, got.Reason)
+	assert.Equal(t, 2, runs(t, path))
+}
+
 func TestACheckerWithAgentEffortReadsIt(t *testing.T) {
 	p, path := effortChecker(t, checkerPrints("allow", passFinding))
 	got := runRulesChecker(context.Background(), p, dealRoleBuyer, []byte(effortInput), nil, true)
@@ -107,6 +120,10 @@ func TestOtherRefusalsAreNotRetried(t *testing.T) {
 		"two failures":  {refuses(prefix + "at '/': additionalProperties; at '/record': type"), "refused"},
 		"another error": {refuses("capsule-engine: cannot read the record"), "refused"},
 		"a timeout":     {"sleep 10\n", "timeout"},
+		// The 0.0.19 plugin's line is read whole, and no mix of the two forms.
+		"its prefix, the other wording": {refuses("capsulectl actionstate: external-check-input-v0.schema.json: does not validate: at '/': additionalProperties"), "refused"},
+		"the other prefix, its wording": {refuses("capsule-engine: external-check-input-v0.schema.json: the input does not validate: at '/': additionalProperties"), "refused"},
+		"its line and another error":    {refuses("capsulectl actionstate: external-check-input-v0.schema.json: the input does not validate: at '/': additionalProperties; at '/record': type"), "refused"},
 	} {
 		p, path := effortChecker(t, c.body+checkerPrints("allow", passFinding))
 		got := runRulesChecker(context.Background(), p, dealRoleBuyer, []byte(effortInput), nil, false)
@@ -248,8 +265,17 @@ func TestTheReleasedCheckersRefusalIsRead(t *testing.T) {
 	for _, line := range []string{
 		"capsule-engine: external-check-input-v0.schema.json: does not validate: at '/': additionalProperties",
 		"capsulectl-actionstate: external-check-input-v0.schema.json: does not validate: at '/': additionalProperties",
+		"capsulectl actionstate: external-check-input-v0.schema.json: the input does not validate: at '/': additionalProperties",
 	} {
 		assert.True(t, agentEffortRefused.MatchString(line), line)
+	}
+	for _, line := range []string{
+		"capsulectl actionstate: external-check-input-v0.schema.json: the input does not validate: at '/record': additionalProperties",
+		"capsulectl actionstate: external-check-input-v0.schema.json: the input does not validate: at '/': additionalProperties; at '/record': type",
+		"capsulectl actionstate: external-check-input-v0.schema.json: does not validate: at '/': additionalProperties",
+		"capsule-engine: external-check-input-v0.schema.json: the input does not validate: at '/': additionalProperties",
+	} {
+		assert.False(t, agentEffortRefused.MatchString(line), line)
 	}
 }
 

@@ -1197,8 +1197,9 @@ func agentEffortOf(capsuleID string, events []sealedEvent) agentEffort {
 
 // agentEffortRefused is the whole refusal of a checker whose input schema does
 // not have agent_effort: one failure, an unknown member at the top. A checker
-// that has it and refuses its content fails below "/".
-var agentEffortRefused = regexp.MustCompile(`^([a-z-]+: )*external-check-input-v0\.schema\.json: does not validate: at '/': additionalProperties$`)
+// that has it and refuses its content fails below "/". The second form is
+// the Action State plugin 0.0.19's (actionstate#4064).
+var agentEffortRefused = regexp.MustCompile(`^(?:(?:[a-z-]+: )*external-check-input-v0\.schema\.json: does not validate|capsulectl actionstate: external-check-input-v0\.schema\.json: the input does not validate): at '/': additionalProperties$`)
 
 // withoutAgentEffort is input with agent_effort left out, and whether it had
 // one.
