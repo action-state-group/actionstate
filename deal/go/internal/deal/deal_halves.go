@@ -192,7 +192,11 @@ func (s *dealSession) peerCopy(ctx context.Context, dealID, response string) (de
 	if err != nil {
 		return dealPeerCopy{}, cli.ErrConflict
 	}
-	return dealPeerCopy{bundle: bundle, pinned: fmtAny(row.record["key_id"])}, nil
+	pinned, ok := row.record["key_id"].(string)
+	if !ok || pinned == "" {
+		return dealPeerCopy{}, cli.Hint(cli.ErrConflict, "the record of response "+response+" names no responder key as a string")
+	}
+	return dealPeerCopy{bundle: bundle, pinned: pinned}, nil
 }
 
 // copyHalves are a copy's records as halves, by half digest. A record that
