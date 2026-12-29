@@ -1,0 +1,2 @@
+- A deal receipt whose witness time-stamp alone failed now shows all three stamps, every check under a count of them, and the item; it says which of the other side's records is not in the copy (#3988, #3989, #3990, #3991).
+- The receipt no longer says "one side's records only" where the file carries the other side's agreement, or "both books" on an adjudicator copy with one side's records (#4010).

@@ -3435,7 +3435,38 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       ),
     );
     expect(await closing(adj)).toBe(
-      "The verifier reported both books' records unchanged since sealed and each signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times.",
+      "The verifier reported this side's records unchanged since sealed and each signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times.",
+    );
+    expect(q(adj.host.L0, "[data-one-book]").textContent).toBe(
+      "This file holds one side's records only.",
+    );
+    // With the other side's agreement in the file, the list says that too (#4010).
+    const withHalf = JSON.parse(
+      readFileSync(
+        join(DATA, "view-model", "adjudicator-copy.bundle.json"),
+        "utf8",
+      ),
+    );
+    withHalf.extensions["x-deal-v1-counterparty-half"] = {
+      bundle: { records: [{ capsule_id: "a".repeat(64) }] },
+    };
+    const carried = await draw(withHalf, {
+      assurance: {
+        counterparty_half_record: {
+          record: {
+            value: "a".repeat(64),
+            src: {
+              bundle:
+                "/extensions/x-deal-v1-counterparty-half/bundle/records/0/capsule_id",
+            },
+          },
+          key: null,
+          at: null,
+        },
+      },
+    });
+    expect(q(carried.host.L0, "[data-one-book]").textContent).toBe(
+      "This file holds one side's records, and the other side's signed agreement.",
     );
     // With no per-check answer at all the page claims nothing.
     const none = await draw(bundleOf(SELLER, asKeep), {
@@ -4141,22 +4172,41 @@ describe("a failed deal receipt (#557)", () => {
       assurance: page.assurance,
       depth: "L0",
     });
-    failedFirstScreen(
-      host,
-      [
-        "The witness's signature did not verify, so this page cannot say when these records existed.",
-      ],
+    expect(q(host.L0, "[data-top-line]").textContent).toBe(
       "The time of these records is not confirmed",
+    );
+    expect(q(host.L0, "[data-failure-cause]").textContent).toBe(
+      "The witness's signature did not verify, so this page cannot say when these records existed.",
+    );
+    expect(q(host.L0, '[data-surface="closing"]').textContent).toMatch(
       /^The signatures and the order of these records passed/,
+    );
+    expect(host.L0.querySelector("[data-seal],[data-mood]")).toBeNull();
+    for (const tile of ["state", "challenge"])
+      expect(q(host.L0, `[data-tile="${tile}"]`), tile).toBeNull();
+    expect(q(host.L0, '[data-tile="item"]').textContent).toContain(
+      "Oak desk lamp",
     );
     expect(host.L0.textContent).not.toMatch(
       /Changed after sealing|Doesn't match its log/,
     );
+    // Only the witness failed: the other stamps and rows stay, under a count of them (#3989, #3990).
     expect(
-      [...host.L0.querySelectorAll("[data-trust-row]")].map((r) =>
-        r.getAttribute("data-trust-row"),
+      [...host.L0.querySelectorAll("[data-badge]")].map((b) =>
+        b.getAttribute("data-badge"),
       ),
-    ).toEqual(["witnesses"]);
+    ).toEqual(["counterparty_half", "witnesses", "countersigned"]);
+    const rows = [...host.L0.querySelectorAll("[data-trust-row]")];
+    expect(rows[0].getAttribute("data-trust-row")).toBe("witnesses");
+    const count = (...states) =>
+      rows.filter((r) => states.includes(r.getAttribute("data-state"))).length;
+    expect(q(host.L0, "[data-proof]").textContent).toContain(
+      `${count("passed", "reported")} passed, ${count("not-checked")} not checked, ${count("failed")} failed.`,
+    );
+    expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
+    expect(q(host.L0, '[data-half="other"]').textContent).toContain(
+      "The seller's record of the agreement",
+    );
     // The same page read as the happy path is untouched.
     const calm = await draw(page.bundle(), {
       assurance: { deal_offer: page.assurance.deal_offer },

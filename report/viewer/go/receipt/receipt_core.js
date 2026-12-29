@@ -7825,8 +7825,11 @@
   };
   P.otherHalfLine = function (model) {
     var d = this.d, rec = model.counterparty_half_record, page = this.halfPage(model);
-    var parts = [d.el("strong", {}, [this.whoOf(model, { book: { value: "other" } })]), w("deal.sep.dot")];
-    if (rec === null || rec === undefined) parts.push(w("deal.drawer.words.absent"));
+    var absent = rec === null || rec === undefined;
+    // With no record to show, the line names what is missing: the other side's other records may still be in the copy (#3988).
+    var named = model.role === null ? "" : model.role === "seller" ? ".buyer" : ".seller";
+    var parts = [d.el("strong", {}, [absent ? w("deal.half.record_absent" + named) : this.whoOf(model, { book: { value: "other" } })]), w("deal.sep.dot")];
+    if (absent) parts.push(w("deal.drawer.words.absent"));
     else parts.push(d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")]));
     if (page !== null) {
       var href = page.link.getAttribute("href"), id = href.slice(1) + "-drawer-link";
@@ -7957,7 +7960,11 @@
     // An adjudicator holds neither side's words, so nothing is said to be missing from them.
     if (model.audience !== "adjudicator" && !model.words_carried) head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
     // A file that holds one side's records says so once, at the top of the list (#3401).
-    if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) head.push(this.note(w("deal.happened.one_book"), { "data-one-book": "" }));
+    if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) {
+      // The other side's agreement may be in the file though none of its steps is (#4010).
+      var half = model.counterparty_half_record;
+      head.push(this.note(w(half === null || half === undefined ? "deal.happened.one_book" : "deal.happened.one_book.agreement"), { "data-one-book": "" }));
+    }
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
     var held = own ? seq(model.held) : [];
     if (!steps.length && !held.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
@@ -8510,7 +8517,8 @@
     // The tips' ids count within one drawing, so the same copy drawn twice has the same markup.
     self.tipCount = 0;
     // A copy that failed shows no positive answer beside "can't be trusted" (#557): its badges are the failed ones.
-    if (verdict.line === "failed") list = list.filter(function (c) { return c.state === "failed"; });
+    // Where only the witness failed, the other stamps still say what was found, signed or not (#3989).
+    if (verdict.line === "failed" && !witnessOnlyFailure(model)) list = list.filter(function (c) { return c.state === "failed"; });
     var shown = list.filter(function (c) { return c.badge !== null; });
     var tips = [];
     // The line between stamps is solid only while every stamp so far is reached (passed or reported by the verifier): "solid
@@ -8620,6 +8628,9 @@
     // The holder's own copy says the verifier is theirs; capsulectl itself is named once, above (Steven's #461 bar).
     var ownCopy = this.ownPage(model);
     var failedPage = verdict.line === "failed";
+    // Where only the witness failed, the rest passed: every row is listed, under a count of them (#3990).
+    var witnessOnly = failedPage && witnessOnlyFailure(model);
+    if (witnessOnly) failedPage = false;
     // Every check, one row each, with the counts above them (the v14/v11 mocks). Beside the page core, its own list stays in
     // Technical details as the checker's; this one is the reader's, in plain words.
     var core = !!this.core;
@@ -8660,13 +8671,22 @@
     }
     // On the holder's own copy the verifier is the holder's own capsulectl, so the legend lines (the ones that say which marks this page ran) use the History page's rule (#794).
     if (ownCopy && /^deal\.proof\.lede\.(passed|partial)\.here$/.test(lede)) lede += ".own";
+    if (witnessOnly) {
+      var tally = function (states, name) {
+        return derivedNode(d, "tally", shown.filter(function (c) { return states.indexOf(c.state) >= 0; }).length, [{ pack: "id" }], { "data-where": "state=" + name });
+      };
+      // "The page did not re-check them" is said only where it ran none of the rows itself.
+      var ran = shown.some(function (c) { return c.state === "passed"; });
+      lede = "deal.proof.lede.witness" + (ran ? ".here" : "") + ".failed";
+      ledeWords = { passed: tally(["passed", "reported"], "passed"), unchecked: tally(["not_checked"], "not_checked"), failed: tally(["failed"], "failed") };
+    }
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
       // One legend line for the marks the rows carry (Sherlock2's ruling on #724); a failed copy lists only failed rows, which say it themselves.
       failedPage ? null : this.note(w("deal.trust.legend"), { "data-trust-legend": "" }),
       // The plain case (the verifier passed what it ran) is said by the legend and the one line below; the longer sentence stays for the
       // cases that need it: no answer, a failure, only some answers.
-      this.p(verifierToo ? [w(lede, ledeWords), " ", w("deal.proof.lede.answers.failed")] : w(lede, ledeWords), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
+      this.p(verifierToo ? [w(lede, ledeWords), " ", w("deal.proof.lede.answers.failed")] : w(lede, ledeWords), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here\b/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
     ];
     // The one disclaimer line, as the mocks have it; the core's own list ("How this page was checked") stays under Technical details.
     // "Intact, not true" is said once, in the closing (Sherlock2, #713 step 6b). Only the closing that checked nothing does not carry it, so
@@ -8675,7 +8695,7 @@
     // A fact keeps the stamp's hooks (its detailed state, "open"), so what reads the stamp from the list still finds it. Its words are
     // the owner pages' and the provider's fact line, "No countersignature" (Sherlock2's u332 item 1: not "not countersigned").
     // A failed copy lists only what failed (#557): no problems row either.
-    if (!failedPage) rowItems.push(this.problemsRow(model));
+    if (verdict.line !== "failed") rowItems.push(this.problemsRow(model));
     parts.push(d.el("ul", { class: "cv-rcpt-proof" }, rowItems));
     // The rows after the list (about, challenge or problem, share, every record) are in the same card, as in v14 and v11.
     (after || []).forEach(function (n) { if (n) parts.push(n); });
@@ -8693,7 +8713,10 @@
     var shown = function (v) { return self.offerShown(model, v); };
     // A copy that failed draws no item and no window, and its payment as recorded, not trusted (#557, Sherlock2).
     var failed = verdict.line === "failed";
-    if (!failed && (shown(model.item) || shown(model.quantity) || shown(model.price))) {
+    // Where only the witness failed, the signed terms are intact, so the first screen still says what was bought (#3991).
+    var witnessOnly = failed && witnessOnlyFailure(model);
+    if (witnessOnly && !shown(model.item)) tiles.push({ key: "item", label: w("deal.tile.item"), value: w("deal.value.unread") });
+    else if ((!failed || witnessOnly) && (shown(model.item) || shown(model.quantity) || shown(model.price))) {
       var sub = [];
       if (shown(model.quantity)) sub.push(w("deal.hero.quantity", { quantity: this.val(model.quantity.value, model.quantity.src) }));
       if (shown(model.price)) sub.push(w(model.quantity !== null && model.quantity.value > 1 ? "deal.hero.price_each" : "deal.hero.price", { price: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") }));
@@ -9065,6 +9088,8 @@
       else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + tail;
       else key = "deal.closing.unchecked";
     }
+    // An adjudicator's copy may hold one side's records: the footer then does not say "both books" (#4010).
+    if (mode === "adjudicator" && own(WORDS, key + ".one_book") && !model.sealed_steps.some(function (s) { return vof(s.book) === "other"; })) key += ".one_book";
     // A shop that signed nothing has no copy of its own to ask about: the footer leaves that clause out.
     if (model.shop_unsigned && own(WORDS, key + ".unsigned")) key += ".unsigned";
     return key;
