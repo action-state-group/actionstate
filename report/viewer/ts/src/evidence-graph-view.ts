@@ -1211,10 +1211,16 @@ async function ruleReportFirstScreen(
   // A pack's plain name reads as words; a namespaced reference stays as it is.
   const spoken = (id: string): string =>
     id.includes(":") ? id : id.replaceAll("-", " ");
-  // The producer's own statement, and the period the Result's case set states (#3749).
-  const deployer = object(
+  // The producer's own statements, and the period the Result's case set states (#3749).
+  const deployment = object(
     object(resultDocument(input.context, result))["x-deployment"],
-  )["deployer"];
+  );
+  const deployer = deployment["deployer"];
+  // How many rows the import passes read (#4186): a count of rows, not of calls.
+  const decimal = (value: unknown): string | undefined =>
+    typeof value === "string" && /^[0-9]+$/u.test(value) ? value : undefined;
+  const rows = decimal(deployment["rows_read"]);
+  const passes = decimal(deployment["import_passes"]);
   const period = casePeriodOf(result);
   const tiles = stripTiles(root);
   const plain = ruleHeadline(tiles);
@@ -1245,6 +1251,14 @@ async function ruleReportFirstScreen(
     ...(typeof deployer === "string" && deployer.trim() !== ""
       ? [firstScreenWord("subject.deployer", { name: deployer })]
       : []),
+    ...(rows === undefined || passes === undefined
+      ? []
+      : [
+          firstScreenWord(
+            passes === "1" ? "subject.rows" : "subject.rows.passes",
+            { rows, passes },
+          ),
+        ]),
     ...(period === undefined ? [] : [periodWords(period)]),
   ].join(" · ");
   const limits: FirstScreenLimit[] = [];

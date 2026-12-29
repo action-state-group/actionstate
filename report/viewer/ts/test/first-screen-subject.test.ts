@@ -61,3 +61,25 @@ it("draws nothing without them", async () => {
   });
   expect(got.stated).toBeUndefined();
 });
+
+const deployment = (value: Obj) => (source: Obj) => {
+  const result = (source.disclosures as Obj).result as Obj;
+  (result.agent_input as Obj)["x-deployment"] = value;
+};
+
+it("says how many rows the import passes read, as the producer states (#4186)", async () => {
+  expect(
+    (await subject(deployment({ rows_read: "4", import_passes: "1" }))).stated,
+  ).toBe(
+    "Rows read from the log: 4, in one import pass, as the producer states",
+  );
+  expect(
+    (await subject(deployment({ rows_read: "7", import_passes: "2" }))).stated,
+  ).toBe(
+    "Rows read from the log: 7, across 2 import passes, as the producer states",
+  );
+  expect(
+    (await subject(deployment({ rows_read: "four", import_passes: "1" })))
+      .stated,
+  ).toBeUndefined();
+});

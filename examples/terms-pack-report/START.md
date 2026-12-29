@@ -9,7 +9,7 @@ and no model API key is needed (the commands make their own signing keys). You n
 asks them about it (the auditor), who does not take the holder's word for the verdict. Trying it alone, you are both, so
 the commands make two profiles, one for each.
 
-**What the pack checks.** [`goose-record-keeping`](../../packs/goose-record-keeping/pack.json) version 0.1.0, despite its
+**What the pack checks.** [`goose-record-keeping`](../../packs/goose-record-keeping/pack.json) version 0.2.0, despite its
 name not specific to Goose, has three terms: the log was imported, no gap was declared, no row arrived late or was
 refused. It checks what the import could see of the log on its way into the book, not what your agent did: a call that
 was already gone from the log when it was read cannot be noticed. Packs about what an agent did are the

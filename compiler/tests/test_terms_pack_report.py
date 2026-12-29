@@ -222,12 +222,24 @@ class ThePack(unittest.TestCase):
         self.assertEqual(out, DERIVATION)
 
     def test_the_pack_declares_the_fields_its_rules_read_and_nothing_else(self):
-        read = {"record_type"}
+        # statement.rows_read is no rule's: the report states what it covers with it (evaluator.rows_read).
+        read = {"record_type", "statement.rows_read"}
         for clause in PACK["clauses"]:
             read.update(clause["rule"].get("paths", []))
             read.add("record_type")
         self.assertEqual(set(PACK["fields"]), read)
         self.assertEqual(PACK["fields"], sorted(PACK["fields"]))
+
+    def test_the_result_states_the_rows_the_passes_read(self):
+        records = [import_row(), other_row(), import_row(rows_read="2")]
+        self.assertEqual(evaluator.rows_read(records), {"rows_read": "7", "import_passes": "2"})
+
+    def test_a_log_read_twice_is_counted_as_rows_read_by_two_passes_not_as_calls(self):
+        self.assertEqual(evaluator.rows_read([import_row(), import_row()]), {"rows_read": "10", "import_passes": "2"})
+
+    def test_no_pass_or_a_count_that_is_not_digits_states_nothing(self):
+        for records in ([], [other_row()], [import_row(rows_read=5)], [import_row(), import_row(rows_read="-1")]):
+            self.assertIsNone(evaluator.rows_read(records))
 
     def test_clause_ids_are_unique_and_share_one_group(self):
         ids = [c["id"] for c in PACK["clauses"]]
