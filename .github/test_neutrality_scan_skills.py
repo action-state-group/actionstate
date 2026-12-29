@@ -292,6 +292,7 @@ class WorkflowShape(unittest.TestCase):
         # #1912: the scanner beside the term list is the base's. A missing one fails the job.
         for step in _steps():
             self.assertNotIn("cp pr/", step.get("run", ""), step.get("name"))
+            self.assertNotIn("pr/.github", step.get("run", ""), step.get("name"))
         run = _step("The base carries the scanner")["run"]
         with tempfile.TemporaryDirectory() as td:
             proc = subprocess.run(["bash", "-c", run], cwd=td, capture_output=True, text=True)
