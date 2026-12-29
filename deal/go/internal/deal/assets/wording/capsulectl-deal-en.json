@@ -245,6 +245,7 @@
     "card.why.off_platform": "they asked to move off the platform",
     "card.why.over_limit": "it's over {whose} {limit}",
     "card.why.over_limit_asked": "you asked for this one, but it's over {whose} {limit}",
+    "card.why.paid_other_payee": "You have paid this seller before, but to a different payee. Check that this one is right before you pay.",
     "card.why.pay_before_seeing": "you haven't seen the item yet",
     "card.why.payee_changed": "the payee or contact changed since you first talked",
     "card.why.payee_was": "the payee was {old} when you first talked, and is {new} now",

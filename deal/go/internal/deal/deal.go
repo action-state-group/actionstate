@@ -2910,6 +2910,9 @@ func dealCheckCommand() *cobra.Command {
 			cardState.offerConditions = s.offerConditions(ctx, dealID)
 			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
 			card := checkCard(words, cardState, snap, result, events)
+			if card.Why, err = s.sayPaidToAnotherPayee(ctx, words, state, snap, card.Why); err != nil {
+				return err
+			}
 			if result.Verdict == "pass" {
 				// A pass asks nothing: its text is the question and the facts.
 				// Nor does it agree to any term: nothing it carries is adopted.

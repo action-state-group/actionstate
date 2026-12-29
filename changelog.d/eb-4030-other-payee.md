@@ -1,0 +1,1 @@
+- A payment that states another payee than an earlier payment to the same seller name or domain now says "You have paid this seller before, but to a different payee", not "I can't find a payment to this seller". It still asks (#4030).
