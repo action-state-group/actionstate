@@ -34,24 +34,34 @@ def _n_a(reason: str, *, in_scope: bool, missing_field: str | None = None) -> Ch
     )
 
 
-def _prior_record(action: Action, history: History, any_action_type: bool) -> tuple[str, str] | None:
-    """(capsule_id, counterparty_account_ref) of the latest accepted decision
-    for this target that recorded one, in log order."""
+def _prior_record(action: Action, history: History, any_action_type: bool) -> tuple[str, str, bool] | None:
+    """(capsule_id, counterparty_account_ref, accepted) of the record the
+    action's account is compared with: the latest accepted decision for this
+    target that recorded one, in log order. A record with no decision never
+    replaces an accepted one. Only with no accepted record are those compared:
+    the latest whose account differs from the action's, so that a later one
+    cannot silence an earlier one, else the latest (actionstate#4166). A
+    rejected record, or one with any other decision, is not read."""
     where = {"asg_payload.target": action.target}
     if not any_action_type:
         where["action_type"] = action.action_type
-    prior = None
+    accepted = undecided = differing = None
     for record in history.find(Query(where=where)):
         capsule = record.capsule
         payload = capsule.get("asg_payload") or {}
         if payload.get("target") != action.target:
             continue
-        if (capsule.get("disposition") or {}).get("decision") != "accept":
-            continue
         ref = payload.get("counterparty_account_ref")
-        if ref is not None:
-            prior = (record.capsule_id, ref)
-    return prior
+        if ref is None:
+            continue
+        decision = (capsule.get("disposition") or {}).get("decision")
+        if decision == "accept":
+            accepted = (record.capsule_id, ref, True)
+        elif decision is None:
+            undecided = (record.capsule_id, ref, False)
+            if ref != action.counterparty_account_ref:
+                differing = undecided
+    return accepted or differing or undecided
 
 
 def check_counterparty_identity_change(
@@ -69,7 +79,7 @@ def check_counterparty_identity_change(
     if prior is None:
         return _n_a("no prior account is recorded for this counterparty; there is nothing to compare",
                     in_scope=False)
-    prior_capsule_id, prior_ref = prior
+    prior_capsule_id, prior_ref, accepted = prior
     evidence = {
         "target": action.target,
         "counterparty_account_ref": action.counterparty_account_ref,
@@ -81,7 +91,8 @@ def check_counterparty_identity_change(
             constraint=ConstraintOutcome(
                 id=_CHECK_ID,
                 result="fail",
-                reason="the counterparty's account differs from the one last recorded for it",
+                reason="the counterparty's account differs from the one last recorded for it" if accepted
+                else "the counterparty's account differs from one recorded for it without a decision",
                 evidence=evidence,
                 check_type="policy",
                 method=_METHOD,

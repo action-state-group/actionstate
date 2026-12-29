@@ -1,0 +1,1 @@
+- The check for a changed account now also compares with a record that carries no decision, when no accepted record names one, so it can now find a change where it said it did not apply (#4166).

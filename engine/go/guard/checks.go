@@ -672,7 +672,12 @@ const inPersonHandover = "in_person"
 // checkCounterpartyIdentityChange compares the account against the latest
 // accepted record for the same target and action_type that recorded one
 // (counterparty_identity_change.py:41-95), asking the history for the
-// records of a's action_type and target. No such record: out of scope.
+// records of a's action_type and target. A record with no decision never
+// replaces an accepted one. Only with no accepted record are those compared,
+// and then an account that differs from any of them fails, so that a later
+// one cannot silence an earlier one (actionstate#4166). A rejected record, or
+// one with any other decision, is not read. No record to compare: out of
+// scope.
 func checkCounterpartyIdentityChange(a Action, h *historyReader, c counterpartyConfig) (out Constraint) {
 	const id, method = "counterparty_identity_change", "prior_recorded_value_v0"
 	rd := []string{"action_class"}
@@ -692,12 +697,26 @@ func checkCounterpartyIdentityChange(a Action, h *historyReader, c counterpartyC
 		where[FieldActionType] = a.ActionType
 	}
 	ledger := h.find(Query{Where: where})
-	var prior *Record
+	var prior, undecided, differing *Record
 	for i, r := range ledger {
-		if !c.AnyActionType && r.ActionType != a.ActionType || r.Target == nil || *r.Target != *a.Target || !r.accepted() || r.CounterpartyAccountRef == nil {
+		if !c.AnyActionType && r.ActionType != a.ActionType || r.Target == nil || *r.Target != *a.Target || r.CounterpartyAccountRef == nil {
 			continue
 		}
-		prior = &ledger[i]
+		switch {
+		case r.accepted():
+			prior = &ledger[i]
+		case r.Decision == nil:
+			undecided = &ledger[i]
+			if *r.CounterpartyAccountRef != *a.CounterpartyAccountRef {
+				differing = &ledger[i]
+			}
+		}
+	}
+	if prior == nil {
+		prior = differing
+	}
+	if prior == nil {
+		prior = undecided
 	}
 	if prior == nil {
 		return outOfScope(id, method)
