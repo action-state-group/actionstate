@@ -199,6 +199,7 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 		}
 	}
 	deals := make([]map[string]any, 0, len(order))
+	unchecked := []string{}
 	for _, id := range order {
 		member := map[string]any{"deal_id": id, "steps_after_checkpoint": later[id]}
 		deals = append(deals, member)
@@ -215,6 +216,7 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 		}
 		verdict, report := nestedBundleVerdict(tb, directory, keys...)
 		member["verdict"], member["report"] = verdict, report
+		unchecked = uncheckedIn(report, unchecked)
 		if JCSDigest(tb) != picked[id] {
 			failed = append(failed, "deal_bundle_not_the_selected_one:"+id)
 		}
@@ -274,6 +276,7 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 		sort.Strings(ids)
 	}
 	entry["signer_keys"], entry["deals"] = signers, deals
+	entry[uncheckedPartsMember] = unchecked
 	status, claim := "pass", aacbundle.ClaimResult{Status: "pass"}
 	all := nonNilStrings(append(failed, notShown...))
 	switch {

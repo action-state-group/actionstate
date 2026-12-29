@@ -220,6 +220,7 @@ func saleBundleEntry(value map[string]interface{}, result aacbundle.Verification
 	for id := range carried {
 		ids = append(ids, id)
 	}
+	unchecked := []string{}
 	sort.Strings(ids)
 	for _, id := range ids {
 		regDigest, ok := present[id]
@@ -228,7 +229,8 @@ func saleBundleEntry(value map[string]interface{}, result aacbundle.Verification
 			continue
 		}
 		tb, _ := carried[id].(map[string]interface{})
-		verdict, _ := nestedBundleVerdict(tb, directory, keys...)
+		verdict, report := nestedBundleVerdict(tb, directory, keys...)
+		unchecked = uncheckedIn(report, unchecked)
 		switch verdict {
 		case "VALID":
 		case "INCOMPLETE":
@@ -268,6 +270,7 @@ func saleBundleEntry(value map[string]interface{}, result aacbundle.Verification
 		notShown = append(notShown, "no_sale_cut")
 	}
 	entry["threads"] = shown
+	entry[uncheckedPartsMember] = unchecked
 	status := "pass"
 	switch {
 	case failed:

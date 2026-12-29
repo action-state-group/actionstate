@@ -116,7 +116,53 @@ func (r *dealReader) Witnesses(ctx *cli.ExtensionContext) (aacbundle.ClaimResult
 	return claim, receipts, anchored
 }
 
+// Read is the plugin's entry for one extension, saying what else of the bundle
+// its check read (checked_parts, actionstate#4118), so that `verify --bundle`
+// can tell a part that was checked from one no one looked at.
 func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) {
+	entry, claims, ok := r.read(ctx, kind)
+	if ok {
+		entry[checkedPartsMember] = r.checkedParts(ctx.Value, entry)
+	}
+	return entry, claims, ok
+}
+
+// checkedParts are the kinds of other parts of the bundle a passing entry's
+// check verified against something signed; empty for none.
+func (r *dealReader) checkedParts(value map[string]interface{}, entry map[string]any) []string {
+	parts := []string{}
+	if entry["status"] != "pass" {
+		return parts
+	}
+	switch entry["kind"] {
+	case DealProfile, DealProfileV1:
+		if entry["counterparty_half"] != nil {
+			parts = append(parts, xdealv1.CounterpartyHalfExtension)
+		}
+	case DealSaleExtension:
+		// The sale's threads in the deal section are matched with its records.
+		parts = append(parts, DealProfile)
+	default:
+		return parts
+	}
+	// A seller's mark is an empty object: it holds nothing to verify.
+	exts, _ := value["extensions"].(map[string]interface{})
+	if mark, ok := exts[dealSellerExtension].(map[string]interface{}); ok && len(mark) == 0 {
+		parts = append(parts, dealSellerExtension)
+	}
+	// A cadence chain not yet witnessed asserts nothing to verify. A witnessed
+	// one has its structure verified against the deal checkpoint unless its
+	// claim failed or had no checkpoint; receipts no directory checks stay the
+	// witness claim's to say, as for the core's own witness.
+	verified := CadenceChainOf(value)["state"] != "witnessed" || r.cadence.Status == witness.StatusPass ||
+		r.cadence.Status == "withheld" && !slices.Contains(r.cadence.Findings, "checkpoint_unverified")
+	if kind := cadenceChainKind(value); kind != "" && verified {
+		parts = append(parts, kind)
+	}
+	return parts
+}
+
+func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) {
 	switch kind {
 	case evidencebook.ExtensionPayloads:
 		entry, claims := payloadsEntry(ctx.Value)
@@ -200,10 +246,14 @@ func (r *dealReader) Finish(ctx *cli.ExtensionContext) (entries []map[string]any
 	// that has lost both sections is its steps only: it shows no report text,
 	// and nothing here can tell it from a book's own bundle, so it is judged
 	// as one (a stated limit).
+	for _, entry := range entries {
+		entry[checkedPartsMember] = []string{}
+	}
 	if r.dealSeen {
 		return entries, claims
 	}
 	if entry := DealReportEntry(ctx.Value, ctx.Result); entry["status"] == "fail" {
+		entry[checkedPartsMember] = []string{}
 		entries, claims = append(entries, entry), append(claims, aacbundle.ClaimResult{Status: "fail", Findings: entry["findings"].([]string)})
 	}
 	return entries, claims
