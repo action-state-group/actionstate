@@ -2,3 +2,4 @@
 - A day record reads `generated_at` with Evidence Result v0 section 4.3's grammar, so a lower-case `t` or `z` is accepted and non-ASCII digits are refused (#1797).
 - Ctrl-C while `deal_report.py` waits for the checkpoint prints one line instead of a traceback (#1752).
 - `docs/ADAPTERS.md` shows how to try the ACP adapter on a published fixture (#2068).
+- The deal setup guide's approver-key steps say what to give for an ML-DSA deal store (actionstate#3201).
