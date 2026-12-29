@@ -174,6 +174,7 @@ func dealCheckCardCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			read.ReadAt = cli.Clock().UTC()
 			card = &read
 			if read.State == servedCardVerified {
 				wire.Card = read.wire()

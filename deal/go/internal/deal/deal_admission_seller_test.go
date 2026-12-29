@@ -421,6 +421,7 @@ func TestCheckCardAnswersWithoutADealBook(t *testing.T) {
 	card := []string{"--card", c.answer, "--card-anchor", c.anchor, "--buyer-agreement", s.agreement}
 
 	out, err := run("5000", card...)
+	assert.NotContains(t, out, "0001-01-01", "every time the check prints is one it has")
 	require.NoError(t, err, out)
 	assert.Contains(t, out, `"verdict":"GO"`)
 	assert.Contains(t, out, `"claims_raised"`)
