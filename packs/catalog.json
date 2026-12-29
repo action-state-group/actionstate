@@ -116,7 +116,7 @@
       "id": "ard-demo-disclosure",
       "version": "0.1.0",
       "scope": "disclosure",
-      "definition_digest": "ed29c80566ec5bcb2f0988ec19709dfd983090bed2957ebe1ca7fd5f9bb8efe6",
+      "definition_digest": "87014e463bc86927e4e1186782c49262edd294e22bf0d8a96727e45a7606ca6a",
       "source": "packs/ard-demo-disclosure/pack-source.yaml",
       "compiled": "packs/ard-demo-disclosure/compiled",
       "label": "example"

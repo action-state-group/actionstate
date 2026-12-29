@@ -23,6 +23,6 @@ tiers:
     answers: []
     budget: {asks: null, per: P7D}
   counterparty:
-    answers: [deal_half]
+    answers: []
     budget: {asks: null, per: P7D}
 max_request_bytes: 65536
