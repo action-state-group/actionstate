@@ -31,6 +31,10 @@ import {
   v10Withheld,
   type PageSnapshot,
 } from "./helpers/page-structure-checks.js";
+import {
+  markRuledSentence,
+  RULED_BANNER,
+} from "./helpers/ruled-partial-sentence.js";
 
 const executablePath = [
   process.env.AAC_CHROMIUM_PATH,
@@ -218,6 +222,7 @@ async function snapshotOf(
           d.dispatchEvent(new Event("toggle"));
         }
     });
+    await page.evaluate(markRuledSentence, RULED_BANNER);
     const read = await page.evaluate(readSnapshot, html);
     return { ...read, fileBytes: html, requests: [...new Set(requests)] };
   } finally {

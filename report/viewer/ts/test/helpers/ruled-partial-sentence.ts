@@ -1,19 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
-// The one sentence that may name a tool above a page's "For checkers": the line under "Checked in part", which says the
-// command that checks the deal rules (actionstate#4117). The page rules drop exactly it, once; the same tool name in
-// any other words, or in the sentence changed, is still a violation.
+// The one place a page may name a tool above its "For checkers": the banner's own sentence under the "Checked in part"
+// headline, which says the command that checks the deal rules (actionstate#4117). The page rules leave out that node
+// and no other; the same words anywhere else, or the node saying anything more, are still a violation.
 
 import {
   DEAL_PARTIAL_COMMAND,
+  DEAL_PARTIAL_HEADLINE,
   DEAL_PARTIAL_LINE,
 } from "../../src/trust-glyph.js";
 
-const SENTENCE = new RegExp(
-  (DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND)
-    .replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
-    .replace(/ /gu, "\\s+"),
-  "u",
-);
+export const RULED_BANNER = {
+  headline: DEAL_PARTIAL_HEADLINE,
+  sentence: DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND,
+};
 
-export const withoutRuledSentence = (text: string): string =>
-  text.replace(SENTENCE, "");
+/** Runs inside the page (it closes over nothing): marks the banner's sentence node where it is exactly the ruled one. */
+export function markRuledSentence(ruled: typeof RULED_BANNER): void {
+  const node = document.querySelector("[data-verify]");
+  const word = node
+    ?.closest(".cv-shell-bar")
+    ?.querySelector("[data-trust-word]");
+  if (
+    word?.textContent === ruled.headline &&
+    node!.textContent === ruled.sentence
+  )
+    node!.setAttribute("data-ruled-sentence", "");
+}

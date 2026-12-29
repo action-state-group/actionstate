@@ -27,7 +27,6 @@ import {
   DEAL_PARTIAL_LINE,
   trustGlyphState,
 } from "../src/trust-glyph.js";
-import { withoutRuledSentence } from "./helpers/ruled-partial-sentence.js";
 
 type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -493,17 +492,28 @@ it("a file that is no x-deal-v1 copy, its witness missing, reads as before", asy
   expect(pill(root)).toContain("No outside witness has vouched for this log");
 });
 
-it("the page rules let that one sentence name the command, and nothing else", () => {
-  const ruled = DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND;
-  expect(withoutRuledSentence(`Checked in part ${ruled} more`)).not.toContain(
-    "capsulectl",
+/** A book member Go reads as absent when it is null (`ReportBook`: each is a pointer, map or slice). */
+describe("an optional book member given as null", () => {
+  it.each(["records", "received", "received_other", "opening", "words"])(
+    "%s reads as left out",
+    async (member) => {
+      const bundle = host();
+      bundle["extensions"]["x-deal-v1"].book[member] = null;
+      expect(await dealBookFailure(bundle)).toBeNull();
+      const root = await draw(bundle, await passing(bundle));
+      expect(root.dataset.trustState).toBe("partial");
+    },
   );
-  for (const other of [
-    `${ruled} Or run capsulectl yourself.`,
-    "To check that, run: capsulectl deal verify --bundle <file>",
-    `${ruled} ${ruled}`,
-  ])
-    expect(withoutRuledSentence(other)).toContain("capsulectl");
+
+  // A raw value in Go, so a null offer is read and refused; agreement and relied_on are required.
+  it.each(["offer", "agreement", "relied_on"])(
+    "%s still fails the page",
+    async (member) => {
+      const bundle = withOffer();
+      bundle["extensions"]["x-deal-v1"].book[member] = null;
+      await expectFailedPage(await draw(bundle));
+    },
+  );
 });
 
 it("names its digest of the offer as the agreement does", async () => {

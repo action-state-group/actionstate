@@ -203,7 +203,17 @@ async function check(extension: unknown, keys: Keys): Promise<void> {
   };
   if (book["relied_on"] === undefined)
     throw new Broken("the book carries no relied_on");
-  for (const [member, value] of Object.entries(book))
+  // Null is left out, as Go reads these (`ReportBook`: pointers, a map and a slice). A null offer is not: Go keeps it
+  // as raw bytes and refuses it.
+  const omissible = new Set([
+    "records",
+    "received",
+    "received_other",
+    "opening",
+    "words",
+  ]);
+  for (const [member, value] of Object.entries(book)) {
+    if (value === null && omissible.has(member)) continue;
     switch (member) {
       case "agreement":
         break;
@@ -232,6 +242,7 @@ async function check(extension: unknown, keys: Keys): Promise<void> {
       default:
         throw new Broken(`the book carries ${member}, which cannot be read`);
     }
+  }
 }
 
 /**

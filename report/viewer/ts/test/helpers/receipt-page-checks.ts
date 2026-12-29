@@ -9,7 +9,6 @@
  * selector matched nothing: every expected element is counted and a missing
  * one is its own violation.
  */
-import { withoutRuledSentence } from "./ruled-partial-sentence.js";
 
 export const VIEWPORTS = [
   { name: "393", width: 393, height: 852 },
@@ -216,6 +215,8 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
       // A command a row of the trust list or of the rows after it gives (v14/v11 mocks, #691) is that row's own, drawn
       // closed: it is not first-screen text.
       if (parent.closest("[data-command]") !== null) continue;
+      // The banner's ruled sentence, where `markRuledSentence` found it exactly (actionstate#4117).
+      if (parent.closest("[data-ruled-sentence]") !== null) continue;
       if (b.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING) {
         const t = (n.textContent ?? "").trim();
         if (t !== "") out.push(t);
@@ -386,7 +387,7 @@ export function violations(
   if (m.boundaries !== 1) out.push(`for-checkers-boundary (${m.boundaries})`);
   else if (m.above !== null) {
     // Steven's #790 ruling puts "checked by your verifier" on the owner's row: the one place the face names the tool.
-    const aboveText = withoutRuledSentence(m.above).replace(
+    const aboveText = m.above.replace(
       /checked by your verifier|or your verifier/giu,
       "checked",
     );
@@ -406,8 +407,7 @@ export function violations(
       seen.add(name);
       out.push(`tool-name-above-for-checkers:${name} (…${near(t)}…)`);
     }
-    // The text the context is cut from, so the two indexes agree.
-    const hex = LONG_HEX.exec(aboveText);
+    const hex = LONG_HEX.exec(m.above);
     if (hex !== null) out.push(`long-hex-above-for-checkers (…${near(hex)}…)`);
   }
   for (const c of headlineContradictions(m.headline))

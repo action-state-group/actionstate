@@ -37,6 +37,10 @@ import {
   type Measured,
   type Viewport,
 } from "./helpers/receipt-page-checks.js";
+import {
+  markRuledSentence,
+  RULED_BANNER,
+} from "./helpers/ruled-partial-sentence.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
 function browserPath(): string | undefined {
@@ -199,6 +203,7 @@ describe.skipIf(executablePath === undefined)(
       const page = await open(await htmlOf(kind), v);
       try {
         if (mutate !== undefined) await page.evaluate(mutate);
+        await page.evaluate(markRuledSentence, RULED_BANNER);
         return await page.evaluate(measure, V1_FIELDS[kind.name]!);
       } finally {
         await page.context().close();
@@ -635,6 +640,19 @@ describe.skipIf(executablePath === undefined)(
           undefined,
           "0123456789abcdef0123",
         );
+      });
+      // actionstate#4117: only the banner's own sentence may name the command, and only as ruled.
+      it("the ruled sentence in the receipt body", async () => {
+        await fails(() => {
+          const p = document.createElement("p");
+          p.textContent = document.querySelector("[data-verify]")!.textContent;
+          document.querySelector("[data-surface=top]")!.append(p);
+        }, "tool-name-above-for-checkers:capsulectl");
+      });
+      it("the banner's sentence followed by more arguments", async () => {
+        await fails(() => {
+          document.querySelector("[data-verify]")!.append(" --profile other");
+        }, "tool-name-above-for-checkers:capsulectl");
       });
       it("a stamp that contradicts its row", async () => {
         // The keep copy carries no countersignature, so the strip's circle alone says it (hand run 0.36.0, F1): the
