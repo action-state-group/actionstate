@@ -106,18 +106,19 @@ type Receipt struct {
 	// Exchange is the id of an exchange capsule of the deal: the capsule a
 	// node serves a deal's receipt by. The deal is the one whose claims cite
 	// it as evidence, or cite the book record whose payload it is (the
-	// capsule id of an exchange record's disclosed payload). A receipt whose capsule no deal of the report cites is
+	// capsule id of an exchange record's disclosed payload). A carried
+	// Bundle must name it. A receipt whose capsule no deal of the report cites is
 	// ignored (a node hands over every exchange it holds, and the report's
 	// window decides which became deals), and one the claims of two deals cite
-	// is refused. That the bundle is the receipt of this capsule's deal
-	// is the caller's word: nothing in a plain receipt names the exchange
-	// capsule a Result cites (capsule-viewer#353 and agent-action-capsule#674
-	// are to give the Result a digest to check it against).
+	// is refused.
 	Exchange string
 	// Bundle is the receipt bundle as the node served it (JSON text, kept
 	// exactly as given). It must pass the verdict of the page that opens it
-	// (receiptPageGate), with every record signed by its producer, and be one
-	// that one of the page's receipt modules takes.
+	// (receiptPageGate), with every record signed by its producer, be one
+	// that one of the page's receipt modules takes, and name Exchange: as its
+	// root record, or in the steps of a line of its sealed report. The name
+	// may also be the claims' record id of the exchange, or that record's
+	// payload capsule id.
 	Bundle string
 	// Held says the holder's disclosure policy keeps this deal's receipt off
 	// the page; the page says so on its claims.
@@ -416,8 +417,21 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			// their bundle digests are (the evaluator's rule,
 			// inference_deals.py receipt_digests), whatever their spacing,
 			// member order or countersignatures.
-			if err := checkReceiptBundleWithKeys(out.nameDeal(deal), r, manifests, keys); err != nil {
+			carried, err := checkReceiptBundleWithKeys(out.nameDeal(deal), r, manifests, keys)
+			if err != nil {
 				return checkedReceipts{}, err
+			}
+			// The names of this entry's exchange: the key, and each cited
+			// record it stands for with that record's payload capsule id.
+			names := map[string]bool{r.Exchange: true}
+			for record := range recordsOf[r.Exchange] {
+				names[record] = true
+				if payload := payloadIDs[record]; payload != "" {
+					names[payload] = true
+				}
+			}
+			if !receiptNames(carried, names) {
+				return checkedReceipts{}, refusef("receipts: the receipt bundle of %s does not name the exchange capsule %q it is given for, as its root record or in the steps of its sealed report, so it is not carried", out.nameDeal(deal), r.Exchange)
 			}
 			if receipts.Gate != nil {
 				if err := receipts.Gate([]byte(r.Bundle)); err != nil {
@@ -526,44 +540,78 @@ func isReceiptModule(id string) bool {
 
 // checkReceiptBundle holds one carried receipt to what the page then shows:
 // it passes the page gate (the verdict a deal page is written under) and a
-// module the page carries takes it.
+// module the page carries takes it. checkReceipts also holds it to the
+// exchange it is given for (receiptNames).
 func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest) error {
-	return checkReceiptBundleWithKeys("deal "+strconv.Quote(deal), r, modules, nil)
+	_, err := checkReceiptBundleWithKeys("deal "+strconv.Quote(deal), r, modules, nil)
+	return err
+}
+
+// verifiedReceipt is a receipt that passed checkReceiptBundleWithKeys: its
+// decoded bundle and the verification it passed under.
+type verifiedReceipt struct {
+	value    map[string]interface{}
+	verified aacbundle.VerificationResult
+}
+
+// receiptNames says whether a receipt names one of names: its root record is
+// one, or a record whose disclosed exchange payload is one, or a line of its
+// sealed report (extensions["x-deal-v0"].sealed_report, disclosed and
+// matching its commitment) lists one in its steps.
+func receiptNames(r verifiedReceipt, names map[string]bool) bool {
+	root, _ := r.value["root"].(string)
+	if names[root] || names[exchangePayloadIDs(r.value, r.verified.Disclosures)[root]] {
+		return true
+	}
+	extensions, _ := r.value["extensions"].(map[string]interface{})
+	deal, _ := extensions["x-deal-v0"].(map[string]interface{})
+	sealed, _ := deal["sealed_report"].(string)
+	payload := disclosedPayloads(r.value, r.verified.Disclosures)[sealed]
+	report, _ := payload["report"].(map[string]interface{})
+	for _, raw := range asSlice(report["did"]) {
+		line, _ := raw.(map[string]interface{})
+		for _, step := range asSlice(line["steps"]) {
+			if id, _ := step.(string); names[id] {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // checkReceiptBundleWithKeys is checkReceiptBundle with the caller's ML-DSA keys;
 // deal is the deal as a refusal names it.
-func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.Manifest, keys []cosekey.Key) error {
+func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.Manifest, keys []cosekey.Key) (checked verifiedReceipt, _ error) {
 	value, err := cli.DecodeBundleJSON([]byte(r.Bundle))
 	if err != nil {
-		return refusef("receipts: the receipt bundle of %s does not decode: %s", deal, cli.SafeError(err))
+		return checked, refusef("receipts: the receipt bundle of %s does not decode: %s", deal, cli.SafeError(err))
 	}
 	scan, err := scanReceipt([]byte(r.Bundle))
 	if err != nil || scan.HasRepeat {
 		// The decoded value keeps the last of two members of one name, and the
 		// page carries the text as written: a check on the value alone could
 		// not see the first (evidencebook#1174).
-		return refusef("receipts: the receipt bundle of %s repeats a member (%q) or is not one JSON value, so what the page carries could differ from what was checked", deal, scan.Repeated)
+		return checked, refusef("receipts: the receipt bundle of %s repeats a member (%q) or is not one JSON value, so what the page carries could differ from what was checked", deal, scan.Repeated)
 	}
 	if scan.Opening {
-		return refusef("receipts: the receipt bundle of %s carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
+		return checked, refusef("receipts: the receipt bundle of %s carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
 	}
 	if scan.Words {
-		return refusef("receipts: the receipt bundle of %s carries the holder's own words, which only their own stand-alone keep copy may carry, so it is not carried in a settlement report", deal)
+		return checked, refusef("receipts: the receipt bundle of %s carries the holder's own words, which only their own stand-alone keep copy may carry, so it is not carried in a settlement report", deal)
 	}
 	if scan.CodeChecks {
-		return refusef("receipts: the receipt bundle of deal %q carries the holder's rule answers, which only their own stand-alone copy may carry, so it is not carried in a settlement report", deal)
+		return checked, refusef("receipts: the receipt bundle of deal %q carries the holder's rule answers, which only their own stand-alone copy may carry, so it is not carried in a settlement report", deal)
 	}
 	if scan.HeldOrders {
-		return refusef("receipts: the receipt bundle of %s carries the holder's held orders (their own limits and answers), which only their own stand-alone copy may carry, so it is not carried in a settlement report", deal)
+		return checked, refusef("receipts: the receipt bundle of %s carries the holder's held orders (their own limits and answers), which only their own stand-alone copy may carry, so it is not carried in a settlement report", deal)
 	}
 	verified, err := receiptPageVerdict(value, keys)
 	var unsigned unsignedRecordError
 	if errors.As(err, &unsigned) {
-		return refusef("receipts: the receipt bundle of %s is not carried: %s", deal, unsigned)
+		return checked, refusef("receipts: the receipt bundle of %s is not carried: %s", deal, unsigned)
 	}
 	if err != nil {
-		return refusef("receipts: the receipt bundle of %s does not pass the page gate, so it is not carried: %s", deal, cli.SafeError(err))
+		return checked, refusef("receipts: the receipt bundle of %s does not pass the page gate, so it is not carried: %s", deal, cli.SafeError(err))
 	}
 	// The page resolves a module exactly this way (capsule-viewer's spec
 	// section 4.3 over the carried manifests, for every audience and the
@@ -574,7 +622,7 @@ func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.M
 	}
 	resolved, rerr := presentation.ResolveManifests(modules, presentation.Describe(value, verified), "*", presentation.FormatHTML, nil, refuse)
 	if rerr == nil && resolved.Kind == presentation.ResolutionModule {
-		return nil
+		return verifiedReceipt{value, verified}, nil
 	}
 	ids := make([]string, 0, len(modules))
 	for _, module := range modules {
@@ -594,7 +642,7 @@ func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.M
 		}
 		why = "the page's runtime refuses a module that would draw it (" + strings.Join(reasons, ", ") + ")"
 	}
-	return refusef("receipts: the receipt bundle of %s is not one the page's receipt modules (%s) draw: %s", deal, strings.Join(ids, ", "), why)
+	return checked, refusef("receipts: the receipt bundle of %s is not one the page's receipt modules (%s) draw: %s", deal, strings.Join(ids, ", "), why)
 }
 
 // receiptScan is what scanReceipt finds in a receipt's text.

@@ -289,12 +289,13 @@ func TestAReceiptCarryingAnOpeningIsRefused(t *testing.T) {
 // its refusal refuses the receipt; held and not-closed receipts carry no
 // bundle and are not handed to it (evidencebook#735).
 func TestTheCallersGateChecksEachCarriedReceipt(t *testing.T) {
-	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{"ex1"}}, {ID: "d2::paid", Evidence: []string{"ex2"}}}
+	x1 := exchange(t)
+	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{x1}}, {ID: "d2::paid", Evidence: []string{"ex2"}}}
 	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
 	good := carried(t).Bundle
 	var seen []string
 	pass := func(b []byte) error { seen = append(seen, string(b)); return nil }
-	_, err := checkReceipts(&Receipts{Modules: module, Gate: pass, Deals: []Receipt{{Exchange: "ex1", Bundle: good}, {Exchange: "ex2", Held: true}}}, claims, nil)
+	_, err := checkReceipts(&Receipts{Modules: module, Gate: pass, Deals: []Receipt{{Exchange: x1, Bundle: good}, {Exchange: "ex2", Held: true}}}, claims, nil)
 	require.NoError(t, err)
 	assert.Equal(t, []string{good}, seen, "only the carried bundle is checked, not the held one")
 	seen = nil
@@ -303,25 +304,25 @@ func TestTheCallersGateChecksEachCarriedReceipt(t *testing.T) {
 	assert.Empty(t, seen, "a not-closed receipt is not checked")
 	// A bundle the page gate refuses never reaches the caller's gate.
 	tampered := strings.Replace(good, `"root":"`, `"root":"0`, 1)
-	_, err = checkReceipts(&Receipts{Modules: module, Gate: pass, Deals: []Receipt{{Exchange: "ex1", Bundle: tampered}}}, claims, nil)
+	_, err = checkReceipts(&Receipts{Modules: module, Gate: pass, Deals: []Receipt{{Exchange: x1, Bundle: tampered}}}, claims, nil)
 	assert.ErrorContains(t, err, "does not pass the page gate")
 	assert.Empty(t, seen)
 	refuse := func([]byte) error { return cli.InputError("the deal section does not verify") }
-	_, err = checkReceipts(&Receipts{Modules: module, Gate: refuse, Deals: []Receipt{{Exchange: "ex1", Bundle: good}}}, claims, nil)
+	_, err = checkReceipts(&Receipts{Modules: module, Gate: refuse, Deals: []Receipt{{Exchange: x1, Bundle: good}}}, claims, nil)
 	assert.ErrorContains(t, err, "does not pass the caller's check")
 	assert.ErrorContains(t, err, "the deal section does not verify")
 }
 
 func TestAMultiDealResultMapsEachReceiptToItsOwnDeal(t *testing.T) {
 	claims := []evidenceresult.Claim{
-		{ID: "d1::paid", Evidence: []string{"ex1", "leg1"}}, {ID: "d1::served", Evidence: []string{"ex1"}},
+		{ID: "d1::paid", Evidence: []string{payerExchange, payerLeg}}, {ID: "d1::served", Evidence: []string{payerExchange}},
 		{ID: "d2::paid", Evidence: []string{"ex2"}}, {ID: "d3::paid", Evidence: []string{"ex3"}},
 		{ID: "no-deal", Evidence: []string{"ex4"}},
 	}
 	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
-	good := string(mustRead(t, settlementReceipt))
-	// The stand-in's bundle is used for both: the mapping is what is tested.
-	got, err := checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Bundle: good}, {Exchange: "ex2", Held: true}}}, claims, nil)
+	good := string(mustRead(t, meshPayer))
+	// d1 carries the Mesh payer's receipt, which names its exchange and its leg.
+	got, err := checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: payerExchange, Bundle: good}, {Exchange: "ex2", Held: true}}}, claims, nil)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"d1": good}, got.texts)
 	assert.Equal(t, []string{"d2"}, got.withheld, "d3 has no receipt and is neither")
@@ -334,24 +335,23 @@ func TestAMultiDealResultMapsEachReceiptToItsOwnDeal(t *testing.T) {
 	assert.Empty(t, got.withheld)
 	// Two records of one deal with the same state are one receipt; the deal's
 	// receipts that differ are refused (the evaluator's one-digest-per-deal rule).
-	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "leg1", Held: true}}}, claims, nil)
+	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: payerExchange, Held: true}, {Exchange: payerLeg, Held: true}}}, claims, nil)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"d1"}, got.withheld, "two records of one deal with one state are one receipt")
-	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "leg1", NotClosed: true}}}, claims, nil)
+	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: payerExchange, Held: true}, {Exchange: payerLeg, NotClosed: true}}}, claims, nil)
 	assert.ErrorContains(t, err, `deal d1 (claims[0]) has receipts that differ`)
 	// Two carried copies of one receipt, serialized differently, are one
 	// receipt (equal bundle digests, as the evaluator compares); a changed
 	// bundle is a different one.
-	good = carried(t).Bundle
 	var tree map[string]any
 	require.NoError(t, json.Unmarshal([]byte(good), &tree))
 	reserialized, err := json.MarshalIndent(tree, "", "  ")
 	require.NoError(t, err)
 	require.NotEqual(t, good, string(reserialized))
-	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Bundle: good}, {Exchange: "leg1", Bundle: string(reserialized)}}}, claims, nil)
+	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: payerExchange, Bundle: good}, {Exchange: payerLeg, Bundle: string(reserialized)}}}, claims, nil)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"d1": good}, got.texts, "the first copy is the one the page carries")
-	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Bundle: good}, {Exchange: "leg1", Held: true}}}, claims, nil)
+	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: payerExchange, Bundle: good}, {Exchange: payerLeg, Held: true}}}, claims, nil)
 	assert.ErrorContains(t, err, `deal d1 (claims[0]) has receipts that differ`)
 }
 
@@ -597,18 +597,14 @@ func TestAReceiptRecordSignedWithMLDSAIsCarriedUnderTheCallersKey(t *testing.T) 
 
 	for name, keys := range map[string][]cosekey.Key{"the signer's key": {signer}, "no key": nil, "another key": {other}} {
 		t.Run(name, func(t *testing.T) {
-			view := settlementView(t, Receipt{Exchange: exchange(t), Bundle: string(text)})
-			view.Receipts.Modules = []emitter.Module{module}
-			view.ProducerKeys = keys
-			page, err := Build(mustRead(t, settlementBundle), view)
+			checked, err := checkPayer(string(text), module, keys)
 			if name == "the signer's key" {
 				require.NoError(t, err)
-				assert.Empty(t, page.IgnoredReceipts)
+				assert.Empty(t, checked.ignored)
 				return
 			}
 			require.ErrorIs(t, err, ErrRefused)
 			assert.EqualError(t, err, `receipts: the receipt bundle of deal d1 (claims[0]) is not carried: record `+id+` has a signature that cannot be checked here, because the key it names is not available`)
-			assert.Nil(t, page)
 		})
 	}
 }
@@ -1173,4 +1169,40 @@ func firstSignature(t *testing.T, bundle []byte) string {
 	require.NotEmpty(t, b.Records)
 	require.NotEmpty(t, b.Records[0].Signature)
 	return b.Records[0].Signature
+}
+
+// The first three lines of the Mesh payer's sealed report list these ids in
+// their steps: the exchange capsule and two of its legs.
+var (
+	payerExchange = strings.Repeat("e", 64)
+	payerLeg      = strings.Repeat("a", 64)
+)
+
+// checkPayer checks a form of the Mesh payer's receipt under the exchange it
+// names, against a Result whose deal d1 cites that exchange.
+func checkPayer(bundle string, module emitter.Module, keys []cosekey.Key) (checkedReceipts, error) {
+	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{payerExchange}}}
+	return checkReceiptsWithKeys(&Receipts{Modules: []emitter.Module{module}, Deals: []Receipt{{Exchange: payerExchange, Bundle: bundle}}}, claims, nil, keys, nil, nil)
+}
+
+// A carried receipt names the exchange it is given for: its root record is
+// that exchange's, or a line of its sealed report lists it in steps.
+func TestACarriedReceiptNamesTheExchangeItIsGivenFor(t *testing.T) {
+	// The first line of the Mesh payer's sealed report lists this exchange
+	// capsule; the seller's keep copy lists none but is rooted at its own.
+	listed, other := payerExchange, strings.Repeat("9", 64)
+	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
+	check := func(exchange, bundle string) error {
+		claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{exchange}}}
+		_, err := checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: exchange, Bundle: bundle}}}, claims, nil)
+		return err
+	}
+	payer := string(mustRead(t, meshPayer))
+	require.NoError(t, check(listed, payer))
+	require.NoError(t, check(exchange(t), carried(t).Bundle), "the root record names the exchange")
+	for _, bundle := range []string{payer, carried(t).Bundle} {
+		err := check(other, bundle)
+		require.ErrorIs(t, err, ErrRefused)
+		assert.ErrorContains(t, err, "deal d1 (claims[0]) does not name the exchange capsule")
+	}
 }
