@@ -164,9 +164,9 @@ func TestSourceDigestKeepsAnEmptyKey(t *testing.T) {
 
 func TestCompileUnsupported(t *testing.T) {
 	stubCapsulectl(t, cardsStub)
-	source := strings.Replace(readPackSource(t, "everyday-rules"), "kind: after_the_fact", "kind: disclosure", 1)
+	source := strings.Replace(readPackSource(t, "everyday-rules"), "kind: after_the_fact", "kind: live", 1)
 	_, issues, err := ValidateSource([]byte(source))
-	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "scope.kind 'disclosure' is not supported") {
+	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "scope.kind 'live' is not supported") {
 		t.Errorf("issues %q, err %v", issues, err)
 	}
 }
