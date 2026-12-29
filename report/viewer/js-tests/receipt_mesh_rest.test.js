@@ -13,6 +13,8 @@ const BUNDLE = read(`${NAME}.bundle.json`);
 const BILLED = "[data-rest]";
 const REFUND = "[data-not-refundable]";
 
+let said;
+
 async function lines(editTerms = () => {}, editRecords = () => {}) {
   // Edited before the stand-in, which reads the disclosures from this copy; the report given says they match.
   const bundle = structuredClone(BUNDLE);
@@ -26,6 +28,7 @@ async function lines(editTerms = () => {}, editRecords = () => {}) {
   const context = { ...checked, bundle: records };
   expect(await module.canRender(context)).toBe(true);
   const host = renderInto(lib, module, await module.buildModel(context), "L2");
+  said = host.L0.querySelector(BILLED)?.textContent;
   return [BILLED, REFUND].map((s) => host.L0.querySelector(s) !== null);
 }
 
@@ -40,6 +43,7 @@ const finalBlock = (bundle) =>
 describe("what a Mesh payer's receipt says of the rest", () => {
   it("says both lines for a smaller bill under a term that is not refundable", async () => {
     expect(await lines()).toEqual([true, true]);
+    expect(said).toMatch(/^Charged .+; the first invoice was .+\. This receipt does not say how much was paid\.$/u);
   });
 
   it("leaves the refundability line out where the term says refundable", async () => {
