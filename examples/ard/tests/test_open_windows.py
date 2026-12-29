@@ -178,7 +178,6 @@ def test_no_permission_to_read_the_windows_stops_and_says_how_to_allow_it(calls,
     assert ow.GRANT in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("args", [["--print"], ["--only", "maya"]])
 @pytest.mark.parametrize("plist", [None, b"not a plist"])
 def test_an_unreadable_goose_version_opens_nothing_and_says_so(calls, capsys, plist):
     ow.GOOSE_PLIST.unlink()
@@ -189,6 +188,7 @@ def test_an_unreadable_goose_version_opens_nothing_and_says_so(calls, capsys, pl
     assert ow.NO_VERSION.format(plist=ow.GOOSE_PLIST) in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("args", [["--print"], ["--only", "maya"]])
 def test_print_and_a_single_window_tile_nothing(calls, args):
     assert ow.main(["--rail", "fake", *args]) == 0
     assert all(c[0] != "osascript" for c in calls)
