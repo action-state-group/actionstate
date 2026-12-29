@@ -122,6 +122,14 @@ module_modfile() {  # a -modfile flag for the module in $1, or nothing
   esac
 }
 "$CAPSULECTL/scripts/check-core-pins.sh"
+# A release tag is not built with a launcher on an older page runtime (actionstate#4103). Elsewhere it is a
+# warning: a prepared release refreshes the runtime before report/viewer/go can be tagged and pinned.
+if [ -z "${RELEASE_BUILD_MODFILES:-}" ] && ! "$CAPSULECTL/scripts/check-viewer-runtime.sh"; then
+  case "${GITHUB_REF:-}" in
+    refs/tags/actionstate/*) exit 1 ;;
+    *) echo "::warning::a launcher builds pages with an older page runtime; a release tag would be refused" >&2 ;;
+  esac
+fi
 core_flag=$(module_modfile "$CAPSULECTL")
 core_version=$(go list ${core_flag:+"$core_flag"} -m -f '{{.Version}}' "$CORE")
 core_commit=$(go mod download ${core_flag:+"$core_flag"} -json "$CORE@$core_version" | jq -er '.Origin.Hash')
