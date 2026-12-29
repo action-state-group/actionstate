@@ -65,6 +65,8 @@ type cardFacts struct {
 	repeatHere string
 	// amountActedHere: this deal already holds such an act to this party (actedInThisDeal).
 	amountActedHere bool
+	// refundLine says the amount and the refund terms the rules asked on, or "".
+	refundLine string
 	// seller is whether the signer sells in this deal: the card names the other side a buyer.
 	seller bool
 	// limit is the per-order limit that binds when the deal has one.
@@ -212,6 +214,10 @@ var cardReasons = []cardReason{
 	{key: "card.why.remote", rules: []string{"remote_pause"}, questions: []string{"remote"}},
 	{key: "card.why.refund_unknown", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return refundUnknown(r) }},
 	{key: "card.why.rules_not_checked", rules: []string{"rules_not_checked", "rules_not_evaluable"}},
+	// The amount and the refund terms that had the rules ask (actionstate#4015).
+	{key: "card.why.refund.no", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.refundLine != ""
+	}},
 	{key: "card.why.rules_ask", rules: []string{"rules_escalate"}},
 	// A first dealing is said beside a rules escalation on a pay, as a fact
 	// next to the cause: capsulectl reads no ruleset's rule ids, so it never
@@ -232,6 +238,33 @@ func refundUnknown(r dealCheckResult) bool {
 
 func isRefundUnknown(f dealRulesFinding) bool {
 	return strings.HasPrefix(f.Check, "refundability/1.") && f.Verdict == "not_evaluable" && f.Disposition == "ask"
+}
+
+// heldForRefund says why the rules' refundability check asked: the amount,
+// with what is recorded of getting it back. "" when it did not fail, or when
+// the money comes back and the amount is under the 200 USD that asks anyway
+// (the check then asked about a term this line does not name).
+func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealSnapshot, currency, amount string) string {
+	if r.Rules == nil || refundUnknown(r) || !slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		return strings.HasPrefix(f.Check, "refundability/1.") && f.Verdict == "fail"
+	}) {
+		return ""
+	}
+	recourse := state.wayToPay()
+	if snap.Recourse != nil {
+		recourse = overlayRecourse(recourse, *snap.Recourse)
+	}
+	key := "card.why.refund.unknown"
+	if refundable := recourse.onItsRail().Refundable; refundable != nil {
+		key = "card.why.refund.no"
+		if *refundable {
+			if !strings.EqualFold(currency, "USD") || *snap.AmountMinor < 20000 {
+				return ""
+			}
+			key = "card.why.refund.large"
+		}
+	}
+	return w.Line(key, cli.V{"amount": amount})
 }
 
 // refundUnknownAlone reports whether that is the only thing the rules ask
@@ -367,6 +400,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			} else {
 				text = w.Line(key, v)
 			}
+		}
+		if row.key == "card.why.refund.no" {
+			text = f.refundLine
 		}
 		if row.key == "card.why.repeat_here" {
 			text = f.repeatHere
@@ -1247,7 +1283,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if sameAt != "" && repeatsSameAmount(r) {
 		repeatHere = repeatHereLine(w, money(*snap.AmountMinor), sameAt)
 	}
-	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	refundLine := ""
+	if snap.Action == "pay" && !seller && snap.AmountMinor != nil {
+		refundLine = heldForRefund(w, r, state, snap, currency, money(*snap.AmountMinor))
+	}
+	ask.Why = cardWhy(w, r, snap, cardFacts{refundLine: refundLine, paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")

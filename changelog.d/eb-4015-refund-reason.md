@@ -1,0 +1,1 @@
+- A payment held over its refund terms now says why on the card: the amount, and whether you can get it back ("It's $250, and you can't get it back").

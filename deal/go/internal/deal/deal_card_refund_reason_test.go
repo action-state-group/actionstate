@@ -1,0 +1,46 @@
+package deal
+
+import (
+	"testing"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+)
+
+// A payment the refundability rule holds says the amount and what is recorded
+// of getting it back (actionstate#4015).
+func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
+	w := cli.BuiltinWording()
+	yes, no := true, false
+	amount := int64(25000)
+	failed := dealCheckResult{Differences: diffs("rules_escalate"), Rules: &dealRules{Findings: []dealRulesFinding{{Check: "refundability/1.1.0", Verdict: "fail"}}}}
+	for _, c := range []struct {
+		name       string
+		refundable *bool
+		currency   string
+		minor      int64
+		want       string
+	}{
+		{"large and refundable", &yes, "USD", amount, "it's $250, $200 or more, though you can get it back"},
+		{"not refundable", &no, "USD", amount, "it's $250, and you can't get it back"},
+		{"not recorded", nil, "USD", amount, "it's $250, and I don't know whether you can get it back"},
+		{"small and refundable: a term asked, which this does not name", &yes, "USD", 5000, ""},
+		{"another currency is not compared with 200", &yes, "EUR", amount, ""},
+	} {
+		snap := dealSnapshot{Action: "pay", AmountMinor: &c.minor, Recourse: &dealRecourse{Rail: "card", Refundable: c.refundable}}
+		assert.Equal(t, c.want, heldForRefund(w, failed, dealState{}, snap, c.currency, "$250"), c.name)
+	}
+	snap := dealSnapshot{Action: "pay", AmountMinor: &amount}
+	assert.Empty(t, heldForRefund(w, dealCheckResult{Rules: &dealRules{}}, dealState{}, snap, "USD", "$250"), "the rule did not fail")
+	got := cardWhy(w, failed, snap, cardFacts{refundLine: "it's $250, and you can't get it back"})
+	assert.Equal(t, []string{"it's $250, and you can't get it back", "your rules ask for your OK on this"}, got)
+}
+
+// The same, with the engine's own finding.
+func TestTheEverydayRefundRuleIsSaidOnTheCard(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 100000, 100000)
+	in := `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"recourse":{"rail":"card","refundable":false},"payment_ref":"` + v1LnHash + `"}`
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, in))
+	assert.Contains(t, out["card"], "It's $60, and you can't get it back", "%v", out["rules"])
+}
