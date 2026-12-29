@@ -554,6 +554,9 @@ type verifiedReceipt struct {
 	verified aacbundle.VerificationResult
 }
 
+// sealedReportAction is the action_id of a deal's sealed report record.
+const sealedReportAction = "capsulectl-deal-report"
+
 // receiptNames says whether a receipt names one of names: its root record is
 // one, or a record whose disclosed exchange payload is one, or a line of its
 // sealed report (extensions["x-deal-v0"].sealed_report, disclosed and
@@ -566,6 +569,12 @@ func receiptNames(r verifiedReceipt, names map[string]bool) bool {
 	extensions, _ := r.value["extensions"].(map[string]interface{})
 	deal, _ := extensions["x-deal-v0"].(map[string]interface{})
 	sealed, _ := deal["sealed_report"].(string)
+	if !slices.ContainsFunc(asSlice(r.value["records"]), func(raw interface{}) bool {
+		record, _ := raw.(map[string]interface{})
+		return record["capsule_id"] == sealed && record["action_id"] == sealedReportAction
+	}) {
+		return false
+	}
 	payload := disclosedPayloads(r.value, r.verified.Disclosures)[sealed]
 	report, _ := payload["report"].(map[string]interface{})
 	for _, raw := range asSlice(report["did"]) {

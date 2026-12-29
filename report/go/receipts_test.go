@@ -1206,3 +1206,20 @@ func TestACarriedReceiptNamesTheExchangeItIsGivenFor(t *testing.T) {
 		assert.ErrorContains(t, err, "deal d1 (claims[0]) does not name the exchange capsule")
 	}
 }
+
+// Steps count only in the sealed report's own record, matching its
+// commitment: another record's report member names nothing.
+func TestOnlyTheSealedReportsStepsNameTheExchange(t *testing.T) {
+	named := func(action, status string) bool {
+		value := map[string]interface{}{
+			"records":     []interface{}{map[string]interface{}{"capsule_id": "r", "action_id": action}},
+			"extensions":  map[string]interface{}{"x-deal-v0": map[string]interface{}{"sealed_report": "r"}},
+			"disclosures": map[string]interface{}{"r": map[string]interface{}{"agent_input": map[string]interface{}{"report": map[string]interface{}{"did": []interface{}{map[string]interface{}{"steps": []interface{}{payerExchange}}}}}}},
+		}
+		verified := aacbundle.VerificationResult{Disclosures: []aacbundle.DisclosureResult{{CapsuleID: "r", Member: "agent_input", Status: status}}}
+		return receiptNames(verifiedReceipt{value, verified}, map[string]bool{payerExchange: true})
+	}
+	assert.True(t, named("capsulectl-deal-report", disclosure.Match))
+	assert.False(t, named("deal-1/1", disclosure.Match))
+	assert.False(t, named("capsulectl-deal-report", disclosure.Mismatch))
+}
