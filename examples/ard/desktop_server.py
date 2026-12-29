@@ -2178,6 +2178,8 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer", unsigned: bool = False) -> No
         print(a.why["rule"])
     if a.why.get("standing") and a.kind == "agree":  # why the standing approval covers this buyer (Sherlock2, Buzz ec7aa63c)
         print(f"It agreed on your record: {a.why['standing']}.")
+    if said := wording.taken_in_only(a.why.get("rows", ""), a.why.get("standing", "") if a.kind == "agree" else ""):
+        print(said.strip())  # once for the block: the seller's card rows and record count lost disputes (#3792)
     # a decline by the seller's pack says only seller_b.DECLINED, which the line above the offer already says
     if a.why.get("reason") not in (None, "", seller_b.DECLINED) and a.kind == "decline":
         print(f"Why: {seller_b.reason_words(a.why['reason'])}.")
@@ -2622,7 +2624,7 @@ def _owner_dialog(q: dict) -> tuple[str, str]:
 
     changed = "; ".join(f"{term(k, was)} → {term(k, to).removeprefix(_B_TERM_WORDS.get(k, k) + ' ')}"
                         if isinstance(was, int) else term(k, to) for k, (was, to) in q["asked"].items())
-    card = (f"{who}'s History card shows: {q['card']}." if q.get("card") else
+    card = (f"{who}'s History card shows: {q['card']}.{wording.taken_in_only(q['card'])}" if q.get("card") else
             f"Your shop has no History card from {who} that it could check, so it treats {who} as having no record.")
     if q["counter_terms"]:
         allows = "That is more than your terms file allows."

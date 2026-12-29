@@ -25,6 +25,7 @@ import screens
 import wording
 
 RECEIVED = "Disputes received from other parties, across all counted deals: "  # the page's line (the release set's capsule-viewer)
+TAKEN = " " + wording.DISPUTES_TAKEN_IN_ONLY  # #3792's sentence, after the count
 
 
 def card(of=12, held=12, dnh=0, undecided=0, against=0, open_=0, for_=0, split=0, no_finding=0, withdrawn=0):
@@ -63,7 +64,7 @@ def test_the_card_line_says_the_tally_in_words():
     # no received dispute, no dispute sentence (the page draws none: #829)
     assert screens.card_line(card()) == "12 deals, every one went as agreed."
     assert screens.card_line(card(of=13, dnh=1, against=1)) == (f"13 deals, 1 didn't go as agreed. {RECEIVED}1 "
-                                                                "(1 ruled against them).")
+                                                                f"(1 ruled against them).{TAKEN}")
     assert "0 didn't go as agreed, 1 not final yet" in screens.card_line(card(of=13, undecided=1))
     assert "did not hold" not in screens.card_line(card(of=13, dnh=1)) and "failed" not in screens.card_line(card(dnh=1))
 
@@ -77,11 +78,11 @@ def test_a_partys_own_card_says_its_own_side():
     assert "open" not in open_.split(". Disputes")[0]
     # a ruled deal the holder owed: Kestrel's own card after the ruling
     assert screens.card_line(card(of=11, held=10, dnh=1, against=1), own=True) == (
-        f"11 deals, 1 not met. {RECEIVED}1 (1 ruled against you).")
+        f"11 deals, 1 not met. {RECEIVED}1 (1 ruled against you).{TAKEN}")
     # several buckets, in the page's order and only the nonzero ones, grouped digits (#829, Sherlock2: "you" for {name})
     many = screens.card_line(card(of=3, held=3, against=1, open_=1, for_=1, split=1, no_finding=1, withdrawn=1), own=True)
     assert many.endswith(f"{RECEIVED}6 (1 ruled against you, 1 still open, 1 ruled for you, 1 split, 1 no finding, "
-                         "1 withdrawn).")
+                         f"1 withdrawn).{TAKEN}")
     # both: one ruled against the holder and one still open
     both = screens.card_line(card(of=3, held=1, dnh=1, undecided=1, against=1), own=True)
     assert both.startswith("3 deals, 1 not met, 1 not final yet.")
@@ -89,7 +90,7 @@ def test_a_partys_own_card_says_its_own_side():
     for c in (card(of=2, held=0, undecided=2), card(of=3, held=1, dnh=1, undecided=1), card()):
         mine = screens.card_line(c, own=True)
         assert "went as agreed" not in mine and "about it" not in mine, mine
-    assert screens.card_line(card(of=0, held=0), own=True) == "No deals in the window, and no disputes."
+    assert screens.card_line(card(of=0, held=0), own=True) == f"No deals in the window, and no disputes. {wording.DISPUTES_TAKEN_IN_ONLY}"
     five = card(of=2, held=0, undecided=2)
     five["derivation"] = "standard_history/5"
     assert screens.card_line(five, own=True) == open_
@@ -100,9 +101,9 @@ def test_a_partys_own_card_says_its_own_side():
 def test_a_card_with_no_deals_has_its_own_sentence():
     # Steven's 2fa6abe run (#362): never "0 deals, every one went as agreed"
     line = screens.card_line(card(of=0, held=0))
-    assert line == "No deals in the window, and no disputes."
+    assert line == f"No deals in the window, and no disputes. {wording.DISPUTES_TAKEN_IN_ONLY}"
     # Sherlock2's guard: never "no disputes" when the record holds one
-    assert screens.card_line(card(of=0, held=0, open_=1)) == f"No deals in the window. {RECEIVED}1 (1 still open)."
+    assert screens.card_line(card(of=0, held=0, open_=1)) == f"No deals in the window. {RECEIVED}1 (1 still open).{TAKEN}"
     assert "every one" not in screens.card_line(card(of=0, held=0, open_=1))
     raised = card(of=0, held=0)
     raised["disputes"]["raised"] = {"by_outcome": {"open": 1}, "of": 1}  # one the holder raised, none about it
@@ -135,7 +136,7 @@ def test_a_second_buyer_sees_limit_from_the_card_alone():
     ev = buyer.Evidence("kestrel", card=card(of=13, dnh=1, against=1))
     line = screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
     assert line == (f"Small orders only: a dispute about this seller was decided against them. Its card says: {RECEIVED}1 (1 ruled against "
-                    "them). This pack limits any lost dispute. At this limit the pack allows deals under 10 msat only, so no deal opens at 1,000 msat.")
+                    f"them).{TAKEN} This pack limits any lost dispute. At this limit the pack allows deals under 10 msat only, so no deal opens at 1,000 msat.")
 
 
 def test_no_line_a_person_reads_names_the_demo():
@@ -1530,11 +1531,11 @@ def test_a_go_names_the_seller_s_open_disputes_from_its_card():
     # Sherlock2 on #418 (2026-11-27): right after Maya disputed Kestrel, a bare GO read as if the dispute changed
     # nothing; the line under it says the card's open count and that the pack only records it
     assert screens.open_disputes_line("Kestrel Print", card(open_=1)) == (
-        f"Kestrel Print's card says: {RECEIVED}1 (1 still open). This pack records open disputes but does not hold for "
+        f"Kestrel Print's card says: {RECEIVED}1 (1 still open).{TAKEN} This pack records open disputes but does not hold for "
         "them, since anyone can open one. A dispute decided against them would lower their limit, and a ruling "
         "against them that you hold would block buying from them for 180 days.")
     assert screens.open_disputes_line("Kestrel Print", card(open_=2, against=1)).startswith(
-        f"Kestrel Print's card says: {RECEIVED}3 (1 ruled against them, 2 still open). ")
+        f"Kestrel Print's card says: {RECEIVED}3 (1 ruled against them, 2 still open).{TAKEN} ")
     # a tally the page refuses is not counted here either; and a card with no dispute open has no line
     bad = card(open_=1)
     bad["disputes"]["received"].pop("by_forum")
@@ -1778,7 +1779,7 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
     of one either: buckets that do not add up to ``of``, no forum split, a bucket the page does not know, a total that is
     not a whole count (``True`` equals 1 in Python), and members of another shape."""
     good = card(of=3, held=3, against=2, open_=1)
-    assert wording.received_disputes(good, "Kestrel Print") == f"{RECEIVED}3 (2 ruled against Kestrel Print, 1 still open)."
+    assert wording.received_disputes(good, "Kestrel Print") == f"{RECEIVED}3 (2 ruled against Kestrel Print, 1 still open).{TAKEN}"
     one = dict(of=1, held=1, against=1)
     for kw, broken in ((dict(of=3, held=3, against=2, open_=1), lambda c: c["disputes"]["received"].pop("by_forum")),
                        (dict(of=3, held=3, against=2, open_=1), lambda c: c["disputes"]["received"]["by_outcome"].update({"against": 1})),
@@ -1794,7 +1795,7 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
     assert wording.received_disputes(card(), None) == "" and wording.received_disputes({}, None) == ""
     zero = card(of=0, held=0)
     zero["disputes"]["received"] = [1]  # no deals counted and a received member of another shape: no crash, no count
-    assert screens.card_line(zero) == "No deals in the window, and no disputes."
+    assert screens.card_line(zero) == f"No deals in the window, and no disputes. {wording.DISPUTES_TAKEN_IN_ONLY}"
 
 
 def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it_and_the_no_line_has_no_counts():

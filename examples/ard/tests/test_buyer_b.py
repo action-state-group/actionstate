@@ -22,6 +22,7 @@ import party as pt
 import pay as rails
 import seller_b as sb
 import wire
+import wording
 
 pytestmark = [pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal"), pytest.mark.usefixtures("schedule_due")]
 
@@ -247,7 +248,7 @@ def test_with_narration_each_seller_event_is_one_first_person_line(world, monkey
     bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
     lines = sellers["tallbrook"].lines
     assert lines[:2] == ["becket found my listing and asked for my offer.",
-                         "I read becket's History card: deals 0, as buyer 0, disputes lost 0, used returns 0."]
+                         "I read becket's History card: deals 0, as buyer 0, disputes lost 0, used returns 0. " + wording.DISPUTES_TAKEN_IN_ONLY]
     assert lines[2].startswith("I offered becket price 1,500 msat;")
     assert lines[3] == ("becket asked for delivery (days) 1. I declined because delivery (days) is beyond what the terms "
                         "file allows; my offer stands.")

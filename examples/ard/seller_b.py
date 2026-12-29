@@ -48,6 +48,7 @@ import pages
 import party as pt
 import seller_mcp
 import wire
+import wording
 
 HERE = Path(__file__).resolve().parent
 CATALOG = HERE / "scenario_b" / "catalog.yaml"
@@ -427,7 +428,7 @@ class SellerB:
         rows = self.card_rows(th)
         if NARRATE:
             self.say(f"{who} found my listing and asked for my offer.")
-            self.say(f"I read {who}'s History card: {rows}." if rows else
+            self.say(f"I read {who}'s History card: {rows}.{wording.taken_in_only(rows)}" if rows else
                      f"I have no History card from {who} that I could check, so I treat {who} as having no record.")
         self.tell_as(f"offered {catalog()[self.p.name][th.product]['title']} to {who}: {terms_words(terms)}"
                      + (" (per-buyer terms under the sealed terms file)" if extra else " (the listing)"),
@@ -510,7 +511,8 @@ class SellerB:
                                  "terms": terms, "why": why, **({"code": code} if code else {})})
         self.tell_as(f"agreed with {cast.label(th.buyer)}: {terms_words(terms)}"
                      + (f", citing the sealed terms file {why['cites'][:12]}" if why.get("cites") else "")
-                     + (f"; on {cast.label(th.buyer)}'s record: {why['standing']}" if why.get("standing") else ""),
+                     + (f"; on {cast.label(th.buyer)}'s record: {why['standing']}{'.' + wording.taken_in_only(why['standing']) if wording.taken_in_only(why['standing']) else ''}"
+                        if why.get("standing") else ""),
                      narrated or f"I agreed to {terms_words(terms)}.")
 
     def _price_code(self, th: Thread, deal_id: str, price: int) -> str | None:
