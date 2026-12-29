@@ -30,6 +30,7 @@ def test_a_missing_case_is_an_input_failure(script, tmp_path):
     code, said, stderr = failed(script, tmp_path / "no-case")
     assert (code, said["error_class"]) == (1, "invalid_input"), stderr
     assert "no-case" in stderr
+    assert "Traceback" not in stderr
 
 
 @pytest.mark.parametrize("script", ["evaluate.py", "deal_report.py", "export_walkthrough.py"])
@@ -113,3 +114,15 @@ def test_the_range_check_fails_the_same_way_on_a_python_without_the_demos_depend
 def test_an_unknown_task_is_refused():
     code, said, stderr = failed("roleplay.py", "--task", "no-such-task", "--state", "/nonexistent/state")
     assert code == 1, stderr
+
+
+def test_a_missing_file_of_the_programs_own_keeps_its_traceback(capsys):
+    import r1_exit
+
+    def main():
+        raise FileNotFoundError(2, "No such file or directory", "/opt/nothing/of-yours")
+
+    with pytest.raises(SystemExit):
+        r1_exit.run(main)
+    out = capsys.readouterr()
+    assert "Traceback" in out.err and json.loads(out.out)["error_class"] == "operation_failed"

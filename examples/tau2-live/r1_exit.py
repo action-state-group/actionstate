@@ -76,8 +76,12 @@ def run(main) -> None:
         _say("refused" if isinstance(e, Refusal) else "input" if e.code == _USAGE else "other")
         raise
     except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as e:
-        traceback.print_exc()
-        _say("input" if _given(e.filename) else "other")
+        given = _given(e.filename)
+        if given:  # the person's own path: say which, without a traceback
+            print(f"error: {e.strerror}: {e.filename}", file=sys.stderr)
+        else:
+            traceback.print_exc()
+        _say("input" if given else "other")
         sys.exit(1)
     except ValueError:
         traceback.print_exc()
