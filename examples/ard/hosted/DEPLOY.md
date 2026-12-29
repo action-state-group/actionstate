@@ -33,7 +33,9 @@ gcloud storage buckets create gs://fluxxom-ard-demo-state --location=us-central1
 ```
 
 The bucket is private. The first design kept each guest's book as a `fork/` object with a one-day lifecycle rule; the shared-book design writes only
-`base/SELLER.tar` and `live/SELLER.tar`, so no lifecycle rule is needed (an existing one on `fork/` is harmless).
+`base/SELLER.tar`, `live/SELLER.tar` and, for each checkpoint a History card was answered as of, `anchors/SELLER/DIGEST.json` (about 2 KB,
+at most 200 a day per seller, the API's own limit on new requests). They are not deleted: under 150 MB a year for each seller, so no lifecycle rule is
+needed (an existing one on `fork/` is harmless).
 
 ## 2. Build the image (the pinned release set)
 
@@ -342,3 +344,21 @@ file from a new log changed, so the readers go first.
 
 The old log stays readable as `NAME-retired-YYYYMMDD` on a machine that keeps its store. Open deals and past records stay
 with it, so any record the demo has to show is made again on the new log.
+
+## 12. The shop's key file on `yzhang.io` (actionstate#4161): published by the domain's owner
+
+A buyer's retail rules take a History card as a shop's only when `https://yzhang.io/.well-known/ucp` names the key that signed it: the
+check reduces `SELLER.yzhang.io` and `SELLER-svc.yzhang.io` to `yzhang.io`, follows no redirect and reads no other host. One file names both
+sellers. It holds public keys only.
+
+1. Write it from the sellers' live signed commitments, with the Python environment `setup.sh` makes:
+   `python examples/ard/hosted/shop_profile.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io > ucp`.
+2. The owner of `yzhang.io` publishes it at `/.well-known/ucp`.
+3. Check it: `python examples/ard/hosted/shop_profile.py --check https://yzhang.io https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io`
+   exits 0.
+
+Each replacement of a seller (section 8) makes a new key, so these three steps are run again right after it. Until then a buyer
+under the retail rules is refused, because the answer is signed by a key the shop does not publish.
+
+The file is not a complete `evidence_link` configuration: the extension's schema also requires `sealed_terms`, and the sellers have no sealed
+standing terms to point to. The buyer's check reads `record_kids` and `keys` only.

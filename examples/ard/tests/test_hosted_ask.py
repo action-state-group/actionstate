@@ -758,7 +758,7 @@ def test_an_answer_leaves_no_file_in_the_sellers_snapshot(tmp_path):
     api = eh.EvidenceHttp.__new__(eh.EvidenceHttp)
     api.seller, api._party = SELLER, lambda _home: Party()
     for _ in range(2):
-        assert api._respond(tmp_path, b"{}", "r1") == ({}, b"answer")
+        assert api._respond(tmp_path, b"{}", "r1") == ({}, b"answer", b"{}")
     assert [f for f in tmp_path.rglob("*") if f.is_file()] == []
 
 
@@ -863,3 +863,115 @@ def test_the_full_set_of_kept_refusals_leaves_the_store_room_for_asks(tmp_path):
         store.add(rec)
         store.finish(rec, signer_reply)
     assert store.used() < (eh.MAX_STORED_BYTES - eh.MAX_REPLY) // 4
+
+
+def _get(port: int, path: str, method: str = "GET"):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+    try:
+        conn.request(method, path)
+        r = conn.getresponse()
+        return r.status, dict(r.getheaders()), r.read()
+    finally:
+        conn.close()
+
+
+def test_the_file_beside_a_card_is_served_to_anyone(seller, tmp_path):
+    """`deal admit --card` reads a card's age from the file `deal respond` writes beside it, which the answer never carries (#4161)."""
+    seedfile, _ = requester(tmp_path)
+    code, report, reply, _ = ask(seller, tmp_path, req(CARD_REQUEST), seedfile)
+    assert code == 0 and report["outcome"] == "envelope", report
+    digest = eh.anchor_of(reply)
+    status, _, body = _get(seller.port, f"{eh.ANCHOR_PATH}{digest}.json")
+    assert status == 200
+    checkpoint = json.loads(body)["x-standard-history/v0"]["as_of"]["checkpoint"]
+    assert hashlib.sha256(bytes.fromhex(checkpoint)).hexdigest() == digest  # the checkpoint the card is as of
+    seller.start("inst2")  # another instance has it too
+    assert _get(seller.port, f"{eh.ANCHOR_PATH}{digest}.json")[2] == body
+    for path in (f"{digest}", f"{'0' * 64}.json", "../base/kestrel.tar", f"{digest}.json/x"):
+        assert _get(seller.port, eh.ANCHOR_PATH + path)[0] == 404, path
+    assert _get(seller.port, f"{eh.ANCHOR_PATH}{digest}.json", "POST")[0] == 405
+
+
+def _anchor_api(store):
+    api = eh.EvidenceHttp.__new__(eh.EvidenceHttp)
+    api.seller, api.origin, api.provider = SELLER, "https://s.example", type("P", (), {"store": store})()
+    return api
+
+
+DIGEST = "a" * 64
+ANCHORED = json.dumps({"anchor": {"digest": DIGEST}}).encode()
+BARE = json.dumps({"x-standard-history/v0": {"as_of": {}}}).encode()
+STAMPED = json.dumps({"x-standard-history-anchor-witness/v0": {}}).encode()
+
+
+def test_a_receipt_that_comes_later_replaces_the_bare_checkpoint_and_nothing_replaces_a_receipt(tmp_path):
+    api = _anchor_api(state.LocalStore(tmp_path))
+    seen = []
+    for anchor in (BARE, STAMPED, BARE, json.dumps({"x-standard-history-anchor-witness/v0": {"b": 1}}).encode()):
+        assert api._keep_anchor(ANCHORED, anchor)
+        seen.append(api.anchor(f"{DIGEST}.json").body)
+    assert seen == [BARE, STAMPED, STAMPED, STAMPED]
+
+
+def test_a_receipt_is_not_lost_to_an_instance_that_wrote_the_bare_checkpoint_first(tmp_path):
+    class Raced(state.LocalStore):
+        def put(self, name, data, if_generation_match):
+            if data == STAMPED and self.generation(name) == 0:  # the other instance is in between the read and this write
+                super().put(name, BARE, 0)
+            return super().put(name, data, if_generation_match)
+
+    api = _anchor_api(Raced(tmp_path))
+    assert api._keep_anchor(ANCHORED, STAMPED)
+    assert api.anchor(f"{DIGEST}.json").body == STAMPED
+
+
+def test_a_file_the_bucket_did_not_take_is_tried_again_with_the_stored_reply(tmp_path, capsys):
+    class Flaky(state.LocalStore):
+        down = True
+
+        def get(self, name):
+            if self.down:
+                raise RuntimeError("bucket down at /secret/path")
+            return super().get(name)
+
+    bucket = Flaky(tmp_path)
+    api = _anchor_api(bucket)
+    stored = eh._reply(200, ANCHORED)._replace(anchor=STAMPED)
+    first = api._published(stored)
+    assert (first.status, first.body) == (200, ANCHORED) and "Link" not in first.headers  # no address that serves nothing
+    assert api.anchor(f"{DIGEST}.json").status == 503
+    assert capsys.readouterr().out == "anchor not kept: RuntimeError\n"
+    bucket.down = False
+    again = api._published(stored)
+    assert again.headers["Link"] == f'<https://s.example/evidence/anchors/{DIGEST}.json>; rel="related"'
+    assert api.anchor(f"{DIGEST}.json").body == STAMPED
+    assert "Link" not in api._published(eh._reply(200, ANCHORED)).headers  # a card with no file beside it
+
+
+def test_a_slow_bucket_does_not_hold_the_answer_back(monkeypatch):
+    go = threading.Event()
+    api = _anchor_api(None)
+    api._keep_anchor = lambda _reply, _anchor: go.wait(20)
+    monkeypatch.setattr(eh, "ANCHOR_WAIT_S", 0.05)
+    out = api._published(eh._reply(200, ANCHORED)._replace(anchor=STAMPED))
+    go.set()
+    assert out.body == ANCHORED and "Link" not in out.headers
+
+
+def test_the_file_is_put_in_the_bucket_after_the_book_is_let_go(seller, tmp_path):
+    """A slow bucket never holds the book: other requests are answered meanwhile."""
+    held = []
+    keep = seller.handler._keep_anchor
+
+    def look(reply, anchor):
+        held.extend(e.lock.locked() for e in seller.provider._loaded.values())
+        return keep(reply, anchor)
+
+    seller.handler._keep_anchor = look
+    seedfile, _ = requester(tmp_path)
+    request = req(CARD_REQUEST)
+    code, _, reply, _ = ask(seller, tmp_path, request, seedfile)
+    assert code == 0 and held == [False]
+    (Path(seller.store.root) / f"anchors__{SELLER}__{eh.anchor_of(reply)}.json").unlink()
+    code, _, again, _ = ask(seller, tmp_path, request, seedfile, name="b")  # the stored reply, asked for again, puts it back
+    assert code == 0 and again == reply
