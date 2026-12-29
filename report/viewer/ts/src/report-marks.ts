@@ -72,7 +72,42 @@ export function expandMarksIn<T extends Node>(root: T): T {
     );
     t.replaceWith(...nodes);
   }
+  breakLongNames(root);
   return root;
+}
+
+/**
+ * A place to break after every `.` and `_` of `name`'s text, so a name that
+ * does not fit its line is not cut inside a word (#4187). The text, and so what
+ * is copied, is unchanged.
+ */
+export function breakName(name: Element): void {
+  const doc = name.ownerDocument;
+  const walk = doc.createTreeWalker(name, 4 /* NodeFilter.SHOW_TEXT */);
+  const texts: Text[] = [];
+  while (walk.nextNode() !== null) texts.push(walk.currentNode as Text);
+  for (const text of texts) {
+    // A fragment, not an argument list: a long name holds more pieces than a call can take.
+    const nodes = doc.createDocumentFragment();
+    (text.nodeValue ?? "").split(/(?<=[._])/u).forEach((part, i) => {
+      if (i > 0) nodes.append(doc.createElement("wbr"));
+      nodes.append(part);
+    });
+    text.replaceWith(nodes);
+  }
+}
+
+/**
+ * `breakName` over each `[data-breakable]` element under `root`. It runs after
+ * the marks are expanded: a mark split in two would not expand.
+ */
+function breakLongNames(root: Node): void {
+  const within = root as Element | DocumentFragment;
+  if (typeof within.querySelectorAll !== "function") return;
+  for (const name of within.querySelectorAll("[data-breakable]")) {
+    name.removeAttribute("data-breakable");
+    breakName(name);
+  }
 }
 
 /** A JSON pointer segment (RFC 6901). */
