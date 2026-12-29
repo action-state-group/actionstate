@@ -471,3 +471,18 @@ func TestAV1ListRangeByAStepOfItsOwn(t *testing.T) {
 	assert.Contains(t, in, h.dealID)
 	assert.Equal(t, float64(1), r["totals"].(map[string]any)["deals"])
 }
+
+// One unreadable step leaves the deal's other steps counted
+// (actionstate#732).
+func TestAV1ListCountsTheReadableStepsBesideAnUnreadableOne(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	_, err := invoke(t, "", sentArgs(h, check)...)
+	require.NoError(t, err)
+	_, err = openWritableDB(t).Exec(`UPDATE deal_v1_events SET local=? WHERE deal_id=? AND kind='open'`, `"another program's"`, h.dealID)
+	require.NoError(t, err)
+
+	_, r := v1List(t, "--since", "2000-01-01")
+	totals := r["totals"].(map[string]any)
+	assert.Equal(t, float64(1), totals["checks"].(map[string]any)["verdicts"].(map[string]any)["pass"], "%v", totals["checks"])
+	assert.Contains(t, r["x_deal_v1_note"], h.dealID+" cannot be read here")
+}
