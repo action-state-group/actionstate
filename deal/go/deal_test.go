@@ -6,13 +6,16 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/mldsa"
+	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -1118,4 +1121,141 @@ func TestAnOfferSentBeforeItsRowWasKeptGetsItsRow(t *testing.T) {
 	read, err := xdealv1.VerifyBook(sa.Pair)
 	require.NoError(t, err)
 	assert.Equal(t, read.RecordID, d.CounterpartyAgreement)
+}
+
+// twoOffersOfOneDeal is two offers to one seller that carry one deal id, both
+// received: the offerer mints the id, so it can use one again
+// (actionstate#3791). Two buyers of one name draw the same ids.
+func twoOffersOfOneDeal(t *testing.T) (seller *side, a, b Sent) {
+	t.Helper()
+	seller = newSide(t, "seller")
+	sk := seller.keyID()
+	offers := make([]Sent, 2)
+	for i := range offers {
+		body := offerTo(t, &sk)
+		price := int64(100 + i)
+		body.Terms.PriceMinor = &price
+		offer, err := newSide(t, "buyer").store.Offer(t.Context(), body, "o")
+		require.NoError(t, err)
+		seller.receiveSent(offer.Pair, nil)
+		offers[i] = offer
+	}
+	require.Equal(t, offers[0].DealID, offers[1].DealID)
+	require.NotEqual(t, offers[0].Digest, offers[1].Digest)
+	seller.admit(offers[0].DealID)
+	return seller, offers[0], offers[1]
+}
+
+func TestAnAgreementAnswersOnlyForTheOfferItCites(t *testing.T) {
+	ctx := t.Context()
+	seller, a, b := twoOffersOfOneDeal(t)
+	_, err := seller.store.Agree(ctx, seller.cadence, a.Digest, AgreeOptions{})
+	require.NoError(t, err)
+	held := func() []xdealv1.Record {
+		d, err := seller.store.Deal(ctx, a.DealID)
+		require.NoError(t, err)
+		records, err := seller.store.OwnBook(ctx, d)
+		require.NoError(t, err)
+		return records
+	}
+	before := held()
+
+	_, err = seller.store.Agree(ctx, seller.cadence, b.Digest, AgreeOptions{})
+	var conflict *ConflictError
+	require.ErrorAs(t, err, &conflict)
+	assert.Equal(t, CodeAgreeOtherOffer, conflict.Code)
+	assert.Equal(t, []string{a.DealID, a.Digest, b.Digest}, conflict.Args)
+	assert.Contains(t, conflict.Reason, a.Digest)
+	assert.Contains(t, conflict.Reason, b.Digest)
+	assert.Equal(t, before, held(), "nothing is sealed for the refused offer")
+}
+
+func TestAgreeingTheSameOfferAgainReturnsTheAgreement(t *testing.T) {
+	ctx := t.Context()
+	seller, a, _ := twoOffersOfOneDeal(t)
+	first, err := seller.store.Agree(ctx, seller.cadence, a.Digest, AgreeOptions{})
+	require.NoError(t, err)
+	again, err := seller.store.Agree(ctx, seller.cadence, a.Digest, AgreeOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, first.Pair, again.Pair)
+}
+
+func TestTheDealRowNamesTheOfferAgreedTo(t *testing.T) {
+	ctx := t.Context()
+	seller, a, b := twoOffersOfOneDeal(t)
+	_, err := seller.store.Agree(ctx, seller.cadence, b.Digest, AgreeOptions{})
+	require.NoError(t, err)
+	d, err := seller.store.Deal(ctx, a.DealID)
+	require.NoError(t, err)
+	assert.Equal(t, b.Digest, d.OfferDigest)
+}
+
+func TestAStoppedAgreementRefusesAnotherOffer(t *testing.T) {
+	ctx := t.Context()
+	seller, a, b := twoOffersOfOneDeal(t)
+	_, err := seller.store.Agree(ctx, seller.cadence, a.Digest, AgreeOptions{})
+	require.NoError(t, err)
+	seller.unrecord(a.DealID)
+
+	_, err = seller.store.Agree(ctx, seller.cadence, b.Digest, AgreeOptions{})
+	var conflict *ConflictError
+	require.ErrorAs(t, err, &conflict)
+	assert.Equal(t, CodeAgreeOtherOffer, conflict.Code)
+}
+
+// A call for another offer seals while this one is between its check and its
+// writes: this one is refused and the row still names the offer agreed to.
+func TestARacingAgreementLeavesTheRowOnTheSealedOffer(t *testing.T) {
+	ctx := t.Context()
+	seller, a, b := twoOffersOfOneDeal(t)
+	var first error
+	seller.store.agreeRaces = func() {
+		seller.store.agreeRaces = nil
+		_, first = seller.store.Agree(ctx, seller.cadence, a.Digest, AgreeOptions{})
+	}
+
+	_, err := seller.store.Agree(ctx, seller.cadence, b.Digest, AgreeOptions{})
+	require.NoError(t, first)
+	var conflict *ConflictError
+	require.ErrorAs(t, err, &conflict)
+	assert.Equal(t, CodeAgreeOtherOffer, conflict.Code)
+	d, err := seller.store.Deal(ctx, a.DealID)
+	require.NoError(t, err)
+	assert.Equal(t, a.Digest, d.OfferDigest)
+	records, err := seller.store.OwnBook(ctx, d)
+	require.NoError(t, err)
+	assert.Len(t, records, 1)
+}
+
+// Two Agree calls at once: one offer is agreed, one book holds one agreement,
+// the row names that offer and the other call is refused.
+func TestTwoAgreeCallsAtOnceSealOneAgreement(t *testing.T) {
+	ctx := t.Context()
+	for range 5 {
+		seller, a, b := twoOffersOfOneDeal(t)
+		// The tests' seeded reader is not for two calls at once.
+		seller.store.cfg.Random = rand.Reader
+		offers := []string{a.Digest, b.Digest}
+		errs := make([]error, len(offers))
+		var both sync.WaitGroup
+		for i, offer := range offers {
+			both.Add(1)
+			go func() {
+				defer both.Done()
+				_, errs[i] = seller.store.Agree(ctx, seller.cadence, offer, AgreeOptions{})
+			}()
+		}
+		both.Wait()
+		winner := slices.Index(errs, nil)
+		require.NotEqual(t, -1, winner, "%v", errs)
+		var conflict *ConflictError
+		require.ErrorAs(t, errs[1-winner], &conflict, "%v", errs[1-winner])
+		assert.Equal(t, CodeAgreeOtherOffer, conflict.Code)
+		d, err := seller.store.Deal(ctx, a.DealID)
+		require.NoError(t, err)
+		assert.Equal(t, offers[winner], d.OfferDigest)
+		records, err := seller.store.OwnBook(ctx, d)
+		require.NoError(t, err)
+		assert.Len(t, records, 1)
+	}
 }
