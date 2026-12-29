@@ -388,8 +388,14 @@ func dealListInRange(logs []dealLog, v1 []dealListing, b dealListBounds) (dealLi
 			if ev.Act != nil && l.Role != dealRoleSeller {
 				countMoney(moneyIn, *ev.Act, currency)
 			}
-			if d := ev.Disclosure; ev.Kind == "disclosure" && d != nil && open != nil {
-				told.addAt(l.DealID, *d, legWho(l.local[:i+1]), open.Channel, l.Role)
+			// A disclosure is counted with or without a readable opening,
+			// which only names the deal's channel.
+			if d := ev.Disclosure; ev.Kind == "disclosure" && d != nil {
+				channel := ""
+				if open != nil {
+					channel = open.Channel
+				}
+				told.addAt(l.DealID, *d, legWho(l.local[:i+1]), channel, l.Role)
 			}
 		}
 	}

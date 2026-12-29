@@ -402,10 +402,11 @@ func v1ListingSay(w cli.Wording, l dealListing) string {
 		if l.Role == dealRoleSeller {
 			key = "say.list.deal.sold.no_amount"
 		}
+		// The latest payment that moved money: a failed one keeps its act
+		// with no amount, and a refund is not the purchase.
 		for _, se := range l.local {
-			if se.Event.Act != nil {
+			if a := se.Event.Act; a != nil && a.AmountMinor != nil && a.Reverses == "" {
 				date = se.Event.At
-				break
 			}
 		}
 	case !v1CalledOff(l.State) && l.State != v1ListNotCheckpointed:

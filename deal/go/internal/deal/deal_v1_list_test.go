@@ -13,6 +13,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -429,4 +430,30 @@ func TestAV1PurchaseIsCountedInTheRange(t *testing.T) {
 
 	_, later := v1List(t, "--since", "2030-01-01")
 	assert.Equal(t, float64(0), later["totals"].(map[string]any)["deals"])
+}
+
+// A settled purchase's line is dated by the payment that moved money, not a
+// failed try before it or a refund after it; and disclosures count when the
+// opening cannot be read (actionstate#732).
+func TestV1ListingDatesAndDisclosuresFromSteps(t *testing.T) {
+	newV1Side(t)
+	paid := int64(4500)
+	at := func(day int) string { return time.Date(2026, 3, day, 12, 0, 0, 0, time.UTC).Format(time.RFC3339) }
+	l := dealListing{DealID: "deal-1", Role: dealRoleBuyer, State: v1ListSettled, Summary: dealSummary{What: "lamp"}, local: []sealedEvent{
+		{Event: dealEvent{Kind: "act", At: at(1), Act: &dealAct{Action: "pay"}}},
+		{Event: dealEvent{Kind: "act", At: at(2), Act: &dealAct{Action: "pay", AmountMinor: &paid}}},
+		{Event: dealEvent{Kind: "disclosure", At: at(3), Disclosure: &dealDisclosure{To: "counterparty", Fields: []dealDisclosureField{{Class: "email"}}}}},
+		{Event: dealEvent{Kind: "act", At: at(4), Act: &dealAct{Action: "pay", AmountMinor: &paid, Direction: "in", Reverses: "x"}}},
+	}}
+	w, _ := cli.ActiveWording(v1Profile(t))
+	require.NotNil(t, w)
+	assert.Contains(t, v1ListingSay(w, l), listingDate(at(2)))
+
+	r, err := dealListInRange(nil, []dealListing{l}, dealListBounds{})
+	require.NoError(t, err)
+	var told int
+	for _, d := range r.Told {
+		told += d.Recipients
+	}
+	assert.Equal(t, 1, told, "%+v", r.Told)
 }
