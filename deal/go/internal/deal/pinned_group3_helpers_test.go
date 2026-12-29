@@ -15,6 +15,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -38,8 +39,10 @@ import (
 //
 // Every expected file under testdata/pinned/group3/ was generated from the
 // released deal/go/v0.51.0 tag (see testdata/pinned/group3/README.md).
-// No network, no wall clock, no system randomness, and no patched package
-// functions are used.
+// No network, no system randomness, and no patched package functions are used.
+// Wall-clock values are never pinned or compared: storeCountersigned writes
+// cli.Clock() to deal_countersignatures.stored_at, which tests validate for
+// RFC3339 format while pinning bundle_digest and bundle bytes byte-for-byte.
 
 const (
 	pg3Dir               = "testdata/pinned/group3"
@@ -117,11 +120,13 @@ func pg3Int64Ptr(v int64) *int64    { return &v }
 func pg3BoolPtr(v bool) *bool       { return &v }
 func pg3StringPtr(v string) *string { return &v }
 
+var pg3AtomicTmpRE = regexp.MustCompile(`\.capsule-[0-9]+`)
+
 func pg3NormPath(s, dir string) string {
-	if dir == "" {
-		return s
+	if dir != "" {
+		s = strings.ReplaceAll(s, dir, "<tmp>")
 	}
-	return strings.ReplaceAll(s, dir, "<tmp>")
+	return pg3AtomicTmpRE.ReplaceAllString(s, ".capsule-<tmp>")
 }
 
 func pg3BuyerOfferBody(sellerPubHex string, adj *xdealv1.Adjudicator) xdealv1.ProposeBody {
@@ -189,6 +194,8 @@ func pg3RawJCS(t *testing.T, raw []byte) (string, string) {
 	dec.UseNumber()
 	var generic any
 	require.NoError(t, dec.Decode(&generic))
+	var trailing any
+	require.ErrorIs(t, dec.Decode(&trailing), io.EOF, "unexpected trailing bytes after JSON value")
 	jcs, err := canonical.JCS(generic)
 	require.NoError(t, err)
 	return string(jcs), cli.BytesDigest(jcs)
@@ -240,6 +247,55 @@ type pg3Party struct {
 	ownKey  ed25519.PrivateKey
 	cpKey   ed25519.PrivateKey
 	now     time.Time
+	closed  bool
+}
+
+func (p *pg3Party) close() {
+	p.t.Helper()
+	if p.closed {
+		return
+	}
+	p.closed = true
+	require.NoError(p.t, p.session.close())
+}
+
+// pg3RunCLI closes p's in-process session lock, writes p's profile to an
+// isolated XDG_CONFIG_HOME temp directory, and runs `capsulectl --profile ...
+// --json deal <args...>` through the real dealCommands() tree.
+func pg3RunCLI(t *testing.T, p *pg3Party, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
+	p.close()
+	cfgDir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", cfgDir)
+	prof := p.session.p
+	require.NoError(t, cli.SaveProfile(prof, false))
+
+	root := cli.NewCommandWith(dealCommands())
+	var outBuf, errBuf bytes.Buffer
+	root.SetOut(&outBuf)
+	root.SetErr(&errBuf)
+	root.SilenceErrors = true
+	root.SilenceUsage = true
+	fullArgs := append([]string{"--profile", prof.Name, "deal"}, args...)
+	root.SetArgs(fullArgs)
+	err = root.ExecuteContext(t.Context())
+	return outBuf.String(), errBuf.String(), err
+}
+
+// pg3CopyDir recursively copies regular files from srcDir to dstDir (for
+// deterministic same-book fork fixtures).
+func pg3CopyDir(t *testing.T, srcDir, dstDir string) {
+	t.Helper()
+	entries, err := os.ReadDir(srcDir)
+	require.NoError(t, err)
+	for _, e := range entries {
+		if e.IsDir() || strings.HasSuffix(e.Name(), ".lock") {
+			continue
+		}
+		raw, rErr := os.ReadFile(filepath.Join(srcDir, e.Name()))
+		require.NoError(t, rErr)
+		require.NoError(t, os.WriteFile(filepath.Join(dstDir, e.Name()), raw, 0o600))
+	}
 }
 
 func newPG3Party(t *testing.T, keyPrefix, instanceLabel string, migrate bool) *pg3Party {
@@ -356,7 +412,115 @@ func newPG3Party(t *testing.T, keyPrefix, instanceLabel string, migrate bool) *p
 	party.session = s
 
 	t.Cleanup(func() {
-		assert.NoError(t, s.close())
+		if !party.closed {
+			party.closed = true
+			assert.NoError(t, s.close())
+		}
+	})
+	return party
+}
+
+// pg3OpenPartyAt opens a deterministic pg3Party over an existing DB directory
+// (copied from another pg3Party after agreement, to produce a same-book fork).
+func pg3OpenPartyAt(t *testing.T, keyPrefix, instanceLabel, dir string, now time.Time) *pg3Party {
+	t.Helper()
+	ctx := t.Context()
+	ownKey := pg3Ed25519Key(keyPrefix + ":signing")
+	cpKey := pg3Ed25519Key(keyPrefix + ":checkpoint")
+	ownSeedPath := filepath.Join(dir, "signing.seed")
+	cpSeedPath := filepath.Join(dir, "checkpoint.seed")
+	dbPath := filepath.Join(dir, "deal.db")
+	ownPub := pg3Pub(ownKey)
+
+	p := cli.Profile{
+		Name:        keyPrefix,
+		Type:        "sqlite",
+		Namespace:   "deal",
+		LogID:       "deal/cadence/" + keyPrefix,
+		Signing:     cli.Secret{File: ownSeedPath},
+		TrustedKeys: []string{hex.EncodeToString(ownPub)},
+	}
+	p.Connection.Database = dbPath
+	p.Checkpoint.Signing = cli.Secret{File: cpSeedPath}
+	p.Checkpoint.TrustedKeys = []string{pg3PubHex(cpKey)}
+
+	db, _, err := cli.SqliteConnection(p)
+	require.NoError(t, err)
+	originals, err := dealOriginals(p, db, []ed25519.PublicKey{ownPub})
+	require.NoError(t, err)
+	signer, err := evidencebook.NewEd25519Signer(ownKey)
+	require.NoError(t, err)
+
+	party := &pg3Party{
+		t:      t,
+		name:   keyPrefix,
+		dir:    dir,
+		ownKey: ownKey,
+		cpKey:  cpKey,
+		now:    now,
+	}
+	clock := func() time.Time { return party.now }
+	v1Prof := &xdealv1.ReceiveProfile{}
+	shelf, err := evidencebook.OpenSQLiteShelf(ctx, evidencebook.ShelfConfig{
+		Path:          dbPath,
+		LockPath:      dbPath + ".deal.lock",
+		Receive:       evidencebook.ReceiveConfig{Profile: v1Prof},
+		Random:        newPG3Reader("shelf:" + keyPrefix + ":" + instanceLabel),
+		Operator:      keyPrefix,
+		Developer:     "capsulectl-deal",
+		Signer:        signer,
+		CheckpointKey: cpKey,
+		Originals:     originals,
+		Now:           clock,
+		AuthenticatedIndexes: func(string) []evidencebook.AuthenticatedIndex {
+			return []evidencebook.AuthenticatedIndex{}
+		},
+	})
+	require.NoError(t, err)
+	v1Prof.Shelf = shelf
+
+	cadence, err := shelf.Cadence(ctx, evidencebook.CadenceConfig{
+		LogID: p.LogID,
+		Ended: func(context.Context, string) (bool, error) { return false, nil },
+	})
+	require.NoError(t, err)
+	st, err := dealapi.Open(ctx, dealapi.Config{
+		Shelf:          shelf,
+		DB:             db,
+		SigningKey:     ownPub,
+		CheckpointKey:  pg3Pub(cpKey),
+		ShelfLogID:     p.LogID,
+		Now:            clock,
+		Random:         newPG3Reader("dealstore:" + keyPrefix + ":" + instanceLabel),
+		ReceiveProfile: v1Prof,
+	})
+	require.NoError(t, err)
+
+	secret := pg3Secret32(keyPrefix)
+	s := &dealSession{
+		p:         p,
+		dp:        p,
+		db:        db,
+		key:       ownKey,
+		keys:      []ed25519.PublicKey{ownPub},
+		secret:    secret,
+		dkey:      dealprofile.DealKey(secret, pg3DealID),
+		originals: originals,
+		shelf:     shelf,
+		cadence:   cadence,
+		store:     st,
+		v1Profile: v1Prof,
+		unlock:    shelf.Release,
+		v1:        true,
+	}
+	s.index = s.books()
+	party.session = s
+
+	t.Cleanup(func() {
+		if !party.closed {
+			party.closed = true
+			assert.NoError(t, s.close())
+		}
 	})
 	return party
 }
@@ -600,6 +764,36 @@ func pg3WriteFullAnswer(t *testing.T, p *pg3Party, dealID, adjKey, nonceLabel, f
 
 	outPath := filepath.Join(p.dir, fileName)
 	require.NoError(t, os.WriteFile(outPath, file, 0o600))
+	return outPath
+}
+
+// pg3WriteAdjudicatorCopy builds a deterministic case-opening adjudicator copy
+// bundle (`deal report --share adjudicator --bundle`, Full: false).
+func pg3WriteAdjudicatorCopy(t *testing.T, p *pg3Party, dealID, adjKey, nonceLabel, fileName string) string {
+	t.Helper()
+	ctx := t.Context()
+	d, err := p.session.v1DealOf(ctx, dealID)
+	require.NoError(t, err)
+	require.NotNil(t, d)
+
+	at := p.now.UTC().Truncate(time.Second)
+	prov := &xdealv1.StatusProvider{Shelf: p.session.shelf, OfferPair: p.session.sentOfferPair}
+	rc := xdealv1.ReportCopy{
+		Audience: dealprofile.AudienceAdjudicator,
+		Referee:  adjKey,
+		Nonce:    pg3Hex32("adj-copy-nonce:" + nonceLabel),
+		AsOf:     at.Format("2006-01-02T15:04:05Z"),
+		Full:     false,
+	}
+	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, rc)
+	require.NoError(t, err)
+	pair, digest, err := p.session.sealV1Report(p.session.p, snap.Report, at)
+	require.NoError(t, err)
+	bundle, err := p.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false)
+	require.NoError(t, err)
+
+	outPath := filepath.Join(p.dir, fileName)
+	require.NoError(t, os.WriteFile(outPath, bundle, 0o600))
 	return outPath
 }
 

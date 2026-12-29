@@ -69,6 +69,7 @@ type pg3V1CountersignSuite struct {
 	WriteV1Withheld     pg3WriteWithheldCase       `json:"write_v1_withheld"`
 	V1BundleCheck       []pg3V1BundleCheckCase     `json:"v1_bundle_check"`
 	V1StoredCountersign []pg3StoredCountersignCase `json:"v1_book_size_and_stored_countersign"`
+	CLICases            []pg3CountersignBundleCase `json:"run_v1_countersign_cli"`
 }
 
 func pg3MinimalValidWithheldMap() map[string]interface{} {
@@ -164,6 +165,37 @@ func TestPinnedV1Countersign(t *testing.T) {
 		rec, _ := recs[0].(map[string]interface{})
 		ma, _ := rec["model_attestation"].(map[string]interface{})
 		ma["compute_attestation"] = map[string]interface{}{"other": "x"}
+	})
+	appendSecondRecord := func(b map[string]interface{}, second map[string]interface{}) {
+		recs, _ := b["records"].([]interface{})
+		b["records"] = append(recs, second)
+	}
+	runCheck("refuse_second_record_extra_capsule_member", func(b map[string]interface{}) {
+		appendSecondRecord(b, map[string]interface{}{
+			"capsule_id": "rec-2",
+			"model_attestation": map[string]interface{}{
+				"compute_attestation": map[string]interface{}{"agent_input_digest": "cc"},
+			},
+			"agent_input": map[string]interface{}{},
+		})
+	})
+	runCheck("refuse_second_record_invalid_settlement_leg", func(b map[string]interface{}) {
+		appendSecondRecord(b, map[string]interface{}{
+			"capsule_id": "rec-2",
+			"model_attestation": map[string]interface{}{
+				"compute_attestation": map[string]interface{}{"agent_input_digest": "cc"},
+			},
+			"settlement": map[string]interface{}{"leg": "third_party"},
+		})
+	})
+	runCheck("refuse_second_record_invalid_model_attestation", func(b map[string]interface{}) {
+		appendSecondRecord(b, map[string]interface{}{
+			"capsule_id": "rec-2",
+			"model_attestation": map[string]interface{}{
+				"compute_attestation": map[string]interface{}{"agent_input_digest": "cc"},
+				"extra":               true,
+			},
+		})
 	})
 
 	// 2. Real agreed v1 deal -> v1WithheldBundle, withheldForm, v1BundleCheck, v1BookSize, v1StoredCountersign.
@@ -374,7 +406,31 @@ func TestPinnedV1Countersign(t *testing.T) {
 	require.NoError(t, err)
 	captureStored("countersigned_covers_1_of_2_partial")
 
-	// Replace stored bundle with a tampered copy that still carries countersignatures -> unchecked/bundle_does_not_check.
+	// Cut checkpoint at seq 2 -> v1BundleCheck must return Seq == 2 (kills returning 1 for every record),
+	// and storing its countersignature covers 2 of 2!
+	cp2, err := book.Checkpoint(ctx)
+	require.NoError(t, err)
+	at2 := dealprofile.Checkpoint{LogID: d.OwnLogID, Root: cp2.Root}
+	withheldRaw2, err := s.v1WithheldBundle(ctx, s.p, d.OwnLogID, at2)
+	require.NoError(t, err)
+	captureBC("valid_withheld_bundle_seq_2", withheldRaw2)
+
+	bMap2, err := cli.DecodeBundleJSON(withheldRaw2)
+	require.NoError(t, err)
+	digest2, err := aacbundle.BundleDigest(bMap2)
+	require.NoError(t, err)
+	entry2 := pg3SignCountersignEntry(t, csKey, "countersign.example", digest2, []cli.CountersignCheck{{Name: "range", Result: "established"}})
+	require.NoError(t, cli.AttachCountersignatures(bMap2, []cli.CountersignatureEntry{entry2}))
+	signedRaw2, err := json.Marshal(bMap2)
+	require.NoError(t, err)
+	_, err = s.db.ExecContext(ctx,
+		`INSERT INTO deal_countersignatures (deal_id, bundle_digest, bundle, stored_at) VALUES (?,?,?,?)`,
+		d.DealID, digest2, signedRaw2, "2026-11-01T10:05:00Z",
+	)
+	require.NoError(t, err)
+	captureStored("countersigned_covers_2_of_2_full")
+
+	// Replace stored bundles with a tampered copy that still carries countersignatures -> unchecked/bundle_does_not_check.
 	tamperedSignedMap, err := cli.DecodeBundleJSON(signedRaw)
 	require.NoError(t, err)
 	if cpMap, ok := tamperedSignedMap["checkpoint"].(map[string]interface{}); ok {
@@ -383,8 +439,13 @@ func TestPinnedV1Countersign(t *testing.T) {
 	tamperedSignedRaw, err := json.Marshal(tamperedSignedMap)
 	require.NoError(t, err)
 	_, err = s.db.ExecContext(ctx,
-		`UPDATE deal_countersignatures SET bundle=? WHERE deal_id=?`,
-		tamperedSignedRaw, d.DealID,
+		`DELETE FROM deal_countersignatures WHERE deal_id=?`,
+		d.DealID,
+	)
+	require.NoError(t, err)
+	_, err = s.db.ExecContext(ctx,
+		`INSERT INTO deal_countersignatures (deal_id, bundle_digest, bundle, stored_at) VALUES (?,?,?,?)`,
+		d.DealID, digest, tamperedSignedRaw, "2026-11-01T10:00:00Z",
 	)
 	require.NoError(t, err)
 	captureStored("tampered_stored_bundle_unchecked")
@@ -416,6 +477,80 @@ func TestPinnedV1Countersign(t *testing.T) {
 		}
 	}
 
+	// 6. runV1Countersign via `deal countersign` CLI with isolated XDG_CONFIG_HOME.
+	var cliCases []pg3CountersignBundleCase
+	{
+		_, err = s.db.ExecContext(ctx, `DELETE FROM deal_countersignatures WHERE deal_id=?`, d.DealID)
+		require.NoError(t, err)
+		cliBundlePath := filepath.Join(buyer.dir, "cli-v1-withheld-seq2.json")
+		require.NoError(t, os.WriteFile(cliBundlePath, withheldRaw2, 0o600))
+		cliEntryPath := filepath.Join(buyer.dir, "cli-v1-entry2.json")
+		entry2Raw, mErr := json.Marshal(entry2)
+		require.NoError(t, mErr)
+		require.NoError(t, os.WriteFile(cliEntryPath, entry2Raw, 0o600))
+
+		readV1Stored := func() (int, string, string) {
+			db, _, dbErr := cli.SqliteConnection(buyer.session.p)
+			require.NoError(t, dbErr)
+			defer func() { require.NoError(t, db.Close()) }()
+			rows, qErr := db.QueryContext(ctx,
+				`SELECT bundle_digest, bundle, stored_at FROM deal_countersignatures WHERE deal_id=? ORDER BY bundle_digest`,
+				d.DealID,
+			)
+			require.NoError(t, qErr)
+			defer func() { require.NoError(t, rows.Close()) }()
+			var count int
+			var dig string
+			var bBytes []byte
+			for rows.Next() {
+				var rd, storedAt string
+				var rb []byte
+				require.NoError(t, rows.Scan(&rd, &rb, &storedAt))
+				_, tErr := time.Parse(time.RFC3339, storedAt)
+				require.NoError(t, tErr)
+				count++
+				dig, bBytes = rd, rb
+			}
+			require.NoError(t, rows.Err())
+			if count == 0 {
+				return 0, "", ""
+			}
+			_, sum := pg3RawJCS(t, bBytes)
+			return count, dig, sum
+		}
+
+		// Profile with no directory and no --directory flag -> errNoCountersignDirectory.
+		buyer.session.p.Countersign.Directory = ""
+		{
+			_, _, cErr := pg3RunCLI(t, buyer, "countersign", "--deal", d.DealID, "--bundle", cliBundlePath)
+			row := pg3CountersignBundleCase{Name: "cli_v1_refuse_no_directory"}
+			row.ErrorKind, row.Error, _ = pg3ErrInfo(cErr)
+			row.StoredCount, row.StoredDigest, row.StoredBundleSHA256 = readV1Stored()
+			cliCases = append(cliCases, row)
+		}
+
+		// Attach + verify + store seq-2 withheld bundle through runV1Countersign.
+		{
+			stdout, _, cErr := pg3RunCLI(t, buyer, "countersign", "--deal", d.DealID, "--bundle", cliBundlePath, "--entry", cliEntryPath, "--directory", absDir)
+			require.NoError(t, cErr)
+			jcs, _ := pg3RawJCS(t, []byte(stdout))
+			jcs = pg3NormPath(jcs, buyer.dir)
+			jcs = strings.ReplaceAll(jcs, absDir, pg3CountersignDirRel)
+			diskBytes, rdErr := os.ReadFile(cliBundlePath)
+			require.NoError(t, rdErr)
+			_, fileSum := pg3RawJCS(t, diskBytes)
+			sc, sd, sb := readV1Stored()
+			cliCases = append(cliCases, pg3CountersignBundleCase{
+				Name:               "cli_v1_attach_verify_and_store_seq_2",
+				OutputJCS:          jcs,
+				FileSHA256:         fileSum,
+				StoredCount:        sc,
+				StoredDigest:       sd,
+				StoredBundleSHA256: sb,
+			})
+		}
+	}
+
 	suite := pg3V1CountersignSuite{
 		Target:              "deal/go/internal/deal/deal_v1_countersign.go",
 		CheckWithheldMember: checkCases,
@@ -423,6 +558,7 @@ func TestPinnedV1Countersign(t *testing.T) {
 		WriteV1Withheld:     writeCase,
 		V1BundleCheck:       bundleCheckCases,
 		V1StoredCountersign: storedCases,
+		CLICases:            cliCases,
 	}
 	pg3Compare(t, "v1_countersign.json", pg3Marshal(t, suite))
 }

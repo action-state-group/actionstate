@@ -15,12 +15,13 @@ import (
 )
 
 type pg3ReadCaseInputCase struct {
-	Name       string `json:"name"`
-	CopyCount  int    `json:"copy_count"`
-	RecordHash string `json:"record_sha256,omitempty"`
-	ErrorKind  string `json:"error_kind,omitempty"`
-	Error      string `json:"error,omitempty"`
-	SafeError  string `json:"safe_error,omitempty"`
+	Name         string `json:"name"`
+	CopyCount    int    `json:"copy_count"`
+	RecordHash   string `json:"record_sha256,omitempty"`
+	CopiesSHA256 string `json:"copies_sha256,omitempty"`
+	ErrorKind    string `json:"error_kind,omitempty"`
+	Error        string `json:"error,omitempty"`
+	SafeError    string `json:"safe_error,omitempty"`
 }
 
 type pg3SourcesAgreeCase struct {
@@ -65,6 +66,15 @@ type pg3RulingFlagCase struct {
 	SafeError string `json:"safe_error,omitempty"`
 }
 
+type pg3RulingCmdCase struct {
+	Name      string `json:"name"`
+	OutputJCS string `json:"output_jcs,omitempty"`
+	SHA256    string `json:"output_jcs_sha256,omitempty"`
+	ErrorKind string `json:"error_kind,omitempty"`
+	Error     string `json:"error,omitempty"`
+	SafeError string `json:"safe_error,omitempty"`
+}
+
 type pg3V1RulingCheckSuite struct {
 	Target          string                 `json:"target"`
 	ReadCaseInputs  []pg3ReadCaseInputCase `json:"read_case_inputs"`
@@ -73,6 +83,7 @@ type pg3V1RulingCheckSuite struct {
 	SealedRulingOf  []pg3SealedRulingCase  `json:"sealed_ruling_of"`
 	CheckDecidedBy  []pg3DecidedByCase     `json:"check_decided_by"`
 	FlagRefusals    []pg3RulingFlagCase    `json:"command_flag_refusals"`
+	CommandCases    []pg3RulingCmdCase     `json:"command_cli_cases"`
 }
 
 func TestPinnedV1RulingCheck(t *testing.T) {
@@ -149,9 +160,10 @@ func TestPinnedV1RulingCheck(t *testing.T) {
 	disputePath := filepath.Join(h.buyer.dir, "dispute.json")
 	require.NoError(t, os.WriteFile(disputePath, disputeBytes, 0o600))
 
-	// Phase A: seller silent -> tick both -> write answers.
+	// Phase A: seller silent -> tick both -> write answers + case-opening adjudicator copy.
 	h.buyer.tick(24 * time.Hour)
 	h.seller.tick(24 * time.Hour)
+	buyerCopyPath := pg3WriteAdjudicatorCopy(t, h.buyer, dealID, me, "rc-buyer-copy-1", "buyer-copy-1.json")
 	buyerAnsSilent := pg3WriteFullAnswer(t, h.buyer, dealID, me, "rc-buyer-1", "buyer-ans-1.json")
 	sellerAnsSilent := pg3WriteFullAnswer(t, h.seller, dealID, me, "rc-seller-1", "seller-ans-1.json")
 
@@ -190,6 +202,7 @@ func TestPinnedV1RulingCheck(t *testing.T) {
 			{"refuse_missing_dispute_file", missingDispute, nil},
 			{"refuse_not_push_file", badJSONPath, nil},
 			{"valid_dispute_no_copies", disputePath, nil},
+			{"valid_dispute_with_valid_copy", disputePath, []string{buyerCopyPath}},
 			{"refuse_missing_copy_file", disputePath, []string{missingCopy}},
 		} {
 			rec, cc, rErr := readCaseInputs(tc.dispute, tc.copies)
@@ -201,6 +214,9 @@ func TestPinnedV1RulingCheck(t *testing.T) {
 				c.SafeError = pg3NormPath(safe, h.buyer.dir)
 			} else {
 				_, c.RecordHash = pg3RawJCS(t, rec)
+				if len(cc) > 0 {
+					_, c.CopiesSHA256 = pg3JCS(t, cc)
+				}
 			}
 			readCases = append(readCases, c)
 		}
@@ -399,6 +415,123 @@ func TestPinnedV1RulingCheck(t *testing.T) {
 		})
 	}
 
+	// 8. dealRulingCheckCommand end-to-end via isolated XDG_CONFIG_HOME profile
+	// (covers both owedBy == seller and owedBy == buyer with --ruling through,
+	// --copy, and CLI refusal branches).
+	var cmdCases []pg3RulingCmdCase
+	{
+		// Second adjudicated deal where seller disputes buyer-owed row "paid_as_agreed":
+		// buyer states not_met -> ruling sealed -> buyer later states met.
+		hb := pg3MakeAgreedDeal(t, "ruling-check-buyer-owed", true)
+		bDealID := hb.dealID
+		bMe := hb.adj.pubHex()
+
+		hb.seller.now = hb.seller.now.Add(5 * time.Minute)
+		bDisputeAct, dErr := hb.seller.session.store.Dispute(ctx, bDealID, dealapi.DisputeIn{
+			Row:       "paid_as_agreed",
+			Forum:     xdealv1.ForumAutoTwin,
+			ReachedBy: "email",
+		})
+		require.NoError(t, dErr)
+		bDisputeBytes, mErr := json.Marshal(v1Push{Record: bDisputeAct.Pair})
+		require.NoError(t, mErr)
+		bDisputePath := filepath.Join(hb.seller.dir, "b-dispute.json")
+		require.NoError(t, os.WriteFile(bDisputePath, bDisputeBytes, 0o600))
+
+		hb.buyer.now = hb.buyer.now.Add(time.Hour)
+		_, sErr := hb.buyer.session.store.Statement(ctx, bDealID, dealapi.StatementIn{
+			Statements: []xdealv1.StatementItem{{Row: "paid_as_agreed", Value: xdealv1.ValueNotMet}},
+			ReachedBy:  "email",
+		})
+		require.NoError(t, sErr)
+		hb.buyer.tick(24 * time.Hour)
+		hb.seller.tick(24 * time.Hour)
+		hbSellerAns := pg3WriteFullAnswer(t, hb.seller, bDealID, bMe, "rc-b-seller-1", "hb-seller-ans-1.json")
+		hbBuyerAnsNotMet := pg3WriteFullAnswer(t, hb.buyer, bDealID, bMe, "rc-b-buyer-1", "hb-buyer-ans-1.json")
+
+		hbDisputeRec, _, rErr := readCaseInputs(bDisputePath, nil)
+		require.NoError(t, rErr)
+		gbNotMet, gErr := hb.adj.session.gatherAnswered(hbDisputeRec, nil, []string{hbBuyerAnsNotMet, hbSellerAns}, bDealID, bMe)
+		require.NoError(t, gErr)
+		bRulingBody := gbNotMet.RulingOf(xdealv1.ValueNotMet, xdealv1.Some(xdealv1.RoleBuyer), nil, true, xdealv1.ForumAutoTwin)
+		hb.adj.now = hb.buyer.now.Add(10 * time.Minute)
+		bSealedRuling, srErr := xdealv1.SealRuling(ctx, hb.adj.session.shelf, gbNotMet.Case, bRulingBody, hb.adj.now)
+		require.NoError(t, srErr)
+		bRulingPush, mErr := json.Marshal(v1Push{Record: bSealedRuling.Pair})
+		require.NoError(t, mErr)
+		bRulingPath := filepath.Join(hb.adj.dir, "b-ruling.json")
+		require.NoError(t, os.WriteFile(bRulingPath, bRulingPush, 0o600))
+
+		hb.buyer.now = hb.buyer.now.Add(time.Hour)
+		_, sErr = hb.buyer.session.store.Statement(ctx, bDealID, dealapi.StatementIn{
+			Statements: []xdealv1.StatementItem{{Row: "paid_as_agreed", Value: xdealv1.ValueMet}},
+		})
+		require.NoError(t, sErr)
+		hb.buyer.tick(24 * time.Hour)
+		hbBuyerAnsLaterMet := pg3WriteFullAnswer(t, hb.buyer, bDealID, bMe, "rc-b-buyer-2", "hb-buyer-ans-2.json")
+
+		runCmd := func(name string, wantErr bool, adjParty *pg3Party, normDirs []string, args ...string) {
+			stdout, _, cErr := pg3RunCLI(t, adjParty, args...)
+			if wantErr {
+				require.Error(t, cErr, name)
+			} else {
+				require.NoError(t, cErr, name)
+			}
+			row := pg3RulingCmdCase{Name: name}
+			if stdout != "" {
+				jcs, _ := pg3RawJCS(t, []byte(stdout))
+				for _, d := range normDirs {
+					jcs = pg3NormPath(jcs, d)
+				}
+				row.OutputJCS = jcs
+				row.SHA256 = digestBytesHex([]byte(jcs))
+			}
+			if cErr != nil {
+				k, txt, safe := pg3ErrInfo(cErr)
+				for _, d := range normDirs {
+					txt = pg3NormPath(txt, d)
+					safe = pg3NormPath(safe, d)
+				}
+				row.ErrorKind, row.Error, row.SafeError = k, txt, safe
+			}
+			cmdCases = append(cmdCases, row)
+		}
+
+		sellerNorm := []string{h.adj.dir, h.buyer.dir, h.seller.dir}
+		runCmd("cmd_seller_later_met_unbounded_needs_person", false, h.adj, sellerNorm,
+			"ruling", "check", "--deal", dealID, "--row", "delivered",
+			"--dispute", disputePath, "--offer", h.offerPath,
+			"--copy", buyerCopyPath, "--answer", buyerAnsSilent, "--answer", sellerAnsLaterMet)
+		runCmd("cmd_seller_later_met_with_ruling_decisive", false, h.adj, sellerNorm,
+			"ruling", "check", "--deal", dealID, "--row", "delivered",
+			"--dispute", disputePath, "--offer", h.offerPath,
+			"--copy", buyerCopyPath, "--answer", buyerAnsSilent, "--answer", sellerAnsLaterMet,
+			"--ruling", rulingPath)
+		runCmd("cmd_refuse_wrong_deal_flag", true, h.adj, sellerNorm,
+			"ruling", "check", "--deal", pg3OtherDealID, "--row", "delivered",
+			"--dispute", disputePath, "--offer", h.offerPath,
+			"--answer", buyerAnsSilent, "--answer", sellerAnsLaterMet)
+		runCmd("cmd_refuse_wrong_row_flag", true, h.adj, sellerNorm,
+			"ruling", "check", "--deal", dealID, "--row", "paid_as_agreed",
+			"--dispute", disputePath, "--offer", h.offerPath,
+			"--answer", buyerAnsSilent, "--answer", sellerAnsLaterMet)
+		runCmd("cmd_refuse_ruling_other_sources", true, h.adj, sellerNorm,
+			"ruling", "check", "--deal", dealID, "--row", "delivered",
+			"--dispute", disputePath, "--offer", h.offerPath,
+			"--answer", sellerAnsLaterMet, "--ruling", rulingPath)
+
+		buyerNorm := []string{hb.adj.dir, hb.buyer.dir, hb.seller.dir}
+		runCmd("cmd_buyer_owed_later_met_unbounded_needs_person", false, hb.adj, buyerNorm,
+			"ruling", "check", "--deal", bDealID, "--row", "paid_as_agreed",
+			"--dispute", bDisputePath, "--offer", hb.offerPath,
+			"--answer", hbBuyerAnsLaterMet, "--answer", hbSellerAns)
+		runCmd("cmd_buyer_owed_later_met_with_ruling_decisive", false, hb.adj, buyerNorm,
+			"ruling", "check", "--deal", bDealID, "--row", "paid_as_agreed",
+			"--dispute", bDisputePath, "--offer", hb.offerPath,
+			"--answer", hbBuyerAnsLaterMet, "--answer", hbSellerAns,
+			"--ruling", bRulingPath)
+	}
+
 	suite := pg3V1RulingCheckSuite{
 		Target:          "deal/go/internal/deal/deal_v1_ruling_check.go",
 		ReadCaseInputs:  readCases,
@@ -407,6 +540,7 @@ func TestPinnedV1RulingCheck(t *testing.T) {
 		SealedRulingOf:  sealedCases,
 		CheckDecidedBy:  decidedByCases,
 		FlagRefusals:    flagCases,
+		CommandCases:    cmdCases,
 	}
 	pg3Compare(t, "v1_ruling_check.json", pg3Marshal(t, suite))
 }

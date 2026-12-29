@@ -8,7 +8,10 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"testing/cryptotest"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
@@ -56,11 +59,14 @@ type pg3DealBundleCase struct {
 }
 
 type pg3CountersignBundleCase struct {
-	Name       string `json:"name"`
-	OutputJCS  string `json:"output_jcs,omitempty"`
-	FileSHA256 string `json:"file_sha256,omitempty"`
-	ErrorKind  string `json:"error_kind,omitempty"`
-	Error      string `json:"error,omitempty"`
+	Name               string `json:"name"`
+	OutputJCS          string `json:"output_jcs,omitempty"`
+	FileSHA256         string `json:"file_sha256,omitempty"`
+	StoredCount        int    `json:"stored_count"`
+	StoredDigest       string `json:"stored_digest,omitempty"`
+	StoredBundleSHA256 string `json:"stored_bundle_sha256,omitempty"`
+	ErrorKind          string `json:"error_kind,omitempty"`
+	Error              string `json:"error,omitempty"`
 }
 
 type pg3CountersignSuite struct {
@@ -72,6 +78,7 @@ type pg3CountersignSuite struct {
 	VerifyCases     []pg3CountersignVerifyCase `json:"deal_countersign_verify"`
 	DealBundleCases []pg3DealBundleCase        `json:"deal_bundle_of_and_check"`
 	BundleCmdCases  []pg3CountersignBundleCase `json:"countersign_bundle"`
+	CLICases        []pg3CountersignBundleCase `json:"command_cli_cases"`
 	CommandRefusal  pg3RulingFlagCase          `json:"command_missing_bundle_refusal"`
 }
 
@@ -85,6 +92,8 @@ func pg3BuildV0ReportBundle(t *testing.T, p *pg3Party, dealID string) ([]byte, [
 	s.dkey = dealprofile.DealKey(s.secret, dealID)
 	s.v1 = false
 	s.dp.LogID = "deal/" + dealID
+	_, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO deal_keys (deal_id, deal_key) VALUES (?, ?)`, dealID, s.dkey)
+	require.NoError(t, err)
 
 	openEv := pg3FixEvent(dealID, nil, p.now, pg3BuyerOpenEvent())
 	req, digest, err := s.stepRequest(nil, openEv, dealCapsuleCurrent)
@@ -92,12 +101,14 @@ func pg3BuildV0ReportBundle(t *testing.T, p *pg3Party, dealID string) ([]byte, [
 	book, err := s.shelf.Open(ctx, s.dp.LogID)
 	require.NoError(t, err)
 
-	// Append the real v0 step Capsule via appendTo using the deterministic shelf.
-	rec, err := s.appendTo(ctx, book, p.now, req, evidencebook.Entry{
-		RecordType:    dealStepCompleted,
-		EpistemicType: evidencebook.ObservedEvent,
-		SubjectRef:    dealID,
-	})
+	// Append the real v0 step Capsule via appendTo using bookStepEntry so
+	// shelfDealIndex.bookSteps (and `deal countersign` CLI) reads it cleanly.
+	// Keep only LocalField (the sole field bookStep reads) so Book.AppendCapsule's
+	// map iteration over entry.Fields has a single deterministic order.
+	at, stepEntry, err := s.bookStepEntry(nil, openEv, req.Payload)
+	require.NoError(t, err)
+	stepEntry.Fields = map[string]string{dealprofile.LocalField: stepEntry.Fields[dealprofile.LocalField]}
+	rec, err := s.appendTo(ctx, book, at, req, stepEntry)
 	require.NoError(t, err)
 	cp, err := book.Checkpoint(ctx)
 	require.NoError(t, err)
@@ -164,6 +175,7 @@ func pg3BuildV0ReportBundle(t *testing.T, p *pg3Party, dealID string) ([]byte, [
 
 func TestPinnedCountersign(t *testing.T) {
 	ctx := t.Context()
+	cryptotest.SetGlobalRandom(t, 405431)
 
 	notCSJCS, _ := pg3JCS(t, dealNotCountersigned())
 
@@ -387,7 +399,39 @@ func TestPinnedCountersign(t *testing.T) {
 	gotMissing, err := v0Party.session.dealBundleOf(missingPath, pg3DealID, events)
 	captureBundle("dealBundleOf_refuse_missing_file", gotMissing, err)
 
-	// 5b. countersignBundle (attach valid entry + verify already-attached read-only).
+	// 5b. countersignBundle (not_countersigned stores nothing, attach valid entry stores row,
+	// verify already-attached read-only preserves stored row).
+	readStoredCountersign := func(p *pg3Party, dealID string) (int, string, string) {
+		db, _, dbErr := cli.SqliteConnection(p.session.p)
+		require.NoError(t, dbErr)
+		defer func() { require.NoError(t, db.Close()) }()
+		rows, qErr := db.QueryContext(ctx,
+			`SELECT bundle_digest, bundle, stored_at FROM deal_countersignatures WHERE deal_id=? ORDER BY bundle_digest`,
+			dealID,
+		)
+		require.NoError(t, qErr)
+		defer func() { require.NoError(t, rows.Close()) }()
+		var count int
+		var digest string
+		var bundleBytes []byte
+		for rows.Next() {
+			var d, storedAt string
+			var b []byte
+			require.NoError(t, rows.Scan(&d, &b, &storedAt))
+			// storeCountersigned writes cli.Clock() to stored_at; validate RFC3339 format only.
+			_, tErr := time.Parse(time.RFC3339, storedAt)
+			require.NoError(t, tErr)
+			count++
+			digest, bundleBytes = d, b
+		}
+		require.NoError(t, rows.Err())
+		if count == 0 {
+			return 0, "", ""
+		}
+		_, sum := pg3RawJCS(t, bundleBytes)
+		return count, digest, sum
+	}
+
 	var bundleCmdCases []pg3CountersignBundleCase
 	{
 		csBundlePath := filepath.Join(dir, "cs-target-bundle.json")
@@ -419,13 +463,64 @@ func TestPinnedCountersign(t *testing.T) {
 				require.NoError(t, rdErr)
 				_, row.FileSHA256 = pg3RawJCS(t, diskBytes)
 			}
+			row.StoredCount, row.StoredDigest, row.StoredBundleSHA256 = readStoredCountersign(v0Party, pg3DealID)
 			bundleCmdCases = append(bundleCmdCases, row)
 		}
 
+		// Before any entry is attached, view.Finding == "not_countersigned" so nothing is stored.
+		runCSBundle("verify_not_countersigned_stores_nothing", bundleRaw, "")
 		runCSBundle("attach_valid_entry", bundleRaw, goodEntryPath)
 		attachedRaw, rdErr := os.ReadFile(csBundlePath)
 		require.NoError(t, rdErr)
 		runCSBundle("verify_attached_without_entry", attachedRaw, "")
+	}
+
+	// 5c. dealCountersignCommand end-to-end on a v0 deal via isolated XDG_CONFIG_HOME profile.
+	var cliCases []pg3CountersignBundleCase
+	{
+		cliParty := newPG3Party(t, "v0-cli", "countersign-cli", true)
+		cliBundleRaw, _ := pg3BuildV0ReportBundle(t, cliParty, pg3DealID)
+		cliBundlePath := filepath.Join(cliParty.dir, "cli-v0-bundle.json")
+		require.NoError(t, os.WriteFile(cliBundlePath, cliBundleRaw, 0o600))
+		cliDigest, dErr := aacbundle.BundleDigest(decodeBundle(cliBundleRaw))
+		require.NoError(t, dErr)
+		cliEntry := pg3SignCountersignEntry(t, csKey, "countersign.example", cliDigest, []cli.CountersignCheck{{Name: "range membership", Result: "established"}})
+		cliEntryPath := filepath.Join(cliParty.dir, "cli-entry.json")
+		cliEntryRaw, mErr := json.Marshal(cliEntry)
+		require.NoError(t, mErr)
+		require.NoError(t, os.WriteFile(cliEntryPath, cliEntryRaw, 0o600))
+		absDir, aErr := filepath.Abs(pg3CountersignDirRel)
+		require.NoError(t, aErr)
+
+		// Missing --directory (and none on profile) -> errNoCountersignDirectory.
+		{
+			_, _, cErr := pg3RunCLI(t, cliParty, "countersign", "--deal", pg3DealID, "--bundle", cliBundlePath)
+			row := pg3CountersignBundleCase{Name: "cli_v0_refuse_no_directory"}
+			row.ErrorKind, row.Error, _ = pg3ErrInfo(cErr)
+			row.StoredCount, row.StoredDigest, row.StoredBundleSHA256 = readStoredCountersign(cliParty, pg3DealID)
+			cliCases = append(cliCases, row)
+		}
+
+		// Attach + verify + store via CLI with --directory.
+		{
+			stdout, _, cErr := pg3RunCLI(t, cliParty, "countersign", "--deal", pg3DealID, "--bundle", cliBundlePath, "--entry", cliEntryPath, "--directory", absDir)
+			require.NoError(t, cErr)
+			jcs, _ := pg3RawJCS(t, []byte(stdout))
+			jcs = pg3NormPath(jcs, cliParty.dir)
+			jcs = strings.ReplaceAll(jcs, absDir, pg3CountersignDirRel)
+			diskBytes, rdErr := os.ReadFile(cliBundlePath)
+			require.NoError(t, rdErr)
+			_, fileSum := pg3RawJCS(t, diskBytes)
+			sc, sd, sb := readStoredCountersign(cliParty, pg3DealID)
+			cliCases = append(cliCases, pg3CountersignBundleCase{
+				Name:               "cli_v0_attach_verify_and_store",
+				OutputJCS:          jcs,
+				FileSHA256:         fileSum,
+				StoredCount:        sc,
+				StoredDigest:       sd,
+				StoredBundleSHA256: sb,
+			})
+		}
 	}
 
 	// 6. dealCountersignCommand missing --bundle refusal.
@@ -445,6 +540,7 @@ func TestPinnedCountersign(t *testing.T) {
 		VerifyCases:     verifyCases,
 		DealBundleCases: bundleCases,
 		BundleCmdCases:  bundleCmdCases,
+		CLICases:        cliCases,
 		CommandRefusal:  pg3RulingFlagCase{Name: "refuse_missing_bundle_flag", ErrorKind: ck, Error: ctxt, SafeError: csafe},
 	}
 	pg3Compare(t, "countersign.json", pg3Marshal(t, suite))

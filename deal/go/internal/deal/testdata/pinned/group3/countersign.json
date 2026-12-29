@@ -119,13 +119,13 @@
   "deal_bundle_of_and_check": [
     {
       "name": "dealBundleOf_valid",
-      "root": "e606594613201bb7f596f726ca858c019c90919a7b938193c822d17b421755b2",
-      "bundle_jcs_sha256": "3d2a69b2c3ed060d8407499f5205a80de1f06bd8d59d37f2ad3245ab2491c0a6"
+      "root": "eca55b64e16a87030c86727060f23b0e4da94b616b42b31a1294bd383666d78a",
+      "bundle_jcs_sha256": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0"
     },
     {
       "name": "dealBundleCheck_valid",
-      "root": "e606594613201bb7f596f726ca858c019c90919a7b938193c822d17b421755b2",
-      "bundle_jcs_sha256": "3d2a69b2c3ed060d8407499f5205a80de1f06bd8d59d37f2ad3245ab2491c0a6"
+      "root": "eca55b64e16a87030c86727060f23b0e4da94b616b42b31a1294bd383666d78a",
+      "bundle_jcs_sha256": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0"
     },
     {
       "name": "dealBundleCheck_refuse_other_deal_id",
@@ -166,14 +166,42 @@
   ],
   "countersign_bundle": [
     {
+      "name": "verify_not_countersigned_stores_nothing",
+      "output_jcs": "{\"bundle\":\"<tmp>/cs-target-bundle.json\",\"countersign\":{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no other party has signed this record. It stands on the agent's own seal and any witness signature this file carries.\"},\"deal_id\":\"deal-1122334455667788\",\"say\":\"The countersignature did not check out.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "file_sha256": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0",
+      "stored_count": 0
+    },
+    {
       "name": "attach_valid_entry",
       "output_jcs": "{\"attached\":true,\"bundle\":\"<tmp>/cs-target-bundle.json\",\"countersign\":{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"range membership\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"signer_name\":\"Example Independent Countersigner\",\"state\":\"resolved\"}],\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"rung\":\"countersigned\",\"text\":\"Countersigned by Example Independent Countersigner, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range membership: established). It vouches only as far as you trust that directory. It carries no log signature.\"},\"deal_id\":\"deal-1122334455667788\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"say\":\"Countersigned by Example Independent Countersigner.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
-      "file_sha256": "80e50c54283a73ec5c51c26a5451777ddf9f7aac93e0b2099dceb60580f03e2c"
+      "file_sha256": "9e28ffaa09df3491d16e3f3c0159bdf71f555d10fe0a51cf911f4084963b7207",
+      "stored_count": 1,
+      "stored_digest": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0",
+      "stored_bundle_sha256": "9e28ffaa09df3491d16e3f3c0159bdf71f555d10fe0a51cf911f4084963b7207"
     },
     {
       "name": "verify_attached_without_entry",
       "output_jcs": "{\"bundle\":\"<tmp>/cs-target-bundle.json\",\"countersign\":{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"range membership\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"signer_name\":\"Example Independent Countersigner\",\"state\":\"resolved\"}],\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"rung\":\"countersigned\",\"text\":\"Countersigned by Example Independent Countersigner, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range membership: established). It vouches only as far as you trust that directory. It carries no log signature.\"},\"deal_id\":\"deal-1122334455667788\",\"say\":\"Countersigned by Example Independent Countersigner.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
-      "file_sha256": "80e50c54283a73ec5c51c26a5451777ddf9f7aac93e0b2099dceb60580f03e2c"
+      "file_sha256": "9e28ffaa09df3491d16e3f3c0159bdf71f555d10fe0a51cf911f4084963b7207",
+      "stored_count": 1,
+      "stored_digest": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0",
+      "stored_bundle_sha256": "9e28ffaa09df3491d16e3f3c0159bdf71f555d10fe0a51cf911f4084963b7207"
+    }
+  ],
+  "command_cli_cases": [
+    {
+      "name": "cli_v0_refuse_no_directory",
+      "stored_count": 0,
+      "error_kind": "ErrInput",
+      "error": "--directory is required when the profile names no countersigner directory (profile update --countersign-directory): a countersigner directory URL or file you choose, to resolve who signed"
+    },
+    {
+      "name": "cli_v0_attach_verify_and_store",
+      "output_jcs": "{\"attached\":true,\"bundle\":\"<tmp>/cli-v0-bundle.json\",\"countersign\":{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"range membership\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"signer_name\":\"Example Independent Countersigner\",\"state\":\"resolved\"}],\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"rung\":\"countersigned\",\"text\":\"Countersigned by Example Independent Countersigner, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range membership: established). It vouches only as far as you trust that directory. It carries no log signature.\"},\"deal_id\":\"deal-1122334455667788\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"say\":\"Countersigned by Example Independent Countersigner.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "file_sha256": "f58fbc229b2ea74b716c994acdcb4e6e14a74929e761242a135840ff887454c5",
+      "stored_count": 1,
+      "stored_digest": "f8ccb3a2acfd79be7b6e5c7b277ef34e7a7f739d4a29893d4da0a01c312d35f5",
+      "stored_bundle_sha256": "f58fbc229b2ea74b716c994acdcb4e6e14a74929e761242a135840ff887454c5"
     }
   ],
   "command_missing_bundle_refusal": {

@@ -55,13 +55,15 @@ type pg3ReadReceivedCase struct {
 }
 
 type pg3ReceiveV1Case struct {
-	Name      string `json:"name"`
-	OutputJCS string `json:"output_jcs,omitempty"`
-	SHA256    string `json:"output_jcs_sha256,omitempty"`
-	OutFile   string `json:"out_file_sha256,omitempty"`
-	ErrorKind string `json:"error_kind,omitempty"`
-	Error     string `json:"error,omitempty"`
-	SafeError string `json:"safe_error,omitempty"`
+	Name                  string `json:"name"`
+	OutputJCS             string `json:"output_jcs,omitempty"`
+	SHA256                string `json:"output_jcs_sha256,omitempty"`
+	OutFile               string `json:"out_file_sha256,omitempty"`
+	CounterpartyLogID     string `json:"counterparty_log_id,omitempty"`
+	CounterpartyAgreement string `json:"counterparty_agreement,omitempty"`
+	ErrorKind             string `json:"error_kind,omitempty"`
+	Error                 string `json:"error,omitempty"`
+	SafeError             string `json:"safe_error,omitempty"`
 }
 
 type pg3ConflictWordsCase struct {
@@ -84,6 +86,7 @@ type pg3V1ReceiveSuite struct {
 	ReceiveV1Cases  []pg3ReceiveV1Case       `json:"receive_v1"`
 	ConflictCases   []pg3ConflictWordsCase   `json:"conflict_words"`
 	ReceiveCopy     []pg3ReceiveV1Case       `json:"receive_copy"`
+	CLICases        []pg3ReceiveV1Case       `json:"command_cli_cases"`
 }
 
 func newPG3ReceiveCmd(t *testing.T, flags ...string) (*cobra.Command, *bytes.Buffer) {
@@ -318,6 +321,15 @@ func TestPinnedV1Receive(t *testing.T) {
 	// Buyer receives seller's not_met statement -> sets out["claim"].
 	runRecv("buyer_receives_seller_claim_statement", buyer, v1Push{Record: sStmtNotMet.Pair})
 
+	// Buyer answers seller's claim -> seller receives it -> sets out["answers_claim"].
+	buyer.now = buyer.now.Add(time.Minute)
+	bClaimAns, err := buyer.session.store.Statement(ctx, dealID, dealapi.StatementIn{
+		Dispute:    sStmtNotMet.Digest,
+		Statements: []xdealv1.StatementItem{{Row: "delivered", Value: xdealv1.ValueNotMet}},
+	})
+	require.NoError(t, err)
+	runRecv("seller_receives_claim_answer", seller, v1Push{Record: bClaimAns.Pair})
+
 	// Buyer seals a cancel request and seller receives it -> sets out["cancel_request"],
 	// then seller answers cancel request and buyer receives it -> sets out["answers_cancel_request"] & out["answer"].
 	buyer.now = buyer.now.Add(time.Minute)
@@ -355,6 +367,15 @@ func TestPinnedV1Receive(t *testing.T) {
 	require.NoError(t, err)
 	runRecv("seller_receives_dispute", seller, v1Push{Record: bDispute.Pair})
 
+	// Seller answers buyer's dispute -> buyer receives it -> sets out["answers_dispute"].
+	seller.now = seller.now.Add(time.Minute)
+	sDisputeAns, err := seller.session.store.Statement(ctx, dealID, dealapi.StatementIn{
+		Dispute:    bDispute.Digest,
+		Statements: []xdealv1.StatementItem{{Row: "delivered", Value: xdealv1.ValueMet}},
+	})
+	require.NoError(t, err)
+	runRecv("buyer_receives_dispute_answer", buyer, v1Push{Record: sDisputeAns.Pair})
+
 	// Adjudicator gathers case and seals a ruling; buyer receives the ruling with --out -> writes naming statement!
 	buyer.tick(24 * time.Hour)
 	seller.tick(24 * time.Hour)
@@ -377,6 +398,7 @@ func TestPinnedV1Receive(t *testing.T) {
 		normOut := pg3NormPath(outJCS, buyer.dir)
 		namingBytes, rErr := os.ReadFile(namingPath)
 		require.NoError(t, rErr)
+		require.True(t, bytes.HasSuffix(namingBytes, []byte("\n")))
 		_, namingSum := pg3RawJCS(t, namingBytes)
 		recvCases = append(recvCases, pg3ReceiveV1Case{
 			Name:      "buyer_receives_ruling_and_writes_naming_statement",
@@ -395,6 +417,68 @@ func TestPinnedV1Receive(t *testing.T) {
 			Name:      "buyer_receives_ruling_idempotent_same_out_file",
 			OutputJCS: pg3NormPath(outJCS, buyer.dir),
 		})
+	}
+	// Re-running with --out to an existing file holding DIFFERENT bytes must refuse and leave the file untouched.
+	{
+		const sentinel = "{\"existing\":\"sentinel\"}\n"
+		diffPath := filepath.Join(buyer.dir, "existing-different.json")
+		require.NoError(t, os.WriteFile(diffPath, []byte(sentinel), 0o600))
+		cmd, _ := newPG3ReceiveCmd(t, "out", diffPath)
+		rErr := buyer.session.receiveV1(ctx, cmd, v1Push{Record: sealedRuling.Pair})
+		require.ErrorIs(t, rErr, os.ErrExist)
+		afterBytes, rdErr := os.ReadFile(diffPath)
+		require.NoError(t, rdErr)
+		require.Equal(t, sentinel, string(afterBytes), "existing file with different bytes must not be overwritten")
+		k, txt, safe := pg3ErrInfo(rErr)
+		_, sentinelSum := pg3RawJCS(t, afterBytes)
+		recvCases = append(recvCases, pg3ReceiveV1Case{
+			Name:      "refuse_overwrite_different_naming_file",
+			OutFile:   sentinelSum,
+			ErrorKind: k,
+			Error:     pg3NormPath(txt, buyer.dir),
+			SafeError: pg3NormPath(safe, buyer.dir),
+		})
+	}
+
+	// Adjudicator seals a challenge_decision with outcome "replaced" in the case book (seq 2);
+	// buyer receives it via receiveV1 -> emits say.replacement_not_applied narration (deal_v1_receive.go:459).
+	{
+		caseBook, cbErr := adj.session.shelf.Open(ctx, gCase.LogID)
+		require.NoError(t, cbErr)
+		adj.now = adj.now.Add(5 * time.Minute)
+		rulingRef := xdealv1.RefTo(sealedRuling.Digest)
+		challengeRef := xdealv1.RefTo(pg3Hex32("challenge-rec"))
+		replRef := xdealv1.RefTo(pg3Hex32("replacement-ruling"))
+		cdRec := xdealv1.Record{
+			Block: xdealv1.Block{
+				Profile:          xdealv1.Profile,
+				Canonicalization: xdealv1.Canonicalization,
+				DealID:           dealID,
+				RecordType:       xdealv1.TypeChallengeDecision,
+				At:               adj.now.UTC().Format(time.RFC3339),
+				Seq:              2,
+				Prev:             &rulingRef,
+			},
+			Body: &xdealv1.ChallengeDecisionBody{
+				Ruling:      rulingRef,
+				Challenge:   challengeRef,
+				Outcome:     xdealv1.OutcomeReplaced,
+				Replacement: &replRef,
+			},
+		}
+		require.NoError(t, xdealv1.Check(cdRec))
+		cdEntry, eErr := xdealv1.BookEntry(cdRec, sealedRuling.RecordID)
+		require.NoError(t, eErr)
+		cdStoredRec, aErr := caseBook.Append(ctx, cdEntry)
+		require.NoError(t, aErr)
+		cdStored, sErr := caseBook.Sealed(ctx, cdStoredRec.RecordID)
+		require.NoError(t, sErr)
+		cdPayload, _, encErr := xdealv1.Encode(cdRec)
+		require.NoError(t, encErr)
+		cdPair, pErr := xdealv1.BookPair(cdStored, cdPayload)
+		require.NoError(t, pErr)
+
+		runRecv("buyer_receives_replaced_challenge_decision_speaks_notice", buyer, v1Push{Record: cdPair})
 	}
 
 	// Verify readReceived on a sent decline verified against held offer.
@@ -453,11 +537,57 @@ func TestPinnedV1Receive(t *testing.T) {
 		w, err = buyer.session.conflictWords(ctx, agInfo, &evidencebook.RecordOutcome{Duplicate: true})
 		require.NoError(t, err)
 		conflictCases = append(conflictCases, pg3ConflictWordsCase{Name: "first_agreement_notes_second_exists", Words: w})
+
+		// Same-book fork (two different records at seq 2 of seller's book, plus seq 3 after the fork) ->
+		// exercises conflictingRecordKept (deal_v1_receive.go:627) and afterConflictKept (deal_v1_receive.go:630).
+		hFork := pg3MakeAgreedDeal(t, "v1-receive-same-book-fork", false)
+		forkTime := hFork.seller.now.Add(5 * time.Minute)
+		hFork.seller.close()
+		altDir := t.TempDir()
+		pg3CopyDir(t, hFork.seller.dir, altDir)
+
+		sellerA := pg3OpenPartyAt(t, "seller", "fork-a", hFork.seller.dir, forkTime)
+		sellerB := pg3OpenPartyAt(t, "seller", "fork-b", altDir, forkTime)
+
+		honest, fErr := sellerA.session.store.Statement(ctx, hFork.dealID, dealapi.StatementIn{
+			Statements: []xdealv1.StatementItem{{Row: "paid_as_agreed", Value: xdealv1.ValueMet}},
+		})
+		require.NoError(t, fErr)
+		sellerA.now = sellerA.now.Add(time.Minute)
+		later, fErr := sellerA.session.store.Statement(ctx, hFork.dealID, dealapi.StatementIn{
+			Statements: []xdealv1.StatementItem{{Row: "paid_as_agreed", Value: "cannot_tell"}},
+		})
+		require.NoError(t, fErr)
+		conflict, fErr := sellerB.session.store.Statement(ctx, hFork.dealID, dealapi.StatementIn{
+			Statements: []xdealv1.StatementItem{{Row: "delivered", Value: xdealv1.ValueNotMet}},
+			ReachedBy:  "email",
+		})
+		require.NoError(t, fErr)
+
+		// Deliver conflict (seq 2 counted), then honest (seq 2 -> conflictingRecordKept),
+		// then later (seq 3 -> afterConflictKept with fork_at=2).
+		runRecv("fork_first_seq2_counted", hFork.buyer, v1Push{Record: conflict.Pair})
+		runRecv("fork_second_seq2_conflicting_record_kept", hFork.buyer, v1Push{Record: honest.Pair})
+		runRecv("fork_seq3_after_conflict_kept", hFork.buyer, v1Push{Record: later.Pair})
+
+		honestInfo, fErr := hFork.buyer.session.readReceived(ctx, honest.Pair)
+		require.NoError(t, fErr)
+		w, fErr = hFork.buyer.session.conflictWords(ctx, honestInfo, &evidencebook.RecordOutcome{Stored: true, AskForBook: true})
+		require.NoError(t, fErr)
+		conflictCases = append(conflictCases, pg3ConflictWordsCase{Name: "same_book_fork_at_seq_2", Words: w})
+
+		laterInfo, fErr := hFork.buyer.session.readReceived(ctx, later.Pair)
+		require.NoError(t, fErr)
+		w, fErr = hFork.buyer.session.conflictWords(ctx, laterInfo, &evidencebook.RecordOutcome{Stored: true, AskForBook: true})
+		require.NoError(t, fErr)
+		conflictCases = append(conflictCases, pg3ConflictWordsCase{Name: "same_book_after_fork_at_seq_3", Words: w})
 	}
 
-	// 10. receiveCopy cases (invalid bundle, non-xdealv1 bundle, valid counterparty copy from buyer -> seller).
+	// 10. receiveCopy cases (invalid bundle, non-xdealv1 bundle, valid copy into existing seller,
+	// fresh agreed seller verifying noteReceived records CounterpartyLogID/CounterpartyAgreement,
+	// and unagreed seller refusing the carried ruling -> refusedRuling ErrConflict).
 	var copyCases []pg3ReceiveV1Case
-	runCopy := func(name string, p *pg3Party, raw []byte) {
+	runCopy := func(name string, p *pg3Party, raw []byte, recordDealState bool) {
 		cmd, buf := newPG3ReceiveCmd(t)
 		cErr := p.session.receiveCopy(ctx, cmd, raw)
 		c := pg3ReceiveV1Case{Name: name}
@@ -467,10 +597,17 @@ func TestPinnedV1Receive(t *testing.T) {
 		if cErr != nil {
 			c.ErrorKind, c.Error, c.SafeError = pg3ErrInfo(cErr)
 		}
+		if recordDealState {
+			dAfter, dErr := p.session.v1DealOf(ctx, dealID)
+			require.NoError(t, dErr)
+			require.NotNil(t, dAfter)
+			c.CounterpartyLogID = dAfter.CounterpartyLogID
+			c.CounterpartyAgreement = dAfter.CounterpartyAgreement
+		}
 		copyCases = append(copyCases, c)
 	}
 
-	runCopy("refuse_invalid_bundle", seller, []byte(`{"not":"a bundle"}`))
+	runCopy("refuse_invalid_bundle", seller, []byte(`{"not":"a bundle"}`), false)
 
 	// Valid withheld bundle (not a counterparty copy -> missing x-deal-v1 extension).
 	bd, err := buyer.session.v1DealOf(ctx, dealID)
@@ -481,11 +618,101 @@ func TestPinnedV1Receive(t *testing.T) {
 	require.NoError(t, err)
 	withheldBundle, err := buyer.session.v1WithheldBundle(ctx, buyer.session.p, bd.OwnLogID, dealprofile.Checkpoint{LogID: bd.OwnLogID, Root: bCP.Root})
 	require.NoError(t, err)
-	runCopy("refuse_non_xdealv1_bundle", seller, withheldBundle)
+	runCopy("refuse_non_xdealv1_bundle", seller, withheldBundle, false)
 
 	// Valid counterparty copy from buyer -> seller receives agreement + relied-on records + ruling!
 	cpCopy := pg3CounterpartyCopy(t, buyer, dealID, "recv-copy-1")
-	runCopy("seller_receives_buyer_counterparty_copy", seller, cpCopy)
+	runCopy("seller_receives_buyer_counterparty_copy", seller, cpCopy, true)
+
+	// Fresh seller that has agreed to the offer (so OwnAgreementID != "" and CounterpartyAgreement == ""):
+	// receiveCopy must call s.noteReceived on buyer's agreement so CounterpartyLogID & CounterpartyAgreement are populated!
+	{
+		sellerFresh := newPG3Party(t, "seller", "v1-receive-copy-fresh-agreed", true)
+		sfInfo, rErr := sellerFresh.session.readReceived(ctx, offer.Pair)
+		require.NoError(t, rErr)
+		_, rErr = sellerFresh.session.shelf.Receive(ctx, offer.Pair, nil)
+		require.NoError(t, rErr)
+		require.NoError(t, sellerFresh.session.noteReceived(ctx, sfInfo))
+		sellerFresh.now = sellerFresh.now.Add(time.Minute)
+		sfAdmit := pg3Admit(t, sellerFresh, dealID, pg3Hex32("pack-digest"), "recv:seller-fresh", []string{"paid_as_agreed", "delivered"})
+		_, rErr = sellerFresh.session.store.Agree(ctx, sellerFresh.session.cadence, offer.Digest, dealapi.AgreeOptions{Admit: sfAdmit})
+		require.NoError(t, rErr)
+		dBefore, dErr := sellerFresh.session.v1DealOf(ctx, dealID)
+		require.NoError(t, dErr)
+		require.Empty(t, dBefore.CounterpartyAgreement)
+		runCopy("seller_fresh_agreed_receives_copy_notes_counterparty", sellerFresh, cpCopy, true)
+	}
+
+	// Fresh seller that holds ONLY the offer (has NOT agreed yet -> ReceiveProfile refuses the ruling):
+	// receiveCopy must set refusedRuling = true and return ErrConflict (deal_v1_receive.go:713, 738-744).
+	{
+		sellerNoAg := newPG3Party(t, "seller", "v1-receive-copy-refused-ruling", true)
+		snaInfo, rErr := sellerNoAg.session.readReceived(ctx, offer.Pair)
+		require.NoError(t, rErr)
+		_, rErr = sellerNoAg.session.shelf.Receive(ctx, offer.Pair, nil)
+		require.NoError(t, rErr)
+		require.NoError(t, sellerNoAg.session.noteReceived(ctx, snaInfo))
+		runCopy("seller_without_own_agreement_refuses_ruling_in_copy", sellerNoAg, cpCopy, true)
+	}
+
+	// 11. dealReceiveCommand end-to-end via isolated XDG_CONFIG_HOME profiles
+	// (non-JSON refusal, copy flag refusals, bare offer with --item-ref, push {record, stamp_proof}, counterparty copy).
+	var cliCases []pg3ReceiveV1Case
+	{
+		cliDir := t.TempDir()
+		notJSONPath := filepath.Join(cliDir, "not-json.txt")
+		require.NoError(t, os.WriteFile(notJSONPath, []byte("not json"), 0o600))
+		cpCopyPath := filepath.Join(cliDir, "cp-copy.json")
+		require.NoError(t, os.WriteFile(cpCopyPath, cpCopy, 0o600))
+		bareOfferPath := filepath.Join(cliDir, "bare-offer.json")
+		require.NoError(t, os.WriteFile(bareOfferPath, offer.Pair, 0o600))
+		pushAgBytes, mErr := json.Marshal(v1Push{Record: sellerAg.Pair, StampProof: &sellerAg.StampProof})
+		require.NoError(t, mErr)
+		pushAgPath := filepath.Join(cliDir, "push-seller-ag.json")
+		require.NoError(t, os.WriteFile(pushAgPath, pushAgBytes, 0o600))
+
+		runRecvCLI := func(name string, wantErr bool, p *pg3Party, args ...string) {
+			stdout, _, cErr := pg3RunCLI(t, p, append([]string{"receive"}, args...)...)
+			if wantErr {
+				require.Error(t, cErr, name)
+			} else {
+				require.NoError(t, cErr, name)
+			}
+			c := pg3ReceiveV1Case{Name: name}
+			if stdout != "" {
+				jcs, _ := pg3RawJCS(t, []byte(stdout))
+				jcs = pg3NormPath(pg3NormPath(jcs, p.dir), cliDir)
+				c.OutputJCS = jcs
+				c.SHA256 = digestBytesHex([]byte(jcs))
+			}
+			if cErr != nil {
+				k, txt, safe := pg3ErrInfo(cErr)
+				c.ErrorKind = k
+				c.Error = pg3NormPath(pg3NormPath(txt, p.dir), cliDir)
+				c.SafeError = pg3NormPath(pg3NormPath(safe, p.dir), cliDir)
+			}
+			cliCases = append(cliCases, c)
+		}
+
+		sellerCLI := newPG3Party(t, "seller", "v1-receive-cli-seller", true)
+		runRecvCLI("cli_refuse_non_json_file", true, sellerCLI, notJSONPath)
+		runRecvCLI("cli_refuse_copy_with_out_flag", true, sellerCLI, cpCopyPath, "--out", filepath.Join(cliDir, "x.json"))
+		runRecvCLI("cli_refuse_copy_with_binding_flag", true, sellerCLI, cpCopyPath, "--binding", filepath.Join(cliDir, "b.json"))
+		runRecvCLI("cli_refuse_copy_with_item_ref_flag", true, sellerCLI, cpCopyPath, "--item-ref", "SKU-1")
+		runRecvCLI("cli_seller_receives_bare_offer_with_item_ref", false, sellerCLI, bareOfferPath, "--item-ref", "SKU-CLI-01")
+
+		// Buyer CLI receives push {record, stamp_proof} for seller's agreement.
+		// Reuse instanceLabel "v1-receive" so the deterministic offer has the exact same DealID/Digest.
+		buyerCLI := newPG3Party(t, "buyer", "v1-receive", true)
+		cliOffer, oErr := buyerCLI.session.store.Offer(ctx, offerBody, "recv-offer-1")
+		require.NoError(t, oErr)
+		require.NoError(t, buyerCLI.session.store.MarkWritten(ctx, cliOffer))
+		require.Equal(t, dealID, cliOffer.DealID)
+		runRecvCLI("cli_buyer_receives_push_agreement_and_proof", false, buyerCLI, pushAgPath)
+
+		// Seller CLI receives counterparty copy bundle (already holds ruling, appends nothing to own book).
+		runRecvCLI("cli_seller_receives_counterparty_copy", false, seller, cpCopyPath)
+	}
 
 	suite := pg3V1ReceiveSuite{
 		Target:          "deal/go/internal/deal/deal_v1_receive.go",
@@ -502,6 +729,7 @@ func TestPinnedV1Receive(t *testing.T) {
 		ReceiveV1Cases:  recvCases,
 		ConflictCases:   conflictCases,
 		ReceiveCopy:     copyCases,
+		CLICases:        cliCases,
 	}
 	pg3Compare(t, "v1_receive.json", pg3Marshal(t, suite))
 }

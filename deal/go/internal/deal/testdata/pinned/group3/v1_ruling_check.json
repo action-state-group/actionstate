@@ -21,6 +21,12 @@
       "record_sha256": "b7f97a64924fffbd112f209599eb5fb82f4e12ffa668c77f0dcb9eb7a3f94e95"
     },
     {
+      "name": "valid_dispute_with_valid_copy",
+      "copy_count": 1,
+      "record_sha256": "b7f97a64924fffbd112f209599eb5fb82f4e12ffa668c77f0dcb9eb7a3f94e95",
+      "copies_sha256": "ee9add905862adf8f0a5c072fcd02de4bf79184797e7ca5240c50f92084dcb71"
+    },
+    {
       "name": "refuse_missing_copy_file",
       "copy_count": 0,
       "error_kind": "ErrInput",
@@ -301,6 +307,46 @@
       "error_kind": "ErrInput",
       "error": "--ruling is empty: give the ruling file you sealed, or leave the flag out",
       "safe_error": "--ruling is empty: give the ruling file you sealed, or leave the flag out"
+    }
+  ],
+  "command_cli_cases": [
+    {
+      "name": "cmd_seller_later_met_unbounded_needs_person",
+      "output_jcs": "{\"against\":\"seller\",\"needs_person\":\"the seller's latest statement on row delivered, in a record it signed, says met\",\"row\":\"delivered\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "0767baf56e560c8a1acdd34a59236bd9ab6fb585530a8450cf415e833c7be98b"
+    },
+    {
+      "name": "cmd_seller_later_met_with_ruling_decisive",
+      "output_jcs": "{\"against\":\"seller\",\"decisive\":{\"against\":\"seller\",\"at\":\"\",\"record\":\"96a7e97390377f47ed2b561df42c41b4688740c40cd534784dbd4da9971854b5\",\"record_id\":\"667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6\",\"seq\":2,\"timed_by\":\"\",\"value\":\"not_met\"},\"row\":\"delivered\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "dc49d37a5592f9bc9054ceb40156f1989a4282021d53f9cfedd9f752b12dbfc1"
+    },
+    {
+      "name": "cmd_refuse_wrong_deal_flag",
+      "error_kind": "ErrInput",
+      "error": "--answer <tmp>/buyer-ans-1.json answers a request for another deal than deal-8877665544332211",
+      "safe_error": "--answer <tmp>/buyer-ans-1.json answers a request for another deal than deal-8877665544332211"
+    },
+    {
+      "name": "cmd_refuse_wrong_row_flag",
+      "error_kind": "ErrInput",
+      "error": "the dispute is on row delivered, not paid_as_agreed",
+      "safe_error": "the dispute is on row delivered, not paid_as_agreed"
+    },
+    {
+      "name": "cmd_refuse_ruling_other_sources",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/ruling.json read the seller's book from other sources than these answers give: give the answers the ruling was made on",
+      "safe_error": "--ruling <tmp>/ruling.json read the seller's book from other sources than these answers give: give the answers the ruling was made on"
+    },
+    {
+      "name": "cmd_buyer_owed_later_met_unbounded_needs_person",
+      "output_jcs": "{\"against\":\"buyer\",\"needs_person\":\"the buyer's latest statement on row paid_as_agreed, in a record it signed, says met\",\"row\":\"paid_as_agreed\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "30941144d1478435bf305e2365d5502b0956be7b63179de594e376c69651e04e"
+    },
+    {
+      "name": "cmd_buyer_owed_later_met_with_ruling_decisive",
+      "output_jcs": "{\"against\":\"buyer\",\"decisive\":{\"against\":\"buyer\",\"at\":\"\",\"record\":\"eb92c85b31a15f34476723b018c8eb3f4cbf8fc19b2a87b2f0cdb63e55a97215\",\"record_id\":\"fd149ca50a7da11eea53dcc0ee93e600388af4e43773f1cdc5e5d11197c11db3\",\"seq\":2,\"timed_by\":\"\",\"value\":\"not_met\"},\"row\":\"paid_as_agreed\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "51df6c3cf72d2699299ba8b2f201986e302ec8044ae2a541ea3fb9e230d2f108"
     }
   ]
 }

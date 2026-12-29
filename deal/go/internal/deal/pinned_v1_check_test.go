@@ -5,6 +5,7 @@ package deal
 import (
 	"encoding/json"
 	"testing"
+	"testing/cryptotest"
 	"time"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
@@ -42,13 +43,15 @@ type pg3JournalCase struct {
 }
 
 type pg3UseCheckCase struct {
-	Name      string `json:"name"`
-	Count     int    `json:"event_count"`
-	EventsJCS string `json:"events_jcs,omitempty"`
-	SHA256    string `json:"events_jcs_sha256,omitempty"`
-	ErrorKind string `json:"error_kind,omitempty"`
-	Error     string `json:"error,omitempty"`
-	SafeError string `json:"safe_error,omitempty"`
+	Name           string `json:"name"`
+	SessionV1After bool   `json:"session_v1_after,omitempty"`
+	DKeySHA256     string `json:"dkey_sha256,omitempty"`
+	Count          int    `json:"event_count"`
+	EventsJCS      string `json:"events_jcs,omitempty"`
+	SHA256         string `json:"events_jcs_sha256,omitempty"`
+	ErrorKind      string `json:"error_kind,omitempty"`
+	Error          string `json:"error,omitempty"`
+	SafeError      string `json:"safe_error,omitempty"`
 }
 
 type pg3V1CheckSuite struct {
@@ -300,13 +303,96 @@ func TestPinnedV1Check(t *testing.T) {
 			Name: "v1JournalMatchesEvents_outside_record_refused", ErrorKind: k, Error: txt, SafeError: safe,
 		})
 
-		// useV1Check on agreed deal succeeds (walks ownBookV1 -> reconcileV1Acts -> v1JournalMatchesEvents).
+		// useV1Check on agreed deal succeeds (resets s.v1/s.dkey first so
+		// dropping s.v1 = true fails, and walks ownBookV1 -> reconcileV1Acts -> v1JournalMatchesEvents).
+		s.v1 = false
+		s.dkey = nil
 		gotEvs, err := s.useV1Check(ctx, dealID)
 		require.NoError(t, err)
 		eJCS, eSum := pg3JCS(t, summarizePG3Events(gotEvs))
 		useCheckCases = append(useCheckCases, pg3UseCheckCase{
-			Name: "agreed_deal_useV1Check_passes", Count: len(gotEvs), EventsJCS: eJCS, SHA256: eSum,
+			Name:           "agreed_deal_useV1Check_passes",
+			SessionV1After: s.v1,
+			DKeySHA256:     digestBytesHex(s.dkey),
+			Count:          len(gotEvs),
+			EventsJCS:      eJCS,
+			SHA256:         eSum,
 		})
+
+		// Interrupted act on seller's agreed deal: seal a return_received_unused
+		// perform record directly into the book without writing its local event,
+		// then call useV1Check -> reconcileV1Acts must record step 3 locally.
+		{
+			ss := h.seller.session
+			ss.dkey = dealprofile.DealKey(ss.secret, dealID)
+			sellerOpen := dealEvent{
+				Kind: "open",
+				Open: &dealOpen{
+					Type:    "purchase",
+					Channel: "web",
+					Intent: dealIntent{
+						Verbatim:      "sell the example lamp for at least 40 USD",
+						PartyRole:     dealRoleSeller,
+						MinTotalMinor: pg3Int64Ptr(4000),
+						Allowed:       []string{"offer", "commit"},
+					},
+					Who:      dealWho{Name: "Example Buyer", Domain: "buyer.example"},
+					Terms:    dealTerms{Item: "example lamp", PriceMinor: pg3Int64Ptr(4500), Currency: "USD"},
+					Recourse: dealRecourse{Rail: "card", Refundable: pg3BoolPtr(true)},
+				},
+			}
+			sp1 := pg3DeterministicStep(t, ss, dealID, nil, h.seller.now, sellerOpen, false, true)
+			sp2 := v1PendingStep{ev: new(dealEvent)}
+			sp2.step = dealapi.JournalStep{
+				Kind: "intent",
+				Build: func(sf dealapi.StepFacts) (dealapi.StepParts, error) {
+					local1, mErr := json.Marshal(*sp1.ev)
+					if mErr != nil {
+						return dealapi.StepParts{}, mErr
+					}
+					after1 := []sealedEvent{{
+						CapsuleID: v1EventID(dealID, sp1.ev.N),
+						Digest:    digestBytesHex(local1),
+						Sequence:  uint64(sp1.ev.N),
+						Event:     *sp1.ev,
+					}}
+					inner := pg3DeterministicStep(t, ss, dealID, after1, h.seller.now, dealEvent{
+						Kind:   "intent",
+						Intent: &sellerOpen.Open.Intent,
+					}, true, false)
+					parts, bErr := inner.step.Build(sf)
+					*sp2.ev = *inner.ev
+					return parts, bErr
+				},
+			}
+			sBatch, sErr := ss.storeV1(ctx, dealID, sp1, sp2)
+			require.NoError(t, sErr)
+			require.Len(t, sBatch, 2)
+
+			h.seller.now = h.seller.now.Add(2 * time.Minute)
+			acted, pErr := ss.store.Perform(ctx, dealID, dealapi.PerformIn{
+				Act:      "return_received_unused",
+				Observed: "box_sealed",
+			})
+			require.NoError(t, pErr)
+			require.NotEmpty(t, acted.Digest)
+
+			ss.v1 = false
+			ss.dkey = nil
+			cryptotest.SetGlobalRandom(t, 405432)
+			recEvs, rErr := ss.useV1Check(ctx, dealID)
+			require.NoError(t, rErr)
+			require.Len(t, recEvs, 3)
+			rJCS, rSum := pg3JCS(t, summarizePG3Events(recEvs))
+			useCheckCases = append(useCheckCases, pg3UseCheckCase{
+				Name:           "agreed_deal_reconciles_interrupted_act",
+				SessionV1After: ss.v1,
+				DKeySHA256:     digestBytesHex(ss.dkey),
+				Count:          len(recEvs),
+				EventsJCS:      rJCS,
+				SHA256:         rSum,
+			})
+		}
 
 		// Delete local step 3 while keeping the detail_change in the journal -> useV1Check refuses with ErrConflict.
 		_, err = s.db.ExecContext(ctx, `DELETE FROM deal_v1_events WHERE deal_id=? AND n=3`, dealID)
@@ -326,11 +412,18 @@ func TestPinnedV1Check(t *testing.T) {
 		up1 := pg3DeterministicStep(t, pOffer.session, uDealID, nil, pOffer.now, openEv, false, true)
 		_, err = pOffer.session.storeV1(ctx, uDealID, up1)
 		require.NoError(t, err)
+		pOffer.session.v1 = false
+		pOffer.session.dkey = nil
 		uEvs, err := pOffer.session.useV1Check(ctx, uDealID)
 		require.NoError(t, err)
 		uJCS, uSum := pg3JCS(t, summarizePG3Events(uEvs))
 		useCheckCases = append(useCheckCases, pg3UseCheckCase{
-			Name: "unagreed_deal_useV1Check_passes", Count: len(uEvs), EventsJCS: uJCS, SHA256: uSum,
+			Name:           "unagreed_deal_useV1Check_passes",
+			SessionV1After: pOffer.session.v1,
+			DKeySHA256:     digestBytesHex(pOffer.session.dkey),
+			Count:          len(uEvs),
+			EventsJCS:      uJCS,
+			SHA256:         uSum,
 		})
 	}
 
