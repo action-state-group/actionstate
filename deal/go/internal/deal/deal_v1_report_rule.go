@@ -22,6 +22,30 @@ func verifyV1Report(report, ext []byte) error {
 	return err
 }
 
+// DealV1ReturnReceiptsFailed is the finding of a copy whose carried return
+// receipts do not verify (actionstate#4017).
+const DealV1ReturnReceiptsFailed = "return_receipts_failed"
+
+// dealV1ReturnReceipts checks the seller's receipts of a return a buyer's own
+// copy carries (xdealv1.ReturnReceiptsExtension): nil when it carries none,
+// their record ids when they verify against the copy's sealed report, and an
+// error otherwise, which fails the copy.
+func dealV1ReturnReceipts(section, exts map[string]interface{}) ([]string, error) {
+	raw, carried := exts[xdealv1.ReturnReceiptsExtension]
+	if !carried {
+		return nil, nil
+	}
+	var parts [3][]byte
+	for i, v := range []interface{}{exts[dealprofile.ReportExtension], section, raw} {
+		b, err := json.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		parts[i] = b
+	}
+	return xdealv1.VerifyReturnReceipts(parts[0], parts[1], parts[2])
+}
+
 // dealV1CounterpartyHalf reads a v1 copy's counterparty half
 // (evidencebook#850): nil when the copy carries none (the entry then has no
 // counterparty_half member, which reads absent, so a copy without one

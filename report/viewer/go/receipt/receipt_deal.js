@@ -2458,6 +2458,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     });
     return pairs;
   }
+  // The seller's receipts of a return (actionstate#4017), which only the buyer's own copy carries, outside the x-deal-v1
+  // extension: {records: {record id: book pair}}. capsulectl's check (xdealv1.VerifyReturnReceipts) is what says they are
+  // the seller's; a copy it refused is not drawn as a receipt.
+  var RETURN_RECEIPTS = "x-deal-v1-return-receipts";
+  function returnReceipts(extension, keep) {
+    if (extension === undefined || extension === null) return {};
+    if (!keep) throw new Unavailable("only the holder's own copy carries " + RETURN_RECEIPTS);
+    return bookPairs(get(extension, "records"), "return receipts");
+  }
   function dealBook(extension, keep) {
     Object.keys(extension).forEach(function (k) {
       if (k !== "sealed_report" && k !== "book") throw new Unavailable("the x-deal-v1 extension has a member section 9 does not: " + k);
@@ -2679,6 +2688,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         throw new Unavailable("the v1 report's ruling finality is final at or before its challenge_by");
     });
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)), keep);
+    book.receipts = returnReceipts(get(map(get(v.bundle, "extensions")), RETURN_RECEIPTS), keep);
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
     rows.forEach(function (row, i) { row.legs = legs[i]; });
@@ -3238,6 +3248,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var base = "/extensions/" + EXTENSION_V1 + "/book/";
     add(book.agreement, base + "agreement");
     Object.keys(book.relied).forEach(function (k) { add(book.relied[k], base + "relied_on/" + k); });
+    Object.keys(book.receipts).forEach(function (k) { add(book.receipts[k], "/extensions/" + RETURN_RECEIPTS + "/records/" + k); });
     if (book.records !== null) Object.keys(book.records).forEach(function (k) { add(book.records[k], base + "records/" + k); });
     if (book.received !== null) Object.keys(book.received).forEach(function (k) { add(book.received[k], base + "received/records/" + k); });
     var bundled = {};

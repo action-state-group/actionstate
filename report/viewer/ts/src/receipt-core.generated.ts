@@ -2462,6 +2462,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     });
     return pairs;
   }
+  // The seller's receipts of a return (actionstate#4017), which only the buyer's own copy carries, outside the x-deal-v1
+  // extension: {records: {record id: book pair}}. capsulectl's check (xdealv1.VerifyReturnReceipts) is what says they are
+  // the seller's; a copy it refused is not drawn as a receipt.
+  var RETURN_RECEIPTS = "x-deal-v1-return-receipts";
+  function returnReceipts(extension, keep) {
+    if (extension === undefined || extension === null) return {};
+    if (!keep) throw new Unavailable("only the holder's own copy carries " + RETURN_RECEIPTS);
+    return bookPairs(get(extension, "records"), "return receipts");
+  }
   function dealBook(extension, keep) {
     Object.keys(extension).forEach(function (k) {
       if (k !== "sealed_report" && k !== "book") throw new Unavailable("the x-deal-v1 extension has a member section 9 does not: " + k);
@@ -2683,6 +2692,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         throw new Unavailable("the v1 report's ruling finality is final at or before its challenge_by");
     });
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)), keep);
+    book.receipts = returnReceipts(get(map(get(v.bundle, "extensions")), RETURN_RECEIPTS), keep);
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
     rows.forEach(function (row, i) { row.legs = legs[i]; });
@@ -3242,6 +3252,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var base = "/extensions/" + EXTENSION_V1 + "/book/";
     add(book.agreement, base + "agreement");
     Object.keys(book.relied).forEach(function (k) { add(book.relied[k], base + "relied_on/" + k); });
+    Object.keys(book.receipts).forEach(function (k) { add(book.receipts[k], "/extensions/" + RETURN_RECEIPTS + "/records/" + k); });
     if (book.records !== null) Object.keys(book.records).forEach(function (k) { add(book.records[k], base + "records/" + k); });
     if (book.received !== null) Object.keys(book.received).forEach(function (k) { add(book.received[k], base + "received/records/" + k); });
     var bundled = {};
@@ -10324,7 +10335,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "feb2e89a470f3dd93ed2844aeee8c54711a1169d9614839516b2f9b93bc7b919",
+      "script_sha256": "d4bd6828e39380b2e8aa90600ba1ec1e46b8049e8867ede55a2a82ef2b0a854f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10371,7 +10382,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0ef3bc7e20447b16af8956f073021bd510369c65401197b30133f84dbcbe77cc",
+      "script_sha256": "1682d5d8fa09930c67e1eee7761eaa73da6332c892f593f0a881565c6c9ff16f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10417,7 +10428,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "5af6be395366be9dfbbbd1f8e2dc1503fbf61757d7af925f3779ae3b14190581",
+      "script_sha256": "7269ebb2700a0996eebfcb088ecbdd59c662444b4e27900b6f48c7c8dc50ff67",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10465,7 +10476,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "bb5ffa47aa06d95b604bcd612f6a07362b83d85f5588fc16777d4fce9cfdbe0f",
+      "script_sha256": "7155e12e02d7fcad34531cc828da984870f1110d60da8fcd2426dca624ffdfef",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10507,7 +10518,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e14f55d37ab5f2d82f16813d6d9dc8f7c832aae1cec770b58f53f70be05311b4",
+      "script_sha256": "24cbc44679b5f5f307f815ce464797467316d2b2902c65bdee6d015c3d5a5e53",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
