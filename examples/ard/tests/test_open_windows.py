@@ -597,40 +597,17 @@ def test_every_seller_window_says_it_is_working_before_its_first_tool_call():
     assert all(p["prompt"].index(line) < p["prompt"].index("Call ard_seller_activity") for p in sellers)
 
 
-def _loading(monkeypatch, loads_after):
-    """``server_pids`` of a Goose where ``role``'s window loads once its link has been sent ``loads_after[role]`` times
-    (never for 0); a role not named loads at its first."""
-    sent = {}
-    run = ow.subprocess.run
-
-    def counting(cmd, **kw):
-        if cmd[0] == "open":
-            role = cmd[-1].partition("config=")[2]
-            sent[role] = sent.get(role, 0) + 1
-        return run(cmd, **kw)
-
-    monkeypatch.setattr(ow.subprocess, "run", counting)
-    monkeypatch.setattr(ow, "server_pids",
-                        lambda role: {"1"} if 0 < loads_after.get(role, 1) <= sent.get(role, 0) else set())
-
-
-def test_a_window_that_came_up_empty_is_sent_its_link_again(calls, capsys, monkeypatch):
-    _installed("1.64.0")
-    _new_windows(calls, monkeypatch, lambda n: f"true {4 if n > 3 else n + 1}\n")
-    _loading(monkeypatch, {"maya": 2})
-    assert ow.main([]) == 0
-    assert _links(calls).count("goose://recipe?config=maya") == 2
-    assert "The window for maya has not loaded it" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize("version,sends", [("1.64.0", 2), ("1.59.2", 1)])
-def test_a_window_that_never_loads_fails_and_no_further_one_is_opened(calls, capsys, monkeypatch, version, sends):
+@pytest.mark.parametrize("version", ["1.64.0", "1.59.2"])
+@pytest.mark.parametrize("server", [lambda looks: set(), lambda looks: {"9"} if looks == 2 else set()],
+                         ids=["never starts", "exits at once"])
+def test_a_window_that_does_not_load_fails_by_name_and_no_link_is_sent_again(calls, capsys, monkeypatch, version, server):
     _installed(version)
     _new_windows(calls, monkeypatch, lambda n: "true 2\n")
-    _loading(monkeypatch, {"kestrel": 0})
+    looks = []
+    monkeypatch.setattr(ow, "server_pids", lambda role: looks.append(1) or server(len(looks)) if role == "kestrel" else
+                        set(map(str, range(sum(1 for c in calls if c[0] == "open")))))
     assert ow.main([]) == 1
-    links = [link for link in _links(calls) if "recipe" in link]
-    assert links == ["goose://recipe?config=alder"] + ["goose://recipe?config=kestrel"] * sends
+    assert [link for link in _links(calls) if "recipe" in link] == ["goose://recipe?config=alder", "goose://recipe?config=kestrel"]
     assert "The window for kestrel did not load it" in capsys.readouterr().err
 
 

@@ -741,13 +741,11 @@ NO_VERSION = ("Could not read the Goose version in {plist}, so it is not known w
               "window; nothing was opened. Run setup.sh to install the demo's Goose.")
 DO_NOT_CLICK = ("Opening the windows one by one: click Trust and Execute where a window asks, and do not click another window "
                 "or app until they are all open.")
-#: How long a window has to start its recipe's server: first while it may wait on the person's Trust click, then again
-#: after its link is sent a second time (a window that came up empty dropped the first).
-LOAD_WAIT_S, AGAIN_WAIT_S = 60, 120
-SENDING_AGAIN = ("The window for {title} has not loaded it after {wait} s. If it asks, click Trust and Execute; "
-                 "sending its link to that window again.")
+#: How long a window has to start its recipe's server, the person's Trust click included, and how long that server has
+#: to stay up to count (one that cannot start, a party's lock held, exits).
+LOAD_WAIT_S, STAY_S = 180, 5
 NOT_LOADED = ("The window for {title} did not load it, so the demo is not ready: quit Goose and run this line again, and "
-              "click Trust and Execute where a window asks.")
+              "click Trust and Execute where a window asks. No link was sent again: it could replace a good window.")
 NOT_NEW = ("Goose did not show a new window in front, so the next recipe was not sent: it would have replaced a window "
            "already open. Quit Goose and run this line again, without clicking another app while the windows open.")
 
@@ -784,28 +782,15 @@ def server_pids(role: str) -> set[str]:
     return {line.split()[0] for line in out.splitlines() if str(SERVER) in line and mine in line.split()}
 
 
-def loaded(role: str, before: set[str], wait_s: int) -> bool:
-    """Wait for a server of ``role`` that was not among ``before``."""
-    for _ in range(wait_s):
-        if server_pids(role) - before:
-            return True
-        time.sleep(1)
-    return bool(server_pids(role) - before)
-
-
-def confirm_window(role: str, recipe: dict, before: set[str], count: int, again: bool) -> str | None:
-    """None once the window just opened has loaded ``recipe``; else what to print. With ``again`` (Goose sends a link into
-    the front window) the link is sent once more, only while Goose is still in front with ``count`` windows."""
-    if loaded(role, before, LOAD_WAIT_S):
-        return None
-    if again:
-        out, _, _ = _osascript(FRONT)
-        if out is not None and out.split() == ["true", str(count)]:
-            print(SENDING_AGAIN.format(title=recipe["title"], wait=LOAD_WAIT_S))
-            subprocess.run(["open", to_link(recipe)], check=True)
-            if loaded(role, before, AGAIN_WAIT_S):
+def confirm_window(role: str, title: str, before: set[str]) -> str | None:
+    """None once a server of ``role`` not among ``before`` runs and is still there after ``STAY_S``; else what to print."""
+    for _ in range(LOAD_WAIT_S):
+        if new := server_pids(role) - before:
+            time.sleep(STAY_S)
+            if new & server_pids(role):
                 return None
-    return NOT_LOADED.format(title=recipe["title"])
+        time.sleep(1)
+    return NOT_LOADED.format(title=title)
 
 
 def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: str | None = None) -> str | None:
@@ -1081,7 +1066,7 @@ def main(argv: list[str] | None = None) -> int:
                     return _failed("other", 1)
                 subprocess.run(["open", to_link(r)], check=True)
                 time.sleep(3)
-            if failed := confirm_window(role, r, before, count, again=bool(fresh)):
+            if failed := confirm_window(role, r["title"], before):
                 print(failed, file=sys.stderr)
                 return _failed("other", 1)
     unset = [v for v in PLACEHOLDER if not os.environ.get(v)]
