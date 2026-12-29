@@ -525,10 +525,12 @@ function desk(input: Input): string {
     .join("");
   const line = READINESS_STATUSES.filter((s) =>
     terms.some((t) => t.status === s),
-  ).map(
-    (s) =>
-      `${esc(word(`status.${STATUS_TOKEN[s]}`))} ${terms.filter((t) => t.status === s).length}`,
-  ).join(" · ");
+  )
+    .map(
+      (s) =>
+        `${esc(word(`status.${STATUS_TOKEN[s]}`))} ${terms.filter((t) => t.status === s).length}`,
+    )
+    .join(" · ");
   return `<section data-view="readiness"><h2>${esc(word("desk.title"))}</h2><p data-counts>${line}</p><div class="cv-scroll"><table><thead><tr>${columns.map((c) => `<th>${esc(word(`desk.${c}`))}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 

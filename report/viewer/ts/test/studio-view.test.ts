@@ -378,48 +378,51 @@ const executablePath = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ].find((c) => c !== undefined && c !== "" && existsSync(c));
 
-describe.skipIf(executablePath === undefined)("the term table on a phone", () => {
-  let browser: Browser;
-  let directory: string;
-  beforeAll(async () => {
-    directory = mkdtempSync(join(tmpdir(), "cv-studio-phone-"));
-    browser = await launchChromium({ executablePath: executablePath! });
-  });
-  afterAll(async () => {
-    await browser?.close();
-    if (directory !== undefined)
-      rmSync(directory, { recursive: true, force: true });
-  });
-
-  it("names every value and keeps it inside the screen at 390 px", async () => {
-    const v = input();
-    const file = join(directory, "page.html");
-    writeFileSync(file, await studioViewDocument(v));
-    const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
+describe.skipIf(executablePath === undefined)(
+  "the term table on a phone",
+  () => {
+    let browser: Browser;
+    let directory: string;
+    beforeAll(async () => {
+      directory = mkdtempSync(join(tmpdir(), "cv-studio-phone-"));
+      browser = await launchChromium({ executablePath: executablePath! });
     });
-    try {
-      const page = await context.newPage();
-      await page.goto(pathToFileURL(file).href);
-      const cells = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>("td[data-col]")]
-          .filter((td) => td.textContent !== "")
-          .map((td) => {
-            const box = td.getBoundingClientRect();
-            return {
-              col: td.dataset["col"],
-              inside: box.width > 0 && box.right <= window.innerWidth,
-              label: getComputedStyle(td, "::before").content,
-            };
-          }),
-      );
-      expect(cells.some((c) => c.col === "reads")).toBe(true);
-      expect(cells.filter((c) => !c.inside)).toEqual([]);
-      expect(
-        cells.filter((c) => c.col !== "term" && c.label === "none"),
-      ).toEqual([]);
-    } finally {
-      await context.close();
-    }
-  });
-});
+    afterAll(async () => {
+      await browser?.close();
+      if (directory !== undefined)
+        rmSync(directory, { recursive: true, force: true });
+    });
+
+    it("names every value and keeps it inside the screen at 390 px", async () => {
+      const v = input();
+      const file = join(directory, "page.html");
+      writeFileSync(file, await studioViewDocument(v));
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto(pathToFileURL(file).href);
+        const cells = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>("td[data-col]")]
+            .filter((td) => td.textContent !== "")
+            .map((td) => {
+              const box = td.getBoundingClientRect();
+              return {
+                col: td.dataset["col"],
+                inside: box.width > 0 && box.right <= window.innerWidth,
+                label: getComputedStyle(td, "::before").content,
+              };
+            }),
+        );
+        expect(cells.some((c) => c.col === "reads")).toBe(true);
+        expect(cells.filter((c) => !c.inside)).toEqual([]);
+        expect(
+          cells.filter((c) => c.col !== "term" && c.label === "none"),
+        ).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    });
+  },
+);
