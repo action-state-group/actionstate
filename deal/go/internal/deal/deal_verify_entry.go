@@ -9,11 +9,14 @@ package deal
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
+	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
@@ -248,6 +251,37 @@ func coreReads(bundle map[string]interface{}, kind string) bool { //nolint:antis
 		return declared && len(block) == 1
 	}
 	return false
+}
+
+// nestedCarriers is, by extension kind, the member holding the bundles an
+// extension nests.
+var nestedCarriers = map[string]string{DealSaleExtension: "threads", HistorySelectionExtension: "deals"}
+
+// nestedUnchecked are the parts no one checked in the bundles the extension
+// kind of value nests, each assessed with a reader that says what it read.
+func nestedUnchecked(value map[string]interface{}, kind string, directory *witness.Directory, keys ...cosekey.Key) []string { //nolint:antislop // the bundle as the core decodes it
+	exts, _ := value["extensions"].(map[string]interface{})
+	section, _ := exts[kind].(map[string]interface{})
+	carried, _ := section[nestedCarriers[kind]].(map[string]interface{})
+	kinds := []string{}
+	for _, id := range slices.Sorted(maps.Keys(carried)) {
+		bundle, _ := carried[id].(map[string]interface{})
+		report, err := tellingReport(bundle, directory, keys...)
+		if err != nil {
+			kinds = append(kinds, "unreadable_report")
+			continue
+		}
+		kinds = uncheckedIn(bundle, report, kinds)
+	}
+	return kinds
+}
+
+// tellingReport is a bundle's report with the reader saying what it read.
+func tellingReport(bundle map[string]interface{}, directory *witness.Directory, keys ...cosekey.Key) (map[string]any, error) { //nolint:antislop // the bundle and report as the core takes and returns them
+	_, _, report, err := cli.AssessBundleWithKeys(bundle, directory, keys, func() cli.ExtensionReader {
+		return &dealReader{keys: keys, tells: true}
+	})
+	return report, err
 }
 
 // uncheckedIn adds to kinds the parts of the nested bundle that its report

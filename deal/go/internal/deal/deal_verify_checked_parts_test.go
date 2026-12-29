@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -27,9 +28,9 @@ func TestDealVerifyAccountsForEveryPartOfAGoodCopy(t *testing.T) {
 	} {
 		value, err := cli.DecodeBundleJSON(mustRead(t, path))
 		require.NoError(t, err)
-		verdict, _, report, err := dealAssess(value)
+		report, err := tellingReport(value, nil)
 		require.NoError(t, err)
-		assert.Equal(t, "VALID", verdict, path)
+		assert.Equal(t, "VALID", report["verdict"], path)
 		assert.Empty(t, uncheckedIn(value, report, nil), path)
 	}
 }
@@ -84,4 +85,35 @@ func TestCheckedPartsAccountForNothingUnverified(t *testing.T) {
 		assert.Empty(t, parts(map[string]interface{}{"state": state}, full), state)
 	}
 	assert.Equal(t, []string{dealSellerExtension}, parts(map[string]interface{}{"state": "unverified"}, map[string]interface{}{}))
+}
+
+// A page embeds the report of dealAssess, which says nothing of parts.
+func TestAPagesReportSaysNothingOfParts(t *testing.T) {
+	value, err := cli.DecodeBundleJSON(mustRead(t, filepath.Join(dealVerifyDir, "sale.json")))
+	require.NoError(t, err)
+	_, _, report, err := dealAssess(value)
+	require.NoError(t, err)
+	raw, err := json.Marshal(report)
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), checkedPartsMember)
+	assert.NotContains(t, string(raw), uncheckedPartsMember)
+}
+
+// A part no one reads, in a bundle a sale or a History nests, is named.
+func TestAnUnreadPartOfANestedBundleIsNamed(t *testing.T) {
+	for file, kind := range map[string]string{"sale.json": DealSaleExtension, "history.json": HistorySelectionExtension} {
+		value, err := cli.DecodeBundleJSON(mustRead(t, filepath.Join(dealVerifyDir, file)))
+		require.NoError(t, err)
+		assert.Empty(t, nestedUnchecked(value, kind, nil), file)
+		section, _ := value["extensions"].(map[string]interface{})[kind].(map[string]interface{})
+		carried, _ := section[nestedCarriers[kind]].(map[string]interface{})
+		require.NotEmpty(t, carried, file)
+		for _, one := range carried {
+			bundle, _ := one.(map[string]interface{})
+			exts, _ := bundle["extensions"].(map[string]interface{})
+			require.NotNil(t, exts, file)
+			exts["x-vendor/1"] = map[string]interface{}{"note": "x"}
+		}
+		assert.Equal(t, []string{"x-vendor/1"}, nestedUnchecked(value, kind, nil), file)
+	}
 }

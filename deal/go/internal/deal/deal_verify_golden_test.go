@@ -111,7 +111,7 @@ func readerAsRC47(v any) any {
 		out := map[string]any{}
 		for k, val := range x {
 			switch k {
-			case "read_by", "reader_claims", "reader_witnesses", checkedPartsMember, uncheckedPartsMember:
+			case "read_by", "reader_claims", "reader_witnesses":
 				continue
 			case "claims":
 				if _, isEntry := x["kind"]; isEntry {

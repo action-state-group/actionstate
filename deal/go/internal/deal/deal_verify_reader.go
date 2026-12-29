@@ -79,7 +79,16 @@ type dealReader struct {
 	// for an x-deal-v0 copy's countersign member
 	// (deal_v0_countersign_report.go); nil when no directory was given.
 	countersign *countersignInput
+	// tells has each entry say what its check read (checked_parts,
+	// unchecked_parts). `deal verify` sets it when `verify --bundle` handed it
+	// the file, which reads them; anyone else, a page among them, gets the
+	// report without them.
+	tells bool
 }
+
+// handedByCoreEnv is set by `capsulectl verify --bundle` for the plugin it
+// hands a file to (actionstate#4118).
+const handedByCoreEnv = "CAPSULECTL_VERIFY_FORWARDED"
 
 // countersignInput is what the countersign member is computed with.
 type countersignInput struct {
@@ -121,8 +130,11 @@ func (r *dealReader) Witnesses(ctx *cli.ExtensionContext) (aacbundle.ClaimResult
 // can tell a part that was checked from one no one looked at.
 func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // the signature cli.ExtensionReader requires
 	entry, claims, ok := r.read(ctx, kind)
-	if ok {
+	if ok && r.tells {
 		entry[checkedPartsMember] = r.checkedParts(ctx.Value, entry)
+		if kind == DealSaleExtension || kind == HistorySelectionExtension {
+			entry[uncheckedPartsMember] = nestedUnchecked(ctx.Value, kind, ctx.Directory, r.keys...)
+		}
 	}
 	return entry, claims, ok
 }
@@ -259,14 +271,18 @@ func (r *dealReader) Finish(ctx *cli.ExtensionContext) (entries []map[string]any
 	// that has lost both sections is its steps only: it shows no report text,
 	// and nothing here can tell it from a book's own bundle, so it is judged
 	// as one (a stated limit).
-	for _, entry := range entries {
-		entry[checkedPartsMember] = []string{}
+	if r.tells {
+		for _, entry := range entries {
+			entry[checkedPartsMember] = []string{}
+		}
 	}
 	if r.dealSeen {
 		return entries, claims
 	}
 	if entry := DealReportEntry(ctx.Value, ctx.Result); entry["status"] == "fail" {
-		entry[checkedPartsMember] = []string{}
+		if r.tells {
+			entry[checkedPartsMember] = []string{}
+		}
 		entries, claims = append(entries, entry), append(claims, aacbundle.ClaimResult{Status: "fail", Findings: entry["findings"].([]string)})
 	}
 	return entries, claims
@@ -408,7 +424,7 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			}
 			var cardSay string
 			reader := func() cli.ExtensionReader {
-				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice, cardSay: &cardSay}
+				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice, cardSay: &cardSay, tells: os.Getenv(handedByCoreEnv) != ""}
 			}
 			// The core's sentence for the outcome, as `verify --bundle` ends with.
 			// This RunE replaces the core's, so its narration is added here.
