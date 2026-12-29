@@ -17,6 +17,7 @@
  * Regenerate with
  *   npm run goldens:pages    (in ts/)
  */
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -38,6 +39,7 @@ import {
   dealAlteredSteps,
   dealFailureCauses,
   dealFailureHeading,
+  dealAlteredPaymentStep,
   dealRecordsWord,
   unconfirmedWords,
   valueMismatch,
@@ -84,6 +86,8 @@ const PAGES = [
 const UNCLEAR = "The steps don't line up: one may be missing or changed.";
 const VALUES =
   "Some values shown in this file also do not match what was sealed.";
+const PAYMENT =
+  "The file says step 2 was the payment. This page's checks did not confirm that.";
 const UNCONFIRMED =
   "The file's maker states it holds every record. This page's checks did not confirm that.";
 
@@ -136,7 +140,9 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       expect(
         notice.querySelector("[data-deal-failure-headline]")?.textContent,
       ).toBe("This record can't be trusted");
-      expect(causes(root)).toEqual([page.cause]);
+      expect(causes(root)).toEqual(
+        page.name === "tampered" ? [page.cause, PAYMENT] : [page.cause],
+      );
       expect(
         notice.querySelector("[data-deal-failure-next]")?.textContent,
       ).toBe(
@@ -339,12 +345,17 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     for (const module of receiptModules()) registry.register(module);
     const root = document.createElement("div");
     document.body.append(root);
-    const bundle = json(join(FAILURES, `${fixture}.bundle.json`));
+    // "buyer-paid" is the copy the failed ones are edits of.
+    const [dir, name] =
+      fixture === "buyer-paid"
+        ? [join(FAILURES, "..", "buyer-paid"), "keep-copy"]
+        : [FAILURES, fixture];
+    const bundle = json(join(dir, `${name}.bundle.json`));
     change(bundle);
     await renderEvidenceGraph(bundle, root, undefined, {
       depth: "L0",
       registry,
-      verifierReport: json(join(FAILURES, `${fixture}.verify.json`)),
+      verifierReport: json(join(dir, `${name}.verify.json`)),
       dealOffer: OFFER,
     });
     return root;
@@ -413,6 +424,80 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     }
     expect(unconfirmedWords("complete")).toBe(UNCONFIRMED);
     expect(unconfirmedWords(undefined)).toBeUndefined();
+  });
+
+  it("says the one altered step was the payment only as the file says (#4038)", async () => {
+    const shown = causes((await draw("tampered")).root);
+    expect(shown).toEqual([
+      "The contents of step 2 do not match what was sealed.",
+      PAYMENT,
+    ]);
+    // No step is identified.
+    for (const fixture of [
+      "missing-step",
+      "dropped-step",
+      "failed-countersign",
+    ])
+      expect(text((await draw(fixture)).root)).not.toContain("was the payment");
+  });
+
+  it("says nothing of a payment where several steps are altered or the altered step is not one (#4038)", async () => {
+    const alter = (bundle: Obj, ...at: number[]) => {
+      for (const i of at)
+        (bundle["records"] as Obj[])[i]!["action_type"] = "changed";
+    };
+    for (const at of [[0], [2], [1, 2]]) {
+      const root = await drawChanged("buyer-paid", (bundle) =>
+        alter(bundle, ...at),
+      );
+      expect(causes(root).length).toBeGreaterThan(0);
+      expect(text(root)).not.toContain("was the payment");
+    }
+  });
+
+  it("reads the payment only where the checks did not confirm it, and never a refund (#4038)", async () => {
+    const bundle = json(join(FAILURES, "tampered.bundle.json"));
+    const ids = (bundle["records"] as Obj[]).map(
+      (r) => r["capsule_id"] as string,
+    );
+    const records = ids.map((capsuleId, i) => ({
+      capsuleId,
+      identityOk: i !== 1,
+    }));
+    expect(await dealAlteredPaymentStep(bundle, [], records, [2])).toBe(2);
+    const match = {
+      capsuleId: ids[1]!,
+      member: "agent_input",
+      status: "disclosure_match",
+    };
+    expect(
+      await dealAlteredPaymentStep(bundle, [match], records, [2]),
+    ).toBeUndefined();
+    for (const steps of [null, [], [1, 2], [3]])
+      expect(
+        await dealAlteredPaymentStep(bundle, [], records, steps),
+      ).toBeUndefined();
+    // A leg that reverses another, carried under the name the step commits to.
+    const header = (bundle["disclosures"] as Record<string, Obj>)[ids[1]!]![
+      "agent_input"
+    ] as Obj;
+    const payloads = (bundle["extensions"] as Record<string, Obj>)[
+      "evidencebook/payloads"
+    ]!;
+    for (const mark of ["reverses", "remedy_for"]) {
+      const refund = Buffer.from(
+        JSON.stringify({
+          body: { leg: "payer", [mark]: {} },
+          "x-deal-v1": { record_type: "settle" },
+        }),
+      );
+      const name = createHash("sha256").update(refund).digest("hex");
+      header["payload_commitments"] = [name];
+      payloads[name] = refund.toString("base64url");
+      expect(
+        await dealAlteredPaymentStep(bundle, [], records, [2]),
+      ).toBeUndefined();
+    }
   });
 
   it("names no step when the failed record's own step number could mislead (#3924)", async () => {

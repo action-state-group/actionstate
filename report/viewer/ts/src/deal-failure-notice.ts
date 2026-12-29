@@ -10,6 +10,8 @@
  * words are Sherlock2's (Buzz db648632, 0ddfb166 in the #557 thread), under
  * the wording delegation; nothing here names a tool (u299).
  */
+import { committedPayload } from "./counterparty-half.js";
+
 export const DEAL_FAILURE_WORDS = Object.freeze({
   headline: "This record can't be trusted",
   changed: "A step was changed after it was sealed.",
@@ -201,6 +203,43 @@ export function dealRecordsWord(bundle: unknown, count: number): string {
     : words;
 }
 
+/**
+ * The one altered step's number where the file says that step was a payment,
+ * and this page's checks did not confirm it (#4038). The type is read from the
+ * payload the failed record's disclosure names, which no passed check ties to
+ * the record. A refund or a remedy is not said to be "the payment".
+ */
+export async function dealAlteredPaymentStep(
+  bundle: unknown,
+  disclosures: readonly {
+    readonly capsuleId: string;
+    readonly member: string;
+    readonly status: string;
+  }[],
+  records: readonly { capsuleId: string; identityOk: boolean }[],
+  alteredSteps: readonly number[] | null,
+): Promise<number | undefined> {
+  const failed = records.filter((r) => !r.identityOk);
+  if (alteredSteps?.length !== 1 || failed.length !== 1) return undefined;
+  const id = failed[0]!.capsuleId;
+  const confirmed = disclosures.some(
+    (d) =>
+      d.capsuleId === id &&
+      d.member === "agent_input" &&
+      d.status === "disclosure_match",
+  );
+  if (confirmed) return undefined;
+  const header = obj(obj(obj(bundle)["disclosures"])[id])["agent_input"];
+  if (obj(header)["seq"] !== alteredSteps[0]) return undefined;
+  const payload = obj(await committedPayload(obj(bundle), header));
+  const body = obj(payload["body"]);
+  return obj(payload["x-deal-v1"])["record_type"] === "settle" &&
+    !("reverses" in body) &&
+    !("remedy_for" in body)
+    ? alteredSteps[0]
+    : undefined;
+}
+
 /** The sentence for a check this notice has no plain cause for: AAC's own words for it, so nothing fails silently. */
 function otherCheck(words: string): string {
   const w = words.replace(/\.$/, "");
@@ -221,6 +260,8 @@ export interface DealFailureInput {
   readonly role: "buyer" | "seller" | null;
   /** dealAlteredSteps' answer. */
   readonly alteredSteps: readonly number[] | null;
+  /** dealAlteredPaymentStep's answer. */
+  readonly alteredPayment?: number | undefined;
   /** AAC's words for a failed check id (verificationCheckWords). */
   readonly words: (id: string) => string;
 }
@@ -234,13 +275,17 @@ export interface DealFailureInput {
 export function dealFailureCauses(input: DealFailureInput): string[] {
   const failed = new Set(input.failed);
   const out: string[] = [];
-  if (failed.has("record-digests") || failed.has("producer-signatures"))
+  if (failed.has("record-digests") || failed.has("producer-signatures")) {
     out.push(
       input.alteredSteps?.length === 1
         ? `The contents of step ${input.alteredSteps[0]} do not match what was sealed.`
         : DEAL_FAILURE_WORDS.changed,
     );
-  else if (failed.has("range")) out.push(DEAL_FAILURE_WORDS.missing);
+    if (input.alteredPayment !== undefined)
+      out.push(
+        `The file says step ${input.alteredPayment} was the payment. This page's checks did not confirm that.`,
+      );
+  } else if (failed.has("range")) out.push(DEAL_FAILURE_WORDS.missing);
   else if (
     failed.has("closure") ||
     failed.has("membership") ||

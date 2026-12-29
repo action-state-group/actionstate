@@ -384,6 +384,7 @@ import {
 
 import {
   DEAL_FAILURE_WORDS,
+  dealAlteredPaymentStep,
   dealAlteredSteps,
   dealBannerDetail,
   dealFailureCauses,
@@ -10193,6 +10194,11 @@ async function drawVerifiedContext(
         ...(context.strict === undefined ? {} : { strict: context.strict }),
       },
     ).checkLists;
+    const alteredSteps = dealAlteredSteps(
+      bundle,
+      context.verification,
+      context.strict?.records ?? [],
+    );
     const causes = dealFailureCauses({
       failed: checks.failed,
       valueMismatch: valueMismatch(context.verification.disclosures),
@@ -10203,10 +10209,12 @@ async function drawVerifiedContext(
       reportFailedOther: reportFailed.some((f) => f !== "unbound"),
       unbound: reportFailed.includes("unbound"),
       role: dealHolderRole(bundle),
-      alteredSteps: dealAlteredSteps(
+      alteredSteps,
+      alteredPayment: await dealAlteredPaymentStep(
         bundle,
-        context.verification,
+        context.verification.disclosures,
         context.strict?.records ?? [],
+        alteredSteps,
       ),
       words: (id) =>
         verificationCheckWords(
