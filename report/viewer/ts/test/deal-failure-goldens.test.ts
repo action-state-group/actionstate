@@ -17,6 +17,7 @@
  * Regenerate with
  *   npm run goldens:pages    (in ts/)
  */
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -32,8 +33,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createPresentationRegistry,
   renderEvidenceGraph,
+  sealedInstant,
 } from "../src/evidence-graph-view.js";
-import { dealAlteredSteps } from "../src/deal-failure-notice.js";
+import {
+  dealAlteredSteps,
+  dealFailureCauses,
+  dealFailureHeading,
+  dealAlteredPaymentStep,
+  dealRecordsWord,
+  unconfirmedWords,
+  valueMismatch,
+} from "../src/deal-failure-notice.js";
 import { receiptModules } from "../src/receipt.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
@@ -74,6 +84,12 @@ const PAGES = [
   },
 ] as const;
 const UNCLEAR = "The steps don't line up: one may be missing or changed.";
+const VALUES =
+  "Some values shown in this file also do not match what was sealed.";
+const PAYMENT =
+  "The file says step 2 was the payment. This page's checks did not confirm that.";
+const UNCONFIRMED =
+  "The file's maker states it holds every record. This page's checks did not confirm that.";
 
 const SHELL_STYLE = /<style>([\s\S]*?)<\/style>/.exec(
   readFileSync(resolve(process.cwd(), "src", "emitter-shell.html"), "utf8"),
@@ -124,7 +140,9 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       expect(
         notice.querySelector("[data-deal-failure-headline]")?.textContent,
       ).toBe("This record can't be trusted");
-      expect(causes(root)).toEqual([page.cause]);
+      expect(causes(root)).toEqual(
+        page.name === "tampered" ? [page.cause, PAYMENT] : [page.cause],
+      );
       expect(
         notice.querySelector("[data-deal-failure-next]")?.textContent,
       ).toBe(
@@ -161,6 +179,130 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     });
   }
 
+  it("the first screen says which receipt and copy this is and when it was made, as the file says (#3985, #3992)", async () => {
+    for (const page of PAGES) {
+      const { root } = await draw(page.fixture);
+      expect(
+        [...root.firstElementChild!.children]
+          .slice(0, 3)
+          .map((e) => e.textContent),
+      ).toEqual([
+        "Order receipt · your private copy, as the file says · not verified",
+        "Copy as of Nov 6, 2026, 09:00 UTC, as the file says.",
+        "This record can't be trusted",
+      ]);
+    }
+  });
+
+  it("the trust word and the record count are plain words (#3984)", async () => {
+    const { root } = await draw("tampered");
+    expect(root.querySelector("[data-trust-word]")?.textContent).toBe(
+      "Checks failed",
+    );
+    expect(root.querySelector("[data-verify-summary]")?.textContent).toContain(
+      "3 records in this file, and, as the file says, the other side's signed agreement",
+    );
+    expect(text(root)).not.toMatch(/Conflicting|top-level/);
+  });
+
+  it("'Checked on this page' lists every check the page ran with its result, the failed ones too (#3987)", async () => {
+    for (const fixture of ["tampered", "missing-step", "failed-countersign"]) {
+      const { root } = await draw(fixture);
+      const lines = (which: string): string[] =>
+        [...root.querySelectorAll(`ul[data-checks="${which}"] > li`)].map(
+          (e) => e.getAttribute("data-check")!,
+        );
+      const page = [...root.querySelectorAll('ul[data-checks="page"] > li')];
+      for (const item of page)
+        expect(item.textContent).toMatch(/^(Passed|Failed): \S/);
+      const failed = page
+        .filter((e) => e.textContent!.startsWith("Failed: "))
+        .map((e) => e.getAttribute("data-check"));
+      // The overview lifts the failed list, so compare by id.
+      expect(failed.sort()).toEqual(
+        [
+          ...new Set([
+            ...lines("failed"),
+            ...[...root.querySelectorAll("[data-failed-detail] > li")].map(
+              (e) => e.getAttribute("data-check")!,
+            ),
+          ]),
+        ].sort(),
+      );
+      // Only the verifier's reading failed on the countersign copy: every check this page ran passed.
+      expect(failed.length > 0).toBe(fixture !== "failed-countersign");
+    }
+  });
+
+  it("a stated 'complete' is only the maker's claim where a completeness check failed, and only there (#3983)", async () => {
+    const tampered = (await draw("tampered")).root;
+    expect(text(tampered)).toContain(UNCONFIRMED);
+    expect(text(tampered)).not.toContain("records mode");
+    // Only the other side's agreement failed: this file's own records checks passed.
+    const half = (await draw("failed-countersign")).root;
+    expect(text(half)).not.toContain(UNCONFIRMED);
+    expect(text(half)).toContain("records mode");
+  });
+
+  it("the words above the headline and about values are said only where the file or the checks bear them out", () => {
+    const bundle = (role: string, report: Obj | undefined): Obj => ({
+      extensions: {
+        "x-deal-v1": {
+          book: { agreement: { payload: { body: { role } } } },
+        },
+        ...(report === undefined
+          ? {}
+          : { "x-deal-report/v0": { agent_input: report } }),
+      },
+    });
+    const at = (written: string): string => written;
+    expect(
+      dealFailureHeading(bundle("seller", { audience: "counterparty" }), at),
+    ).toEqual({
+      title: "Sale receipt, as the file says · not verified",
+      asOf: undefined,
+    });
+    expect(
+      dealFailureHeading(bundle("buyer", undefined), at).title,
+    ).not.toContain("private copy");
+    expect(
+      dealFailureHeading(bundle("buyer", { as_of: "x" }), () => undefined).asOf,
+    ).toBeUndefined();
+    for (const records of [[null], [{}], [{ capsule_id: "" }]])
+      expect(
+        dealRecordsWord(
+          {
+            extensions: {
+              "x-deal-v1-counterparty-half": { bundle: { records } },
+            },
+          },
+          1,
+        ),
+      ).toBe("1 record in this file");
+    expect(dealRecordsWord({}, 1)).toBe("1 record in this file");
+    const causes = (failed: string[], mismatch = true): string[] =>
+      dealFailureCauses({
+        failed,
+        valueMismatch: mismatch,
+        halfFailed: false,
+        reportFailedOther: false,
+        unbound: false,
+        role: "buyer",
+        alteredSteps: null,
+        words: (id) => id,
+      });
+    expect(causes(["disclosures"])).toEqual([UNCLEAR, VALUES]);
+    // The check failed for a field it does not take, say: no mismatch is claimed.
+    expect(causes(["disclosures"], false)).toEqual([UNCLEAR]);
+    expect(valueMismatch([{ member: "", status: "disclosure_mismatch" }])).toBe(
+      false,
+    );
+    expect(
+      valueMismatch([{ member: "agent_input", status: "disclosure_mismatch" }]),
+    ).toBe(true);
+    expect(causes(["range"])).not.toContain(VALUES);
+  });
+
   it("a witness failure beside another failed check keeps the plain failed headline (#3927)", async () => {
     document.head.innerHTML = "";
     document.body.innerHTML = "";
@@ -190,6 +332,205 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
     expect(root.textContent).not.toContain(
       "The witness time-stamp failed its check, so no outside party",
     );
+  });
+
+  /** The page of one of the fixtures after `change`. */
+  async function drawChanged(
+    fixture: string,
+    change: (bundle: Obj) => void,
+  ): Promise<HTMLElement> {
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("div");
+    document.body.append(root);
+    // "buyer-paid" is the copy the failed ones are edits of.
+    const [dir, name] =
+      fixture === "buyer-paid"
+        ? [join(FAILURES, "..", "buyer-paid"), "keep-copy"]
+        : [FAILURES, fixture];
+    const bundle = json(join(dir, `${name}.bundle.json`));
+    change(bundle);
+    await renderEvidenceGraph(bundle, root, undefined, {
+      depth: "L0",
+      registry,
+      verifierReport: json(join(dir, `${name}.verify.json`)),
+      dealOffer: OFFER,
+    });
+    return root;
+  }
+
+  it("says shown values do not match only where a value was compared and differs (#3986)", async () => {
+    // These copies' disclosures are the original's: the check could not compare them.
+    for (const fixture of ["tampered", "missing-step", "dropped-step"])
+      expect(causes((await draw(fixture)).root)).not.toContain(VALUES);
+    const altered = await drawChanged("missing-step", (bundle) => {
+      const kept = (bundle["records"] as Obj[])[0]!["capsule_id"] as string;
+      (
+        (bundle["disclosures"] as Record<string, Obj>)[kept]![
+          "agent_input"
+        ] as Obj
+      )["committed_at"] = "2026-09-28T18:00:00Z";
+    });
+    expect(causes(altered)).toContain(VALUES);
+  });
+
+  it("names the other side's agreement only as the file says, and only where records are carried (#3984)", async () => {
+    for (const half of [null, {}, { bundle: { records: [] } }])
+      expect(
+        dealRecordsWord(
+          { extensions: { "x-deal-v1-counterparty-half": half } },
+          3,
+        ),
+      ).toBe("3 records in this file");
+  });
+
+  it("a date the page cannot read draws no time line and does not break the page", async () => {
+    for (const written of [
+      "2026-11-6",
+      "2026-11-6T09:00:00Z",
+      "0000-11-06T09:00:00Z",
+      "soon",
+      "",
+    ]) {
+      expect(sealedInstant(written)).toBeUndefined();
+      const root = await drawChanged("tampered", (bundle) => {
+        (
+          (bundle["extensions"] as Record<string, Obj>)["x-deal-report/v0"]![
+            "agent_input"
+          ] as Obj
+        )["as_of"] = written;
+      });
+      expect(root.querySelector("[data-deal-failure-headline]")).not.toBeNull();
+      expect(root.querySelector("[data-deal-failure-as-of]")).toBeNull();
+    }
+  });
+
+  it("where a completeness check failed, every records mode is the maker's claim and an unknown one is not repeated (#3983)", async () => {
+    for (const mode of [
+      "complete ",
+      "Complete",
+      "declared_incomplete",
+      "most",
+    ]) {
+      const root = await drawChanged("missing-step", (bundle) => {
+        (bundle["completeness"] as Obj)["records_mode"] = mode;
+      });
+      expect(text(root)).toContain(unconfirmedWords(mode)!);
+      expect(text(root)).not.toContain("records mode");
+      expect(text(root)).not.toContain(`"${mode}"`);
+      expect(text(root)).not.toContain(UNCONFIRMED);
+    }
+    expect(unconfirmedWords("complete")).toBe(UNCONFIRMED);
+    expect(unconfirmedWords(undefined)).toBeUndefined();
+  });
+
+  it("says the one altered step was the payment only as the file says (#4038)", async () => {
+    const shown = causes((await draw("tampered")).root);
+    expect(shown).toEqual([
+      "The contents of step 2 do not match what was sealed.",
+      PAYMENT,
+    ]);
+    // No step is identified.
+    for (const fixture of [
+      "missing-step",
+      "dropped-step",
+      "failed-countersign",
+    ])
+      expect(text((await draw(fixture)).root)).not.toContain("was the payment");
+  });
+
+  it("says nothing of a payment where several steps are altered or the altered step is not one (#4038)", async () => {
+    const alter = (bundle: Obj, ...at: number[]) => {
+      for (const i of at)
+        (bundle["records"] as Obj[])[i]!["action_type"] = "changed";
+    };
+    for (const at of [[0], [2], [1, 2]]) {
+      const root = await drawChanged("buyer-paid", (bundle) =>
+        alter(bundle, ...at),
+      );
+      expect(causes(root).length).toBeGreaterThan(0);
+      expect(text(root)).not.toContain("was the payment");
+    }
+  });
+
+  it("reads the payment only where the checks did not confirm it, and never a refund (#4038)", async () => {
+    const bundle = json(join(FAILURES, "tampered.bundle.json"));
+    const ids = (bundle["records"] as Obj[]).map(
+      (r) => r["capsule_id"] as string,
+    );
+    const records = ids.map((capsuleId, i) => ({
+      capsuleId,
+      identityOk: i !== 1,
+    }));
+    const others = [ids[0]!, ids[2]!].map((capsuleId) => ({
+      capsuleId,
+      member: "agent_input",
+      status: "disclosure_match",
+    }));
+    expect(await dealAlteredPaymentStep(bundle, others, records, [2])).toBe(2);
+    // No other record says which deal this is.
+    expect(
+      await dealAlteredPaymentStep(bundle, [], records, [2]),
+    ).toBeUndefined();
+    const match = {
+      capsuleId: ids[1]!,
+      member: "agent_input",
+      status: "disclosure_match",
+    };
+    expect(
+      await dealAlteredPaymentStep(bundle, [...others, match], records, [2]),
+    ).toBeUndefined();
+    for (const steps of [null, [], [1, 2], [3]])
+      expect(
+        await dealAlteredPaymentStep(bundle, others, records, steps),
+      ).toBeUndefined();
+    // A leg that reverses another, carried under the name the step commits to.
+    const header = (bundle["disclosures"] as Record<string, Obj>)[ids[1]!]![
+      "agent_input"
+    ] as Obj;
+    const payloads = (bundle["extensions"] as Record<string, Obj>)[
+      "evidencebook/payloads"
+    ]!;
+    const block = { record_type: "settle", seq: 2 };
+    const own = { ...block, deal_id: header["subject_ref"] };
+    for (const carried of [
+      { body: { leg: "payer", reverses: {} }, "x-deal-v1": own },
+      { body: { leg: "payer", remedy_for: {} }, "x-deal-v1": own },
+      // Another step's payment, and a settle record with no leg.
+      { body: { leg: "payer" }, "x-deal-v1": { ...own, seq: 3 } },
+      { "x-deal-v1": own },
+      // Another deal's payment at the same step.
+      {
+        body: { leg: "payer" },
+        "x-deal-v1": { ...own, deal_id: "deal-other" },
+      },
+    ]) {
+      const refund = Buffer.from(JSON.stringify(carried));
+      const name = createHash("sha256").update(refund).digest("hex");
+      header["payload_commitments"] = [name];
+      payloads[name] = refund.toString("base64url");
+      expect(
+        await dealAlteredPaymentStep(bundle, others, records, [2]),
+      ).toBeUndefined();
+    }
+    // The step's header and payload both name another deal, or none.
+    for (const deal of ["deal-other", ""]) {
+      header["subject_ref"] = deal;
+      const moved = Buffer.from(
+        JSON.stringify({
+          body: { leg: "payer" },
+          "x-deal-v1": { ...block, deal_id: deal },
+        }),
+      );
+      const name = createHash("sha256").update(moved).digest("hex");
+      header["payload_commitments"] = [name];
+      payloads[name] = moved.toString("base64url");
+      expect(
+        await dealAlteredPaymentStep(bundle, others, records, [2]),
+      ).toBeUndefined();
+    }
   });
 
   it("names no step when the failed record's own step number could mislead (#3924)", async () => {
