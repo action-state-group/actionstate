@@ -52,7 +52,7 @@ func gateRefusedFields(data []byte, events []sealedEvent, secrets, words, placeW
 	fields := map[string]map[string]bool{}
 	var walk func(path string, value any)
 	walk = func(path string, value any) {
-		switch v := value.(type) {
+		switch v := value.(type) { //nolint:antislop // decoded JSON of any shape
 		case map[string]any:
 			for key, member := range v {
 				// A key a party wrote can itself be a private value.
