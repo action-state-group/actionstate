@@ -10,61 +10,49 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// A pad bucket does nothing on a migrated store and is said so once; on a
-// store not yet migrated it pads, and nothing is said.
+// A pad bucket does nothing on a migrated store and is said so once per
+// database; on a store not yet migrated it pads, and nothing is said.
 func TestAPadBucketWithoutEffectIsSaidOnce(t *testing.T) {
 	h, _ := adjudicatedDeal(t)
-	var out bytes.Buffer
-	was := padNoticeOut
-	padNoticeOut = &out
-	t.Cleanup(func() { padNoticeOut = was })
 	bucket := func(n uint64) {
 		p, err := evidencecli.LoadProfile("deal")
 		require.NoError(t, err)
 		p.Cadence.PadBucket = n
 		require.NoError(t, evidencecli.SaveProfile(p, true))
 	}
-	migrated := func() (yes bool) {
-		withSession(t, func(s *dealSession) {
-			c, _, err := s.cadenceOf(t.Context())
-			require.NoError(t, err)
-			yes, err = c.Migrated(t.Context())
-			require.NoError(t, err)
-		})
-		return yes
+	mark := func() string {
+		p, err := evidencecli.LoadProfile("deal")
+		require.NoError(t, err)
+		return p.Connection.Database + "." + padNoticeFile
 	}
 
 	h.buyer.act(t)
-	require.True(t, migrated())
 	bucket(1)
-	migrated()
-	assert.Empty(t, out.String(), "no padding asked for")
+	dealRun(t, "tick", "--now")
+	assert.NoFileExists(t, mark(), "no padding asked for")
 	bucket(4)
 	dealRun(t, "tick", "--now")
-	dealRun(t, "tick", "--now")
-	migrated()
-	assert.Equal(t, padNoticeWords+"\n", out.String(), "once")
+	assert.FileExists(t, mark(), "the command said it")
 
 	// Another database in the same directory has not been told.
 	withSession(t, func(s *dealSession) {
 		c, _, err := s.cadenceOf(t.Context())
 		require.NoError(t, err)
-		p, err := evidencecli.LoadProfile("deal")
+		yes, err := c.Migrated(t.Context())
 		require.NoError(t, err)
-		out.Reset()
-		other := filepath.Join(filepath.Dir(p.Connection.Database), "other.db")
-		noteUnusedPadBucket(t.Context(), c, other, 4)
-		noteUnusedPadBucket(t.Context(), c, other, 4)
-		assert.Equal(t, padNoticeWords+"\n", out.String())
+		require.True(t, yes)
+		other := filepath.Join(filepath.Dir(mark()), "other.db")
+		var out bytes.Buffer
+		noteUnusedPadBucket(t.Context(), &out, c, other, 1)
+		assert.Empty(t, out.String(), "no padding asked for")
+		noteUnusedPadBucket(t.Context(), &out, c, other, 4)
+		noteUnusedPadBucket(t.Context(), &out, c, other, 4)
+		assert.Equal(t, padNoticeWords+"\n", out.String(), "once")
 	})
 }
 
 func TestAPadBucketOnAStoreNotYetMigratedIsNotSpokenOf(t *testing.T) {
 	dealFixture(t)
-	var out bytes.Buffer
-	was := padNoticeOut
-	padNoticeOut = &out
-	t.Cleanup(func() { padNoticeOut = was })
 	p, err := evidencecli.LoadProfile("deal")
 	require.NoError(t, err)
 	p.Cadence.PadBucket = 4
@@ -76,5 +64,5 @@ func TestAPadBucketOnAStoreNotYetMigratedIsNotSpokenOf(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, yes)
 	})
-	assert.Empty(t, out.String())
+	assert.NoFileExists(t, p.Connection.Database+"."+padNoticeFile)
 }

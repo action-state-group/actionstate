@@ -20,13 +20,10 @@ const (
 	padNoticeWords = "cadence.pad_bucket in this profile has no effect on this record and may be removed."
 )
 
-// padNoticeOut is where the notice goes; a test reads it.
-var padNoticeOut io.Writer = os.Stderr
-
 // noteUnusedPadBucket says, once per deal database, that a pad bucket above 1
 // does nothing on this store. It is a notice only: nothing about it fails the
 // command, and what cannot be recorded is said again another time.
-func noteUnusedPadBucket(ctx context.Context, c *evidencebook.Cadence, database string, bucket uint64) {
+func noteUnusedPadBucket(ctx context.Context, out io.Writer, c *evidencebook.Cadence, database string, bucket uint64) {
 	if bucket <= 1 || database == "" {
 		return
 	}
@@ -38,5 +35,5 @@ func noteUnusedPadBucket(ctx context.Context, c *evidencebook.Cadence, database 
 		return
 	}
 	_ = os.WriteFile(mark, nil, 0o600)
-	_, _ = fmt.Fprintln(padNoticeOut, padNoticeWords)
+	_, _ = fmt.Fprintln(out, padNoticeWords)
 }
