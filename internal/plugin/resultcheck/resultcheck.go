@@ -69,7 +69,7 @@ func claimPositions(indexes []int) string {
 // records only for a close or calibration claim. A refusal is an input error
 // that names the check and a count; a caller reads the gate's findings with
 // errors.As(err, *evidenceresult.Error).
-func CheckResult(doc map[string]interface{}, contract string, records []evidenceresult.Record) (CheckedResult, error) {
+func CheckResult(doc map[string]interface{}, contract string, records []evidenceresult.Record) (CheckedResult, error) { //nolint:antislop // doc is the parsed Result file, the map evidenceresult.CheckRecords takes
 	claims, err := evidenceresult.CheckRecords(doc, records)
 	var refused *evidenceresult.Error
 	if errors.As(err, &refused) {
