@@ -30,7 +30,8 @@ jobs:
       - run: python3 -m unittest scripts/test_antislop.py
       - name: No new finding, and no count above the baseline
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          # On a push too, so a new finding or a raised baseline fails on main under a count that had fallen.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/antislop.py check ${BASE:+--base "$BASE"}
       - name: No second copy of moved code
         run: bash scripts/check-moved-paths.sh && bash scripts/check-module-paths.sh
