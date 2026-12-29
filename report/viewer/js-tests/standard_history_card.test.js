@@ -302,7 +302,7 @@ describe("negative: undecided is never drawn as agreed", () => {
       const total = p.host.L0.querySelector('[data-sh-total="held"]');
       if (o.of) expect(total.textContent).toBe(`${o.held} of ${o.of}`);
       const undecided = p.host.L0.querySelector('[data-outcome="undecided"]');
-      if (o.of) expect(undecided.textContent).toBe(`${o.undecided} we couldn't tell.`);
+      if (o.of) expect(undecided.textContent).toBe(`${o.undecided} ${o.undecided === 1 ? "is" : "are"} not settled yet.`);
     }
   });
   it("sets the agreed total apart from its dot, as the other counts are (0.47.0 hand run)", () => {
@@ -314,10 +314,10 @@ describe("negative: undecided is never drawn as agreed", () => {
   it("a card where nothing held draws 0 as agreed and its undecided deals as undecided", () => {
     const p = everyPage(l).find((x) => x.c.name === "all-undecided-own" && x.depth === "L1");
     expect(p.host.L0.querySelector('[data-sh-total="held"]').textContent).toBe("0 of 2");
-    expect(p.host.L0.querySelector('[data-outcome="undecided"]').textContent).toBe("2 we couldn't tell.");
+    expect(p.host.L0.querySelector('[data-outcome="undecided"]').textContent).toBe("2 are not settled yet.");
     expect(p.host.L0.querySelectorAll(".cv-sh__dot--held")).toHaveLength(1);
     expect([...p.host.L1.querySelectorAll("[data-band-currency]")].map((r) => r.lastChild.textContent)).toEqual([
-      "2 \u00b7 2 unsure",
+      "2 \u00b7 2 not settled yet",
     ]);
   });
   it("the undecided mark's tone is not the agreed one in the stylesheet", () => {

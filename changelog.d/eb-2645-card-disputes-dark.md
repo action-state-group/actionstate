@@ -3,3 +3,5 @@
   drawn only when the card records a dispute (actionstate#2645).
 - The History card follows the reader's dark screen; a host that declares its own colour scheme still wins, and
   print stays light (actionstate#2645).
+- The History card says "not settled yet" where it said "we couldn't tell" and "unsure", explains what that
+  means, and, where it records disputes, says how many are open (actionstate#2645).
