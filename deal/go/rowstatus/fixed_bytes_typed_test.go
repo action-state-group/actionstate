@@ -116,6 +116,32 @@ func nest(typ reflect.Type, names []string, form string) string {
 	return "{" + member(names[0], value) + "}"
 }
 
+// The member table ParseInput walks is Input's own types.
+func TestInputShapeIsInput(t *testing.T) {
+	var of func(typ reflect.Type) *shape
+	of = func(typ reflect.Type) *shape {
+		s := &shape{}
+		for typ.Kind() == reflect.Pointer {
+			s.optional, typ = true, typ.Elem()
+		}
+		switch typ.Kind() {
+		case reflect.Slice, reflect.Array:
+			s.element = of(typ.Elem())
+		case reflect.Map:
+			s.values = of(typ.Elem())
+		case reflect.Struct:
+			s.members = map[string]*shape{}
+			for i := range typ.NumField() {
+				f := typ.Field(i)
+				name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+				s.members[name] = of(f.Type)
+			}
+		}
+		return s
+	}
+	assert.Equal(t, of(reflect.TypeOf(Input{})), inputShape)
+}
+
 var fixedRefusals = map[string]string{
 	"{}":                                    "<nil>",
 	"[]":                                    "rowstatus: invalid input: json: cannot unmarshal array into Go value of type rowstatus.Input",
