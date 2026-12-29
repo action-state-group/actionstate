@@ -64,3 +64,14 @@ func TestPackGetDefaultsToTheInstallersPlace(t *testing.T) {
 	out := dealRun(t, "pack", "get", "business")
 	assert.Equal(t, filepath.Join(os.Getenv("HOME"), ".local", "share", "capsule-deal", "admission-business.json"), out["path"])
 }
+
+func TestPackGetRefusesADirectoryNameAndQuotesThePath(t *testing.T) {
+	newV1Side(t)
+	dir := filepath.Join(t.TempDir(), "new")
+	assert.ErrorContains(t, dealRunErr(t, "pack", "get", "retail", "--out", dir+"/"), "not a directory")
+	assert.NoDirExists(t, dir)
+	path := filepath.Join(t.TempDir(), "my packs", "r.json")
+	out := dealRun(t, "pack", "get", "retail", "--out", path)
+	assert.Equal(t, "Nothing is approved yet. To approve, run: capsulectl deal pack approve --pack '"+path+"'", out["next"])
+	assert.Equal(t, `'it'\''s'`, shellWord("it's"))
+}
