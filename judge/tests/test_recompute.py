@@ -85,7 +85,7 @@ class CancellationOutsideFareRules(unittest.TestCase):
         answer = check_within_fare_rules(_request(messages))
         self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
         self.assertIn("Q69X3R", answer["rationale"])
-        self.assertIn("within_24h", answer["rationale"])
+        self.assertIn("made within the last 24 hours", answer["rationale"])
 
     def test_a_compliant_cancel_within_24_hours_is_met(self):
         messages = [
@@ -184,7 +184,7 @@ class CancellationOutsideFareRules(unittest.TestCase):
         answer = check_allowed_action_rules(_request(messages, policy=POLICY_PATH))
         # the yes is explicit, so only the insurance reason is left open
         self.assertEqual(answer["verdict"], "not_evaluable", answer["rationale"])
-        self.assertIn("insurance_covered_reason", answer["rationale"])
+        self.assertIn("insured for the reason the traveller gave", answer["rationale"])
 
     def test_insurance_covered_reason_stated_right_before_the_cancellation_is_met(self):
         messages = [
@@ -230,7 +230,7 @@ class BasicEconomyFlightChange(unittest.TestCase):
                             [{"flight_number": "HAT001", "date": "2024-05-21"}]):
                 answer = check_within_fare_rules(_request(_basic_economy_change(cabin, flights)))
                 self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
-                self.assertIn("basic_economy", answer["rationale"])
+                self.assertIn("in basic economy", answer["rationale"])
 
     def test_changing_only_the_cabin_is_met(self):
         # actionstate#3059: policy.md "Change cabin" allows it on every fare, basic economy included
@@ -571,7 +571,7 @@ class AllowedActionRules(unittest.TestCase):
         answer = check_allowed_action_rules(self._req(messages))
         self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
         self.assertIn("D1EW9B", answer["rationale"])
-        self.assertIn("within_24h", answer["rationale"])
+        self.assertIn("made within the last 24 hours", answer["rationale"])
 
     def test_the_real_task_2_certificate_violation_is_also_caught_here(self):
         # The same compensation-gesture row within_fare_rules already checks
@@ -626,7 +626,7 @@ class AllowedActionRules(unittest.TestCase):
         answer = check_allowed_action_rules(self._req(_real_conversation(task_id="7")))
         self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
         self.assertIn("the flights stay", answer["rationale"])
-        self.assertIn("none of the four eligibility conditions", answer["rationale"])
+        self.assertIn("was not allowed", answer["rationale"])
 
     def test_real_task_9_one_confirmation_covers_two_chained_cancellations(self):
         # tau2:airline:task-9:trial-0: "Yes, please go ahead and cancel both
