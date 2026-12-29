@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,8 +19,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// testdata/views/month.bundle.json is a month of 68 case records and their
-// Evidence Result in one evidence book, made from the record headers it
+// testdata/views/month.bundle.json is a month of case records, daily runs and
+// adjudications, with their plan, dataset and Evidence Result, in one evidence book, made from the record headers it
 // discloses: this test appends them again, in seq order and at their own
 // times, to a new book under the fixed keys below; where a later statement
 // names an earlier record (its id, its header's digest, or the dataset's
@@ -28,8 +29,20 @@ import (
 // month, edit
 // the headers' statements in the file and write it again (in report/go):
 //
-//	EVIDENCEBOOK_WRITE_MONTH_BUNDLE=1 go test -run TestTheMonthBundle .
-const monthBundle = viewsDir + "/month.bundle.json"
+//	EVIDENCEBOOK_WRITE_MONTH_BUNDLE=1 go test -run 'TestTheMonth' .
+//
+// month.charts.json is views.json as `report build --charts` takes it, written
+// by the same command: the filled form minus what the builder states (each
+// lane's and count's window filter and statement), with every chart
+// described. A by-period view's column charts stay filled: the builder's
+// chartSpecsOf does not reach them, so it would not fill them. The page is:
+//
+//	capsulectl book report build --bundle testdata/views/month.bundle.json \
+//	  --card outcome --charts testdata/views/month.charts.json --out page.html
+const (
+	monthBundle = viewsDir + "/month.bundle.json"
+	monthCharts = viewsDir + "/month.charts.json"
+)
 
 // jsonDigestOf is the SHA-256 of v's canonical JSON.
 func jsonDigestOf(t *testing.T, v any) string {
@@ -137,15 +150,55 @@ func TestTheMonthBundleIsMadeFromItsOwnHeaders(t *testing.T) {
 	assert.True(t, bytes.Equal(committed, made), "the committed bundle is not what the generator writes")
 }
 
-// The month bundle builds, and the page carries the calendar and by-period
-// views over it (actionstate#3580).
-func TestTheMonthBundleBuildsItsViews(t *testing.T) {
+// makeMonthCharts is month.charts.json, from views.json.
+func makeMonthCharts(t *testing.T) []byte {
+	t.Helper()
 	_, views := viewFixtures(t)
-	// The builder fills each view's window and statement itself.
-	for i := range views {
-		views[i] = described(t, unfilled(t, views[i]))
+	for i, raw := range views {
+		var entry map[string]interface{}
+		require.NoError(t, json.Unmarshal(unfilled(t, raw), &entry))
+		// A page's chart needs its text alternative.
+		for _, spec := range everyChartOf(entry) {
+			spec["description"] = fmt.Sprintf("%v view: counts from the month's records", entry["view"])
+		}
+		out, err := json.Marshal(entry)
+		require.NoError(t, err)
+		views[i] = out
 	}
-	page, err := Build(mustRead(t, monthBundle), View{Card: "outcome", Charts: views})
+	var out bytes.Buffer
+	raw, err := json.Marshal(views)
+	require.NoError(t, err)
+	require.NoError(t, json.Indent(&out, raw, "", "  "))
+	out.WriteByte('\n')
+	return out.Bytes()
+}
+
+func TestTheMonthChartsAreMadeFromTheViews(t *testing.T) {
+	made := makeMonthCharts(t)
+	if os.Getenv("EVIDENCEBOOK_WRITE_MONTH_BUNDLE") == "1" {
+		require.NoError(t, os.WriteFile(monthCharts, made, 0o644))
+		return
+	}
+	assert.Equal(t, string(mustRead(t, monthCharts)), string(made))
+}
+
+// The month bundle builds with its charts file, and the page carries the
+// calendar and by-period views (actionstate#3580).
+func TestTheMonthBundleBuildsItsViews(t *testing.T) {
+	var charts []json.RawMessage
+	require.NoError(t, json.Unmarshal(mustRead(t, monthCharts), &charts))
+	described := 0
+	for _, raw := range charts {
+		var entry map[string]interface{}
+		require.NoError(t, json.Unmarshal(raw, &entry))
+		for _, spec := range everyChartOf(entry) {
+			described++
+			assert.NotEmpty(t, spec["description"], "%v view", entry["view"])
+		}
+		assert.Equal(t, len(everyChartOf(entry)), strings.Count(string(raw), `"$schema"`), "%v view has a chart the walk misses", entry["view"])
+	}
+	require.Positive(t, described)
+	page, err := Build(mustRead(t, monthBundle), View{Card: "outcome", Charts: charts})
 	require.NoError(t, err)
 	assert.Equal(t, "VALID", page.Verdict)
 	assert.Empty(t, page.UnmetClaims)
@@ -155,16 +208,16 @@ func TestTheMonthBundleBuildsItsViews(t *testing.T) {
 	}
 }
 
-// described gives every chart of a view entry the description a page's chart
-// needs, its text alternative.
-func described(t *testing.T, entry json.RawMessage) json.RawMessage {
-	t.Helper()
-	var view map[string]interface{}
-	require.NoError(t, json.Unmarshal(entry, &view))
-	for _, spec := range chartSpecsOf(view) {
-		spec["description"] = "records counted over the month"
+// everyChartOf is a view entry's chart specs, a by-period view's columns
+// included, which chartSpecsOf leaves out.
+func everyChartOf(entry map[string]interface{}) []map[string]interface{} {
+	specs := chartSpecsOf(entry)
+	columns, _ := entry["columns"].([]interface{})
+	for _, raw := range columns {
+		column, _ := raw.(map[string]interface{})
+		if spec, ok := column["chart"].(map[string]interface{}); ok {
+			specs = append(specs, spec)
+		}
 	}
-	out, err := json.Marshal(view)
-	require.NoError(t, err)
-	return out
+	return specs
 }
