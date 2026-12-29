@@ -3,7 +3,7 @@ module github.com/action-state-group/actionstate/report/viewer/go
 go 1.27.5
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.39.0
+	github.com/action-state-group/agent-action-capsule/go v0.40.0
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/net v0.65.0
 )
