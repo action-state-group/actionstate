@@ -13,6 +13,8 @@ to guess, wait without a word or read a term nobody explained: each is a finding
 
 ### The sample
 
+Needs path A of [install.md](install.md) done first, and in your terminal `export PATH="$HOME/.local/bin:$PATH"`.
+
 ```bash
 capsulectl deal sample pay
 capsulectl deal sample over-limit
@@ -20,11 +22,19 @@ capsulectl deal sample over-limit
 
 ### With your agent (Mac with Apple silicon or ARM Linux: the block under <https://actionstate.ai/install#mac>; Linux x86_64: the install skill on that page)
 
-Then ask the agent to buy something over a limit you state, at a test shop, and answer the card.
+The page's block creates a profile that uses the public witness. Before pasting it, add ` --no-witness` to its
+`capsulectl" deal init` line.
+
+Then, in a new session:
+
+1. Ask for something over a limit you state (`buy a $60 lamp, my limit is $50`). The agent asks you to approve the
+   rules, then refuses at admission: no payment card appears.
+2. To reach the card before payment, ask at a test shop for an item under $10 and within your limit (`buy a $5 item,
+   my limit is $50`), and answer the card. **Not yet run.**
 
 ## What you should see
 
-`pay`: `PASSED`. `over-limit`: `NEEDS APPROVAL`, with one `needs approval` row. Both end `This was a sample. Nothing was bought or recorded.` With the agent: a card before it pays.
+`pay`: `PASSED`. `over-limit`: `NEEDS APPROVAL`, with one `needs approval` row. Both end `This was a sample. Nothing was bought or recorded.` With the agent: case 1 ends refused; case 2 shows a card before it pays.
 
 ## Where to stop
 
@@ -38,4 +48,4 @@ Output, the card's screenshot, `capsulectl deal report`.
 
 Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
 
-Sample: pass on Linux arm64 and the clean macOS account (no network needed). With Claude Code on the clean macOS account: the site's Mac block installed the skill into `~/.claude/skills` (it installs **v0.47.0**, and needs `gh`, added without admin rights). Typed by hand: asked to buy a $60 lamp with a $50 limit, the agent asked for approval of the rules, then refused ($60 over $50; no refundable card known) and ordered and paid nothing: **pass**. The pay card itself was not reached, because admission refused first.
+Sample: pass on Linux arm64 and the clean macOS account (no network needed). With Claude Code on the clean macOS account: the site's Mac block installed the skill into `~/.claude/skills` (it installs **v0.47.0**, and needs `gh`, added without admin rights). Typed by hand: asked to buy a $60 lamp with a $50 limit, the agent asked for approval of the rules, then refused ($60 over $50; no refundable card known) and ordered and paid nothing: **pass** for case 1. The card before payment (case 2) is **not yet run**.

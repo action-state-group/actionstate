@@ -1,7 +1,7 @@
 # Record a Goose session
 
 **Promised by:** [docs/start/goose.md](https://github.com/action-state-group/actionstate/blob/main/docs/start/goose.md)
-**Needs:** path A of [install.md](install.md), Goose 1.60.0 or later with a provider (standing tester).
+**Needs:** path A of [install.md](install.md), Goose 1.60.0 or later with a provider that lets goose run the tools (a provider that runs its own, such as `claude-acp`, records nothing) (standing tester).
 
 **Before you start.** Use a clean machine or account: no `capsulectl`, no checkout, no profiles. Write down the
 platform (`uname -sm`), the time at each step, what you typed differently from this sheet, and every place you had
@@ -39,6 +39,8 @@ else
 fi
 grep -c "$PROFILE" "$PROJECT/.agents/plugins/capsule-hooks/hooks/hooks.json"
 ```
+
+Expect `5`. Then start goose, ask `Run \`ls\` with your shell tool`, and quit goose.
 
 ```bash
 cd "$PROJECT" &&

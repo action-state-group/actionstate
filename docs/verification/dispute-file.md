@@ -1,7 +1,7 @@
 # A purchase that never arrives, and the file about it
 
 **Promised by:** `capsulectl deal sample never-arrived --help`, [skills/deal/references/dispute.md](https://github.com/action-state-group/actionstate/blob/main/skills/deal/references/dispute.md)
-**Needs:** an installed `capsulectl` with the deal plugin. Money is simulated; nothing is sent.
+**Needs:** path A of [install.md](install.md) done first, and in your terminal `export PATH="$HOME/.local/bin:$PATH"`. Money is simulated; nothing is sent.
 
 **Before you start.** Use a clean machine or account: no `capsulectl`, no checkout, no profiles. Write down the
 platform (`uname -sm`), the time at each step, what you typed differently from this sheet, and every place you had
@@ -13,7 +13,7 @@ to guess, wait without a word or read a term nobody explained: each is a finding
 
 ```bash
 capsulectl deal sample never-arrived --out na
-capsulectl deal verify --bundle na/lamp-silence.bundle.json
+for f in silence refusal refund; do echo "$f"; capsulectl deal verify --bundle "na/lamp-$f.bundle.json" | grep -o '"verdict":"[A-Z]*"'; done
 ```
 
 ## What you should see

@@ -34,4 +34,4 @@ The output.
 
 Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
 
-Linux arm64 (Python 3.12): the page ran from start to end, the receipt verified under the local witness's key: **pass**. `deal witness` prints the default. A deal profile has no option for a witness of your own.
+Linux arm64 (Python 3.12): the page ran from start to end, the receipt verified under the local witness's key: **pass**. `deal witness` prints the default. `deal init` has no option for naming your own witness; `deal host init --witness-url` (a host several profiles join) takes one and was **not run**.

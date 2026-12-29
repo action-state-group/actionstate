@@ -4,10 +4,11 @@ A witness is a service that takes the signed checkpoint of your log (its size, a
 ids; never your records) and returns a receipt, so that a reader can see the log was registered with someone. This
 page runs one on your own machine and checks its receipt. **It shows how the path works; it is not an independent
 witness**, because you run both sides. The [Python library page](library.md) comes first: this page uses its folder,
-key and `app.py`; keep its terminal, or set `CAPSULE_SIGNING_KEY_PATH=$PWD/key.pem` again.
+key and `app.py`.
 
-`capsulectl deal init` offers only the default public witness or none (`--no-witness`), so what is below is for the
-Python library, not for a deal profile.
+What is below is for the Python library. For deal profiles, `capsulectl deal init` takes only the default public
+witness or none (`--no-witness`); `capsulectl deal host init --witness-url` can name another, which this page does not
+cover.
 
 ## What you need
 
@@ -15,9 +16,12 @@ The library page's needs, with Python 3.11 or later (the witness needs it), and 
 
 ## 1. Start the witness
 
-In the library page's folder, with its `.venv` active:
+In the library page's folder, with its `.venv` active, make a folder for this run, so that the library page's ledger
+stays as it is:
 
 ```bash
+mkdir witness-run && cp app.py key.pem witness-run/ && cd witness-run
+export CAPSULE_SIGNING_KEY_PATH=$PWD/key.pem
 pip install -q capsule-anchor uvicorn
 openssl req -x509 -newkey ed25519 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
   -keyout witness.key -out witness.crt 2>/dev/null
@@ -25,6 +29,7 @@ CAPSULE_ANCHOR_SIGNING_KEY=$(python3 -c 'import secrets; print(secrets.token_hex
 CAPSULE_ANCHOR_PUBLIC_HOST=localhost CAPSULE_ANCHOR_INSECURE_IN_MEMORY=1 \
   uvicorn --factory capsule_anchor.app:create_app --host 127.0.0.1 --port 8443 \
   --ssl-keyfile witness.key --ssl-certfile witness.crt > witness.log 2>&1 &
+WITNESS_PID=$!
 sleep 8; curl -s --cacert witness.crt https://localhost:8443/health; echo
 ```
 
@@ -46,7 +51,6 @@ python -m capsule_evidence.witness_directory witnesses.json
 ## 3. Record, checkpoint and verify
 
 ```bash
-rm -rf capsule-ledger bundle.json
 python -c 'from cryptography.hazmat.primitives import serialization as s
 k = s.load_pem_private_key(open("key.pem", "rb").read(), None)
 open("key.pub.pem", "wb").write(k.public_key().public_bytes(s.Encoding.PEM, s.PublicFormat.SubjectPublicKeyInfo))'
@@ -57,7 +61,7 @@ CAPSULE_WITNESS=off capsule-evidence bundle ./capsule-ledger --all -o bundle.jso
 CAPSULE_WITNESS=off capsule-evidence verify --bundle bundle.json --witness-directory witnesses.json \
   --public-key-file key.pub.pem
 grep 'POST /checkpoints' witness.log
-kill %1
+kill $WITNESS_PID
 ```
 
 **Expect:** `A witness's receipt shows the checkpoint was registered with it, under a key this verifier knows.` marked
@@ -66,8 +70,6 @@ kill %1
 not from the file.
 
 The first run of the witness line prints a long notice about what is sent; that is expected.
-
-`rm -rf capsule-ledger` above deletes the ledger the library page made: keep a copy first if you want it.
 
 *Run as written on 2026-12-29: Linux arm64 (Ubuntu 24.04, Python 3.12), `capsule-evidence` 0.31.0,
 `capsule-anchor` 0.4.0.*

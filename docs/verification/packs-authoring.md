@@ -11,7 +11,8 @@ to guess, wait without a word or read a term nobody explained: each is a finding
 
 ## Commands
 
-Do step 8a of [examples/quickstart/RUNBOOK.md](https://github.com/action-state-group/actionstate/blob/main/examples/quickstart/RUNBOOK.md) as written (its prompt states what should improve and where the runs are recorded), then compile and judge the pack. **Not yet run.** For terms and disclosure packs no public page gives a step-by-step start: note that as a finding if you cannot begin.
+First do steps 1, 2, 6 and 7 of the same runbook: they set up the `tau2` profile and its keys and book the
+conversations step 8a reads. Then do step 8a of [examples/quickstart/RUNBOOK.md](https://github.com/action-state-group/actionstate/blob/main/examples/quickstart/RUNBOOK.md) as written (its prompt states what should improve and where the runs are recorded), then compile and judge the pack. For terms and disclosure packs no public page gives a step-by-step start: note that as a finding if you cannot begin.
 
 ## What you should see
 

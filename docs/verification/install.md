@@ -13,15 +13,24 @@ to guess, wait without a word or read a term nobody explained: each is a finding
 
 ### A. The README line
 
+It needs `git`, `curl`, `jq`, `shasum`, `tar` and Python 3.10 or later with `venv`. On a Mac whose `python3` is older
+and without Homebrew, this gets one for your user only:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | UV_NO_MODIFY_PATH=1 sh && ~/.local/bin/uv python install 3.12
+export PATH="$(dirname "$(~/.local/bin/uv python find 3.12)"):$PATH"
+```
+
 ```bash
 f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
 ```
 
-To test the release's own files rather than the current `main` checkout, run the same line with `QUICKSTART_REF=bb34c5a98c6ed342394b01f583e0d5e384860b9c` in front of `/bin/bash`.
+To test the release's own files rather than the current `main` checkout, run the same line with `QUICKSTART_REF=bb34c5a98c6ed342394b01f583e0d5e384860b9c` in front of `/bin/bash`. That pins the source only: the installer still takes the newest release. Check
+`capsulectl plugin ls` afterwards; if it does not list v0.51.0, do not count the run as a v0.51.0 run.
 
 ### B. The release notes' install
 
-Download from the release for your platform (`darwin-arm64`, `linux-arm64`, `linux-amd64`): `SHA256SUMS`, `capsulectl-v0.1.29-*`, `capsulectl-{book,deal,presentation}-v0.51.0-*`, `deal-view-v0.51.0.tar.gz`, `standard-history-v0.51.0.tar.gz`. Then:
+Download from the release for your platform (`darwin-arm64`, `linux-arm64`, `linux-amd64`): `SHA256SUMS`, `capsulectl-v0.1.29-*`, `capsulectl-{book,deal,presentation}-v0.51.0-*`, `deal-view-v0.51.0.tar.gz`, `standard-history-v0.51.0.tar.gz`. Replace `OS-ARCH` below with your platform. On a Mac use `shasum -a 256` in place of `sha256sum`. Then:
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS

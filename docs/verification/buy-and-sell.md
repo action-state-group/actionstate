@@ -11,11 +11,20 @@ to guess, wait without a word or read a term nobody explained: each is a finding
 
 ## Commands
 
+The runbook's own set-up sends one test stamp to the public witness. Do not run it that way. Set up without it,
+then bring up every role with a witness on this Mac (needs Python 3.11 or later):
+
 ```bash
-f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/ard/setup.sh -o "$f" && /bin/bash "$f"
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/ard/setup.sh -o "$f" && ARD_SETUP_WITNESS=testbed /bin/bash "$f"
+~/ard-demo/evidencebook-skills/examples/ard/testbed.sh --witness local
 ```
 
-Then steps 1 to 8 and Runs 1 to 16 of the runbook, as written. **Not yet run.** Simulated money only.
+Then follow [The testbed](https://github.com/action-state-group/actionstate/blob/main/examples/ard/RUNBOOK.md#the-testbed-every-role-in-one-step)
+from step 7, and Runs 1 to 16, as written. **Not yet run.** Simulated money only. When done:
+
+```bash
+(cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/testbed.py down)
+```
 
 ## What you should see
 

@@ -14,9 +14,9 @@ actionstate/v0.51.0, run from published files on 2026-12-29. Nothing was sent to
 | [buy-and-sell](buy-and-sell.md) | buy and sell with evidence | [#4074](https://github.com/action-state-group/actionstate/issues/4074) | agent, screen | not run |
 | [receipt-page](receipt-page.md) | the receipt and its page | [#4075](https://github.com/action-state-group/actionstate/issues/4075) | screen | written, not viewed |
 | [dispute-file](dispute-file.md) | a purchase that never arrives | [#4076](https://github.com/action-state-group/actionstate/issues/4076) | nothing; agent for the ruling | sample passed |
-| [history-card](history-card.md) | the History card | [#4077](https://github.com/action-state-group/actionstate/issues/4077) | nothing for an empty card | see the sheet |
+| [history-card](history-card.md) | the History card | [#4077](https://github.com/action-state-group/actionstate/issues/4077) | nothing for an empty card | empty card passed; with deals not run |
 | [outcomes-report](outcomes-report.md) | outcome report, packs, judge | [#4078](https://github.com/action-state-group/actionstate/issues/4078) | nothing with the mock judge | passed with the mock judge and, on three conversations, a live Claude judge |
-| [own-log-report](own-log-report.md) | report over your agent's log | [#4079](https://github.com/action-state-group/actionstate/issues/4079) | a Claude Code log | passed ([#4069](https://github.com/action-state-group/actionstate/issues/4069)) |
+| [own-log-report](own-log-report.md) | report over your agent's log | [#4079](https://github.com/action-state-group/actionstate/issues/4079) | a Claude Code log | report built, page not viewed ([#4069](https://github.com/action-state-group/actionstate/issues/4069)) |
 | [claude-code](claude-code.md) | record a Claude Code session | [#4080](https://github.com/action-state-group/actionstate/issues/4080) | signed-in agent | passed (Claude session typed by hand) |
 | [goose](goose.md) | record a Goose session | [#4081](https://github.com/action-state-group/actionstate/issues/4081) | Goose | not run |
 | [libraries](libraries.md) | the libraries' first page | [#4082](https://github.com/action-state-group/actionstate/issues/4082) | nothing | passed |
