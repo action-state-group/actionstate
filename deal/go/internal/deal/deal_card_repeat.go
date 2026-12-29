@@ -22,7 +22,7 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 	}
 	paying := who(state.who, &snap)
 	keys := counterpartyKeys(paying, state.open.Channel)
-	for _, se := range events {
+	for i, se := range events {
 		a := se.Event.Act
 		if se.Event.Kind != "act" || a == nil || a.Action != "pay" || a.AmountMinor == nil {
 			continue
@@ -31,22 +31,54 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 		if sn, ok := actSnapshot(events, a.AuthorizedBy); ok {
 			checked = sn.Event.Snapshot
 		}
-		paid := who(state.open.Who, checked)
+		// Who the deal was with when it was sent: the seller may have been
+		// switched since.
+		then, err := foldDeal(events[:i])
+		if err != nil {
+			then = state
+		}
+		paid := who(then.who, checked)
 		paidKeys := counterpartyKeys(paid, state.open.Channel)
 		same := sameParty(keys, paidKeys)
 		if len(keys) == 0 && len(paidKeys) == 0 {
-			same = payeeOf(paying) != "" && payeeOf(paying) == payeeOf(paid)
+			// A name alone names the seller; the account is not who they are.
+			same = sameName(paying, paid)
 		}
 		if !same {
 			continue
 		}
 		// The party alone: a changed account is not a first dealing.
 		toThem = true
-		if paid.Payee == paying.Payee && snap.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && strings.EqualFold(a.Currency, currency) {
+		if paid.Payee == paying.Payee && snap.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && strings.EqualFold(cli.FirstNonEmpty(a.Currency, checkCurrency(then, dealSnapshotOr(checked))), currency) {
 			sameAmountAt = se.Event.At
 		}
 	}
 	return toThem, sameAmountAt
+}
+
+// sameName compares two parties that carry no identity key: by name, or by
+// the account when neither is named.
+func sameName(a, b dealWho) bool {
+	x, y := strings.TrimSpace(a.Name), strings.TrimSpace(b.Name)
+	if x == "" && y == "" {
+		return a.Payee != "" && a.Payee == b.Payee
+	}
+	return strings.EqualFold(x, y)
+}
+
+func dealSnapshotOr(s *dealSnapshot) dealSnapshot {
+	if s == nil {
+		return dealSnapshot{}
+	}
+	return *s
+}
+
+// firstReason puts line, when why holds it, ahead of every other reason.
+func firstReason(why []string, line string) []string {
+	if line == "" || !slices.Contains(why, line) {
+		return why
+	}
+	return append([]string{line}, slices.DeleteFunc(slices.Clone(why), func(s string) bool { return s == line })...)
 }
 
 // repeatsSameAmount is whether a dedupe finding failed on an act of the same

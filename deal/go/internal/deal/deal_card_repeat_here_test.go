@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	repeatHereSaid = "I already sent this seller"
-	firstDealingWords   = "first time dealing with this seller"
+	repeatHereSaid    = "I already sent this seller"
+	firstDealingWords = "first time dealing with this seller"
 )
 
 // The same amount twice in one deal (actionstate#3898): the card says this
@@ -69,6 +69,28 @@ func TestAChangedAccountIsNoFirstDealingAndNoRepeatHere(t *testing.T) {
 	pay := dealSnapshot{Action: "pay"}
 	assert.Contains(t, cardWhy(w, r, pay, cardFacts{}), firstDealingWords)
 	assert.Equal(t, []string{"your rules ask for your OK on this"}, cardWhy(w, r, pay, cardFacts{paidHere: true}))
+}
+
+func TestPaidInThisDealReadsNameAloneAndDealCurrency(t *testing.T) {
+	amount := func(v int64) *int64 { return &v }
+	shop := dealWho{Name: "Shop", Payee: "acct-1"}
+	state := dealState{who: shop, open: dealOpen{Who: shop, Terms: dealTerms{Currency: "USD"}}}
+	events := []sealedEvent{
+		{Event: dealEvent{Kind: "open", Open: &state.open}},
+		{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: amount(3000)}}},
+	}
+	toThem, at := paidInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: amount(3000), Who: &dealWho{Payee: "acct-2"}}, "USD", events)
+	assert.True(t, toThem, "the same name at another account")
+	assert.Empty(t, at)
+	events[1].Event.At = "2026-01-02T03:04:05Z"
+	toThem, at = paidInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: amount(3000)}, "USD", events)
+	assert.True(t, toThem)
+	assert.NotEmpty(t, at, "an act with no currency is in the deal's")
+}
+
+func TestTheRepeatHereLineStandsAheadOfAPrependedWarning(t *testing.T) {
+	assert.Equal(t, []string{"sent", "moved", "asked"}, firstReason([]string{"moved", "sent", "asked"}, "sent"))
+	assert.Equal(t, []string{"moved"}, firstReason([]string{"moved"}, ""))
 }
 
 // Another deal keeps its own words, and a match with nothing sent in this

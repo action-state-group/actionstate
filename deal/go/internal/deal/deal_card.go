@@ -437,9 +437,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		}
 	}
 	// This deal's own repeat stands first (actionstate#3898).
-	if f.repeatHere != "" && slices.Contains(why, f.repeatHere) {
-		why = append([]string{f.repeatHere}, slices.DeleteFunc(why, func(s string) bool { return s == f.repeatHere })...)
-	}
+	why = firstReason(why, f.repeatHere)
 	// The refusal for an old acceptance is always said: it takes the
 	// second place when two reasons above it apply.
 	if f.acceptanceRefused && hasRule(r, "rules_deny") {
@@ -1352,6 +1350,8 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			ask.Why = append([]string{line}, ask.Why...)
 		}
 	}
+	// The warnings prepended above do not take its place.
+	ask.Why = firstReason(ask.Why, repeatHere)
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
