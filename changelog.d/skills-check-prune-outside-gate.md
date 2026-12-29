@@ -1,0 +1,1 @@
+- `scripts/skills-check.sh` under `asg-gate` removes old cache entries after the run ends, in a process group of its own, so the run frees its place without waiting for file deletion; what it removed is in `prune.log` in the cache (#3811).
