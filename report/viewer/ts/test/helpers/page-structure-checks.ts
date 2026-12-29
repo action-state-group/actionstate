@@ -36,6 +36,7 @@
  * matches nothing on a page reports nothing for it, and `applies` says so,
  * so the test can tell "passed" from "had nothing to check".
  */
+import { withoutRuledSentence } from "./ruled-partial-sentence.js";
 
 export type State = "passed" | "reported" | "not-checked" | "none" | "failed";
 
@@ -378,7 +379,7 @@ export const v5AboveTrust: Check = (s) => {
   if (s.aboveTrust === null) return [];
   const out: string[] = [];
   const text = s.aboveTrust;
-  const tool = TOOL_NAMES.exec(text);
+  const tool = TOOL_NAMES.exec(withoutRuledSentence(text));
   if (tool !== null)
     out.push(`V5:tool name "${tool[0]}" above the trust section`);
   // A run, not a word: inside an identifier too (sha256_0123...), with at least a letter so a long number is not a hash.

@@ -172,19 +172,7 @@ const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
 
 const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
 /** What today's pages break, per page and violation id (one entry per occurrence). */
-const KNOWN: { page: string; violation: string; issue: string }[] = [
-  // "Checked in part" says which command checks the deal rules, at the top, in the words ruled for it.
-  ...[
-    "ruled-dispute",
-    "keep-copy",
-    "counterparty-copy",
-    "view-model/adjudicator-copy",
-  ].map((name) => ({
-    page: `receipt deal/v1 / ${name}`,
-    violation: 'V5:tool name "capsulectl" above the trust section',
-    issue: "actionstate#4117",
-  })),
-];
+const KNOWN: { page: string; violation: string; issue: string }[] = [];
 
 /** Open a page offline from file:// and read it, every `details` opened first. */
 async function snapshotOf(

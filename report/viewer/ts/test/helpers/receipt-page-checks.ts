@@ -9,6 +9,7 @@
  * selector matched nothing: every expected element is counted and a missing
  * one is its own violation.
  */
+import { withoutRuledSentence } from "./ruled-partial-sentence.js";
 
 export const VIEWPORTS = [
   { name: "393", width: 393, height: 852 },
@@ -385,7 +386,7 @@ export function violations(
   if (m.boundaries !== 1) out.push(`for-checkers-boundary (${m.boundaries})`);
   else if (m.above !== null) {
     // Steven's #790 ruling puts "checked by your verifier" on the owner's row: the one place the face names the tool.
-    const aboveText = m.above.replace(
+    const aboveText = withoutRuledSentence(m.above).replace(
       /checked by your verifier|or your verifier/giu,
       "checked",
     );
