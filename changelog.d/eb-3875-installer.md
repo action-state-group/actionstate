@@ -1,0 +1,1 @@
+- The quickstart installer says, before it replaces anything, which capsulectl it found, which version it installs and why (#3875).

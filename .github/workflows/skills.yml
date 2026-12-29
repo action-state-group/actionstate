@@ -147,7 +147,7 @@ jobs:
       # The unittest suite on four processes (evidencebook-skills#1072): pytest collects, runs and skips the same tests
       # `unittest discover` does, compared test by test. loadscope keeps a class's tests on one worker.
       # A live or admission pack is checked by its evaluator's own loader (evidencebook#1790): `capsule-engine admission
-      # validate` (engine/go) and `capsule-engine packs validate` (engine/python), both from this commit.
+      # validate` (engine/go) and `capsule-engine-py packs validate` (engine/python), both from this commit.
       - name: build capsule-engine (engine/go) and install engine/python, whose loaders check the packs
         run: |
           set -o pipefail
@@ -279,7 +279,7 @@ jobs:
           echo "capsule-engine from this commit, $sha" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: the live sample, decided by the engine
         run: |
-          CAPSULE_LIVE_ENGINE="$RUNNER_TEMP/engine/bin/capsule-engine" \
+          CAPSULE_LIVE_ENGINE="$RUNNER_TEMP/engine/bin/capsule-engine-py" \
             PYTHONPATH=compiler/tests:judge/tests python -m unittest test_pack_schema.RealLiveEngine -v
 
   report-grades:

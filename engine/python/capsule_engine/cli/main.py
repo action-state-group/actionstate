@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""`capsule-engine` CLI entry point: the verbs this repo owns -- `guard`
+"""`capsule-engine-py` CLI entry point: the verbs this repo owns -- `guard`
 (dry-run replay + report, enforce marker), `telemetry` (disclosure/status,
 funnel report), `init` (install a starter pack), `constraints` (list the
 registered guard checks + action-class taxonomy), `tenant`
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from .. import packaging
 from . import (
@@ -38,10 +39,26 @@ from . import (
 
 __all__ = ["main"]
 
+NAME = "capsule-engine-py"
+#: The name the Go program keeps (actionstate#3886). This one still answers to
+#: it until :data:`OLD_NAME_ENDS`.
+OLD_NAME = "capsule-engine"
+OLD_NAME_ENDS = "0.54.0"
+#: Commands only the Go program has.
+_GO_ONLY = (("admission",), ("pack",), ("outcomes",), ("negotiation",), ("guard", "check"))
+
+
+def _go_only(argv: list[str]) -> str:
+    """The Go program's command ``argv`` asks for, ``""`` for none."""
+    for words in _GO_ONLY:
+        if tuple(argv[: len(words)]) == words:
+            return " ".join(words)
+    return ""
+
 
 def _build_parser(arm: str | None = None) -> argparse.ArgumentParser:
     arm = arm or packaging.current_arm()
-    parser = argparse.ArgumentParser(prog="capsule-engine", description="capsule-engine control plane")
+    parser = argparse.ArgumentParser(prog=NAME, description="capsule-engine control plane (the Python program)")
     parser.add_argument("--version", action="store_true", help="print the version and exit")
     sub = parser.add_subparsers(dest="command")
 
@@ -65,13 +82,28 @@ def _build_parser(arm: str | None = None) -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    program = Path(sys.argv[0])
+    if argv is None:
+        argv = sys.argv[1:]
+        if program.stem == OLD_NAME:
+            # stderr only: a script that reads stdout keeps working.
+            print(f"{OLD_NAME}: this name of the Python program will go, not before actionstate {OLD_NAME_ENDS}: "
+                  f"use {NAME}, which takes the same commands. {OLD_NAME} stays the Go program.", file=sys.stderr)
+
+    command = _go_only(argv)
+    if command:
+        print(f"{NAME}: `{command}` is not in the Python engine ({program}). It is in the Go program "
+              f"{OLD_NAME}: take it from the actionstate release, or run `go install "
+              "github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine@latest`.", file=sys.stderr)
+        return 2
+
     parser = _build_parser()
     args = parser.parse_args(argv)
 
     if args.version:
         from .. import __version__
 
-        print(__version__)
+        print(f"{NAME} {__version__} (Python)")
         return 0
 
     from ..telemetry.record import record_install_seen

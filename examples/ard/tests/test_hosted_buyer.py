@@ -253,6 +253,18 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
     assert os.environ["ARD_SELLERS"] == "hosted"
 
 
+def test_hosted_sellers_left_in_the_shell_never_take_an_msat_run(monkeypatch, capsys, tmp_path):
+    import demo
+    monkeypatch.setattr(demo.packs, "engine", lambda: None)
+    monkeypatch.setattr(demo.packs, "skills_checkout", lambda: None)
+    monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
+    monkeypatch.setattr(demo.pay, "from_env", lambda rail: (_ for _ in ()).throw(AssertionError("no rail is built")))
+    monkeypatch.setenv("ARD_SELLERS", "hosted")  # left by an earlier run, with no --hosted
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    assert demo.cmd_run(demo.parser().parse_args(["run", "--rail", "fake", "--home", str(tmp_path)])) == 2
+    assert "the hosted sellers take US dollars" in capsys.readouterr().out
+
+
 def test_demo_run_hosted_refuses_a_real_rail_before_anything_starts(monkeypatch, capsys, tmp_path):
     import demo
     monkeypatch.setattr(demo.packs, "engine", lambda: None)
@@ -260,10 +272,10 @@ def test_demo_run_hosted_refuses_a_real_rail_before_anything_starts(monkeypatch,
     monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
     monkeypatch.setattr(demo, "Script", lambda *a, **k: (_ for _ in ()).throw(AssertionError("nothing starts")))
     monkeypatch.setattr(demo.pay, "from_env", lambda rail: (_ for _ in ()).throw(AssertionError("no rail is built")))
-    for rail in ("local", "lightning", "ucp"):
+    for rail in ("local", "lightning", "fake"):  # the msat rails (#2133)
         args = demo.parser().parse_args(["run", "--hosted", "--rail", rail, "--home", str(tmp_path)])
         assert demo.cmd_run(args) == 2
-    assert "simulated rail only" in capsys.readouterr().out
+    assert "the hosted sellers take US dollars" in capsys.readouterr().out
 
 
 def test_a_hosted_script_keeps_the_stage_for_the_catalog_and_starts_no_seller(monkeypatch, tmp_path):
@@ -739,22 +751,32 @@ def test_the_allowance_is_not_read_from_a_seller_on_this_computer(monkeypatch, t
 
 def test_runbook_dns_guides_the_guest_by_what_run_4_says():
     """#979: the hosted Kestrel's card can make it LIMIT, so the page names that line, what to pick instead and the pick
-    line for it, each as the code says it."""
+    line for it, each as the code says it on the dollar rail (evidencebook#2133), the hosted sellers' one rail."""
+    import subprocess
+    import sys
     from pathlib import Path
-    from types import SimpleNamespace
 
-    import screens
-    from cast import SELLERS
-
-    text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK-DNS.md").read_text().split())
-    limited = SimpleNamespace(verdict="LIMIT", cap_msat=10, price_msat=SELLERS["kestrel"]["price_msat"], reasons=["band-history"], own=SimpleNamespace(rulings=[]))
-    assert screens.decision_line(limited, SimpleNamespace(card={})) in text
-    alder = SELLERS["alder"]
-    # the whole of Run 5, so the Alder pick stays conditional on Alder's own GO and "neither" stays a stop
-    assert (f'Run 5. If Kestrel reads Good to buy, do Run 5 as written. If Kestrel does not read Good to buy and Alder does, type "Pick {alder["label"]}" '
-            f'instead. **Expect:** "Going with {alder["label"]} at {screens.msat(alder["price_msat"])}." '
-            'If Kestrel does not read Good to buy and Alder reads "Needs your OK" (its 2 sat is over your per-order limit), it can '
-            f'still be bought: type "Pick {alder["label"]}" and answer Buy anyway to its payment question (Run 6). '
+    ard_dir = Path(__file__).resolve().parents[1]
+    text = " ".join((ard_dir / "RUNBOOK-DNS.md").read_text().split())
+    probe = f"""
+import json, pathlib
+from types import SimpleNamespace
+import pack, screens
+from cast import SELLERS
+p = pack.Pack("x", "1", "d", pathlib.Path({str(ard_dir.parent.parent / "packs/ard-demo-buyer/compiled/pack-definition.json")!r}), 0)
+a = SimpleNamespace(verdict="LIMIT", cap_msat=p.ceiling_msat("T0"), price_msat=SELLERS["kestrel"]["price_msat"], reasons=["band-history"],
+                    own=SimpleNamespace(rulings=[]))
+print(json.dumps([screens.decision_line(a, SimpleNamespace(card={{}})), SELLERS["alder"]["label"],
+                  *(screens.msat(SELLERS[n]["price_msat"]) for n in ("alder", "kestrel"))]))
+"""
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ard_dir, env={**os.environ, "ARD_RAIL": "ucp"}, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    limited, alder, alder_price, kestrel_price = json.loads(out.stdout.splitlines()[-1])
+    assert limited in text and f"{alder} at {alder_price} and Kestrel Print at {kestrel_price}" in text
+    # the whole of Run 5, so the Alder pick stays conditional on what Alder itself reads and "neither" stays a stop
+    assert (f'Run 5. If Kestrel reads Good to buy, do Run 5 as written. If Kestrel does not read Good to buy and Alder reads "Needs your OK" '
+            f'(its {alder_price} is over your per-order limit), it can still be bought: type "Pick {alder}" instead and answer Buy anyway to its '
+            f'payment question (Run 6). **Expect:** "Going with {alder} at {alder_price}." '
             "If neither reads Good to buy or Needs your OK, nothing can be bought: stop here") in text
 
 

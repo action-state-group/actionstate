@@ -6,11 +6,10 @@
   "safetyassert": 1
  },
  "deal/go/dealprofile": {
-  "noadhoctypeswitch": 7,
-  "noanyreturn": 2,
+  "noadhoctypeswitch": 3,
+  "noanyreturn": 1,
   "noerrorassert": 1,
-  "noreflect": 1,
-  "nountypedmap": 20,
+  "nountypedmap": 3,
   "safetyassert": 1
  },
  "deal/go/dealprofile/xdealv1": {
@@ -28,8 +27,8 @@
   "noanyreturn": 10,
   "nomonkeypatch": 245,
   "noreflect": 5,
-  "nountypedmap": 408,
-  "safetyassert": 72
+  "nountypedmap": 406,
+  "safetyassert": 71
  },
  "deal/go/test/interop/caller-sealed": {
   "safetyassert": 1

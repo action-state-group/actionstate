@@ -206,6 +206,7 @@ def append_line(path, value):
         data = (("\n" if torn else "") + json.dumps(value) + "\n").encode()
         if os.write(fd, data) != len(data):
             raise AgreementError(f"{path}: a short write; stopping before any call it would leave unrecorded")
+        os.fsync(fd)  # on disk before the call it announces is made
     finally:
         os.close(fd)
 

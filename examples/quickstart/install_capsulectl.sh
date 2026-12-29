@@ -62,6 +62,25 @@ refused_note() {
   "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -r '.refused // [] | .[] | "note: capsulectl refuses another plugin: \(.)"' >&2 || true
 }
 
+# say_found <version> <why>: before anything is replaced, which capsulectl this machine has, which this installs and why
+# (actionstate#3875). Another one on PATH is named too: this writes ~/.local/bin only.
+say_found() {
+  local target="$HOME/.local/bin/capsulectl" on_path
+  if [ -e "$target" ]; then
+    echo "found capsulectl $(found_version "$target") at $target; replacing it with $1, $2"
+  else
+    echo "no capsulectl at $target; installing $1, $2"
+  fi
+  on_path=$(type -P capsulectl) || return 0  # the file, not a function or alias of that name
+  [ "$on_path" -ef "$target" ] || echo "note: capsulectl on your PATH is $on_path ($(found_version "$on_path")); this installs to $target and leaves that one as it is"
+}
+found_version() {
+  local out
+  out=$("$1" --version 2>/dev/null) && [[ $out == "capsulectl "* ]] || { echo "of an unreadable version"; return 0; }
+  out=${out#capsulectl }
+  echo "${out%% *}"
+}
+
 # ---- --main --------------------------------------------------------------------------------------------------------
 die() { echo "install_capsulectl.sh: $*" >&2; exit 1; }
 # linked <go version -m output> <module> <folder>: the binary was built with that module replaced by that folder
@@ -227,6 +246,7 @@ install_main() {
   done
   (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; install_set) >/dev/null \
     || die "capsulectl does not load the book plugin built from evidencebook main ($eb) on capsule-evidence main ($CAPSULE_CLI_COMMIT); the installed one is unchanged"
+  say_found "$CORE_V" "capsule-evidence's main, which these plugins were just built with"
   install_set || die "capsulectl does not load the book plugin just installed, or refuses its view (capsulectl plugin ls says why)"
   install -m 755 "$D/bin/capsule-engine" "$HOME/.local/bin/capsule-engine" || die "could not install capsule-engine into ~/.local/bin"
   refused_note
@@ -338,6 +358,7 @@ install_company() {
     echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and ten plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: already installed"
     return 0
   fi
+  say_found "$CORE_V" "the version release $CAPSULECTL_TAG's plugins are built for"
   fetch_asset "capsulectl-$CORE_V-$P" core
   for n in book "${COMPANY_PLUGINS[@]}"; do
     fetch_asset "capsulectl-$n-$V-$P" company

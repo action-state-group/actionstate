@@ -5,7 +5,7 @@ package dealprofile
 import (
 	"encoding/json"
 	"fmt"
-	"reflect"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -37,7 +37,7 @@ func CheckChain(records []any) (err error) {
 		docs[i] = m
 	}
 	defer func() {
-		switch p := recover().(type) {
+		switch p := recover().(type) { //nolint:antislop // recover returns any value; a rule, a runtime error and an accessor each panic with another kind
 		case nil:
 		case chainFail:
 			err = &StageError{Stage: StageChain, Detail: string(p)}
@@ -71,9 +71,9 @@ func failAt(i int, format string, args ...any) {
 // member and a null are alike, a member of another type reads as absent.
 type obj = map[string]any
 
-func block(r obj) obj { return mp(r[Profile]) }
+func block(r obj) obj { return mp(r[Profile]) } //nolint:antislop // copies_test.go calls it with this signature; the chain rules read a record as received: any JSON value, unknown members kept, absent told from null
 
-func mp(v any) obj {
+func mp(v any) obj { //nolint:antislop // copies_test.go calls it with this signature; it takes any JSON value: one that is no object reads as absent
 	m, _ := v.(map[string]any)
 	return m
 }
@@ -88,13 +88,13 @@ func str(v any) string {
 	return s
 }
 
-func has(m obj, k string) bool { _, ok := m[k]; return ok }
+func has(m obj, k string) bool { _, ok := m[k]; return ok } //nolint:antislop // presence of a member of the record as received, which a struct field would not keep for a null
 
 // same is JSON equality as the checker's == reads it: an integer written -0
 // is the integer 0 (the record-level stages let it through, and Python's
 // parser makes it 0), and the other numbers are equal when written alike.
 func same(a, b any) bool {
-	switch x := a.(type) {
+	switch x := a.(type) { //nolint:antislop // JSON equality over any two JSON values
 	case json.Number:
 		y, ok := b.(json.Number)
 		return ok && zeroed(x) == zeroed(y)
@@ -122,7 +122,7 @@ func same(a, b any) bool {
 		}
 		return true
 	}
-	return reflect.DeepEqual(a, b)
+	return a == b
 }
 
 func zeroed(n json.Number) json.Number {
@@ -133,7 +133,7 @@ func zeroed(n json.Number) json.Number {
 }
 
 func truthy(v any) bool {
-	switch x := v.(type) {
+	switch x := v.(type) { //nolint:antislop // truthiness of any JSON value, as the reference checker reads it
 	case nil:
 		return false
 	case bool:
@@ -151,22 +151,17 @@ func truthy(v any) bool {
 	return true
 }
 
+// num is the integer a decoded record holds.
 func num(v any) int64 {
-	switch x := v.(type) {
-	case json.Number:
-		n, err := x.Int64()
-		if err != nil {
-			panic(fmt.Sprintf("%v is not an integer", x))
-		}
-		return n
-	case float64:
-		return int64(x)
-	case int:
-		return int64(x)
-	case int64:
-		return x
+	x, ok := v.(json.Number)
+	if !ok {
+		panic(fmt.Sprintf("%v is not a number", v))
 	}
-	panic(fmt.Sprintf("%v is not a number", v))
+	n, err := x.Int64()
+	if err != nil {
+		panic(fmt.Sprintf("%v is not an integer", x))
+	}
+	return n
 }
 
 func contains(list any, v any) bool {
@@ -178,11 +173,11 @@ func contains(list any, v any) bool {
 	return false
 }
 
-func ref(d string) obj {
+func ref(d string) obj { //nolint:antislop // it joins a view and is compared by same with refs read as decoded JSON, where a struct would read as absent
 	return obj{"type": "deal-record", "digest_alg": "SHA-256", "digest": d}
 }
 
-func digestOf(r obj) string {
+func digestOf(r obj) string { //nolint:antislop // the digest is over the record as received, every member of it
 	d, err := Digest(r)
 	if err != nil {
 		panic(err)
@@ -201,7 +196,7 @@ func indexOf(list []string, d string) int {
 // viewOf is a typed record as the §6 rules read it (the reference checker's
 // typed_view): its header as a block, and its body under the names those
 // rules use. Digests are always computed over the record itself.
-func viewOf(rec obj) obj {
+func viewOf(rec obj) obj { //nolint:antislop // it moves and renames members of a record as received, keeping the body's values and which are present
 	t := str(rec["type"])
 	body := obj{}
 	for k, v := range mp(rec["body"]) {
@@ -254,7 +249,7 @@ func viewOf(rec obj) obj {
 	return obj{Profile: blk, "body": body}
 }
 
-func readable(r obj) obj {
+func readable(r obj) obj { //nolint:antislop // the chain rules read a record as received: any JSON value, unknown members kept, absent told from null
 	if isTyped(r) {
 		return viewOf(r)
 	}
@@ -283,7 +278,7 @@ var (
 // checkHandover is terms.handover (§6 rule 14) on one record: a member of
 // the set, on a deal where the user sells, and only in the terms of an offer
 // or commit check, a baseline or a sale. It returns the refusal, or "".
-func checkHandover(rec obj, partyRole string) string {
+func checkHandover(rec obj, partyRole string) string { //nolint:antislop // the chain rules read a record as received: any JSON value, unknown members kept, absent told from null
 	b, body := block(rec), mp(rec["body"])
 	t := str(b["record_type"])
 	intent := mp(body["intent"])
@@ -561,7 +556,7 @@ type dealChain struct {
 	latestOffer   int
 	accepted      int
 	closedFinal   int
-	b, body       obj
+	b, body       obj //nolint:antislop // the record being read, as received: see block and mp
 	t             string
 	byRel         map[string][]int
 
@@ -586,7 +581,7 @@ var allowedRels = map[string][]string{
 func (c *dealChain) fail(format string, args ...any) { failAt(c.i, format, args...) }
 
 func (c *dealChain) rt(k int) string  { return str(block(c.docs[k])["record_type"]) }
-func (c *dealChain) bodyOf(k int) obj { return mp(c.docs[k]["body"]) }
+func (c *dealChain) bodyOf(k int) obj { return mp(c.docs[k]["body"]) } //nolint:antislop // the chain rules read a record as received: any JSON value, unknown members kept, absent told from null
 
 // one is the checker's `one`: the index of the record the rel names, at most
 // (or exactly) one, of one of the types.
@@ -797,7 +792,7 @@ func (c *dealChain) verifyBasis(jv, ja int, amount any, at string) {
 	}
 }
 
-func (c *dealChain) limitsInForce() obj {
+func (c *dealChain) limitsInForce() obj { //nolint:antislop // compared by same with limits_in_force as received, where a member not stated is absent
 	out := obj{}
 	if c.maxTotal != nil {
 		out["max_total_minor"] = c.maxTotal
@@ -814,18 +809,15 @@ func (c *dealChain) limitsInForce() obj {
 	return out
 }
 
-func (c *dealChain) withoutUnknownBounds(d any) any {
-	m := mp(d)
-	if c.boundsKnown {
-		return m
+// limitsAre is whether stated, a limits object as received, is want; when the
+// bounds in force are unknown, a bounds commitment it states is not compared.
+func (c *dealChain) limitsAre(stated, want any) bool {
+	m := mp(stated)
+	if !c.boundsKnown {
+		m = maps.Clone(m)
+		delete(m, "bounds_commitment")
 	}
-	out := obj{}
-	for k, v := range m {
-		if k != "bounds_commitment" {
-			out[k] = v
-		}
-	}
-	return out
+	return same(m, want)
 }
 
 func (c *dealChain) hasIntentBetween(j int) bool {

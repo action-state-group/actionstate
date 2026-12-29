@@ -169,9 +169,8 @@ func TestBuildChartsRefusalAndNoPermalink(t *testing.T) {
 
 // viewsDir holds capsule-viewer's committed month bundle and the five view
 // entries its goldens draw (ts/test/testdata/views at go/v0.12.0). The bundle
-// is not a verifiable one, so the tests read its dataset and hand the filled
-// entries to the viewer's emitter; Build's own verification is covered by the
-// presentation fixtures.
+// here is made again from its records, so that it verifies and Build takes it
+// (month_fixture_test.go; actionstate#3580).
 const viewsDir = "testdata/views"
 
 func viewFixtures(t *testing.T) (map[string]interface{}, []json.RawMessage) {
