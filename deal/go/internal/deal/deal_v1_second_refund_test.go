@@ -66,6 +66,13 @@ func TestASecondRefundReceived(t *testing.T) {
 	pending := dealRun(t, refund("73", "pending", "--second-refund-after", second)...)["digest"].(string)
 	dealRun(t, refund("73", "settled", "--supersedes", pending)...)
 	assert.Equal(t, []int64{2000, 2000, 500}, credited(t, h))
+	// The pending observation was replaced: its repeat, with or without the
+	// word that named it, is not answered as received (#3530).
+	before := dealBookLen(t, h.dealID)
+	for _, again := range [][]string{refund("73", "pending", "--second-refund-after", second), refund("73", "pending")} {
+		assert.Contains(t, v1Err(t, again...), "since been replaced")
+	}
+	assert.Equal(t, before, dealBookLen(t, h.dealID))
 }
 
 // The same amount twice with one reference is two refunds only on the

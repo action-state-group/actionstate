@@ -711,6 +711,9 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 // time, and no later record stating the same rows. Every candidate is
 // compared, not only the first with the same body.
 func (s *Store) sealedPayeeLike(ctx context.Context, a *actDeal, body xdealv1.SettleBody, marks []string, member json.RawMessage) (int, error) {
+	// A leg nothing replaced answers first. A replaced one is found whatever
+	// was stated since, so that its repeat is not sealed anew.
+	replaced := 0
 	for i, r := range a.book {
 		if r.Block.RecordType != xdealv1.TypeSettle {
 			continue
@@ -719,18 +722,39 @@ func (s *Store) sealedPayeeLike(ctx context.Context, a *actDeal, body xdealv1.Se
 		if err != nil {
 			return 0, err
 		}
-		if !same || statedAfter(a.book, i, body.Statements) {
+		if !same {
+			continue
+		}
+		d, err := xdealv1.Digest(r)
+		if err != nil {
+			return 0, err
+		}
+		gone := superseder(a.book, d) >= 0
+		if !gone && statedAfter(a.book, i, body.Statements) {
 			continue
 		}
 		held, err := s.SettlementAt(ctx, a.d, i+1)
 		if err != nil {
 			return 0, err
 		}
-		if sameButObservedAt(held, member) {
+		if !sameButObservedAt(held, member) {
+			continue
+		}
+		if !gone {
 			return i + 1, nil
 		}
+		replaced = i + 1
 	}
-	return 0, nil
+	return replaced, nil
+}
+
+// superseder is the place of the leg that supersedes the record of digest d,
+// -1 where none does.
+func superseder(book []xdealv1.Record, d string) int {
+	return slices.IndexFunc(book, func(r xdealv1.Record) bool {
+		b, ok := settleOf(r)
+		return ok && b.Supersedes != nil && b.Supersedes.Digest == d
+	})
 }
 
 // CodeLegReplaced: a repeated observation of a payment was later replaced,
@@ -747,10 +771,7 @@ func (s *Store) refuseReplaced(ctx context.Context, a *actDeal, seq int) error {
 		if err != nil {
 			return err
 		}
-		i := slices.IndexFunc(a.book, func(r xdealv1.Record) bool {
-			b, ok := settleOf(r)
-			return ok && b.Supersedes != nil && b.Supersedes.Digest == d
-		})
+		i := superseder(a.book, d)
 		if i < 0 {
 			break
 		}
@@ -854,6 +875,11 @@ func (s *Store) cashAlready(ctx context.Context, a *actDeal, body xdealv1.Settle
 		}
 	}
 	if found < 0 {
+		// Every record of this cash was replaced: the same call again is not
+		// a new receipt.
+		if len(seqs) > 0 && after == "" {
+			return Acted{}, false, coded(CodeCashCorrected, "", "Not recorded: you already recorded this cash, and that record was later corrected. If this is another payment, say so.")
+		}
 		return Acted{}, false, nil
 	}
 	rec := a.book[seqs[found]-1]

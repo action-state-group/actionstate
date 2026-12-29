@@ -1210,22 +1210,39 @@ func TestARepeatOfAReplacedObservationIsNotAReceipt(t *testing.T) {
 			assert.Equal(t, b, dealRun(t, bArgs...)["digest"], "nothing replaced it yet")
 			cArgs := seen("failed", b)
 			c := dealRun(t, cArgs...)["digest"].(string)
-			records := func() (n int) {
-				withSession(t, func(s *dealSession) {
-					journal, err := s.v1DealJournal(t.Context(), h.dealID)
-					require.NoError(t, err)
-					n = len(journal)
-				})
-				return n
-			}
-			before := records()
+			before := dealBookLen(t, h.dealID)
 			for _, again := range [][]string{bArgs, seen("pending", "")} {
 				msg := v1Err(t, again...)
 				assert.Contains(t, msg, "since been replaced")
 				assert.Contains(t, msg, "latest one says failed")
 			}
-			assert.Equal(t, before, records(), "nothing is sealed")
+			assert.Equal(t, before, dealBookLen(t, h.dealID), "nothing is sealed")
 			assert.Equal(t, c, dealRun(t, cArgs...)["digest"], "the latest one is answered as before")
+		})
+	}
+}
+
+// The same holds where the observation that replaced it states the same row,
+// and where a first cash receipt was corrected.
+func TestAReplacedReceiptIsNotSealedAnew(t *testing.T) {
+	for name, c := range map[string]struct{ ref, first, then []string }{
+		"restated row": {[]string{"--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash},
+			[]string{"--statement", "paid_as_agreed=met"}, []string{"--statement", "paid_as_agreed=not_met"}},
+		"corrected cash": {ref: []string{"--payment-ref-type", xdealv1.CashType}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := agreedBoth(t, offerTo)
+			seen := func(status string, extra ...string) []string {
+				args := append([]string{"settle", "--deal", h.dealID}, c.ref...)
+				args = append(args, "--received", "4500", "--receive-fee", "0", "--status", status, "--out", filepath.Join(t.TempDir(), status+".json"))
+				return append(args, extra...)
+			}
+			first := seen("settled", c.first...)
+			a := dealRun(t, first...)["digest"].(string)
+			dealRun(t, seen("failed", append([]string{"--supersedes", a}, c.then...)...)...)
+			before := dealBookLen(t, h.dealID)
+			assert.NotEmpty(t, v1Err(t, first...))
+			assert.Equal(t, before, dealBookLen(t, h.dealID), "nothing is sealed")
 		})
 	}
 }
