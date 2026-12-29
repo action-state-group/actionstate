@@ -1,0 +1,1 @@
+- The demo sellers' disclosure pack no longer says the other party to a deal may ask for the seller's records of it.
