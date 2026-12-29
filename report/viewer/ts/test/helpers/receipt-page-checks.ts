@@ -406,7 +406,8 @@ export function violations(
       seen.add(name);
       out.push(`tool-name-above-for-checkers:${name} (…${near(t)}…)`);
     }
-    const hex = LONG_HEX.exec(m.above);
+    // The text the context is cut from, so the two indexes agree.
+    const hex = LONG_HEX.exec(aboveText);
     if (hex !== null) out.push(`long-hex-above-for-checkers (…${near(hex)}…)`);
   }
   for (const c of headlineContradictions(m.headline))
