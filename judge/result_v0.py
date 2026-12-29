@@ -75,7 +75,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from rollup import CASE_SEPARATOR, RollupError, all_required_met, refuse_unknown_verdicts  # noqa: E402
-from day_record import merge_day_records  # noqa: E402
+from day_record import date_time_match, merge_day_records  # noqa: E402
 # resolve_contract_ref lives with the published contracts it names (compiler/published_contracts.py) and is
 # re-exported here for the Result producers that import it from this module.
 from published_contracts import (PublishedContractError, is_published, requirement_dates,  # noqa: E402,F401
@@ -108,8 +108,6 @@ def _digest_ref(hex_digest):
 
 
 _DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
-_DATE_TIME = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.[0-9]+)?"
-                        r"(?:([Zz])|([+-])([0-9]{2}):([0-9]{2}))")
 
 
 def applies_from_date(value, where="applies_from"):
@@ -130,12 +128,10 @@ def as_of_date(generated_at):
     with an offset (`T` and `Z` in either case), ASCII digits, a real local date and time (no leap
     second, hour and offset hours at most 23, local year from 0001), its UTC date in years 0001 to
     9999. RollupError otherwise."""
-    match = _DATE_TIME.fullmatch(generated_at) if isinstance(generated_at, str) else None
+    match = date_time_match(generated_at)
     try:
         y, mo, d, h, mi, s = (int(g) for g in match.groups()[:6])
         sign, oh, om = match.group(8), int(match.group(9) or 0), int(match.group(10) or 0)
-        if h > 23 or mi > 59 or s > 59 or oh > 23 or om > 59:
-            raise ValueError
         offset = datetime.timedelta(hours=oh, minutes=om)
         return (datetime.datetime(y, mo, d, h, mi, s) - (-offset if sign == "-" else offset)).date().isoformat()
     except (AttributeError, ValueError, OverflowError):
