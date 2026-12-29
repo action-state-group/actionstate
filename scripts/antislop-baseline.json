@@ -1,6 +1,6 @@
 {
  "deal/go": {
-  "nomonkeypatch": 69,
+  "nomonkeypatch": 72,
   "noreflect": 1,
   "nountypedmap": 11,
   "safetyassert": 1
