@@ -58,7 +58,7 @@
     "sentence.undecided": "{n} are not settled yet.",
     "sentence.undecided.one": "{n} is not settled yet.",
     "undecided.legend": "Not settled yet means: it is too early to say, the result can still be contested, the other side hasn't answered, or the two records differ.",
-    "disputes.open.none": "No dispute is open.",
+    "disputes.open.none": "No recorded dispute is open.",
     "disputes.open.one": "{n} dispute is open.",
     "disputes.open.many": "{n} disputes are open.",
     "heading.sizes": "Size range",
