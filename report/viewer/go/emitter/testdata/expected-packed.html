@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HWYRwwi9rzaCdZU5zmg7sYOoYRLhjGlHKlM/eoq9ixU=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-aQNt67DfhY7PjoRDPNK9zl+qaPVdXNGLT7a8Eh6WG1o='; style-src 'sha256-wVQ5V32EfLk0T/u+JYdtHObCG6ziGeYKRydjFtuqB/0=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HWYRwwi9rzaCdZU5zmg7sYOoYRLhjGlHKlM/eoq9ixU=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-aQNt67DfhY7PjoRDPNK9zl+qaPVdXNGLT7a8Eh6WG1o='; style-src 'sha256-xCptsH+0TF1+IqjTc77Jvb035gxmE4RQlBbGD1w+Psk=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Evidence Graph</title>
     <style>
@@ -179,23 +179,20 @@
         }
       }
       /* END GENERATED DARK PAIRS */
-      /* A report page (the page the runtime gives the report chrome, a
-         #app.cv-shell-chrome) follows the reader's colour scheme on screen:
-         the reader's dark setting turns it dark, as the History pages and a
-         receipt under a host that declares one do (capsule-viewer#1275,
-         #878). :where() keeps it at no specificity, so a scheme the host
-         declares wins; it is not put on #app, whose body would stay light.
-         A receipt and the other pages declare none and stay as they were. The
-         report/v1 rules page and the evaluation summary have no chrome class;
-         their report styles element marks them. */
+      /* Every page this shell emits follows the reader's colour scheme on
+         screen (#2306): the canvas, the kit tokens and the shell colours are
+         light-dark(). :where() keeps the root rule at no specificity, so a
+         scheme the host declares wins. It is on html from the first paint, not
+         keyed on anything a module draws: a scheme that changes mid-draw makes
+         the frame check refuse the page. #app inherits it, so a host's scheme
+         also wins over the report page sheet's own rule on #app (that rule is
+         for a host that gives the page no shell). Print is light (below). */
       @media screen {
-        :where(
-          html:has(
-            > body > #app.cv-shell-chrome,
-            > body > #app > style[data-report-page-css]
-          )
-        ) {
+        :where(html) {
           color-scheme: light dark;
+        }
+        #app {
+          color-scheme: inherit;
         }
       }
       :where(html) {
@@ -493,7 +490,7 @@
   </head>
   <body>
     <!-- prettier-ignore -->
-    <noscript><p>This page needs scripts to show the report. A version without scripts can be built from the same bundle with render-report --format static.</p></noscript>
+    <noscript><p>This page needs scripts to show the report. A copy that needs no scripts can be made from the file this page was made from.</p><details><summary>Technical details</summary><p><code>render-report --format static</code></p></details></noscript>
     <div id="app"></div>
     <!-- prettier-ignore -->
     <script type="application/x-aac-bundle-deflate">__PACKED_BLOCK__</script>
