@@ -561,7 +561,8 @@ It exits as `capsule-evidence verify --bundle` does: 0 VALID, 2 INCOMPLETE,
 every record of a ledger's evidence file as one row, with the actor's lineage
 label, the verdict, the effect, the chain label, each gate check and the time;
 refusals are marked and counted. A record refused by policy whose action ran
-reads "executed, policy refused"; a dispatched effect with no confirmation
+reads "executed, policy refused", and the Refusals tile says how many of the
+refused were executed anyway; a dispatched effect with no confirmation
 reads `dispatched_unconfirmed`, never "applied".
 
 - **The page is drawn over the ledger's evidence file.** The ledger's

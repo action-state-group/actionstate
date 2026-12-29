@@ -1,0 +1,1 @@
+- The ledger page's Refusals tile now says how many refused actions were executed anyway, so the count does not read as "nothing was done" (actionstate#4018).
