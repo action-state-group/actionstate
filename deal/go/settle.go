@@ -646,6 +646,9 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 	if err != nil {
 		return Acted{}, err
 	}
+	if body.Rail, err = a.holdToTest(in.Rail, ref.Type); err != nil {
+		return Acted{}, err
+	}
 	if ref.Type == xdealv1.CashType && in.Rail != "" {
 		return Acted{}, fieldError("rail", " is left out for cash, which runs on no rail and is never simulated")
 	}

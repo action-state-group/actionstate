@@ -2909,6 +2909,7 @@ func dealCheckCommand() *cobra.Command {
 			labelOptions(words, &result, snap, state)
 			cardState := state
 			cardState.offerConditions = s.offerConditions(ctx, dealID)
+			cardState.shopSaysTest = s.v1 && s.shopSaysTest(ctx, dealID)
 			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
 			card := checkCard(words, cardState, snap, result, events)
 			if card.Why, err = s.sayPaidToAnotherPayee(ctx, words, state, snap, card.Why); err != nil {
