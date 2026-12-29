@@ -137,7 +137,8 @@ func replacementRead(first BookRead, ag AgreeBody, x ReportReplacementBook) (Rep
 		}
 		theirs, ok := asAgree(target.Record.Body)
 		if !ok || theirs.Kind != KindAgreement || target.Seq != 1 || target.KeyID != other ||
-			target.Record.Block.DealID != first.Record.Block.DealID || !sameAgreedDeal(&theirs, &ag) {
+			target.Record.Block.DealID != first.Record.Block.DealID || !sameAgreedDeal(&theirs, &ag) ||
+			theirs.RowsDigest != ag.RowsDigest || theirs.Role != roles[other] || !namesCounterparty(theirs, holder) {
 			return no("replaced is not the other side's agreement of this deal")
 		}
 	}
@@ -173,6 +174,10 @@ func replacementRead(first BookRead, ag AgreeBody, x ReportReplacementBook) (Rep
 		if err := CheckAgreement(b.Record, sent.Record, accepted); err != nil {
 			return no("%s: %v", b.RecordID, err)
 		}
+		// The check above asks this only of an agreement that states a layer.
+		if seen := b.Record.Block.Seen.V; a.Side == SideOfferer && (seen == nil || *seen != accepted) {
+			return no("%s: the offerer's agreement names the acceptor's agreement it holds in seen", b.RecordID)
+		}
 		signer := sent.KeyID
 		if a.Side == SideAcceptor {
 			signer = to
@@ -200,11 +205,14 @@ func replacementRead(first BookRead, ag AgreeBody, x ReportReplacementBook) (Rep
 // agreement, is read as not agreed or left out.
 func replacementOf(first BookRead, ag AgreeBody, held []HeldReplacement) (*ReportReplacement, *ReportReplacementBook) {
 	type one struct {
-		m ReportReplacement
-		b ReportReplacementBook
+		m      ReportReplacement
+		b      ReportReplacementBook
+		closed bool
 	}
-	var agreed, open, closed []one
-	seen := map[string]bool{}
+	// One offer held more than once is one offer: a read with both agreements
+	// stands for it, and it is closed if any of them is.
+	var offers []one
+	at := map[string]int{}
 	for _, h := range held {
 		b := h.ReportReplacementBook
 		if len(b.Agreements) != 2 {
@@ -215,17 +223,29 @@ func replacementOf(first BookRead, ag AgreeBody, held []HeldReplacement) (*Repor
 			b.Agreements = nil
 			m, err = replacementRead(first, ag, b)
 		}
-		if err != nil || seen[m.Offer] {
+		if err != nil {
 			continue
 		}
-		seen[m.Offer] = true
+		i, ok := at[m.Offer]
+		if !ok {
+			at[m.Offer] = len(offers)
+			offers = append(offers, one{m, b, h.Closed})
+			continue
+		}
+		offers[i].closed = offers[i].closed || h.Closed
+		if m.State == ReplacementReplaced && offers[i].m.State != ReplacementReplaced {
+			offers[i].m, offers[i].b = m, b
+		}
+	}
+	var agreed, open, closed []one
+	for _, o := range offers {
 		switch {
-		case m.State == ReplacementReplaced:
-			agreed = append(agreed, one{m, b})
-		case h.Closed:
-			closed = append(closed, one{m, b})
+		case o.m.State == ReplacementReplaced:
+			agreed = append(agreed, o)
+		case o.closed:
+			closed = append(closed, o)
 		default:
-			open = append(open, one{m, b})
+			open = append(open, o)
 		}
 	}
 	pick := func(o one) (*ReportReplacement, *ReportReplacementBook) { return &o.m, &o.b }

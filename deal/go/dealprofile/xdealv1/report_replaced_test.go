@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -27,10 +28,20 @@ type replacement struct {
 
 func newReplacement(t *testing.T, d bundleDeal, proposer *party, dealID string) replacement {
 	t.Helper()
+	return newReplacementWith(t, d, proposer, dealID, nil, nil)
+}
+
+// newReplacementWith is newReplacement with the old agreement's pair another
+// one (nil keeps the deal's) and edit applied to each new agreement.
+func newReplacementWith(t *testing.T, d bundleDeal, proposer *party, dealID string, oldPair []byte, edit func(*Record, *AgreeBody)) replacement {
+	t.Helper()
 	to, target := d.seller, d.buyerAgPair
 	role, toRole := RoleBuyer, RoleSeller
 	if proposer == d.seller {
 		to, target, role, toRole = d.buyer, d.sellerAgPair, RoleSeller, RoleBuyer
+	}
+	if oldPair != nil {
+		target = oldPair
 	}
 	old, err := VerifyBook(target)
 	require.NoError(t, err)
@@ -44,7 +55,7 @@ func newReplacement(t *testing.T, d bundleDeal, proposer *party, dealID string) 
 	offer.Body = &body
 	x := replacement{HeldReplacement: HeldReplacement{ReportReplacementBook: ReportReplacementBook{Offer: proposer.sendOffer(offer)}}}
 	if proposer == d.seller {
-		x.Replaced = d.sellerAgPair
+		x.Replaced = target
 	}
 	sent, err := VerifySent(x.Offer, nil)
 	require.NoError(t, err)
@@ -61,6 +72,9 @@ func newReplacement(t *testing.T, d bundleDeal, proposer *party, dealID string) 
 		rows, err := RowsDigest(body.TermsRows)
 		require.NoError(t, err)
 		a.RowsDigest = rows
+		if edit != nil {
+			edit(&r, &a)
+		}
 		r.Body = &a
 		return p.seal(log+dealID[len("deal-"):]+"000000000000", r)
 	}
@@ -167,6 +181,52 @@ func TestReportReplacement(t *testing.T) {
 		assert.Equal(t, c.want, r.Replacement.State, name)
 	}
 
+	// The offerer's agreement names the acceptor's in seen, whatever it says of
+	// a counterparty layer.
+	unseen := newReplacementWith(t, d, d.buyer, "deal-4444444444444444", nil, func(r *Record, a *AgreeBody) {
+		if a.Side == SideOfferer {
+			a.CounterpartyLayer, a.CounterpartyKey = new(bool), Null[string]{Present: true}
+			r.Block.Seen = Null[string]{Present: true}
+		}
+	})
+	r, _, _ = replacedReport(t, d, dealprofile.AudienceKeep, unseen.HeldReplacement)
+	require.NotNil(t, r.Replacement)
+	assert.Equal(t, ReplacementNotAgreed, r.Replacement.State, "the offerer's agreement names no acceptor's")
+	unseenX := *x.Book.Replacement
+	unseenX.Offer, unseenX.Agreements = unseen.Offer, unseen.Agreements
+
+	// One offer held twice reads as the fuller of the two, in either order.
+	for name, held := range map[string][]HeldReplacement{
+		"half first": {half, mine.HeldReplacement},
+		"full first": {mine.HeldReplacement, half},
+	} {
+		r, _, _ = replacedReport(t, d, dealprofile.AudienceKeep, held...)
+		require.NotNil(t, r.Replacement, name)
+		assert.Equal(t, ReplacementReplaced, r.Replacement.State, name)
+	}
+
+	// The other side's old agreement is one with the holder, to the same rows.
+	stranger := newParty(t, "stranger")
+	var wrongTarget []ReportReplacementBook
+	for _, c := range []struct {
+		name, log string
+		change    func(*AgreeBody)
+	}{
+		{"names a third key", "9", func(a *AgreeBody) { a.CounterpartyKey = Some(stranger.key()) }},
+		{"takes the holder's role", "a", func(a *AgreeBody) { a.Role = RoleBuyer }},
+		{"states other rows", "c", func(a *AgreeBody) { a.RowsDigest = strings.Repeat("0", 64) }},
+	} {
+		old := d.sellerAg
+		a := *d.sellerAg.Body.(*AgreeBody)
+		c.change(&a)
+		old.Body = &a
+		_, oldPair := d.seller.seal("deal/"+strings.Repeat(c.log, 32), old)
+		wrong := newReplacementWith(t, d, d.seller, "deal-5555555555555555", oldPair, nil)
+		r, _, _ = replacedReport(t, d, dealprofile.AudienceCounterparty, wrong.HeldReplacement)
+		assert.Nil(t, r.Replacement, c.name)
+		wrongTarget = append(wrongTarget, wrong.ReportReplacementBook)
+	}
+
 	// The new records carry the new terms: no other copy states or carries it.
 	for _, audience := range []string{dealprofile.AudienceAdjudicator, dealprofile.AudienceAudit} {
 		r, _, x := replacedReport(t, d, audience, mine.HeldReplacement)
@@ -209,6 +269,15 @@ func TestReportReplacement(t *testing.T) {
 	b.Replaced = nil
 	c.Book.Replacement = &b
 	refuse("the other side's offer without its old agreement", cpPair, c, "which is not carried")
+
+	c = x
+	c.Book.Replacement = &unseenX
+	refuse("an offerer's agreement that names no acceptor's", pair, c, "names the acceptor's agreement it holds in seen")
+	for i, name := range []string{"an old agreement that names a third key", "an old agreement that takes the holder's role", "an old agreement to other rows"} {
+		c = cpX
+		c.Book.Replacement = &wrongTarget[i]
+		refuse(name, cpPair, c, "not the other side's agreement of this deal")
+	}
 
 	// A report that states what its records do not show, sealed again.
 	resealed := func(edit func(*ReportReplacement)) ([]byte, ReportBundle) {

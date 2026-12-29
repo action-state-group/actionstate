@@ -678,6 +678,8 @@ def test_replacement_of_counts_one_or_neither():
     assert state((agreed, False)) == read.report["replacement"]
     assert state((offered, False))["state"] == "not_agreed"
     assert state((offered, False), (offered, False))["state"] == "not_agreed"  # one offer, held twice
+    for held in ([(offered, False), (agreed, False)], [(agreed, False), (offered, False)]):
+        assert state(*held) == read.report["replacement"]  # the fuller read stands for the offer
     assert state((offered, True))["state"] == "not_agreed"
     assert state((dict(agreed, agreements=agreed["agreements"][:1]), False))["state"] == "not_agreed"
     assert state((dict(agreed, offer=b"{}"), False)) is None
