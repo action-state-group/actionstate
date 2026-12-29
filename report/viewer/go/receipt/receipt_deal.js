@@ -6658,6 +6658,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         return own(model.checks, name) && model.checks[name].status === "pass";
       });
   }
+  // Whether this page's own list has the witness's failure as a row: a page that does not (a copy shown to others keeps the
+  // holder's witness time to itself) lists only what failed, never a count with no failure in it.
+  function saysWitnessFailed(list) { return list.some(function (c) { return c.key === "witnesses" && c.state === "failed"; }); }
   // A deal copy that failed; the other receipt kinds share these controls and carry no deal checks.
   function failedCopy(model) { return Array.isArray(model.sealed_steps) && model.book_witnessed !== undefined && dealFailure(model).length > 0; }
   function dealVerdictBase(model) {
@@ -8016,7 +8019,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) {
       // The other side's agreement may be in the file though none of its steps is (#4010).
       var half = model.counterparty_half_record;
-      head.push(this.note(w(half === null || half === undefined ? "deal.happened.one_book" : "deal.happened.one_book.agreement"), { "data-one-book": "" }));
+      // "Signed" is said only of a half a check passed; of a half that failed or was not checked the list's checks speak.
+      var carried = half !== null && half !== undefined, state = carried ? this.halfState(model) : null;
+      if (!carried || state === "passed" || state === "reported") head.push(this.note(w(carried ? "deal.happened.one_book.agreement" : "deal.happened.one_book"), { "data-one-book": "" }));
     }
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
     var held = own ? seq(model.held) : [];
@@ -8571,7 +8576,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     self.tipCount = 0;
     // A copy that failed shows no positive answer beside "can't be trusted" (#557): its badges are the failed ones.
     // Where only the witness failed, the other stamps still say what was found, signed or not (#3989).
-    if (verdict.line === "failed" && !witnessOnlyFailure(model)) list = list.filter(function (c) { return c.state === "failed"; });
+    if (verdict.line === "failed" && !(witnessOnlyFailure(model) && saysWitnessFailed(list))) list = list.filter(function (c) { return c.state === "failed"; });
     var shown = list.filter(function (c) { return c.badge !== null; });
     var tips = [];
     // The line between stamps is solid only while every stamp so far is reached (passed or reported by the verifier): "solid
@@ -8682,7 +8687,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var ownCopy = this.ownPage(model);
     var failedPage = verdict.line === "failed";
     // Where only the witness failed, the rest passed: every row is listed, under a count of them (#3990).
-    var witnessOnly = failedPage && witnessOnlyFailure(model);
+    var witnessOnly = failedPage && witnessOnlyFailure(model) && saysWitnessFailed(list);
     if (witnessOnly) failedPage = false;
     // Every check, one row each, with the counts above them (the v14/v11 mocks). Beside the page core, its own list stays in
     // Technical details as the checker's; this one is the reader's, in plain words.

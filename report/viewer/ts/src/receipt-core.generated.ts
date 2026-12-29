@@ -6662,6 +6662,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         return own(model.checks, name) && model.checks[name].status === "pass";
       });
   }
+  // Whether this page's own list has the witness's failure as a row: a page that does not (a copy shown to others keeps the
+  // holder's witness time to itself) lists only what failed, never a count with no failure in it.
+  function saysWitnessFailed(list) { return list.some(function (c) { return c.key === "witnesses" && c.state === "failed"; }); }
   // A deal copy that failed; the other receipt kinds share these controls and carry no deal checks.
   function failedCopy(model) { return Array.isArray(model.sealed_steps) && model.book_witnessed !== undefined && dealFailure(model).length > 0; }
   function dealVerdictBase(model) {
@@ -8020,7 +8023,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) {
       // The other side's agreement may be in the file though none of its steps is (#4010).
       var half = model.counterparty_half_record;
-      head.push(this.note(w(half === null || half === undefined ? "deal.happened.one_book" : "deal.happened.one_book.agreement"), { "data-one-book": "" }));
+      // "Signed" is said only of a half a check passed; of a half that failed or was not checked the list's checks speak.
+      var carried = half !== null && half !== undefined, state = carried ? this.halfState(model) : null;
+      if (!carried || state === "passed" || state === "reported") head.push(this.note(w(carried ? "deal.happened.one_book.agreement" : "deal.happened.one_book"), { "data-one-book": "" }));
     }
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
     var held = own ? seq(model.held) : [];
@@ -8575,7 +8580,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     self.tipCount = 0;
     // A copy that failed shows no positive answer beside "can't be trusted" (#557): its badges are the failed ones.
     // Where only the witness failed, the other stamps still say what was found, signed or not (#3989).
-    if (verdict.line === "failed" && !witnessOnlyFailure(model)) list = list.filter(function (c) { return c.state === "failed"; });
+    if (verdict.line === "failed" && !(witnessOnlyFailure(model) && saysWitnessFailed(list))) list = list.filter(function (c) { return c.state === "failed"; });
     var shown = list.filter(function (c) { return c.badge !== null; });
     var tips = [];
     // The line between stamps is solid only while every stamp so far is reached (passed or reported by the verifier): "solid
@@ -8686,7 +8691,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var ownCopy = this.ownPage(model);
     var failedPage = verdict.line === "failed";
     // Where only the witness failed, the rest passed: every row is listed, under a count of them (#3990).
-    var witnessOnly = failedPage && witnessOnlyFailure(model);
+    var witnessOnly = failedPage && witnessOnlyFailure(model) && saysWitnessFailed(list);
     if (witnessOnly) failedPage = false;
     // Every check, one row each, with the counts above them (the v14/v11 mocks). Beside the page core, its own list stays in
     // Technical details as the checker's; this one is the reader's, in plain words.
@@ -10339,7 +10344,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2adcf02ac2f57728ae50328f9791435378ac232c347b9a3042bb3d6047bd1969",
+      "script_sha256": "d3336c4f5124d999672e2059d94f8e795e9ae8093d6c02f7ade8e738bdc05667",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10386,7 +10391,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6f89e9d34baf01abf7589235d744b9d9e826687d87ef895858a1ed43abb4bad5",
+      "script_sha256": "e4fc83b9468b7648980c74929b897c4adf19346b63c1490b7afbd32d99fecf8d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10432,7 +10437,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b85591957d0a38a4395c01242624a0125c3393cf1f8a591c05c482ed80b733ad",
+      "script_sha256": "a86d14dc40aa8f1f246df0bcc1067a38bd17357741bf0a5faf49b39289e6ab7e",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10480,7 +10485,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "37dae728df16bcaeca28a3fdef29405b1be47a7900ff9f4d0d3d99be1d6232b2",
+      "script_sha256": "84a468e22f7db73999bc8985dc3fe1de03e6fa0f9f2faa3626d1d4f3d0b0d8d9",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10522,7 +10527,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "565ef14db722a0536b3a40bbd218ac0e895d053ed93211cc01a743b8426b6d99",
+      "script_sha256": "b3ff056fd8872edf1bde79e5453fa874519e75e88aa5bf3f6466431adcdc4145",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

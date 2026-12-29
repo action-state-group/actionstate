@@ -3450,21 +3450,28 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     withHalf.extensions["x-deal-v1-counterparty-half"] = {
       bundle: { records: [{ capsule_id: "a".repeat(64) }] },
     };
-    const carried = await draw(withHalf, {
-      assurance: {
-        counterparty_half_record: {
-          record: {
-            value: "a".repeat(64),
-            src: {
-              bundle:
-                "/extensions/x-deal-v1-counterparty-half/bundle/records/0/capsule_id",
+    const carriedWith = async (status) =>
+      draw(withHalf, {
+        assurance: {
+          counterparty_half: status,
+          counterparty_half_record: {
+            record: {
+              value: "a".repeat(64),
+              src: {
+                bundle:
+                  "/extensions/x-deal-v1-counterparty-half/bundle/records/0/capsule_id",
+              },
             },
+            key: null,
+            at: null,
           },
-          key: null,
-          at: null,
         },
-      },
-    });
+      });
+    // A half that failed is not called signed, and the file is not said to lack it.
+    expect(
+      (await carriedWith("failed")).host.L0.querySelector("[data-one-book]"),
+    ).toBeNull();
+    const carried = await carriedWith("verified");
     expect(q(carried.host.L0, "[data-one-book]").textContent).toBe(
       "This file holds one side's records, and the other side's signed agreement.",
     );
@@ -4203,7 +4210,9 @@ describe("a failed deal receipt (#557)", () => {
     expect(q(host.L0, "[data-proof]").textContent).toContain(
       `${count("passed", "reported")} passed, ${count("not-checked")} not checked, ${count("failed")} failed.`,
     );
-    expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
+    expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe(
+      "failed",
+    );
     expect(q(host.L0, '[data-half="other"]').textContent).toContain(
       "The seller's record of the agreement",
     );
@@ -4215,6 +4224,20 @@ describe("a failed deal receipt (#557)", () => {
     expect(
       q(calm.host.L0, "[data-top-line]").getAttribute("data-top-line"),
     ).toBe("settled");
+  });
+
+  it("a page that does not show the witness's failure as a row counts nothing and lists only what failed", async () => {
+    const { host } = await draw(page.bundle(), {
+      assurance: page.assurance,
+      carrier: "report",
+      depth: "L0",
+    });
+    expect(q(host.L0, "[data-proof]").textContent).not.toMatch(
+      /passed|0 failed/,
+    );
+    expect(
+      host.L0.querySelector('[data-state="passed"], [data-state="reported"]'),
+    ).toBeNull();
   });
 
   it("a failed answer of any kind makes the same first screen: a changed step, a missing one, steps that do not line up, the other side's agreement, a verdict with no cause", async () => {
