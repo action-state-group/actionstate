@@ -70,7 +70,12 @@ func Check(record any) error {
 	if err != nil {
 		return err
 	}
-	return check(doc, raw)
+	err = check(doc, raw)
+	var se *StageError
+	if errors.As(err, &se) && se.Stage == StageSchema {
+		se.Unknown = unknownMembers(raw)
+	}
+	return err
 }
 
 // Digest is a record's record digest: lowercase hex SHA-256 over its JCS
@@ -851,7 +856,7 @@ func checkV0Body(v0 any, def string) error {
 		out := stageErr(StageSchema, "the %s body is not v0's %s: %v", strings.TrimPrefix(def, "body_"), def, err)
 		var v *jsonschema.ValidationError
 		if errors.As(err, &v) {
-			out.Unknown = dealprofile.UnknownMembers(v)
+			out.Refused = dealprofile.RefusedMembers(v)
 		}
 		return out
 	}
@@ -908,7 +913,7 @@ func stageSchema(doc any) error {
 		}
 		var leaves []string
 		schemaLeaves(v, &leaves)
-		return &StageError{Stage: StageSchema, Detail: leaves[0], Causes: leaves, Unknown: dealprofile.UnknownMembers(v)}
+		return &StageError{Stage: StageSchema, Detail: leaves[0], Causes: leaves, Refused: dealprofile.RefusedMembers(v)}
 	}
 	return nil
 }

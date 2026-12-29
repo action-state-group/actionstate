@@ -78,6 +78,11 @@ func TestReceiveSaysAFileOfANewerVersion(t *testing.T) {
 	assert.Contains(t, got, "the sent record does not verify: [schema]")
 	assert.NotContains(t, got, "newer version")
 
+	// A known member where it does not go is a fault of this version's, not a
+	// newer one's.
+	got = v1Err(t, "receive", offerWith(t, offer, func(_, terms map[string]any) { terms["deal_id"] = "x" }))
+	assert.NotContains(t, got, "newer version")
+
 	// A forged file with an unknown member is not one of a newer version: its
 	// signature, or what its signature commits, does not verify.
 	unknown := offerWith(t, offer, func(_, terms map[string]any) { terms["refunds"] = 1 })
