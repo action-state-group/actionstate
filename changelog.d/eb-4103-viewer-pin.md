@@ -1,0 +1,1 @@
+- Pages that `capsulectl bundle --html` and `capsulectl presentation build` write are drawn with the v0.51.0 viewer, not one from before that release: a copy whose carried contents were replaced is shown as not trusted (#4103).
