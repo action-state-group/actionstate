@@ -41,7 +41,7 @@ command that prints text unless given `--json` still needs `--json`.
   time-stamp or the independence line in your own words, in any step: when
   the person asks about independence, call the ruling tool. Never say or suggest that this does not matter, and draw no
   conclusion of your own about the adjudicator, the witness or the time-stamps.
-- A ruling against a side rests only on records that side signed itself (Steven, ops u211). A side that did not
+- A ruling against a side rests only on records that side signed itself (Steven's ruling, 2026-11-24). A side that did not
   answer is read from the records it signed that the other side holds; when none of its records was read, the ruling
   cannot go against it, and capsulectl refuses one that would.
 - Never call a party dishonest or say it failed. Say what the ruling found: the row was not met, against that side.

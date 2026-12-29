@@ -37,6 +37,8 @@ import {
   measureGeometry,
   measureWidth,
   openAll,
+  panelCount,
+  showPanel,
   layoutViolations,
   measureLayout,
   specsOf,
@@ -48,6 +50,7 @@ import {
   type MustSee,
   type Viewport,
 } from "./helpers/layout-checks.js";
+import { ARD_RUN } from "./helpers/receipt-deal-v1-pages.js";
 import { MODES } from "./helpers/layout-modes.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
@@ -62,6 +65,7 @@ import {
   WIDTHS,
   type Scheme,
   type VisualPage,
+  dealPage,
 } from "./helpers/visual-pages.js";
 
 function browserPath(): string | undefined {
@@ -1095,10 +1099,31 @@ describe.skipIf(executablePath === undefined)(
         const have = new Set(out.map(key));
         for (const v of shown) if (!have.has(key(v))) out.push(v);
       }
-      for (const [which, w] of [
+      const widths: [string, typeof closed][] = [
         ["closed", closed],
         ["open", opened],
-      ] as const)
+      ];
+      // The seal hints and half pages, one at a time (#2311).
+      const panels = await tab.evaluate(panelCount);
+      for (let i = 0; i < panels; i++) {
+        const panel = await tab.evaluate(showPanel, [i, false] as [
+          number,
+          boolean,
+        ]);
+        expect(panel.shown, `${page.id}: ${panel.name} opened`).toBe(true);
+        if (panel.overflow > 0)
+          out.push(`V3-sideways-scroll:${panel.name} (${panel.overflow}px)`);
+        widths.push([panel.name, await tab.evaluate(measureWidth)]);
+        if (scheme === "dark") {
+          const have = new Set(out.map(key));
+          for (const v of geometryViolations(
+            await tab.evaluate(measureGeometry, [null, true] as const),
+          ))
+            if (!have.has(key(v))) out.push(v);
+        }
+        await tab.evaluate(showPanel, [i, true] as [number, boolean]);
+      }
+      for (const [which, w] of widths)
         if (w.sw !== w.iw)
           out.push(
             `V3-sideways-scroll:${which} (scrollWidth ${w.sw} != ${w.iw}; ${w.wide.join(", ")})`,
@@ -1734,6 +1759,57 @@ describe.skipIf(executablePath === undefined)(
           await tab.context().close();
         }
       }, 120000);
+
+    it("measures the seal hints and the half page, and finds a defect in them (#2311)", async () => {
+      // No visual page draws a half page, so a run that carries both halves stands in.
+      const run = ARD_RUN.find((f) => f.name === "ard-run/kestrel-ruled")!;
+      const twoCopies: VisualPage = {
+        ...visualPages().find((p) => p.id === "receipt-deal")!,
+        id: "receipt-two-copies",
+        html: () =>
+          dealPage(
+            run.bundle() as Record<string, unknown>,
+            run.report() as Record<string, unknown>,
+          ),
+      };
+      const found = new Set<string>();
+      for (const [kind, page] of [
+        ["hint", visualPages().find((p) => p.id === "receipt-deal")!],
+        ["half", twoCopies],
+      ] as const) {
+        const tab = await open(page, 393, "light");
+        try {
+          await tab.evaluate(openAll);
+          for (let i = 0; i < (await tab.evaluate(panelCount)); i++) {
+            const panel = await tab.evaluate(showPanel, [i, false] as [
+              number,
+              boolean,
+            ]);
+            await tab.evaluate(showPanel, [i, true] as [number, boolean]);
+            if (panel.name.includes("half") !== (kind === "half")) continue;
+            const sideways = async () =>
+              (await violations(tab, page, "light")).filter((v) =>
+                v.startsWith(`V3-sideways-scroll:${panel.name}`),
+              );
+            // The panel as drawn holds; with the defect below it does not.
+            expect(await sideways(), `${page.id}: ${panel.name}`).toEqual([]);
+            // Through the CSSOM: the page's policy takes no added stylesheet.
+            await tab.evaluate((id) => {
+              for (const el of document.getElementById(id)!.children)
+                (el as HTMLElement).style.minWidth = "700px";
+            }, panel.name);
+            expect(await sideways(), `${page.id}: ${panel.name}`).not.toEqual(
+              [],
+            );
+            found.add(kind);
+            break;
+          }
+        } finally {
+          await tab.context().close();
+        }
+      }
+      expect([...found]).toEqual(["hint", "half"]);
+    }, 120000);
 
     it("a receipt prints light in a dark host: the shell, the receipt and the record pages (#899)", async () => {
       const page = visualPages().find((p) => p.id === "receipt-provider")!;

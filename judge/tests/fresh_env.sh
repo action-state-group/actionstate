@@ -201,14 +201,15 @@ diff <(jq -c .reports "$work/daily.json") <(jq -c .reports "$work/daily-again.js
 diff "$work/state-before" "$work/state-after" >/dev/null || fail "a second run added records: $(diff "$work/state-before" "$work/state-after")"
 printf 're-run: same %s reports, same Closes, no record added to any book\n' "$CASES"
 
-step "daily-judge-and-close for today: refused before anything is read or judged"
-today=$(date -u +%F)
+step "daily-judge-and-close for a day that has not ended: refused before anything is read or judged"
+# Tomorrow, not today: today ends if the run crosses midnight UTC before the script reads its clock.
+today=$(python3 -c 'from datetime import datetime, timedelta, timezone; print((datetime.now(timezone.utc) + timedelta(days=1)).date())')
 set +e
 daily "$today" >"$work/daily-today.json"
 rc=$?
 set -e
 [[ "$rc" -eq 2 ]] && jq -e '.evidence_unavailable | contains("has not ended")' "$work/daily-today.json" >/dev/null \
-  || fail "the run for today was not refused (exit $rc)"
+  || fail "the run for a day that has not ended was not refused (exit $rc)"
 shelf_state >"$work/state-today"
 diff "$work/state-after" "$work/state-today" >/dev/null || fail "the refused run wrote records"
 

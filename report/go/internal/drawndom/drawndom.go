@@ -45,6 +45,10 @@ func DOM(ctx context.Context, chrome, dir, zone, url string, now time.Time, wait
 	return page, nil
 }
 
+// closeWait is how long Chrome may take to exit after Browser.close: a loaded
+// host has taken more than ten seconds (actionstate#1338).
+const closeWait = time.Minute
+
 func runDrawn(ctx context.Context, chrome, dir, zone, url string, now time.Time, wait time.Duration) (Drawn, error) {
 	// Chrome reads commands on fd 3 and writes replies on fd 4.
 	cmdR, cmdW, err := os.Pipe()
@@ -115,8 +119,8 @@ func runDrawn(ctx context.Context, chrome, dir, zone, url string, now time.Time,
 	}
 	select {
 	case <-exited:
-	case <-time.After(10 * time.Second):
-		killed = errors.New("chrome did not exit within 10s of Browser.close and was killed")
+	case <-time.After(closeWait):
+		killed = fmt.Errorf("chrome did not exit within %s of Browser.close and was killed", closeWait)
 		_ = cmd.Process.Kill()
 		<-exited
 	}
