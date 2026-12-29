@@ -198,6 +198,41 @@ func TestDisputeCopyRefusesAnotherKeptFile(t *testing.T) {
 	assert.NoFileExists(t, out)
 }
 
+// A yes given again after the copy was put on record, as after a write that
+// was cut off, lists it once.
+func TestDisputeCopyRetryIsRecordedOnce(t *testing.T) {
+	dealID := paidByCard(t)
+	out := filepath.Join(t.TempDir(), "d.json")
+	args := []string{"report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7", "--bundle", out}
+	id := dealRun(t, args...)["proposal_id"].(string)
+	var kept []byte
+	var name string
+	withSession(t, func(s *dealSession) {
+		var err error
+		name, err = disputeFileName(s.p, dealID)
+		require.NoError(t, err)
+	})
+	raw, err := os.ReadFile(name)
+	require.NoError(t, err)
+	dealRun(t, append(args, "--confirm", id)...)
+	first, err := os.ReadFile(out)
+	require.NoError(t, err)
+	// As if the process had stopped before the file was written: the proposal
+	// is still there with the sealed copy, and the file is not.
+	var p disputeProposal
+	require.NoError(t, json.Unmarshal(raw, &p))
+	p.Sealed = first[:len(first)-1]
+	kept, err = json.Marshal(p)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(name, kept, 0o600))
+	require.NoError(t, os.Remove(out))
+	dealRun(t, append(args, "--confirm", id)...)
+	again, err := os.ReadFile(out)
+	require.NoError(t, err)
+	assert.Equal(t, string(first), string(again))
+	assert.Len(t, dealRun(t, "disclosures", "--deal", dealID)["disclosures"], 1)
+}
+
 // The other side is refused as the reader by any name or key held for them.
 func TestDisputeReaderIsNotTheOtherSide(t *testing.T) {
 	key := strings.Repeat("e5", 32)

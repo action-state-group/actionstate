@@ -60,10 +60,9 @@ type disputeProposal struct {
 	// Sealed is the copy with the recorded yes, kept until the file is
 	// written, so a failed write records no second yes.
 	Sealed []byte `json:"sealed,omitempty"`
-	// Recorded is set once the copy is listed among the deal's disclosures.
-	Recorded bool `json:"recorded,omitempty"`
-	// RestsOn is what the report rests on, the other side's book included.
-	RestsOn json.RawMessage `json:"rests_on"`
+	// Report is the holder's whole report as it then stood, without the
+	// nonce and the time that differ on every build.
+	Report json.RawMessage `json:"report"`
 	// OtherSide is the other side's name as your opening holds it, if any.
 	OtherSide string `json:"other_side,omitempty"`
 	// Statements are the pack's words for each point, by row id.
@@ -181,13 +180,11 @@ func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, 
 	if err != nil {
 		return none, err
 	}
-	var keys []string
-	if s.label != "" {
-		if keys, err = s.sellerKeys(); err != nil {
-			return none, err
-		}
+	names, keys, err := s.disputeOtherSide(ctx, ag, other)
+	if err != nil {
+		return none, err
 	}
-	if err := checkDisputeReader(req.Reader, ag, []string{other, s.label}, keys, events); err != nil {
+	if err := checkDisputeReader(req.Reader, ag, names, keys, events); err != nil {
 		return none, err
 	}
 	pack, err := readinessPack()
@@ -263,7 +260,7 @@ func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, 
 			Manifest:    manifest, CopyDigest: hex.EncodeToString(copyDigest[:]),
 		}}
 	p.OtherSide = other
-	if p.RestsOn, err = json.Marshal(snap.Report.RestsOn); err != nil {
+	if p.Report, err = disputeReportState(snap.Report); err != nil {
 		return none, err
 	}
 	if p.ID, err = p.id(); err != nil {
@@ -298,11 +295,17 @@ func (s *dealSession) keepDisputeCopy(p disputeProposal) error {
 	return os.WriteFile(name, raw, 0o600)
 }
 
+// disputeReportState is a report without what differs on every build.
+func disputeReportState(r xdealv1.Report) (json.RawMessage, error) {
+	r.Nonce, r.AsOf = "", ""
+	return json.Marshal(r)
+}
+
 // states reports that two builds of a copy would tell its reader the same:
 // the deal book's checkpoint, the records carried and every point.
 func (p disputeProposal) states(other disputeProposal) bool {
-	a, errA := json.Marshal([]any{p.RestsOn, p.Yes.Checkpoints, p.Yes.Manifest, p.Rows, p.Yes.Pack, p.Yes.Side})
-	b, errB := json.Marshal([]any{other.RestsOn, other.Yes.Checkpoints, other.Yes.Manifest, other.Rows, other.Yes.Pack, other.Yes.Side})
+	a, errA := json.Marshal([]any{p.Report, p.Yes.Checkpoints, p.Yes.Manifest, p.Rows, p.Yes.Pack, p.Yes.Side})
+	b, errB := json.Marshal([]any{other.Report, other.Yes.Checkpoints, other.Yes.Manifest, other.Rows, other.Yes.Pack, other.Yes.Side})
 	return errA == nil && errB == nil && bytes.Equal(a, b)
 }
 
@@ -369,17 +372,18 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 	if _, err := os.Lstat(p.Out); !errors.Is(err, os.ErrNotExist) {
 		return none, cli.InputError("the file " + p.Out + " is already there: the copy is written to a new file")
 	}
+	// What the copy states, and who may read it, are asked again at every
+	// yes, a retry of a failed write included: a record sealed since the
+	// proposal, yours or the other side's, changes what a new copy would say.
+	now, err := s.buildDisputeCopy(ctx, req, side)
+	if err != nil {
+		return none, err
+	}
+	if !now.states(p) {
+		return none, errDisputeChanged
+	}
 	file := p.Sealed
 	if file == nil {
-		// A record sealed since the proposal, yours or the other side's,
-		// changes what a new copy would state.
-		now, err := s.buildDisputeCopy(ctx, req, side)
-		if err != nil {
-			return none, err
-		}
-		if !now.states(p) {
-			return none, errDisputeChanged
-		}
 		// Nothing is recorded for a file that cannot be written.
 		probe, err := os.CreateTemp(filepath.Dir(p.Out), ".dispute-*")
 		if err != nil {
@@ -391,37 +395,69 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 		if file, err = s.sealDisputeYes(ctx, p); err != nil {
 			return none, err
 		}
-		if err := s.checkDisputeFile(ctx, p, file); err != nil {
-			return none, err
-		}
-		// Kept before it is put on record: a retry seals no second yes.
-		p.Sealed = file
-		if err := s.keepDisputeCopy(p); err != nil {
-			return none, err
-		}
-	} else if err := s.checkDisputeFile(ctx, p, file); err != nil {
+	}
+	if err := s.checkDisputeFile(ctx, p, file); err != nil {
 		return none, err
 	}
-	if !p.Recorded {
-		// Put on record with the other copies made of the deal, before the
-		// file is written (`deal disclosures`).
-		recipient := p.Reader.Name
-		if recipient == "" {
-			recipient = p.Reader.Key
-		}
-		written := append(slices.Clone(file), '\n')
-		if _, err := s.recordV1Share(ctx, s.p, p.DealID, "bundle", dealprofile.AudienceDispute, recipient, "", written, p.Book); err != nil {
-			return none, err
-		}
-		p.Recorded = true
-		if err := s.keepDisputeCopy(p); err != nil {
-			return none, err
-		}
+	// Kept before it is put on record: a retry seals no second yes.
+	p.Sealed = file
+	if err := s.keepDisputeCopy(p); err != nil {
+		return none, err
+	}
+	if err := s.recordDisputeShare(ctx, p, append(slices.Clone(file), '\n')); err != nil {
+		return none, err
 	}
 	if err := cli.AtomicFile(p.Out, append(file, '\n'), false); err != nil {
 		return none, err
 	}
 	return p, os.Remove(name)
+}
+
+// recordDisputeShare puts the file on record with the other copies made of the
+// deal, before it is written (`deal disclosures`), once: a retry finds it.
+func (s *dealSession) recordDisputeShare(ctx context.Context, p disputeProposal, file []byte) error {
+	listed, err := s.disclosures(ctx, p.DealID, "")
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(file)
+	all, err := json.Marshal(listed["disclosures"])
+	if err != nil {
+		return err
+	}
+	if bytes.Contains(all, []byte(hex.EncodeToString(sum[:]))) {
+		return nil
+	}
+	recipient := p.Reader.Name
+	if recipient == "" {
+		recipient = p.Reader.Key
+	}
+	_, err = s.recordV1Share(ctx, s.p, p.DealID, "bundle", dealprofile.AudienceDispute, recipient, "", file, p.Book)
+	return err
+}
+
+// disputeOtherSide is every name and key held for the other side: the opening's
+// name, and the name and keys of each seller this profile keeps under the
+// agreement's counterparty key, or as this deal's seller.
+func (s *dealSession) disputeOtherSide(ctx context.Context, agreement *xdealv1.AgreeBody, opened string) (names, keys []string, err error) {
+	names = []string{opened, s.label}
+	if agreement.Role != xdealv1.RoleBuyer {
+		return names, nil, nil
+	}
+	stores, err := s.root().profileStores(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, st := range stores[1:] {
+		held, err := st.sellerKeys()
+		if err != nil {
+			return nil, nil, err
+		}
+		if key := agreement.CounterpartyKey.V; st.label == s.label || (key != nil && slices.Contains(held, *key)) {
+			names, keys = append(names, st.label), append(keys, held...)
+		}
+	}
+	return names, keys, nil
 }
 
 // checkDisputeFile checks the file about to be written, new or kept: it is
