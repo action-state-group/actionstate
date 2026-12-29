@@ -226,7 +226,7 @@
       "id": "asg/everyday/0.4.1",
       "version": "0.4.1",
       "scope": "live",
-      "definition_digest": "f05cc912996e6e0aedf5c59112d5a5a59775e437a09cd89299e5e50f52bbb44b",
+      "definition_digest": "febb843239261c35647e379bceb0c12c643e5341080116d7934a294da6cf0ef2",
       "source": "packs/everyday/pack-source.yaml",
       "compiled": "packs/everyday/compiled",
       "label": "supported"

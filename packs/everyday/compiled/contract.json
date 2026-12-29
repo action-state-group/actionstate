@@ -41,7 +41,7 @@
     {
       "id": "r05-spending-limits",
       "profile": "outcome",
-      "statement": "Checks each payment, purchase or booking against two configured limits -- one per action, and one on the operator's rolling 7-day total -- and flags one that exceeds either, recording which. The 7-day total counts every act that was carried out, a booking or a signature as much as a payment, whoever approved it, at the spend its record states; money coming in counts nothing. An earlier act whose spend cannot be read is flagged, since the total would leave it out.",
+      "statement": "Checks each payment, purchase or booking against two limits -- one per action, and one on the operator's rolling 7-day total -- and flags one that exceeds either, recording which. Each limit starts at the pack's figure and stays there until another is set. A limit that is switched off is not compared; with both switched off, this rule checks nothing. The 7-day total counts every act that was carried out, a booking or a signature as much as a payment, whoever approved it, at the spend its record states; money coming in counts nothing. An earlier act whose spend cannot be read is flagged, since the total would leave it out.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's caps check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",
