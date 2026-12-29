@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,9 +39,10 @@ type StageError struct {
 	// Causes are, at the schema stage, every failed leaf of the validation
 	// ("/location: why"); Detail is the first.
 	Causes []string
-	// Refused are, at the schema stage, the members a closed schema refused,
-	// whatever else failed. In a oneOf they may be another branch's members.
-	Refused []string
+	// Refused are, at the schema stage, the paths of the members a closed
+	// schema refused, whatever else failed. In a oneOf they may be another
+	// branch's members.
+	Refused [][]string
 	// Unknown are the members that are the record's only fault and that no
 	// schema of this version holds anywhere (xdealv1.Check sets it): a record
 	// of a newer version. The names are the sender's text.
@@ -485,13 +487,17 @@ func stageSchema(doc any) error {
 	return nil
 }
 
-// RefusedMembers are the member names a validation error's closed schemas
-// refused.
-func RefusedMembers(v *jsonschema.ValidationError) []string {
+// RefusedMembers are the paths, from the validated value, of the members a
+// validation error's closed schemas refused.
+func RefusedMembers(v *jsonschema.ValidationError) [][]string {
 	if k, ok := v.ErrorKind.(*kind.AdditionalProperties); ok && len(v.Causes) == 0 {
-		return k.Properties
+		var paths [][]string
+		for _, n := range k.Properties {
+			paths = append(paths, append(slices.Clone(v.InstanceLocation), n))
+		}
+		return paths
 	}
-	var names []string
+	var names [][]string
 	for _, c := range v.Causes {
 		names = append(names, RefusedMembers(c)...)
 	}

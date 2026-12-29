@@ -856,7 +856,9 @@ func checkV0Body(v0 any, def string) error {
 		out := stageErr(StageSchema, "the %s body is not v0's %s: %v", strings.TrimPrefix(def, "body_"), def, err)
 		var v *jsonschema.ValidationError
 		if errors.As(err, &v) {
-			out.Refused = dealprofile.RefusedMembers(v)
+			for _, p := range dealprofile.RefusedMembers(v) {
+				out.Refused = append(out.Refused, append([]string{"body"}, p...))
+			}
 		}
 		return out
 	}

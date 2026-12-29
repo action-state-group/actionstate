@@ -3,6 +3,7 @@ package xdealv1_test
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -69,4 +70,53 @@ func TestAnUnknownBodyMemberIsNamedInEveryRecordType(t *testing.T) {
 	}
 	t.Log(len(records), seen)
 	assert.GreaterOrEqual(t, len(seen), 6, "%v", seen)
+}
+
+// A refused name is taken out only where it was refused, so the same name as a
+// bad value elsewhere stays a fault; and a typed v0 body names many members.
+func TestAnUnknownMemberHidesNoOtherFault(t *testing.T) {
+	var offer, approval map[string]any
+	require.NoError(t, filepath.WalkDir("../x-deal-v1", func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".json" {
+			return err
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		var doc any
+		if json.Unmarshal(raw, &doc) == nil {
+			for _, o := range objects(doc) {
+				block, ok := o["x-deal-v1"].(map[string]any)
+				if !ok || o["body"] == nil || xdealv1.Check(o) != nil {
+					continue
+				}
+				body := o["body"].(map[string]any)
+				if block["record_type"] == "propose" && body["terms"] != nil {
+					offer = o
+				}
+				if block["record_type"] == "approval" {
+					approval = o
+				}
+			}
+		}
+		return nil
+	}))
+	require.NotNil(t, offer)
+	require.NotNil(t, approval)
+
+	terms := offer["body"].(map[string]any)["terms"].(map[string]any)
+	terms["zz_newer"], terms["conditions"] = 1, map[string]any{"zz_newer": 42}
+	var se *xdealv1.StageError
+	require.True(t, errors.As(xdealv1.Check(offer), &se))
+	assert.Empty(t, se.Unknown)
+
+	body := approval["body"].(map[string]any)
+	var want []string
+	for i := range 12 {
+		name := fmt.Sprintf("zz_%02d", i)
+		body[name], want = "1", append(want, name)
+	}
+	require.True(t, errors.As(xdealv1.Check(approval), &se))
+	assert.Equal(t, want, se.Unknown)
 }

@@ -52,7 +52,9 @@ var decoderRefused = regexp.MustCompile(`unknown field ("(?:[^"\\]|\\.)*")`)
 // Taking them out and checking again, not reading the error tree, keeps a oneOf
 // branch's failures, and a known member in the wrong place, from deciding.
 func unknownMembers(raw []byte) []string {
-	const rounds = 8
+	// The decoder names one member a round: more rounds than this is no newer
+	// version's record.
+	const rounds = 64
 	var found []string
 	for range rounds {
 		doc, cur, err := decode(raw)
@@ -67,24 +69,29 @@ func unknownMembers(raw []byte) []string {
 		if !errors.As(err, &se) {
 			return nil
 		}
-		refused := slices.Clone(se.Refused)
-		if m := decoderRefused.FindStringSubmatch(se.Detail); m != nil {
-			if n, err := strconv.Unquote(m[1]); err == nil {
-				refused = append(refused, n)
-			}
-		}
-		refused = slices.DeleteFunc(refused, func(n string) bool { return vocabulary()[n] })
-		if len(refused) == 0 {
-			return nil
-		}
-		found = append(found, refused...)
 		d := json.NewDecoder(bytes.NewReader(cur))
 		d.UseNumber()
 		var v any
 		if d.Decode(&v) != nil {
 			return nil
 		}
-		without(v, refused)
+		before := len(found)
+		// A schema says where the member is, so only that one goes: the same
+		// name elsewhere may be a fault of its own.
+		for _, path := range se.Refused {
+			if name := path[len(path)-1]; !vocabulary()[name] && without(v, path) {
+				found = append(found, name)
+			}
+		}
+		// The strict decoder, run after the schemas passed, gives only the name.
+		if m := decoderRefused.FindStringSubmatch(se.Detail); m != nil {
+			if name, err := strconv.Unquote(m[1]); err == nil && !vocabulary()[name] && withoutName(v, name) {
+				found = append(found, name)
+			}
+		}
+		if len(found) == before {
+			return nil
+		}
 		if raw, err = json.Marshal(v); err != nil {
 			return nil
 		}
@@ -92,19 +99,46 @@ func unknownMembers(raw []byte) []string {
 	return nil
 }
 
-// without takes the named members out of every object of v.
-func without(v any, names []string) {
+// without takes the member at path out of v; false when there is none.
+func without(v any, path []string) bool {
+	for _, step := range path[:len(path)-1] {
+		switch x := v.(type) {
+		case map[string]any:
+			v = x[step]
+		case []any:
+			i, err := strconv.Atoi(step)
+			if err != nil || i < 0 || i >= len(x) {
+				return false
+			}
+			v = x[i]
+		default:
+			return false
+		}
+	}
+	m, _ := v.(map[string]any)
+	name := path[len(path)-1]
+	_, ok := m[name]
+	delete(m, name)
+	return ok
+}
+
+// withoutName takes the named member out of every object of v; false when no
+// object held it.
+func withoutName(v any, name string) bool {
+	found := false
 	switch x := v.(type) {
 	case map[string]any:
-		for _, n := range names {
-			delete(x, n)
+		if _, ok := x[name]; ok {
+			delete(x, name)
+			found = true
 		}
 		for _, c := range x {
-			without(c, names)
+			found = withoutName(c, name) || found
 		}
 	case []any:
 		for _, c := range x {
-			without(c, names)
+			found = withoutName(c, name) || found
 		}
 	}
+	return found
 }
