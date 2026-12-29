@@ -149,3 +149,19 @@ def test_ctrl_c_in_the_checkpoint_wait_is_one_line_and_exit_130(capsys):
     said = capsys.readouterr()
     assert said.out == ""
     assert said.err == "stopped while waiting for the checkpoint; no report was sealed. Run it again.\n"
+
+
+def test_a_missing_case_with_a_leading_dash_after_the_separator_is_still_theirs(capsys, monkeypatch, tmp_path):
+    sys.path.insert(0, str(DEMO))
+    import r1_exit
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["deal_report.py", "--", "-no-case"])
+
+    def main():
+        raise FileNotFoundError(2, "No such file or directory", str(tmp_path / "-no-case" / "conversation.json"))
+
+    with pytest.raises(SystemExit):
+        r1_exit.run(main)
+    said = capsys.readouterr()
+    assert json.loads(said.out)["error_class"] == "invalid_input" and "Traceback" not in said.err
