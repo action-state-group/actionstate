@@ -18,10 +18,10 @@ statement: >-
 # History card, are never counted (disclosure pack profile, section 4).
 tiers:
   stranger:
-    answers: [history_card/2]
+    answers: []
     budget: {asks: 3, per: P7D}
   identified:
-    answers: []
+    answers: [standard_history/6]
     budget: {asks: null, per: P7D}
   counterparty:
     answers: [deal_half]

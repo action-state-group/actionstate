@@ -12,9 +12,7 @@
   ],
   "tiers": {
     "stranger": {
-      "answers": [
-        "history_card/2"
-      ],
+      "answers": [],
       "budget": {
         "asks": 3,
         "per": "P7D",
@@ -23,7 +21,9 @@
       }
     },
     "identified": {
-      "answers": [],
+      "answers": [
+        "standard_history/6"
+      ],
       "budget": {
         "asks": null,
         "per": "P7D",

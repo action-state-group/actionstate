@@ -1,0 +1,1 @@
+- ARD demo: the sellers list `standard_history/6`, which `deal respond` answers, in place of `history_card/2`, which it held for a person; the disclosure pack lists it for the identified tier and lists nothing for a stranger. The card stapled to the commitment is unchanged (#4047).
