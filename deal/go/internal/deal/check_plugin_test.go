@@ -330,6 +330,7 @@ func TestContractSwappedPluginSendsNothing(t *testing.T) {
 	require.NoError(t, os.WriteFile(stub, []byte("#!/bin/sh\ncat >/dev/null\necho '{}'\n"), 0o700))
 	_, err := invoke(t, "", sentArgs(h, check)...)
 	require.ErrorIs(t, err, cli.ErrRefused)
+	assert.ErrorContains(t, err, "Nothing was sent"+rePinHint, "the refusal says what to do (actionstate#4049)")
 	noSideEffect(t, h, check)
 	caps := checkLogCapsules(t)
 	require.Equal(t, []string{"check-answer/v0", "check-action-record/v0"}, kinds(caps))
