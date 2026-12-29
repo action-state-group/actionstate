@@ -1,1 +1,0 @@
-- An x-deal-v1 deal's recorded shop confirmations can be said in report lines that tell none recorded, agreeing and differing apart (#3826).

@@ -377,6 +377,8 @@ import {
 
 import {
   DEAL_FAILURE_WORDS,
+  dealAlteredSteps,
+  dealBannerDetail,
   dealFailureCauses,
   dealHolderRole,
   isDealReceipt,
@@ -887,6 +889,10 @@ const AAC_SELECTION_SENTENCE =
   "This page did not check interval coverage (selection_not_checkable).";
 const SELECTION_WORDS =
   "This page did not check whether anything was left out, because the producer chose which records this file holds.";
+
+/** The top line where the witness's time stamp did not verify (Sherlock2, approved for #3927). */
+const WITNESS_FAILED_LINE =
+  "The witness's signature did not verify, so this page cannot say when these records existed.";
 
 function bannerWitnessNotice(
   model: VerificationBanner,
@@ -3006,8 +3012,15 @@ function renderChecks(
     readonly result: string;
   }[],
   explain = false,
+  oneMore?: string,
 ): void {
   host.append(element("h4", "The ten checks"));
+  // A check outside the ten failed: the list below must not read as all passed (#3924).
+  if (oneMore !== undefined) {
+    const line = element("p", oneMore);
+    line.dataset.checkOneMore = "";
+    host.append(line);
+  }
   const list = element("ol");
   checks.forEach((check) => {
     const item = element("li");
@@ -3165,6 +3178,27 @@ function extensionsValue(
     box.append(line);
   }
   return box;
+}
+
+/** On a phone the extension table's sentence goes under its row, not into a narrow column (#3926). */
+const DEAL_FAILURE_CSS =
+  "@media (max-width:760px){table[data-extensions] thead{display:none}table[data-extensions] tbody,table[data-extensions] tr{display:block}table[data-extensions] td{display:inline-block;padding-right:.6em}table[data-extensions] td:last-child{display:block}}";
+
+/** A constructed sheet, adopted once: the offline page's policy allows no new style element. */
+const dealFailureSheets = new WeakSet<CSSStyleSheet>();
+function adoptDealFailureStyle(root: HTMLElement): void {
+  const view = root.ownerDocument.defaultView;
+  if (view === null || view.navigator.userAgent.includes("jsdom")) return;
+  // A detached host's root is itself, which adopts nothing: its document does.
+  const node = root.getRootNode();
+  const at = ("adoptedStyleSheets" in node ? node : root.ownerDocument) as
+    | Document
+    | ShadowRoot;
+  if (at.adoptedStyleSheets.some((s) => dealFailureSheets.has(s))) return;
+  const sheet = new view.CSSStyleSheet();
+  sheet.replaceSync(DEAL_FAILURE_CSS);
+  dealFailureSheets.add(sheet);
+  at.adoptedStyleSheets = [...at.adoptedStyleSheets, sheet];
 }
 
 function renderExtensionTable(
@@ -4176,7 +4210,15 @@ async function renderVerificationPage(
     }
     renderStamps(page, stamps, receipt?.countersignedCopy, shared);
     renderCompletenessStatement(page, model.completeness);
-    if (receipt === undefined) renderChecks(page, pageChecks, explain);
+    if (receipt === undefined)
+      renderChecks(
+        page,
+        pageChecks,
+        explain,
+        reportFailed.includes("half")
+          ? "One more check failed: the other side's signed agreement does not verify."
+          : undefined,
+      );
     renderExtensions(page, extensions, presentationRefusalNotices(refused));
     renderCheckLists(
       page,
@@ -9206,6 +9248,8 @@ async function drawVerifiedContext(
     core: root,
   };
   let bar!: HTMLElement;
+  // A refused deal receipt's finding codes, taken out of the banner (#3923).
+  let failureCodes: string | null = null;
   // The level-2 wrapper of the drawn frame, which the depth control closes on screen.
   let l2Wrap!: HTMLElement;
   let stripNode: HTMLElement | undefined;
@@ -9236,6 +9280,9 @@ async function drawVerifiedContext(
   // A count-free receipt's banner (#1027) holds only while its module's Checks section is on the page; a receipt module that
   // failed and was discarded brings back the banner's count and its details line as the verifier gave it.
   let receiptCountFree = receipt?.countFreeBanner === true && !refuseModule;
+  // A witness time stamp that failed is not "no receipt": the top says what the receipt below says (#3927), and the
+  // page takes no passing look.
+  const bookFailed = receipt?.bookWitness?.status === "failed";
   // The trust glyph's state, from the facts the banner and the witness line draw from (#1285).
   const trust = trustGlyphState({
     bannerState: bannerModel.state,
@@ -9244,6 +9291,7 @@ async function drawVerifiedContext(
     verdict: bannerModel.verdict,
     open:
       bannerModel.refusal !== undefined ||
+      bookFailed ||
       moduleRefused ||
       coverage.uncheckpointed > 0,
   });
@@ -9258,7 +9306,7 @@ async function drawVerifiedContext(
       bannerModel,
       bundle,
       withStrict(context),
-      bannerBook !== undefined,
+      bannerBook !== undefined || bookFailed,
     );
     // The notice below the banner says no witness covers the log, so AAC's
     // own sentence for it is not said again (capsule-viewer#1346).
@@ -9286,33 +9334,42 @@ async function drawVerifiedContext(
     const witnessUnchecked =
       bookWitnessWithheld &&
       bannerModel.line === VERIFICATION_BANNER_LINES.noWitness;
+    if (bookFailed) detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
     if (bookWitnessWithheld)
       detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
     // A producer's selection with nothing else unchecked is said in words,
     // not in the verifier's reason code (capsule-viewer#1346).
     if (selectionOnly(context))
       detail = detail.replace(AAC_SELECTION_SENTENCE, SELECTION_WORDS);
+    // A refused deal receipt says what failed in plain words; the sentence with the codes moves under the checks (#3923).
+    if (!verified && selected === undefined && isDealReceipt(bundle)) {
+      const spoken = dealBannerDetail(detail);
+      detail = spoken.plain;
+      failureCodes = spoken.codes;
+    }
     const said = { ...bannerModel, detail };
     // Only the holder's own receipt, with their verifier's pass on the stamp.
     const line =
-      said.line === VERIFICATION_BANNER_LINES.noWitness &&
-      bannerBook !== undefined &&
-      copyOf(options) !== "shared"
-        ? viaHost
-          ? receiptWord("rung.book_witness_banner_host")
-          : VERIFICATION_BANNER_LINES.witnessCheckedByVerifier
-        : witnessUnchecked
-          ? receipt?.bookWitness?.status === "withheld" &&
-            receipt.bookWitness.r1 === true
-            ? withheldWitnessLine(receipt.bookWitness, "banner")
-            : uncheckedWitnessLine(receipt)
-          : // Under "Checks passed" an x-deal-v1 receipt's pill says what was not checked (#3418). Every other page, and
-            // a more exact witness line (the verifier made the check, or none reported), reads as before.
-            trust === "checked" &&
-              said.line === VERIFICATION_BANNER_LINES.noWitness &&
-              isDealReceipt(bundle)
-            ? CHECKS_PASSED_LIMIT
-            : said.line;
+      bookFailed && said.line === VERIFICATION_BANNER_LINES.noWitness
+        ? WITNESS_FAILED_LINE
+        : said.line === VERIFICATION_BANNER_LINES.noWitness &&
+            bannerBook !== undefined &&
+            copyOf(options) !== "shared"
+          ? viaHost
+            ? receiptWord("rung.book_witness_banner_host")
+            : VERIFICATION_BANNER_LINES.witnessCheckedByVerifier
+          : witnessUnchecked
+            ? receipt?.bookWitness?.status === "withheld" &&
+              receipt.bookWitness.r1 === true
+              ? withheldWitnessLine(receipt.bookWitness, "banner")
+              : uncheckedWitnessLine(receipt)
+            : // Under "Checks passed" an x-deal-v1 receipt's pill says what was not checked (#3418). Every other page, and
+              // a more exact witness line (the verifier made the check, or none reported), reads as before.
+              trust === "checked" &&
+                said.line === VERIFICATION_BANNER_LINES.noWitness &&
+                isDealReceipt(bundle)
+              ? CHECKS_PASSED_LIMIT
+              : said.line;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
@@ -10027,6 +10084,11 @@ async function drawVerifiedContext(
       reportFailedOther: reportFailed.some((f) => f !== "unbound"),
       unbound: reportFailed.includes("unbound"),
       role: dealHolderRole(bundle),
+      alteredSteps: dealAlteredSteps(
+        bundle,
+        context.verification,
+        context.strict?.records ?? [],
+      ),
       words: (id) =>
         verificationCheckWords(
           id as VerificationCheckLists["page"][number],
@@ -10044,10 +10106,14 @@ async function drawVerifiedContext(
       line.dataset.dealFailureCause = "";
       box.append(line);
     }
+    const bought = element("p", DEAL_FAILURE_WORDS.bought);
+    bought.dataset.dealFailureBought = "";
+    box.append(bought);
     const next = element("p", DEAL_FAILURE_WORDS.next);
     next.dataset.dealFailureNext = "";
     box.append(next);
     root.insertBefore(box, root.firstChild);
+    adoptDealFailureStyle(root);
   }
   // The interpreters this rendering actually ran (see extension-interpreters.ts):
   // the presentation header and the countersignature stamp always run; a
@@ -10171,6 +10237,14 @@ async function drawVerifiedContext(
     otherSideSigned === "failed" ? undefined : otherSideSigned,
     unreadableLines,
   );
+  // The finding codes go under this page's own checks section (#3923).
+  if (failureCodes !== null) {
+    const codes = element("p", failureCodes);
+    codes.dataset.dealFailureCodes = "";
+    (
+      regions.core.querySelector(`#${CHECKED_SECTION_ID}`) ?? regions.core
+    ).append(codes);
+  }
   // The Result's id and judge pins, under Technical details (#1353).
   if (verified && identityNode !== undefined)
     (

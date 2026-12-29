@@ -58,6 +58,13 @@ type cardFacts struct {
 	denialFigure string
 	// alsoStop counts the rules refusing besides the old acceptance.
 	alsoStop string
+	// paidHere is that this deal already sent this party a payment: the card
+	// claims no first dealing with them.
+	paidHere bool
+	// repeatHere says this deal already sent them this amount, or "".
+	repeatHere string
+	// amountActedHere: this deal already holds such an act to this party (actedInThisDeal).
+	amountActedHere bool
 	// seller is whether the signer sells in this deal: the card names the other side a buyer.
 	seller bool
 	// limit is the per-order limit that binds when the deal has one.
@@ -164,8 +171,13 @@ var cardReasons = []cardReason{
 	{key: "card.why.under_floor", rules: []string{"under_floor"}},
 	// Ahead of what the agent picked: it is why the rules asked, and what the
 	// person can answer (Sherlock, evidencebook#2716).
-	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
-		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && repeatInAnotherDeal(r)
+	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
+		// The same-amount finding names no deal: with no such act in
+		// this one, it is another deal's (actionstate#4019).
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && (repeatInAnotherDeal(r) || repeatsSameAmount(r) && !f.amountActedHere)
+	}},
+	{key: "card.why.repeat_here", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != ""
 	}},
 	{key: "card.why.representation_missing", rules: []string{ruleRepresentationMissing}},
 	{key: "card.why.admission_not_covering", rules: []string{ruleAdmissionNotCovering}},
@@ -205,7 +217,7 @@ var cardReasons = []cardReason{
 	// next to the cause: capsulectl reads no ruleset's rule ids, so it never
 	// says which rule asked (capsule-cli#344 review).
 	{key: "card.why.first_dealing", when: func(r dealCheckResult, snap dealSnapshot, f cardFacts) bool {
-		return snap.Action == "pay" && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
+		return snap.Action == "pay" && !f.paidHere && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
 	}},
 	{key: "card.why.promised", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
 		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "promised_ask" && !isSaidNo(d.Field) })
@@ -266,7 +278,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		for _, q := range row.questions {
 			applies = applies || questions[q]
 		}
-		repeat := row.key == "card.why.repeat"
+		repeat := row.key == "card.why.repeat" || row.key == "card.why.repeat_here"
 		isPickRow := row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
 		skip := (places >= 2 && !repeat && !(itemAt >= 0 && isPickRow)) || (row.key == "card.why.rules_ask" && places > 0)
 		// The deal's cap with the rules' first-payee finding is already the rules'
@@ -356,6 +368,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 				text = w.Line(key, v)
 			}
 		}
+		if row.key == "card.why.repeat_here" {
+			text = f.repeatHere
+		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
 		}
@@ -399,7 +414,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			if stop {
 				stops = append(stops, text)
 			}
-			if f.owed != nil && (owed || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
+			// A repeat is never cut for a line put ahead of it (actionstate#4019).
+			if f.owed != nil && (owed || repeat || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
 				*f.owed = append(*f.owed, text)
 			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
@@ -425,6 +441,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			*f.owed = append(*f.owed, rail)
 		}
 	}
+	// This deal's own repeat stands first (actionstate#3898).
+	why = firstReason(why, f.repeatHere)
 	// The refusal for an old acceptance is always said: it takes the
 	// second place when two reasons above it apply.
 	if f.acceptanceRefused && hasRule(r, "rules_deny") {
@@ -1224,7 +1242,12 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		})
 		stops = alsoStops(w, len(others))
 	}
-	ask.Why = cardWhy(w, r, snap, cardFacts{alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	paidHere, sameAt := paidInThisDeal(state, snap, currency, events)
+	repeatHere := ""
+	if sameAt != "" && repeatsSameAmount(r) {
+		repeatHere = repeatHereLine(w, money(*snap.AmountMinor), sameAt)
+	}
+	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
@@ -1332,6 +1355,8 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			ask.Why = append([]string{line}, ask.Why...)
 		}
 	}
+	// The warnings prepended above do not take its place.
+	ask.Why = firstReason(ask.Why, repeatHere)
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}

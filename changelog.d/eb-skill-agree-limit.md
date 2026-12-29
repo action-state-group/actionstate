@@ -1,1 +1,0 @@
-- The deal skill says that `deal agree` holds the user's noted limit, and what to do when it refuses (#3499).

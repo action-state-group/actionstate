@@ -1,1 +1,0 @@
-- The release plan accepts a viewer or deal module tagged ahead of the release when the module is unchanged, in the registry state read too, so the dry run and the tag run no longer refuse it.

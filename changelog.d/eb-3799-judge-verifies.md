@@ -1,1 +1,0 @@
-- `judge/judge_bundle.py` verifies a bundle with `capsulectl` (`deal verify` for a deal bundle) before a model reads it: INVALID is refused, INCOMPLETE is judged and says what was not checked, and without capsulectl it refuses unless `--skip-verify` is given; a file that gives any name twice is refused (#3799).

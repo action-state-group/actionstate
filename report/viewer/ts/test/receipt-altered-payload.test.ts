@@ -189,7 +189,7 @@ describe("the page over a file with a replaced payload (#3799)", () => {
     expect(text).not.toContain("Checks passed");
     expect(text).toContain("This record can't be trusted");
     expect(text).toContain(
-      "Step 2 holds contents that do not match what the step sealed. The other step passed its checks and is shown below.",
+      "The contents of step 2 do not match what was sealed. The other step passed its checks and is shown below.",
     );
     expect(text).toContain(
       "No. This page compared the contents in this copy with what each step sealed, and the contents for step 2 do not match.",

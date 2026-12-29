@@ -18,6 +18,8 @@ module has its own changelog, `go/CHANGELOG.md`.
 
 - The seen-before checks' notes no longer say "for this operator", which the person an agent repeats them to could read as themselves (actionstate#3382): "first-time counterparty: no accepted prior action" and "repeat counterparty: N accepted prior action(s)", and the same for a recipient. No record or digest changes.
 
+- **`capsule-engine` takes `agent-action-capsule` below 0.29.** A fresh install would otherwise get `capsule-evidence` 0.29.1 with `agent-action-capsule` 0.29.0. That pair writes some records without an error that then fail verification, for example one with the verdict `errored` and an effect that was only planned. The engine now installs with 0.28.x. If you install `agent-action-capsule` 0.29 yourself in the same environment, pip reports the conflict. The notes of [`capsule-evidence` 0.30.0](https://github.com/action-state-group/capsule-evidence/blob/main/CHANGELOG.md) list them and say what to do with one.
+
 ## 0.4.0 — 2026-11-19
 
 Python 0.4.0, a minor release with breaking changes: live packs are authored as `pack-source.yaml` (#252), the leftover capsule-ledger names are gone (#177), and the contract-named referee, the countersign pack module and `packs evaluate` are new. Reading `pack.yaml` and the `CAPSULE_LEDGER_*` variables are deprecated and will be removed in 0.5.0.

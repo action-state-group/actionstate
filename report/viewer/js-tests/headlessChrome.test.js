@@ -150,6 +150,53 @@ describe.skipIf(!chrome)("the kit's Chromium never outlives it", () => {
     }, WAIT_MS);
   }
 
+  // The window a loaded machine opens by chance (#3966), forced: the signal
+  // comes from inside spawn(), before launch() has listed the browser.
+  it("SIGTERM while the browser is being spawned leaves nothing", async () => {
+    const code = `import cp from "node:child_process";
+      import { syncBuiltinESMExports } from "node:module";
+      const spawn = cp.spawn;
+      cp.spawn = (...args) => {
+        const proc = spawn(...args);
+        process.kill(process.pid, "SIGTERM");
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+        return proc;
+      };
+      syncBuiltinESMExports();
+      const { launch } = await import(${JSON.stringify(KIT)});
+      setInterval(() => {}, 1000);
+      launch(process.argv[1]).catch(() => {});`;
+    const child = spawn(process.execPath, ["--input-type=module", "-e", code, chrome], {
+      env: { ...process.env, TMPDIR: dir },
+      stdio: "inherit",
+    });
+    children.push(child);
+    const ended = await new Promise((resolve) => child.once("exit", (c, signal) => resolve(signal || c)));
+    expect(ended).toBe("SIGTERM");
+    expect(profiles()).toEqual([]);
+  }, WAIT_MS);
+
+  it("a profile folder that cannot be made leaves no handler behind", async () => {
+    const code = `import fs from "node:fs";
+      import { syncBuiltinESMExports } from "node:module";
+      fs.mkdtempSync = () => { throw Object.assign(new Error("EACCES: forced"), { code: "EACCES" }); };
+      syncBuiltinESMExports();
+      const { launch } = await import(${JSON.stringify(KIT)});
+      const counts = () => ["SIGINT", "SIGTERM", "SIGHUP", "disconnect", "exit"].map((e) => process.listenerCount(e));
+      const before = counts();
+      const message = await launch(process.argv[1]).then(() => "", (e) => e.message);
+      process.stdout.write(JSON.stringify({ message, before, after: counts() }) + "\\n");`;
+    const run = spawnSync(process.execPath, ["--input-type=module", "-e", code, chrome], {
+      env: { ...process.env, TMPDIR: dir },
+      encoding: "utf8",
+      timeout: WAIT_MS,
+    });
+    const { message, before, after } = JSON.parse(run.stdout);
+    expect(message).toContain("EACCES");
+    expect(after).toEqual(before);
+    expect(profiles()).toEqual([]);
+  }, WAIT_MS);
+
   it("a path that is not a browser fails naming it and leaves nothing", async () => {
     const child = starter(`await launch("/nonexistent/chrome").catch((e) => console.log(JSON.stringify(e.message)));`);
     expect(await report(child)).toContain("/nonexistent/chrome");

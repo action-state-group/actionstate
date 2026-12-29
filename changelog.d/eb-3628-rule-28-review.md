@@ -1,1 +1,0 @@
-- The rule on recorded notes reads the item as changed, counts no return as a purchase, and is not failed by a payment that failed beside a purchase that went through (#3628).

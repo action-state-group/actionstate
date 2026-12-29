@@ -1,1 +1,0 @@
-- While a limit is noted, `deal agree` agrees to no offer that states no total, and says to ask for a price (#3650).
