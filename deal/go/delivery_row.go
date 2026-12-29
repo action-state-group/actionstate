@@ -50,7 +50,7 @@ func checkDeliveryRows(rows []xdealv1.Row) error {
 		quantity, hasQuantity := owed["quantity"]
 		if hasQuantity {
 			if n, err := strconv.ParseInt(string(quantity), 10, 64); err != nil || n < 1 || n > maxQuantity {
-				return bad("owed.quantity is a whole number from 1; a part of a unit is written in a smaller unit")
+				return bad("owed.quantity is a whole number from 1 to " + strconv.FormatInt(maxQuantity, 10) + "; a part of a unit is written in a smaller unit")
 			}
 		}
 		if _, hasUnit := owed["unit"]; hasUnit != hasQuantity {

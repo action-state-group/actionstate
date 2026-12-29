@@ -83,4 +83,24 @@ func TestOfferDeliveryRows(t *testing.T) {
 	offer, err := buyer.store.Offer(ctx, withParts(`{"line":"laptops","quantity":20,"unit":"each"}`), "parts")
 	require.NoError(t, err)
 	assert.Contains(t, string(offer.Payload), `"quantity":20`)
+
+	require.NoError(t, buyer.store.MarkWritten(ctx, offer))
+	seller.receiveSent(offer.Pair, nil)
+	seller.admit(offer.DealID)
+	sa, err := seller.store.Agree(ctx, seller.cadence, offer.Digest, AgreeOptions{})
+	require.NoError(t, err)
+	buyer.receiveAgreement(sa)
+	buyer.admit(offer.DealID)
+	ba, err := buyer.store.Agree(ctx, buyer.cadence, offer.Digest, AgreeOptions{})
+	require.NoError(t, err)
+
+	want, err := xdealv1.RowsDigest(withParts(`{"line":"laptops","quantity":20,"unit":"each"}`).TermsRows)
+	require.NoError(t, err)
+	for _, pair := range [][]byte{sa.Pair, ba.Pair} {
+		read, err := xdealv1.VerifyBook(pair)
+		require.NoError(t, err)
+		agreement, ok := agreeOf(read.Record)
+		require.True(t, ok)
+		assert.Equal(t, want, agreement.RowsDigest)
+	}
 }
