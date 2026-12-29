@@ -68,8 +68,13 @@ def parties(home: Path) -> dict[str, pt.Party]:
 
 
 def buyer_profile(home: Path) -> pt.Party:
-    """Maya's profile: the one thing a Maya-only home needs (the hosted path, :func:`seed_hosted`)."""
-    return pt.Party(home, BUYER).create("person")
+    """Maya's profile: the one thing a Maya-only home needs (the hosted path, :func:`seed_hosted`). A new one takes a
+    checkpoint at once: ``deal init`` schedules the first at its own five minutes, before the demo's one-minute cadence is
+    written, so a purchase right after setup would wait for one in vain (#4159)."""
+    maya = pt.Party(home, BUYER)
+    if not maya.exists:
+        maya.create("person").stamp("routine")
+    return maya
 
 
 def seed_hosted(home: Path, say: Callable[[str], None] = print) -> None:
