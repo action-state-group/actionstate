@@ -61,7 +61,8 @@ class FakeAgent:
 class Seller:
     """A local hosted seller: the book restored from a published base, the evidence API on a real port."""
 
-    def __init__(self, tmp_path: Path, monkeypatch):
+    def __init__(self, tmp_path: Path, monkeypatch, with_deal: bool = False):
+        import flow
         import party as pt
         for name in ("CAPSULECTL", "CAPSULECTL_DEAL", "ARD_EVIDENCEBOOK"):
             _need(name)
@@ -69,7 +70,14 @@ class Seller:
         self.tmp, self.monkeypatch = tmp_path, monkeypatch
         seed = tmp_path / "seed"
         party = pt.Party(seed, SELLER).create("node", neutral=True, witness=False)
+        self.deal_id = self._sample_deal(seed, party) if with_deal else ""
         party.run("tick", "--now")  # a finished checkpoint, so the card request below is answered with an artifact
+        # the signed commitment the API reads what it lists from, written where a seed writes it
+        party.note(flow.JOINED, {"operator": party.profile, "key_id": party.key_id})
+        doc, policy = flow.cm.build(party.node, settings=flow.seller_settings(SELLER))
+        out = flow.stage_dir(seed) / "commitments"
+        flow.wire.write_atomic(out / doc["lcap"]["policy_uri"], policy)
+        flow.wire.write_atomic(out / f"{SELLER}.json", flow.ard.commitment_octets(doc))
         self.store = state.LocalStore(tmp_path / "bucket")
         state.Book(self.store, SELLER, seed).publish_base()
         self.seed_text = (seed / SELLER / "deal" / "signing.seed").read_text().strip()
@@ -79,6 +87,16 @@ class Seller:
         self.clock = time.time
         self.start("inst1")
 
+    @staticmethod
+    def _sample_deal(seed: Path, seller) -> str:
+        import adjudicator as adj
+        import party as pt
+        import seed as sd
+        from cast import SELLERS, sample_buyer
+        named = adj.Adjudicator(seed).create().named()
+        buyer = pt.Party(seed, sample_buyer(SELLER)).create("person", neutral=True, witness=False)
+        return sd.sample_deal(buyer, seller, SELLERS[SELLER]["price_msat"], named, int(time.time()) + sd.MAKE_S)
+
     def start(self, instance: str) -> None:
         """A server instance (its own disk) over the same bucket: what a restart or a second Cloud Run instance is."""
         root = self.tmp / instance
@@ -87,7 +105,11 @@ class Seller:
         self.provider = bk.BookProvider(self.store, SELLER, root, FakeAgent, mode="shared")
         self.provider.reserve = eh.reserve_for(SELLER, lambda: self.clock())  # as server.build_app wires it
         signer = eh.Signer(root / "base" / SELLER / "deal" / "signing.seed")
-        self.handler = eh.EvidenceHttp(self.provider, SELLER, self.origin, signer, clock=lambda: self.clock())
+        # The held path needs a listed derivation that the program holds; no seller file lists one (#4047).
+        real = eh.listed_derivations(root / "base" / "stage" / "commitments" / f"{SELLER}.json")
+        self.commitment = real
+        self.handler = eh.EvidenceHttp(self.provider, SELLER, self.origin, signer, clock=lambda: self.clock(),
+                                       listed=lambda: real() | {HELD_REQUEST["derivation"]})
 
         async def other(scope, receive, send):  # everything outside the API (the MCP app, the public pages) is not under test
             await send({"type": "http.response.start", "status": 404, "headers": []})
@@ -185,6 +207,45 @@ def verify_refusal(reply: bytes, request: bytes, key_id: str, reason: str) -> di
 
 def no_store(headers: dict) -> None:
     assert headers.get("cache-control") == "no-store", headers
+
+
+# -- what the commitment lists (#4047) ------------------------------------------------------------------------------------------------
+
+
+def test_a_key_never_met_gets_each_derivation_the_commitment_lists(seller, tmp_path):
+    seller.handler.listed = seller.commitment
+    _, key = requester(tmp_path)
+    assert seller.commitment()
+    for derivation in seller.commitment():
+        status, _, reply = seller.post(json.dumps(req(CARD_REQUEST, derivation=derivation)).encode(), key)
+        assert status == 200 and "artifact_digest" in json.loads(reply), (derivation, status, reply)
+
+
+def test_a_derivation_the_commitment_does_not_list_is_refused_and_not_held(seller, tmp_path):
+    seller.handler.listed = seller.commitment
+    _, key = requester(tmp_path)
+    body = json.dumps(req(CARD_REQUEST, derivation="history_card/2")).encode()
+    status, _, reply = seller.post(body, key)
+    assert status == 200
+    verify_refusal(reply, body, seller.key_id, "derivation_unsupported")
+
+
+def test_only_the_subject_forms_the_manifest_lists_are_answered(tmp_path, monkeypatch):
+    s = Seller(tmp_path, monkeypatch, with_deal=True)
+    try:
+        _, key = requester(tmp_path)
+        said = []
+        for deal_id in (s.deal_id, "deal-0000000000000000"):
+            body = json.dumps(req({"coverage": {"min_freshness": {"size": 1}}, "subject": {"correlation": deal_id}})).encode()
+            status, _, reply = s.post(body, key)
+            assert status == 200
+            doc = verify_refusal(reply, body, s.key_id, "no_such_subject")
+            said.append({k: v for k, v in doc.items() if k not in ("issued_at", "request_digest", "sig")})
+        assert said[0] == said[1]
+        status, _, reply = s.post(req(CARD_REQUEST), key)
+        assert status == 200 and "artifact_digest" in json.loads(reply)
+    finally:
+        s.stop()
 
 
 # -- the manifest ------------------------------------------------------------------------------------------------------------------------

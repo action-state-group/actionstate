@@ -54,6 +54,7 @@ def test_every_item_a_demo_seller_discloses_has_its_two_lines(name):
 ROWS = {
     "checkpoints": "You can ask for signed snapshots of one log, with any outside receipts for them. No records. The seller may refuse. Once checked, an answer shows what the log committed to. It does not show what any record says, or that everything was recorded.",
     "history_card/2": "You can ask for a sample of signed snapshots of one log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse. Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that everything was recorded.",
+    "standard_history/6": "You can ask for one History card: counts from one log, over a stated time window, of how its deals turned out and their disputes, the returns the seller made as a buyer, and the deliveries it owed as a seller. No names or items; money appears only as size ranges. The seller may refuse. The counts are the seller's own. They are recomputed only by someone given the records behind them. The card does not show what happened in any one deal, or that everything was recorded.",
     "full_history": "You can ask for every original record of one log, up to the snapshot the answer names. The seller may refuse. Once checked against that snapshot, an answer shows what the log held up to it. It does not show that a record is true, or that everything was recorded.",
 }
 
