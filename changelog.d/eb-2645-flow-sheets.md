@@ -1,0 +1,2 @@
+- `docs/verification/`: one run sheet per flow of the release, for checking each by hand on a clean machine, with the results of the runs made at v0.51.0 ([#2645](https://github.com/action-state-group/actionstate/issues/2645)).
+- `docs/start/witness.md`: how to run a witness on your own machine and check its receipt ([#4070](https://github.com/action-state-group/actionstate/issues/4070)).
