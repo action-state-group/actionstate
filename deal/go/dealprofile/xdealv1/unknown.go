@@ -52,11 +52,11 @@ var decoderRefused = regexp.MustCompile(`unknown field ("(?:[^"\\]|\\.)*")`)
 // Taking them out and checking again, not reading the error tree, keeps a oneOf
 // branch's failures, and a known member in the wrong place, from deciding.
 func unknownMembers(raw []byte) []string {
-	// The decoder names one member a round: more rounds than this is no newer
+	// The decoder names one member a round: more members than this is no newer
 	// version's record.
-	const rounds = 64
+	const most = 64
 	var found []string
-	for range rounds {
+	for len(found) <= most {
 		doc, cur, err := decode(raw)
 		if err != nil {
 			return nil
@@ -83,9 +83,11 @@ func unknownMembers(raw []byte) []string {
 				found = append(found, name)
 			}
 		}
-		// The strict decoder, run after the schemas passed, gives only the name.
+		// The strict decoder gives only the name, and runs before the typed v0
+		// schemas: a name held twice could take a bad value out with it, so it
+		// keeps the old words.
 		if m := decoderRefused.FindStringSubmatch(se.Detail); m != nil {
-			if name, err := strconv.Unquote(m[1]); err == nil && !vocabulary()[name] && withoutName(v, name) {
+			if name, err := strconv.Unquote(m[1]); err == nil && !vocabulary()[name] && takeOne(v, name) {
 				found = append(found, name)
 			}
 		}
@@ -122,23 +124,31 @@ func without(v any, path []string) bool {
 	return ok
 }
 
-// withoutName takes the named member out of every object of v; false when no
-// object held it.
-func withoutName(v any, name string) bool {
-	found := false
+// takeOne takes the named member out of v when exactly one object holds it.
+func takeOne(v any, name string) bool {
+	holders := holding(v, name)
+	if len(holders) != 1 {
+		return false
+	}
+	delete(holders[0], name)
+	return true
+}
+
+// holding are the objects of v that hold the named member.
+func holding(v any, name string) []map[string]any {
+	var out []map[string]any
 	switch x := v.(type) {
 	case map[string]any:
 		if _, ok := x[name]; ok {
-			delete(x, name)
-			found = true
+			out = append(out, x)
 		}
 		for _, c := range x {
-			found = withoutName(c, name) || found
+			out = append(out, holding(c, name)...)
 		}
 	case []any:
 		for _, c := range x {
-			found = withoutName(c, name) || found
+			out = append(out, holding(c, name)...)
 		}
 	}
-	return found
+	return out
 }

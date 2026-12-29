@@ -113,10 +113,17 @@ func TestAnUnknownMemberHidesNoOtherFault(t *testing.T) {
 
 	body := approval["body"].(map[string]any)
 	var want []string
-	for i := range 12 {
+	for i := range 64 {
 		name := fmt.Sprintf("zz_%02d", i)
 		body[name], want = "1", append(want, name)
 	}
 	require.True(t, errors.As(xdealv1.Check(approval), &se))
 	assert.Equal(t, want, se.Unknown)
+
+	for _, name := range want {
+		delete(body, name)
+	}
+	body["zz_newer"], body["shown_options"] = 1, map[string]any{"hold": "Hold", "zz_newer": ""}
+	require.True(t, errors.As(xdealv1.Check(approval), &se))
+	assert.Empty(t, se.Unknown)
 }
