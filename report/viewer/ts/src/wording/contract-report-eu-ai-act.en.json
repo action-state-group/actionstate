@@ -161,7 +161,7 @@
     "groups.finding.owner": "Owner · due: ",
     "groups.session.unverified": "could not verify",
     "groups.session.undecided": "could not decide",
-    "groups.session.ok": "0 Not met",
+    "groups.session.ok": "Met in {met} of {applied}",
     "groups.session.none": "no requirement applied",
     "groups.session.informational": "only informational requirements applied",
     "groups.h.test-by-test": "Requirement by requirement",

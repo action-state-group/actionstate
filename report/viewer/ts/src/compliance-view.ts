@@ -1990,6 +1990,26 @@ function isUnverified(test: SessionTest): boolean {
   return test.verdict === "failed" || test.verdict === "unsupported";
 }
 
+/** A clean conversation's pill: of the requirements that applied to it (informational ones decide nothing), how many it met (#3994). */
+function sessionOk(
+  session: Session,
+  w: Words,
+  tierOf: TierOf | undefined,
+): string {
+  const applied = session.tests.filter(
+    (t) =>
+      !(tierOf?.(t.claim?.contractRef, t.criterionId) === "informational") &&
+      t.verdict !== "not_applicable" &&
+      t.verdict !== "out_of_scope" &&
+      t.verdict !== "not_yet_in_force",
+  );
+  const met = applied.filter((t) => t.verdict === "met").length;
+  return w.t("groups.session.ok", {
+    met: fmt(met),
+    applied: count(w, "test", applied.length),
+  });
+}
+
 /** One session, in place inside a level-1 toggle: a header line and its body right below it, never a toggle of its own; the body is built when it scrolls near the view. */
 function renderSession(
   session: Session,
@@ -2053,7 +2073,10 @@ function renderSession(
                 "undecided",
               )
             : session.tests.some((t) => t.verdict === "met")
-              ? wordPill({ word: w.t("groups.session.ok"), tone: "ok" }, "ok")
+              ? wordPill(
+                  { word: sessionOk(session, w, tierOf), tone: "ok" },
+                  "ok",
+                )
               : wordPill(
                   { word: w.t("groups.session.none"), tone: "na" },
                   "none",
