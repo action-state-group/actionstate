@@ -38,7 +38,7 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 	}
 	most := int64(5000)
 	lightning := dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: "lightning", Refundable: &yes}}
-	assert.Equal(t, "it's $250, and your rules have me ask at $200 or more, and only the seller can give it back", heldForRefund(w, failed, dealState{}, lightning, "USD", dollars))
+	assert.Equal(t, "it's $250, and your rules have me ask at $200 or more; the seller says you can get it back, but if the seller doesn't pay, no bank or card can make them", heldForRefund(w, failed, dealState{}, lightning, "USD", dollars))
 	ceiling := dealSnapshot{Action: "pay", AmountMinor: &most, AuthorizedMaxMinor: &amount, Recourse: &dealRecourse{Rail: "card", Refundable: &yes}}
 	assert.Equal(t, "it can be up to $250, and your rules have me ask at $200 or more, though the seller says you can get it back", heldForRefund(w, failed, dealState{}, ceiling, "USD", dollars))
 	for _, c := range []struct {
