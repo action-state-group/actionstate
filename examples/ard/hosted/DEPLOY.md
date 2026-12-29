@@ -293,7 +293,7 @@ software built from evidencebook ..."): once the deploy is done, they do the set
 the change is merged right before this deploy, with nothing else waiting between them:
 
 1. What asks and verifies is on the release already (section 11, step 1), and `examples/release-set.pin` at the merge commit names the
-   release set of `actionstate/v0.49.0` or a later one: `examples/ard/release_set.sh pinned set.json`, then
+   release set of `actionstate/v0.51.0` or a later one: `examples/ard/release_set.sh pinned set.json`, then
    `examples/ard/release_set.sh get set.json components.capsulectl.tag` prints the tag. The image of the seed jobs and the redeploy
    both install that set. With an older set the new books would have to be replaced again (section 11). The approval
    names the merge commit, the set and its capsulectl tag.
