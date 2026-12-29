@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import pathlib
 import shutil
 import statistics
@@ -95,13 +96,26 @@ def ask(command, question, message, timeout):
     return result
 
 
-def command_digests(command):
-    """The digest of the program and of every argument that names a file (a script run by an interpreter)."""
-    found = shutil.which(command[0])
-    if found is None:
-        raise AgreementError(f"no judge command {command[0]!r}")
-    files = [found] + [a for a in command[1:] if pathlib.Path(a).is_file()]
-    return [hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest() for f in files]
+def command_files(out, command):
+    """{path: digest} of the program and of each argument that named a file on the first run (a script run by
+    an interpreter). A resume reads the same paths, so a file the judge writes during a run is not one."""
+    manifest = out / "manifest.json"
+    if manifest.exists():
+        files = json.loads(manifest.read_text())["command_files"]
+    else:
+        found = shutil.which(command[0])
+        if found is None:
+            raise AgreementError(f"no judge command {command[0]!r}")
+        files = [found] + [a for a in command[1:] if pathlib.Path(a).is_file()]
+    return {f: hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest() for f in files}
+
+
+def sync_directory(path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def run(out, command, question, messages, runs, timeout, retry_unknown):
@@ -114,6 +128,8 @@ def run(out, command, question, messages, runs, timeout, retry_unknown):
             path, attempt = out / "attempts" / f"{name}.jsonl", len(attempts) + 1
             path.parent.mkdir(parents=True, exist_ok=True)
             append_line(path, {"attempt": attempt, "started_at": now()})
+            sync_directory(path.parent)  # the log's name, and its directory's, are on disk before the call
+            sync_directory(out)
             result = ask(command, question, m["message"], timeout)
             append_line(path, dict(result, attempt=attempt, finished_at=now()))
 
@@ -169,7 +185,7 @@ def main(argv):
         question, messages = load_messages(args.messages)
         lock = hold_lock(args.out)
         freeze(args.out, {
-            "command": args.command, "command_sha256": command_digests(args.command),
+            "command": args.command, "command_files": command_files(args.out, args.command),
             "question": question, "runs": args.runs, "timeout": args.timeout,
             "messages_sha256": sha256_json([[m["id"], m["message"]] for m in messages]),
         })

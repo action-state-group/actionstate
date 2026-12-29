@@ -90,4 +90,14 @@ def test_a_changed_script_needs_a_new_out(tmp_path, capsys):
     with (tmp_path / "judge.py").open("a") as script:
         script.write("# another judge\n")
     assert measure.main(argv) == 2
-    assert "command_sha256" in capsys.readouterr().err
+    assert "command_files" in capsys.readouterr().err
+
+
+def test_a_file_the_judge_writes_is_not_part_of_the_judge(tmp_path):
+    argv, _, calls = setup(tmp_path, ("no x", None))
+    argv = argv[:-1] + [str(calls.parent)]
+    log = calls.parent / "calls"
+    assert measure.main(argv + [str(log)]) == 0  # the log does not exist yet
+    assert log.exists()
+    assert measure.main(argv + [str(log)]) == 0
+    assert len(log.read_text().split()) == 2
