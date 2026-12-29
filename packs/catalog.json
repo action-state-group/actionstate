@@ -66,7 +66,7 @@
       "id": "asg/admission_seller/1.0.0",
       "version": "1.0.0",
       "scope": "admission",
-      "definition_digest": "f96964de7ce8efd8ba499facf602d2c7cc5924ffa0e2a3238ef8e43365db296c",
+      "definition_digest": "4b8d5f1ba6326875d65d5db02a65a97e82b3daab95246c6758a2bcaa1af20bde",
       "source": "packs/admission-seller/pack-source.yaml",
       "compiled": "packs/admission-seller/compiled",
       "label": "example"

@@ -73,7 +73,7 @@ rows:
   # power of ten; the three deals are of one class, the one below the order's
   # or a higher one. trust_roots pins no rail, so no stake passes it.
   - id: card-history
-    statement: "A buyer's History card raises their limit only when it shows at least 3 decided deals in one size class (such as 100 to 999 USD), the class just below the order's or a higher one, with at most 1 in 10 of them not held. An order of 5,000 USD needs deals of 100 USD or more."
+    statement: "A buyer's History card raises their limit only when it shows at least 3 decided deals in one size class (such as 100 to 999 USD), the class just below the order's or a higher one, with at most 1 in 10 of them not held. An order of 5,000 USD needs 3 deals that are all from 100 to 999 USD, or all from 1,000 to 9,999 USD."
     source: card
     check: card.band_history_or_stake
     params: {k: 3, step_decades: 1, max_adverse_permille: 100}

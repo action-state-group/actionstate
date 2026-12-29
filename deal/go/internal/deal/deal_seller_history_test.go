@@ -77,6 +77,11 @@ func TestACardWithNoHistoryIsNotRememberedAsFailed(t *testing.T) {
 	s.sellerWith(t, pack, c)
 	page := dealRun(t, "pack", "approve", "--pack", pack, "--show-card")["card"].(string)
 	assert.Contains(t, page, "A card lifts the limit only when it shows history. A card that shows none counts as no card.")
+	assert.Contains(t, page, "An order of 5,000 USD needs 3 deals that are all from 100 to 999 USD, or all from 1,000 to 9,999 USD.")
+	// The ceiling named is the shop's own amount.
+	assert.Contains(t, page, "A card never lifts an order of $10,000 or more.")
+	own := dealRun(t, "pack", "approve", "--pack", pack, "--show-card", "--under-no-card", "100", "--under-card", "1000")["card"].(string)
+	assert.Contains(t, own, "A card never lifts an order of $1,000 or more.")
 	approveSelling(t, pack)
 
 	res, err := admitSale(t, s.dealID, pack, "--card", c.answer, "--card-anchor", c.anchor)

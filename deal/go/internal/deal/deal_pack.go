@@ -49,7 +49,7 @@ var businessPacks = map[string]string{
 // (actionstate#3586), id to published digest, and sellerCardRows the card's
 // words for their rows.
 var sellerPacks = map[string]string{
-	"asg/admission_seller/1.0.0": "f96964de7ce8efd8ba499facf602d2c7cc5924ffa0e2a3238ef8e43365db296c",
+	"asg/admission_seller/1.0.0": "4b8d5f1ba6326875d65d5db02a65a97e82b3daab95246c6758a2bcaa1af20bde",
 }
 
 var sellerCardRows = map[string]string{
@@ -63,7 +63,7 @@ var sellerCardRows = map[string]string{
 	"claims-lost":          "If the buyer shows a History card, at most 2 disputes they raised were decided against them.",
 	"card-history": "A card lifts the limit only when it shows history. A card that shows none counts as no card. " +
 		"History here is at least 3 decided deals in one size class (such as 100 to 999 USD), the class just below the order's or a higher one, " +
-		"with at most 1 in 10 of them not held: an order of 5,000 USD needs deals of 100 USD or more.",
+		"with at most 1 in 10 of them not held. An order of 5,000 USD needs 3 deals that are all from 100 to 999 USD, or all from 1,000 to 9,999 USD.",
 }
 
 func isSellerPack(p *admission.Pack) bool { _, ok := sellerPacks[p.ID]; return ok }
@@ -371,6 +371,7 @@ func sellerPackCard(p *admission.Pack, t sellerTerms) string {
 	b.WriteString("A buyer's History card counts only if it can be read, verifies, is tied to them, says how their disputes ended and which claims they raised, and was time-stamped by a witness you trust at most 7 days before the order. Any other card counts as no card, and the reason is printed.\n")
 	b.WriteString(builtInLine("disputes.taken_in_only") + "\n")
 	b.WriteString(sellerCardRows["card-history"] + "\n")
+	fmt.Fprintf(&b, "A card never lifts an order of %s or more.\n", dollars(a.card))
 	names := make([]string, len(t.witnesses))
 	for i, w := range t.witnesses {
 		names[i] = w[0]
