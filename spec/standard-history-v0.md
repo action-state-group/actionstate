@@ -2331,7 +2331,9 @@ either party, is the one it already holds, with the time it first received it. I
 registration of the same agreement that differs from one it holds in any member, `signature` aside,
 and signs a receipt for it: the holder has then signed two accounts of one sale. While it holds two,
 in either order of arrival, it signs no statement for that holder key, unless the signed agreement,
-handed to it with the handover, shows which account is true.
+handed to it with the handover, shows which account is true. It then keeps both as evidence, and
+for the matching below and for `sales` it reads only the one the agreement bears out, with the time
+it first received that one.
 
 A registration received after `anchor_time` is left to the next week's card. `agreed_at` alone
 places a sale in or out of the window, so the 300 seconds a buyer allows (§21.1) let a holder move
