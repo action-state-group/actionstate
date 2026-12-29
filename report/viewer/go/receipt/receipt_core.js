@@ -7980,6 +7980,13 @@
     return [entry("pause", body), entry("answer", [answer])];
   };
   var PROOF_ROWS = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
+  // The rows whose titles state a result, each with the title that asks it (#4008).
+  var OPEN_TITLES = {
+    counterparty_half: "deal.row.counterparty_half.open", words_sealed: "deal.row.words_sealed.open",
+    producer_signatures: "deal.row.producer_signatures.open", interval_coverage: "deal.row.interval_coverage.open",
+    graph_closure: "deal.row.graph_closure.open", per_record_membership: "deal.row.per_record_membership.open",
+    checkpoint: "deal.row.checkpoint.open",
+  };
   // One command of a "Check it yourself" block: a note saying what it runs on, then the command, marked
   // `[data-verify-command]` (what: "page" or "download").
   P.commandRow = function (noteKey, what, command) {
@@ -8243,7 +8250,7 @@
     // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
-    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
+    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
     // A shop that signed nothing (the record says it keeps no signed records): the row is "Signed by your agent only" (Sherlock a6a31c3c).
     // It is checked only when this page's own check of the agent's signatures passed, "not checked here" when it did not run, and
     // the row below stays "Both sides signed" and failed where the half or the signatures failed. It has no badge: it is never counted
@@ -8406,6 +8413,23 @@
     out.forEach(applyExtras);
     // A row the holder's own verifier ran says who and when in its one line (the witness row's rule, #790), in place of the page's count line.
     out.forEach(function (c) { if (c.ownBy) c.line = self.timed("deal.proof.checked.own", c.ownAt, { by: c.ownBy }); });
+    // A title that states a result is said only where the check passed or was reported (#4008). Not checked or failed, the
+    // row asks the question instead, and says why on its folded face.
+    out.forEach(function (c) {
+      if (!own(OPEN_TITLES, c.key) || (c.state !== "not_checked" && c.state !== "failed")) return;
+      var agentOnly = c.detail === "agent_only";
+      var key = agentOnly ? (self.ownPage(model) ? "deal.row.agent_only.open" : "deal.row.agent_only.open.other") : OPEN_TITLES[c.key];
+      c.text = self.say(model, key);
+      // A row that already gives its own reason (a withheld test) keeps it.
+      if (c.stated && c.note) return;
+      var reason = c.state === "failed" ? "deal.row.open.failed"
+        : c.key === "words_sealed" ? "deal.row.words_sealed.none"
+        : c.key !== "counterparty_half" || agentOnly ? "deal.row.open.not_checked"
+        : model.counterparty_half_page === "checkpoint_not_checked" ? "deal.row.counterparty_half.checkpoint_not_checked" : "deal.row.counterparty_half.not_compared";
+      // Where only the agent signed, that the other side did not stays said.
+      c.note = agentOnly && c.note ? self.d.el("span", {}, [w(reason), " ", c.note]) : w(reason);
+      c.stated = true;
+    });
     return out;
   };
   // The markup contract of the page-structure checks (ts/test/helpers/page-structure-checks.ts, #556): a state's name

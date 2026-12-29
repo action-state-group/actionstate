@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+// actionstate#4008: a row of the checks list states its result only where the check passed or was reported. Not checked
+// or failed, its title asks the question and the folded row says why.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { loadScript, renderInto, ROOT } from "./receiptScripts.js";
+
+const DATA = join(ROOT, "tests", "testdata", "deal-v1");
+const read = (file) => JSON.parse(readFileSync(join(DATA, file), "utf8"));
+const COPIES = {
+  shared: { bundle: read("counterparty-copy.bundle.json"), says: "The other side's half matches the holder's" },
+  adjudicator: { bundle: read("view-model/adjudicator-copy.bundle.json"), says: "The seller's half matches the buyer's" },
+};
+const PASS = { status: "pass", findings: [] };
+const NAMES = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
+const checks = (of) => ({ ...Object.fromEntries(NAMES.map((n) => [n, of])), witnesses: { status: "withheld", findings: ["witness_receipt_absent"] } });
+
+async function rows(bundle, assurance) {
+  const lib = loadScript("deal");
+  const module = lib.api.createModule("deal", {
+    audience: null,
+    verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+    assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS), ...assurance }),
+  });
+  const context = { bundle: structuredClone(bundle), records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+  expect(await module.canRender(context)).toBe(true);
+  const host = renderInto(lib, module, await module.buildModel(context), "L2");
+  return (key) => {
+    const row = host.L0.querySelector(`li[data-trust-row="${key}"]`);
+    if (row === null) return null;
+    const note = row.querySelector("summary .cv-rcpt-proof__note");
+    return [row.getAttribute("data-check-state"), row.querySelector(".cv-rcpt-proof__label").textContent, note === null ? null : note.textContent];
+  };
+}
+
+const HALF = "Whether the two halves match";
+
+describe.each(Object.entries(COPIES))("the other half on the %s copy", (_, { bundle, says }) => {
+  it.each([
+    ["no answer", {}, ["not_checked", HALF, "Not checked here: this page has no comparison of the two halves."]],
+    ["a checkpoint the page could not check", { counterparty_half: "verified", counterparty_half_page: "checkpoint_not_checked" },
+      ["not_checked", HALF, "Not checked here: this page couldn't check the signature on the checkpoint in their half."]],
+    ["a failed one", { counterparty_half: "failed" }, ["failed", HALF, "Failed: this check did not pass."]],
+    ["one the verifier reported", { counterparty_half: "verified" }, ["reported", says, null]],
+    ["one the page checked", { counterparty_half: "verified", counterparty_half_page: "pass" }, ["passed", says, null]],
+  ])("is headed by what was checked: %s", async (_, assurance, expected) => {
+    expect((await rows(bundle, assurance))("counterparty_half")).toEqual(expected);
+  });
+});
+
+const TITLES = {
+  producer_signatures: "Whether each record is signed by a key the deal names",
+  interval_coverage: "Whether a step is missing from first to last",
+  graph_closure: "Whether the records it points to are here",
+  per_record_membership: "Whether every step is in this deal's log",
+  checkpoint: "Whether anything was changed after sealing",
+};
+
+describe.each(Object.entries(COPIES))("the proof rows on the %s copy", (_, { bundle }) => {
+  it.each([
+    ["not_checked", null, "Not checked here: no check gave this page an answer."],
+    ["failed", checks({ status: "fail", findings: [] }), "Failed: this check did not pass."],
+  ])("ask the question where %s", async (state, given, reason) => {
+    const row = await rows(bundle, { checks: given });
+    for (const [key, title] of Object.entries(TITLES)) expect([key, row(key)]).toEqual([key, [state, title, reason]]);
+  });
+});
