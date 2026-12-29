@@ -132,3 +132,20 @@ def test_a_missing_file_of_the_programs_own_keeps_its_traceback(capsys):
 def test_a_missing_case_with_a_newline_in_its_name_is_still_one_line(tmp_path):
     _, _, stderr = failed("deal_report.py", tmp_path / "no\ncase")
     assert stderr.count("\n") == 1 and "no\\ncase" in stderr
+
+
+def test_ctrl_c_in_the_checkpoint_wait_is_one_line_and_exit_130(capsys):
+    sys.path.insert(0, str(DEMO))
+    import deal_report
+    import r1_exit
+
+    class Stopped:
+        def run(self, *args, **kwargs):
+            raise KeyboardInterrupt
+
+    with pytest.raises(SystemExit) as stop:
+        r1_exit.run(lambda: deal_report.checkpoint_now(Stopped(), "book"))
+    assert stop.value.code == 130
+    said = capsys.readouterr()
+    assert said.out == ""
+    assert said.err == "stopped while waiting for the checkpoint; no report was sealed. Run it again.\n"
