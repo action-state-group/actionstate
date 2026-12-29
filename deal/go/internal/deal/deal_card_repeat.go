@@ -57,6 +57,15 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 	return toThem, sameAmountAt
 }
 
+// actedInThisDeal is whether this deal holds an act of snap's amount, of any
+// kind and to anyone: the engine's same-amount finding may then be about it.
+func actedInThisDeal(snap dealSnapshot, events []sealedEvent) bool {
+	return snap.AmountMinor != nil && slices.ContainsFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Act
+		return se.Event.Kind == "act" && a != nil && a.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor
+	})
+}
+
 // sameName compares two parties that carry no identity key: by name, or by
 // the account when neither is named.
 func sameName(a, b dealWho) bool {

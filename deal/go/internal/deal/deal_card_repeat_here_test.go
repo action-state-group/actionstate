@@ -24,6 +24,7 @@ func TestARepeatInThisDealIsSaidFirst(t *testing.T) {
 	// Checked and never sent: not a payment made.
 	noted := everydayPayCheck(t, h.dealID, 6000, strings.Repeat("cd", 32))
 	assert.NotContains(t, noted["card"], repeatHereSaid)
+	assert.NotContains(t, noted["card"], "another deal went through")
 
 	payOn(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
 	again := everydayPayCheck(t, h.dealID, 6000, strings.Repeat("cd", 32))
@@ -125,7 +126,15 @@ func TestTheRepeatLineFollowsWhichDealPaid(t *testing.T) {
 	assert.True(t, repeatsSameAmount(r))
 	const another = "another deal went through recently, and I can't tell if this is the same thing again"
 	assert.Contains(t, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{}), another)
-	assert.NotContains(t, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}), another)
+	// Any act of the amount here, a reservation too, and no other deal is claimed.
+	assert.NotContains(t, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{amountActedHere: true}), another)
+	var owed []string
+	cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{owed: &owed})
+	assert.Contains(t, owed, another, "the line about a moved website does not cut it")
+	amount := int64(3000)
+	held := []sealedEvent{{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "commit", AmountMinor: &amount}}}}
+	assert.True(t, actedInThisDeal(dealSnapshot{AmountMinor: &amount}, held))
+	assert.False(t, actedInThisDeal(dealSnapshot{}, held))
 	deny := dealCheckResult{Differences: diffs("rules_deny", "rules_escalate"), Rules: rules}
 	assert.Equal(t, []string{"your rules don't allow this"}, cardWhy(w, deny, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}))
 }
