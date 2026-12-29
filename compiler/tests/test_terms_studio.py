@@ -7,6 +7,8 @@ workspace it is given.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import re
+import base64
 import contextlib
 import hashlib
 import importlib.machinery
@@ -1274,6 +1276,29 @@ class CoverageReport(unittest.TestCase):
         self.assertEqual(code, 0, res)
         self.assertEqual(call("verify", res["page"])[0], 0)
 
+    def test_the_record_can_be_saved_and_released_pages_still_verify(self):
+        deals = self.t / "sales.json"
+        deals.write_text(json.dumps({"trades": self.sales(["backfilled"] * 3)}))
+        code, res = call("run", SOURCE, "--deals", deals, "--workspace", self.t / "ws", "--generated-at", GENERATED)
+        self.assertEqual(code, 0, res)
+        page = pathlib.Path(res["page"])
+        text = page.read_text()
+        raw = page.with_name("result.json").read_bytes()
+        link = re.search(r'<a id="save-record" download="result.json" href="data:application/json;base64,([^"]*)">', text)
+        self.assertEqual(base64.b64decode(link.group(1)), raw)
+        self.assertNotIn("The record below", text)
+        page.write_text(text.replace(link.group(1), base64.b64encode(raw + b" ").decode()))
+        self.assertEqual(call("verify", page)[0], 1)
+        # The page as actionstate/v0.44.0 to v0.51.0 wrote it, with either imported sentence.
+        released = re.sub(r'The record this page carries (.*?)</code>\. <a id="save-record".*?</a>\.</p>',
+                          r'The record below \1</code>.</p>', text)
+        self.assertNotEqual(released, text)
+        for sentence in (terms.IMPORTED, terms.IMPORTED_BEFORE):
+            page.write_text(released.replace(terms.IMPORTED, sentence))
+            self.assertEqual(call("verify", page)[0], 0, sentence)
+        page.write_text(released.replace("sales came through", "sales went through"))
+        self.assertEqual(call("verify", page)[0], 1)
+
     def test_a_page_made_before_the_qualification_still_verifies_and_an_edit_does_not(self):
         deals = self.t / "sales.json"
         deals.write_text(json.dumps({"trades": self.sales(["backfilled"] * 3)}))
@@ -1282,6 +1307,8 @@ class CoverageReport(unittest.TestCase):
         page = pathlib.Path(res["page"])
         text = page.read_text()
         self.assertIn(terms.IMPORTED, text)
+        result = json.loads(page.with_name("result.json").read_bytes())
+        text = terms.page_html(result, page.with_name("result.json").read_bytes(), saveable=False)
         page.write_text(text.replace(terms.IMPORTED, terms.IMPORTED_BEFORE))  # a page the earlier release wrote
         self.assertEqual(call("verify", page)[0], 0)
         page.write_text(text.replace(terms.IMPORTED, terms.IMPORTED_BEFORE + " Edited."))
