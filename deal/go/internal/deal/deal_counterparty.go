@@ -489,7 +489,9 @@ func (m *dealCounterpartyMemory) leakedBefore(keys []string, class string) bool 
 // check is about: whether the user has dealt with them before, and, for a
 // share, which classes are told to them for the first time and which again.
 type dealRecipient struct {
-	Name      string   `json:"name"`
+	Name string `json:"name"`
+	// FirstTime is that no other deal was opened with them: it stays true
+	// after a payment in this deal (paidInThisDeal reads those).
 	FirstTime bool     `json:"first_time"`
 	First     []string `json:"first_disclosures,omitempty"`
 	// Unapproved are the classes not told to them with authority that went
