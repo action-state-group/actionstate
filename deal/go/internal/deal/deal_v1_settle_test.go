@@ -1184,3 +1184,48 @@ func TestASendInFlightSaysTheAmount(t *testing.T) {
 		assert.NotContains(t, got, c.minor+" "+c.currency)
 	}
 }
+
+// A repeat of an observation that was since replaced is not answered as a
+// receipt, whatever its reference; one nothing replaced is answered as before
+// (actionstate#3530).
+func TestARepeatOfAReplacedObservationIsNotAReceipt(t *testing.T) {
+	for name, ref := range map[string][]string{
+		"lightning":      {"--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash},
+		"merchant order": {"--payment-ref-type", merchantOrderType, "--payment-ref", "A-1001", "--payment-ref-origin", "https://kettle.example"},
+		"cash":           {"--payment-ref-type", xdealv1.CashType},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := agreedBoth(t, offerTo)
+			seen := func(status, supersedes string) []string {
+				args := append([]string{"settle", "--deal", h.dealID}, ref...)
+				args = append(args, "--received", "4500", "--receive-fee", "0", "--status", status, "--out", filepath.Join(t.TempDir(), status+".json"))
+				if supersedes != "" {
+					args = append(args, "--supersedes", supersedes)
+				}
+				return args
+			}
+			a := dealRun(t, seen("pending", "")...)["digest"].(string)
+			bArgs := seen("settled", a)
+			b := dealRun(t, bArgs...)["digest"].(string)
+			assert.Equal(t, b, dealRun(t, bArgs...)["digest"], "nothing replaced it yet")
+			cArgs := seen("failed", b)
+			c := dealRun(t, cArgs...)["digest"].(string)
+			records := func() (n int) {
+				withSession(t, func(s *dealSession) {
+					journal, err := s.v1DealJournal(t.Context(), h.dealID)
+					require.NoError(t, err)
+					n = len(journal)
+				})
+				return n
+			}
+			before := records()
+			for _, again := range [][]string{bArgs, seen("pending", "")} {
+				msg := v1Err(t, again...)
+				assert.Contains(t, msg, "since been replaced")
+				assert.Contains(t, msg, "latest one says failed")
+			}
+			assert.Equal(t, before, records(), "nothing is sealed")
+			assert.Equal(t, c, dealRun(t, cArgs...)["digest"], "the latest one is answered as before")
+		})
+	}
+}

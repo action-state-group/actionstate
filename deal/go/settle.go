@@ -661,6 +661,9 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 		if seq, err := s.sealedPayeeLike(ctx, a, body, marks, member); err != nil {
 			return Acted{}, err
 		} else if seq > 0 {
+			if err := s.refuseReplaced(ctx, a, seq); err != nil {
+				return Acted{}, err
+			}
 			acted, err := s.again(ctx, a.d, seq, a.book[seq-1])
 			if err == nil && in.Reverses != "" {
 				err = s.nameStandingRefund(ctx, a, in.Reverses, &acted)
@@ -678,6 +681,9 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 				return Acted{}, err
 			}
 			if seq > 0 {
+				if err := s.refuseReplaced(ctx, a, seq); err != nil {
+					return Acted{}, err
+				}
 				return s.again(ctx, a.d, seq, a.book[seq-1])
 			}
 		}
@@ -725,6 +731,45 @@ func (s *Store) sealedPayeeLike(ctx context.Context, a *actDeal, body xdealv1.Se
 		}
 	}
 	return 0, nil
+}
+
+// CodeLegReplaced: a repeated observation of a payment was later replaced,
+// so it is not answered as a receipt. Args: the status of the latest
+// observation of that payment.
+const CodeLegReplaced Code = "leg-replaced"
+
+// refuseReplaced refuses a repeat of the payee leg at seq once another leg
+// supersedes it, saying what the latest of its chain says.
+func (s *Store) refuseReplaced(ctx context.Context, a *actDeal, seq int) error {
+	latest := seq
+	for {
+		d, err := xdealv1.Digest(a.book[latest-1])
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(a.book, func(r xdealv1.Record) bool {
+			b, ok := settleOf(r)
+			return ok && b.Supersedes != nil && b.Supersedes.Digest == d
+		})
+		if i < 0 {
+			break
+		}
+		latest = i + 1
+	}
+	if latest == seq {
+		return nil
+	}
+	held, err := s.SettlementAt(ctx, a.d, latest)
+	if err != nil {
+		return err
+	}
+	var at struct {
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(held, &at); err != nil {
+		return err
+	}
+	return coded(CodeLegReplaced, "", "Not recorded again: this observation of the payment was already recorded and has since been replaced. The latest one says "+at.Status+".", at.Status)
 }
 
 // CodeCashStatement: a repeated cash receipt states something the recorded
