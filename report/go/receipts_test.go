@@ -1186,25 +1186,104 @@ func checkPayer(bundle string, module emitter.Module, keys []cosekey.Key) (check
 }
 
 // A carried receipt names the exchange it is given for: its root record is
-// that exchange's, or a line of its sealed report lists it in steps.
+// that exchange's, or a line of its sealed report lists it in steps. One that
+// names another exchange refuses the build.
 func TestACarriedReceiptNamesTheExchangeItIsGivenFor(t *testing.T) {
 	// The first line of the Mesh payer's sealed report lists this exchange
-	// capsule; the seller's keep copy lists none but is rooted at its own.
+	// capsule; the settlement receipt is rooted at its own.
 	listed, other := payerExchange, strings.Repeat("9", 64)
 	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
-	check := func(exchange, bundle string) error {
+	check := func(exchange, bundle string) (checkedReceipts, error) {
 		claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{exchange}}}
-		_, err := checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: exchange, Bundle: bundle}}}, claims, nil)
-		return err
+		return checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: exchange, Bundle: bundle}}}, claims, nil)
 	}
 	payer := string(mustRead(t, meshPayer))
-	require.NoError(t, check(listed, payer))
-	require.NoError(t, check(exchange(t), carried(t).Bundle), "the root record names the exchange")
-	for _, bundle := range []string{payer, carried(t).Bundle} {
-		err := check(other, bundle)
-		require.ErrorIs(t, err, ErrRefused)
-		assert.ErrorContains(t, err, "deal d1 (claims[0]) does not name the exchange capsule")
+	got, err := check(listed, payer)
+	require.NoError(t, err)
+	assert.Equal(t, payer, got.texts["d1"])
+	got, err = check(exchange(t), carried(t).Bundle)
+	require.NoError(t, err, "the root record names the exchange")
+	assert.Empty(t, got.uncarried)
+	_, err = check(other, payer)
+	require.ErrorIs(t, err, ErrRefused)
+	assert.ErrorContains(t, err, "deal d1 (claims[0]) does not name the exchange capsule")
+}
+
+// A copy that names no exchange at all, the form `capsulectl deal` writes, is
+// left off a page that is still built: the deal has no receipt, and the
+// page's caller is told which and what to do. With any other fault it refuses
+// the build.
+func TestACopyThatNamesNoExchangeIsLeftOffThePage(t *testing.T) {
+	bundle := mustRead(t, settlementBundle)
+	module, err := receipt.Module(receipt.Seller)
+	require.NoError(t, err)
+	old := Receipt{Exchange: exchange(t), Bundle: string(mustRead(t, sellerKeep))}
+	view := func(deals ...Receipt) View {
+		v := settlementView(t, deals...)
+		v.Receipts.Modules = []emitter.Module{module}
+		v.Receipts.RequireStates = true
+		return v
 	}
+	page, err := Build(bundle, view(old))
+	require.NoError(t, err, "requiring a state does not stop the build for it")
+	assert.Equal(t, map[string]any{}, optionsOf(t, string(page.HTML))["receipts"], "d1 has no entry: the page says its receipt is not carried")
+	assert.Equal(t, []UncarriedReceipt{{Exchange: exchange(t), Deal: "deal d1 (claims[0])", Reason: cannotCarry}}, page.UncarriedReceipts)
+
+	second := func(change func(string) string, gate func([]byte) error, modules ...emitter.Module) error {
+		r := old
+		r.Bundle = change(r.Bundle)
+		v := view(r)
+		v.Receipts.Gate = gate
+		if modules != nil {
+			v.Receipts.Modules = modules
+		}
+		_, err := Build(bundle, v)
+		return err
+	}
+	same := func(s string) string { return s }
+	assert.ErrorContains(t, second(func(s string) string { return strings.Replace(s, `"root":`, `"root":"0","was":`, 1) }, nil), "does not pass the page gate")
+	assert.ErrorContains(t, second(func(s string) string {
+		return strings.Replace(s, "{", `{"x-deal-held-orders/v0":{},`, 1)
+	}, nil), "held orders")
+	assert.ErrorContains(t, second(same, func([]byte) error { return cli.InputError("the deal section does not verify") }), "does not pass the caller's check")
+	payerModule, err := receipt.Module(receipt.Unilateral)
+	require.NoError(t, err)
+	forbidding := takesAny(receiptModuleIDs[0])
+	forbidding.Forbids = &presentation.Forbids{Extensions: []string{"x-deal-v0"}}
+	err = checkReceiptBundle("d1", old, []presentation.Manifest{forbidding})
+	assert.ErrorContains(t, err, "is not one the page's receipt modules")
+	require.NoError(t, second(same, nil, module, payerModule))
+
+	// The node sealed a deal, so another entry cannot list it as having none.
+	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{exchange(t), "ex2"}}}
+	got, err := checkReceipts(&Receipts{Modules: []emitter.Module{module}, Deals: []Receipt{old, {Exchange: "ex2", NoDeal: true}}}, claims, nil)
+	require.NoError(t, err)
+	assert.Empty(t, got.unsealed)
+	assert.Empty(t, got.states)
+
+	// The deal's other entries are still held to it: a different receipt or
+	// state refuses, and another exchange's refused receipt still stops a
+	// build that requires states until it is accepted.
+	both := []emitter.Module{module, payerModule}
+	check := func(require bool, accept []string, other Receipt) error {
+		for _, deals := range [][]Receipt{{old, other}, {other, old}} {
+			checked, err := checkReceipts(&Receipts{Modules: both, Deals: deals, AcceptRefused: accept}, claims, nil)
+			if err == nil && require {
+				err = checked.requireStates()
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	assert.ErrorContains(t, check(false, nil, Receipt{Exchange: "ex2", Held: true}), "has receipts that differ")
+	assert.ErrorContains(t, check(false, nil, Receipt{Exchange: "ex2", NotClosed: true}), "has receipts that differ")
+	assert.ErrorContains(t, check(false, nil, Receipt{Exchange: "ex2", Bundle: string(mustRead(t, "../../plugin/go/testdata/presentation/2-unilateral-receipt/bundle.json"))}), "has receipts that differ")
+	refusal := Receipt{Exchange: "ex2", Refused: "padding"}
+	assert.ErrorContains(t, check(true, nil, refusal), "no receipt state")
+	require.NoError(t, check(true, []string{"ex2"}, refusal))
+	require.NoError(t, check(true, nil, Receipt{Exchange: "ex2", Bundle: old.Bundle}), "the same copy twice")
 }
 
 // Steps count only in the sealed report's own record, matching its

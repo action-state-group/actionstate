@@ -15,6 +15,7 @@ import (
 	"time"
 
 	viewerreceipt "github.com/action-state-group/actionstate/report/viewer/go/receipt"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -155,11 +156,42 @@ func TestAReceiptWhoseDealSectionFailsIsRefused(t *testing.T) {
 	assert.Contains(t, out+err.Error(), "sealed_report_unverified")
 }
 
-// A receipt that does not name the exchange it is given for is refused.
-func TestAReceiptThatDoesNotNameItsExchangeIsRefused(t *testing.T) {
-	_, out, err := buildSettlement(t, "bundle.json", "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "receipt": json.RawMessage(mustRead(t, dealReceipt))}}))
-	require.Error(t, err)
-	assert.Contains(t, out+err.Error(), "does not name the exchange capsule")
+// A copy that names no exchange is left off the page: the page is written,
+// the summary names the deal and says why, and the command exits 11. The
+// command the sentence names passes on that same copy, for every kind of
+// copy here.
+func TestACopyThatNamesNoExchangeExitsCheckedInPart(t *testing.T) {
+	const presentation = "../../../../plugin/go/testdata/presentation/"
+	for _, copyPath := range []string{
+		dealReceipt,
+		presentation + "7-receipt-declared-rules/bundle.json",
+		presentation + "8-seller-buyer-copy/bundle.json",
+		presentation + "9-seller-later-evidence/bundle.json",
+		"../../testdata/viewer-receipts/seller-keep.bundle.json",
+	} {
+		t.Run(filepath.Base(filepath.Dir(copyPath))+"/"+filepath.Base(copyPath), func(t *testing.T) {
+			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+			capsulectl := filepath.Join(installedCapsulectl(t), "capsulectl")
+			t.Setenv("CAPSULECTL_BIN", capsulectl)
+			entry := []map[string]any{{"exchange_capsule_id": settlementExchange(t), "receipt": json.RawMessage(mustRead(t, copyPath))}}
+			page := filepath.Join(t.TempDir(), "page.html")
+			stdout, stderr, err := invokeSplit(t, "report", "build", "--bundle", filepath.Join(settlementDir, "bundle.json"), "--card", "settlement", "--out", page,
+				"--receipts", receiptsFile(t, entry), "--require-receipt-state")
+			require.Error(t, err)
+			assert.Equal(t, 11, cli.ExitCode(err), err.Error())
+			const sentence = "this older receipt cannot be carried in a report; saved to a file, it still verifies by itself with `capsulectl deal verify --bundle FILE`"
+			assert.Contains(t, stderr, "Receipt not carried for deal d1 (claims[0]), exchange "+settlementExchange(t)+": "+sentence+".")
+			var result reportBuildResult
+			require.NoError(t, json.Unmarshal([]byte(stdout), &result))
+			assert.Equal(t, "written", result.Page)
+			require.Len(t, result.ReceiptsNotCarried, 1)
+			assert.Equal(t, sentence, result.ReceiptsNotCarried[0].Reason)
+			assert.Equal(t, map[string]any{}, pageOptions(t, mustRead(t, page))["receipts"])
+			out, err := exec.Command(capsulectl, "deal", "verify", "--bundle", copyPath).CombinedOutput()
+			require.NoError(t, err, string(out))
+			assert.Contains(t, string(out), `"verdict":"VALID"`)
+		})
+	}
 }
 
 // Without the deal plugin's verify (here a capsulectl that does not exist),

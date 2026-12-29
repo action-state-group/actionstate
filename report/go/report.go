@@ -431,6 +431,10 @@ type Page struct {
 	// meant to carry one reads it here: an id that is not a deal's is
 	// otherwise indistinguishable from a deal the caller handed nothing for.
 	IgnoredReceipts []string
+	// UncarriedReceipts are the receipts the page was built without: each
+	// deal has no receipt, and a caller says so and does not report the build
+	// as complete.
+	UncarriedReceipts []UncarriedReceipt
 	// Coverage is what Build's check of a report over windows found, when
 	// View.Coverage asked for it: the range and the windows proved.
 	Coverage *evidencebook.ReportCoverage
@@ -687,8 +691,9 @@ func Build(bundle []byte, view View) (*Page, error) {
 		Claims: len(checked.Claims), UnsupportedClaims: unsupportedClaims(value, checked.Claims), ContractRefs: checked.Contracts,
 		Diagnostic: diagnostic, DiagnosticReasons: reasons,
 		BundleDigest: digest, Verification: verification, bundle: value, worded: view.Wording != nil, contracted: view.Contract != nil, charted: len(charts) > 0, receipted: view.Receipts != nil, covered: view.Coverage != nil, cased: view.CaseSet != nil,
-		IgnoredReceipts: receipts.ignored,
-		settlement:      settlement,
+		IgnoredReceipts:   receipts.ignored,
+		UncarriedReceipts: receipts.uncarried,
+		settlement:        settlement,
 	}
 	if view.Contract != nil {
 		page.ContractRef, page.ContractSHA256, page.Tiers = contract.ref, view.Contract.SHA256, tiers

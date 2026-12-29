@@ -118,7 +118,9 @@ type Receipt struct {
 	// that one of the page's receipt modules takes, and name Exchange: as its
 	// root record, or in the steps of a line of its sealed report. The name
 	// may also be the claims' record id of the exchange, or that record's
-	// payload capsule id.
+	// payload capsule id. One that names no exchange at all, and passes every
+	// other check, is left off a page that is still built
+	// (Page.UncarriedReceipts).
 	Bundle string
 	// Held says the holder's disclosure policy keeps this deal's receipt off
 	// the page; the page says so on its claims.
@@ -147,6 +149,19 @@ type Receipt struct {
 	Refused string
 }
 
+// UncarriedReceipt is a receipt the page was built without: its deal has no
+// receipt, and Reason says so.
+type UncarriedReceipt struct {
+	Exchange string `json:"exchange_capsule_id"`
+	// Deal is the deal as the page names it, else by its first claim.
+	Deal   string `json:"deal"`
+	Reason string `json:"reason"`
+}
+
+// cannotCarry is an UncarriedReceipt's Reason. It names no command: what the
+// caller's check covers is the caller's to know.
+const cannotCarry = "this older receipt cannot be carried in a report"
+
 // checkedReceipts are Receipts that passed checkReceipts, in the emitter's
 // terms.
 type checkedReceipts struct {
@@ -169,6 +184,8 @@ type checkedReceipts struct {
 	// in the order given. NoDeal and Refused entries are not receipts: a node
 	// writes one for every such exchange it holds, in the window or not.
 	ignored []string
+	// uncarried are the receipts left off the page, in the order given.
+	uncarried []UncarriedReceipt
 	// states are the deals that have a receipt state (carried, held or not
 	// closed), by deal.
 	states map[string]string
@@ -241,7 +258,10 @@ func (c checkedReceipts) requireStates() error {
 	deals := slices.SortedFunc(maps.Keys(c.positions), func(a, b string) int { return c.positions[a] - c.positions[b] })
 	var missing []string
 	for _, deal := range deals {
-		if _, ok := c.states[deal]; !ok && !c.accepted[deal] {
+		// A deal whose receipt was left off has none, and is let through for
+		// that alone: a refused receipt of it still needs accepting.
+		left := len(c.refused[deal]) == 0 && slices.ContainsFunc(c.uncarried, func(u UncarriedReceipt) bool { return u.Deal == c.nameDeal(deal) })
+		if _, ok := c.states[deal]; !ok && !c.accepted[deal] && !left {
 			name := c.nameDeal(deal)
 			for _, r := range c.refused[deal] {
 				name += fmt.Sprintf(" (the node refused the receipt of exchange %s: %s)", r.Exchange, r.Refused)
@@ -351,6 +371,8 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	via := make(map[string]string)
 	noDeal := make(map[string]int) // the deal's best index in noDealReasons
 	refused := make(map[string][]Receipt)
+	// left is, by deal, the signature of the receipt left off the page.
+	left := make(map[string]string)
 	for _, r := range receipts.Deals {
 		dealsOf := citedBy[r.Exchange]
 		switch len(dealsOf) {
@@ -421,18 +443,6 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			if err != nil {
 				return checkedReceipts{}, err
 			}
-			// The names of this entry's exchange: the key, and each cited
-			// record it stands for with that record's payload capsule id.
-			names := map[string]bool{r.Exchange: true}
-			for record := range recordsOf[r.Exchange] {
-				names[record] = true
-				if payload := payloadIDs[record]; payload != "" {
-					names[payload] = true
-				}
-			}
-			if !receiptNames(carried, names) {
-				return checkedReceipts{}, refusef("receipts: the receipt bundle of %s does not name the exchange capsule %q it is given for, as its root record or in the steps of its sealed report, so it is not carried", out.nameDeal(deal), r.Exchange)
-			}
 			if receipts.Gate != nil {
 				if err := receipts.Gate([]byte(r.Bundle)); err != nil {
 					return checkedReceipts{}, refusef("receipts: the receipt bundle of %s does not pass the caller's check, so it is not carried: %s", out.nameDeal(deal), cli.SafeError(err))
@@ -445,6 +455,28 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			digest, err := aacbundle.BundleDigest(value)
 			if err != nil {
 				return checkedReceipts{}, refusef("receipts: the receipt bundle of %s has no digest: %s", out.nameDeal(deal), cli.SafeError(err))
+			}
+			// The names of this entry's exchange: the key, and each cited
+			// record it stands for with that record's payload capsule id.
+			names := map[string]bool{r.Exchange: true}
+			for record := range recordsOf[r.Exchange] {
+				names[record] = true
+				if payload := payloadIDs[record]; payload != "" {
+					names[payload] = true
+				}
+			}
+			// Asked last, so that a receipt with any other fault is refused
+			// for it.
+			if !receiptNames(carried, names) {
+				if namesAnExchange(carried) {
+					return checkedReceipts{}, refusef("receipts: the receipt bundle of %s does not name the exchange capsule %q it is given for, as its root record or in the steps of its sealed report, so it is not carried", out.nameDeal(deal), r.Exchange)
+				}
+				out.uncarried = append(out.uncarried, UncarriedReceipt{Exchange: r.Exchange, Deal: out.nameDeal(deal), Reason: cannotCarry})
+				if prior, dup := left[deal]; dup && prior != "bundle "+digest {
+					return checkedReceipts{}, refusef("receipts: %s has receipts that differ, so which one is the deal's is ambiguous", out.nameDeal(deal))
+				}
+				left[deal] = "bundle " + digest
+				continue
 			}
 			signature = "bundle " + digest
 		}
@@ -463,6 +495,15 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			out.withheld = append(out.withheld, deal)
 		default:
 			out.texts[deal] = r.Bundle
+		}
+	}
+	// A receipt left off the page is still the deal's: nothing else given for
+	// the deal may differ from it.
+	for _, u := range out.uncarried {
+		for deal := range citedBy[u.Exchange] {
+			if other, ok := state[deal]; ok && other != left[deal] {
+				return checkedReceipts{}, refusef("receipts: %s has receipts that differ, so which one the page carries is ambiguous", out.nameDeal(deal))
+			}
 		}
 	}
 	acceptedEntries := make(map[string]bool)
@@ -491,7 +532,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	}
 	out.unsealed = make(map[string]string)
 	for deal, rank := range noDeal {
-		if _, ok := state[deal]; !ok && len(refused[deal]) == 0 {
+		if _, ok := state[deal]; !ok && left[deal] == "" && len(refused[deal]) == 0 {
 			state[deal] = "no deal"
 			out.unsealed[deal] = noDealReasons[rank]
 		}
@@ -516,7 +557,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	}
 	for deal := range cited {
 		_, spoken := noDeal[deal]
-		if _, ok := state[deal]; !ok && !spoken && !others[deal] && len(refused[deal]) == 0 {
+		if _, ok := state[deal]; !ok && !spoken && left[deal] == "" && !others[deal] && len(refused[deal]) == 0 {
 			state[deal] = "no deal"
 			out.unsealed[deal] = recordsOnly
 		}
@@ -559,13 +600,40 @@ const sealedReportAction = "capsulectl-deal-report"
 
 // receiptNames says whether a receipt names one of names: its root record is
 // one, or a record whose disclosed exchange payload is one, or a line of its
-// sealed report (extensions["x-deal-v0"].sealed_report, disclosed and
-// matching its commitment) lists one in its steps.
+// sealed report lists one in its steps.
 func receiptNames(r verifiedReceipt, names map[string]bool) bool {
 	root, _ := r.value["root"].(string)
 	if names[root] || names[exchangePayloadIDs(r.value, r.verified.Disclosures)[root]] {
 		return true
 	}
+	return slices.ContainsFunc(sealedSteps(r), func(step string) bool { return names[step] })
+}
+
+// namesAnExchange says whether a receipt names any exchange: its root record
+// is one, or its sealed report's steps list something that is none of the
+// receipt's own records. A copy of a deal's own steps names none.
+func namesAnExchange(r verifiedReceipt) bool {
+	root, _ := r.value["root"].(string)
+	if exchangePayloadIDs(r.value, r.verified.Disclosures)[root] != "" {
+		return true
+	}
+	own := map[string]bool{}
+	for _, raw := range asSlice(r.value["records"]) {
+		record, _ := raw.(map[string]interface{})
+		if _, isExchange := computeAttestation(record)[exchangeKind]; isExchange && record["capsule_id"] == root {
+			return true
+		}
+		id, _ := record["capsule_id"].(string)
+		input, _ := computeAttestation(record)["agent_input_digest"].(string)
+		own[id], own[input] = true, true
+	}
+	return slices.ContainsFunc(sealedSteps(r), func(step string) bool { return !own[step] })
+}
+
+// sealedSteps are the steps of the lines of a receipt's sealed report
+// (extensions["x-deal-v0"].sealed_report, a report record of the bundle,
+// disclosed and matching its commitment).
+func sealedSteps(r verifiedReceipt) (steps []string) {
 	extensions, _ := r.value["extensions"].(map[string]interface{})
 	deal, _ := extensions["x-deal-v0"].(map[string]interface{})
 	sealed, _ := deal["sealed_report"].(string)
@@ -573,19 +641,19 @@ func receiptNames(r verifiedReceipt, names map[string]bool) bool {
 		record, _ := raw.(map[string]interface{})
 		return record["capsule_id"] == sealed && record["action_id"] == sealedReportAction
 	}) {
-		return false
+		return nil
 	}
 	payload := disclosedPayloads(r.value, r.verified.Disclosures)[sealed]
 	report, _ := payload["report"].(map[string]interface{})
 	for _, raw := range asSlice(report["did"]) {
 		line, _ := raw.(map[string]interface{})
 		for _, step := range asSlice(line["steps"]) {
-			if id, _ := step.(string); names[id] {
-				return true
+			if id, _ := step.(string); id != "" {
+				steps = append(steps, id)
 			}
 		}
 	}
-	return false
+	return steps
 }
 
 // checkReceiptBundleWithKeys is checkReceiptBundle with the caller's ML-DSA keys;
