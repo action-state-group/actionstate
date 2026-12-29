@@ -594,6 +594,9 @@ type Record struct {
 	// The caps window reads it only to tell such an act carrying no
 	// recorded decision from one that could be spend (windowCoverage).
 	Direction *string
+	// ledgerDirection is a ledger capsule's asg_payload.direction. Only an
+	// executed-acts fold reads it (outsideTheFold): packs pin the older ones.
+	ledgerDirection *string
 }
 
 // liveState is history_state.py's live_history: what a history act's
@@ -646,8 +649,10 @@ type capsuleJSON struct {
 			DealID     string `json:"deal_id"`
 			Claim      string `json:"claim"`
 		} `json:"stated"`
-		LiveHistory     *string `json:"live_history"`
-		SpendUnreadable *bool   `json:"spend_unreadable"`
+		// Direction is raw so that one that is not a string is ignored, as before.
+		Direction       json.RawMessage `json:"direction"`
+		LiveHistory     *string         `json:"live_history"`
+		SpendUnreadable *bool           `json:"spend_unreadable"`
 		Checkpoint      *struct {
 			DryRun *bool `json:"dry_run"`
 		} `json:"checkpoint"`
