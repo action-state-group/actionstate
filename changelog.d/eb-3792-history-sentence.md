@@ -1,0 +1,1 @@
+- History card: the Disputes section says that disputes are counted only from files the card's holder took in, so none shown does not mean none was raised (actionstate#3792).
