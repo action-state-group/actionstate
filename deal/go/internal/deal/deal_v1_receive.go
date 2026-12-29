@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -233,39 +233,42 @@ type receivedInfo struct {
 }
 
 // receivedRefusal refuses a received record that does not verify. One whose
-// only fault is members this version does not know is most likely from a
-// newer version, and is said so: the schema's words read as tampering.
+// signature verified (the schema is checked after it) and whose only fault is
+// members this version does not know is most likely from a newer version, and
+// is said so: the schema's words read as tampering.
 func receivedRefusal(prefix string, err error) error {
 	var se *dealprofile.StageError
 	if !errors.As(err, &se) || len(se.Unknown) == 0 {
 		return cli.InputError(prefix + err.Error())
 	}
-	return cli.InputError("This version can't read this file: it holds something this version doesn't know (" + shownNames(se.Unknown) +
-		"). It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded.")
+	return cli.InputError("This version can't read this file: it holds something this version doesn't know" + shownNames(se.Unknown) +
+		". It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded.")
 }
 
-// shownNames are member names the other side chose, safe to print: letters,
-// digits, _ - and . kept, anything else "?", at most 40 characters a name and
-// five names.
+// memberName is what a member name may be made of.
+var memberName = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
+
+// shownNames is the bracket naming members the other side chose: at most five,
+// each cut at 40 characters. It is empty when any name holds another
+// character, so none of their text reaches the terminal as written.
 func shownNames(names []string) string {
-	const maxNames, maxRunes = 5, 40
+	const maxNames, maxLen = 5, 40
 	var out []string
-	for _, n := range names[:min(len(names), maxNames)] {
-		r := []rune(strings.Map(func(c rune) rune {
-			if c < 128 && (unicode.IsLetter(c) || unicode.IsDigit(c) || strings.ContainsRune("_-.", c)) {
-				return c
-			}
-			return '?'
-		}, n))
-		if len(r) > maxRunes {
-			r = append(r[:maxRunes], '…')
+	for i, n := range names {
+		if !memberName.MatchString(n) {
+			return ""
 		}
-		out = append(out, string(r))
+		if len(n) > maxLen {
+			n = n[:maxLen] + "…"
+		}
+		if i < maxNames {
+			out = append(out, n)
+		}
 	}
 	if more := len(names) - maxNames; more > 0 {
 		out = append(out, fmt.Sprintf("and %d more", more))
 	}
-	return strings.Join(out, ", ")
+	return " (" + strings.Join(out, ", ") + ")"
 }
 
 // readReceived tells which form a record file is in and verifies it on its

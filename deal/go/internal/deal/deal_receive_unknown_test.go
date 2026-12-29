@@ -52,21 +52,22 @@ func TestReceiveSaysAFileOfANewerVersion(t *testing.T) {
 	offer := filepath.Join(t.TempDir(), "offer.json")
 	dealRun(t, "offer", "--input", writeJSON(t, in), "--out", offer)
 
-	const newer = "This version can't read this file: it holds something this version doesn't know (%s). It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded."
+	const newer = "This version can't read this file: it holds something this version doesn't know%s. It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded."
 	long := strings.Repeat("x", 500)
 	for _, c := range []struct {
 		name   string
 		change func(record, terms map[string]any)
 		names  string
 	}{
-		{"one", func(_, terms map[string]any) { terms["refunds"] = map[string]any{} }, "refunds"},
-		{"two", func(record, terms map[string]any) { terms["refunds"], record["body"].(map[string]any)["later"] = 1, 2 }, "later, refunds"},
-		{"control characters and length", func(_, terms map[string]any) { terms["a\x1b[31m\n\u202eb"], terms[long] = 1, 2 }, "a??31m??b, " + strings.Repeat("x", 40) + "…"},
+		{"one", func(_, terms map[string]any) { terms["refunds"] = map[string]any{} }, " (refunds)"},
+		{"two", func(record, terms map[string]any) { terms["refunds"], record["body"].(map[string]any)["later"] = 1, 2 }, " (later, refunds)"},
+		{"a long name", func(_, terms map[string]any) { terms[long] = 1 }, " (" + strings.Repeat("x", 40) + "…)"},
+		{"line break and terminal codes", func(_, terms map[string]any) { terms["a\x1b[31m\n\u202eb"], terms["refunds"] = 1, 2 }, ""},
 		{"many", func(_, terms map[string]any) {
 			for _, n := range []string{"a", "b", "c", "d", "e", "f", "g"} {
 				terms["m_"+n] = 1
 			}
-		}, "m_a, m_b, m_c, m_d, m_e, and 2 more"},
+		}, " (m_a, m_b, m_c, m_d, m_e, and 2 more)"},
 	} {
 		got := v1Err(t, "receive", offerWith(t, offer, c.change))
 		assert.Contains(t, got, strings.Replace(newer, "%s", c.names, 1), c.name)
@@ -76,4 +77,27 @@ func TestReceiveSaysAFileOfANewerVersion(t *testing.T) {
 	got := v1Err(t, "receive", offerWith(t, offer, func(_, terms map[string]any) { terms["refunds"], terms["price_minor"] = 1, "much" }))
 	assert.Contains(t, got, "the sent record does not verify: [schema]")
 	assert.NotContains(t, got, "newer version")
+
+	// A forged file with an unknown member is not one of a newer version: its
+	// signature, or what its signature commits, does not verify.
+	unknown := offerWith(t, offer, func(_, terms map[string]any) { terms["refunds"] = 1 })
+	for name, forge := range map[string]func(pair map[string]any){
+		"changed after signing": func(pair map[string]any) {
+			pair["agent_input"].(map[string]any)["body"].(map[string]any)["terms"].(map[string]any)["extra"] = 1
+		},
+		"a signature of another record": func(pair map[string]any) {
+			var other map[string]any
+			require.NoError(t, json.Unmarshal(mustRead(t, offer), &other))
+			pair["record"].(map[string]any)["signature"] = other["record"].(map[string]any)["signature"]
+		},
+	} {
+		var pair map[string]any
+		require.NoError(t, json.Unmarshal(mustRead(t, unknown), &pair))
+		forge(pair)
+		raw, err := json.Marshal(pair)
+		require.NoError(t, err)
+		got := v1Err(t, "receive", writeJSON(t, string(raw)))
+		assert.Contains(t, got, "does not verify", name)
+		assert.NotContains(t, got, "newer version", name)
+	}
 }
