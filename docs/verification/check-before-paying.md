@@ -36,4 +36,6 @@ Output, the card's screenshot, `capsulectl deal report`.
 
 ## Results at v0.51.0 (2026-12-29)
 
-Sample: pass on Linux arm64 and the clean macOS account (no network needed). With an agent: **not yet run**.
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
+Sample: pass on Linux arm64 and the clean macOS account (no network needed). With Claude Code on the clean macOS account: the site's Mac block installed the skill into `~/.claude/skills` (it installs **v0.47.0**, and needs `gh`, added without admin rights). Typed by hand: asked to buy a $60 lamp with a $50 limit, the agent asked for approval of the rules, then refused ($60 over $50; no refundable card known) and ordered and paid nothing: **pass**. The pay card itself was not reached, because admission refused first.

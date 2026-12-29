@@ -27,4 +27,6 @@ The pack source, the compiled files, the report.
 
 ## Results at v0.51.0 (2026-12-29)
 
-**Not yet run.**
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
+Outcome pack, clean macOS account: the step 8a prompt typed by hand to Claude Code (with 3 conversations instead of 50): it drafted two checks and stopped; compile, the mock-judged report and `report check` passed. Terms and disclosure packs: **not yet run**.

@@ -91,10 +91,12 @@ Terminal output, `capsulectl --version`, `capsulectl plugin ls`, `receipt.html` 
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 | Path | Platform | Result |
 |---|---|---|
 | A | Linux arm64 container (Ubuntu 24.04) | pass, about 1 minute |
-| A | Linux amd64, full-system emulated VM | see the table in README.md |
+| A | Linux amd64, full-system emulated VM | pass |
 | A | Linux amd64 container under qemu-user | not counted: the Go programs crash inside the emulator (segfaults in the Go runtime), 3 of 3 attempts |
 | A | clean macOS account, system Python 3.9.6 | **stops** (Python 3.10 needed; only a Homebrew way is offered) |
 | A | same, with a user-level Python 3.12 (uv) | pass |

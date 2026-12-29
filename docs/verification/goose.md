@@ -72,4 +72,6 @@ The bundle, the outputs.
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 **Not yet run.** The page clones the plugin at `capsulectl/v0.1.26`, older than the installed v0.1.29 ([#3940](https://github.com/action-state-group/actionstate/issues/3940) is the same class).

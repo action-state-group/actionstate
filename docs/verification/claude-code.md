@@ -72,4 +72,6 @@ The bundle, the outputs.
 
 ## Results at v0.51.0 (2026-12-29)
 
-Clean macOS account, Claude Code 2.1.358, interactive session in a tmux window: **pass** (VALID). Install needed the Python workaround of [install.md](install.md).
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
+Clean macOS account, Claude Code 2.1.358: the Claude session was typed by hand in a tmux window over ssh, the other steps scripted: **pass** (VALID). Install needed the Python workaround of [install.md](install.md).

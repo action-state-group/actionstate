@@ -33,4 +33,6 @@ After the card verifies. Do not answer anyone's request.
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 See the table in README.md.

@@ -45,4 +45,6 @@ The file, both outputs.
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 Linux arm64: pass (unchanged file VALID, a changed sealed payload INVALID, exit 1). Plain `verify` said VALID on the changed file and pointed to `deal verify`. `deal verify` prints one long JSON object with no plain sentence.

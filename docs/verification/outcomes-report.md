@@ -74,4 +74,6 @@ At the first `Expect` that differs.
 
 ## Results at v0.51.0 (2026-12-29)
 
-Linux arm64, release commit and current `main`: pass (step 8 about 30 s with the mock judge). amd64: see README.md. The report page is **not yet viewed**; the live judge is **not yet run**.
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
+Linux arm64, release commit and current `main`: pass (step 8 about 30 s with the mock judge). amd64 (full-system emulated VM): steps 3, 6 and 7 passed; step 8 was stopped unfinished to free the machine. Live judge (step 5), the three-conversation route of `docs/skills/claude-code.md` on the clean macOS account with a signed-in Claude: all three packs VALID in about 3 minutes, `report check` match. The report pages are **not yet viewed**.

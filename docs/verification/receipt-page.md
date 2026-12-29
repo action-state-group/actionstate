@@ -45,4 +45,6 @@ Screenshots (light, dark, narrow), the page file.
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 Page written on Linux arm64 (2.1 MB `receipt.html`, at v0.47.0 from the site page). **Not yet viewed.**

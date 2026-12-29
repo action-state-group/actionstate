@@ -30,4 +30,6 @@ The output and the `na/` folder.
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 Linux arm64 and the clean macOS account: pass. The adjudicator's side (ARD) is **not yet run**.

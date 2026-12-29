@@ -6,26 +6,26 @@ actionstate/v0.51.0, run from published files on 2026-12-29. Nothing was sent to
 
 ## Flows
 
-"Earlier hand run" is what covered the flow at a v0.51.0 head before this pass, from the coordinator's run records; a scripted or partial run is not counted.
-
 | Sheet | Flow | Issue | Needs | State after this pass |
 |---|---|---|---|---|
 | [install](install.md) | install and first record | [#4071](https://github.com/action-state-group/actionstate/issues/4071) | nothing | run; a clean Mac without Homebrew stops ([#4065](https://github.com/action-state-group/actionstate/issues/4065)); the site installs v0.47.0 ([#4066](https://github.com/action-state-group/actionstate/issues/4066)) |
 | [verify-a-file](verify-a-file.md) | verify a file someone sent | [#4072](https://github.com/action-state-group/actionstate/issues/4072) | nothing | passed ([#4067](https://github.com/action-state-group/actionstate/issues/4067)) |
-| [check-before-paying](check-before-paying.md) | the check before a payment | [#4073](https://github.com/action-state-group/actionstate/issues/4073) | agent | sample passed; with an agent not run |
+| [check-before-paying](check-before-paying.md) | the check before a payment | [#4073](https://github.com/action-state-group/actionstate/issues/4073) | agent | sample passed; with Claude Code the rules refused the over-limit order (typed by hand) |
 | [buy-and-sell](buy-and-sell.md) | buy and sell with evidence | [#4074](https://github.com/action-state-group/actionstate/issues/4074) | agent, screen | not run |
 | [receipt-page](receipt-page.md) | the receipt and its page | [#4075](https://github.com/action-state-group/actionstate/issues/4075) | screen | written, not viewed |
 | [dispute-file](dispute-file.md) | a purchase that never arrives | [#4076](https://github.com/action-state-group/actionstate/issues/4076) | nothing; agent for the ruling | sample passed |
 | [history-card](history-card.md) | the History card | [#4077](https://github.com/action-state-group/actionstate/issues/4077) | nothing for an empty card | see the sheet |
-| [outcomes-report](outcomes-report.md) | outcome report, packs, judge | [#4078](https://github.com/action-state-group/actionstate/issues/4078) | nothing with the mock judge | passed with the mock judge |
+| [outcomes-report](outcomes-report.md) | outcome report, packs, judge | [#4078](https://github.com/action-state-group/actionstate/issues/4078) | nothing with the mock judge | passed with the mock judge and, on three conversations, a live Claude judge |
 | [own-log-report](own-log-report.md) | report over your agent's log | [#4079](https://github.com/action-state-group/actionstate/issues/4079) | a Claude Code log | passed ([#4069](https://github.com/action-state-group/actionstate/issues/4069)) |
-| [claude-code](claude-code.md) | record a Claude Code session | [#4080](https://github.com/action-state-group/actionstate/issues/4080) | signed-in agent | passed by hand |
+| [claude-code](claude-code.md) | record a Claude Code session | [#4080](https://github.com/action-state-group/actionstate/issues/4080) | signed-in agent | passed (Claude session typed by hand) |
 | [goose](goose.md) | record a Goose session | [#4081](https://github.com/action-state-group/actionstate/issues/4081) | Goose | not run |
 | [libraries](libraries.md) | the libraries' first page | [#4082](https://github.com/action-state-group/actionstate/issues/4082) | nothing | passed |
-| [packs-authoring](packs-authoring.md) | write your own pack | [#4083](https://github.com/action-state-group/actionstate/issues/4083) | signed-in agent | not run |
-| [witness](witness.md) | the witness | [#4084](https://github.com/action-state-group/actionstate/issues/4084) | a local witness | witnessed path not run ([#4070](https://github.com/action-state-group/actionstate/issues/4070)) |
+| [packs-authoring](packs-authoring.md) | write your own pack | [#4083](https://github.com/action-state-group/actionstate/issues/4083) | signed-in agent | outcome pack drafted and judged; terms and disclosure packs not run |
+| [witness](witness.md) | the witness | [#4084](https://github.com/action-state-group/actionstate/issues/4084) | nothing | passed with a local witness ([page](../start/witness.md), [#4070](https://github.com/action-state-group/actionstate/issues/4070)) |
 
 No page of the release describes a Codex plugin, so there is no sheet for one: the Claude Code and Goose pages are the two recording guides in `docs/start/`.
+
+Results are **scripted runs** (the sheet's commands fed to a shell) except where a line says typed by hand; the hand runs stay open in each issue.
 
 ## Platforms
 

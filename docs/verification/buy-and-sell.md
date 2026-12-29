@@ -31,4 +31,6 @@ Screenshots per run, both books' reports.
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 **Not yet run** by this pass. Earlier hand runs at v0.51.0 heads were partial (ARD parts of the v0.51.0 run were still open).

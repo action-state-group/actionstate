@@ -84,4 +84,6 @@ After `report.html` is written; open it (screen).
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 Clean macOS account after a one-call Claude Code session: pass (VALID, 3 claims). The page is **not yet viewed**. Every run also printed, twice, `Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid`.

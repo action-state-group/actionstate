@@ -11,19 +11,20 @@ to guess, wait without a word or read a term nobody explained: each is a finding
 
 ## Commands
 
+Run `docs/start/witness.md` from start to end (it needs the library page first). Its stop is a witnessed checkpoint, not the printed default.
+
 ```bash
 capsulectl deal witness   # prints the default public witness; contacts no one
 ```
 
-No public page of the release says how to run a witness on your own machine, so the flow "my log is witnessed" cannot be done from the release without sending to the public witness.
 
 ## What you should see
 
-The default endpoint and key.
+`PASS  A witness's receipt shows the checkpoint was registered with it`, `VALID`, and a `POST /checkpoints` line in the witness log.
 
 ## Where to stop
 
-After the command. Do not run `deal tick` on a profile created without `--no-witness`.
+After the witnessed checkpoint verifies. Do not run `deal tick` on a profile created without `--no-witness`.
 
 ## What to save
 
@@ -31,4 +32,6 @@ The output.
 
 ## Results at v0.51.0 (2026-12-29)
 
-`deal witness` prints the default (Linux arm64). The witnessed path is **not run** (no local witness; see the finding).
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
+Linux arm64 (Python 3.12): the page ran from start to end, the receipt verified under the local witness's key: **pass**. `deal witness` prints the default. A deal profile has no option for a witness of your own.

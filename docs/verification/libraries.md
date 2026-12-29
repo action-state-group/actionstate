@@ -81,4 +81,6 @@ Outputs, `bundle.json`.
 
 ## Results at v0.51.0 (2026-12-29)
 
+Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
+
 Linux arm64: both pass (Python `capsule-evidence` 0.31.0; Go in `golang:1.27`). The Python run prints a STUB WITNESS notice that a newcomer has not been told about.
