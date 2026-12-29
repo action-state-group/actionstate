@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
+	"reflect" //nolint:antislop // exactObject (record.go) takes the wire type it holds member names to as a reflect.Type
 
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	emit "github.com/action-state-group/capsule-evidence/go"
