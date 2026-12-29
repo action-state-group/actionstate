@@ -121,6 +121,10 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
   Before approving, read the `resolve` job's summary: the commit, the capsulectl version, the core's commit (the `capsule-evidence-capsulectl` line from release set 6, the `capsule-cli` line before) and the evidencebook
   commit and the capsule-engine asset (name and digest) the image must contain. The run deploys nothing if the built image's record differs from them. A run that
   fails after deploying switches the seller off, or says in its log that it could not: section 8, step 6, says what to do.
+  Its last step, **A new buyer's retail rules admit each seller**, runs `hosted/buyer_check.py`: a new buyer with the released plugin asks each
+  seller by its public name, and the retail rules decide an order of $9.99 and one of $200.00, paid as the
+  seller's listing says. When only that step is red, the sellers stay on. `REFUSED` names a seller such a buyer cannot buy from, and why (after a
+  new key, section 12 is the usual cure). `could not check` means that a seller or a tool did not answer: run the check again.
 - The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`; it runs hourly, and GitHub may start it
   late or drop a run) runs that check and, when it fails, opens or comments on the `ci-red` issue "hosted ARD sellers lag the
   release set or cannot be checked". A guest may be refused while the sellers are behind. When the check confirms a
