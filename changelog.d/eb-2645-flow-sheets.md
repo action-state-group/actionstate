@@ -1,0 +1,1 @@
+- `docs/verification/`: one run sheet per flow of the release, for checking each by hand on a clean machine, with the results of the runs made at v0.51.0 ([#2645](https://github.com/action-state-group/actionstate/issues/2645)).
