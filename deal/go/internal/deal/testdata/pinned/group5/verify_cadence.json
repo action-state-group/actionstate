@@ -1,0 +1,422 @@
+{
+  "target": "deal/go/internal/deal/deal_verify_cadence.go",
+  "decode_checkpoint_cose": [
+    {
+      "name": "valid_strict_rawurl",
+      "hex": "7369676e65642d636865636b706f696e742d73616d706c65"
+    },
+    {
+      "name": "empty_ok"
+    },
+    {
+      "name": "wrapped_lf_refused",
+      "error": "checkpoint cose is not strict base64url"
+    },
+    {
+      "name": "wrapped_cr_refused",
+      "error": "checkpoint cose is not strict base64url"
+    },
+    {
+      "name": "padded_refused",
+      "error": "illegal base64 data at input byte 32"
+    },
+    {
+      "name": "non_canonical_trailing_bits",
+      "error": "illegal base64 data at input byte 0"
+    },
+    {
+      "name": "bad_alphabet_char",
+      "error": "illegal base64 data at input byte 0"
+    }
+  ],
+  "chain_leaf_format": [
+    {
+      "name": "absent_defaults_cll02",
+      "format": "cll-02",
+      "known": true
+    },
+    {
+      "name": "explicit_cll02",
+      "format": "cll-02",
+      "known": true
+    },
+    {
+      "name": "explicit_mmr01",
+      "format": "mmr-profile-01",
+      "known": true
+    },
+    {
+      "name": "unknown_name",
+      "format": "mmr-profile-99",
+      "known": false
+    },
+    {
+      "name": "empty_string",
+      "known": false
+    },
+    {
+      "name": "null_value",
+      "known": false
+    },
+    {
+      "name": "number_value",
+      "known": false
+    }
+  ],
+  "json_uint": [
+    {
+      "name": "json_number_zero"
+    },
+    {
+      "name": "json_number_42",
+      "value": 42
+    },
+    {
+      "name": "json_number_negative",
+      "error": "strconv.ParseUint: parsing \"-1\": invalid syntax"
+    },
+    {
+      "name": "json_number_float",
+      "error": "strconv.ParseUint: parsing \"1.5\": invalid syntax"
+    },
+    {
+      "name": "json_number_non_digit",
+      "error": "strconv.ParseUint: parsing \"abc\": invalid syntax"
+    },
+    {
+      "name": "float64_zero"
+    },
+    {
+      "name": "float64_42",
+      "value": 42
+    },
+    {
+      "name": "float64_negative",
+      "error": "not an unsigned integer"
+    },
+    {
+      "name": "float64_fraction",
+      "error": "not an unsigned integer"
+    },
+    {
+      "name": "string_refused",
+      "error": "not a number"
+    },
+    {
+      "name": "nil_refused",
+      "error": "not a number"
+    }
+  ],
+  "decode_hex_list": [
+    {
+      "name": "empty_slice"
+    },
+    {
+      "name": "two_hex_items",
+      "items": [
+        "deadbeef",
+        "00112233"
+      ]
+    },
+    {
+      "name": "nil_returns_empty"
+    },
+    {
+      "name": "non_string_item_decodes_empty",
+      "items": [
+        ""
+      ]
+    },
+    {
+      "name": "bad_hex_error",
+      "error": "encoding/hex: invalid byte: U+007A 'z'"
+    }
+  ],
+  "parse_proof_json": [
+    {
+      "name": "valid_multi_item",
+      "jcs": "{\"Kind\":\"inclusion\",\"LeafIndex\":1,\"PeaksLeft\":[\"zDM=\"],\"PeaksRight\":[\"3UQ=\"],\"Size\":3,\"V\":1,\"Witness\":[\"qhE=\",\"uyI=\"]}",
+      "sha256": "2a69a4bb517a9d90480d9eb1493f556462d89372a6b1deb50364f70249d2b6e9"
+    },
+    {
+      "name": "not_a_map",
+      "error": "not a proof"
+    },
+    {
+      "name": "bad_v",
+      "error": "not a number"
+    },
+    {
+      "name": "bad_size",
+      "error": "not a number"
+    },
+    {
+      "name": "bad_leaf_index",
+      "error": "not a number"
+    },
+    {
+      "name": "bad_witness_hex",
+      "error": "encoding/hex: invalid byte: U+007A 'z'"
+    },
+    {
+      "name": "bad_peaks_left_hex",
+      "error": "encoding/hex: invalid byte: U+007A 'z'"
+    },
+    {
+      "name": "bad_peaks_right_hex",
+      "error": "encoding/hex: invalid byte: U+007A 'z'"
+    }
+  ],
+  "parse_consistency_json": [
+    {
+      "name": "valid_multi_step",
+      "jcs": "{\"Kind\":\"consistency\",\"NewPeaks\":[\"uyI=\"],\"NewSize\":3,\"OldPeaks\":[\"qhE=\"],\"OldSize\":1,\"V\":1,\"Witness\":[[\"zDM=\"],[\"3UQ=\",\"7lU=\"]]}",
+      "sha256": "fad4020ca296d232cc924fbb28a43a48076abb1407b1385d7aa83092129bdbb9"
+    },
+    {
+      "name": "not_a_map",
+      "error": "not a proof"
+    },
+    {
+      "name": "bad_v",
+      "error": "not a number"
+    },
+    {
+      "name": "bad_old_size",
+      "error": "not a number"
+    },
+    {
+      "name": "bad_new_size",
+      "error": "not a number"
+    },
+    {
+      "name": "bad_old_peaks_hex",
+      "error": "encoding/hex: invalid byte: U+007A 'z'"
+    },
+    {
+      "name": "bad_new_peaks_hex",
+      "error": "encoding/hex: invalid byte: U+007A 'z'"
+    },
+    {
+      "name": "bad_witness_step_hex",
+      "error": "encoding/hex: invalid byte: U+007A 'z'"
+    }
+  ],
+  "cadence_chain_checked": [
+    {
+      "name": "valid_all_cll02",
+      "finding": "",
+      "has_statement": true,
+      "statement_sha256": "001849fabca042886c04cc7ace677779feda7ffea96ef1803be372458f223941",
+      "witnesses_jcs": "[{\"entry_hash\":\"e22d491a45a20919e53513a1614e44f662b6bd8b2c4f0d1845e1bf3f7bf681ab\",\"leaf_index\":\"0\",\"receipt_b64\":\"0oRYOKQBJw+hBhpq8wjGGQGLAToAAQABggFYIBNnVJCygdMm+1pC9wS2aKd5X3e8KEFs+2onXmLOa3P2oRkBjKEggUSDAQCA9lhAQi6F99y3rQc3TI8/p35bl6q3mY2ufpdPBKwoLasco72IrN6WFk6rA/XzR3q82baBOwZHXOV6Mo6MT4nTAkV9BQ==\",\"tree_size\":1,\"ts_url\":\"https://witness-g5.example\"}]"
+    },
+    {
+      "name": "valid_all_mmr01_entry_index_1",
+      "finding": "",
+      "has_statement": true,
+      "statement_sha256": "d495982b0ecc442f07eecf3581c186067ac2de0ffa8859415a478971f056d8a8",
+      "witnesses_jcs": "[{\"entry_hash\":\"1a54156be13d81d1cdb931d5ba9e2b45b0e35c3df08bd0e60a75cad568a54444\",\"leaf_index\":\"0\",\"receipt_b64\":\"0oRYOKQBJw+hBhpq8wjGGQGLAToAAQABggFYIJHW27dMN/Ctc1wprpRxsIcoee9aO5e4fJcrw0SiF8k7oRkBjKEggUSDAQCA9lhAQz5KFLep0p3OjFrxeTKFwtnglOibrhi7jGKBbIlKo5Q+TXL1fqgTNNux6Ap19EvtVegk51j4piBXR9EVM/4mDg==\",\"tree_size\":1,\"ts_url\":\"https://witness-g5.example\"}]"
+    },
+    {
+      "name": "valid_all_legacy_deal_log_id",
+      "finding": "",
+      "has_statement": true,
+      "statement_sha256": "001849fabca042886c04cc7ace677779feda7ffea96ef1803be372458f223941",
+      "witnesses_jcs": "[{\"entry_hash\":\"e22d491a45a20919e53513a1614e44f662b6bd8b2c4f0d1845e1bf3f7bf681ab\",\"leaf_index\":\"0\",\"receipt_b64\":\"0oRYOKQBJw+hBhpq8wjGGQGLAToAAQABggFYIBNnVJCygdMm+1pC9wS2aKd5X3e8KEFs+2onXmLOa3P2oRkBjKEggUSDAQCA9lhAQi6F99y3rQc3TI8/p35bl6q3mY2ufpdPBKwoLasco72IrN6WFk6rA/XzR3q82baBOwZHXOV6Mo6MT4nTAkV9BQ==\",\"tree_size\":1,\"ts_url\":\"https://witness-g5.example\"}]"
+    },
+    {
+      "name": "valid_part_cll02_consistency",
+      "finding": "",
+      "has_statement": true,
+      "statement_sha256": "439fe0f2f3c7acaa7d276ce6c1905be98a69cf1fa7601b181743565482a114db",
+      "witnesses_jcs": "[{\"entry_hash\":\"93cf0e6c096e53b5423cea1636fc81721659e4e335128e14658828f000537d36\",\"leaf_index\":\"0\",\"receipt_b64\":\"0oRYOKQBJw+hBhpq8wjGGQGLAToAAQABggFYIEqXFVSKBV034SoFALPc9H9PZYfOKV4hukBOGqeSyg6soRkBjKEggUSDAQCA9lhAhgZkzslQ4gNV5DNnsJcFGVwpbUAs0hineYcuNLbHFBtkWbNFfydy+yKqzFEPGh9ibu3GMIoYJxtfGrebigx0Bw==\",\"tree_size\":1,\"ts_url\":\"https://witness-g5.example\"}]"
+    },
+    {
+      "name": "fail_deal_checkpoint_malformed",
+      "finding": "cadence_deal_checkpoint_malformed",
+      "has_statement": false
+    },
+    {
+      "name": "fail_earlier_checkpoint_malformed",
+      "finding": "cadence_earlier_checkpoint_malformed",
+      "has_statement": false
+    },
+    {
+      "name": "fail_earlier_checkpoint_signature_invalid",
+      "finding": "cadence_earlier_checkpoint_signature_invalid",
+      "has_statement": false
+    },
+    {
+      "name": "fail_earlier_not_this_deal_diff_key",
+      "finding": "cadence_earlier_checkpoint_not_this_deal",
+      "has_statement": false
+    },
+    {
+      "name": "fail_earlier_not_this_deal_diff_log",
+      "finding": "cadence_earlier_checkpoint_not_this_deal",
+      "has_statement": false
+    },
+    {
+      "name": "fail_earlier_not_this_deal_same_size",
+      "finding": "cadence_earlier_checkpoint_not_this_deal",
+      "has_statement": false
+    },
+    {
+      "name": "fail_earlier_not_a_prefix",
+      "finding": "cadence_earlier_checkpoint_not_a_prefix",
+      "has_statement": false
+    },
+    {
+      "name": "fail_leaf_wrong_log_id",
+      "finding": "cadence_leaf_does_not_name_this_checkpoint",
+      "has_statement": false
+    },
+    {
+      "name": "fail_leaf_wrong_size",
+      "finding": "cadence_leaf_does_not_name_this_checkpoint",
+      "has_statement": false
+    },
+    {
+      "name": "fail_leaf_index_out_of_range",
+      "finding": "cadence_leaf_malformed",
+      "has_statement": false
+    },
+    {
+      "name": "fail_leaf_empty_salt",
+      "finding": "cadence_leaf_malformed",
+      "has_statement": false
+    },
+    {
+      "name": "fail_path_wrong_length",
+      "finding": "cadence_path_malformed",
+      "has_statement": false
+    },
+    {
+      "name": "fail_path_bad_hex",
+      "finding": "cadence_path_malformed",
+      "has_statement": false
+    },
+    {
+      "name": "fail_cadence_checkpoint_malformed",
+      "finding": "cadence_checkpoint_malformed",
+      "has_statement": false
+    },
+    {
+      "name": "fail_cadence_checkpoint_signature_invalid",
+      "finding": "cadence_checkpoint_signature_invalid",
+      "has_statement": false
+    },
+    {
+      "name": "fail_cadence_signer_differs",
+      "finding": "cadence_checkpoint_signer_differs",
+      "has_statement": false
+    },
+    {
+      "name": "fail_cadence_log_id_mismatch",
+      "finding": "cadence_log_id_mismatch",
+      "has_statement": false
+    },
+    {
+      "name": "fail_entry_not_included_tampered_path",
+      "finding": "cadence_entry_not_included",
+      "has_statement": false
+    },
+    {
+      "name": "fail_entry_not_included_unknown_leaf_format",
+      "finding": "cadence_entry_not_included",
+      "has_statement": false
+    },
+    {
+      "name": "fail_entry_not_included_wrong_entry_index",
+      "finding": "cadence_entry_not_included",
+      "has_statement": false
+    }
+  ],
+  "cadence_claim": [
+    {
+      "name": "absent_no_extension",
+      "present": false
+    },
+    {
+      "name": "absent_legacy_state_pending",
+      "present": false
+    },
+    {
+      "name": "withheld_nil_deal_statement",
+      "present": true,
+      "claim_jcs": "{\"Findings\":[\"checkpoint_unverified\"],\"Status\":\"withheld\"}",
+      "claim_sha256": "b046b4ec401e4c5572770dfa5c49135d072fb01474402770eabbb50078ab24c9",
+      "receipts_jcs": "[]",
+      "receipts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "fail_broken_chain",
+      "present": true,
+      "claim_jcs": "{\"Findings\":[\"cadence_entry_not_included\"],\"Status\":\"fail\"}",
+      "claim_sha256": "77a374fcb7bcbef16217f7a74e963a8fc65d3cb4cb152f7ec6292095ec6fba4e",
+      "receipts_jcs": "[]",
+      "receipts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "pass_all_trusted_directory",
+      "present": true,
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"6735cd09acf08896bbe1ddc3ec4d07c77c9163e55de7f4ffad4825faab6052ce\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1794312390,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-11-10T12:06:30Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "b70994733470c840d9027122dd87069d23eb91acd4adf882d262c9e63a2a2ef9"
+    },
+    {
+      "name": "pass_part_trusted_directory",
+      "present": true,
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"6735cd09acf08896bbe1ddc3ec4d07c77c9163e55de7f4ffad4825faab6052ce\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1794312390,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-11-10T12:06:30Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "b70994733470c840d9027122dd87069d23eb91acd4adf882d262c9e63a2a2ef9"
+    },
+    {
+      "name": "pass_legacy_cadence_extension",
+      "present": true,
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"6735cd09acf08896bbe1ddc3ec4d07c77c9163e55de7f4ffad4825faab6052ce\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1794312390,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-11-10T12:06:30Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "b70994733470c840d9027122dd87069d23eb91acd4adf882d262c9e63a2a2ef9"
+    },
+    {
+      "name": "withheld_all_nil_directory",
+      "present": true,
+      "claim_jcs": "{\"Findings\":[\"witness_unverified:https://witness-g5.example\"],\"Status\":\"withheld\"}",
+      "claim_sha256": "3dded1a83ef3b24aa6073d4a12b62b7165a35b0f3c4cad30c5521aa4120fdc25",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":null,\"reason\":\"not checked: no directory row for this witness\",\"registration_time\":null,\"registration_time_reason\":\"receipt_not_passed\",\"registration_time_text\":\"no signed time (receipt_not_passed)\",\"status\":\"withheld\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "ee975066bf49e3c8a28d9de261141dc445a2f0f3e9c5a515290b12aa0fb83b61"
+    },
+    {
+      "name": "fail_all_wrong_witness_key",
+      "present": true,
+      "claim_jcs": "{\"Findings\":[\"witness_receipt_invalid:https://witness-g5.example\"],\"Status\":\"fail\"}",
+      "claim_sha256": "bc619e616841af4de15a122c3a8a3853376e856db623ca88a62c1f1cc9ac6fe8",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":null,\"reason\":\"receipt signature did not verify over any reconstructed root\",\"registration_time\":null,\"registration_time_reason\":\"receipt_not_passed\",\"registration_time_text\":\"no signed time (receipt_not_passed)\",\"status\":\"fail\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "d961ae6565f8b83634d4212b536c557fec23ecb443d56e26fd6c010b28808fcc"
+    }
+  ],
+  "cli_verify": [
+    {
+      "name": "cli_valid_with_directory",
+      "exit_error": false,
+      "reader_witnesses_jcs": "{\"findings\":[],\"read_by\":\"capsulectl-deal\",\"receipts\":[{\"binding\":\"cll\",\"key_id\":\"6735cd09acf08896bbe1ddc3ec4d07c77c9163e55de7f4ffad4825faab6052ce\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1794312270,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-11-10T12:04:30Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}],\"status\":\"pass\"}",
+      "reader_witnesses_sha256": "f7b66227b1d737c1b72ef0d6749c5da6f76a2de7710512192afdcb08bffc6039"
+    },
+    {
+      "name": "cli_valid_without_directory",
+      "exit_error": false,
+      "reader_witnesses_jcs": "{\"findings\":[\"witness_unverified:https://witness-g5.example\"],\"read_by\":\"capsulectl-deal\",\"receipts\":[{\"binding\":\"cll\",\"key_id\":null,\"reason\":\"not checked: no directory row for this witness\",\"registration_time\":null,\"registration_time_reason\":\"receipt_not_passed\",\"registration_time_text\":\"no signed time (receipt_not_passed)\",\"status\":\"withheld\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}],\"status\":\"withheld\"}",
+      "reader_witnesses_sha256": "6cf35eb8b56cc6925ba77072365e2c6c2ff1f844650b7c34b734896b57dbb03d"
+    },
+    {
+      "name": "cli_tampered_chain_fails",
+      "exit_error": true,
+      "error_text": "evidence bundle verification failed",
+      "reader_witnesses_jcs": "{\"findings\":[\"cadence_entry_not_included\"],\"read_by\":\"capsulectl-deal\",\"receipts\":[],\"status\":\"fail\"}",
+      "reader_witnesses_sha256": "38872e9565da01f3909b5a14e2120bb98719e10e7f4fdf495527df7c0b8e46b4"
+    }
+  ]
+}

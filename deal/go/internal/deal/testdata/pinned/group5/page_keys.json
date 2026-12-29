@@ -1,0 +1,205 @@
+{
+  "target": "deal/go/internal/deal/deal_page_keys.go",
+  "context_and_parse": [
+    {
+      "name": "empty_context",
+      "hex_count": 0,
+      "keys": []
+    },
+    {
+      "name": "nil_slice",
+      "hex_count": 0,
+      "keys": []
+    },
+    {
+      "name": "single_mldsa65",
+      "hex_count": 1,
+      "keys": [
+        {
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ]
+    },
+    {
+      "name": "two_keys_65_and_87",
+      "hex_count": 2,
+      "keys": [
+        {
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        },
+        {
+          "alg": -50,
+          "pub_len": 2592,
+          "pub_sha256": "32cd223b5e2d4063b5e156f4a0414bade80b53b2ee3146531ccd8680c361292c"
+        }
+      ]
+    },
+    {
+      "name": "invalid_hex_error",
+      "hex_count": 1,
+      "keys": null,
+      "error_kind": "ErrInput",
+      "error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex"
+    },
+    {
+      "name": "invalid_cbor_error",
+      "hex_count": 1,
+      "keys": null,
+      "error_kind": "ErrInput",
+      "error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex: COSE_Key is not a map with integer labels: cbor: invalid additional information 30 for type tag"
+    }
+  ],
+  "page_record_keys": [
+    {
+      "name": "empty_keys_slice",
+      "kept": []
+    },
+    {
+      "name": "ed25519_bundle_keeps_no_mldsa_key",
+      "kept": []
+    },
+    {
+      "name": "mldsa65_drops_unused_key",
+      "kept": [
+        {
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ]
+    },
+    {
+      "name": "mldsa65_and_87_preserves_input_order",
+      "kept": [
+        {
+          "alg": -50,
+          "pub_len": 2592,
+          "pub_sha256": "32cd223b5e2d4063b5e156f4a0414bade80b53b2ee3146531ccd8680c361292c"
+        },
+        {
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ]
+    },
+    {
+      "name": "embedded_json_string_walked",
+      "kept": [
+        {
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ]
+    },
+    {
+      "name": "deeply_nested_in_array_and_json",
+      "kept": [
+        {
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        },
+        {
+          "alg": -50,
+          "pub_len": 2592,
+          "pub_sha256": "32cd223b5e2d4063b5e156f4a0414bade80b53b2ee3146531ccd8680c361292c"
+        }
+      ]
+    }
+  ],
+  "refuse_mldsa_page": [
+    {
+      "name": "ed25519_allowed_without_keys",
+      "allowed": true
+    },
+    {
+      "name": "ed25519_skips_page_keys_check_even_with_invalid_key_hex",
+      "allowed": true
+    },
+    {
+      "name": "buyer_mldsa65_allowed_with_matching_key",
+      "allowed": true
+    },
+    {
+      "name": "seller_mldsa65_allowed_with_matching_key",
+      "allowed": true
+    },
+    {
+      "name": "mldsa87_allowed_with_matching_key",
+      "allowed": true
+    },
+    {
+      "name": "mldsa65_allowed_when_second_key_matches",
+      "allowed": true
+    },
+    {
+      "name": "mldsa65_refused_with_no_keys",
+      "allowed": true
+    },
+    {
+      "name": "mldsa65_refused_with_wrong_key",
+      "allowed": true
+    },
+    {
+      "name": "mldsa65_refused_with_invalid_key_hex",
+      "allowed": false,
+      "error_kind": "ErrInput",
+      "error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex",
+      "safe_error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex"
+    },
+    {
+      "name": "mldsa65_refused_when_signature_tampered",
+      "allowed": false,
+      "error_kind": "ErrInput",
+      "error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
+      "safe_error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json."
+    }
+  ],
+  "cli_end_to_end": [
+    {
+      "name": "cli_report_html_with_matching_and_unused_key",
+      "exit_error": false,
+      "file_exists": true,
+      "has_page_key_source": true,
+      "mldsa_key_count": 1
+    },
+    {
+      "name": "cli_report_html_existing_file_refused",
+      "exit_error": true,
+      "error_kind": "ErrInput",
+      "error_text": "<tmp>/occupied-page.html exists: --out names a new file",
+      "file_exists": true,
+      "existing_unchanged": true
+    },
+    {
+      "name": "cli_report_html_wrong_key_refused",
+      "exit_error": true,
+      "error_kind": "other",
+      "error_text": "invalid artifact record: envelope: producer envelope verification failed: envelope_key_unresolved: no candidate key has the COSE Key Thumbprint in kid",
+      "file_exists": false
+    },
+    {
+      "name": "cli_report_html_no_keys_refused",
+      "exit_error": true,
+      "error_kind": "other",
+      "error_text": "invalid artifact record: envelope: producer envelope verification failed: envelope_key_unresolved: no candidate key has the COSE Key Thumbprint in kid",
+      "file_exists": false
+    },
+    {
+      "name": "cli_verify_mldsa_bundle_with_key_passes",
+      "exit_error": false,
+      "file_exists": true
+    },
+    {
+      "name": "cli_verify_mldsa_bundle_without_key_fails",
+      "exit_error": true,
+      "file_exists": true
+    }
+  ]
+}
