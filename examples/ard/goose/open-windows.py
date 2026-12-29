@@ -736,18 +736,19 @@ NEW_WINDOW = "goose://new-session"
 FRONT = ["osascript", "-e", 'tell application "System Events" to tell process "Goose" to return (frontmost as text) & " " & '
          '(count of windows)']
 NEW_WINDOW_READS = 20
+NO_VERSION = ("Could not read the Goose version in {plist}, so it is not known whether each recipe would get its own "
+              "window; nothing was opened. Run setup.sh to install the demo's Goose.")
 NOT_NEW = ("Goose did not show a new window in front, so the next recipe was not sent: it would have replaced a window "
            "already open. Quit Goose and run this line again, without clicking another app while the windows open.")
 
 
-def reuses_windows() -> bool:
-    """Whether the installed Goose sends a recipe link into an open window. An unreadable version reads as the pinned one,
-    which opens a window for each link."""
+def reuses_windows() -> bool | None:
+    """Whether the installed Goose sends a recipe link into an open window; None when its version cannot be read."""
     try:
         version = plistlib.loads(GOOSE_PLIST.read_bytes())["CFBundleShortVersionString"]
         return tuple(int(part) for part in version.split(".")[:2]) >= REUSES_WINDOWS
     except (OSError, ValueError, KeyError, TypeError, AttributeError, plistlib.InvalidFileException):
-        return False
+        return None
 
 
 def new_window(count: int) -> str | None:
@@ -1017,11 +1018,14 @@ def main(argv: list[str] | None = None) -> int:
             return _failed("refused")
         if trusted := already_trusted(recipes):
             print(TRUSTED.format(titles="; ".join(trusted)), file=sys.stderr)
+        fresh = reuses_windows()
+        if fresh is None and len(recipes) > 1:
+            print(NO_VERSION.format(plist=GOOSE_PLIST), file=sys.stderr)
+            return _failed("not_set_up")
         # Goose starts on the first window's link, so it opens no window of its own for the tile to count (#322)
         if failed := launch_goose(root, first=to_link(recipes[0])):
             print(failed, file=sys.stderr)
             return _failed("other", 1)
-        fresh = reuses_windows()
         for opened_before, r in enumerate(recipes[1:], start=1):
             if fresh and (failed := new_window(opened_before + 1)):
                 print(failed, file=sys.stderr)

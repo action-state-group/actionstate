@@ -70,7 +70,8 @@ def calls(monkeypatch, tmp_path):
     monkeypatch.setattr(ow, "SYSTEM_CONFIG", tmp_path / "no-system.yaml")
     monkeypatch.setattr(ow, "launchd_env", lambda name: "")
     made.result = result
-    monkeypatch.setattr(ow, "GOOSE_PLIST", tmp_path / "Info.plist")  # none: reads as the pinned Goose
+    monkeypatch.setattr(ow, "GOOSE_PLIST", tmp_path / "Info.plist")
+    _installed("1.59.2")  # the pinned Goose
     return made
 
 
@@ -178,6 +179,16 @@ def test_no_permission_to_read_the_windows_stops_and_says_how_to_allow_it(calls,
 
 
 @pytest.mark.parametrize("args", [["--print"], ["--only", "maya"]])
+@pytest.mark.parametrize("plist", [None, b"not a plist"])
+def test_an_unreadable_goose_version_opens_nothing_and_says_so(calls, capsys, plist):
+    ow.GOOSE_PLIST.unlink()
+    if plist is not None:
+        ow.GOOSE_PLIST.write_bytes(plist)
+    assert ow.main([]) != 0
+    assert _links(calls) == []
+    assert ow.NO_VERSION.format(plist=ow.GOOSE_PLIST) in capsys.readouterr().err
+
+
 def test_print_and_a_single_window_tile_nothing(calls, args):
     assert ow.main(["--rail", "fake", *args]) == 0
     assert all(c[0] != "osascript" for c in calls)
