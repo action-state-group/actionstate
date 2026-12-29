@@ -1,0 +1,212 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_countersign.go",
+  "check_withheld_member": [
+    {
+      "name": "valid_plain",
+      "ok": true
+    },
+    {
+      "name": "valid_with_payer_settlement_and_time_marker",
+      "ok": true
+    },
+    {
+      "name": "valid_with_payee_settlement",
+      "ok": true
+    },
+    {
+      "name": "refuse_extra_top_level_member",
+      "ok": false,
+      "error": "the bundle carries \"disclosures\", which the withheld form does not show"
+    },
+    {
+      "name": "refuse_missing_verification_member",
+      "ok": false,
+      "error": "the bundle lacks \"verification\", which the withheld form shows"
+    },
+    {
+      "name": "refuse_missing_producer_key_extension",
+      "ok": false,
+      "error": "the bundle's extensions are not its producer key alone, which the withheld form requires"
+    },
+    {
+      "name": "refuse_extra_extension_beside_producer_key",
+      "ok": false,
+      "error": "the bundle's extensions are not its producer key alone, which the withheld form requires"
+    },
+    {
+      "name": "refuse_checkpoint_witnesses",
+      "ok": false,
+      "error": "the bundle's checkpoint carries witness receipts, which the withheld form does not show"
+    },
+    {
+      "name": "refuse_payloads_mode_all",
+      "ok": false,
+      "error": "the bundle's completeness does not state payloads_mode selected, which the withheld form requires"
+    },
+    {
+      "name": "refuse_extra_record_capsule_member",
+      "ok": false,
+      "error": "a record Capsule carries \"agent_input\", which the withheld form does not show"
+    },
+    {
+      "name": "refuse_invalid_settlement_leg",
+      "ok": false,
+      "error": "a record Capsule carries a settlement member that is not a payer or payee leg, which the withheld form does not show"
+    },
+    {
+      "name": "refuse_extra_model_attestation_member",
+      "ok": false,
+      "error": "a record Capsule carries a model_attestation other than the header's digest, which the withheld form does not show"
+    },
+    {
+      "name": "refuse_missing_agent_input_digest",
+      "ok": false,
+      "error": "a record Capsule carries a model_attestation other than the header's digest, which the withheld form does not show"
+    },
+    {
+      "name": "refuse_second_record_extra_capsule_member",
+      "ok": false,
+      "error": "a record Capsule carries \"agent_input\", which the withheld form does not show"
+    },
+    {
+      "name": "refuse_second_record_invalid_settlement_leg",
+      "ok": false,
+      "error": "a record Capsule carries a settlement member that is not a payer or payee leg, which the withheld form does not show"
+    },
+    {
+      "name": "refuse_second_record_invalid_model_attestation",
+      "ok": false,
+      "error": "a record Capsule carries a model_attestation other than the header's digest, which the withheld form does not show"
+    }
+  ],
+  "withheld_form_and_v1_withheld_bundle": [
+    {
+      "name": "v1WithheldBundle_valid",
+      "withheld_jcs_sha256": "7a6e60b8b9b7a67730ccef5ff357ece024851f3f7730ec20944b8687894656f3",
+      "top_level_keys": [
+        "bundle_kind",
+        "bundle_version",
+        "checkpoint",
+        "completeness",
+        "completeness_certificate",
+        "extensions",
+        "records",
+        "root",
+        "verification"
+      ]
+    },
+    {
+      "name": "withheldForm_reduces_full_bundle",
+      "withheld_jcs_sha256": "7a6e60b8b9b7a67730ccef5ff357ece024851f3f7730ec20944b8687894656f3"
+    },
+    {
+      "name": "withheldForm_refuse_no_producer_key",
+      "error_kind": "other",
+      "error": "the deal book's bundle does not declare its producer key"
+    },
+    {
+      "name": "withheldForm_refuse_no_completeness",
+      "error_kind": "other",
+      "error": "the deal book's bundle carries no completeness member"
+    },
+    {
+      "name": "withheldForm_refuse_checkpoint_witnesses",
+      "error_kind": "other",
+      "error": "the bundle's checkpoint carries witness receipts, which the withheld form does not show: refusing to write it"
+    },
+    {
+      "name": "v1WithheldBundle_refuse_no_signing_key",
+      "error_kind": "ErrInput",
+      "error": "--withheld declares your profile's signing key as the bundle's producer key, so a countersignature by it is shown as your own, and this profile has none"
+    }
+  ],
+  "write_v1_withheld": {
+    "name": "write_v1_withheld_passes_share_gate",
+    "output_jcs": "{\"bundle\":\"<tmp>/written-withheld.json\",\"deal_id\":\"deal-cc8d73c591eb28f2\",\"file\":\"<tmp>/written-withheld.json\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\",\"withheld\":true}",
+    "file_sha256": "7a6e60b8b9b7a67730ccef5ff357ece024851f3f7730ec20944b8687894656f3"
+  },
+  "v1_bundle_check": [
+    {
+      "name": "valid_withheld_bundle_seq_1",
+      "seq": 1,
+      "root": "6f3d4b77dab9db6fb1bc71e0ade0cdaf292d4d67f26e39d7d6dc183ccaf7e483"
+    },
+    {
+      "name": "refuse_not_bundle_json",
+      "error_kind": "ErrInput",
+      "error": "not this deal's bundle: it is not an Evidence Bundle",
+      "safe_error": "not this deal's bundle: it is not an Evidence Bundle"
+    },
+    {
+      "name": "refuse_tampered_does_not_verify",
+      "error_kind": "ErrInput",
+      "error": "not this deal's bundle: it does not verify",
+      "safe_error": "not this deal's bundle: it does not verify"
+    },
+    {
+      "name": "refuse_other_party_log_id",
+      "error_kind": "ErrInput",
+      "error": "not this deal's bundle: its log is not this deal's book",
+      "safe_error": "not this deal's bundle: its log is not this deal's book"
+    },
+    {
+      "name": "refuse_forged_checkpoint_not_in_book",
+      "error_kind": "ErrInput",
+      "error": "not this deal's bundle: its checkpoint is not one this deal's book holds",
+      "safe_error": "not this deal's bundle: its checkpoint is not one this deal's book holds"
+    },
+    {
+      "name": "valid_withheld_bundle_seq_2",
+      "seq": 2,
+      "root": "8f1b16506db4dd5b1b8c483ccf55161d5f6b9b605553d149f7a4f018dafea0a9"
+    }
+  ],
+  "v1_book_size_and_stored_countersign": [
+    {
+      "name": "empty_not_countersigned",
+      "book_size": 1,
+      "grade_jcs": "{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"finding\":\"not_countersigned\"}",
+      "grade_jcs_sha256": "52083aa78527da45cfcf5aa0087503291ea9f1877c3ed50b42d6da53d097b4e4"
+    },
+    {
+      "name": "countersigned_covers_1_of_1",
+      "book_size": 1,
+      "grade_jcs": "{\"covers\":\"The countersignature covers your deal book through record 1 of 1, as the records' digests: not this report, and not the other side's records.\",\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"bundle_digest\":\"7a6e60b8b9b7a67730ccef5ff357ece024851f3f7730ec20944b8687894656f3\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":\"Example Independent Countersigner\",\"state\":\"resolved\",\"steps\":1,\"through_step\":1}],\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"rung\":\"countersigned\",\"signer\":\"Example Independent Countersigner\",\"steps\":1,\"through_step\":1}",
+      "grade_jcs_sha256": "fc298f8ca5c2ac0d3ba02384871a5fd333ae808dff3afbef64c068bf483a1ae0"
+    },
+    {
+      "name": "countersigned_covers_1_of_2_partial",
+      "book_size": 2,
+      "grade_jcs": "{\"covers\":\"The countersignature covers your deal book through record 1 of 2, as the records' digests: not this report, and not the other side's records.\",\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"bundle_digest\":\"7a6e60b8b9b7a67730ccef5ff357ece024851f3f7730ec20944b8687894656f3\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":\"Example Independent Countersigner\",\"state\":\"resolved\",\"steps\":2,\"through_step\":1}],\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"rung\":\"countersigned_in_part\",\"signer\":\"Example Independent Countersigner\",\"steps\":2,\"through_step\":1}",
+      "grade_jcs_sha256": "a43f8e64e372847425dbca2fff6573c7f0cd88ebefb20142e256427985dd6c0c"
+    },
+    {
+      "name": "countersigned_covers_2_of_2_full",
+      "book_size": 2,
+      "grade_jcs": "{\"covers\":\"The countersignature covers your deal book through record 2 of 2, as the records' digests: not this report, and not the other side's records.\",\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"bundle_digest\":\"7a6e60b8b9b7a67730ccef5ff357ece024851f3f7730ec20944b8687894656f3\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":\"Example Independent Countersigner\",\"state\":\"resolved\",\"steps\":2,\"through_step\":1},{\"bundle_digest\":\"837019adf76c7e3cc2752e61a24122623057e88c266182bb3015e4729c064609\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":\"Example Independent Countersigner\",\"state\":\"resolved\",\"steps\":2,\"through_step\":2}],\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"rung\":\"countersigned\",\"signer\":\"Example Independent Countersigner\",\"steps\":2,\"through_step\":2}",
+      "grade_jcs_sha256": "fb14b53be7d7f6528cfc7ddfedf123f663c1d398c96126170a6675917bf07d45"
+    },
+    {
+      "name": "tampered_stored_bundle_unchecked",
+      "book_size": 2,
+      "grade_jcs": "{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"bundle_digest\":\"7a6e60b8b9b7a67730ccef5ff357ece024851f3f7730ec20944b8687894656f3\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\",\"state\":\"unchecked\",\"steps\":2,\"unchecked_reason\":\"bundle_does_not_check\"}],\"finding\":\"unchecked\"}",
+      "grade_jcs_sha256": "9de09bc0f11d5e8964da73c1062f7716005293ed229d5eb0959c01c22773324e"
+    }
+  ],
+  "run_v1_countersign_cli": [
+    {
+      "name": "cli_v1_refuse_no_directory",
+      "stored_count": 0,
+      "error_kind": "ErrInput",
+      "error": "deal deal-cc8d73c591eb28f2 is an x-deal-v1 deal: `deal countersign` is not served for x-deal-v1 deals yet"
+    },
+    {
+      "name": "cli_v1_attach_verify_and_store_seq_2",
+      "output_jcs": "{\"attached\":true,\"bundle\":\"<tmp>/cli-v1-withheld-seq2.json\",\"countersign\":{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"range\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"signer_name\":\"Example Independent Countersigner\",\"state\":\"resolved\"}],\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"rung\":\"countersigned\",\"text\":\"Countersigned by Example Independent Countersigner, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range: established). It vouches only as far as you trust that directory. It carries no log signature.\"},\"deal_id\":\"deal-cc8d73c591eb28f2\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"say\":\"Countersigned by Example Independent Countersigner.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "file_sha256": "405858f1bc36b79ca79d6be407096e464f9734512ca7c4892d3c82566b6589c3",
+      "stored_count": 1,
+      "stored_digest": "837019adf76c7e3cc2752e61a24122623057e88c266182bb3015e4729c064609",
+      "stored_bundle_sha256": "405858f1bc36b79ca79d6be407096e464f9734512ca7c4892d3c82566b6589c3"
+    }
+  ]
+}
