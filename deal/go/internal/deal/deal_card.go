@@ -67,6 +67,9 @@ type cardFacts struct {
 	amountActedHere bool
 	// refundLine says the amount and the refund terms the rules asked on, or "".
 	refundLine string
+	// refundNamesRules says refundLine already says the rules have the agent
+	// ask, so "your rules ask for your OK" is not said beside it.
+	refundNamesRules bool
 	// seller is whether the signer sells in this deal: the card names the other side a buyer.
 	seller bool
 	// limit is the per-order limit that binds when the deal has one.
@@ -248,12 +251,13 @@ const everydayLargeMinor = 20000
 // heldForRefund says why the rules' refundability check asked: the amount,
 // with what is recorded of getting it back. "" when it did not fail, or when
 // the money comes back and the amount is under the 200 USD that asks anyway
-// (the check then asked about a term this line does not name).
-func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealSnapshot, currency string, money func(int64) string) string {
+// (the check then asked about a term this line does not name). The second
+// value is whether the line says the rules have the agent ask.
+func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealSnapshot, currency string, money func(int64) string) (string, bool) {
 	if r.Rules == nil || refundUnknown(r) || !slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
 		return strings.HasPrefix(f.Check, "refundability/1.") && f.Verdict == "fail"
 	}) {
-		return ""
+		return "", false
 	}
 	recourse := state.wayToPay()
 	if snap.Recourse != nil {
@@ -273,7 +277,7 @@ func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 			key = "card.why.refund.large"
 			// Only a pack whose threshold is known is said to have one.
 			if !strings.HasPrefix(r.Rules.RulesetID, everydayRuleset) || !strings.EqualFold(currency, "USD") || amount < everydayLargeMinor {
-				return ""
+				return "", false
 			}
 			// On a rail that cannot be reversed it is only the seller's promise.
 			if railsWithoutRecourse[normRail(way.Rail)] {
@@ -282,7 +286,7 @@ func heldForRefund(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 		}
 	}
 	key += upTo + rail
-	return w.Line(key, cli.V{"amount": money(amount), "threshold": money(everydayLargeMinor)})
+	return w.Line(key, cli.V{"amount": money(amount), "threshold": money(everydayLargeMinor)}), strings.HasPrefix(key, "card.why.refund.large")
 }
 
 // refundUnknownAlone reports whether that is the only thing the rules ask
@@ -493,6 +497,14 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		why = append(slices.DeleteFunc(why, func(s string) bool { return s == rail }), rail)
 		if f.owed != nil {
 			*f.owed = append(*f.owed, rail)
+		}
+	}
+	// A refund line that names the rules says "your rules ask" already, and
+	// is kept by every later cut, as a rules line.
+	if asked := w.Line("card.why.rules_ask", nil); f.refundNamesRules && slices.Contains(why, f.refundLine) && slices.Contains(why, asked) {
+		why = slices.DeleteFunc(why, func(s string) bool { return s == asked })
+		if f.owed != nil {
+			*f.owed = append(*f.owed, f.refundLine)
 		}
 	}
 	// This deal's own repeat stands first (actionstate#3898).
@@ -1301,11 +1313,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if sameAt != "" && repeatsSameAmount(r) {
 		repeatHere = repeatHereLine(w, money(*snap.AmountMinor), sameAt)
 	}
-	refundLine := ""
+	refundLine, refundNamesRules := "", false
 	if snap.Action == "pay" && !seller && snap.AmountMinor != nil {
-		refundLine = heldForRefund(w, r, state, snap, currency, money)
+		refundLine, refundNamesRules = heldForRefund(w, r, state, snap, currency, money)
 	}
-	ask.Why = cardWhy(w, r, snap, cardFacts{refundLine: refundLine, paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	ask.Why = cardWhy(w, r, snap, cardFacts{refundLine: refundLine, refundNamesRules: refundNamesRules, paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")

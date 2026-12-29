@@ -20,6 +20,10 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 	amount := int64(25000)
 	dollars := func(v int64) string { return markedMoney(v, "USD") }
 	failed := dealCheckResult{Differences: diffs("rules_escalate"), Rules: &dealRules{RulesetID: "asg/everyday/0.4.0", Findings: []dealRulesFinding{{Check: "refundability/1.1.0", Verdict: "fail"}}}}
+	refundSaid := func(w cli.Wording, r dealCheckResult, state dealState, snap dealSnapshot, currency string, money func(int64) string) string {
+		line, _ := heldForRefund(w, r, state, snap, currency, money)
+		return line
+	}
 	for _, c := range []struct {
 		name       string
 		refundable *bool
@@ -34,13 +38,13 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 		{"another currency is not compared with 200", &yes, "EUR", amount, ""},
 	} {
 		snap := dealSnapshot{Action: "pay", AmountMinor: &c.minor, Recourse: &dealRecourse{Rail: "card", Refundable: c.refundable}}
-		assert.Equal(t, c.want, heldForRefund(w, failed, dealState{}, snap, c.currency, dollars), c.name)
+		assert.Equal(t, c.want, refundSaid(w, failed, dealState{}, snap, c.currency, dollars), c.name)
 	}
 	most := int64(5000)
 	lightning := dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: "lightning", Refundable: &yes}}
-	assert.Equal(t, "it's $250, and your rules have me ask at $200 or more; the seller says you can get it back, but if the seller doesn't pay, no bank or card can make them", heldForRefund(w, failed, dealState{}, lightning, "USD", dollars))
+	assert.Equal(t, "it's $250, and your rules have me ask at $200 or more; the seller says you can get it back, but if the seller doesn't pay, no bank or card can make them", refundSaid(w, failed, dealState{}, lightning, "USD", dollars))
 	ceiling := dealSnapshot{Action: "pay", AmountMinor: &most, AuthorizedMaxMinor: &amount, Recourse: &dealRecourse{Rail: "card", Refundable: &yes}}
-	assert.Equal(t, "it can be up to $250, and your rules have me ask at $200 or more, though the seller says you can get it back", heldForRefund(w, failed, dealState{}, ceiling, "USD", dollars))
+	assert.Equal(t, "it can be up to $250, and your rules have me ask at $200 or more, though the seller says you can get it back", refundSaid(w, failed, dealState{}, ceiling, "USD", dollars))
 	for _, c := range []struct {
 		refundable *bool
 		want       string
@@ -49,14 +53,24 @@ func TestAPaymentHeldOverItsRefundTermsSaysSo(t *testing.T) {
 		{nil, "it can be up to $250, and I don't know whether you can get it back"},
 	} {
 		open := dealSnapshot{Action: "pay", AmountMinor: &most, AuthorizedMaxMinor: &amount, Recourse: &dealRecourse{Rail: "card", Refundable: c.refundable}}
-		assert.Equal(t, c.want, heldForRefund(w, failed, dealState{}, open, "USD", dollars))
+		assert.Equal(t, c.want, refundSaid(w, failed, dealState{}, open, "USD", dollars))
 	}
 	other := dealCheckResult{Differences: failed.Differences, Rules: &dealRules{RulesetID: "shop/rules/1.0.0", Findings: failed.Rules.Findings}}
-	assert.Empty(t, heldForRefund(w, other, dealState{}, lightning, "USD", dollars), "another pack's threshold is not known")
+	assert.Empty(t, refundSaid(w, other, dealState{}, lightning, "USD", dollars), "another pack's threshold is not known")
 	snap := dealSnapshot{Action: "pay", AmountMinor: &amount}
-	assert.Empty(t, heldForRefund(w, dealCheckResult{Rules: &dealRules{}}, dealState{}, snap, "USD", dollars), "the rule did not fail")
+	assert.Empty(t, refundSaid(w, dealCheckResult{Rules: &dealRules{}}, dealState{}, snap, "USD", dollars), "the rule did not fail")
 	got := cardWhy(w, failed, snap, cardFacts{refundLine: "it's $250, and you can't get it back"})
 	assert.Equal(t, []string{"it's $250, and you can't get it back", "your rules ask for your OK on this"}, got)
+	// A line that names the rules is not followed by "your rules ask".
+	large := "it's $250, and your rules have me ask at $200 or more, though the seller says you can get it back"
+	var owed []string
+	got = cardWhy(w, failed, snap, cardFacts{refundLine: large, refundNamesRules: true, owed: &owed})
+	assert.Equal(t, []string{large}, got)
+	assert.Contains(t, owed, large, "kept by a later cut")
+	first := failed
+	first.Recipient = &dealRecipient{Name: "Kettle Shop", FirstTime: true}
+	got = cardWhy(w, first, snap, cardFacts{refundLine: large, refundNamesRules: true})
+	assert.Equal(t, []string{large, w.Line("card.why.first_dealing", nil)}, got)
 }
 
 // The same, with the engine's own finding.
