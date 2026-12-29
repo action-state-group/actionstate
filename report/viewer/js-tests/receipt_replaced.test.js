@@ -57,4 +57,39 @@ describe("a replaced agreement", () => {
     delete bookOnly.extensions["x-deal-report/v0"].agent_input.replacement;
     await expect(draw(bookOnly)).rejects.toThrow(/together or not at all/u);
   });
+
+  it("refuses a state its book's agreements do not match", async () => {
+    const agreed = copyOf(cases["not agreed"]);
+    const both = copyOf(cases["replaced, the holder's offer"]).extensions["x-deal-v1"].book.replacement.agreements;
+    agreed.extensions["x-deal-v1"].book.replacement.agreements = both;
+    await expect(draw(agreed)).rejects.toThrow(/both new agreements/u);
+    const without = copyOf(cases["replaced, the holder's offer"]);
+    delete without.extensions["x-deal-v1"].book.replacement.agreements;
+    await expect(draw(without)).rejects.toThrow(/both new agreements/u);
+  });
+
+  it("refuses it on a copy that is neither side's own", async () => {
+    const copy = copyOf(cases["not agreed"]);
+    copy.extensions["x-deal-report/v0"].agent_input.audience = "audit";
+    await expect(draw(copy)).rejects.toThrow(/only the two sides' own copies/u);
+  });
+
+  it("draws none of the newer offer's terms", async () => {
+    const copy = copyOf(cases["replaced, the holder's offer"]);
+    const offer = copy.extensions["x-deal-v1"].book.replacement.offer;
+    const MARK = "newer-terms-mark-3809";
+    const marked = (v) => (typeof v === "string" ? MARK : Array.isArray(v) ? v.map(marked) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, marked(x)])) : v);
+    offer.agent_input = marked(offer.agent_input);
+    expect(JSON.stringify(offer)).toContain(MARK);
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", {
+      audience: null,
+      verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+      assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: {} }),
+    });
+    const context = { bundle: copy, records: copy.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    const host = renderInto(lib, module, await module.buildModel(context), "L2");
+    // The proof file the page offers for download is the copy itself; what a reader sees is the text.
+    for (const level of [host.L0, host.L1, host.L2]) expect(level.textContent).not.toContain(MARK);
+  });
 });

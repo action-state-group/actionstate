@@ -2461,7 +2461,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (!isMap(book) || Object.keys(book).some(function (k) { return ["offer", "replaced", "agreements"].indexOf(k) < 0; }) ||
         (own(book, "agreements") && !(Array.isArray(agreements) && agreements.length === 2))) throw new Unavailable("the x-deal-v1 extension's replacement is not {offer, replaced, agreements}");
     [get(book, "offer")].concat(own(book, "replaced") ? [get(book, "replaced")] : [], agreements || []).forEach(bookPair);
-    return true;
+    return { agreed: own(book, "agreements") };
   }
   function replacementShown(member, keys) {
     var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
@@ -2696,10 +2696,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)), keep);
     book.receipts = returnReceipts(get(map(get(v.bundle, "extensions")), RETURN_RECEIPTS), keep);
     var replaced = own(content, "replacement");
-    if (replaced !== book.replacement) throw new Unavailable("the v1 report and its book carry replacement together or not at all");
+    if (replaced !== (book.replacement !== false)) throw new Unavailable("the v1 report and its book carry replacement together or not at all");
     if (replaced) {
       if (!keep && cut !== "counterparty") throw new Unavailable("only the two sides' own copies carry replacement");
       replacementShown(map(get(content, "replacement")), ["state", "offer", "by", "at", "agreements"]);
+      // Both new agreements are in the book exactly when the report says the old one was replaced.
+      if ((get(map(get(content, "replacement")), "state") === "replaced") !== book.replacement.agreed) throw new Unavailable("the v1 report and its book do not agree that both new agreements are carried");
     }
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
@@ -10398,7 +10400,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "424aa8b1fb93686ff38d71e41668ca20d540069b5b6032c9d35dd8deff857995",
+      "script_sha256": "4e74153eeb287f755b9e4f5c9c3f5c0759f94bee4313b4f35b2554dec3f04332",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10445,7 +10447,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a17d0cb57e555f7a874a46f940fd1ef16149813dfbeb0ff5b0e0bc34e7545c87",
+      "script_sha256": "36b64c57092cfe22bd64e583c7082d299c601b0e0d505fafc04cb69b45f3ad42",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10491,7 +10493,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b2d1210ea11bebc02f82a45e85fd7e33295c3d3ea0fd97ec102a861f6c78d7af",
+      "script_sha256": "eb276e87e68fe5fb8e330290d20aef4d71039c01f57631f7d012ff5e47f1a039",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10539,7 +10541,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b2e969936091f1d0ff68b4d25d3a62e48fb2438f22d4480638ed927e036631c8",
+      "script_sha256": "92079981515c2ab8d958788cfb5cf293b5862162b12ce27c4c51b570fa20729b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10581,7 +10583,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e0e3f5f75b0ae0a2f277d5e7c46b485c43efe2587ce02002fd406219e31551b1",
+      "script_sha256": "9de00de42300ae0be749b1ae872473d9e7dc321b5a34539c7752d2314b2f88e1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

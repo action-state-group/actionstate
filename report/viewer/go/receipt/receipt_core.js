@@ -2404,7 +2404,7 @@
     if (!isMap(book) || Object.keys(book).some(function (k) { return ["offer", "replaced", "agreements"].indexOf(k) < 0; }) ||
         (own(book, "agreements") && !(Array.isArray(agreements) && agreements.length === 2))) throw new Unavailable("the x-deal-v1 extension's replacement is not {offer, replaced, agreements}");
     [get(book, "offer")].concat(own(book, "replaced") ? [get(book, "replaced")] : [], agreements || []).forEach(bookPair);
-    return true;
+    return { agreed: own(book, "agreements") };
   }
   function replacementShown(member, keys) {
     var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
@@ -2639,10 +2639,12 @@
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)), keep);
     book.receipts = returnReceipts(get(map(get(v.bundle, "extensions")), RETURN_RECEIPTS), keep);
     var replaced = own(content, "replacement");
-    if (replaced !== book.replacement) throw new Unavailable("the v1 report and its book carry replacement together or not at all");
+    if (replaced !== (book.replacement !== false)) throw new Unavailable("the v1 report and its book carry replacement together or not at all");
     if (replaced) {
       if (!keep && cut !== "counterparty") throw new Unavailable("only the two sides' own copies carry replacement");
       replacementShown(map(get(content, "replacement")), ["state", "offer", "by", "at", "agreements"]);
+      // Both new agreements are in the book exactly when the report says the old one was replaced.
+      if ((get(map(get(content, "replacement")), "state") === "replaced") !== book.replacement.agreed) throw new Unavailable("the v1 report and its book do not agree that both new agreements are carried");
     }
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
