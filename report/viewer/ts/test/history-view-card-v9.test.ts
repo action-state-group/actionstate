@@ -113,22 +113,33 @@ describe("the check reports handed over as null", () => {
 });
 
 describe("the taken-in sentence on the counts by kind (actionstate#3792)", () => {
-  const said = (card: Json) =>
-    [
-      ...render(card).div.querySelectorAll(
-        '[data-history="disputes-taken-in-only"]',
-      ),
-    ].map((e) => [
-      e.previousElementSibling?.getAttribute("data-history"),
-      e.textContent,
-    ]);
+  const SENTENCE =
+    "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.";
+  const said = (div: HTMLElement) =>
+    [...div.querySelectorAll('[data-history="disputes-taken-in-only"]')].map(
+      (e) => e.textContent,
+    );
+  const zero = (v: unknown): unknown =>
+    typeof v === "number"
+      ? 0
+      : v !== null && typeof v === "object"
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, zero(x)]))
+        : v;
 
-  it("stands once, under the line counting disputes raised against the holder", () => {
-    expect(said(vectorCard("label-only"))).toEqual([
-      [
-        "disputes-received",
-        "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.",
-      ],
-    ]);
+  it("stands once on a card that counts disputes on both sides", () => {
+    expect(said(render(vectorCard("label-only")).div)).toEqual([SENTENCE]);
+  });
+
+  it("stands once on a card with no received disputes", () => {
+    const card = structuredClone(vectorCard("label-only"));
+    const disputes = card["disputes"] as Json;
+    disputes["received"] = zero(disputes["received"]) as Json;
+    // The claims the holder was to answer are among the received ones.
+    card["unanswered"] = zero(card["unanswered"]) as Json;
+    const { div } = render(card);
+    expect(
+      div.querySelector('[data-history="disputes-received"]'),
+    ).toBeNull();
+    expect(said(div)).toEqual([SENTENCE]);
   });
 });
