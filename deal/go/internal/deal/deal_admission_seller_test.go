@@ -427,6 +427,8 @@ func TestCheckCardAnswersWithoutADealBook(t *testing.T) {
 	assert.Contains(t, out, `"verdict":"GO"`)
 	assert.Contains(t, out, `"claims_raised"`)
 	assert.Contains(t, out, "not_checked")
+	// A second run a minute later says the same.
+	*c.now = c.now.Add(time.Minute)
 	again, err := run("5000", card...)
 	require.NoError(t, err)
 	assert.Equal(t, out, again)
