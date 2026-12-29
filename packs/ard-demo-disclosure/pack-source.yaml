@@ -11,8 +11,7 @@ pack_id: ard-demo-disclosure
 pack_version: 0.1.0
 title: ARD demo disclosure (placeholder)
 statement: >-
-  The other party to a deal may ask for the seller's own records of that deal.
-  What anyone else may ask for is listed in the seller's signed commitment,
+  What may be asked for is listed in the seller's signed commitment,
   published with its card.
 # No tier lists an answer or claims a limit: nothing counts asks. The commitment
 # names what may be asked for.
@@ -24,6 +23,6 @@ tiers:
     answers: []
     budget: {asks: null, per: P7D}
   counterparty:
-    answers: [deal_half]
+    answers: []
     budget: {asks: null, per: P7D}
 max_request_bytes: 65536

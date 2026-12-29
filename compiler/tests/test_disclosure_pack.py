@@ -108,6 +108,10 @@ class TheMember(unittest.TestCase):
             self.assertEqual(tier["answers"], [], name)
             self.assertIsNone(tier["budget"]["asks"], name)
 
+    def test_no_answer_is_listed_for_the_other_party_to_a_deal(self):
+        self.assertEqual(disclosure_pack.member(source())["tiers"]["counterparty"]["answers"], [])
+        self.assertNotIn("other party", source()["statement"])
+
     def test_only_a_finite_stranger_budget_is_shared(self):
         s = source()
         s["tiers"]["stranger"]["budget"]["asks"] = 3
