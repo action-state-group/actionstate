@@ -1064,7 +1064,7 @@ they check it with the command below, `HEX` being that digest and `OCTETS`
 that `wrapped_octets` value (`as-transmitted` or `jcs`). That checks the file
 against the digest you gave them, not against the deal's seal.
 
-Someone you gave the object to checks it against the `wrapped` digest and
+On an older deal, someone you gave the object to checks it against the `wrapped` digest and
 `wrapped_octets` in their copy's record, with no deal:
 
 ```sh

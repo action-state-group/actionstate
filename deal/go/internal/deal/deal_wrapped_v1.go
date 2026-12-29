@@ -73,8 +73,8 @@ func (s *dealSession) v1SealedHolds(ctx context.Context, se sealedEvent) (bool, 
 
 // differsNote is the words for a file that differs from a held object that is
 // itself sound: the difference is in the file given, not in the record.
-func differsNote(se sealedEvent, w *dealWrapped, object []byte, r map[string]any) string {
-	if object == nil || w.Object == nil || r["object_digest"] != verifyFail || r["sealed_record"] == verifyFail {
+func differsNote(se sealedEvent, w *dealWrapped, object []byte, differs bool) string {
+	if object == nil || w.Object == nil || !differs {
 		return ""
 	}
 	if got, err := wrappedDigest(w.Object, w.Octets); err != nil || got != w.Digest {

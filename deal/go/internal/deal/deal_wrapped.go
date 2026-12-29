@@ -481,7 +481,7 @@ func dealVerifyObjectCommand() *cobra.Command {
 						r["sealed_record"] = verifyPass
 					}
 				}
-				if note := differsNote(se, e.Wrapped, object, r); note != "" {
+				if note := differsNote(se, e.Wrapped, object, r["object_digest"] == verifyFail && r["sealed_record"] != verifyFail); note != "" {
 					r["note"] = note
 				}
 				ok = ok && pass
