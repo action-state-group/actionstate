@@ -243,7 +243,7 @@ PYEOF
     [[ "$c" -eq "$count" ]] || fail "$name: the page lists $c withheld case lines, not $count"
   else
     [[ "$c" -eq 0 ]] || fail "$name: $c case lines still say the conversation text is not in this copy (payloads $payloads)"
-    n=$({ grep -o "case urn:tau2:airline:[^ ]*: [0-9]* records" "$work/$name.txt" || true; } | wc -l | tr -d ' ')
+    n=$({ grep -o "case urn:tau2:airline:[^ ]*: its own book, the records of this one conversation, holds [0-9]*" "$work/$name.txt" || true; } | wc -l | tr -d ' ')
     [[ "$n" -eq "$count" ]] || fail "$name: the page lists $n case lines, not $count"
   fi
   [[ "$MAIN" == 0 ]] || page_design "$name" "$count" "$payloads"
