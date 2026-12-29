@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"reflect" //nolint:antislop // Body is open: another package embeds a body type, and whether any such value is a nil pointer can only be asked of reflect, which calls and formats nothing
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 )
@@ -135,16 +136,9 @@ type Record struct {
 	CounterpartyClass string
 }
 
-// isNoBody is whether body is nil or a nil pointer, of this package's types or
-// of one that embeds them. %p is 0x0 for a nil pointer and calls no method of
-// body, none of which may be called on one.
-func isNoBody(body Body) bool {
-	return body == nil || fmt.Sprintf("%p", body) == "0x0"
-}
-
 // MarshalJSON is the record's JSON: {"x-deal-v0": block, "body": body}.
 func (r Record) MarshalJSON() ([]byte, error) {
-	if isNoBody(r.Body) {
+	if r.Body == nil || reflect.ValueOf(r.Body).Kind() == reflect.Pointer && reflect.ValueOf(r.Body).IsNil() {
 		return nil, fmt.Errorf("dealprofile: a %s record has no body", r.Block.RecordType)
 	}
 	if t := r.Body.RecordType(); t != r.Block.RecordType {

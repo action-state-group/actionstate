@@ -92,6 +92,19 @@ func TestABodyThatWritesNullIsABody(t *testing.T) {
 	assert.Contains(t, string(got), `"body":null`)
 }
 
+// A body holding itself, outside its JSON, is written without being walked.
+type holdsItself struct {
+	CheckBody
+	Self map[string]any `json:"-"`
+}
+
+func TestABodyThatHoldsItselfIsWritten(t *testing.T) {
+	self := map[string]any{}
+	self["self"] = self
+	_, err := json.Marshal(Record{Block: Block{RecordType: TypeCheck}, Body: holdsItself{Self: self}})
+	require.NoError(t, err)
+}
+
 var fixedRecords = map[string]string{
 	"intent pointer":                                   "{\"x-deal-v0\":{\"profile\":\"x-deal-v0\",\"canonicalization\":\"\",\"deal_id\":\"\",\"record_type\":\"intent\",\"seq\":1,\"at\":\"\"},\"body\":{\"verbatim_commitment\":\"\"},\"counterparty_class\":\"x\"}",
 	"intent pointer on another type":                   "error: json: error calling MarshalJSON for type *dealprofile.Record: dealprofile: intent body on a deal_note record",
