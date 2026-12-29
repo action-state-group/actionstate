@@ -10,6 +10,8 @@ edit to a pack changes nothing here. `eu-broken.yaml`, `eu-broken-shapes.yaml`
 and `eu-words.yaml` are variants of the EU AI Act one, made to reach its field
 checks and optional words.
 
-`want.json` was written by the compiler of git tag `engine/go/v0.51.0`, whose
-`engine/go/pack` is the one this test was written against. A deliberate change
-of output rewrites it with `EB_WRITE_FIXED=1 go test ./pack`.
+`want.json` was written by `engine/go/pack` as it stands on main before the
+typing of #4055. Its rows other than `dispute-readiness` are also what git tag
+`engine/go/v0.51.0` writes; that one uses the alternative-answers rule added
+after the tag (#3975). A deliberate change of output rewrites it with
+`EB_WRITE_FIXED=1 go test ./pack`.

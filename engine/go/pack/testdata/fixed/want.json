@@ -43,6 +43,14 @@
       "wording.en.sha256": "b7d8aec640f76a6a9ed813ef6c609d556a762f185358b45c4cdc1bd064f1d22b"
     }
   },
+  "dispute-readiness": {
+    "files": {
+      "(summary)": "8a29993ef8251e5434da7cce968e5e5e2a2e65ab2ad85ad689c4b571ac05f8a0",
+      "compiled.json": "4f06be60b3aff389577e6d9a4f2fa4853ad1dc36b8d51f81f839e3faf0ea77b5",
+      "contract.json": "00a466af94ab9e43b131449d2fa7aff3ba26436f24ae9d49a2993fd486cc6c3e",
+      "receipt-obligations.json": "2a3ab46f145e3e1611c40cdaa5c08169dfb46db96f363fe52dfaf2d5a6147743"
+    }
+  },
   "eu-ai-act-obligations": {
     "files": {
       "(summary)": "755d385d2e7e1a1326bfa576f25fc7729f53d80a442df1701bcab554e7660986",
