@@ -11,9 +11,9 @@ from agent_action_capsule.producer_envelope import verify_record_signature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scitt_cose.cose_sign1 import sign_sign1
+from test_cli_bundle import FIXTURE_LEDGER
 
 from capsule_engine.cli.main import main
-from test_cli_bundle import FIXTURE_LEDGER
 
 RECORD = json.loads(FIXTURE_LEDGER.read_text().splitlines()[0])
 
