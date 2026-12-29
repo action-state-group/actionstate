@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
 	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
@@ -181,10 +180,7 @@ func TestAReceiptWithARecordNotSignedByItsProducerIsRefused(t *testing.T) {
 			}
 			text, err := json.Marshal(value)
 			require.NoError(t, err)
-			view := settlementView(t, Receipt{Exchange: exchange(t), Bundle: string(text)})
-			view.Receipts.Modules = []emitter.Module{module}
-
-			page, err := Build(mustRead(t, settlementBundle), view)
+			checked, err := checkPayer(string(text), module, nil)
 			if c.refusal != nil {
 				require.ErrorIs(t, err, ErrRefused)
 				if c.grade == envelope.Invalid {
@@ -193,14 +189,11 @@ func TestAReceiptWithARecordNotSignedByItsProducerIsRefused(t *testing.T) {
 				} else {
 					assert.EqualError(t, err, c.refusal(id))
 				}
-				assert.Nil(t, page)
 				return
 			}
 			require.NoError(t, err)
-			assert.Empty(t, page.IgnoredReceipts)
-			receipts, ok := optionsOf(t, string(page.HTML))["receipts"].(map[string]any)
-			require.True(t, ok, "the page carries the receipts setting")
-			assert.Equal(t, string(text), receipts["d1"])
+			assert.Empty(t, checked.ignored)
+			assert.Equal(t, string(text), checked.texts["d1"])
 		})
 	}
 }

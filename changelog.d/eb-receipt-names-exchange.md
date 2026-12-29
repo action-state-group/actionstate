@@ -1,0 +1,1 @@
+- A settlement report carries a deal receipt only when the receipt names the exchange it is given for: as its root record, or in the steps of a line of its sealed report. `book report build --receipts` refuses any other.
