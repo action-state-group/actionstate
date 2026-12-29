@@ -63,7 +63,7 @@ type cardFacts struct {
 	paidHere bool
 	// repeatHere says this deal already sent them this amount, or "".
 	repeatHere string
-	// amountActedHere: this deal already holds an act of this amount.
+	// amountActedHere: this deal already holds an act of this amount and class.
 	amountActedHere bool
 	// seller is whether the signer sells in this deal: the card names the other side a buyer.
 	seller bool
@@ -172,7 +172,7 @@ var cardReasons = []cardReason{
 	// Ahead of what the agent picked: it is why the rules asked, and what the
 	// person can answer (Sherlock, evidencebook#2716).
 	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
-		// The same-amount finding names no deal: with no act of that amount in
+		// The same-amount finding names no deal: with no such act in
 		// this one, it is another deal's (actionstate#4019).
 		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && (repeatInAnotherDeal(r) || repeatsSameAmount(r) && !f.amountActedHere)
 	}},
@@ -1247,7 +1247,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if sameAt != "" && repeatsSameAmount(r) {
 		repeatHere = repeatHereLine(w, money(*snap.AmountMinor), sameAt)
 	}
-	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(snap, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state.open.Type, snap, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")

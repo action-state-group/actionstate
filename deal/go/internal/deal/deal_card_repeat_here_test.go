@@ -133,8 +133,9 @@ func TestTheRepeatLineFollowsWhichDealPaid(t *testing.T) {
 	assert.Contains(t, owed, another, "the line about a moved website does not cut it")
 	amount := int64(3000)
 	held := []sealedEvent{{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "commit", AmountMinor: &amount}}}}
-	assert.True(t, actedInThisDeal(dealSnapshot{AmountMinor: &amount}, held))
-	assert.False(t, actedInThisDeal(dealSnapshot{}, held))
+	assert.True(t, actedInThisDeal("purchase", dealSnapshot{Action: "pay", AmountMinor: &amount}, held), "an order commits to paying")
+	assert.False(t, actedInThisDeal("rental", dealSnapshot{Action: "pay", AmountMinor: &amount}, held), "a lease signed is no payment")
+	assert.False(t, actedInThisDeal("purchase", dealSnapshot{Action: "pay"}, held))
 	deny := dealCheckResult{Differences: diffs("rules_deny", "rules_escalate"), Rules: rules}
 	assert.Equal(t, []string{"your rules don't allow this"}, cardWhy(w, deny, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}))
 }

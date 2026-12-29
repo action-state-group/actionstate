@@ -57,12 +57,14 @@ func paidInThisDeal(state dealState, snap dealSnapshot, currency string, events 
 	return toThem, sameAmountAt
 }
 
-// actedInThisDeal is whether this deal holds an act of snap's amount, of any
-// kind and to anyone: the engine's same-amount finding may then be about it.
-func actedInThisDeal(snap dealSnapshot, events []sealedEvent) bool {
+// actedInThisDeal is whether this deal holds an act of snap's amount and
+// action class, to anyone: the engine's same-amount finding, which matches one
+// class only, may then be about it.
+func actedInThisDeal(dealType string, snap dealSnapshot, events []sealedEvent) bool {
+	class := dealActionClass(dealType, snap.Action, "")
 	return snap.AmountMinor != nil && slices.ContainsFunc(events, func(se sealedEvent) bool {
 		a := se.Event.Act
-		return se.Event.Kind == "act" && a != nil && a.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor
+		return se.Event.Kind == "act" && a != nil && a.AmountMinor != nil && *a.AmountMinor == *snap.AmountMinor && dealActionClass(dealType, a.Action, "") == class
 	})
 }
 
