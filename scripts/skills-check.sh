@@ -1027,7 +1027,7 @@ job_live_engine() {
   eng=$(venv "engine-py-${ref:0:12}" "git+file://$root@${ref}#subdirectory=engine/python")
   req=$(req_venv)
   py=$(venv "$req" -r scripts/skills-requirements.txt)
-  CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest test_pack_schema.RealLiveEngine -v
+  CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine-py" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest test_pack_schema.RealLiveEngine -v
 }
 
 # capsule-evidence's capsulectl and evidencebook's capsulectl-book, built as skills.yml's jobs build them: prints

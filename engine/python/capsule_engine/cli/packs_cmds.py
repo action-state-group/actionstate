@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""``capsule-engine packs`` verbs -- the packs-runtime's own CLI surface.
+"""``capsule-engine-py packs`` verbs -- the packs-runtime's own CLI surface.
 
   propose -- the GENERIC, READ-ONLY "would this pack
              work" measurability report for ANY pack: resolves/MISSING-

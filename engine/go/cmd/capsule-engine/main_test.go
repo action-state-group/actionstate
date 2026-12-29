@@ -395,7 +395,23 @@ func TestVersionIsPrinted(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, stderr.String())
 	}
 	// A test binary is a build from the checkout.
-	if out := stdout.String(); out != "capsule-engine (devel)\n" || stderr.Len() != 0 {
+	if out := stdout.String(); out != "capsule-engine (devel) (Go)\n" || stderr.Len() != 0 {
 		t.Fatalf("stdout %q, stderr %q", out, stderr.String())
+	}
+}
+
+func TestAPythonCommandNamesThePythonProgram(t *testing.T) {
+	for command, args := range map[string][]string{
+		"init": {"init"}, "constraints": {"constraints", "list"}, "tenant": {"tenant", "list"},
+		"telemetry": {"telemetry", "status"}, "packs": {"packs", "validate", "--pack", "d"},
+		"verify": {"verify", "f"}, "bundle": {"bundle"}, "referee": {"referee", "judge"},
+		"guard dry-run": {"guard", "dry-run"}, "guard enforce": {"guard", "enforce"},
+	} {
+		var stdout, stderr bytes.Buffer
+		code := run(args, strings.NewReader(""), &stdout, &stderr)
+		want := "capsule-engine: `" + command + "` is not in the Go program. It is in the Python program capsule-engine-py: pip install --upgrade capsule-engine\n"
+		if code != exitUnusable || stderr.String() != want || stdout.String() != inputFailure {
+			t.Errorf("%s: exit %d, stdout %q, stderr %q", command, code, stdout.String(), stderr.String())
+		}
 	}
 }
