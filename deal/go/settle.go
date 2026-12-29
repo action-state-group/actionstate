@@ -517,6 +517,11 @@ func (s *Store) Settle(ctx context.Context, dealID string, in SettleIn) (Acted, 
 	if in.Rail != "" && !xdealv1.ValidRail(in.Rail) {
 		return Acted{}, fieldError("rail", " is a lowercase token: simulated, or the id of the rail the payment ran on")
 	}
+	// A marked refund would be read as the named record the terms' dates hang
+	// on (actionstate#3483).
+	if in.Reverses != "" && len(in.Marks) > 0 {
+		return Acted{}, fieldError("mark", " does not go with a refund: a refund is not a record the terms name")
+	}
 	if in.CounterpartyClass != "" {
 		if !xdealv1.ValidCounterpartyClass(in.CounterpartyClass) {
 			return Acted{}, fieldError("counterparty_class", " is person_agent, business_agent or shop_preauth")
