@@ -580,18 +580,18 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     expect(lede).not.toMatch(/^Yes\.|did not re-check/u);
   });
 
-  it("a ✓ says who ran the check, never just \"passed\" (#1623, Sherlock): this page's own, or the holder's own verifier on their own book; the badge and the row say the same", async () => {
+  it("a ✓ says who ran the check, never just \"passed\" (#1623, Sherlock): this page's own, or the holder's own verifier on their own book; the badge and the row name the same checker", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const words = (key: string) => [
       text(root.querySelector(`[data-badge="${key}"] .cv-rcpt-sr`)),
       text(root.querySelector(`[data-trust-row="${key}"] .cv-rcpt-sr`)),
     ];
     expect(words("counterparty_half")).toEqual([
-      "✓ checked by this page",
+      "Checked here: both verify.",
       "✓ checked by this page",
     ]);
     expect(words("witnesses")).toEqual([
-      "✓ checked by your verifier",
+      "Your verifier checked: it verifies.",
       "✓ checked by your verifier",
     ]);
     // The marks stay ✓ and no passed row says the bare word any more.
