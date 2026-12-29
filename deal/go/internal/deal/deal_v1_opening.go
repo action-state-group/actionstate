@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -133,10 +134,16 @@ func (s *dealSession) v1Words(ctx context.Context, dealID string, audience strin
 		if err != nil {
 			return nil, err
 		}
-		cp, err := j.Checkpoint(ctx)
+		// The journal's latest checkpoint as it stands: making a report writes
+		// nothing, and a new checkpoint would.
+		checkpoints, err := j.Checkpoints(ctx)
 		if err != nil {
 			return nil, err
 		}
+		if len(checkpoints) == 0 {
+			continue
+		}
+		cp := checkpoints[len(checkpoints)-1]
 		if cp.KeyID != ag.CheckpointKey {
 			continue
 		}
@@ -157,8 +164,11 @@ func (s *dealSession) v1Words(ctx context.Context, dealID string, audience strin
 				continue
 			}
 			payload, err := j.ResolvePayload(ctx, r.RecordID, digest)
+			if errors.Is(err, evidencebook.ErrUnavailable) {
+				continue // withheld or deleted: the holder's own choice
+			}
 			if err != nil {
-				continue
+				return nil, err
 			}
 			rec, err := xdealv1.Decode(payload)
 			if err != nil {

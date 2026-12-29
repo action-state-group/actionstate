@@ -19,6 +19,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// wordsIntent is a limit the offer's $60 is within: `deal agree` refuses above
+// the noted limit (actionstate#3499).
+const wordsIntent = `{"verbatim":"buy the lamp, at most 60 dollars","max_total_minor":6000}`
+
 // wordsOf is the book.words of a written bundle, nil when it has none.
 func wordsOf(t *testing.T, file string) map[string]any {
 	t.Helper()
@@ -35,7 +39,7 @@ func TestAV1KeepCopyCarriesTheWords(t *testing.T) {
 	h := newHandshakeV1With(t, oneForum)
 	h.buyer.act(t)
 	require.Equal(t, "kept, and counted", dealRun(t, "receive", h.sellerAgree)["record"])
-	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, wordsIntent), "--opening", writeJSON(t, v1Opening))
 	other := dealRun(t, "offer", "--input", writeJSON(t, strings.Replace(v1OfferInput, `"role": "buyer",`, `"role": "buyer",`, 1)), "--out", filepath.Join(t.TempDir(), "other.json"))
 	// Another deal's words sit in the same journal, between this deal's records.
 	dealRun(t, "note", "--deal", other["deal_id"].(string), "--kind", "intent", "--input",
@@ -45,7 +49,7 @@ func TestAV1KeepCopyCarriesTheWords(t *testing.T) {
 	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
 	clockAt(t, cli.Clock().Add(72*time.Hour))
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
-	// A yes to raising the limits and a no to a check: both are carried.
+	// A yes to raising the limits, on a later intent, and a no to a check.
 	raised := note(t, h.dealID, "intent", `{"verbatim":"up to 70 dollars is fine","max_total_minor":7000}`)
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "approval", "--check", raised["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes, up to 70")
 	held := heldOf(t, h.dealID, dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"item":"lamp","price_minor":9000,"currency":"USD"}}`)))
@@ -134,7 +138,7 @@ func TestAV1KeepCopyCarriesTheWordsOfEveryWindow(t *testing.T) {
 	offerFile := filepath.Join(t.TempDir(), "offer.json")
 	res := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", offerFile)
 	dealID, offer := res["deal_id"].(string), res["offer"].(string)
-	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, wordsIntent), "--opening", writeJSON(t, v1Opening))
 	seller.act(t)
 	require.Equal(t, "kept, and counted", dealRun(t, "receive", offerFile)["record"])
 	sellerAgree := filepath.Join(t.TempDir(), "agreement.json")
@@ -154,7 +158,7 @@ func TestAV1KeepCopyCarriesTheWordsOfEveryWindow(t *testing.T) {
 	raw, err := json.Marshal(words)
 	require.NoError(t, err)
 	assert.Len(t, words["checkpoints"], 2)
-	assert.Contains(t, string(raw), "buy the lamp, at most 50 dollars")
+	assert.Contains(t, string(raw), "buy the lamp, at most 60 dollars")
 	assert.Contains(t, string(raw), "no, not at that price")
 	out, err := verifyBundleOutput(t, file)
 	require.NoError(t, err, "%v", out)
