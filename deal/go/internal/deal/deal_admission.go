@@ -513,6 +513,8 @@ type retailCard struct {
 	LatestCheckpointAt string          `json:"latest_checkpoint_at,omitempty"`
 	Witness            string          `json:"witness,omitempty"`
 	Disputes           *retailDisputes `json:"disputes,omitempty"`
+	// Bands are the card's deals per amount band, which a history row reads.
+	Bands []admission.BandCount `json:"bands,omitempty"`
 }
 
 // retailDisputes is a card's dispute tally as the input form reads it: the
@@ -530,7 +532,7 @@ func (c servedCard) wire() *retailCard {
 	if c.State != servedCardVerified {
 		return &retailCard{State: admission.CardUnverifiable}
 	}
-	w := &retailCard{State: admission.CardVerified, Witness: c.witness}
+	w := &retailCard{State: admission.CardVerified, Witness: c.witness, Bands: c.bands}
 	if c.disputes != nil {
 		w.Disputes = &retailDisputes{Disputes: *c.disputes}
 	}
@@ -797,7 +799,9 @@ func cardRowsFailed(ev *dealAdmission) (timeless, others bool, err error) {
 	}
 	noTime := ev.Card.State == servedCardVerified && in.Card != nil && in.Card.LatestCheckpointAt == ""
 	for _, r := range p.Rows {
-		if r.Source != admission.SourceCard {
+		// A recorded row decides nothing: a card that shows no history did not
+		// fail the rules (actionstate#3586).
+		if r.Source != admission.SourceCard || r.OnFail == admission.Record {
 			continue
 		}
 		for _, o := range out.Rows {

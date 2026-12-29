@@ -16,12 +16,17 @@ class SellerPack(unittest.TestCase):
 
     def test_a_first_order_with_no_card_is_not_limited_for_it(self):
         for row in self.rows.values():
-            if row["source"] == "card":
+            # A recorded row limits nothing, read or not.
+            if row["source"] == "card" and row["on_fail"] != "record":
                 self.assertEqual(row["on_unread"], "no_card", row["id"])
 
     def test_the_deny_list_and_an_adverse_ruling_refuse(self):
         self.assertEqual({r["id"] for r in self.rows.values() if r["on_fail"] == "NO"},
                          {"deny-list", "adverse-adjudication"})
+
+    def test_a_card_with_no_history_is_only_not_lifted(self):
+        row = self.rows["card-history"]
+        self.assertEqual((row["check"], row["on_fail"], row["from"]), ("card.band_history_or_stake", "record", "T1"))
 
     def test_one_card_row_lifts(self):
         self.assertEqual({r["id"]: r["lift"] for r in self.rows.values() if "lift" in r},

@@ -1,0 +1,99 @@
+package deal
+
+import (
+	"os"
+	"testing"
+	"time"
+
+	"github.com/action-state-group/actionstate/engine/go/admission"
+	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// A card lifts a buyer's limit only when it shows deals, and one that shows
+// none is decided as no card, not as a missed row (actionstate#3586).
+func TestASellersCardLiftsOnlyWithHistory(t *testing.T) {
+	raw, err := os.ReadFile(testSellerPack(t))
+	require.NoError(t, err)
+	pack, err := admission.Load(raw)
+	require.NoError(t, err)
+
+	now := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+	card := func(lost int64, bands ...admission.BandCount) admission.Card {
+		return admission.Card{State: admission.CardVerified, LatestCheckpointAt: now.Add(-time.Hour), Bands: bands,
+			Disputes: &admission.Disputes{Decided: &admission.Decided{Against: lost, Of: lost}, Raised: &admission.Raised{}}}
+	}
+	old := func(c admission.Card) admission.Card {
+		c.FirstCheckpointAt = now.AddDate(-2, 0, 0)
+		return c
+	}
+	kept := admission.BandCount{Currency: "USD", Decade: 2, Subjects: 3}
+	verdict := func(amount string, c admission.Card) string {
+		return admission.Evaluate(pack, admission.Inputs{Now: now, Amount: amount, Currency: "USD", Card: c, Own: &admission.OwnHistory{}}).Verdict
+	}
+	for name, tc := range map[string]struct {
+		card        admission.Card
+		small, over string // $40 and $5,000
+	}{
+		"no card":                             {admission.Card{}, "GO", "LIMIT"},
+		"a card that shows no deals":          {card(0, []admission.BandCount{}...), "GO", "LIMIT"},
+		"an old key and no deals":             {old(card(0, []admission.BandCount{}...)), "GO", "LIMIT"},
+		"two deals are too few":               {card(0, admission.BandCount{Currency: "USD", Decade: 2, Subjects: 2}), "GO", "LIMIT"},
+		"three deals too small for the order": {card(0, admission.BandCount{Currency: "USD", Decade: 1, Subjects: 3}), "GO", "LIMIT"},
+		"history":                             {card(0, kept), "GO", "GO"},
+		"history and a lost dispute":          {card(1, kept), "LIMIT", "LIMIT"},
+		"three deals of a higher class":       {card(0, admission.BandCount{Currency: "USD", Decade: 3, Subjects: 3}), "GO", "GO"},
+		"three deals, one in each class": {card(0, admission.BandCount{Currency: "USD", Decade: 2, Subjects: 1},
+			admission.BandCount{Currency: "USD", Decade: 3, Subjects: 1}, admission.BandCount{Currency: "USD", Decade: 4, Subjects: 1}), "GO", "LIMIT"},
+		"one of three did not hold": {card(0, admission.BandCount{Currency: "USD", Decade: 2, Subjects: 3, Adverse: 1}), "GO", "LIMIT"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.small, verdict("40", tc.card), "$40")
+			assert.Equal(t, tc.over, verdict("5000", tc.card), "$5,000")
+		})
+	}
+
+	// The check also passes on a stake, but only on a pinned rail, and the
+	// published pack pins none.
+	assert.Empty(t, pack.TrustRoots.Rails)
+	staked := admission.Evaluate(pack, admission.Inputs{Now: now, Amount: "5000", Currency: "USD", Card: card(0, []admission.BandCount{}...), Own: &admission.OwnHistory{},
+		Stake: &admission.Stake{Amount: "5000", Currency: "USD", Rail: admission.RailPin{}}})
+	assert.Equal(t, "LIMIT", staked.Verdict, "an empty card with a stake does not lift")
+
+	// The top of the lift: $9,999 on history, never $10,000.
+	assert.Equal(t, "GO", verdict("9999", card(0, kept)))
+	assert.Equal(t, "LIMIT", verdict("10000", card(0, admission.BandCount{Currency: "USD", Decade: 3, Subjects: 3})))
+}
+
+// A verified card with no history did not fail the rules, so its buyer can
+// still be admitted as one who shows none; the approval page says so.
+func TestACardWithNoHistoryIsNotRememberedAsFailed(t *testing.T) {
+	pack := testSellerPack(t)
+	s := newSellerSaleAt(t, 500000)
+	c := cardServedBy(t, &handshakeV1{seller: s.buyer}, "standard_history/7")
+	s.sellerWith(t, pack, c)
+	page := dealRun(t, "pack", "approve", "--pack", pack, "--show-card")["card"].(string)
+	assert.Contains(t, page, "A card lifts the limit only when it shows history. A card that shows none counts as no card.")
+	approveSelling(t, pack)
+
+	res, err := admitSale(t, s.dealID, pack, "--card", c.answer, "--card-anchor", c.anchor)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, "$5,000 on a card with no history: %v", res)
+	assert.Equal(t, "LIMIT", res["verdict"])
+	assert.Equal(t, servedCardVerified, cardStateOf(res), "%v", res["card"])
+	s.seller.act(t)
+	withSession(t, func(session *dealSession) {
+		events, err := session.v1StoredEvents(t.Context(), s.dealID)
+		require.NoError(t, err)
+		seen := 0
+		for _, e := range events {
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil {
+				seen++
+				_, others, err := cardRowsFailed(ev)
+				require.NoError(t, err)
+				assert.False(t, others, "the history row is recorded, not failed")
+			}
+		}
+		assert.Positive(t, seen, "the decision on the card was stored")
+	})
+}

@@ -5,3 +5,7 @@ The selling rules a shop approves once; the rows and their words are in [pack-so
 A buyer's History card shows only what was recorded up to its own time and may be up to 7 days old when an order is weighed, so a dispute the buyer raised after that time is not on it.
 
 A shop does not set that age: it is the `card-fresh` row of this pack (`max_age_s: 604800`), and the amounts are all a shop sets when it approves.
+
+A History card lifts the limit only when it shows history (the `card-history` row). Three deals can be made up with a friend: the row asks for deals the buyer's card records, not for deals with people you know.
+
+A buyer's deals with your own shop do not lift the limit: the lift reads the card alone.
