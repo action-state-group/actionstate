@@ -205,8 +205,6 @@ type servedCard struct {
 	// ClaimsRaised counts the claims a buyer's tied card says they raised.
 	ClaimsRaised *admission.Raised `json:"claims_raised,omitempty"`
 	// ReadAt orders the cards a shop showed across deals (failedCardHeld).
-	// `deal admission check-card` seals nothing and reports here the time it
-	// judged at (--at, which may be past), not when the file was read.
 	ReadAt time.Time `json:"read_at"`
 
 	disputes      *admission.Disputes
