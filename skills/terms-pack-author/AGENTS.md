@@ -19,6 +19,10 @@ for a term another pack decides. Use no other word for a verdict, and never say 
 `not_evaluable` or `not_met` to the seller.
 <!-- wording:end -->
 
+`terms` is the program `compiler/studio/terms` in a checkout of this repository, and set-up does
+not put it on PATH: before the first command run `export PATH="<checkout>/compiler/studio:$PATH"`,
+with `<checkout>` the folder you cloned into.
+
 Every command below is `terms <verb>`. It prints one JSON answer. Read it and tell the
 seller what it says in a sentence or two; do not paste it. Work in the seller's workspace
 (`~/studio`); the commands write only there (`lint`, `test` and `readiness` also refresh the table beside terms `init` wrote).
