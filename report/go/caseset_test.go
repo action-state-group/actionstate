@@ -1402,8 +1402,13 @@ func TestACaseLineSaysWhetherItsRecordsAreAlsoInTheFile(t *testing.T) {
 }
 
 func TestAMigratedEntryNamesACapsuleOnlyWhenItPublishedOne(t *testing.T) {
-	for statement, want := range map[string]int{`{"capsule":true}`: 2, `{}`: 1} {
-		r := evidencebook.PeerRecord{RecordID: "r", Header: &evidencebook.Header{RecordType: recordTypeBackfilledEntry, SubjectRef: "c", Statement: json.RawMessage(statement)}}
-		assert.Len(t, recordNames(r), want, statement)
+	for _, tc := range []struct {
+		statement string
+		payloads  []string
+		names     int
+	}{{`{"capsule":true}`, nil, 2}, {`{}`, []string{"p"}, 2}, {`{}`, nil, 1}} {
+		r := evidencebook.PeerRecord{RecordID: "r", Header: &evidencebook.Header{RecordType: recordTypeBackfilledEntry, SubjectRef: "c",
+			PayloadCommitments: tc.payloads, Statement: json.RawMessage(tc.statement)}}
+		assert.Len(t, recordNames(r), tc.names, "%s %v", tc.statement, tc.payloads)
 	}
 }

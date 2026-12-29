@@ -887,7 +887,7 @@ func recordNames(r evidencebook.PeerRecord) []string {
 		var st struct {
 			Capsule bool `json:"capsule"`
 		}
-		publishes = json.Unmarshal(r.Header.Statement, &st) == nil && st.Capsule
+		publishes = len(r.Header.PayloadCommitments) > 0 || (json.Unmarshal(r.Header.Statement, &st) == nil && st.Capsule)
 	}
 	if publishes && r.Header.SubjectRef != "" {
 		return []string{r.RecordID, r.Header.SubjectRef}
