@@ -580,7 +580,9 @@ func dealRequirements(source *pyMap) []any {
 func oneAnswerRequirements(source *pyMap) []any {
 	var sides [][2]string
 	answers := map[[2]string][]string{}
+	// The source passed the deal pack's checks, which refuse rows that are not a list.
 	for _, v := range source.get("rows").([]any) {
+		// and every row that is not a mapping.
 		r := v.(*pyMap)
 		if !r.has("answer") || text(r, "check") == disputeOptionalFact {
 			continue
