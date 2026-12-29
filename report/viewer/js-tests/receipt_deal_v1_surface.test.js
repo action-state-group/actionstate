@@ -2413,6 +2413,27 @@ const GOLDEN_PAGES = [
   // The buyer's keep copy that names the seller (tests/testdata/deal-v1/seller-named, #461): the agreement cites the
   // opening intent, book.opening carries the name and domain openings, so the party line says who the seller is. The
   // second is the longest name and domain the line is held to (SELLER_NAMED_LONG).
+  // A countersigned copy that covers only some of the records: the page's own check, in part (#4040).
+  {
+    name: "countersigned-part",
+    bundle: () =>
+      JSON.parse(
+        readFileSync(join(DATA, "buyer-paid", "keep-copy.bundle.json"), "utf8"),
+      ),
+    assurance: {
+      counterparty_half_record: carriedHalf(
+        "buyer-paid",
+        "keep-copy.bundle.json",
+      ),
+      countersigned_copy: {
+        name: "Example Countersigner",
+        at: "2026-11-25T15:00:00Z",
+        k: 1,
+        n: 2,
+        independent: true,
+      },
+    },
+  },
   {
     name: "seller-named",
     bundle: () =>
@@ -4259,6 +4280,28 @@ describe("a failed deal receipt (#557)", () => {
     });
     const text = q(host.L0, "[data-proof]").textContent;
     expect(text).toContain("1 checked in part, 6 reported, not checked here");
+  });
+
+  it("a countersignature checked in part is marked as checked here in part, not as reported (#4040)", async () => {
+    const part = GOLDEN_PAGES.find((p) => p.name === "countersigned-part");
+    const { host } = await draw(part.bundle(), {
+      assurance: part.assurance,
+      depth: "L0",
+    });
+    const row = q(host.L0, '[data-trust-row="countersigned"]');
+    expect(q(row, ".cv-rcpt-mark").textContent).toBe("\u25d1");
+    expect(row.textContent).toContain(
+      "Checked here: it covers only some of the records.",
+    );
+    expect(row.textContent).not.toContain("reported, not checked here");
+    expect(q(host.L0, "[data-trust-legend]").textContent).toContain(
+      "\u25d1 checked here in part",
+    );
+    // With no such row the legend is as it was.
+    const none = await draw(part.bundle(), { depth: "L0" });
+    expect(q(none.host.L0, "[data-trust-legend]").textContent).not.toContain(
+      "in part",
+    );
   });
 
   it("a page that does not show the witness's failure as a row counts nothing and lists only what failed", async () => {

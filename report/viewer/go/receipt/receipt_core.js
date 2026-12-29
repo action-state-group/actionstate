@@ -5001,10 +5001,15 @@
   };
   // The holder's own copy drawn for the holder: neither a shared copy nor a
   // page or report shown to others. Its lines may say "your".
+  // A countersignature over only some of the records (#481) is this page's own check, not anybody's report: it has its own
+  // mark and words, so no line saying who a ◐ comes from speaks of it (#4040).
+  function checkedInPart(c, state) { return c.key === "countersigned" && c.by === "page" && state === "reported"; }
+  function markKey(c, state) { return checkedInPart(c, state) ? "deal.mark.part" : "deal.mark." + state; }
   // The word a check's state is said by. A passed row on the holder's own page says who ran the check, never a bare "passed" (#1623,
   // Sherlock): this page's own check, or only the holder's own verifier on their own book. Reported, not-checked and failed rows keep
   // their words, and so does every copy made for someone else and the provider's page: saysWho is set only where the deal receipt draws the holder's own page.
   P.stateKey = function (c, state) {
+    if (checkedInPart(c, state)) return "deal.badge.state.partial";
     if (state !== "passed" || this.saysWho !== true) return "deal.trust.state." + state;
     // Only the verifier ran it: a row the holder's own verifier passed on their own book (ownRan), or the witness stamp the holder's own capsulectl checked (#790 item 4).
     var verifierOnly = c.ownRan === true || (c.key === "witnesses" && c.by === "capsulectl" && !c.pageRan && !c.ranPage);
@@ -8537,7 +8542,7 @@
       reachedSoFar = reachedSoFar && (state === "passed" || state === "reported");
       var id = "cv-rcpt-tip-" + (++self.tipCount);
       var button = d.el("button", { type: "button", class: "cv-rcpt-circle__button", "aria-expanded": "false", "aria-controls": id }, [
-        d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, isFact ? [] : [w("deal.mark." + state)]),
+        d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, isFact ? [] : [w(markKey(c, state))]),
         // The label and its chevron are one line of text: the label wraps only between words, never inside one, at any width (#689).
         d.el("span", { class: "cv-rcpt-circle__name" }, [
           d.el("span", { class: "cv-rcpt-circle__label" }, [w("deal.badge." + c.badge)]),
@@ -8588,7 +8593,7 @@
       // reader must not have to tap to learn something is wrong: the reason of a failed row and of a row not checked here (#631, #661).
       var onFace = flat || c.face === true || c.state === "failed" || (c.state === "not_checked" && c.stated);
       var head = [
-        d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
+        d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w(markKey(c, c.state))]),
         d.el("span", { class: "cv-rcpt-proof__text" }, [
           // A row that gives its reason says "not checked here" itself: the hidden state word would say it twice.
           c.stated ? "" : srWord(self.stateKey(c, c.state)),
@@ -8693,7 +8698,7 @@
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
       // One legend line for the marks the rows carry (Sherlock2's ruling on #724); a failed copy lists only failed rows, which say it themselves.
-      failedPage ? null : this.note(w("deal.trust.legend"), { "data-trust-legend": "" }),
+      failedPage ? null : this.note(w(shown.some(function (c) { return checkedInPart(c, c.state); }) ? "deal.trust.legend.part" : "deal.trust.legend"), { "data-trust-legend": "" }),
       // The plain case (the verifier passed what it ran) is said by the legend and the one line below; the longer sentence stays for the
       // cases that need it: no answer, a failure, only some answers.
       this.p(verifierToo ? [w(lede, ledeWords), " ", w("deal.proof.lede.answers.failed")] : w(lede, ledeWords), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here\b/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
