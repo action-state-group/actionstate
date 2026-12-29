@@ -1,4 +1,6 @@
-package main
+// Package agentdocs holds one check: that the commands and flags the skill files in
+// this repository name exist in the launchers' --help.
+package agentdocs
 
 import (
 	"bytes"
@@ -14,11 +16,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.yaml.in/yaml/v3"
 )
 
 // R4.2 (evidencebook#2427): the command lists in the SKILL.md and AGENTS.md
 // files of the products whose files live in this repository must match the
-// CLI's own --help. The skill files are checked docs -> CLI only: every
+// CLI's own --help (the core capsulectl skill is capsule-evidence's). The skill
+// files are checked docs -> CLI only: every
 // command path and flag a file names must exist in the CLI's help; the CLI may
 // have commands the skill chooses not to teach (the four-verb split).
 //
@@ -31,6 +35,13 @@ import (
 // them itself.
 
 const repoRoot = "../../.."
+
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return string(b)
+}
 
 // launcher is the binary that answers --help for a documented path, and the
 // words left for it to resolve.
@@ -92,7 +103,8 @@ func launchers(t *testing.T) string {
 		binDir, ownBinDir = dir, true
 		type build struct{ module, pkg, out string }
 		for _, b := range []build{
-			{"../..", "./cmd/capsulectl", "capsulectl"},
+			// the core at this module's pin
+			{repoRoot + "/internal/plugin", "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl", "capsulectl"},
 			{repoRoot + "/deal/go", "./cmd/capsulectl-deal", "capsulectl-deal"},
 			{repoRoot + "/deal/go", "./cmd/capsulectl-discover", "capsulectl-discover"},
 			{repoRoot + "/report/go", "./cmd/capsulectl-book", "capsulectl-book"},
@@ -442,14 +454,27 @@ func checkDocs(t *testing.T, cmds []docCommand) {
 	}
 }
 
+// specVerb is what a skill spec says about one verb that this check reads; the spec's
+// format is capsule-evidence's (capsulectl/skills/SKILL-SPEC.md), rendered by its skillgen.
+type specVerb struct {
+	Name string   `yaml:"name"`
+	Args []string `yaml:"args"`
+}
+
 // specCommands turns a spec's verbs into the commands its rendered files
 // document: the verb's words, and the flags of its args.
 func specCommands(t *testing.T, specPath string) []docCommand {
 	t.Helper()
-	spec, err := loadSpec(specPath, fixtureSchemaPath)
+	raw, err := os.ReadFile(specPath)
 	require.NoError(t, err)
+	var spec struct {
+		Verbs       []specVerb `yaml:"verbs"`
+		ExpertVerbs []specVerb `yaml:"expert_verbs"`
+	}
+	require.NoError(t, yaml.Unmarshal(raw, &spec))
+	require.NotEmpty(t, spec.Verbs, "%s names no verb", specPath)
 	var cmds []docCommand
-	for _, v := range append(append([]Verb{}, spec.Verbs...), spec.ExpertVerbs...) {
+	for _, v := range append(append([]specVerb{}, spec.Verbs...), spec.ExpertVerbs...) {
 		words := strings.Fields(v.Name)
 		for _, w := range words {
 			require.Regexp(t, wordRe, w, "verb %q", v.Name)
@@ -479,24 +504,29 @@ func markdownIn(t *testing.T, dir string) []string {
 	return append(files, refs...)
 }
 
-// TestCapsulectlSkillCommandsMatchHelp: the capsulectl skill's spec and every
-// command its files name resolve in `capsulectl --help`.
-func TestCapsulectlSkillCommandsMatchHelp(t *testing.T) {
-	cmds := specCommands(t, skillDir+"/spec.yaml")
-	for _, f := range markdownIn(t, skillDir) {
-		cmds = append(cmds, docCommands(t, f, false)...)
-	}
-	checkDocs(t, cmds)
-}
-
-// TestDiscoverSkillCommandsMatchHelp: the same for the discover plugin's skill.
+// TestDiscoverSkillCommandsMatchHelp: the discover plugin skill's spec and every
+// command its files name resolve in the launchers' --help.
 func TestDiscoverSkillCommandsMatchHelp(t *testing.T) {
-	const dir = "../../skills/capsulectl-discover"
+	const dir = "skills/capsulectl-discover"
 	cmds := specCommands(t, dir+"/spec.yaml")
 	for _, f := range markdownIn(t, dir) {
 		cmds = append(cmds, docCommands(t, f, false)...)
 	}
 	checkDocs(t, cmds)
+}
+
+// TestDiscoverGuardrailsStayVerbatim: the two `discover` guardrails are
+// human-ruled (the PM ruling on capsule-cli#742, comment 7494394770), and the
+// plugin is installed by the operator. Editing the spec and rendering again
+// passes the drift check, so the wording is pinned here.
+func TestDiscoverGuardrailsStayVerbatim(t *testing.T) {
+	for _, name := range []string{"SKILL.md", "AGENTS.md"} {
+		body := readFile(t, "skills/capsulectl-discover/"+name)
+		assert.Contains(t, body, "- run `discover` against a scope file supplied by the operator\n", name)
+		assert.Contains(t, body, "- Stop and ask a human before `discover` traverses a root not already authorized by the scope file.\n", name)
+		assert.Contains(t, body, "`capsulectl plugin install ./capsulectl-discover`", name)
+		assert.Contains(t, body, "installed by the operator, never by you", name)
+	}
 }
 
 // TestDealSkillCommandsMatchHelp: the deal skill's tables and reference name

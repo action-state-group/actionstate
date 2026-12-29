@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package agentdocs
 
 import (
 	"os"
@@ -16,9 +16,7 @@ func TestShippedSkillsKeepTheJSONOutput(t *testing.T) {
 	if err != nil || len(skills) == 0 {
 		t.Fatalf("no skills: %v", err)
 	}
-	skills = append(skills,
-		repoRoot+"/capsule-cli/skills/capsulectl/SKILL.md",
-		repoRoot+"/deal/go/examples/check-allowlist/SKILL.md")
+	skills = append(skills, repoRoot+"/deal/go/examples/check-allowlist/SKILL.md")
 	for _, skill := range skills {
 		paths := []string{skill}
 		agents := filepath.Join(filepath.Dir(skill), "AGENTS.md")
@@ -44,7 +42,6 @@ func TestShippedScriptsExportTheJSONSwitchFirst(t *testing.T) {
 	for _, path := range []string{
 		"skills/deal/scripts/run-demo.sh",
 		"skills/deal/scripts/run-book-demo.sh",
-		"capsule-cli/skills/capsulectl/scripts/run-scripted-demo.sh",
 	} {
 		for _, line := range strings.Split(readText(t, repoRoot+"/"+path), "\n") {
 			if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "set ") {

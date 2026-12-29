@@ -39,4 +39,4 @@ Every consequential action taken by this skill must produce an evidence record. 
 
 ## Reference
 
-- [skills/SKILL-SPEC.md](https://github.com/action-state-group/capsule-cli/blob/main/skills/SKILL-SPEC.md) — the spec format this skill's `spec.yaml` is written against, and the regeneration contract that keeps this file and `AGENTS.md` byte-identical to what it renders.
+- [skills/SKILL-SPEC.md](https://github.com/action-state-group/capsule-evidence/blob/main/capsulectl/skills/SKILL-SPEC.md) — the spec format this skill's `spec.yaml` is written against, and the regeneration contract that keeps this file and `AGENTS.md` byte-identical to what it renders.
