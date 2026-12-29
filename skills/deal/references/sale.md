@@ -82,9 +82,10 @@ admitted, 7 when limited, 8 when refused.
   run the command without the new statement or mark to get
   `second_payment_after`, then as above with them.
   If `say` says that record was later corrected, do not run anything until the
-  user says this is another payment. Only then drop `--second-payment-after`
-  and run the command again: it records the payment, or answers with a new
-  `second_payment_after` to ask about.
+  user says this is another payment. Only then run the command again: with the
+  `--second-payment-after` value the refusal names, where `error` names one;
+  otherwise without the flag, and it records the payment, or answers with a new
+  `second_payment_after` to ask about, or refuses and names the value.
 - **A second refund of one payment** (paid back in parts) is refused until
   the user says it is another one: the refusal, or a repeat's
   `second_refund_after`, gives the value to name. Ask; never decide it. Only
