@@ -321,9 +321,9 @@ func wrappedBody(body map[string]interface{}, w *dealWrapped, commit func(string
 }
 
 // checkWrappedNote holds a held object to the deal it is sealed on: a buyer's
-// deal kept on a book.
+// deal kept on a book, which every x-deal-v1 deal is (actionstate#4254).
 func checkWrappedNote(s *dealSession, events []sealedEvent) error {
-	if !s.onBook {
+	if !s.onBook && !s.v1 {
 		return cli.InputError("a held object is sealed on a deal kept on a book; this deal is an older one, which takes no new kinds of step: start a new deal (`deal offer`)")
 	}
 	if dealRole(events) == dealRoleSeller {
