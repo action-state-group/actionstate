@@ -148,6 +148,12 @@ describe("withTrustRows", () => {
     });
   });
 
+  it("adds a row with no rung to the lines' totals: a parent log's witness", () => {
+    // Rung 7 is NOT_PRESENT; the row says the parent chain the page verified.
+    const root = page([["witness-receipts", "passed"]], [["7", "NOT_PRESENT"]]);
+    expect(withTrustRows(root, base)).toEqual({ ...base, passed: 9 });
+  });
+
   it("leaves a passed row and a page with no trust section alone", () => {
     expect(withTrustRows(page([["judge", "passed"]]), base, none)).toEqual(
       base,

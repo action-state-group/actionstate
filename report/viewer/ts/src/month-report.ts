@@ -32,6 +32,10 @@ export interface ReportChecks {
   readonly notChecked: number;
   readonly failedNames: readonly string[];
   readonly notRunNames: readonly string[];
+  /** Ran, but hold only against a checkpoint the page could not authenticate. */
+  readonly unanchoredNames?: readonly string[];
+  /** Passed for only some of what they cover. */
+  readonly partialNames?: readonly string[];
 }
 
 export interface MonthReportModel {
@@ -194,6 +198,8 @@ function checkLines(
   for (const [key, names] of [
     ["check.failed", checks.failedNames],
     ["check.not-run", checks.notRunNames],
+    ["check.unanchored", checks.unanchoredNames ?? []],
+    ["check.in-part", checks.partialNames ?? []],
   ] as const)
     if (names.length > 0)
       box.append(

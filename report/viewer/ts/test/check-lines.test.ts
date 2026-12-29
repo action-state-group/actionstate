@@ -55,7 +55,7 @@ const CHECKS = [
 }));
 
 const size = (line: CountLine): number =>
-  line.passed + line.partial + line.failed + line.notChecked.length;
+  line.passed + line.partial.length + line.failed + line.notChecked.length;
 
 const withStatus = (name: string, status: string) =>
   CHECKS.map((c) => (c.name === name ? { name, status } : c));
@@ -85,13 +85,48 @@ describe("countLines", () => {
     expect(parent.structure.failed).toBe(0);
   });
 
-  it("keeps a digest that cannot be computed, and a failure outside every check, as failures", () => {
+  it("keeps a digest that cannot be computed as a failure", () => {
     expect(
       countLines(RUNGS, withStatus("Bundle digest", "fail")).signatures.failed,
     ).toBe(1);
-    expect(countLines(RUNGS, CHECKS, { pageFailed: 1 }).signatures.failed).toBe(
-      1,
+  });
+
+  it("counts each listed failure once by what it checks, whatever else failed", () => {
+    const rungs = [
+      ...RUNGS.filter((li) => li.dataset.rung !== "11"),
+      rung(11, "FAIL", "Countersign"),
+    ];
+    // The countersignature is rung 11's own; the tampered nested case is no rung's.
+    const lines = countLines(rungs, CHECKS, {
+      pageFailed: ["countersignatures", "deal-report-payloads"],
+    });
+    expect(lines.signatures.failed).toBe(2);
+    expect(
+      countLines(RUNGS, withStatus("Required fields", "fail"), {
+        pageFailed: ["deal-report-payloads"],
+      }),
+    ).toMatchObject({ signatures: { failed: 1 }, structure: { failed: 1 } });
+  });
+
+  it("names what passed only in part, and tells a check that ran unanchored from one that did not run", () => {
+    const partly = countLines(
+      [rung(3, "NOT_PRESENT PASS NOT_CHECKED", "Producer envelope")],
+      [],
     );
+    expect(countLineTexts(partly)[0]!.text).toBe(
+      "Signatures, digests and references: 1 passed in part: producer envelope",
+    );
+    const unanchored = countLines(
+      [rung(5, "NOT_CHECKED", "Inclusion"), rung(8, "NOT_CHECKED", "Binding")],
+      [
+        { name: "Per-record membership", status: "unanchored" },
+        { name: "Interval coverage", status: "unanchored" },
+        { name: "Graph closure", status: "withheld" },
+      ],
+    );
+    expect(unanchored.signatures.unanchored).toEqual(["inclusion"]);
+    expect(unanchored.structure.unanchored).toEqual(["interval coverage"]);
+    expect(unanchored.structure.notChecked).toHaveLength(2);
   });
 
   it("names the closure walk by what only it checks, and leaves out a state with no cases", () => {

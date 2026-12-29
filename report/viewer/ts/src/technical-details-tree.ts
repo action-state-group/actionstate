@@ -814,10 +814,13 @@ export function copyTile(
 /** One of the two counts lines: every check in it is in exactly one of these (actionstate#3612). */
 export interface CountLine {
   passed: number;
-  partial: number;
+  /** The checks passed for only some of what they cover, by name. */
+  readonly partial: string[];
   failed: number;
   /** The checks not checked here, by name, so their number is the list's length. */
   readonly notChecked: string[];
+  /** Those of `notChecked` that ran, but hold only against a checkpoint this page could not authenticate (#542). */
+  readonly unanchored: string[];
 }
 
 /** The two lines the trust section and Technical details both show. */
@@ -833,6 +836,15 @@ const CHECK_RUNG: Readonly<Record<string, string>> = {
   "Capsule ID matches contents": "1",
   "Chain parent": "4",
   "Per-record membership": "5",
+};
+
+/** The page's listed checks that are one check with a ladder rung. */
+const LISTED_RUNG: Readonly<Record<string, string>> = {
+  disclosures: "2",
+  "deal-report-payloads": "2",
+  "producer-signatures": "3",
+  "witness-receipts": "7",
+  countersignatures: "11",
 };
 
 /** The witness and judge rungs: counted in their own rows, in neither line. */
@@ -868,20 +880,29 @@ export function countLines(
   extra: {
     /** The other side's signatures, which no rung of this file reads. */
     readonly otherSide?: "passed" | "unchecked" | undefined;
-    /** Failures the page lists outside every rung and named check. */
-    readonly pageFailed?: number;
+    /** The page's listed failures outside the named checks' ground, by id. */
+    readonly pageFailed?: readonly string[];
   } = {},
 ): CountLines {
   const line = (): CountLine => ({
     passed: 0,
-    partial: 0,
+    partial: [],
     failed: 0,
     notChecked: [],
+    unanchored: [],
   });
   const signatures = line();
   const structure = line();
-  const add = (to: CountLine, outcome: Outcome, name: string): void => {
-    if (outcome === "notChecked") to.notChecked.push(name);
+  const add = (
+    to: CountLine,
+    outcome: Outcome,
+    name: string,
+    unanchored = false,
+  ): void => {
+    if (outcome === "notChecked") {
+      to.notChecked.push(name);
+      if (unanchored) to.unanchored.push(name);
+    } else if (outcome === "partial") to.partial.push(name);
     else to[outcome] += 1;
   };
   const named = (status: string): Outcome =>
@@ -891,9 +912,11 @@ export function countLines(
     const number = li.dataset.rung ?? "";
     if (OWN_ROW_RUNGS.includes(number)) continue;
     let outcome = rungOutcome(li);
+    let unanchored = false;
     for (const check of checks) {
       if (CHECK_RUNG[check.name] !== number) continue;
       const other = named(check.status);
+      if (check.status === "unanchored") unanchored = true;
       // A named pass adds nothing to a rung: over nothing, it compared nothing.
       if (other === "failed") outcome = "failed";
       else if (
@@ -906,7 +929,7 @@ export function countLines(
     const own = (REPORT_PAGE_PACK.entries as Record<string, string>)[
       `overview.name.rung-${number}`
     ];
-    add(signatures, outcome, own ?? lowerFirst(rungTitle(li)));
+    add(signatures, outcome, own ?? lowerFirst(rungTitle(li)), unanchored);
   }
   if (extra.otherSide !== undefined)
     add(
@@ -925,10 +948,16 @@ export function countLines(
         check.name === "Graph closure"
           ? word("name.closure")
           : lowerFirst(check.name),
+        check.status === "unanchored",
       );
   }
-  if (signatures.failed + structure.failed === 0)
-    signatures.failed += extra.pageFailed ?? 0;
+  // A listed failure is one already counted only where the rung that makes the same check failed.
+  const failedRung = (number: string | undefined): boolean =>
+    rows.some(
+      (li) => li.dataset.rung === number && rungOutcome(li) === "failed",
+    );
+  for (const id of extra.pageFailed ?? [])
+    if (!failedRung(LISTED_RUNG[id])) signatures.failed += 1;
   return { signatures, structure };
 }
 
@@ -938,9 +967,16 @@ export function countLineTexts(
 ): { readonly key: keyof CountLines; readonly text: string }[] {
   return (["signatures", "structure"] as const).flatMap((key) => {
     const line = lines[key];
-    const parts = (["failed", "partial", "passed"] as const)
-      .filter((state) => line[state] > 0)
-      .map((state) => word(`tests.${state}`, { n: line[state] }));
+    const parts: string[] = [];
+    if (line.failed > 0) parts.push(word("tests.failed", { n: line.failed }));
+    if (line.partial.length > 0)
+      parts.push(
+        word("lines.partial", {
+          n: line.partial.length,
+          names: line.partial.join(", "),
+        }),
+      );
+    if (line.passed > 0) parts.push(word("tests.passed", { n: line.passed }));
     if (line.notChecked.length > 0)
       parts.push(
         word("lines.not-checked", {

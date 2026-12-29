@@ -170,11 +170,13 @@ describe("the page", () => {
           notChecked: 1,
           failedNames: ["Seal"],
           notRunNames: ["Witness"],
+          unanchoredNames: ["interval coverage"],
+          partialNames: ["references"],
         },
       }),
     );
     expect(page.querySelector(".cv-month-check")!.textContent).toBe(
-      "8 of 10 report checks passedFailed: SealNot run: Witness",
+      "8 of 10 report checks passedFailed: SealNot run: WitnessHolds only against a checkpoint this page could not authenticate: interval coveragePassed in part: references",
     );
   });
 

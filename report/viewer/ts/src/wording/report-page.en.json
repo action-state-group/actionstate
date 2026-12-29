@@ -101,6 +101,7 @@
     "overview.tests.absent": "{n} not in this file",
     "overview.lines.signatures": "Signatures, digests and references",
     "overview.lines.structure": "How the records are built and fit together",
+    "overview.lines.partial": "{n} passed in part: {names}",
     "overview.lines.not-checked": "{n} not checked: {names}",
     "overview.name.rung-8": "who controls the key",
     "overview.name.other-side": "the other side's signatures",

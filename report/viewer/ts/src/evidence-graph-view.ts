@@ -1007,10 +1007,19 @@ function countChecks(model: CheckedModel) {
   // The page's own lists repeat the numbered checks' ground (digests,
   // record rules, closure, range, membership); a failure there is counted
   // only once, as the numbered check it shows up in.
-  const pageFailed = model.checkLists.failed.filter(
+  const pageFailedIds = model.checkLists.failed.filter(
     (id) => !NUMBERED_CHECK_GROUND.has(id),
-  ).length;
-  return { total, failed, passed, unanchored, notRun, pageFailed };
+  );
+  const pageFailed = pageFailedIds.length;
+  return {
+    total,
+    failed,
+    passed,
+    unanchored,
+    notRun,
+    pageFailed,
+    pageFailedIds,
+  };
 }
 
 /**
@@ -1315,23 +1324,6 @@ function rungStates(root: HTMLElement, rung: string): string[] {
   ).split(" ");
 }
 
-/**
- * The check a trust row stands for beyond its ladder rung: a row that is not checked here, or failed, where the rung
- * does not already say so. "none" (no witness receipt in the file) is still a check this page did not run.
- */
-function beyondRung(
-  root: HTMLElement,
-  row: HTMLElement,
-): "failed" | "notChecked" | undefined {
-  const rung = REPORT_TRUST_ROW_RUNG[row.dataset.trustRow ?? ""];
-  if (rung === undefined) return undefined;
-  const state = row.querySelector<HTMLElement>(".trust-state")?.dataset.state;
-  const states = rungStates(root, rung);
-  if (state === "not-checked" || state === "reported" || state === "none")
-    return states.includes("NOT_CHECKED") ? undefined : "notChecked";
-  return state === "failed" && !states.includes("FAIL") ? "failed" : undefined;
-}
-
 type RowState = keyof Counts;
 
 /** A rung as the first screen's three counts have it. */
@@ -1358,7 +1350,7 @@ function lineTotals(root: HTMLElement, lines: CountLines): Counts {
   for (const line of [lines.signatures, lines.structure]) {
     totals.passed += line.passed;
     totals.failed += line.failed;
-    totals.notChecked += line.partial + line.notChecked.length;
+    totals.notChecked += line.partial.length + line.notChecked.length;
   }
   for (const rung of OWN_ROW_RUNGS) {
     const state = rungState(root, rung);
@@ -1428,11 +1420,15 @@ export function annotateTrustRows(
 export function withTrustRows(
   root: HTMLElement,
   counts: Readonly<Counts>,
-  /** The page's own lists: a row with no rung that they already name is counted there. */
-  listed: {
+  /**
+   * The page's own lists where `counts` were read from them: a row with no rung that they already name is counted
+   * there, and a passed one not at all. None where the counts are the two lines', which hold no witness or judge row
+   * (a parent log's witness has a row and no rung 7).
+   */
+  listed?: {
     readonly notChecked: readonly string[];
     readonly failed: readonly string[];
-  } = { notChecked: [], failed: [] },
+  },
 ): Counts {
   const totals: Counts = { ...counts };
   for (const row of root.querySelectorAll<HTMLElement>(
@@ -1447,6 +1443,7 @@ export function withTrustRows(
     const id = row.dataset.trustRow ?? "";
     if (
       rung === undefined &&
+      listed !== undefined &&
       (state === "passed" ||
         (state === "notChecked" && listed.notChecked.includes(id)) ||
         (state === "failed" && listed.failed.includes(id)))
@@ -4412,7 +4409,7 @@ async function renderVerificationPage(
     if (drawn.length === 0 || moduleRefused) return undefined;
     const lines = countLines(drawn, pageChecks, {
       otherSide,
-      pageFailed: countChecks(counted).pageFailed,
+      pageFailed: countChecks(counted).pageFailedIds,
     });
     // A withheld signature where rung 3 has nothing to count is still a check not made (capsule-viewer#1346).
     const rung3 = drawn.find((li) => li.dataset.rung === "3");
@@ -10407,17 +10404,31 @@ async function drawVerifiedContext(
     | undefined;
   // The month layout names what was not checked as the lines do (actionstate#3612).
   const drawnLines = checked.linesOf(root);
-  const monthNotChecked = drawnLines && [
-    ...drawnLines.signatures.notChecked,
-    ...drawnLines.structure.notChecked,
-  ];
+  // A check that ran against an unauthenticated checkpoint, or in part, is not one that did not run.
+  const monthNames = drawnLines && {
+    notRun: [drawnLines.signatures, drawnLines.structure].flatMap((l) =>
+      l.notChecked.filter((name) => !l.unanchored.includes(name)),
+    ),
+    unanchored: [
+      ...drawnLines.signatures.unanchored,
+      ...drawnLines.structure.unanchored,
+    ],
+    partial: [
+      ...drawnLines.signatures.partial,
+      ...drawnLines.structure.partial,
+    ],
+  };
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined) {
     const outcomePage =
       root.querySelector('[data-page="outcome-report"]') !== null;
     const notice =
       root.ownerDocument.querySelector<HTMLElement>(CASE_SET_NOTICE);
-    const totals = withTrustRows(root, checked.counts, checked.listed);
+    const totals = withTrustRows(
+      root,
+      checked.counts,
+      drawnLines === undefined ? checked.listed : undefined,
+    );
     checkTotals = totals;
     fillCoreCounts(
       countsNode,
@@ -10687,9 +10698,11 @@ async function drawVerifiedContext(
                   ...trustRowNames(root, "failed"),
                 ],
                 notRunNames: [
-                  ...(monthNotChecked ?? checkNames(root, "not-checked")),
+                  ...(monthNames?.notRun ?? checkNames(root, "not-checked")),
                   ...trustRowNames(root, "notChecked"),
                 ],
+                unanchoredNames: monthNames?.unanchored ?? [],
+                partialNames: monthNames?.partial ?? [],
               },
               // As the seal reads it (`trustGlyphState`): records outside
               // the checkpoint, or anything else left open, is not passed.
