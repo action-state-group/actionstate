@@ -1,3 +1,0 @@
-### Added
-
-- `capsulectl-deal`: a store per seller. `deal init --store-per-seller` or `deal seller on` turns it on for a profile; each seller then has a store under its own keys, chosen with `--with NAME` on `deal offer` and `deal receive`. `deal seller add NAME` prints the key to give that seller. A known name with another key, and a known key under another name, are refused. Limits, payments already made and the send check still count every seller's store (#3567). On such a profile `deal history` takes one seller's deals, and `deal standard-history` and `deal window` are not made yet (actionstate#3735).

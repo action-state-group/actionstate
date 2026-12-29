@@ -36,6 +36,7 @@ dealprofile	func	ProfileSchema	x-deal-v0	ported	ported
 dealprofile	func	ProfileSchemaAt	x-deal-v0	frozen #652	frozen #651
 dealprofile	func	RecordSchema	x-deal-v0	frozen #652	ported
 dealprofile	func	RecordTypes	x-deal-v0	ported	ported
+dealprofile	func	RefusedMembers	x-deal-v1	not needed	not needed
 dealprofile	func	ReportCapsule	x-deal-v0	ported	ported
 dealprofile	func	ReportPayload	x-deal-v0	ported	ported
 dealprofile	func	ReportReferee	x-deal-v0	frozen #652	ported

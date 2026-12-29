@@ -38,6 +38,8 @@ const (
 // errorInstructionsLeft are the messages that still instruct: each was refused before an act or names what completes
 // one. A follow-up issue of #3151 takes them. Keyed by the start of the message.
 var errorInstructionsLeft = map[string]string{
+	"Not recorded: \"\" contains this deal's bank account number":              refusedInput,
+	" Ask them, then run this again with -- yes or -- no.":                     refusedInput,
 	"the person took back a yes this check rests on, so it no longer authoriz": refusedInput,
 	"deal  already has an admission decision, , and a deal has only one; Stor": refusedInput,
 	"this capsule-engine output is already used by admit , and an output can ": refusedInput,

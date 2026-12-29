@@ -405,13 +405,18 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 	// deal's account before anything is sealed (actionstate#3827): every
 	// value typed, an amount included, and where the check or the send gives
 	// a reference.
-	accounts, err := s.accountGateOf(ctx, in.dealID)
+	accounts, err := s.sendGate(ctx, in.dealID)
 	if err != nil {
 		return err
 	}
 	in.accounts = accounts
 	var typed []string
-	c.Flags().Visit(func(f *pflag.Flag) { typed = append(typed, f.Value.String()) })
+	c.Flags().Visit(func(f *pflag.Flag) {
+		// The payment reference is recorded as given.
+		if f.Name != "payment-ref" {
+			typed = append(typed, f.Value.String())
+		}
+	})
 	raw, err := json.Marshal(typed)
 	if err != nil {
 		return err
@@ -541,9 +546,6 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			if p, err = sendRef(in, check); err != nil {
 				return nil, err
 			}
-			if err := in.accounts.check([]byte(p.Value)); err != nil {
-				return nil, err
-			}
 			if err := refuseRealMoneyOnSimulated(events, in.check, p.Type); err != nil {
 				return nil, err
 			}
@@ -551,7 +553,12 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			if err != nil {
 				return nil, err
 			}
-			return json.Marshal(m)
+			raw, err := json.Marshal(m)
+			if err != nil {
+				return nil, err
+			}
+			// What the send keeps is read as it will be kept.
+			return raw, in.accounts.checkMember(raw)
 		},
 		Before: before,
 		// The local act event counts the amount from the send on; its record
@@ -682,7 +689,7 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 			if err != nil {
 				return nil, err
 			}
-			return raw, in.accounts.check(raw)
+			return raw, in.accounts.checkMember(raw)
 		},
 		Before:    before,
 		CloseStep: failedActStep,
@@ -795,6 +802,9 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 	}
 	ref, err := json.Marshal(refMember)
 	if err != nil {
+		return err
+	}
+	if err := in.accounts.checkMember(ref); err != nil {
 		return err
 	}
 	var proof *dealapi.PaymentProof

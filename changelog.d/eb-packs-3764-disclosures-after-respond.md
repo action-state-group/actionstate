@@ -1,1 +1,0 @@
-- `capsulectl deal disclosures` no longer fails with "stored state conflicts" on a deal that answered an adjudicator (#3764).

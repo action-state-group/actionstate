@@ -1,1 +1,0 @@
-- The countersign extension holds a `payloads_mode: "none"` bundle to the same member and extension lists as a `selected` one, and its refusal names what broke them: a bundle carrying, for example, a `composed/v1` member bundle is no longer accepted (#3820). The opt-in `agent_input` overlay is unchanged, and nothing already countersigned is re-checked.

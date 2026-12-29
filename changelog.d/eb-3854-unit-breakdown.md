@@ -1,1 +1,0 @@
-- The check card states the quantity and unit price when more than one is bought ("50 × $800 + $3,300 tax and fees = $43,300"), and gives the total alone when the quantity is not stated or the price is not one unit's (actionstate#3854). Retail cards change too: an order without a quantity shows "$1.90" where it showed "$1.75 + $0.15 tax and fees".

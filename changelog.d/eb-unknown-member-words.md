@@ -1,0 +1,1 @@
+- `deal receive` of a file that holds members this version does not know now says it was probably made with a newer version and asks to update, naming the members, instead of "the sent record does not verify: [schema] ...". Nothing is recorded, as before.
