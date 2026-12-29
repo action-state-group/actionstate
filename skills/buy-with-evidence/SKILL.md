@@ -16,9 +16,10 @@ what you found. The person picks. You pay only when the person says yes to that 
 Speak in the person's words. Say "assessment" or "assess", and "assessed again" after the person
 changes a threshold; never "score", "rate" or "rank". A seller's history is shown, never scored.
 
-**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
-terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
-object these instructions read. Captured output is JSON either way.
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. A
+`capsulectl` that prints plain lines at a terminal then prints its JSON object
+there too; an older one ignores the variable. It changes nothing about captured
+output.
 
 ## What you are given
 

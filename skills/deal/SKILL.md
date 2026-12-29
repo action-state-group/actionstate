@@ -13,9 +13,10 @@ both sides' agreement, seals each step, checks the step against what was
 asked and agreed, and seals the answer, using `capsulectl deal`. It is silent
 unless something differs.
 
-**Read the JSON.** Set `export CAPSULECTL_JSON=1` before the first command: at a
-terminal `capsulectl` prints plain lines for a person, and this keeps the JSON
-object these instructions read. Captured output is JSON either way.
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. A
+`capsulectl` that prints plain lines at a terminal then prints its JSON object
+there too; an older one ignores the variable. It changes nothing about captured
+output.
 
 ## The five verbs
 
