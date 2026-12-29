@@ -216,7 +216,7 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 		}
 		verdict, report := nestedBundleVerdict(tb, directory, keys...)
 		member["verdict"], member["report"] = verdict, report
-		unchecked = uncheckedIn(report, unchecked)
+		unchecked = uncheckedIn(tb, report, unchecked)
 		if JCSDigest(tb) != picked[id] {
 			failed = append(failed, "deal_bundle_not_the_selected_one:"+id)
 		}

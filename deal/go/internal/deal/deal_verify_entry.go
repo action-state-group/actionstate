@@ -234,12 +234,26 @@ type nestedReport struct {
 	} `json:"extensions"`
 }
 
-// coreReadKinds are the kinds the core's verify reads itself.
-var coreReadKinds = []string{aacbundle.RecordKeysKind, aacbundle.ParentLogWitnessKind, cli.ProducerKeyExtensionKind}
+// coreReads says whether the core's verify reads kind of bundle itself: the
+// keys it verifies with, the neutral witness, and a producer-key declaration
+// that is one well-formed key and nothing else.
+func coreReads(bundle map[string]interface{}, kind string) bool { //nolint:antislop // the bundle as the core decodes it
+	switch kind {
+	case aacbundle.RecordKeysKind, aacbundle.ParentLogWitnessKind:
+		return true
+	case cli.ProducerKeyExtensionKind:
+		exts, _ := bundle["extensions"].(map[string]interface{})
+		block, _ := exts[kind].(map[string]interface{})
+		_, declared := cli.DeclaredProducerKey(bundle)
+		return declared && len(block) == 1
+	}
+	return false
+}
 
-// uncheckedIn adds to kinds the parts of a nested bundle's report that no one
-// checked, by the rule `verify --bundle` applies to the file itself.
-func uncheckedIn(report map[string]any, kinds []string) []string { //nolint:antislop // the report as the core returns it
+// uncheckedIn adds to kinds the parts of the nested bundle that its report
+// shows no one checked, by the rule `verify --bundle` applies to the file
+// itself.
+func uncheckedIn(bundle, report map[string]any, kinds []string) []string { //nolint:antislop // the bundle and its report as the core returns them
 	var nested nestedReport
 	raw, err := json.Marshal(report)
 	if err == nil {
@@ -249,10 +263,24 @@ func uncheckedIn(report map[string]any, kinds []string) []string { //nolint:anti
 		// A report that cannot be read shows nothing as checked.
 		return append(kinds, "unreadable_report")
 	}
-	return nested.unchecked(kinds)
+	return nested.unchecked(bundle, kinds)
 }
 
-func (r nestedReport) unchecked(kinds []string) []string {
+// memberBundle is the bundle of member i of a composition, nil when there is
+// none.
+func memberBundle(bundle map[string]interface{}, i int) map[string]interface{} { //nolint:antislop // the bundle as the core decodes it
+	exts, _ := bundle["extensions"].(map[string]interface{})
+	composed, _ := exts[aacbundle.ComposedKind].(map[string]interface{})
+	members, _ := composed["members"].([]interface{})
+	if i >= len(members) {
+		return nil
+	}
+	member, _ := members[i].(map[string]interface{})
+	inner, _ := member["bundle"].(map[string]interface{})
+	return inner
+}
+
+func (r nestedReport) unchecked(bundle map[string]interface{}, kinds []string) []string { //nolint:antislop // the bundle as the core decodes it
 	add := func(kind string) {
 		if !slices.Contains(kinds, kind) {
 			kinds = append(kinds, kind)
@@ -268,15 +296,15 @@ func (r nestedReport) unchecked(kinds []string) []string {
 		}
 	}
 	for _, e := range r.Extensions {
-		if (e.Status == "uninterpreted" || e.ReadBy != "") && !checked[e.Kind] && !slices.Contains(coreReadKinds, e.Kind) {
+		if (e.Status == "uninterpreted" || e.ReadBy != "") && !checked[e.Kind] && !coreReads(bundle, e.Kind) {
 			add(e.Kind)
 		}
 		for _, kind := range e.UncheckedParts {
 			add(kind)
 		}
-		for _, member := range e.Composed.Members {
+		for i, member := range e.Composed.Members {
 			if member.Bundle != nil {
-				kinds = member.Bundle.unchecked(kinds)
+				kinds = member.Bundle.unchecked(memberBundle(bundle, i), kinds)
 			}
 		}
 	}

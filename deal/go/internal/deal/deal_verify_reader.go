@@ -154,12 +154,25 @@ func (r *dealReader) checkedParts(value map[string]interface{}, entry map[string
 	// one has its structure verified against the deal checkpoint unless its
 	// claim failed or had no checkpoint; receipts no directory checks stay the
 	// witness claim's to say, as for the core's own witness.
-	verified := CadenceChainOf(value)["state"] != "witnessed" || r.cadence.Status == witness.StatusPass ||
-		r.cadence.Status == "withheld" && !slices.Contains(r.cadence.Findings, "checkpoint_unverified")
-	if kind := cadenceChainKind(value); kind != "" && verified {
+	if kind := cadenceChainKind(value); kind != "" && r.cadenceAccountedFor(CadenceChainOf(value)) {
 		parts = append(parts, kind)
 	}
 	return parts
+}
+
+// cadenceAccountedFor says whether a cadence chain leaves nothing unverified:
+// one of the states written before a witness holds anything, or a witnessed
+// chain whose structure was verified. Any other state, "unverified" (a check
+// that failed) among them, or none, does not.
+func (r *dealReader) cadenceAccountedFor(chain map[string]interface{}) bool { //nolint:antislop // the chain as the bundle carries it
+	switch chain["state"] {
+	case "not_configured", "scheduled", "pending", "not_carried":
+		return true
+	case "witnessed":
+		return r.cadence.Status == witness.StatusPass ||
+			r.cadence.Status == "withheld" && !slices.Contains(r.cadence.Findings, "checkpoint_unverified")
+	}
+	return false
 }
 
 func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // the signature cli.ExtensionReader requires

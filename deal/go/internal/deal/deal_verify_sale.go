@@ -230,7 +230,7 @@ func saleBundleEntry(value map[string]interface{}, result aacbundle.Verification
 		}
 		tb, _ := carried[id].(map[string]interface{})
 		verdict, report := nestedBundleVerdict(tb, directory, keys...)
-		unchecked = uncheckedIn(report, unchecked)
+		unchecked = uncheckedIn(tb, report, unchecked)
 		switch verdict {
 		case "VALID":
 		case "INCOMPLETE":
