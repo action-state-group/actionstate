@@ -2042,3 +2042,164 @@ card statement (§13) travel beside it as beside any card.
   holder has: it says what it covers, and a reader does not take it as the holder's whole record.
 - A holder can leave a store out of an `all_stores` card. The card does not protect a reader
   against that.
+
+## 20. `standard_history_slice/1` (proposed): one value range
+
+**Status of this section.** Proposed text (actionstate#4212, part A). Nothing reads or writes
+`standard_history_slice/1`, it has no vectors, and no code is to be written for it before the
+product owner approves this text.
+
+A card under `/1` to `/10` shows a holder's whole window. A **sliced card** answers one question:
+how did this holder's deals go in one value range? It is the first card a shop shows a buyer, and it
+does not show the shop's whole record. It is its own derivation, not a later revision of
+`standard_history`: it takes the place of no token, and `/1` to `/10` are unchanged by it, in every
+member, value, rule, document and vector. Where this section does not restate a rule, the rule it
+names applies.
+
+### 20.1 The request
+
+A **slice** is one currency and one decade on §5.3's grid. The requester names it, from what it is
+about to buy; the holder does not. A slice is named by a definition document with exactly these
+members:
+
+```json
+{"derivation": "standard_history_slice/1", "slice": {"currency": "USD", "decade": 2}}
+```
+
+`currency` is of §4's form. `decade` is an integer, or `null` for the zero-amount band. The
+request's `derivation` is the definition digest (IP §5.2 "Derivation"): the SHA-256, 64 lowercase
+hex, of UTF-8 of JCS of that document. So the request is the IP request [IP §6.1] with `subject`
+`{"full_history": null}`, `profile` `"evidence-interop/3"`, that digest, and `coverage`
+`{"min_freshness": <time>}`, or `{"expected_pin": <anchor>}` where the requester already holds the
+week's anchor. A holder that serves this derivation finds the slice from the digest; a digest it
+does not know is `derivation_unsupported`.
+
+### 20.2 One card a week
+
+- **The week** is the ISO 8601 week of a time in UTC: Monday `00:00:00Z` up to the next.
+- A holder uses **one anchor per week for every slice**: a shelf checkpoint [SF §1] whose time is
+  in that week, at or after the coverage start. It MUST NOT choose or change it because of a
+  request. That the anchor was chosen before any buyer asked is the holder's statement: no
+  verifier can check it.
+- For one holder key, one slice and one week there is **one card**: every requester gets the same
+  bytes. A holder answers with the card of the latest anchor that meets the request, and refuses
+  `coverage_unsatisfiable` when its anchor does not meet `min_freshness` or is not the
+  `expected_pin`. It never cuts another anchor in that week to answer.
+- A verifier that holds a standard card for a holder key, slice and week, and is given another card
+  for the same three whose bytes differ, reports `one_per_week` `FAIL` for the second, shows none
+  of its counts, and keeps that result: the same second card is not passed later.
+
+### 20.3 Counting
+
+- **The window** is the 12 months ending at the anchor's time `T`, computed as §5.1 computes
+  `{"months": 12}`. No policy sets it, and the card names no policy.
+- **The deals of the slice** are the deals in the window whose agreed amount is in the slice's
+  currency and decade (§5.3). A basket is one deal with one amount. A deal with no recorded amount
+  is in no slice. What counts as one deal, a renewal of a subscription included, is the host
+  profile's mapping (SH-2). Every such deal counts, whatever its `counterparty_class` and whichever
+  side of it the holder was on. Deal entries, rows, outcomes and the time each record is read at
+  are §11.1 to §11.4's, as §14 and §15 hold them.
+- **Test and simulated orders** are not deals of this derivation: a host MUST NOT form a deal entry
+  for one, so it is in no member of the card. Which orders those are is the host profile's (SH-2).
+- **The floor.** The card does not say how many deals the slice holds. It says the highest of these
+  the number reaches: `"under_10"` (0 to 9), `"10_or_more"`, `"50_or_more"`, `"250_or_more"`,
+  `"1000_or_more"`. A slice with no deal is `"under_10"`: it is a card, never a failure and never
+  `no_such_subject`.
+- **Disputes** are the disputes with `side` `received` of the slice's deals, counted exactly, by
+  outcome and finality as §16.2's `by_outcome`: `open`, `withdrawn`, and `for`, `against`, `split`
+  and `no_finding`, each provisional and final apart. Finality is §16.1's, as of `T`.
+- **Disputes lost** are those counted in `against_final`, and no others. Each is read, from the
+  disputed row's result (§11.2), as **made good** (remedy `made`), **not made good** (remedy `due`
+  or `not_honoured`) or **no remedy ordered** (remedy `none`). So a deal entry's dispute carries one
+  member more than `/7`'s, `remedy`, REQUIRED when its `outcome` is `against` and its `finality` is
+  `final`.
+- **Losses not made good, in every range.** One number for the whole holder: the deals in the
+  window, of any amount or none, that are `did_not_hold` (§11.3) and are not `remedied` (§11.4).
+  A deal is left out of it while every one of its unmet rows that is not made rests on a ruling
+  that is provisional (§16.1): a ruling a challenge can still change is not shown as a loss. It is
+  a number of deals alone: no total beside it, no range, no amount.
+
+### 20.4 The card
+
+A `standard_history_slice/1` card is a JSON object with exactly these members, all REQUIRED:
+
+| Member | Value |
+|---|---|
+| `derivation` | `"standard_history_slice/1"` |
+| `slice` | `{"currency", "decade"}`, as §20.1 |
+| `holder_kind`, `controller_class`, `anchor`, `since` | as §4 |
+| `anchor_time` | the time of the checkpoint `anchor` names, an IP §5.2 time |
+| `coverage_start` | as §11.6 (§11.5) |
+| `window` | `{"months": 12}` and no other value |
+| `counts_label` | `"self_reported"` (§18.1) |
+| `deals` | one of §20.3's five floor values |
+| `disputes` | a tally: `of`, `open`, `withdrawn`, `for_provisional`, `for_final`, `against_provisional`, `against_final`, `split_provisional`, `split_final`, `no_finding_provisional`, `no_finding_final` |
+| `lost` | a tally: `of`, `made_good`, `not_made_good`, `no_remedy_ordered` |
+| `unpaid_losses_all_ranges` | an integer, 0 or more |
+
+No other member is allowed, at any level: in particular no number of deals, no outcome count, no
+role count, no other range and no amount. Any change to a member, a value list or a counting rule
+is a new token. `unpaid_losses_all_ranges` is the one count without an `of`: its total would be the
+holder's volume.
+
+**Denominators.** `disputes`' other members partition its `of`; `lost.of` equals
+`disputes.against_final`, and its three parts partition it.
+
+**Card properties** (§6):
+
+| Property | Check | Needs |
+|---|---|---|
+| `card_form` | exactly the members above with the values they fix; `window` is `{"months": 12}`; `since` and `coverage_start` as §11.7 | the card |
+| `counts_integral` | §6, a `decade` alone may be negative | the card |
+| `denominator` | "Denominators" above | the card |
+| `slice_binding` | the digest of §20.1's definition document, formed from the card's `derivation` and `slice`, equals the request's `derivation` | the card and the request |
+| `one_per_week` | §20.2 | the cards already held |
+| `as_of` | `anchor`, `anchor_time`, `since` and `coverage_start` against the checkpoints they name | those checkpoints |
+| `counts_recompute` | every count and the floor equal §20.3's over the whole-shelf handover (§11.7) | the handover |
+
+`as_of` and `counts_recompute` may be `NOT_CHECKED`; so may `one_per_week` for a first card. The
+handover shows every deal, so a buyer is not normally given it, and `counts_recompute` is then
+`NOT_CHECKED`: the counts are the holder's statement. A verifier that does not know this derivation
+reports it unknown, checks no property and shows none of its counts: never `PASS`.
+
+### 20.5 What a verifier shows
+
+From the card alone: the range; that the counts are the holder's own ("by its own count"); the
+floor, in words ("fewer than 10", "10 or more", and so on), never a number of deals; the last 12
+months, and `coverage_start` where it is inside them; the disputes received on the range's deals by
+how they ended, a provisional ruling never as decided; the final losses, and how each was made
+good or not; and the losses not made good in any range. For example:
+
+> By its own count: 250 or more deals of $100 to under $1,000 in the last 12 months. 3 disputes in
+> this range: it lost 1 and made it good, 2 were decided for the shop. No loss left unpaid in any
+> range.
+
+No verifier says, of this derivation, that an outside record confirms the counts or that none is
+left out. A statement of that kind needs a later token with what supports it on the card.
+
+### 20.6 Who is answered
+
+A holder whose card for an unknown requester is the sliced one MUST NOT, unless its policy says
+otherwise for that requester, answer a `/1` to `/10` request from an unknown requester: it refuses
+`policy_declined` (§3 "Who is answered"). Answering would give the exact counts the floor withholds.
+A disclosure of more to a named requester is SH-6, never a sliced card.
+
+### 20.7 Security and privacy considerations
+
+- **Every slice can be asked for.** A requester that asks for each range learns a floor for each
+  and, adding them, the exact disputes the holder received. It learns no exact number of deals.
+- **The floor is cheap to reach** with invented buyers. The dispute counts are what a reader can
+  weigh.
+- **The holder sets the range when it signs**: it can split one order into two below a range's
+  edge.
+- **A second store or key** (§19) is not covered: the card counts the deals of one shelf log.
+- **A dispute can be kept off.** A card shows the disputes the holder's records hold
+  (actionstate#3792). `unpaid_losses_all_ranges` has the same limit.
+- **Differencing** (§9, §11.9): a holder key that serves Standard Histories under
+  `inference-service-history/0`, `/1` or `/2` MUST NOT serve this derivation either.
+
+**Documents and vectors.** A counting table, a wording pack and their digests, the vectors
+(`testdata/standard-history-v0/`) and the derivation's entry in `REGISTRY.md` come with the code.
+The vectors cover each floor value, a deal of 1,000.00 units in the decade of 1,000 and one of
+999.99 in the decade below it, 9 and 10 deals, each way a dispute ends, and as negatives an exact
+number of deals on the card, a second range and another window.
