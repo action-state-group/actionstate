@@ -975,6 +975,13 @@ describe("an EU session card for a session whose only applicable tests are infor
   const both = "tau2:airline:task-0:trial-0";
   const second = "tau2:airline:task-1:trial-0";
 
+  it("counts, on a clean conversation, the requirements it met of those that applied (#3994)", async () => {
+    const card = (await cards([], allMet("task-1")))[second]!;
+    expect(pills(card)).toEqual([
+      expect.stringMatching(/^ok: Met in (\d+) of \1 requirements?$/u),
+    ]);
+  });
+
   it("reads only informational requirements applied, whatever the raw verdicts: not met, then met", async () => {
     // task-0 holds an informational not met, task-1 (set to met) none.
     const sessions = await cards(ids, allMet("task-1"));
