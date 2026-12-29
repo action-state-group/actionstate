@@ -5,7 +5,7 @@ package dealprofile
 import (
 	"encoding/json"
 	"fmt"
-	"reflect" //nolint:antislop // same compares any two values: what no case above names is compared by DeepEqual, which == cannot do without panicking
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -122,7 +122,7 @@ func same(a, b any) bool {
 		}
 		return true
 	}
-	return reflect.DeepEqual(a, b)
+	return a == b
 }
 
 func zeroed(n json.Number) json.Number {
@@ -151,22 +151,17 @@ func truthy(v any) bool {
 	return true
 }
 
+// num is the integer a decoded record holds.
 func num(v any) int64 {
-	switch x := v.(type) { //nolint:antislop // a number as decoded JSON or as the rules computed it
-	case json.Number:
-		n, err := x.Int64()
-		if err != nil {
-			panic(fmt.Sprintf("%v is not an integer", x))
-		}
-		return n
-	case float64:
-		return int64(x)
-	case int:
-		return int64(x)
-	case int64:
-		return x
+	x, ok := v.(json.Number)
+	if !ok {
+		panic(fmt.Sprintf("%v is not a number", v))
 	}
-	panic(fmt.Sprintf("%v is not a number", v))
+	n, err := x.Int64()
+	if err != nil {
+		panic(fmt.Sprintf("%v is not an integer", x))
+	}
+	return n
 }
 
 func contains(list any, v any) bool {
@@ -201,7 +196,7 @@ func indexOf(list []string, d string) int {
 // viewOf is a typed record as the §6 rules read it (the reference checker's
 // typed_view): its header as a block, and its body under the names those
 // rules use. Digests are always computed over the record itself.
-func viewOf(rec obj) obj { //nolint:antislop // it moves and renames members and keeps presence and every unknown one
+func viewOf(rec obj) obj { //nolint:antislop // it moves and renames members of a record as received, keeping the body's values and which are present
 	t := str(rec["type"])
 	body := obj{}
 	for k, v := range mp(rec["body"]) {
@@ -814,18 +809,15 @@ func (c *dealChain) limitsInForce() obj { //nolint:antislop // compared by same 
 	return out
 }
 
-func (c *dealChain) withoutUnknownBounds(d any) any { //nolint:antislop // d is a limits object as received, unknown members kept
-	m := mp(d)
-	if c.boundsKnown {
-		return m
+// limitsAre is whether stated, a limits object as received, is want; when the
+// bounds in force are unknown, a bounds commitment it states is not compared.
+func (c *dealChain) limitsAre(stated, want any) bool {
+	m := mp(stated)
+	if !c.boundsKnown {
+		m = maps.Clone(m)
+		delete(m, "bounds_commitment")
 	}
-	out := obj{}
-	for k, v := range m {
-		if k != "bounds_commitment" {
-			out[k] = v
-		}
-	}
-	return out
+	return same(m, want)
 }
 
 func (c *dealChain) hasIntentBetween(j int) bool {

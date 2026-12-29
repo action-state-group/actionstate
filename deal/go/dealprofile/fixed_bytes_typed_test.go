@@ -115,7 +115,11 @@ func TestFixedRefusalsOfARecordTheChainRulesCannotRead(t *testing.T) {
 		"no integer": `{"x-deal-v0":{"record_type":"baseline","seq":1.5},"body":{}}`,
 		"no seq":     `{"x-deal-v0":{"record_type":"baseline"},"body":{}}`,
 	} {
-		pin(t, "chain "+name, fmt.Sprint(CheckChain([]any{[]byte(record)})))
+		err := CheckChain([]any{[]byte(record)})
+		var refused *StageError
+		require.ErrorAs(t, err, &refused, name)
+		assert.Equal(t, StageChain, refused.Stage, name)
+		pin(t, "chain "+name, fmt.Sprint(err))
 	}
 }
 
