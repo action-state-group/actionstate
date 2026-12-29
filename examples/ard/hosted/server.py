@@ -323,10 +323,12 @@ def base_pages(root: Path, seller: str, origin: str):
     """The seller's public pages from its base: ``/.well-known/ard.json``, its signed commitment and its policy file."""
     import ard
     import stage
-    from cast import SELLERS
+    from cast import SCENARIO, SELLERS
 
     base = root / "base"
-    entry = {**SELLERS[seller], "catalog_url": stage.catalog_url(seller, SELLERS[seller]["product"])}
+    entry = {**SELLERS[seller], "catalog_url": stage.catalog_url(seller, SELLERS[seller]["product"]),
+             # scenario B sells by negotiation and serves no checkout, so it has no order number to pay under
+             **({"payment": ard.TEST_PAYMENT} if SCENARIO != "b" else {})}
 
     def get(path: str) -> bytes | None:
         f = base / "stage" / "commitments" / f"{seller}.json"

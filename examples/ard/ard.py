@@ -49,6 +49,15 @@ def listing_currency() -> str:
     return "msat" if party.CURRENCY == "BTC" else party.CURRENCY
 
 
+#: How a hosted seller is paid, as its listing says it: a test payment of the card kind, agreed as refundable, so that a buyer whose
+#: rules ask for a refundable card can deal with it (Steven on evidencebook#4161). ``conditions`` go in the offer's signed terms:
+#: the buyer's card then says it is a test. ``record_rail`` is the rail each payment record names, which is what makes a receipt say
+#: no real money moved.
+TEST_PAYMENT = {"rail": "card", "refundable": True, "conditions": {"test_payment": "yes"}, "record_rail": "simulated",
+                "note": "Test payment: no real money moves. Put these conditions in the offer's terms, agree a refundable card, call no "
+                        "payment tool, and record the payment on the simulated rail under the shop's order number."}
+
+
 def entry(name: str, seller: dict, doc: dict, origin: str) -> dict:
     uri = f"{origin}/commitments/{name}.json"
     return {"identifier": identifier(name), "displayName": seller["label"], "type": MEDIA, "url": uri,
@@ -59,7 +68,9 @@ def entry(name: str, seller: dict, doc: dict, origin: str) -> dict:
             "x-demo-offer": {"item": seller["item"], "price_msat": seller["price_msat"], "currency": listing_currency(),
                              # the product it offers in the catalog stand-in, and where that catalog serves it (#382)
                              **({"product": seller["product"], "catalog": seller["catalog_url"]}
-                                if seller.get("catalog_url") else {})},
+                                if seller.get("catalog_url") else {}),
+                             # how a hosted seller is paid (TEST_PAYMENT, evidencebook#4161)
+                             **({"payment": seller["payment"]} if seller.get("payment") else {})},
             # where the seller's UCP profile is, on its own endpoint (evidencebook#2011): the buyer's agent searches the seller's
             # own catalog there and shows the seller's own price, not the one this listing states
             **({"x-demo-ucp": {"profile": UCP_PROFILE}} if seller.get("ucp") else {})}

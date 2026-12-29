@@ -235,7 +235,7 @@ class Store:
                 or not isinstance(cred, dict) or cred.get("type") != "simulated" or not isinstance(cred.get("token"), str)):
             return _error("payment_required", f"payment_data uses the {HANDLER_ID} handler with a simulated instrument and credential "
                                               "(payment is simulated)")
-        oid = "ord_acp_" + secrets.token_hex(6)
+        oid = ucp_checkout.order_id("ord_acp_")
         order = {"id": oid, "checkout_session_id": s["id"], "permalink_url": f"{self._base().rstrip('/')}/orders/{oid}"}
         s["status"], s["_order"] = COMPLETED, order
         if s["_active"]:

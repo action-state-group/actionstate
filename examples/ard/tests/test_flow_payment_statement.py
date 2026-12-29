@@ -27,6 +27,7 @@ class _Party:
     def check(self, *a): return {"proceed": self.proceeds, "check_id": "c", "verdict": "no"}
     def perform(self, deal_id, check, observed, states): self.calls.append(("perform",)); return str(self.dir / "act.json")
     def log(self, line): pass
+    def recourse_of(self, deal_id): return {}  # a deal whose opening named no rail
 
     def statement(self, deal_id, rows):
         self.calls.append(("statement", dict(rows)))
@@ -129,6 +130,19 @@ def test_a_hosted_seller_ships_in_full_and_says_both_rows_met_where_the_local_ke
     local = _agent(tmp_path / "local", "kestrel", True)
     assert _run(local, tmp_path / "local") == [{pt.PAID: "met"}]
     assert performed[1] == ("partial:badges_150_of_200", {pt.DELIVERED: "not_met"})
+
+
+def test_a_hosted_sellers_delivery_check_names_the_way_to_pay_the_deal_was_opened_with(tmp_path, monkeypatch):
+    """#4161: its own rules read the same rail and refund at the delivery as at the agreement; a local seller's check is as before."""
+    asked = []
+    monkeypatch.setattr(_Party, "recourse_of", lambda self, deal_id: {"rail": "card", "refundable": True})
+    monkeypatch.setattr(_Party, "check", lambda self, *a, **recourse: asked.append(recourse) or {"proceed": True, "check_id": "c"})
+    hosted = _agent(tmp_path, "kestrel", True)
+    hosted.hosted = True
+    _run(hosted, tmp_path)
+    (tmp_path / "local").mkdir()
+    _run(_agent(tmp_path / "local", "kestrel", True), tmp_path / "local")
+    assert asked == [{"rail": "card", "refundable": True}, {}]
 
 
 def test_a_hosted_seller_resumed_after_an_earlier_build_sealed_a_short_delivery_keeps_what_that_record_says(tmp_path, monkeypatch):
