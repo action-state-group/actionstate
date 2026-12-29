@@ -106,6 +106,10 @@ func TestHalvesRefusedSinceTheRaise(t *testing.T) {
 		{"errored verdict with a confirmed effect", errored("confirmed"), false, "verdict_effect_conflict"},
 		{"provenance source_ref digest of the wrong length", map[string]any{"provenance_mode": backfilled(map[string]any{
 			"source_ref": map[string]any{"type": "agent-action-capsule", "digest_alg": "SHA-384", "digest": digest}})}, false, "provenance_mode_source_ref_malformed"},
+		{"witnessed time rung corroborated by a short digest", map[string]any{
+			"provenance_mode": backfilled(map[string]any{"time_rung": "witnessed"}),
+			"references": []any{map[string]any{"type": "x-external-ledger-entry", "digest_alg": "SHA-256",
+				"digest": "abc", "citation_purpose": "corroborates_source_time"}}}, false, "provenance_time_rung_overclaim"},
 		{"provenance time that is a date only", map[string]any{"provenance_mode": backfilled(map[string]any{
 			"source_asserted_at": "2026-01-01"})}, false, "provenance_mode_time_malformed"},
 	} {
