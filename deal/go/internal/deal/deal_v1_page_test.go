@@ -179,7 +179,7 @@ func TestPresentationV1ReceiptPage(t *testing.T) {
   cannot: document.querySelectorAll('[data-cannot-check-reason]').length,
   verify: (document.querySelector("[data-verify]") || {}).getAttribute?.("data-verify") || "",
   text: document.getElementById("app").textContent,
-  words: [...document.querySelectorAll("dl")].filter((l) => l.previousElementSibling?.textContent.endsWith("About this file")).flatMap((l) => [...l.querySelectorAll("dt")].filter((d) => d.textContent === "Words" && d.nextElementSibling?.tagName === "DD").map((d) => d.nextElementSibling.textContent)),
+  words: [...document.querySelectorAll("dl[data-about] dt")].filter((d) => d.textContent === "Words" && d.nextElementSibling?.tagName === "DD").map((d) => d.nextElementSibling.textContent),
   errors: window.__renderErrors || [],
 }))()`, &got)
 	assert.Positive(t, got.Module, "the x-deal-v1 receipt is drawn")
