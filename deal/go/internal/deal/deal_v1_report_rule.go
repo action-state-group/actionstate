@@ -30,20 +30,16 @@ const DealV1ReturnReceiptsFailed = "return_receipts_failed"
 // copy carries (xdealv1.ReturnReceiptsExtension): nil when it carries none,
 // their record ids when they verify against the copy's sealed report, and an
 // error otherwise, which fails the copy.
-func dealV1ReturnReceipts(section, exts map[string]interface{}) ([]string, error) {
+func dealV1ReturnReceipts(extensions []byte) ([]string, error) {
+	var exts map[string]json.RawMessage
+	if err := json.Unmarshal(extensions, &exts); err != nil {
+		return nil, err
+	}
 	raw, carried := exts[xdealv1.ReturnReceiptsExtension]
 	if !carried {
 		return nil, nil
 	}
-	var parts [3][]byte
-	for i, v := range []interface{}{exts[dealprofile.ReportExtension], section, raw} {
-		b, err := json.Marshal(v)
-		if err != nil {
-			return nil, err
-		}
-		parts[i] = b
-	}
-	return xdealv1.VerifyReturnReceipts(parts[0], parts[1], parts[2])
+	return xdealv1.VerifyReturnReceipts(exts[dealprofile.ReportExtension], exts[DealProfileV1], raw)
 }
 
 // dealV1CounterpartyHalf reads a v1 copy's counterparty half

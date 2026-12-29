@@ -152,16 +152,14 @@ func TestAV1BuyersCopyCarriesTheSellersReturnReceipt(t *testing.T) {
 	assert.ErrorContains(t, err, "only a buyer's own copy")
 
 	// The rule reads the extension out of the bundle's extensions, and reads nothing where it is absent.
-	exts := map[string]interface{}{}
-	got, err := dealV1ReturnReceipts(nil, exts)
+	got, err := dealV1ReturnReceipts([]byte(`{}`))
 	require.NoError(t, err)
 	assert.Nil(t, got)
-	var section, report, raw interface{}
-	require.NoError(t, json.Unmarshal(own.section, &section))
-	require.NoError(t, json.Unmarshal(own.report, &report))
-	require.NoError(t, json.Unmarshal(ext, &raw))
-	exts = map[string]interface{}{dealprofile.ReportExtension: report, xdealv1.ReturnReceiptsExtension: raw}
-	got, err = dealV1ReturnReceipts(section.(map[string]interface{}), exts)
+	extensions, err := json.Marshal(map[string]json.RawMessage{
+		dealprofile.ReportExtension: own.report, DealProfileV1: own.section, xdealv1.ReturnReceiptsExtension: ext,
+	})
+	require.NoError(t, err)
+	got, err = dealV1ReturnReceipts(extensions)
 	require.NoError(t, err)
 	assert.Equal(t, ids, got)
 }
