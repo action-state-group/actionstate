@@ -13,7 +13,7 @@ HARD_CASES = REPO / "packs" / "everyday-rules" / "fixtures" / "commitment-messag
 JUDGE = """
 import json, pathlib, sys
 word = json.load(sys.stdin)["message"].split()[0]
-log = pathlib.Path(sys.argv[1])
+log = pathlib.Path(sys.argv[1]) / "calls"
 log.open("a").write(word + "\\n")
 if word == "flip":
     word = ["yes", "no"][log.read_text().split().count("flip") % 2]
@@ -30,9 +30,10 @@ def setup(tmp_path, *rows):
     messages.write_text(json.dumps({"question": "Does it commit?", "messages": [
         {"id": f"m{i}", "message": text, **({"expected": label} if label else {})}
         for i, (text, label) in enumerate(rows)]}))
-    calls = tmp_path / "calls"
+    calls = tmp_path / "log" / "calls"
+    calls.parent.mkdir()
     argv = ["--messages", str(messages), "--out", str(tmp_path / "out"), "--runs", "2", "--timeout", "30",
-            "--", sys.executable, str(judge), str(calls)]
+            "--", sys.executable, str(judge), str(calls.parent)]
     return argv, messages, calls
 
 
@@ -73,7 +74,7 @@ def test_a_changed_message_needs_a_new_out(tmp_path, capsys):
 def test_only_the_answer_the_runner_accepts_is_read():
     assert measure.read_answer(b'{"answer":"no","probability":0.2}') is not None
     for bad in (b'{"answer":"maybe"}', b'{"answer":"no","extra":1}', b'{"answer":"no","probability":2}',
-                b'{"answer":"no"} {}', b'["no"]', b""):
+                b'{"answer":"no"} {}', b'["no"]', b"", b'\xef\xbb\xbf{"answer":"no"}'):
         assert measure.read_answer(bad) is None
 
 
@@ -81,3 +82,12 @@ def test_the_hard_cases_load_and_carry_no_label():
     _, messages = measure.load_messages(HARD_CASES)
     assert len(messages) >= 20
     assert not any("expected" in m for m in messages)
+
+
+def test_a_changed_script_needs_a_new_out(tmp_path, capsys):
+    argv, _, _ = setup(tmp_path, ("no x", None))
+    assert measure.main(argv) == 0
+    with (tmp_path / "judge.py").open("a") as script:
+        script.write("# another judge\n")
+    assert measure.main(argv) == 2
+    assert "command_sha256" in capsys.readouterr().err

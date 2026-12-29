@@ -23,6 +23,7 @@ import json
 import math
 import pathlib
 import shutil
+import statistics
 import subprocess
 import sys
 import time
@@ -56,7 +57,7 @@ def load_messages(path):
 def read_answer(stdout):
     """The answer object, or None where it is not exactly one the runner accepts."""
     try:
-        answer = json.loads(stdout)
+        answer = json.loads(stdout.decode("utf-8"))  # as the runner: no BOM, no other encoding
     except ValueError:
         return None
     if not isinstance(answer, dict) or set(answer) - {"answer", "probability", "commits_to"}:
@@ -94,11 +95,13 @@ def ask(command, question, message, timeout):
     return result
 
 
-def command_digest(command):
+def command_digests(command):
+    """The digest of the program and of every argument that names a file (a script run by an interpreter)."""
     found = shutil.which(command[0])
     if found is None:
         raise AgreementError(f"no judge command {command[0]!r}")
-    return hashlib.sha256(pathlib.Path(found).read_bytes()).hexdigest()
+    files = [found] + [a for a in command[1:] if pathlib.Path(a).is_file()]
+    return [hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest() for f in files]
 
 
 def run(out, command, question, messages, runs, timeout, retry_unknown):
@@ -145,7 +148,7 @@ def report(out, messages, runs):
         "false_ask": errors("does_not_commit", lambda o: o != PASSED),
         "flips": [r["id"] for r in rows if len(set(r["outcomes"])) > 1],
         "no_answer": causes,
-        "seconds": {"median": seconds[len(seconds) // 2], "p95": seconds[math.ceil(0.95 * len(seconds)) - 1],
+        "seconds": {"median": statistics.median(seconds), "p95": seconds[math.ceil(0.95 * len(seconds)) - 1],
                     "max": seconds[-1]} if seconds else None,
         "rows": rows,
     }
@@ -166,7 +169,7 @@ def main(argv):
         question, messages = load_messages(args.messages)
         lock = hold_lock(args.out)
         freeze(args.out, {
-            "command": args.command, "command_sha256": command_digest(args.command),
+            "command": args.command, "command_sha256": command_digests(args.command),
             "question": question, "runs": args.runs, "timeout": args.timeout,
             "messages_sha256": sha256_json([[m["id"], m["message"]] for m in messages]),
         })
