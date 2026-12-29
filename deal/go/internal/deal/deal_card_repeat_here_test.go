@@ -24,6 +24,7 @@ func TestARepeatInThisDealIsSaidFirst(t *testing.T) {
 	// Checked and never sent: not a payment made.
 	noted := everydayPayCheck(t, h.dealID, 6000, strings.Repeat("cd", 32))
 	assert.NotContains(t, noted["card"], repeatHereSaid)
+	assert.NotContains(t, noted["card"], "another deal went through")
 
 	payOn(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
 	again := everydayPayCheck(t, h.dealID, 6000, strings.Repeat("cd", 32))
@@ -101,14 +102,48 @@ func TestTheRepeatHereLineStandsAheadOfAPrependedWarning(t *testing.T) {
 	assert.Equal(t, []string{"moved"}, firstReason([]string{"moved"}, ""))
 }
 
-// Another deal keeps its own words, and a match with nothing sent in this
-// deal says neither of the new ones.
-func TestTheRepeatHereLineNeedsThisDealsPayment(t *testing.T) {
+// Another deal that just paid the same seller the same amount is said, in the
+// reason the pinned engine gives (actionstate#4019). The engine's words are
+// matched: this fails when they change.
+func TestTheSameAmountPaidInAnotherDealIsSaid(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 100000)
+	payOn(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	other := againWith(t, h)
+	got := everydayPayCheck(t, other.dealID, 6000, strings.Repeat("cd", 32))
+	assert.Contains(t, differenceTexts(got), "same amount to the same payee", "the engine's words, which the card matches")
+	card := got["card"].(string)
+	assert.Contains(t, card, "another deal went through recently, and I can't tell if this is the same thing again")
+	assert.NotContains(t, card, repeatHereSaid)
+}
+
+// Another deal keeps its own words, and a match with this deal's payment
+// says that instead.
+func TestTheRepeatLineFollowsWhichDealPaid(t *testing.T) {
 	w := cli.BuiltinWording()
 	rules := &dealRules{Findings: []dealRulesFinding{{Check: "dedupe/x", Verdict: "fail", Reason: "a payment of the same amount to the same payee was recorded inside the window"}}}
 	r := dealCheckResult{Differences: diffs("rules_escalate"), Rules: rules}
 	assert.True(t, repeatsSameAmount(r))
-	assert.Equal(t, []string{"your rules ask for your OK on this"}, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{}))
+	const another = "another deal went through recently, and I can't tell if this is the same thing again"
+	assert.Contains(t, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{}), another)
+	// Any act of the amount here, a reservation too, and no other deal is claimed.
+	assert.NotContains(t, cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{amountActedHere: true}), another)
+	var owed []string
+	cardWhy(w, r, dealSnapshot{Action: "pay"}, cardFacts{owed: &owed})
+	assert.Contains(t, owed, another, "the line about a moved website does not cut it")
+	amount := int64(3000)
+	held := []sealedEvent{
+		{Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Who: &dealWho{Payee: "acct-1"}}}, CapsuleID: "s1"},
+		{Event: dealEvent{Kind: "check", Check: &dealCheckResult{Snapshot: "s1"}}, CapsuleID: "c1"},
+		{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "commit", AmountMinor: &amount, AuthorizedBy: "c1"}}},
+	}
+	acted := func(dealType, payee string) bool {
+		state := dealState{open: dealOpen{Type: dealType}}
+		return actedInThisDeal(state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Payee: payee, Email: "new@shop.example"}}, "", held)
+	}
+	assert.True(t, acted("purchase", "ACCT-1"), "an order commits to paying; a new email changes no target")
+	assert.False(t, acted("rental", "acct-1"), "a lease signed is no payment")
+	assert.False(t, acted("purchase", "acct-2"), "another account")
 	deny := dealCheckResult{Differences: diffs("rules_deny", "rules_escalate"), Rules: rules}
 	assert.Equal(t, []string{"your rules don't allow this"}, cardWhy(w, deny, dealSnapshot{Action: "pay"}, cardFacts{repeatHere: "x"}))
 }
