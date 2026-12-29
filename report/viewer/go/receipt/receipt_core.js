@@ -5017,6 +5017,21 @@
     var verifierOnly = c.ownRan === true || (c.key === "witnesses" && c.by === "capsulectl" && !c.pageRan && !c.ranPage);
     return "deal.trust.state.passed." + (verifierOnly ? "verifier" : "page");
   };
+  // What a stamp says under its name (#4008): the name claims nothing, and this line says who checked and what they found.
+  P.stampStateKey = function (c, state) {
+    var both = c.key === "counterparty_half";
+    var key = "deal.badge.state.";
+    if (state === "passed") {
+      // Passed means this page checked it, unless only the holder's own verifier did (stateKey's rule).
+      var verifierOnly = c.ownRan === true || (c.key === "witnesses" && c.by === "capsulectl" && !c.pageRan && !c.ranPage);
+      key += verifierOnly ? "passed.verifier" : "passed.page";
+    } else if (state === "failed") {
+      var here = both ? c.failedHere === true : c.by === "page" || c.pageRan === true || c.ranPage === true;
+      key += here ? "failed.page" : "failed.verifier";
+    } else key += state;
+    // Said through say(): a copy drawn for anyone but the holder names whose verifier it was (".report").
+    return both && own(WORDS, key + ".both") ? key + ".both" : key;
+  };
   P.ownPage = function (model) { return model.report.audience === "keep" && !sharedCarrier(this.carrier); };
   P.witness = function (model) {
     // capsulectl's report of the holder's own book (x-deal-v1 keep page,
@@ -7924,6 +7939,11 @@
     var sealed = w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count });
     var notes = own ? seq(model.held) : [];
     head.push(this.note(notes.length ? d.el("span", {}, [sealed, " · ", w(notes.length === 1 ? "deal.steps.notes.one" : "deal.steps.notes", { count: derivedNode(d, "length", notes.length, notes.map(function (h) { return h.at.src; })) })]) : sealed, { "data-step-count": "" }));
+    // The other side's book holds two records for one place (#4016): said on the receipt itself, not only on their page.
+    var theirs = model.rests_on && model.rests_on.counterparty;
+    if (theirs && theirs.fork_at) head.push(this.note(this.say(model, "deal.happened.fork", { at: this.val(theirs.fork_at, model.sources.fork_at) }), { "data-fork": "" }));
+    // A buyer's return with no record in this file of the seller receiving it (#4017): the missing line is not "never received".
+    var received = steps.some(function (s) { return /^return_received_/.test(vof(s.act) || ""); });
     // The place of the person's own words, at the top of the list, though no file carries them yet (#3401).
     // An adjudicator holds neither side's words, so nothing is said to be missing from them.
     if (model.audience !== "adjudicator" && !model.words_carried) head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
@@ -7945,7 +7965,7 @@
           ]),
           d.el("div", { class: "cv-rcpt-step__drawer" }, self.stepDrawer(model, step)),
         ]),
-      ]);
+      ].concat(!received && /^return_(used|unused)$/.test(vof(step.act) || "") ? [self.note(w("deal.step.return.no_receipt"), { "data-no-receipt": "" })] : []));
     }));
     // Held orders sit among the steps by their time (#2395); they are no record, so the step count leaves them out.
     held.forEach(function (h) {
@@ -8244,13 +8264,14 @@
   // time, timeStamp). A state is the issue's word: passed (this page ran it, or the verifier that ran it is named in
   // the row), reported (said by a verifier but not independent of the parties), not_checked, failed (#542).
   // A word only a screen reader reads: the pack's node itself carries the class, so no visible box is left to measure.
-  function srWord(key) { var node = w(key); node.setAttribute("class", "cv-rcpt-sr"); return node; }
+  function srNode(node) { node.setAttribute("class", "cv-rcpt-sr"); return node; }
+  function srWord(key) { return srNode(w(key)); }
   P.checkList = function (model) {
     var self = this, S = model.sources;
     // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
-    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
+    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", failedHere: model.counterparty_half_page === "fail", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
     // A shop that signed nothing (the record says it keeps no signed records): the row is "Signed by your agent only" (Sherlock a6a31c3c).
     // It is checked only when this page's own check of the agent's signatures passed, "not checked here" when it did not run, and
     // the row below stays "Both sides signed" and failed where the half or the signatures failed. It has no badge: it is never counted
@@ -8470,7 +8491,7 @@
       block.appendChild(rest);
     });
   }
-  P.badges = function (list, verdict) {
+  P.badges = function (list, verdict, model) {
     var d = this.d, self = this;
     // The tips' ids count within one drawing, so the same copy drawn twice has the same markup.
     self.tipCount = 0;
@@ -8495,7 +8516,7 @@
           d.el("span", { class: "cv-rcpt-circle__label" }, [w("deal.badge." + c.badge)]),
         ]),
         // Under the label, where a check's circle says its state: the fact line's own words, read by a screen reader too.
-        isFact ? self.factWord(c, "cv-rcpt-sr") : srWord(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, state)),
+        isFact ? self.factWord(c, "cv-rcpt-sr") : c.checkedWithheld ? srWord("deal.trust.state.witness_withheld") : srNode(self.say(model, self.stampStateKey(c, state))),
         // The hint names what opening the button shows; a fact's does not call it a check (Sherlock2 on #1034, part 3).
         srWord(isFact ? "deal.badge.tip.fact" : "deal.badge.tip"),
       ]);
@@ -9098,7 +9119,7 @@
         earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")])]) : null,
       ].concat(notices, [
         dr.disclosure(model, verdict),
-        dr.badges(checks, verdict),
+        dr.badges(checks, verdict, model),
       ]))]),
       block(d, "trust", [dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)])]),
       block(d, "body", [

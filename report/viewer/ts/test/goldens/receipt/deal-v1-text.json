@@ -96,11 +96,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -127,11 +127,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by your verifier"
+    "text": "Your verifier checked: it verifies."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -154,7 +154,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -2345,7 +2345,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2562,11 +2562,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -2593,11 +2593,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -2624,11 +2624,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -4586,7 +4586,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4803,11 +4803,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -4834,11 +4834,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -4865,11 +4865,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -6827,7 +6827,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7063,11 +7063,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -7094,11 +7094,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -7121,7 +7121,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -8359,7 +8359,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8487,11 +8487,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8518,11 +8518,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8549,11 +8549,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9677,7 +9677,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9809,11 +9809,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9840,11 +9840,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9871,11 +9871,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -10999,7 +10999,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11143,11 +11143,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11174,11 +11174,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11205,11 +11205,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -12844,7 +12844,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12992,11 +12992,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13023,11 +13023,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13054,11 +13054,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -14693,7 +14693,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14841,11 +14841,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -14872,11 +14872,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -14903,11 +14903,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -16542,7 +16542,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16701,11 +16701,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -16732,11 +16732,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -16759,7 +16759,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -18170,7 +18170,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18379,11 +18379,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -18410,11 +18410,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -18441,11 +18441,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -19734,7 +19734,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19943,11 +19943,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -19974,11 +19974,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -20005,11 +20005,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -21298,7 +21298,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21542,11 +21542,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -21573,11 +21573,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -21600,7 +21600,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -23019,7 +23019,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23228,11 +23228,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -23259,11 +23259,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -23290,11 +23290,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -24583,7 +24583,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24792,11 +24792,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -24823,11 +24823,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -24854,11 +24854,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -26147,7 +26147,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26379,11 +26379,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -26410,11 +26410,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -26437,7 +26437,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -27848,7 +27848,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28057,11 +28057,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -28088,11 +28088,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -28119,11 +28119,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -29412,7 +29412,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29621,11 +29621,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -29652,11 +29652,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -29683,11 +29683,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -30976,7 +30976,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31200,11 +31200,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -31231,11 +31231,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -31258,7 +31258,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -32794,7 +32794,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33003,11 +33003,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -33034,11 +33034,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -33065,11 +33065,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -34475,7 +34475,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34684,11 +34684,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -34715,11 +34715,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -34746,11 +34746,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -36156,7 +36156,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36412,11 +36412,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -36443,11 +36443,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -36470,7 +36470,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -38198,7 +38198,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38419,11 +38419,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -38450,11 +38450,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -38481,11 +38481,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -40114,7 +40114,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40335,11 +40335,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -40366,11 +40366,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -40397,11 +40397,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42030,7 +42030,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42250,11 +42250,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42281,11 +42281,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42312,11 +42312,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43513,7 +43513,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43660,11 +43660,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43691,11 +43691,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43722,11 +43722,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -44923,7 +44923,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45070,11 +45070,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45101,11 +45101,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45132,11 +45132,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -46333,7 +46333,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46480,11 +46480,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -46511,11 +46511,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -46542,11 +46542,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -47833,7 +47833,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47976,11 +47976,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -48007,11 +48007,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -48038,11 +48038,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -49329,7 +49329,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49472,11 +49472,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -49503,11 +49503,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -49534,11 +49534,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -50825,7 +50825,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51004,11 +51004,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -51035,11 +51035,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -51062,7 +51062,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -52778,7 +52778,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52999,11 +52999,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -53030,11 +53030,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -53061,11 +53061,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -54682,7 +54682,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54903,11 +54903,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -54934,11 +54934,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -54965,11 +54965,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -56586,7 +56586,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56842,11 +56842,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -56873,11 +56873,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -56900,7 +56900,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -58616,7 +58616,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58837,11 +58837,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -58868,11 +58868,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -58899,11 +58899,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -60520,7 +60520,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60741,11 +60741,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -60772,11 +60772,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -60803,11 +60803,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -62424,7 +62424,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62680,11 +62680,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -62711,11 +62711,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -62738,7 +62738,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -64454,7 +64454,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64675,11 +64675,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -64706,11 +64706,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -64737,11 +64737,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -66358,7 +66358,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66579,11 +66579,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -66610,11 +66610,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -66641,11 +66641,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -68262,7 +68262,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68490,11 +68490,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -68521,11 +68521,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -68548,7 +68548,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -70348,7 +70348,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70549,11 +70549,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -70580,11 +70580,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -70611,11 +70611,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -72273,7 +72273,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72474,11 +72474,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -72505,11 +72505,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -72536,11 +72536,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -74198,7 +74198,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74426,11 +74426,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -74457,11 +74457,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -74484,7 +74484,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -76284,7 +76284,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76485,11 +76485,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -76516,11 +76516,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -76547,11 +76547,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -78209,7 +78209,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78410,11 +78410,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -78441,11 +78441,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -78472,11 +78472,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -80134,7 +80134,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80394,11 +80394,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -80425,11 +80425,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -80452,7 +80452,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -82176,7 +82176,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82397,11 +82397,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -82428,11 +82428,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -82459,11 +82459,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -84084,7 +84084,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84305,11 +84305,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -84336,11 +84336,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -84367,11 +84367,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -85992,7 +85992,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86244,11 +86244,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -86275,11 +86275,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -86306,11 +86306,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87695,7 +87695,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87886,11 +87886,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87917,11 +87917,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87948,11 +87948,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89337,7 +89337,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89528,11 +89528,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89559,11 +89559,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89590,11 +89590,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -90979,7 +90979,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91162,11 +91162,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -91193,11 +91193,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -91224,11 +91224,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92605,7 +92605,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92788,11 +92788,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92819,11 +92819,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92850,11 +92850,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94231,7 +94231,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94414,11 +94414,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94445,11 +94445,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94476,11 +94476,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -95857,7 +95857,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96047,11 +96047,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -96078,11 +96078,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -96109,11 +96109,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97637,7 +97637,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97831,11 +97831,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97862,11 +97862,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97893,11 +97893,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99421,7 +99421,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99615,11 +99615,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99646,11 +99646,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99677,11 +99677,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101205,7 +101205,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101415,11 +101415,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101446,11 +101446,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101477,11 +101477,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103445,7 +103445,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103651,11 +103651,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103682,11 +103682,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103713,11 +103713,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105681,7 +105681,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105887,11 +105887,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105918,11 +105918,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105949,11 +105949,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -107917,7 +107917,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -108088,11 +108088,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -108119,11 +108119,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -108150,11 +108150,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: it verifies."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -109612,7 +109612,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109825,11 +109825,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -109856,11 +109856,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -109887,11 +109887,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: it verifies."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111231,7 +111231,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111444,11 +111444,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111475,11 +111475,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111506,11 +111506,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: it verifies."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -112850,7 +112850,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0603bb2e… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 dca4bdcc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
