@@ -127,10 +127,6 @@
   "noanyreturn": 1,
   "nountypedmap": 8
  },
- "report/viewer/go/receipt/internal/writer": {
-  "noadhoctypeswitch": 1,
-  "noanyreturn": 3
- },
  "test/interop/goose-capsule": {
   "nountypedmap": 1
  },
