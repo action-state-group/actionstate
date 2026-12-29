@@ -103,6 +103,11 @@ var rc47SignatureProfiles = map[string]string{
 func readerAsRC47(v any) any {
 	switch x := v.(type) {
 	case map[string]any:
+		// rc47 listed the report's kind uninterpreted; the reader now says
+		// how the deal section's check of it went (actionstate#4131).
+		if x["kind"] == DealReportExtension && x["read_by"] != nil {
+			return map[string]any{"kind": DealReportExtension, "status": "uninterpreted"}
+		}
 		out := map[string]any{}
 		for k, val := range x {
 			switch k {
@@ -128,6 +133,7 @@ func readerAsRC47(v any) any {
 			folded := readerAsRC47(w).(map[string]any)
 			out["witnesses"] = folded
 		}
+		restoreNotRead(x, out)
 		return out
 	case []any:
 		out := make([]any, len(x))
@@ -205,6 +211,27 @@ func dropEarlierForm(v any) (claims int) {
 		}
 	}
 	return claims
+}
+
+// restoreNotRead puts the report's kind back into not_read, where rc47's
+// uninterpreted entry would have had it (actionstate#4131). dropNotRead then
+// checks the member against the entries. from is the report as written.
+func restoreNotRead(from, out map[string]any) {
+	listed, has := out["not_read"].([]any)
+	extensions, _ := from["extensions"].([]any)
+	var all []any
+	for _, raw := range extensions {
+		e, _ := raw.(map[string]any)
+		switch {
+		case e["kind"] == DealReportExtension && e["read_by"] != nil:
+			all = append(all, map[string]any{"kind": DealReportExtension})
+		case e["status"] == "uninterpreted" && len(listed) > 0:
+			all, listed = append(all, listed[0]), listed[1:]
+		}
+	}
+	if all = append(all, listed...); has || len(all) > 0 && from["spec_version"] != nil {
+		out["not_read"] = all
+	}
 }
 
 // dropNotRead checks and removes the one member capsulectl 0.1.29 added to a
