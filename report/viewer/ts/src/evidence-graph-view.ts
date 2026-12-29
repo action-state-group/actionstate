@@ -3386,7 +3386,7 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   report:
     "Didn't verify: the deal report carried outside the log is not a report of this deal.",
   second:
-    "Didn't verify: this deal's log has more than one report record, so the page can't tell which report counts.",
+    "Didn't verify: this file discloses more than one deal report, so the page can't tell which report counts.",
   signer:
     "Didn't verify: the deal report carried outside the log was not signed by the deal's last step.",
   capsule:
