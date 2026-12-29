@@ -118,7 +118,15 @@ const KNOWN_ENTRIES: readonly {
   readonly widths: readonly string[];
   readonly violation: string;
   readonly issue: string;
-}[] = [];
+}[] = [
+  {
+    // "Checked in part" says which command checks the deal rules, at the top, in the words ruled for it.
+    kinds: KINDS.map((k) => k.name),
+    widths: VIEWPORTS.map((v) => v.name),
+    violation: "tool-name-above-for-checkers:capsulectl",
+    issue: "actionstate#4117",
+  },
+];
 /** `<kind>|<width>|<violation>` to its issue. */
 export const KNOWN: Record<string, string> = Object.fromEntries(
   KNOWN_ENTRIES.flatMap((e) =>
