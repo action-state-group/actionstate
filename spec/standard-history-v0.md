@@ -2223,6 +2223,9 @@ A disclosure of more to a named requester is SH-6, never a sliced card.
   weigh.
 - **The holder sets the range when it signs**: it can split one order into two below a range's
   edge.
+- **The week's first checkpoint is not shown** (§20.2): no handover carries the log's earlier
+  checkpoints, so a holder can anchor at a later one and only a verifier that holds an earlier one
+  sees it. Showing it is actionstate#4221.
 - **A second store or key** (§19) is not covered: the card counts the deals of one shelf log.
 - **A dispute can be kept off.** A card shows the disputes the holder's records hold
   (actionstate#3792). `unpaid_losses_all_ranges` has the same limit.
