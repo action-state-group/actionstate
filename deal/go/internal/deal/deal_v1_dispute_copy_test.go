@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -161,6 +162,50 @@ func readinessDefinition(t *testing.T) []byte {
 	raw, err := os.ReadFile("../../readiness/pack.json")
 	require.NoError(t, err)
 	return raw
+}
+
+// A kept proposal reads back as the same one, whatever its text holds, and a
+// kept file that is not the copy shown is not written.
+func TestDisputeProposalKeepsItsID(t *testing.T) {
+	p := disputeProposal{DealID: "deal-1", Out: "/tmp/d.json", Reason: "13.7", Copy: []byte(`{"a":"Card & <Co>"}`)}
+	id, err := p.id()
+	require.NoError(t, err)
+	raw, err := json.Marshal(p)
+	require.NoError(t, err)
+	var back disputeProposal
+	require.NoError(t, json.Unmarshal(raw, &back))
+	again, err := back.id()
+	require.NoError(t, err)
+	assert.Equal(t, id, again)
+}
+
+func TestDisputeCopyRefusesAnotherKeptFile(t *testing.T) {
+	dealID := paidByCard(t)
+	out := filepath.Join(t.TempDir(), "d.json")
+	args := []string{"report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7", "--bundle", out}
+	id := dealRun(t, args...)["proposal_id"].(string)
+	withSession(t, func(s *dealSession) {
+		name, err := disputeFileName(s.p, dealID)
+		require.NoError(t, err)
+		raw, err := os.ReadFile(name)
+		require.NoError(t, err)
+		var p disputeProposal
+		require.NoError(t, json.Unmarshal(raw, &p))
+		p.Sealed = []byte(`{"extensions":{}}`)
+		require.NoError(t, s.keepDisputeCopy(p))
+	})
+	assert.ErrorContains(t, dealRunErr(t, append(args, "--confirm", id)...), "what would be written is not what was shown")
+	assert.NoFileExists(t, out)
+}
+
+// The other side is refused as the reader by any name or key held for them.
+func TestDisputeReaderIsNotTheOtherSide(t *testing.T) {
+	key := strings.Repeat("e5", 32)
+	for _, reader := range []xdealv1.DisputeReader{{Name: "amy"}, {Name: "Alder"}, {Name: "Card issuer", Key: key}} {
+		err := checkDisputeReader(reader, &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, []string{"Amy", "Alder"}, []string{key}, nil)
+		assert.ErrorContains(t, err, "not for the other party", "%v", reader)
+	}
+	require.NoError(t, checkDisputeReader(xdealv1.DisputeReader{Name: "Card issuer"}, &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, []string{"Amy", ""}, nil, nil))
 }
 
 // The copy the writer wrote is kept as a vector: every reader reads it.

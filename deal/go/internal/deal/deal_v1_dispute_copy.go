@@ -60,6 +60,10 @@ type disputeProposal struct {
 	// Sealed is the copy with the recorded yes, kept until the file is
 	// written, so a failed write records no second yes.
 	Sealed []byte `json:"sealed,omitempty"`
+	// Recorded is set once the copy is listed among the deal's disclosures.
+	Recorded bool `json:"recorded,omitempty"`
+	// RestsOn is what the report rests on, the other side's book included.
+	RestsOn json.RawMessage `json:"rests_on"`
 	// OtherSide is the other side's name as your opening holds it, if any.
 	OtherSide string `json:"other_side,omitempty"`
 	// Statements are the pack's words for each point, by row id.
@@ -177,7 +181,13 @@ func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, 
 	if err != nil {
 		return none, err
 	}
-	if err := checkDisputeReader(req.Reader, ag, other, events); err != nil {
+	var keys []string
+	if s.label != "" {
+		if keys, err = s.sellerKeys(); err != nil {
+			return none, err
+		}
+	}
+	if err := checkDisputeReader(req.Reader, ag, []string{other, s.label}, keys, events); err != nil {
 		return none, err
 	}
 	pack, err := readinessPack()
@@ -253,6 +263,9 @@ func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, 
 			Manifest:    manifest, CopyDigest: hex.EncodeToString(copyDigest[:]),
 		}}
 	p.OtherSide = other
+	if p.RestsOn, err = json.Marshal(snap.Report.RestsOn); err != nil {
+		return none, err
+	}
 	if p.ID, err = p.id(); err != nil {
 		return none, err
 	}
@@ -288,8 +301,8 @@ func (s *dealSession) keepDisputeCopy(p disputeProposal) error {
 // states reports that two builds of a copy would tell its reader the same:
 // the deal book's checkpoint, the records carried and every point.
 func (p disputeProposal) states(other disputeProposal) bool {
-	a, errA := json.Marshal([]any{p.Yes.Checkpoints, p.Yes.Manifest, p.Rows, p.Yes.Pack, p.Yes.Side})
-	b, errB := json.Marshal([]any{other.Yes.Checkpoints, other.Yes.Manifest, other.Rows, other.Yes.Pack, other.Yes.Side})
+	a, errA := json.Marshal([]any{p.RestsOn, p.Yes.Checkpoints, p.Yes.Manifest, p.Rows, p.Yes.Pack, p.Yes.Side})
+	b, errB := json.Marshal([]any{other.RestsOn, other.Yes.Checkpoints, other.Yes.Manifest, other.Rows, other.Yes.Pack, other.Yes.Side})
 	return errA == nil && errB == nil && bytes.Equal(a, b)
 }
 
@@ -378,17 +391,18 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 		if file, err = s.sealDisputeYes(ctx, p); err != nil {
 			return none, err
 		}
-		events, err := s.v1Events(ctx, req.DealID)
-		if err != nil {
+		if err := s.checkDisputeFile(ctx, p, file); err != nil {
 			return none, err
 		}
-		if err := v1GateScrubbed(file, events, dealprofile.AudienceAdjudicator, v1OwnIDs(req.DealID, p.Book)...); err != nil {
+		// Kept before it is put on record: a retry seals no second yes.
+		p.Sealed = file
+		if err := s.keepDisputeCopy(p); err != nil {
 			return none, err
 		}
-		// A copy a reader would refuse is never written.
-		if _, err := xdealv1.VerifyDisputeCopy(file, nil); err != nil {
-			return none, fmt.Errorf("the copy made does not read back, so it was not written: %w", err)
-		}
+	} else if err := s.checkDisputeFile(ctx, p, file); err != nil {
+		return none, err
+	}
+	if !p.Recorded {
 		// Put on record with the other copies made of the deal, before the
 		// file is written (`deal disclosures`).
 		recipient := p.Reader.Name
@@ -399,7 +413,7 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 		if _, err := s.recordV1Share(ctx, s.p, p.DealID, "bundle", dealprofile.AudienceDispute, recipient, "", written, p.Book); err != nil {
 			return none, err
 		}
-		p.Sealed = file
+		p.Recorded = true
 		if err := s.keepDisputeCopy(p); err != nil {
 			return none, err
 		}
@@ -410,14 +424,56 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 	return p, os.Remove(name)
 }
 
+// checkDisputeFile checks the file about to be written, new or kept: it is
+// the copy that was shown with the yes to it, it holds no private value, and a
+// reader reads it.
+func (s *dealSession) checkDisputeFile(ctx context.Context, p disputeProposal, file []byte) error {
+	top, err := disputeObject(file)
+	if err != nil {
+		return errDisputeChanged
+	}
+	exts, _ := top["extensions"].(map[string]any)
+	section, _ := exts[xdealv1.Profile].(map[string]any)
+	book, _ := section["book"].(map[string]any)
+	delete(book, "disclosure")
+	shown, err := disputeObject(p.Copy)
+	if err != nil {
+		return err
+	}
+	a, errA := canonical.JCS(top)
+	b, errB := canonical.JCS(shown)
+	if errA != nil || errB != nil || !bytes.Equal(a, b) {
+		return errDisputeChanged
+	}
+	events, err := s.v1Events(ctx, p.DealID)
+	if err != nil {
+		return err
+	}
+	if err := v1GateScrubbed(file, events, dealprofile.AudienceAdjudicator, v1OwnIDs(p.DealID, p.Book)...); err != nil {
+		return err
+	}
+	// A copy a reader would refuse is never written.
+	read, err := xdealv1.VerifyDisputeCopy(file, nil)
+	if err != nil {
+		return fmt.Errorf("the copy made does not read back, so it was not written: %w", err)
+	}
+	if read.Yes.Reader != p.Reader || read.Yes.CopyDigest != p.Yes.CopyDigest {
+		return errDisputeChanged
+	}
+	return nil
+}
+
 // checkDisputeReader refuses the other party of the deal as the reader, by
 // key or by the name the holder has for them (rule 11).
-func checkDisputeReader(reader xdealv1.DisputeReader, agreement *xdealv1.AgreeBody, other string, events []sealedEvent) error {
+func checkDisputeReader(reader xdealv1.DisputeReader, agreement *xdealv1.AgreeBody, names, keys []string, events []sealedEvent) error {
 	refused := cli.InputError("a dispute copy is for whoever decides, not for the other party of the deal")
 	if key := agreement.CounterpartyKey.V; key != nil && reader.Key == *key {
 		return refused
 	}
-	held := []string{other}
+	if reader.Key != "" && slices.Contains(keys, reader.Key) {
+		return refused
+	}
+	held := slices.Clone(names)
 	for _, sealed := range events {
 		if ev := sealed.Event; agreement.Role == xdealv1.RoleBuyer && ev.Seller != nil {
 			held = append(held, ev.Seller.Name, ev.Seller.Domain)
