@@ -2,19 +2,19 @@
  "deal/go": {
   "nomonkeypatch": 72,
   "noreflect": 1,
-  "nountypedmap": 11,
+  "nountypedmap": 8,
   "safetyassert": 1
  },
  "deal/go/dealprofile": {
   "noadhoctypeswitch": 7,
   "noanyreturn": 2,
   "noerrorassert": 1,
-  "noreflect": 2,
+  "noreflect": 1,
   "nountypedmap": 20,
   "safetyassert": 1
  },
  "deal/go/dealprofile/xdealv1": {
-  "noadhoctypeswitch": 6,
+  "noadhoctypeswitch": 3,
   "noanyreturn": 4,
   "noerrorassert": 1,
   "nolaundering": 1,
@@ -30,22 +30,6 @@
   "noreflect": 5,
   "nountypedmap": 408,
   "safetyassert": 72
- },
- "deal/go/internal/v1body": {
-  "noadhoctypeswitch": 1,
-  "nolaundering": 1
- },
- "deal/go/rowstatus": {
-  "noreflect": 1,
-  "safetyassert": 1
- },
- "deal/go/settlement": {
-  "noadhoctypeswitch": 1,
-  "noanyreturn": 1,
-  "nountypedmap": 8
- },
- "deal/go/settlementplugin": {
-  "nountypedmap": 1
  },
  "deal/go/test/interop/caller-sealed": {
   "safetyassert": 1
