@@ -193,6 +193,10 @@
       "reason": "reads the core pins of capsulectl, deal/go and report/go and compares them; installs no component"
     },
     {
+      "path": "plugin/go/scripts/check-viewer-runtime.sh",
+      "reason": "compares the page runtime of each launcher module's pinned report/viewer/go with this tree's; reads the pins and sets none, installs no component"
+    },
+    {
       "path": "plugin/go/scripts/check-engine-assets.sh",
       "reason": "takes every component version from plugin/go/go.mod, which the go.mod pins read"
     },
@@ -215,6 +219,10 @@
     {
       "path": "plugin/go/scripts/test-check-core-pins.sh",
       "reason": "a test of check-core-pins.sh on made-up go.mod files"
+    },
+    {
+      "path": "plugin/go/scripts/test-check-viewer-runtime.sh",
+      "reason": "a test of check-viewer-runtime.sh on made-up modules; installs no component and reads no pin"
     },
     {
       "path": "plugin/go/scripts/test-check-engine-assets.sh",
