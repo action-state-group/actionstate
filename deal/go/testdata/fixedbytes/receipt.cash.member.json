@@ -1,0 +1,1 @@
+{"leg":"payee_observed","observed_at":"2026-11-01T09:03:00Z","payment_ref":{"type":"x-deal-v1.cash","value":""},"receive_fee":{"assetCode":"USD","assetScale":2,"value":"0"},"received":{"assetCode":"USD","assetScale":2,"value":"6000"},"sealer_role":"payee","status":"settled","terms_ref":"535da3271c3d1059f3e694efc769652b1ed4a1cbdfc9443b569dbcb6439b1bab","version":"0"}

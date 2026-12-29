@@ -22,3 +22,10 @@ change to either updates `want/`.
 
 Do not regenerate `want/` from the code under test to make a failure pass. A
 difference means the written or digested bytes changed.
+
+`edge/`: what `StripLicence`, `Fill` (values holding `$`) and `DefaultSources`
+(paths written with `/`) give for the inputs written in the test. All three
+files are what the same test writes at **actionstate/v0.47.0**; the branch
+writes the same bytes. `strip-licence.txt` records, among the rest, that a
+`/* SPDX-License-Identifier: …` comment closed on a later line loses its first
+line only; a header is meant to be one line.
