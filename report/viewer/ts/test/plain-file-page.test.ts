@@ -36,7 +36,7 @@ function tamperCheckpoint(
 
 // A file of plain records, as the run sheet of the receipt page makes one (#4104, #4106).
 const UNCHANGED =
-  "Nothing in this file has changed since it was sealed, but no outside witness has vouched for the seal, so whoever holds the key could have sealed it again later.";
+  "The records have not changed since they were sealed, but no outside witness has vouched for the seal, so whoever holds the key could have sealed them again later.";
 
 async function plainFile(): Promise<Record<string, unknown>> {
   const { bundle } = await sealEvidenceBundle(
