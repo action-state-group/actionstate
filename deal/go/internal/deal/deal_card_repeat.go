@@ -96,17 +96,18 @@ func actedInThisDeal(state dealState, snap dealSnapshot, currency string, events
 
 var (
 	ibanShape   = regexp.MustCompile(`^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$`)
-	digitsShape = regexp.MustCompile(`^([0-9]{8,17}|[0-9 ]{8,21}|([0-9]{4}[ -]){2,3}[0-9]{1,5})$`)
+	digitsShape = regexp.MustCompile(`^[0-9]([0-9 ./-]*)[0-9]$`)
+	// A North American phone number, which is none.
+	phoneShape = regexp.MustCompile(`^(1[ .-])?[0-9]{3}[ .-][0-9]{3}[ .-][0-9]{4}$`)
 )
 
 // accountPayee is whether a payee is a bank account number: an IBAN whose
-// check digits hold, or 8 to 17 digits, written whole, spaced, or in groups of
-// four. A name, a phone number written with + or dashes, and a node id are
-// none.
+// check digits hold, or 8 to 17 digits, however they are grouped. A name, a
+// phone number (with +, or grouped as one), and a node id are none.
 func accountPayee(v string) bool {
 	v = strings.TrimSpace(v)
 	n := strings.ToUpper(accountSeparators.Replace(v))
-	if digitsShape.MatchString(v) {
+	if digitsShape.MatchString(v) && !phoneShape.MatchString(v) {
 		return len(n) >= 8 && len(n) <= 17
 	}
 	if !ibanShape.MatchString(n) {
