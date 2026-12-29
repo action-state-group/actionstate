@@ -1,1 +1,1 @@
-- CI: anti-slop-go runs on the Go code against a baseline that may only fall (a new finding, a risen count or a grown baseline fails; a fallen count is a notice), and a check fails when code that moved to another repository comes back.
+- CI: anti-slop-go runs on the Go code (in test files only its monkeypatch rule) against a baseline that may only fall (a new finding, a risen count or a grown baseline fails; a fallen count is a notice), and a check fails when code that moved to another repository comes back.
