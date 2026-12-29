@@ -194,8 +194,9 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
   never 1.5 `kg`). The names cover one item delivered in parts; an order of several different items
   is not defined. `item`, where a row's `owed` also states it, is not one of these names: it is
   free text, as the terms state the item. Where the quantities of a line's rows and the quantity the terms state differ, a
-  reader shows both as stated and adds nothing up. `destination_class` is one of `home`,
-  `business_premises`, `receiving_desk`, `pickup_point` or `other`, and a reader shows a class it
+  reader shows both as stated and adds nothing up. `home`,
+  `business_premises`, `receiving_desk`, `pickup_point` and `other` are the known classes of
+  `destination_class`; a writer may state another name of that shape, and a reader shows a class it
   does not know as written. `destination_ref` is a label the parties map to the address outside the
   record: it MUST NOT be an address, a name, or a digest of either. A conforming writer seals no
   offer whose delivery row breaks these shapes, or whose row of another kind, or of none, states
