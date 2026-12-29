@@ -2085,10 +2085,11 @@ depends on its records. Any other token is `derivation_unsupported`.
 
 - **The week** is the ISO 8601 week of a time in UTC: Monday `00:00:00Z` up to the next.
 - A week has **one anchor for every slice**: the first shelf checkpoint [SF §1] of that week at or
-  after the coverage start. The holder does not choose it. A week with no such checkpoint has no
-  card. The handover can show which checkpoint it is: a verifier that holds an earlier checkpoint
-  of that log, of the same week and at or after the coverage start, reports `as_of` `FAIL`. That it
-  holds every checkpoint the holder cut is not something it can show.
+  after the coverage start, that is, of those, the one of the smallest shelf log size, so that two
+  checkpoints of one second are told apart. The holder does not choose it. A week with no such
+  checkpoint has no card. A verifier that holds an earlier checkpoint of that log (a smaller size,
+  the same week, at or after the coverage start) reports `as_of` `FAIL`. Nothing handed over today
+  shows that there is none earlier, so no verifier says the anchor was shown to be the week's first.
 - For one holder key, one slice and one week there is **one card**: every requester gets the same
   artifact bytes. A holder answers with the card of the latest anchor that meets the request, and
   refuses `coverage_unsatisfiable` when its anchor does not meet `min_freshness` or is not the
@@ -2198,7 +2199,7 @@ reader prints:
 
 > By its own count: 250 or more sales of $100 to under $1,000 in the 12 months to 22 December 2026.
 > 3 disputes on those sales: it lost 1 and made it good, 2 were decided for the shop. No loss left
-> unpaid in any range.
+> unpaid on sales or purchases in any range.
 
 No verifier says, of this derivation, that an outside record confirms the counts or that none is
 left out. A statement of that kind needs a later token with what supports it on the card.
@@ -2238,7 +2239,7 @@ decade; each way a dispute ends, provisional and final; one deal with a provisio
 ruling; an unpaid loss in another range and on an unpriced deal; an unmet row beside a disputed one
 that is not yet a loss; a test order left out; a week across a year's end; the same card twice, a second
 card for one slice and week, then the second again (still `FAIL`), and two slices with different
-anchors, one anchor given a time in another week, and an anchor that is not its week's first
-checkpoint. As
+anchors, one anchor given a time in another week, two checkpoints of one second, of which the smaller size is the
+anchor, and a card at a later checkpoint beside the earlier one held. As
 negatives: an exact number of deals on the card, a second range, another window, a token that does
 not match the slice, and an unknown requester asking for `/9` or for the handover.
