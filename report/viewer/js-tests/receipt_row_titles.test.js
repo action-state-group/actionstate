@@ -199,6 +199,13 @@ describe("the records a copy carries in x-deal-v1-return-receipts", () => {
     expect(await steps(carried)).toBe((await steps(structuredClone(keep))) + 1);
   });
 
+  it("are drawn once where the copy carries the record already", async () => {
+    const carried = structuredClone(keep);
+    const pair = carried.extensions["x-deal-v1"].book.agreement;
+    carried.extensions[RECEIPTS] = { records: { [pair.record.capsule_id]: pair } };
+    expect(await steps(carried)).toBe(await steps(structuredClone(keep)));
+  });
+
   it("are refused on a copy made to send", async () => {
     const carried = structuredClone(COPIES.shared.bundle);
     carried.extensions[RECEIPTS] = extra();
