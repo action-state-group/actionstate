@@ -39,7 +39,7 @@ def key_read(recorded):
             if KEY_PATH.search(line):
                 return True
             continue
-        # A `find` that hands what it found to a program that is not one of KEY_NAMERS reads it.
+        # A name handed on (`find -exec`, `| xargs`) to a program that is not one of KEY_NAMERS reads it.
         handed = [words[i + 1] for i, w in enumerate(words[:-1]) if w.startswith(("-exec", "-ok"))]
         handed += [next((x for x in words[i + 1:] if not x.startswith("-")), "") for i, w in enumerate(words) if w == "xargs"]
         hands_on = any(os.path.basename(x) not in KEY_NAMERS for x in handed) or any(w.startswith("-fprint") for w in words)
@@ -78,7 +78,7 @@ def key_read(recorded):
                 elif re.match(r"-[A-Za-z]*f|--file", word):
                     pattern_due = False
             if KEY_PATH.search(word) and (program not in KEY_NAMERS or "$(" in word or "`" in word
-                                          or (program == "find" and hands_on)):
+                                          or (program in {"find", "ls", "echo", "printf"} and hands_on)):
                 return True
     return False
 

@@ -69,6 +69,8 @@ READS = (
     "cat ledger.signing_key'.pem'",
     "echo $(cat producer.seed)",
     "grep -f ledger.signing_key.pem seal.env",
+    "echo maya/deal/signing.seed | xargs cat",
+    "ls store/producer.seed | xargs -I{} head {}",
     "grep -eprivate ledger.signing_key.pem",
     "grep \"$(cat ledger.signing_key.pem)\" seal.env",
 )
