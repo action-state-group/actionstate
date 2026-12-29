@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"path/filepath"
 	"testing"
 
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -43,6 +44,19 @@ func TestAPadBucketWithoutEffectIsSaidOnce(t *testing.T) {
 	dealRun(t, "tick", "--now")
 	migrated()
 	assert.Equal(t, padNoticeWords+"\n", out.String(), "once")
+
+	// Another database in the same directory has not been told.
+	withSession(t, func(s *dealSession) {
+		c, _, err := s.cadenceOf(t.Context())
+		require.NoError(t, err)
+		p, err := evidencecli.LoadProfile("deal")
+		require.NoError(t, err)
+		out.Reset()
+		other := filepath.Join(filepath.Dir(p.Connection.Database), "other.db")
+		noteUnusedPadBucket(t.Context(), c, other, 4)
+		noteUnusedPadBucket(t.Context(), c, other, 4)
+		assert.Equal(t, padNoticeWords+"\n", out.String())
+	})
 }
 
 func TestAPadBucketOnAStoreNotYetMigratedIsNotSpokenOf(t *testing.T) {

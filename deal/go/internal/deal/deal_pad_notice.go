@@ -7,7 +7,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
 
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
@@ -34,7 +33,7 @@ func noteUnusedPadBucket(ctx context.Context, c *evidencebook.Cadence, database 
 	if migrated, err := c.Migrated(ctx); err != nil || !migrated {
 		return
 	}
-	mark := filepath.Join(filepath.Dir(database), padNoticeFile)
+	mark := database + "." + padNoticeFile // beside its database, which may share a directory
 	if _, err := os.Stat(mark); !errors.Is(err, fs.ErrNotExist) {
 		return
 	}
