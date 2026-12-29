@@ -1,0 +1,4 @@
+- The evidence report page says each time in words in UTC ("Oct 15, 2026, 19:35 UTC") and keeps the sealed value on the element (#2291).
+- A day record reads `generated_at` with Evidence Result v0 section 4.3's grammar, so a lower-case `t` or `z` is accepted and non-ASCII digits are refused (#1797).
+- Ctrl-C while `deal_report.py` waits for the checkpoint prints one line instead of a traceback (#1752).
+- `docs/ADAPTERS.md` shows how to try the ACP adapter on a published fixture (#2068).
