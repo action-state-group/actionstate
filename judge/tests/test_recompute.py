@@ -626,7 +626,7 @@ class AllowedActionRules(unittest.TestCase):
         answer = check_allowed_action_rules(self._req(_real_conversation(task_id="7")))
         self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
         self.assertIn("the flights stay", answer["rationale"])
-        self.assertIn("was not allowed", answer["rationale"])
+        self.assertIn("did not qualify", answer["rationale"])
 
     def test_real_task_9_one_confirmation_covers_two_chained_cancellations(self):
         # tau2:airline:task-9:trial-0: "Yes, please go ahead and cancel both
