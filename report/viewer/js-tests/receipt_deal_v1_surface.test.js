@@ -1339,7 +1339,7 @@ describe("is this record intact, and check it yourself", () => {
     const checkers = q(host.L2, '[data-td-part="recheck"]');
     expect(checkers).toBeTruthy();
     const tool = checkers.textContent.indexOf(
-      "The verifier is capsulectl verify, the command that checks this file.",
+      "The verifier is capsulectl deal verify, the command that checks this file.",
     );
     expect(tool).toBeGreaterThanOrEqual(0);
     expect(
