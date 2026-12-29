@@ -169,11 +169,6 @@ func runV1Report(c *cobra.Command) error {
 	if share, _ := c.Flags().GetString("share"); share == dealprofile.AudienceDispute {
 		return runDisputeCopy(c)
 	}
-	for _, name := range []string{"reason", "side", "reader-key", "confirm"} {
-		if c.Flags().Changed(name) {
-			return cli.InputError("--" + name + " goes with --share dispute")
-		}
-	}
 	return overOwnCheckpoint(c, writeV1Report)
 }
 

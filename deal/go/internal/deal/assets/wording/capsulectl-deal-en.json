@@ -451,6 +451,7 @@
     "report.dispute.other_side_buyer": "the buyer",
     "report.dispute.point": "{point}: {state}",
     "report.dispute.reader_by_key": "the holder of the key {key}",
+    "report.dispute.reader_with_key": "{name} (key {key})",
     "report.dispute.record.agreement": "your agreement",
     "report.dispute.record.offer": "the offer it answers",
     "report.dispute.record.other": "another record of the deal",

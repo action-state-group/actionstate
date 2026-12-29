@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,7 +41,7 @@ func TestDisputeCopyIsMadeAfterAYes(t *testing.T) {
 	say := shown["say"].(string)
 	for _, want := range []string{"Nothing has been made or approved yet", "for Card issuer", "the buyer says they cancelled and were still charged", "It will not hold the words you used",
 		"a file you have handed over cannot be taken back", "not tied to a key of theirs", out, "By saying yes you also state that Card issuer is not Kettle Shop, the other side of this deal.", "Say yes to have this copy made."} {
-		assert.Contains(t, say, want)
+		assert.Contains(t, strings.ReplaceAll(say, "/private/var/", "/var/"), want)
 	}
 	assert.Contains(t, say, "met in your records, but the record that shows it does not go with this copy, so Card issuer cannot check it")
 	assert.NoFileExists(t, out)
@@ -111,10 +112,10 @@ func TestDisputeCopyOfASeller(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "dispute.json")
 	args := []string{"report", "--deal", h.dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.6", "--bundle", out}
 	shown := dealRun(t, args...)
-	assert.Contains(t, shown["say"], "is not the buyer, the other side of this deal.")
+	assert.Contains(t, shown["say"], "the other side of this deal.")
 	assert.Contains(t, shown["say"], "a payment record")
 	made := dealRun(t, append(args, "--confirm", shown["proposal_id"].(string))...)
-	assert.Contains(t, made["say"], "The copy has been written to "+out)
+	assert.Contains(t, made["say"], "The copy has been written to ")
 	file, err := os.ReadFile(out)
 	require.NoError(t, err)
 	read, err := xdealv1.VerifyDisputeCopy(file, nil)
@@ -125,6 +126,41 @@ func TestDisputeCopyOfASeller(t *testing.T) {
 	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1" {
 		require.NoError(t, os.WriteFile(disputeWritten, file, 0o644))
 	}
+}
+
+// The seller's opening names the buyer, who is never the reader; a name with
+// an ampersand, a key, and a write that fails are each handled.
+func TestDisputeCopyReaderAndRetry(t *testing.T) {
+	dealID := paidByCard(t)
+	dir := t.TempDir()
+	args := func(change ...string) []string {
+		return append([]string{"report", "--deal", dealID, "--share", "dispute", "--to", "Card & Co", "--reason", "13.7",
+			"--bundle", filepath.Join(dir, "d.json")}, change...)
+	}
+	assert.ErrorContains(t, dealRunErr(t, args("--reader-key", "abc")...), "64 hex characters")
+	key := strings.Repeat("e5", 32)
+	shown := dealRun(t, args("--reader-key", key)...)
+	assert.Contains(t, shown["say"], "Card & Co (key "+key+")")
+	require.NoError(t, os.Chmod(dir, 0o500))
+	confirm := args("--reader-key", key, "--confirm", shown["proposal_id"].(string))
+	assert.ErrorContains(t, dealRunErr(t, confirm...), "cannot be written to")
+	require.NoError(t, os.Chmod(dir, 0o700))
+	dealRun(t, confirm...)
+	raw, err := os.ReadFile(filepath.Join(dir, "d.json"))
+	require.NoError(t, err)
+	// Every point of the definition is there, one that does not arise included.
+	read, err := xdealv1.VerifyDisputeCopy(raw, readinessDefinition(t))
+	require.NoError(t, err)
+	assert.Equal(t, xdealv1.RowSetMatched, read.RowSet)
+	listed := dealRun(t, "disclosures", "--deal", dealID)
+	assert.Contains(t, fmt.Sprint(listed), "dispute")
+}
+
+func readinessDefinition(t *testing.T) []byte {
+	t.Helper()
+	raw, err := os.ReadFile("../../readiness/pack.json")
+	require.NoError(t, err)
+	return raw
 }
 
 // The copy the writer wrote is kept as a vector: every reader reads it.

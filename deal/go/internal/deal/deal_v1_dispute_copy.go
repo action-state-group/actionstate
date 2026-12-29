@@ -18,9 +18,11 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -55,8 +57,10 @@ type disputeProposal struct {
 	Rows    []xdealv1.ReadinessRow    `json:"rows"`
 	Yes     xdealv1.DisclosureYesBody `json:"yes"`
 	// Held is how many records the deal book had when the copy was built.
-	Held int `json:"held"`
-	// OtherSide is the shop's name when you bought; empty when you sold.
+	// Sealed is the copy with the recorded yes, kept until the file is
+	// written, so a failed write records no second yes.
+	Sealed []byte `json:"sealed,omitempty"`
+	// OtherSide is the other side's name as your opening holds it, if any.
 	OtherSide string `json:"other_side,omitempty"`
 	// Statements are the pack's words for each point, by row id.
 	Statements map[string]string `json:"statements"`
@@ -70,6 +74,27 @@ type disputeProposal struct {
 // be written.
 var errDisputeChanged = errors.New("what would be written is not what was shown, so nothing was made: ask for the proposal again and show it")
 
+var disputeKeyForm = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// disputeDestination is the file the copy would be written to, with its
+// directory read through any link: a link that later points elsewhere is
+// another destination.
+func disputeDestination(path string) (string, error) {
+	bad := cli.InputError("say which new file the copy is written to, in a directory that exists")
+	if path == "" {
+		return "", bad
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", bad
+	}
+	dir, err := filepath.EvalSymlinks(filepath.Dir(abs))
+	if err != nil {
+		return "", bad
+	}
+	return filepath.Join(dir, filepath.Base(abs)), nil
+}
+
 // disputeFileName is the kept proposal of one deal. A deal has one at a time:
 // a new proposal replaces the one shown before.
 func disputeFileName(p cli.Profile, dealID string) (string, error) {
@@ -80,17 +105,19 @@ func disputeFileName(p cli.Profile, dealID string) (string, error) {
 	return filepath.Join(dir, "dispute-proposals", dealID+".json"), nil
 }
 
-// proposeDisputeCopy builds the copy for req and keeps it. It seals nothing
-// and writes nothing at req.Out.
-func (s *dealSession) proposeDisputeCopy(ctx context.Context, req disputeRequest, wantSide string) (disputeProposal, error) {
+// buildDisputeCopy is the copy of req as it would be made now.
+func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, wantSide string) (disputeProposal, error) {
 	var none disputeProposal
 	req.Reader.Name = strings.TrimSpace(req.Reader.Name)
 	if req.Reader.Name == "" && req.Reader.Key == "" {
 		return none, cli.InputError("say who the copy is for: a dispute copy has one named reader")
 	}
-	out, err := filepath.Abs(req.Out)
-	if err != nil || req.Out == "" {
-		return none, cli.InputError("say which new file the copy is written to")
+	if utf8.RuneCountInString(req.Reader.Name) > 256 || (req.Reader.Key != "" && !disputeKeyForm.MatchString(req.Reader.Key)) {
+		return none, cli.InputError("the reader is named by at most 256 characters, and --reader-key is 64 hex characters")
+	}
+	out, err := disputeDestination(req.Out)
+	if err != nil {
+		return none, err
 	}
 	d, err := s.v1DealOf(ctx, req.DealID)
 	if err != nil {
@@ -146,7 +173,11 @@ func (s *dealSession) proposeDisputeCopy(ctx context.Context, req disputeRequest
 	if err != nil {
 		return none, err
 	}
-	if err := checkDisputeReader(req.Reader, ag, events); err != nil {
+	other, err := s.v1CounterpartyName(ctx, req.DealID)
+	if err != nil {
+		return none, err
+	}
+	if err := checkDisputeReader(req.Reader, ag, other, events); err != nil {
 		return none, err
 	}
 	pack, err := readinessPack()
@@ -202,6 +233,11 @@ func (s *dealSession) proposeDisputeCopy(ctx context.Context, req disputeRequest
 	if err != nil {
 		return none, err
 	}
+	// A copy the share gate would refuse is not proposed: no yes is asked for
+	// what cannot be written.
+	if err := v1GateScrubbed(proposed, events, dealprofile.AudienceAdjudicator, v1OwnIDs(req.DealID, carried)...); err != nil {
+		return none, err
+	}
 	manifest := []xdealv1.ManifestEntry{{Digest: agreement.Digest}}
 	for _, digest := range slices.Sorted(maps.Keys(named)) {
 		if digest != agreement.Digest {
@@ -216,37 +252,59 @@ func (s *dealSession) proposeDisputeCopy(ctx context.Context, req disputeRequest
 			Checkpoints: []xdealv1.DisclosedCheckpoint{{LogID: report.DealCheckpoint.LogID, MMRSize: report.DealCheckpoint.MMRSize, Root: report.DealCheckpoint.Root}},
 			Manifest:    manifest, CopyDigest: hex.EncodeToString(copyDigest[:]),
 		}}
-	own, err := s.ownBookV1(ctx, d)
-	if err != nil {
-		return none, err
-	}
-	p.Held = len(own)
+	p.OtherSide = other
 	if p.ID, err = p.id(); err != nil {
 		return none, err
 	}
-	for _, sealed := range events {
-		if ev := sealed.Event; ag.Role == xdealv1.RoleBuyer && ev.Seller != nil && ev.Seller.Name != "" {
-			p.OtherSide = ev.Seller.Name
-		}
-	}
-	name, err := disputeFileName(s.p, req.DealID)
+	return p, nil
+}
+
+// proposeDisputeCopy builds the copy for req and keeps it. It seals nothing
+// and writes nothing at req.Out.
+func (s *dealSession) proposeDisputeCopy(ctx context.Context, req disputeRequest, wantSide string) (disputeProposal, error) {
+	p, err := s.buildDisputeCopy(ctx, req, wantSide)
 	if err != nil {
-		return none, err
+		return disputeProposal{}, err
+	}
+	return p, s.keepDisputeCopy(p)
+}
+
+// keepDisputeCopy keeps the deal's one proposal.
+func (s *dealSession) keepDisputeCopy(p disputeProposal) error {
+	name, err := disputeFileName(s.p, p.DealID)
+	if err != nil {
+		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
-		return none, err
+		return err
 	}
 	raw, err := json.Marshal(p)
 	if err != nil {
-		return none, err
+		return err
 	}
-	return p, os.WriteFile(name, raw, 0o600)
+	return os.WriteFile(name, raw, 0o600)
+}
+
+// states reports that two builds of a copy would tell its reader the same:
+// the deal book's checkpoint, the records carried and every point.
+func (p disputeProposal) states(other disputeProposal) bool {
+	a, errA := json.Marshal([]any{p.Yes.Checkpoints, p.Yes.Manifest, p.Rows, p.Yes.Pack, p.Yes.Side})
+	b, errB := json.Marshal([]any{other.Yes.Checkpoints, other.Yes.Manifest, other.Rows, other.Yes.Pack, other.Yes.Side})
+	return errA == nil && errB == nil && bytes.Equal(a, b)
 }
 
 // id is what the person's yes names: the copy, the file, the reader, the
 // reason and the side.
 func (p disputeProposal) id() (string, error) {
-	sum := sha256.Sum256(p.Copy)
+	kept, err := disputeObject(p.Copy)
+	if err != nil {
+		return "", err
+	}
+	bytesOfCopy, err := canonical.JCS(kept)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(bytesOfCopy)
 	raw, err := json.Marshal(map[string]any{"copy_digest": hex.EncodeToString(sum[:]), "out": p.Out, "reader": p.Reader,
 		"reason": p.Reason, "side": p.Side, "yes": p.Yes})
 	if err != nil {
@@ -283,7 +341,7 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return none, err
 	}
-	out, err := filepath.Abs(req.Out)
+	out, err := disputeDestination(req.Out)
 	if err != nil {
 		return none, err
 	}
@@ -295,38 +353,56 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 		req.Reader.Key != p.Reader.Key || req.Reason != p.Reason || req.DealID != p.DealID || (side != "" && side != p.Side) {
 		return none, errDisputeChanged
 	}
-	// A record sealed since the proposal would change what a new copy states.
-	d, err := s.v1DealOf(ctx, req.DealID)
-	if err != nil {
-		return none, err
-	}
-	if d == nil {
-		return none, errDisputeChanged
-	}
-	own, err := s.ownBookV1(ctx, d)
-	if err != nil {
-		return none, err
-	}
-	if len(own) != p.Held {
-		return none, errDisputeChanged
-	}
 	if _, err := os.Lstat(p.Out); !errors.Is(err, os.ErrNotExist) {
 		return none, cli.InputError("the file " + p.Out + " is already there: the copy is written to a new file")
 	}
-	file, err := s.sealDisputeYes(ctx, p)
-	if err != nil {
-		return none, err
-	}
-	events, err := s.v1Events(ctx, req.DealID)
-	if err != nil {
-		return none, err
-	}
-	if err := v1GateScrubbed(file, events, dealprofile.AudienceAdjudicator, v1OwnIDs(req.DealID, p.Book)...); err != nil {
-		return none, err
-	}
-	// A copy a reader would refuse is never written.
-	if _, err := xdealv1.VerifyDisputeCopy(file, nil); err != nil {
-		return none, fmt.Errorf("the copy made does not read back, so it was not written: %w", err)
+	file := p.Sealed
+	if file == nil {
+		// A record sealed since the proposal, yours or the other side's,
+		// changes what a new copy would state.
+		now, err := s.buildDisputeCopy(ctx, req, side)
+		if err != nil {
+			return none, err
+		}
+		if !now.states(p) {
+			return none, errDisputeChanged
+		}
+		// Nothing is recorded for a file that cannot be written.
+		probe, err := os.CreateTemp(filepath.Dir(p.Out), ".dispute-*")
+		if err != nil {
+			return none, cli.InputError("the directory of " + p.Out + " cannot be written to")
+		}
+		if err := errors.Join(probe.Close(), os.Remove(probe.Name())); err != nil {
+			return none, err
+		}
+		if file, err = s.sealDisputeYes(ctx, p); err != nil {
+			return none, err
+		}
+		events, err := s.v1Events(ctx, req.DealID)
+		if err != nil {
+			return none, err
+		}
+		if err := v1GateScrubbed(file, events, dealprofile.AudienceAdjudicator, v1OwnIDs(req.DealID, p.Book)...); err != nil {
+			return none, err
+		}
+		// A copy a reader would refuse is never written.
+		if _, err := xdealv1.VerifyDisputeCopy(file, nil); err != nil {
+			return none, fmt.Errorf("the copy made does not read back, so it was not written: %w", err)
+		}
+		// Put on record with the other copies made of the deal, before the
+		// file is written (`deal disclosures`).
+		recipient := p.Reader.Name
+		if recipient == "" {
+			recipient = p.Reader.Key
+		}
+		written := append(slices.Clone(file), '\n')
+		if _, err := s.recordV1Share(ctx, s.p, p.DealID, "bundle", dealprofile.AudienceDispute, recipient, "", written, p.Book); err != nil {
+			return none, err
+		}
+		p.Sealed = file
+		if err := s.keepDisputeCopy(p); err != nil {
+			return none, err
+		}
 	}
 	if err := cli.AtomicFile(p.Out, append(file, '\n'), false); err != nil {
 		return none, err
@@ -336,21 +412,21 @@ func (s *dealSession) confirmDisputeCopy(ctx context.Context, req disputeRequest
 
 // checkDisputeReader refuses the other party of the deal as the reader, by
 // key or by the name the holder has for them (rule 11).
-func checkDisputeReader(reader xdealv1.DisputeReader, agreement *xdealv1.AgreeBody, events []sealedEvent) error {
+func checkDisputeReader(reader xdealv1.DisputeReader, agreement *xdealv1.AgreeBody, other string, events []sealedEvent) error {
 	refused := cli.InputError("a dispute copy is for whoever decides, not for the other party of the deal")
 	if key := agreement.CounterpartyKey.V; key != nil && reader.Key == *key {
 		return refused
 	}
+	held := []string{other}
 	for _, sealed := range events {
-		ev := sealed.Event
-		if ev.Seller == nil || reader.Name == "" || agreement.Role != xdealv1.RoleBuyer {
-			continue
+		if ev := sealed.Event; agreement.Role == xdealv1.RoleBuyer && ev.Seller != nil {
+			held = append(held, ev.Seller.Name, ev.Seller.Domain)
 		}
-		for _, held := range []string{ev.Seller.Name, ev.Seller.Domain} {
-			if held != "" && strings.EqualFold(strings.TrimSpace(held), reader.Name) {
-				return refused
-			}
-		}
+	}
+	if reader.Name != "" && slices.ContainsFunc(held, func(n string) bool {
+		return n != "" && strings.EqualFold(strings.TrimSpace(n), reader.Name)
+	}) {
+		return refused
 	}
 	return nil
 }
@@ -408,8 +484,25 @@ func disputeRows(pack readiness.Pack, reason, side string, held, book xdealv1.Re
 		return nil, nil, nil, cli.InputError("there is nothing to copy for " + reason + ": " + why)
 	}
 	named, statements := map[string]bool{}, map[string]string{}
-	var rows []xdealv1.ReadinessRow
+	// The evaluator leaves out a point that does not arise; the copy states
+	// every point of the pack's rows for the reason and side, once, in order.
+	got := map[string]readiness.RowAnswer{}
 	for _, a := range answer.Rows {
+		got[a.ID] = a
+	}
+	var all []readiness.RowAnswer
+	for _, r := range pack.Rows {
+		if r.Reason != reason || r.Side != side {
+			continue
+		}
+		a, ok := got[r.ID]
+		if !ok {
+			a = readiness.RowAnswer{ID: r.ID, Statement: r.Statement, Verdict: readiness.DoesNotApply}
+		}
+		all = append(all, a)
+	}
+	var rows []xdealv1.ReadinessRow
+	for _, a := range all {
 		statements[a.ID] = a.Statement
 		row := xdealv1.ReadinessRow{ID: a.ID, Verdict: a.Verdict}
 		kept, withOffer := slices.Clone(ids), book.Offer != nil
@@ -616,6 +709,15 @@ func addDisputeFlags(cmd *cobra.Command) {
 	cmd.Flags().String("side", "", "With --share dispute: cardholder (you bought) or merchant (you sold); read from your agreement when not given")
 	cmd.Flags().String("reader-key", "", "With --share dispute: the reader's Ed25519 public key, 64 hex characters, when the person has one")
 	cmd.Flags().String("confirm", "", "With --share dispute, after the person said yes to the proposal: its id. It records that yes and writes the file")
+	cmd.PreRunE = func(c *cobra.Command, _ []string) error {
+		if share, _ := c.Flags().GetString("share"); share == dealprofile.AudienceDispute && !c.Flags().Changed(readinessFlag) {
+			return nil
+		}
+		if i := slices.IndexFunc([]string{"reason", "side", "reader-key", "confirm"}, c.Flags().Changed); i >= 0 {
+			return cli.InputError("--" + []string{"reason", "side", "reader-key", "confirm"}[i] + " goes with --share dispute")
+		}
+		return nil
+	}
 }
 
 // runDisputeCopy is `deal report --share dispute`: without --confirm it shows
@@ -670,8 +772,11 @@ func runDisputeCopy(c *cobra.Command) (err error) {
 // words).
 func disputeProposalLines(w cli.Wording, p disputeProposal, reason string) string {
 	reader := p.Reader.Name
-	if reader == "" {
-		reader = w.Line("report.dispute.reader_by_key", cli.V{"key": p.Reader.Key[:8]})
+	switch {
+	case reader == "":
+		reader = w.Line("report.dispute.reader_by_key", cli.V{"key": p.Reader.Key})
+	case p.Reader.Key != "":
+		reader = w.Line("report.dispute.reader_with_key", cli.V{"name": reader, "key": p.Reader.Key})
 	}
 	records := []string{w.Line("report.dispute.record.agreement", nil)}
 	if p.Book.Offer != nil {
