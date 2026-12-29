@@ -113,14 +113,14 @@ class Inline(unittest.TestCase):
 
 
 class LineDirective(unittest.TestCase):
-    def test_shipped_code_cannot_present_itself_as_a_test_file(self):
+    def test_shipped_code_has_no_line_directive(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
-            (root / "a.go").write_text("//line x_test.go:1\ny /*line x_test.go:2*/\n//line gen.y:3\n")
+            (root / "a.go").write_text("//line x_test.go:1\ny /*line x_test.go:2*/\n//line x_test.go/:4:1\n// a line about lines\n")
             (root / "a_test.go").write_text("//line x_test.go:1\n")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
             subprocess.run(["git", "add", "a.go", "a_test.go"], cwd=root, check=True)
-            self.assertEqual([p.split(": ")[0] for p in antislop.unexplained(root)], ["a.go:1", "a.go:2"])
+            self.assertEqual([p.split(": ")[0] for p in antislop.unexplained(root)], ["a.go:1", "a.go:2", "a.go:3"])
 
 
 class Diff(unittest.TestCase):
