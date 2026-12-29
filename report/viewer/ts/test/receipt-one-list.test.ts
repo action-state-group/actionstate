@@ -114,7 +114,7 @@ it("draws a tile's note in the same cell as its value, so a taller neighbour doe
 
 it("says on a seller's own copy that the file carries no witness receipt, and only there (#3457)", async () => {
   const own = await page("shop-unsigned", "seller", null);
-  expect(own.querySelector(".cv-pill")?.textContent).toBe(
+  expect(own.querySelector("[data-banner-witness-line]")?.textContent).toBe(
     OWN_COPY_NO_WITNESS_RECEIPT_LINE,
   );
   const shared = await page("shop-unsigned", "seller-shared", null);

@@ -755,24 +755,26 @@ function renderVerificationBanner(
   };
   cardWidth(bar);
   root.append(bar);
-  // Under it, what the line it replaced said of the witness: the missing one, or whose check found one.
-  if (
-    trust === "partial" &&
-    model.line !== VERIFICATION_BANNER_LINES.verified
-  ) {
-    const second = element(
-      "p",
-      model.line === VERIFICATION_BANNER_LINES.noWitness
+  // The detail paragraph under it. Under "Checked in part" it starts with what the line it replaced said of the witness:
+  // the missing one, or whose check found one.
+  const witnessLine =
+    trust !== "partial" || model.line === VERIFICATION_BANNER_LINES.verified
+      ? ""
+      : model.line === VERIFICATION_BANNER_LINES.noWitness
         ? CHECKS_PASSED_LIMIT
-        : model.line,
-    );
-    second.className = "cv-banner-detail";
-    second.dataset.bannerWitnessLine = "";
-    cardWidth(second);
-    root.append(second);
-  }
-  if (model.detail !== "") {
-    const detail = element("p", model.detail);
+        : model.line;
+  if (witnessLine !== "" || model.detail !== "") {
+    const detail = element("p", witnessLine === "" ? model.detail : "");
+    if (witnessLine !== "") {
+      const witnessSaid = element("span", witnessLine);
+      witnessSaid.dataset.bannerWitnessLine = "";
+      detail.append(witnessSaid);
+      // Some of those lines end without a stop; the sentence after them must not run on.
+      if (model.detail !== "")
+        detail.append(
+          `${/[.!?]$/u.test(witnessLine) ? "" : "."} ${model.detail}`,
+        );
+    }
     detail.className = "cv-banner-detail";
     detail.dataset.bannerDetail = "";
     cardWidth(detail);

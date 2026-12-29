@@ -1,6 +1,6 @@
 {
   "report-bundle": {
-    "incomplete": [
+    "partial": [
       "wrong sealed_report",
       "a relied-on record missing",
       "a record no row relies on",
@@ -59,7 +59,7 @@
     ]
   },
   "deal-go-report-bundle": {
-    "incomplete": [
+    "partial": [
       "wrong sealed_report",
       "a relied-on record missing",
       "signed by no party",
@@ -70,7 +70,7 @@
     ]
   },
   "report-verify": {
-    "incomplete": [
+    "partial": [
       "provisional-ruling-without-digest",
       "final-ruling-on-a-row-not-ruled",
       "provisional-ruling-on-a-ruled-row",
@@ -121,7 +121,7 @@
     ]
   },
   "own-words": {
-    "incomplete": [
+    "partial": [
       "on a copy for another reader: counterparty",
       "on a copy for another reader: audit",
       "on a copy for another reader: adjudicator",
@@ -191,7 +191,7 @@
       "ed25519-sent-with-an-mldsa-public-key",
       "ed25519-sent-with-public-key-null"
     ],
-    "incomplete": [
+    "partial": [
       "mldsa65-book-public-key-missing",
       "mldsa65-book-public-key-of-another-key",
       "mldsa65-report-public-key-missing",
