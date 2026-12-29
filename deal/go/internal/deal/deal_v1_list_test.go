@@ -279,7 +279,7 @@ func TestAV1ListWithNoReadableName(t *testing.T) {
 		assert.Contains(t, sum["text"], " · counterparty: keeps no signed records · ", local)
 		_, r := v1List(t, "--since", "2000-01-01")
 		assert.Equal(t, float64(1), r["totals"].(map[string]any)["deals"], local)
-		assert.Contains(t, r["x_deal_v1_note"], dealID+" cannot be read here and are not counted", local)
+		assert.Contains(t, r["x_deal_v1_note"], dealID+" cannot be read here, and what they record is not counted", local)
 	}
 }
 
@@ -324,7 +324,9 @@ func TestAV1ListRangeByABookRecord(t *testing.T) {
 	assert.Equal(t, last, in[h.dealID]["last_record_at"])
 	assert.Equal(t, float64(1), r["totals"].(map[string]any)["deals"])
 	assert.Equal(t, float64(1), r["totals"].(map[string]any)["outcomes"].(map[string]any)["open"])
-	assert.NotEmpty(t, in[h.dealID]["say"])
+	require.Equal(t, v1ListNotCheckpointed, in[h.dealID]["state"])
+	assert.NotContains(t, in[h.dealID], "say", "no line says a state that is not worked out")
+	assert.Contains(t, r["x_deal_v1_note"], "1 counted as open have records not yet checkpointed")
 	for _, d := range r["disclosures"].([]any) {
 		assert.Equal(t, float64(0), d.(map[string]any)["recipients"])
 	}
@@ -406,8 +408,8 @@ func TestV1OpenRows(t *testing.T) {
 	assert.Equal(t, []v1OpenRow{}, v1OpenRows(xdealv1.Report{}), "a deal not started lists no rows")
 }
 
-// A purchase just made is in the range's totals, with its money and checks,
-// and has its line (actionstate#732).
+// A purchase just made is in the range's totals, once, with its money and
+// check, and has its line (actionstate#732).
 func TestAV1PurchaseIsCountedInTheRange(t *testing.T) {
 	h, check := buyerChecked(t, v1LnHash)
 	_, err := invoke(t, "", sentArgs(h, check)...)
@@ -417,13 +419,13 @@ func TestAV1PurchaseIsCountedInTheRange(t *testing.T) {
 	require.Contains(t, in, h.dealID)
 	totals := r["totals"].(map[string]any)
 	assert.Equal(t, float64(1), totals["deals"])
-	assert.Equal(t, float64(1), totals["outcomes"].(map[string]any)["open"], "sent, not yet settled")
+	assert.Equal(t, float64(1), totals["outcomes"].(map[string]any)["open"])
 	money := totals["money"].([]any)
 	require.Len(t, money, 1, "%v", totals)
-	assert.Positive(t, money[0].(map[string]any)["spent_out_minor"])
-	assert.Positive(t, totals["checks"].(map[string]any)["verdicts"].(map[string]any)["pass"], "%v", totals["checks"])
-	assert.Contains(t, in[h.dealID]["say"], "open since")
-	t.Log(totals)
+	assert.Equal(t, float64(4500), money[0].(map[string]any)["spent_out_minor"])
+	assert.Equal(t, float64(1), totals["checks"].(map[string]any)["verdicts"].(map[string]any)["pass"], "%v", totals["checks"])
+	require.Equal(t, v1ListOpen, in[h.dealID]["state"])
+	assert.Contains(t, in[h.dealID]["say"], "lamp: open since")
 
 	_, later := v1List(t, "--since", "2030-01-01")
 	assert.Equal(t, float64(0), later["totals"].(map[string]any)["deals"])

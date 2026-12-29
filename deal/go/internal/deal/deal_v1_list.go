@@ -130,16 +130,18 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 			l.OwnLegs = &legs
 		}
 	}
+	if in != nil || named {
+		if l.local, l.unread, err = s.v1ReadableSteps(ctx, dealID); err != nil {
+			return dealListing{}, false, err
+		}
+		// A check or a disclosure may be in the deal's own steps alone.
+		for _, se := range l.local {
+			l.times = append(l.times, se.Event.At)
+		}
+	}
 	if in != nil {
 		if ok, err = v1InRange(l, *in); err != nil || !ok {
 			return dealListing{}, false, err
-		}
-	}
-	if in != nil || named {
-		// Steps another program wrote do not stop the list; the range says
-		// what it could not count.
-		if l.local, err = s.v1StoredEvents(ctx, dealID); err != nil || !allTimed(l.local) {
-			l.local, l.unread = nil, true
 		}
 	}
 	if hasBook {
@@ -324,29 +326,53 @@ func v1InRange(l dealListing, b dealListBounds) (bool, error) {
 // counted with its state now.
 const v1RangeNote = "x-deal-v1 deals are counted when any of their records falls in the range, each by its state now (outcome_as_of), not as it stood at the range's end; the money of a sale's side is not counted for them"
 
-// allTimed reports whether every step says when it was, which a range reads.
-func allTimed(events []sealedEvent) bool {
-	for _, se := range events {
-		if _, err := stepTime(se.Event); err != nil {
-			return false
-		}
+// v1ReadableSteps are the deal's local steps that can be read and say when
+// they were; unread reports that another program wrote one that cannot.
+func (s *dealSession) v1ReadableSteps(ctx context.Context, dealID string) (events []sealedEvent, unread bool, _ error) {
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return nil, false, err
 	}
-	return true
+	steps, err := st.StoredSteps(ctx, dealID)
+	if err != nil {
+		return nil, false, libErr(err)
+	}
+	for i := range steps {
+		one, err := v1EventsOf(dealID, steps[i:i+1])
+		if err != nil {
+			unread = true
+			continue
+		}
+		if _, err := stepTime(one[0].Event); err != nil {
+			unread = true
+			continue
+		}
+		events = append(events, one[0])
+	}
+	return events, unread, nil
 }
 
 // v1RangeNoteFor is v1RangeNote, naming the listed deals whose checks and
 // money could not be read.
 func v1RangeNoteFor(v1 []dealListing) string {
 	var unread []string
+	pending := 0
 	for _, l := range v1 {
 		if l.unread {
 			unread = append(unread, l.DealID)
 		}
+		if l.State == v1ListNotCheckpointed {
+			pending++
+		}
 	}
-	if len(unread) == 0 {
-		return v1RangeNote
+	note := v1RangeNote
+	if pending > 0 {
+		note += fmt.Sprintf("; %d counted as open have records not yet checkpointed, so their state is not worked out", pending)
 	}
-	return v1RangeNote + "; the checks and money of " + strings.Join(unread, ", ") + " cannot be read here and are not counted"
+	if len(unread) > 0 {
+		note += "; some steps of " + strings.Join(unread, ", ") + " cannot be read here, and what they record is not counted"
+	}
+	return note
 }
 
 // v1CalledOff reports a state in which a v1 deal ended with nothing agreed or
@@ -366,14 +392,27 @@ func v1ListingSay(w cli.Wording, l dealListing) string {
 	if len(l.local) > 0 && l.local[0].Event.Open != nil && l.local[0].Event.Open.Demo {
 		item = w.Line("say.list.demo", cli.V{"item": item})
 	}
-	key, date := "say.list.deal.open", l.OpenedAt
+	// A line says a date only where a record gives it. A deal called off, or
+	// one whose state is not worked out yet, has no line: none of the words
+	// is true of it without a date it does not record.
+	key, date := "", ""
 	switch {
-	case l.State == v1ListSettled && l.Role == dealRoleSeller:
-		key, date = "say.list.deal.sold.no_amount", l.LastRecordAt
 	case l.State == v1ListSettled:
-		key, date = "say.list.deal.bought.no_amount", l.LastRecordAt
-	case v1CalledOff(l.State):
-		key, date = "say.list.deal.called_off", l.LastRecordAt
+		key = "say.list.deal.bought.no_amount"
+		if l.Role == dealRoleSeller {
+			key = "say.list.deal.sold.no_amount"
+		}
+		for _, se := range l.local {
+			if se.Event.Act != nil {
+				date = se.Event.At
+				break
+			}
+		}
+	case !v1CalledOff(l.State) && l.State != v1ListNotCheckpointed:
+		key, date = "say.list.deal.open", l.OpenedAt
+	}
+	if date == "" {
+		return ""
 	}
 	return w.Line(key, cli.V{"item": item, "date": listingDate(date)})
 }
