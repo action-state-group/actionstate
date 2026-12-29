@@ -19,6 +19,42 @@ capsulectl deal standard-history card --profile card --out card.json
 capsulectl deal verify --bundle card.json
 ```
 
+### A card with deals
+
+The commands above make the card of the profile `card`, which holds no deal. An agent records its deals in the profile `deal`, so for a card with deals:
+
+1. Do case 2 of [check-before-paying.md](check-before-paying.md) once or more (it needs a signed-in agent; add `--no-witness` as that sheet says).
+2. Then make the card of the profile `deal`:
+
+```bash
+capsulectl deal standard-history declare --profile deal --holder-kind person
+capsulectl deal tick --profile deal
+capsulectl deal standard-history card --profile deal --out card.json
+```
+
+Right after `declare` the card is refused and no `card.json` is written: wait the minutes it says, then run `tick` and `card` again. Once the card is written, check it:
+
+```bash
+capsulectl deal verify --bundle card.json
+```
+
+### The card as a page
+
+The page needs the `book` and `presentation` plugins and the History card's module files. Get them from the release, as [install.md](install.md) path B does (`OS-ARCH` is `darwin-arm64`, `linux-arm64` or `linux-amd64`):
+
+```bash
+base=https://github.com/action-state-group/actionstate/releases/download/actionstate/v0.51.0 \
+  && curl --fail-early -fsSL -O $base/SHA256SUMS -O $base/capsulectl-book-v0.51.0-OS-ARCH -O $base/capsulectl-presentation-v0.51.0-OS-ARCH -O $base/standard-history-v0.51.0.tar.gz \
+  && sha256sum --ignore-missing -c SHA256SUMS \
+  && chmod +x capsulectl-book-v0.51.0-OS-ARCH capsulectl-presentation-v0.51.0-OS-ARCH \
+  && capsulectl plugin install ./capsulectl-book-v0.51.0-OS-ARCH \
+  && capsulectl plugin install ./capsulectl-presentation-v0.51.0-OS-ARCH \
+  && tar -xzf standard-history-v0.51.0.tar.gz -C ~/.local/lib/capsulectl/plugins \
+  && capsulectl presentation build --bundle card.json --out card.html
+```
+
+On a Mac use `shasum -a 256` in place of `sha256sum`. Open `card.html` (screen).
+
 ## What you should see
 
 Right after `declare` the card is refused until the next checkpoint (it says how many minutes). Run `tick` and `card` again after it; the card verifies.
@@ -35,4 +71,6 @@ After the card verifies. Do not answer anyone's request.
 
 Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
 
-Linux arm64, empty profile: **pass**. `card` was refused right after `declare`; about 7 minutes later, after `tick`, the card was made and `deal verify` and `verify` said VALID. A card with deals: **not yet run**.
+Linux arm64, empty profile: **pass**. `card` was refused right after `declare`; about 7 minutes later, after `tick`, the card was made and `deal verify` and `verify` said VALID.
+
+Run by hand by a tester (macOS on Apple silicon, v0.51.0 release, 2026-12-29): **pass, with findings**. The empty card was refused right after `declare` and made 5.5 minutes later, `deal verify` VALID. A card with two simulated purchases ($5 and $6, made by Claude Code after the site's Mac block with `--no-witness`), made on the profile `deal`: `deal verify` and `verify` VALID, and the page opened (headless Chrome at 1280 and 390 px, light and dark, offline; not a window on the desktop). Findings: [#4184](https://github.com/action-state-group/actionstate/issues/4184), [#4185](https://github.com/action-state-group/actionstate/issues/4185), [#2453](https://github.com/action-state-group/actionstate/issues/2453), [#2306](https://github.com/action-state-group/actionstate/issues/2306). Not run: the shared copy of the card, and answering anyone's request.
