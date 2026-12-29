@@ -788,9 +788,9 @@ the ruleset it ran, by id and digest, its verdict and every finding. If no
 checker is configured, the check does not pause for it, and its text says
 "Your rules were not checked: no rules checker configured." If a configured
 checker fails, times out or was changed since it was pinned, the check pauses
-and says "Your rules were not checked:" with the reason. A limit over a week
-is checked against the profile's earlier payments, which the check gives the
-checker; when it could not be, the text says the rules were not fully
+and says "Your rules were not checked:" with the reason. A limit over a week,
+when the pinned check compares one, is checked against the profile's earlier
+payments, which the check gives the checker; when it could not be, the text says the rules were not fully
 checked. Never tell the user a limit was checked when the text does not say
 so.
 

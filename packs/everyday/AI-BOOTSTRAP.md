@@ -53,7 +53,9 @@ catalog):
 1. `caps` (`caps/5.1.0`) -- the most this payment may take must be at or
    under the per-action limit (default 25.00), and the operator's rolling
    7-day spend plus this amount must be at or under the window limit
-   (default 100.00); the record names which limit tripped. The per-action
+   (default 100.00); the record names which limit tripped. The deal skill's
+   documented pin passes `--unchecked-caps per_action,window`, so neither is
+   compared there. The per-action
    limit reads `spend_authorized_minor` when it is set and not below
    `amount_minor`, and `amount_minor` otherwise; the record names which one
    it read and whether it fell back. The rolling total adds only

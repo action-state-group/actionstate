@@ -1,0 +1,1 @@
+- The everyday pack's guide and the older-deal guide now say the deal skill's documented setup compares no per-order or 7-day cap of the rules.
