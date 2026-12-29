@@ -729,6 +729,14 @@ mod tests {
         }
     }
 
+    /// The copy Go's writer (`deal report --share dispute`) wrote, actionstate#4114.
+    #[test]
+    fn written_copy_is_read() {
+        let bundle = include_bytes!("../../../../testdata/deal-v1/dispute-copy/written.json");
+        let got = verify_dispute_copy(bundle, None);
+        assert!(got.is_ok(), "{:?}", got.err());
+    }
+
     /// Replays Go's vectors (testdata/deal-v1/dispute-copy/disclosure-yes.json).
     #[test]
     fn disclosure_yes_records_match_go() {

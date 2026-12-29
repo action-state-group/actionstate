@@ -164,6 +164,16 @@ func v1JudgedSection(c *cobra.Command, bundle []byte) (map[string]interface{}, e
 
 // runV1Report is `deal report` on an x-deal-v1 deal.
 func runV1Report(c *cobra.Command) error {
+	// A dispute copy is made in two steps, not written here
+	// (deal_v1_dispute_copy.go).
+	if share, _ := c.Flags().GetString("share"); share == dealprofile.AudienceDispute {
+		return runDisputeCopy(c)
+	}
+	for _, name := range []string{"reason", "side", "reader-key", "confirm"} {
+		if c.Flags().Changed(name) {
+			return cli.InputError("--" + name + " goes with --share dispute")
+		}
+	}
 	return overOwnCheckpoint(c, writeV1Report)
 }
 

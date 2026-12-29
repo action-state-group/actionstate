@@ -1,0 +1,134 @@
+package deal
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+)
+
+const disputeWritten = "../../../../testdata/deal-v1/dispute-copy/written.json"
+
+// paidByCard is a buyer's deal agreed by both sides, paid by card, with every
+// record checkpointed.
+func paidByCard(t *testing.T) string {
+	t.Helper()
+	h, check := buyerCheckedFor(t, paymentOffer, 6000, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--rail", "card", "--out", filepath.Join(t.TempDir(), "payer.json"))
+	cancel := filepath.Join(t.TempDir(), "cancel.json")
+	dealRun(t, "statement", "--deal", h.dealID, "--cancel-request", "--out", cancel)
+	dealRun(t, "statement", "--deal", h.dealID, "--cancel-request", "--confirm", "--out", cancel)
+	checkpointDeals(t)
+	return h.dealID
+}
+
+// The proposal writes nothing; the yes to it writes a copy the reader of
+// PROFILE §10 reads.
+func TestDisputeCopyIsMadeAfterAYes(t *testing.T) {
+	dealID := paidByCard(t)
+	out := filepath.Join(t.TempDir(), "dispute.json")
+	args := []string{"report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7", "--bundle", out}
+
+	shown := dealRun(t, args...)
+	id := shown["proposal_id"].(string)
+	say := shown["say"].(string)
+	for _, want := range []string{"Nothing has been made or approved yet", "for Card issuer", "the buyer says they cancelled and were still charged", "It will not hold the words you used",
+		"a file you have handed over cannot be taken back", "not tied to a key of theirs", out, "Saying yes also says that Card issuer is not the other party", "Say yes to have this copy made."} {
+		assert.Contains(t, say, want)
+	}
+	assert.Contains(t, say, "met, but its record does not go with this copy")
+	assert.NoFileExists(t, out)
+
+	dealRun(t, append(args, "--confirm", id)...)
+	file, err := os.ReadFile(out)
+	require.NoError(t, err)
+	read, err := xdealv1.VerifyDisputeCopy(file, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "Card issuer", read.Yes.Reader.Name)
+	assert.Equal(t, "13.7", read.Yes.Reason)
+	// The cancel request meets a point, and no row of the report relies on it,
+	// so it does not travel.
+	rows := read.Report.Report.Readiness.Rows
+	assert.Equal(t, "met", rows[0].Verdict)
+	assert.False(t, rows[0].Disclosed)
+	assert.Equal(t, "cardholder", read.Yes.Side)
+	// The yes is used up.
+	assert.Error(t, dealRunErr(t, append(args, "--confirm", id)...))
+}
+
+// A yes is to one proposal: anything else makes and writes nothing.
+func TestDisputeCopyRefusals(t *testing.T) {
+	dealID := paidByCard(t)
+	out := filepath.Join(t.TempDir(), "dispute.json")
+	args := func(change ...string) []string {
+		a := []string{"report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7", "--bundle", out}
+		return append(a, change...)
+	}
+	// No proposal, so no yes.
+	assert.ErrorContains(t, dealRunErr(t, args("--confirm", "00")...), "ask for the proposal first")
+	id := dealRun(t, args()...)["proposal_id"].(string)
+	for name, change := range map[string][]string{
+		"another proposal": {"--confirm", "00"},
+		"another reader":   {"--confirm", id, "--to", "Someone else"},
+		"a key":            {"--confirm", id, "--reader-key", "1111111111111111111111111111111111111111111111111111111111111111"},
+		"another reason":   {"--confirm", id, "--reason", "13.3"},
+		"another file":     {"--confirm", id, "--bundle", out + ".other"},
+		"the other side":   {"--confirm", id, "--side", "merchant"},
+	} {
+		assert.ErrorContains(t, dealRunErr(t, args(change...)...), "what would be written is not what was shown", name)
+		assert.NoFileExists(t, out, name)
+		assert.NoFileExists(t, out+".other", name)
+	}
+	assert.ErrorContains(t, dealRunErr(t, args("--side", "merchant")...), "not your side")
+	assert.ErrorContains(t, dealRunErr(t, args("--to", "Kettle Shop")...), "not for the other party")
+	assert.ErrorContains(t, dealRunErr(t, args("--out", out)...), "does not take --out")
+	assert.ErrorContains(t, dealRunErr(t, "report", "--deal", dealID, "--reason", "13.7"), "--reason goes with --share dispute")
+}
+
+// A seller after a refund: the other side of the rules, with its payment legs.
+func TestDisputeCopyOfASeller(t *testing.T) {
+	h, check := buyerCheckedFor(t, paymentOffer, 6000, v1LnHash)
+	payer := filepath.Join(t.TempDir(), "payer.json")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--rail", "card", "--out", payer)
+	h.seller.act(t)
+	dealRun(t, "receive", payer)
+	received := dealRun(t, "settle", "--deal", h.dealID, "--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash,
+		"--received", "6000", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "received.json"))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, v1Opening))
+	cancel := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"cancel","amount_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"}}`))
+	refund := []string{"settle", "--deal", h.dealID, "--check", cancel["check_id"].(string), "--reverses", received["digest"].(string)}
+	dealRun(t, append(refund, "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat("71", 32))...)
+	dealRun(t, append(refund, "--status", "settled", "--rail", "card", "--out", filepath.Join(t.TempDir(), "refund.json"))...)
+	checkpointDeals(t)
+
+	out := filepath.Join(t.TempDir(), "dispute.json")
+	args := []string{"report", "--deal", h.dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.6", "--bundle", out}
+	shown := dealRun(t, args...)
+	dealRun(t, append(args, "--confirm", shown["proposal_id"].(string))...)
+	file, err := os.ReadFile(out)
+	require.NoError(t, err)
+	read, err := xdealv1.VerifyDisputeCopy(file, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "merchant", read.Yes.Side)
+	assert.True(t, read.Report.Report.Readiness.Rows[0].Disclosed)
+	// Kept as the vector the Go, Python and Rust readers replay.
+	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1" {
+		require.NoError(t, os.WriteFile(disputeWritten, file, 0o644))
+	}
+}
+
+// The copy the writer wrote is kept as a vector: every reader reads it.
+func TestDisputeCopyWrittenVector(t *testing.T) {
+	file, err := os.ReadFile(disputeWritten)
+	require.NoError(t, err)
+	read, err := xdealv1.VerifyDisputeCopy(file, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "merchant", read.Yes.Side)
+}
