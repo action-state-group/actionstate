@@ -344,7 +344,7 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 // call a checked part unread. A report the deal entry did not decide (none, or
 // one this version cannot check) keeps the clause. The report itself is
 // unchanged.
-func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli.Narration {
+func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli.Narration { //nolint:antislop // the signature cli.NarrateByOutcome takes
 	entries, _ := result["extensions"].([]any)
 	decided := slices.ContainsFunc(entries, func(raw any) bool {
 		e, _ := raw.(map[string]any)
