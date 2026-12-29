@@ -8,4 +8,4 @@ A shop does not set that age: it is the `card-fresh` row of this pack (`max_age_
 
 A History card lifts the limit only when it shows history (the `card-history` row). Three deals can be made up with a friend: the row asks for deals the buyer's card records, not for deals with people you know.
 
-A buyer's deals with your own shop do not lift the limit: the lift reads the card alone.
+Your own records of a buyer's earlier deals with you do not lift the limit: the lift reads their card alone ([actionstate#4230](https://github.com/action-state-group/actionstate/issues/4230)).

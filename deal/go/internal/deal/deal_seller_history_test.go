@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"os"
 	"testing"
 	"time"
@@ -46,6 +47,7 @@ func TestASellersCardLiftsOnlyWithHistory(t *testing.T) {
 		"three deals of a higher class":       {card(0, admission.BandCount{Currency: "USD", Decade: 3, Subjects: 3}), "GO", "GO"},
 		"three deals, one in each class": {card(0, admission.BandCount{Currency: "USD", Decade: 2, Subjects: 1},
 			admission.BandCount{Currency: "USD", Decade: 3, Subjects: 1}, admission.BandCount{Currency: "USD", Decade: 4, Subjects: 1}), "GO", "LIMIT"},
+		"one in ten did not hold":   {card(0, admission.BandCount{Currency: "USD", Decade: 2, Subjects: 10, Adverse: 1}), "GO", "GO"},
 		"one of three did not hold": {card(0, admission.BandCount{Currency: "USD", Decade: 2, Subjects: 3, Adverse: 1}), "GO", "LIMIT"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -96,4 +98,27 @@ func TestACardWithNoHistoryIsNotRememberedAsFailed(t *testing.T) {
 		}
 		assert.Positive(t, seen, "the decision on the card was stored")
 	})
+}
+
+// The deals on a served card reach the evaluator: they are read off the card
+// and written into the input the rules decide on.
+func TestAServedCardsDealsReachTheRules(t *testing.T) {
+	h := bothAgreed(t)
+	served := cardServedBy(t, h, "standard_history/7")
+	raw, err := os.ReadFile(served.answer)
+	require.NoError(t, err)
+	card, sound, err := checkServedCard(raw)
+	require.NoError(t, err)
+	require.True(t, sound, card.Reason)
+	require.NotNil(t, card.bands, "the card's bands are read, empty for a card with no priced deal")
+
+	// The same card, showing three kept deals of $100 or more.
+	card.State, card.bands = servedCardVerified, []admission.BandCount{{Currency: "USD", Decade: 2, Subjects: 3}}
+	card.disputes = &admission.Disputes{Decided: &admission.Decided{}, Raised: &admission.Raised{}}
+	card.witnessedTime = *served.now
+	input, err := json.Marshal(map[string]any{"now": served.now.Format(time.RFC3339), "amount": "5000", "currency": "USD", "card": card.wire()})
+	require.NoError(t, err)
+	in, err := admission.DecodeInputs(input)
+	require.NoError(t, err)
+	require.Len(t, in.Card.Bands, 1)
 }
