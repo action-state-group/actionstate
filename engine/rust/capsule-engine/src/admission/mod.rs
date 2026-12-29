@@ -61,7 +61,8 @@ pub use inference_service_history::{
 };
 pub use pack::{Pack, RailPin, COMPILED_FORMAT};
 pub use standard_history::{
-    standard_history_3_counts, standard_history_5_counts, standard_history_6_counts, standard_history_counts,
+    standard_history_3_counts, standard_history_5_counts, standard_history_6_counts, standard_history_7_counts,
+    standard_history_8_counts, standard_history_9_counts, standard_history_counts,
 };
 
 use crate::instant::Instant;
@@ -289,7 +290,7 @@ impl Card {
     }
 }
 
-/// The counterparty's history_card/1, standard_history/1, /3, /5 or /6,
+/// The counterparty's history_card/1, standard_history/1, /3 or /5 to /9,
 /// or inference-service-history/0 answer as the caller verified it
 /// (evaluate.go Card). An empty state is absent. An absent
 /// checkpoint is read as Go's zero time, 0001-01-01T00:00:00Z.
@@ -319,13 +320,14 @@ pub struct Card {
     pub claims: Option<Claims>,
     /// The card's per-band counts; None when the card carries none, and
     /// empty when it carries them and every band is empty. A
-    /// standard_history/1, /3, /5 or /6 card carries them (`standard_history_counts`,
-    /// `standard_history_3_counts`, `standard_history_5_counts`,
-    /// `standard_history_6_counts`).
+    /// standard_history/1, /3 or /5 to /9 card carries them
+    /// (`standard_history_counts` and `standard_history_3_counts`,
+    /// `standard_history_5_counts` to `standard_history_9_counts`).
     pub bands: Option<Vec<BandCount>>,
     /// The card's received disputes, open out of all; None when the card
     /// carries no dispute tally. The standard_history readers fill `bands`
-    /// and `disputes` from a /1, /3 or /5 card.
+    /// and `disputes` from a /1, /3 or /5 to /9 card; on a /7 or later card only
+    /// the final rulings are decided.
     pub disputes: Option<Disputes>,
     /// The node's self-reported served periods; None when the card carries
     /// none. `inference_service_history_counts` fills it from an
@@ -381,6 +383,9 @@ pub struct Disputes {
     /// The disputes the card's holder raised, by how they ended; None when
     /// the card's raised tally was not read. No row reads it yet.
     pub raised: Option<Raised>,
+    /// The rulings of a standard_history/7 or later card that a challenge can
+    /// still change; they are not in `decided`. No row reads it.
+    pub provisional: i64,
 }
 
 /// The claims a card's holder raised, out of all of them, by outcome
