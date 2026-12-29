@@ -181,6 +181,9 @@ func (s *dealSession) sealOrderChecks(ctx context.Context, dealID string, c orde
 	if err != nil {
 		return evidencebook.Record{}, err
 	}
+	if err := s.refuseAccounts(ctx, []string{dealID}, payload); err != nil {
+		return evidencebook.Record{}, err
+	}
 	return book.Append(ctx, evidencebook.Entry{RecordType: orderChecksRecordType, EpistemicType: evidencebook.ProducerClaim, Payloads: [][]byte{payload}})
 }
 
