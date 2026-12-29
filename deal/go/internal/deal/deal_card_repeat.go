@@ -96,15 +96,16 @@ func actedInThisDeal(state dealState, snap dealSnapshot, currency string, events
 
 var (
 	ibanShape   = regexp.MustCompile(`^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$`)
-	digitsShape = regexp.MustCompile(`^[0-9]([0-9 ]{6,20})[0-9]$`)
+	digitsShape = regexp.MustCompile(`^([0-9]{8,17}|[0-9 ]{8,21}|([0-9]{4}[ -]){2,3}[0-9]{1,5})$`)
 )
 
 // accountPayee is whether a payee is a bank account number: an IBAN whose
-// check digits hold, or 8 to 17 digits, written whole or in groups. A name, a
-// phone number written with + or dashes, and a node id are none.
+// check digits hold, or 8 to 17 digits, written whole, spaced, or in groups of
+// four. A name, a phone number written with + or dashes, and a node id are
+// none.
 func accountPayee(v string) bool {
 	v = strings.TrimSpace(v)
-	n := strings.ToUpper(strings.ReplaceAll(v, " ", ""))
+	n := strings.ToUpper(accountSeparators.Replace(v))
 	if digitsShape.MatchString(v) {
 		return len(n) >= 8 && len(n) <= 17
 	}
@@ -125,13 +126,13 @@ func accountPayee(v string) bool {
 // accountMask says each payee of the deal that is a bank account number by its
 // last four, wherever a line quotes it (actionstate#4022). No record changes.
 func accountMask(w cli.Wording, state dealState, snap dealSnapshot, events []sealedEvent) *strings.Replacer {
-	var pairs []string
+	var numbers []string
 	seen := map[string]bool{}
 	add := func(who dealWho) {
 		for _, v := range []string{who.Payee, who.Name} {
 			if v = strings.TrimSpace(v); !seen[v] && accountPayee(v) {
 				seen[v] = true
-				pairs = append(pairs, v, w.Line("card.account.ending", cli.V{"ending": lastFour(strings.ToUpper(strings.ReplaceAll(v, " ", "")))}))
+				numbers = append(numbers, v)
 			}
 		}
 	}
@@ -145,6 +146,12 @@ func accountMask(w cli.Wording, state dealState, snap dealSnapshot, events []sea
 		if sn := se.Event.Snapshot; sn != nil && sn.Who != nil {
 			add(*sn.Who)
 		}
+	}
+	// The longest first: a number inside another is not said for it.
+	slices.SortStableFunc(numbers, func(a, b string) int { return len(b) - len(a) })
+	var pairs []string
+	for _, v := range numbers {
+		pairs = append(pairs, v, w.Line("card.account.ending", cli.V{"ending": lastFour(strings.ToUpper(accountSeparators.Replace(v)))}))
 	}
 	return strings.NewReplacer(pairs...)
 }

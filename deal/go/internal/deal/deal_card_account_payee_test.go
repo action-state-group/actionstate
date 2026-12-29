@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,10 +18,14 @@ func TestAPayeeThatIsAnAccountNumberIsSaidByItsEnding(t *testing.T) {
 	for v, is := range map[string]bool{
 		"DE89370400440532013000": true, "DE89 3704 0044 0532 0130 00": true, "123456789012": true,
 		"DE00370400440532013000": false, "Shop 24": false, "+15125550100": false, "512-555-0100": false,
-		"Lamp Shop": false, "02" + strings.Repeat("ab", 32): false,
+		"Lamp Shop": false, "GB29-NWBK-6016-1331-9268-19": true, "1234-5678-9012": true, "02" + strings.Repeat("ab", 32): false,
 	} {
 		assert.Equal(t, is, accountPayee(v), v)
 	}
+
+	w := cli.BuiltinWording()
+	m := accountMask(w, dealState{who: dealWho{Payee: "12345678"}, open: dealOpen{Who: dealWho{Payee: "123456789012"}}}, dealSnapshot{}, nil)
+	assert.Equal(t, "to the bank account ending 9012, was the bank account ending 5678", m.Replace("to 123456789012, was 12345678"))
 
 	const number = "DE89370400440532013000"
 	h := placeDeal(t)
