@@ -725,7 +725,7 @@ func TestReportCoveragePrintsTheSetsPeriod(t *testing.T) {
 	assert.JSONEq(t, `true`, string(fields["covered"]))
 	assert.JSONEq(t, `1`, string(fields["not_carried"]))
 	assert.Contains(t, string(fields["limits"]), "is not carried in this copy")
-	assert.Contains(t, string(fields["cases"]), "its book is not in this copy")
+	assert.Contains(t, string(fields["cases"]), "That book is not in this copy.")
 	assert.Equal(t, 1, strings.Count(string(fields["cases"]), "not in this copy"))
 	assert.JSONEq(t, `{"from":"2026-09-26","to":"2026-09-27"}`, string(fields["period"]))
 }

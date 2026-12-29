@@ -235,6 +235,9 @@ type CaseLine struct {
 	Own          int    `json:"own"`
 	BackfillOnly bool   `json:"backfill_only"`
 	Line         string `json:"line"`
+	// recordNames holds, for each record of the case book its bundle carries,
+	// the ids it is known by.
+	recordNames [][]string
 }
 
 // CaseSetCoverage is what a case set's check found. A set passes only when
@@ -322,6 +325,16 @@ type CaseSetInput struct {
 	// ProducerKeys are the ML-DSA public COSE_Keys the case bundles' record
 	// signatures are checked under (View.ProducerKeys).
 	ProducerKeys []cosekey.Key
+	// File is the report's own file, or nil when there is none to compare a
+	// case book with.
+	File *CaseSetFile
+}
+
+// CaseSetFile is what the report's own file holds: how many records, and
+// every id one of them is known by (recordNames).
+type CaseSetFile struct {
+	Records int
+	Names   map[string]bool
 }
 
 // decodeStrictJSON decodes raw into v, refusing an unknown member and
@@ -559,6 +572,9 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 			finding("case %s is not cited by any claim", entry.Case)
 		}
 		line, caseFindings := checkCaseBundleRecord(entry, record, key, in.ProducerKeys)
+		if !line.NotCarried && line.Line != "" {
+			line.Line += overlapSentence(line.recordNames, line.Entries, in.File)
+		}
 		out.Findings = append(out.Findings, caseFindings...)
 		if byPerson && !line.Person && !line.NotCarried {
 			finding("case %s names no person, so it cannot be in one person's set", entry.Case)
@@ -648,7 +664,7 @@ func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key stri
 			return line, append(findings, fmt.Sprintf("case %s: its case_bundle states payloads %q, neither %q nor %q", entry.Case, st.Payloads, CasePayloadsNone, CasePayloadsSelected))
 		}
 		line.NotCarried, line.Record, line.Payloads = true, entry.Record, st.Payloads
-		line.Line = fmt.Sprintf("case %s: %d records at its signed checkpoint, its book is not in this copy (withheld by its commitment; fetch it by Evidence Request)", entry.Case, entry.Entries)
+		line.Line = fmt.Sprintf("case %s: its own book holds %d records at its signed checkpoint. That book is not in this copy.", entry.Case, entry.Entries)
 		return line, findings
 	}
 	if record.Payload == nil {
@@ -781,6 +797,9 @@ func CheckCaseBundleWithKeys(st CaseBundleStatement, payload []byte, key string,
 	var imports [][]byte
 	for seq := uint64(1); seq <= st.Entries; seq++ {
 		r, ok := bySeq[seq]
+		if ok && r.Header != nil && r.HeaderVerified {
+			line.recordNames = append(line.recordNames, recordNames(r))
+		}
 		if !ok || r.Header == nil || !r.HeaderVerified || !r.CapsuleOK {
 			finding("record %d is not carried with its header and Capsule verified", seq)
 			continue
@@ -845,8 +864,49 @@ func CheckCaseBundleWithKeys(st CaseBundleStatement, payload []byte, key string,
 	if st.Payloads != CasePayloadsSelected {
 		text = "; its conversation text is not in this copy"
 	}
-	line.Line = fmt.Sprintf("case %s: %d records at its signed checkpoint, %d published Capsules, %s%s", st.Case, st.Entries, line.Capsules, how, text)
+	line.Line = fmt.Sprintf("case %s: its own book, the records of this one conversation, holds %d at its signed checkpoint, %s, %s%s.", st.Case, st.Entries, publishedCount(line.Capsules), how, text)
 	return line, findings
+}
+
+func publishedCount(n int) string {
+	if n == 1 {
+		return "1 of them a published Capsule"
+	}
+	return fmt.Sprintf("%d of them published Capsules", n)
+}
+
+// recordNames are the ids a record is known by: its own, and, for a record
+// that publishes a Capsule, that Capsule's (subject_ref).
+func recordNames(r evidencebook.PeerRecord) []string {
+	switch r.Header.RecordType {
+	case recordTypeOwnCapsule, recordTypePublishedCapsule, recordTypeBackfilledEntry:
+		if r.Header.SubjectRef != "" {
+			return []string{r.RecordID, r.Header.SubjectRef}
+		}
+	}
+	return []string{r.RecordID}
+}
+
+// overlapSentence says how many of the case book's records the report's own
+// file also carries (actionstate#3439): a Capsule published into both books
+// is in both. It says nothing unless every record was compared.
+func overlapSentence(book [][]string, entries uint64, file *CaseSetFile) string {
+	if file == nil || uint64(len(book)) != entries {
+		return ""
+	}
+	shared := 0
+	for _, names := range book {
+		if slices.ContainsFunc(names, func(n string) bool { return file.Names[n] }) {
+			shared++
+		}
+	}
+	switch shared {
+	case 0:
+		return fmt.Sprintf(" None of the %d is counted in this file's %d.", entries, file.Records)
+	case 1:
+		return fmt.Sprintf(" 1 of the %d is also among this file's %d.", entries, file.Records)
+	}
+	return fmt.Sprintf(" %d of the %d are also among this file's %d.", shared, entries, file.Records)
 }
 
 // caseWire is what a case set reads from a bundle's own JSON beyond what
@@ -1051,7 +1111,16 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 	}
 	in := CaseSetInput{Sets: map[string]CaseSetRecord{}, Bundles: map[string]CaseBundleRecord{}, ProducerKeys: opts.ProducerKeys}
 	var results []evidencebook.PeerRecord
+	// Every record of the file is compared by its id. One whose header this
+	// copy withholds cannot be read for the Capsule it publishes.
+	in.File = &CaseSetFile{Records: len(verified.Records), Names: map[string]bool{}}
 	for _, r := range verified.Records {
+		in.File.Names[r.RecordID] = true
+		if r.Header != nil && r.HeaderVerified {
+			for _, n := range recordNames(r) {
+				in.File.Names[n] = true
+			}
+		}
 		if r.Header == nil || !r.HeaderVerified {
 			continue
 		}

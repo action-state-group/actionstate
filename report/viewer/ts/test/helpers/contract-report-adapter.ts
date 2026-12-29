@@ -35,6 +35,7 @@ import {
 import type { Conversation } from "@action-state-group/agent-action-capsule";
 import type { TierOf } from "../../src/evidence-contract.js";
 import { VIEWER_BUILD } from "../../src/viewer-build.js";
+import { mmrLeafCount } from "../../src/evidence-graph-view.js";
 import { signedEvidence } from "../../src/case-nested.js";
 import { pointer, type Adapter } from "./receipt-anti-hardcode.js";
 
@@ -334,6 +335,11 @@ export function deriveReport(
       ? v.slice(v.indexOf("/") + 1)
       : null;
   if (how === "bundledigest") return inputs?.digest ?? null;
+  // report-provenance.ts logSizeFact: the records of a log whose tree has that many nodes.
+  if (how === "mmrleaves")
+    return typeof v === "number"
+      ? (mmrLeafCount(v)?.toLocaleString() ?? null)
+      : null;
   if (how === "witnessstubs" || how === "witnessmalformed") {
     // report-provenance.ts witnessEntries: a stub is a full receipt marked is_stub; malformed, not a receipt.
     const entries = witnessEntries({ witnesses: v });
