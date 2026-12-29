@@ -223,6 +223,18 @@ class StampWait:
         return self.taken
 
 
+def refused_for_good(tick: dict) -> str:
+    """What to say when the witness refused a checkpoint and capsulectl will not send it again (its pending row says
+    ``permanent``): waiting or stamping again cannot help. "" for any other tick: a slow or busy witness's, and a conflict's
+    (409), which says something of that one checkpoint and nothing of the next."""
+    row = next((p for p in tick.get("pending") or [] if p.get("reason") == "witness_error" and p.get("permanent") is True
+                and p.get("http_status") != 409), None)
+    if row is None:
+        return ""
+    code = row.get("http_status")
+    return f"{WITNESS_NAME} refuses this capsulectl's checkpoints" + (f" (HTTP {code})" if code else "") + "; trying again cannot help"
+
+
 def witness_directory() -> dict:
     """The witness directory ``verify --bundle --witness-directory`` and the adjudicator take: the run's one witness,
     marked ``own_witness`` (Steven's u655: a page draws no "not listed as independent" line for a witness the reader's
