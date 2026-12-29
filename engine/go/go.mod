@@ -3,11 +3,11 @@ module github.com/action-state-group/actionstate/engine/go
 go 1.27.5
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.31.0
-	github.com/action-state-group/capsule-evidence/go v0.8.0
-	github.com/action-state-group/checkpointed-local-log/go v0.8.0
+	github.com/action-state-group/agent-action-capsule/go v0.39.0
+	github.com/action-state-group/capsule-evidence/go v0.19.0
+	github.com/action-state-group/checkpointed-local-log/go v0.18.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
-	golang.org/x/text v0.41.0
+	golang.org/x/text v0.44.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -17,7 +17,7 @@ require (
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect
 	github.com/decred/dcrd/crypto/blake256 v1.1.0 // indirect
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 // indirect
-	github.com/fxamacker/cbor/v2 v2.9.0 // indirect
+	github.com/fxamacker/cbor/v2 v2.10.0 // indirect
 	github.com/kr/text v0.2.0 // indirect
 	github.com/veraison/go-cose v1.3.0 // indirect
 	github.com/x448/float16 v0.8.4 // indirect

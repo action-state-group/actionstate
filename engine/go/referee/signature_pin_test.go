@@ -290,8 +290,9 @@ func TestSmallOrderKeyRefused(t *testing.T) {
 }
 
 // TestSHA384CapsuleIDWithSHA256SignatureRefused pins that a capsule with a
-// SHA-384 capsule_id whose signature covers only its SHA-256 is refused on
-// agent-action-capsule v0.31.0 in both BindOpenings and VerifyResult.
+// SHA-384 capsule_id whose signature covers only its SHA-256 is refused by both
+// BindOpenings and VerifyResult. verify.Verify, which checks no signature, passes
+// the one that declares digest_alg SHA-384.
 func TestSHA384CapsuleIDWithSHA256SignatureRefused(t *testing.T) {
 	buyerPriv, buyerPub := testKey(11)
 	sellerPriv, _ := testKey(12)
@@ -335,15 +336,21 @@ func TestSHA384CapsuleIDWithSHA256SignatureRefused(t *testing.T) {
 		t.Fatalf("control VerifyResult: %v", err)
 	}
 
-	assertMalformedCapsuleID := func(t *testing.T, body map[string]any) {
+	assertCapsuleID := func(t *testing.T, body map[string]any, declared bool) {
 		t.Helper()
 		res := verify.Verify(body, nil, nil)
+		if declared {
+			if !res.OK {
+				t.Fatalf("verify.Verify OK = false (%+v), want true", res.Findings)
+			}
+			return
+		}
 		if res.OK {
 			t.Fatalf("verify.Verify OK = true (findings=%+v), want false", res.Findings)
 		}
 		var saw bool
 		for _, f := range res.Findings {
-			if f.Code == "capsule_id_malformed" && f.Severity == "error" && f.Detail == "capsule_id MUST be 64 lowercase hex (§5.1)" {
+			if f.Code == "capsule_id_malformed" && f.Severity == "error" && f.Detail == "capsule_id MUST be 64 lowercase hex for digest_alg SHA-256 (§5.1)" {
 				saw = true
 			}
 		}
@@ -374,9 +381,15 @@ func TestSHA384CapsuleIDWithSHA256SignatureRefused(t *testing.T) {
 			body["key_id"] = hex.EncodeToString(buyerPub)
 			body["signature"] = testSignEd25519COSE(buyerPriv, sum256[:])
 
-			assertMalformedCapsuleID(t, body)
-			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != envelope.Authored {
-				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, envelope.Authored)
+			assertCapsuleID(t, body, tc.setDigestAlg)
+			// The signature check reads the declaration: a SHA-384 record with an
+			// Ed25519 signature is invalid, one that declares nothing is SHA-256.
+			want := envelope.Authored
+			if tc.setDigestAlg {
+				want = envelope.Invalid
+			}
+			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != want {
+				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, want)
 			}
 
 			raw, err := json.Marshal(body)
@@ -408,9 +421,15 @@ func TestSHA384CapsuleIDWithSHA256SignatureRefused(t *testing.T) {
 			body["key_id"] = hex.EncodeToString(refPub)
 			body["signature"] = testSignEd25519COSE(refPriv, sum256[:])
 
-			assertMalformedCapsuleID(t, body)
-			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != envelope.Authored {
-				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, envelope.Authored)
+			assertCapsuleID(t, body, tc.setDigestAlg)
+			// The signature check reads the declaration: a SHA-384 record with an
+			// Ed25519 signature is invalid, one that declares nothing is SHA-256.
+			want := envelope.Authored
+			if tc.setDigestAlg {
+				want = envelope.Invalid
+			}
+			if verdict, findings := envelope.VerifyRecordSignature(body); verdict != want {
+				t.Fatalf("VerifyRecordSignature = (%q, %q), want %q", verdict, findings, want)
 			}
 
 			raw, err := json.Marshal(body)
@@ -526,7 +545,7 @@ func TestProducerEnvelopeAlgEd25519Refused(t *testing.T) {
 // agent-action-capsule-reanchor with digest "abc" is accepted with its
 // reference_type_unresolved info finding on main (db56e652b) and on
 // agent-action-capsule v0.31.0.
-func TestReanchorReferenceAcceptedWithInfoFinding(t *testing.T) {
+func TestReanchorReferenceShortDigestRefused(t *testing.T) {
 	buyerPriv, _ := testKey(31)
 	sellerPriv, _ := testKey(32)
 
@@ -552,31 +571,21 @@ func TestReanchorReferenceAcceptedWithInfoFinding(t *testing.T) {
 	_, sellerBytes, _ := sealSHA256Capsule(t, testHalfBody(ad, "seller"), sellerPriv)
 
 	res := verify.Verify(buyerBody, nil, nil)
-	if !res.OK {
-		t.Fatalf("verify.Verify OK = false (%+v), want true", res.Findings)
+	if res.OK || len(res.Findings) == 0 || res.Findings[0].Code != "reference_malformed" {
+		t.Fatalf("verify.Verify = %v (%+v), want reference_malformed", res.OK, res.Findings)
 	}
-	const wantDetail = "references[0].type is not agent-action-capsule, the one artifact type this verifier accepts; Unresolved (cause: context), informational, not rejected (§5.5.5)"
-	var saw bool
-	for _, f := range res.Findings {
-		if f.Code == "reference_type_unresolved" && f.Severity == "info" && f.Detail == wantDetail {
-			saw = true
-		}
-	}
-	if !saw {
-		t.Fatalf("expected info finding reference_type_unresolved, got %+v", res.Findings)
-	}
-
-	if err := BindOpenings(
+	err = BindOpenings(
 		Party{Half: buyerBytes, Action: "buy", Terms: termsBytes},
 		Party{Half: sellerBytes, Action: "buy", Terms: termsBytes},
-	); err != nil {
-		t.Fatalf("BindOpenings = %v, want nil", err)
+	)
+	var refErr *Error
+	if !errors.As(err, &refErr) || refErr.Code != CodeHalfUnverified {
+		t.Fatalf("BindOpenings = %v, want %s", err, CodeHalfUnverified)
 	}
 }
 
 // TestResultDigestUnsafeIntegerText pins that ResultDigest with an unsafe
-// integer returns its present error text (empty Path) on main (db56e652b) and
-// on agent-action-capsule v0.31.0.
+// integer names the member in its error.
 func TestResultDigestUnsafeIntegerText(t *testing.T) {
 	_, err := ResultDigest([]byte(`{"n":9007199254740992}`))
 	if err == nil {
@@ -586,17 +595,22 @@ func TestResultDigestUnsafeIntegerText(t *testing.T) {
 	if !errors.As(err, &unsafeErr) {
 		t.Fatalf("expected *canonical.UnsafeIntError, got %T (%v)", err, err)
 	}
-	const wantErr = "unsafe integer at : outside ±9007199254740991 (§5.1)"
-	if unsafeErr.Path != "" || err.Error() != wantErr {
-		t.Fatalf("ResultDigest err = %q (Path=%q), want %q (Path=%q)", err.Error(), unsafeErr.Path, wantErr, "")
+	const wantErr = "unsafe integer at $.n: outside ±9007199254740991 (§5.1)"
+	if unsafeErr.Path != "$.n" || err.Error() != wantErr {
+		t.Fatalf("ResultDigest err = %q (Path=%q), want %q (Path=%q)", err.Error(), unsafeErr.Path, wantErr, "$.n")
 	}
 }
 
-// TestNumericDecisionIDAccepted pins that a number as decision_id is accepted
-// by BindOpenings and VerifyResult on main (db56e652b) and on
-// agent-action-capsule v0.31.0. This test holds today's answer and does not
-// state that the answer is correct.
-func TestNumericDecisionIDAccepted(t *testing.T) {
+// A decision_id that is not a string is refused, in a half and in a Result
+// capsule (actionstate#3892).
+func TestNonStringDecisionIDRefused(t *testing.T) {
+	for name, id := range map[string]any{"number": json.Number("123"), "null": nil} {
+		t.Run(name, func(t *testing.T) { testNonStringDecisionID(t, id) })
+	}
+}
+
+func testNonStringDecisionID(t *testing.T, id any) {
+	t.Helper()
 	buyerPriv, _ := testKey(41)
 	sellerPriv, _ := testKey(42)
 	refPriv, refPub := testKey(43)
@@ -612,19 +626,25 @@ func TestNumericDecisionIDAccepted(t *testing.T) {
 	}
 
 	buyerBody := testHalfBody(ad, "buyer-num-decid")
-	buyerBody["decision_id"] = json.Number("42")
-	buyerBody, buyerBytes, buyerCID := sealSHA256Capsule(t, buyerBody, buyerPriv)
+	buyerBody["decision_id"] = id
+	buyerBody, buyerBytes, _ := sealSHA256Capsule(t, buyerBody, buyerPriv)
 	_, sellerBytes, sellerCID := sealSHA256Capsule(t, testHalfBody(ad, "seller"), sellerPriv)
 
-	if res := verify.Verify(buyerBody, nil, nil); !res.OK {
-		t.Fatalf("verify.Verify(buyer) OK = false (%+v), want true", res.Findings)
+	refused := func(what string, err error, code string) {
+		t.Helper()
+		var refErr *Error
+		if !errors.As(err, &refErr) || string(refErr.Code) != code {
+			t.Fatalf("%s = %v, want %s", what, err, code)
+		}
 	}
-	if err := BindOpenings(
+	if res := verify.Verify(buyerBody, nil, nil); res.OK || len(res.Findings) == 0 || res.Findings[0].Code != "field_not_string" {
+		t.Fatalf("verify.Verify(buyer) = %v (%+v), want field_not_string", res.OK, res.Findings)
+	}
+	refused("BindOpenings", BindOpenings(
 		Party{Half: buyerBytes, Action: "buy", Terms: termsBytes},
 		Party{Half: sellerBytes, Action: "buy", Terms: termsBytes},
-	); err != nil {
-		t.Fatalf("BindOpenings = %v, want nil", err)
-	}
+	), CodeHalfUnverified)
+	_, goodBytes, goodCID := sealSHA256Capsule(t, testHalfBody(ad, "buyer"), buyerPriv)
 
 	resDocBytes, err := json.Marshal(resultOf(t, nil))
 	if err != nil {
@@ -641,17 +661,37 @@ func TestNumericDecisionIDAccepted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resBody := testResultBody(buyerCID, sellerCID, resDigest)
-	resBody["decision_id"] = json.Number("42")
+	resBody := testResultBody(goodCID, sellerCID, resDigest)
+	resBody["decision_id"] = id
 	resBody, resBytes, _ := sealSHA256Capsule(t, resBody, refPriv)
 
-	if res := verify.Verify(resBody, nil, nil); !res.OK {
-		t.Fatalf("verify.Verify(result) OK = false (%+v), want true", res.Findings)
-	}
-	if err := VerifyResult(resBytes, resDocBytes, Inputs{
-		BuyerHalf: buyerBytes, SellerHalf: sellerBytes,
+	refused("VerifyResult", VerifyResult(resBytes, resDocBytes, Inputs{
+		BuyerHalf: goodBytes, SellerHalf: sellerBytes,
 		BuyerTerms: refTermsBytes, SellerTerms: refTermsBytes,
-	}); err != nil {
-		t.Fatalf("VerifyResult = %v, want nil", err)
+	}), CodeResultUnverified)
+}
+
+// A digest_alg other than "SHA-384" or absence is refused. The input is a half
+// sealed by the earlier library, which accepted it.
+func TestUnsupportedDigestAlgRefused(t *testing.T) {
+	const half = `{"action_id":"buy/signature-pin","action_type":"fyi","assurance":{"attestation_mode":"self_attested","effect_mode":"none","ledger_mode":"standalone"},"canonicalization_id":"jcs","capsule_id":"828024f755909841525799361ed1d91fb6140a702b45c0af4065c7d0fdb3d0c3","developer":"test","digest_alg":"x","format_version":"4","key_id":"cecc1507dc1ddd7295951c290888f095adb9044d1b73d696e6df065d683bd4fc","model_attestation":{"compute_attestation":{"action_digest":"758161e34ab20102ae0de1611fb8196e22ad173b3ae94aaf8c113749a1693fd8"}},"operator":"buyer","signature":"d284584ca301270378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cecc1507dc1ddd7295951c290888f095adb9044d1b73d696e6df065d683bd4fca05820828024f755909841525799361ed1d91fb6140a702b45c0af4065c7d0fdb3d0c3584066c06b7c88156468761a3c6c876a9727fe3be246fe554170886669148dbc0bc214f4efb38c0c5bde6cc58e098d5ad65ada2b0fa06b3d42f468ed95549778d208","spec_version":"draft-mih-scitt-agent-action-capsule-05","timestamp":"2026-11-22T04:57:22.346877Z"}`
+	seller, _ := testKey(2)
+	terms := []byte(`{"item":"beans"}`)
+	var termsVal any
+	if err := json.Unmarshal(terms, &termsVal); err != nil {
+		t.Fatal(err)
+	}
+	ad, err := ActionDigest("buy", termsVal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, sellerBytes, _ := sealSHA256Capsule(t, testHalfBody(ad, "seller"), seller)
+	err = BindOpenings(
+		Party{Half: []byte(half), Action: "buy", Terms: terms},
+		Party{Half: sellerBytes, Action: "buy", Terms: terms},
+	)
+	var refErr *Error
+	if !errors.As(err, &refErr) || refErr.Code != CodeHalfUnverified {
+		t.Fatalf("BindOpenings = %v, want %s", err, CodeHalfUnverified)
 	}
 }
