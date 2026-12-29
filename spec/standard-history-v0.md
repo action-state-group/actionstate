@@ -2248,3 +2248,82 @@ anchors, one anchor given a time in another week, two checkpoints of one second,
 anchor, and a card at a later checkpoint beside the earlier one held. As
 negatives: an exact number of deals on the card, a second range, another window, a token that does
 not match the slice, and an unknown requester asking for `/9` or for the handover.
+
+## 21. `standard_history_slice/2` (proposed): an outside record of completeness
+
+**Status of this section.** Proposed text (actionstate#4212, part B). Nothing reads or writes
+`standard_history_slice/2`, it has no vectors, and no code is to be written for it before the
+product owner approves this text.
+
+A `/1` sliced card (§20) is the holder's own count: the holder can keep a sale, and the dispute on
+it, off the card. `/2` adds one thing, a **completeness statement** by an outside witness, so that
+a reader may be told that no sale the witness was told of is left out. Everything §20 says of
+`standard_history_slice/1` holds of `/2`, `/1`'s rules wherever they name the token, except where
+this section says otherwise. The token is `standard_history_slice_<currency>_<decade>/2`, and the
+card's `derivation` is `standard_history_slice/2`. `/1` is unchanged.
+
+### 21.1 How the witness learns of a sale
+
+- The agreement of a sale names the witness. **The holder signs it last**, after the buyer: it
+  cannot hold back an agreement it has not signed, and once it has signed, the buyer has both
+  signatures.
+- Either party sends the witness the SHA-256 of the signed agreement and the holder's signature
+  over it, and nothing else of the deal. The witness records the holder key, the digest and the
+  time it received them. It answers with a signed receipt of the three.
+- A **test or simulated order** is not a deal of this derivation (§20.3). A digest of one that was
+  sent makes no sale.
+- A buyer uses **one key for each holder** it deals with, so that neither the witness nor a reader
+  of two holders' cards can tell that two sales had one buyer.
+
+### 21.2 The statement
+
+The holder asks the witness for a statement about one card: it hands the witness the card and the
+whole-shelf handover the card was counted from (§11.7). The witness signs only when all of these
+hold:
+
+- the card's counts recompute from the handover (`counts_recompute`, §20.4);
+- every digest the witness holds for the holder key, received in the card's window and at or before
+  its `anchor_time`, is the agreement of a deal in the handover, or of a test or simulated order.
+
+The statement is a signed JCS object with exactly these members:
+
+| Member | Value |
+|---|---|
+| `statement` | `"standard_history_slice_complete/1"` |
+| `holder_key` | the key the card's envelope is signed with |
+| `card` | the SHA-256 of the card's octets |
+| `slice`, `anchor`, `anchor_time`, `window` | the card's own |
+| `complete` | `true`: there is no statement that says otherwise |
+| `sales`, `disputes`, `lost`, `unpaid_losses_all_ranges` | the card's own |
+| `issued_at` | the time it was signed |
+
+It carries results, never a number of sales, a digest of a deal or a party. It is at most **one day
+old**: a reader refuses it when its own time is more than 24 hours after `issued_at`, or when
+`issued_at` is before `anchor_time`.
+
+The statement travels with the card, and a reader checks it **without a call** to the witness or
+to anyone: the signature, under a witness key the reader trusts; `card` against the octets it was
+shown; the members against the card; and the age.
+
+### 21.3 What a verifier shows
+
+With a statement that passes every check, a reader adds to §20.5's words:
+
+> An outside record confirms that none is left out.
+
+Without one, or with one that fails any check, it says nothing of the kind, and shows the card as
+the holder's own count. A statement never changes a count.
+
+### 21.4 What it does not show
+
+- **Only sales the witness was told of.** A sale whose digest neither party sent, or whose
+  agreement names no witness, can be left out. A buyer that wants its sale counted sends the digest.
+- **A second store or key** (§19). The witness holds digests by holder key: a shop that sells under
+  another key has another record, and nothing here joins them.
+- **Bought volume.** Invented buyers, with real payments, raise a floor, and a witness confirms
+  them as it confirms any other. The dispute lines are what a reader can weigh.
+- **The range.** The holder still sets the amounts it signs (§20.7).
+- **The witness sees more than a reader.** It learns how many sales each holder key sent it and
+  when, and the handover (§21.2) shows it every deal. A holder chooses a witness knowing that.
+- **The witness is trusted** for what it received and when. A reader chooses the witnesses it
+  trusts; a holder cannot make its own key one of them.
