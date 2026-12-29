@@ -36,7 +36,7 @@ to a read signed with the log's own key (capsule-anchor#110).
   to two minutes delivering, enough for its two checkpoints and a backlog
   behind them.
 - On a store whose cadence has not been migrated, a deal profile's cadence log
-  grows by one entry per tick, whether or not anything happened (that is what
+  grows on every tick, whether or not anything happened (that is what
   keeps a witness from learning how many deals there are). On a current store
   the log's size tells how many deals changed. So the canary needs **a profile of its own whose only ticker is
   `deal canary run`**. On a profile that another timer also ticks, the log would keep
