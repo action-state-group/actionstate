@@ -18,7 +18,7 @@ actionstate/v0.51.0, run from published files on 2026-12-29. Nothing was sent to
 | [outcomes-report](outcomes-report.md) | outcome report, packs, judge | [#4078](https://github.com/action-state-group/actionstate/issues/4078) | nothing with the mock judge | passed with the mock judge and, on three conversations, a live Claude judge |
 | [own-log-report](own-log-report.md) | report over your agent's log | [#4079](https://github.com/action-state-group/actionstate/issues/4079) | a Claude Code log | run by hand: passed, page viewed, with findings ([#4186](https://github.com/action-state-group/actionstate/issues/4186), [#4187](https://github.com/action-state-group/actionstate/issues/4187), [#4069](https://github.com/action-state-group/actionstate/issues/4069)) |
 | [claude-code](claude-code.md) | record a Claude Code session | [#4080](https://github.com/action-state-group/actionstate/issues/4080) | signed-in agent | passed (Claude session typed by hand) |
-| [goose](goose.md) | record a Goose session | [#4081](https://github.com/action-state-group/actionstate/issues/4081) | Goose | not run |
+| [goose](goose.md) | record a Goose session | [#4081](https://github.com/action-state-group/actionstate/issues/4081) | Goose | pass, run by hand 2026-12-29 (plugin at v0.1.26) |
 | [libraries](libraries.md) | the libraries' first page | [#4082](https://github.com/action-state-group/actionstate/issues/4082) | nothing | passed |
 | [packs-authoring](packs-authoring.md) | write your own pack | [#4083](https://github.com/action-state-group/actionstate/issues/4083) | signed-in agent | outcome pack drafted and judged; terms and disclosure packs not run |
 | [witness](witness.md) | the witness | [#4084](https://github.com/action-state-group/actionstate/issues/4084) | nothing | passed with a local witness ([page](../start/witness.md), [#4070](https://github.com/action-state-group/actionstate/issues/4070)) |
@@ -48,4 +48,4 @@ Receipt page first, then the History card. Look at each at a desktop width and a
 
 ## Known limits, not filed again
 
-The v0.51.0 release notes' known issues, the open viewer and receipt issues of 28 and 29 December, and [#3940](https://github.com/action-state-group/actionstate/issues/3940) (install lines that name old versions, also the Goose page's plugin tag).
+The v0.51.0 release notes' known issues, the open viewer and receipt issues of 28 and 29 December, and [#3940](https://github.com/action-state-group/actionstate/issues/3940) (install lines that name old versions).

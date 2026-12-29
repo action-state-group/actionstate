@@ -27,7 +27,7 @@ capsulectl store init --profile $PROFILE > /dev/null
 
 ```bash
 PROJECT="$HOME/my-project"
-git -c advice.detachedHead=false clone -q --depth 1 --branch capsulectl/v0.1.26 \
+git -c advice.detachedHead=false clone -q --depth 1 --branch capsulectl/v0.1.29 \
   https://github.com/action-state-group/capsule-evidence.git "$DIR/capsule-evidence"
 if [ -e "$PROJECT/.agents/plugins/capsule-hooks" ]; then
   echo "this project already has capsule-hooks: remove it, or edit its profile name, before going on"
@@ -40,7 +40,11 @@ fi
 grep -c "$PROFILE" "$PROJECT/.agents/plugins/capsule-hooks/hooks/hooks.json"
 ```
 
-Expect `5`. Then start goose, ask `Run \`ls\` with your shell tool`, and quit goose.
+git may print `warning: refs/tags/capsulectl/v0.1.29 … is not a commit!` for this clone: the tag is an annotated one, and
+the folder it writes is that version.
+
+Expect `5`. Then start goose, ask `Run \`ls\` with your shell tool`, and quit goose. A goose with no saved
+configuration runs its own set-up first and then quits: run `goose` again.
 
 ```bash
 cd "$PROJECT" &&
@@ -76,4 +80,7 @@ The bundle, the outputs.
 
 Scripted runs (the commands fed to a shell) unless a line says typed by hand; a scripted run is not a hand run.
 
-**Not yet run.** The page clones the plugin at `capsulectl/v0.1.26`, older than the installed v0.1.29 ([#3940](https://github.com/action-state-group/actionstate/issues/3940) is the same class).
+Run by hand by a tester (Apple silicon, a new home folder; actionstate v0.51.0 and capsulectl v0.1.29, goose 1.64.0
+with a local Ollama model, 2026-12-29, this sheet at `685b24dec1`): **pass**, 2 records and `VALID`
+([#4081](https://github.com/action-state-group/actionstate/issues/4081)). The sheet then cloned the plugin at
+`capsulectl/v0.1.26`; it now names v0.1.29, the installed version, and that clone line has not been run by hand.
