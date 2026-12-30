@@ -513,12 +513,17 @@ find_chrome() { env -u CAPSULECTL_CHROME PATH="$fc/bin:$PATH" EB_CI_CACHE="$fc/c
 got=$(find_chrome FAKE_ARCH=arm64)
 chmod +x "$d/Google Chrome for Testing"
 gote=$(find_chrome FAKE_ARCH=arm64)
+rm "$d/Google Chrome for Testing"
+mkdir -p "$d/Google Chrome for Testing/x"
+gotd=$(find_chrome FAKE_ARCH=arm64)
 rm -rf "$fc/cache/chrome/199.0.0.0-mac-arm64"
 got2=$(find_chrome FAKE_ARCH=arm64)
 if [[ "$got" == "$got2" ]]; then printf 'ok   find-chrome: a newer build that is not executable is skipped\n'; else
   printf 'FAIL find-chrome: a non-executable build hid the good one: %s vs %s\n' "$got" "$got2"; fails=$((fails + 1)); fi
 if [[ "$gote" == "$got2" ]]; then printf 'ok   find-chrome: a newer build whose program is empty is skipped\n'; else
   printf 'FAIL find-chrome: an empty program hid the good one: %s vs %s\n' "$gote" "$got2"; fails=$((fails + 1)); fi
+if [[ "$gotd" == "$got2" ]]; then printf 'ok   find-chrome: a newer build whose program is a directory is skipped\n'; else
+  printf 'FAIL find-chrome: a directory hid the good one: %s vs %s\n' "$gotd" "$got2"; fails=$((fails + 1)); fi
 if [[ "$got" == "$fc/cache/chrome/155.0.8059.39-mac-arm64/"* ]]; then printf 'ok   find-chrome: the newest cached build for this platform\n'; else
   printf 'FAIL find-chrome: arm64 picked %s\n' "$got"; fails=$((fails + 1)); fi
 got=$(find_chrome FAKE_ARCH=x86_64)
@@ -2065,10 +2070,12 @@ FAKE
   chrome_sh() { env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" "$@" bash "$here/../act/chrome.sh" 1.2.3.4 2> /dev/null; }
   check "chrome.sh: a download that prints no version is refused" bash -c '! "$@"' _ env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" FAKE_PROGRAM="" bash "$here/../act/chrome.sh" 1.2.3.4
   check "chrome.sh: ... and the cached copy is left as it was" test -f "$prog" -a ! -s "$prog"
+  bad=$'#!/bin/sh\necho "Google Chrome for Testing 1.2.3.4 "\nexit 1\n'
+  check "chrome.sh: a download that names the version but fails is refused" bash -c '! "$@"' _ env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" FAKE_PROGRAM="$bad" bash "$here/../act/chrome.sh" 1.2.3.4
   got=$(chrome_sh FAKE_PROGRAM="$good")
   check "chrome.sh: an empty cached program is replaced" test "$got" = "$prog" -a -s "$prog"
   chrome_sh FAKE_PROGRAM="$good" > /dev/null
-  check "chrome.sh: a good one is not fetched again" test "$(grep -c curl "$cl/curl.log")" = 2
+  check "chrome.sh: a good one is not fetched again" test "$(grep -c curl "$cl/curl.log")" = 3
 fi
 if (cd "$cl/repo" && bash scripts/ci-local.sh --list) > "$cl/out" 2>&1; then
   check "ci-local --list: names what does not run here" grep -q 'runner always.yml/win (windows-latest)' "$cl/out"

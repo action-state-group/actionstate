@@ -16,9 +16,9 @@ esac
 cache="${EB_CI_CACHE:-$HOME/Library/Caches/evidencebook-ci}/chrome"
 dir="$cache/$version-$plat"
 bin="$dir/chrome-$plat/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
-# works PROGRAM: it names the asked version. The exit status alone says nothing:
-# bash runs an empty executable file as an empty script, which exits 0.
-works() { [[ " $("$1" --version 2> /dev/null) " == *" $version "* ]]; }
+# works PROGRAM: --version succeeds and names the asked version. The exit status
+# alone says nothing: bash runs an empty executable file as an empty script.
+works() { local out; out=$("$1" --version 2> /dev/null) && [[ " $out " == *" $version "* ]]; }
 if ! works "$bin"; then
   mkdir -p "$cache"
   lock="$dir.lock"
