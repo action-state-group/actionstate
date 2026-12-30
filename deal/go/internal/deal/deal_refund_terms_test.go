@@ -57,6 +57,7 @@ func TestAPayCheckTakesTheShopsOwnValuesInItsRefundTerms(t *testing.T) {
 		"a link ending a sentence":        "See https://kettle.example.",
 		"a link in quotation marks":       "See \u201chttps://kettle.example\u201d.",
 		"a link before a no-break space":  "Voir https://kettle.example\u00a0!",
+		"a link in capitals":              "See HTTPS://kettle.example/returns.",
 		"a shop's return address":         "Send returns to 9 Dock Road, Leeds.",
 		"the name":                        "Kettle Shop takes returns in 30 days.",
 		"another number":                  "Call +1 212 555 0199 to return.",
@@ -189,12 +190,18 @@ func TestTheShopsCopyTakesItsOwnValuesInRefundTerms(t *testing.T) {
 		"a refund page elsewhere": {terms: "Write to returns@kettle.example.", policy: "https://policies.example.net/refunds"},
 		"a lookalike":             {terms: "Write to returns@kettle.example.other.test.", policy: kettlePolicy},
 		"a card number":           {terms: "Pay back to 4111 1111 1111 1111.", policy: kettlePolicy},
+		"their number run on":     {terms: "Call +1 212 555 0199. 7 days for returns.", policy: kettlePolicy, told: "212 555 0199"},
+		"a short code":            {terms: "Your refund code is 12 34 56 78.", policy: kettlePolicy},
 		"their email":             {terms: "Write to ann@kettle.example.", policy: kettlePolicy, told: "ann@kettle.example"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			id, _ := kettleDeal(t, c.terms, c.policy)
 			if c.told != "" {
-				tell(t, id, "email", c.told)
+				class := "email"
+				if !strings.Contains(c.told, "@") {
+					class = "phone"
+				}
+				tell(t, id, class, c.told)
 			}
 			dealRun(t, "tick", "--now")
 			out, err := share(t, id, "counterparty")

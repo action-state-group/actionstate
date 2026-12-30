@@ -28,7 +28,7 @@ import (
 const refundTermsCondition = "refund_terms"
 
 var (
-	termsLink  = regexp.MustCompile(`https?://[^\s\p{Z}"<>]+`)
+	termsLink  = regexp.MustCompile(`(?i)https?://[^\s\p{Z}"<>]+`)
 	termsEmail = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*[A-Za-z0-9]`)
 	termsPhone = regexp.MustCompile(`\+?\(?\d[\d\s().-]{6,}\d`)
 	termsDate  = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
@@ -184,6 +184,19 @@ func standsWhole(text, value string) bool {
 	return regexp.MustCompile(`(^|` + part + `)` + regexp.QuoteMeta(value) + `($|` + part + `)`).MatchString(text)
 }
 
+// holdsNumberOf is whether run, which may join a number to digits after it,
+// holds the last nine digits of a number written in own.
+func holdsNumberOf(run, own string) bool {
+	all := digitsOf(run)
+	return slices.ContainsFunc(termsPhone.FindAllString(own, -1), func(m string) bool {
+		d := digitsOf(m)
+		if len(d) > 9 {
+			d = d[len(d)-9:]
+		}
+		return len(d) >= 7 && strings.Contains(all, d)
+	})
+}
+
 // isOwn is whether value is one the person also holds as their own. A phone
 // number is compared by its last nine digits, so a country code does not hide
 // it, and an email address or a name whole.
@@ -193,7 +206,7 @@ func (h personHeld) isOwn(value string, phone bool) bool {
 		d = d[len(d)-9:]
 	}
 	for _, o := range slices.Concat(h.values, h.words) {
-		if phone && len(d) >= 7 && strings.Contains(digitsOf(o), d) || !phone && standsWhole(o, value) {
+		if phone && len(d) >= 7 && (strings.Contains(digitsOf(o), d) || holdsNumberOf(value, o)) || !phone && standsWhole(o, value) {
 			return true
 		}
 	}
@@ -326,7 +339,8 @@ func shopRefundTerms(payload []byte, events []sealedEvent, ev dealEvent) (cut []
 // own; a run that reads as a card number, or is too long for a phone, stays.
 func cutPhones(text string) string {
 	return termsPhone.ReplaceAllStringFunc(text, func(m string) string {
-		if termsDate.MatchString(m) || len(digitsOf(m)) > 15 || gateCardNumber([]byte(m)) {
+		// Under ten digits may be a code the person was sent, not a phone.
+		if n := len(digitsOf(m)); termsDate.MatchString(m) || n < 10 || n > 15 || gateCardNumber([]byte(m)) {
 			return m
 		}
 		return "-"
