@@ -1,0 +1,597 @@
+{
+ "description": "x-deal-v1 value_band (actionstate#4384): the currency and decade of the smaller of price_minor times quantity (1 when absent) and what the buyer's rows owe. Go, Rust and Python read these cases.",
+ "cases": [
+  {
+   "name": "one unit, no rows",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000
+   },
+   "rows": [],
+   "value_band": {
+    "currency": "USD",
+    "decade": 2
+   }
+  },
+  {
+   "name": "two units",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [],
+   "value_band": {
+    "currency": "USD",
+    "decade": 3
+   }
+  },
+  {
+   "name": "two units, rows owe the total",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 160000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 3
+   }
+  },
+  {
+   "name": "rows owe less than price times quantity",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 1000,
+    "quantity": 1000
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 1000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 1
+   }
+  },
+  {
+   "name": "rows owe more than price times quantity",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 1000
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 900000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 1
+   }
+  },
+  {
+   "name": "buyer rows are added up",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 90000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    },
+    {
+     "id": "r1",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 70000
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 3
+   }
+  },
+  {
+   "name": "a row with another member still counts",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 1000,
+      "currency": "usd",
+      "note": "x"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 1
+   }
+  },
+  {
+   "name": "seller rows do not count",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "seller",
+     "owed": {
+      "amount_minor": 100,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 3
+   }
+  },
+  {
+   "name": "a row with no amount does not count",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 3
+   }
+  },
+  {
+   "name": "no price: the rows",
+   "terms": {
+    "currency": "USD"
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 160000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 3
+   }
+  },
+  {
+   "name": "no currency in the terms: the rows'",
+   "terms": {
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 160000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 3
+   }
+  },
+  {
+   "name": "no currency anywhere",
+   "terms": {
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [],
+   "value_band": null
+  },
+  {
+   "name": "rows in another currency",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 160000,
+      "currency": "EUR"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": null
+  },
+  {
+   "name": "rows in two currencies",
+   "terms": {
+    "price_minor": 80000,
+    "quantity": 2
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 1,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    },
+    {
+     "id": "r1",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 1,
+      "currency": "EUR"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": null
+  },
+  {
+   "name": "price times quantity overflows",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 9007199254740991,
+    "quantity": 9007199254740991
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 100,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": null
+  },
+  {
+   "name": "the rows' sum overflows",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 100
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 9000000000000000000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    },
+    {
+     "id": "r1",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 9000000000000000000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": null
+  },
+  {
+   "name": "rows owe nothing",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 0,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": null
+  },
+  {
+   "name": "zero price",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 0
+   },
+   "rows": [],
+   "value_band": null
+  },
+  {
+   "name": "no price, no rows",
+   "terms": {
+    "currency": "USD"
+   },
+   "rows": [],
+   "value_band": null
+  },
+  {
+   "name": "one row past int64",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 9223372036854775808,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": null
+  },
+  {
+   "name": "a row of exactly the most int64",
+   "terms": {
+    "currency": "USD"
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 9223372036854775807,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 16
+   }
+  },
+  {
+   "name": "rows' currencies differ only in case, lower first",
+   "terms": {
+    "price_minor": 80000
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 50000,
+      "currency": "usd"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    },
+    {
+     "id": "r1",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 50000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 2
+   }
+  },
+  {
+   "name": "rows' currencies differ only in case, upper first",
+   "terms": {
+    "price_minor": 80000
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 50000,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    },
+    {
+     "id": "r1",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 50000,
+      "currency": "usd"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": {
+    "currency": "USD",
+    "decade": 2
+   }
+  }
+ ]
+}
