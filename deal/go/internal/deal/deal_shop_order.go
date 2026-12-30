@@ -137,7 +137,7 @@ func approvedIn(cb *xdealv1.CheckBody) (approvedOrder, error) {
 		}
 	}
 	if cb.AmountMinor == nil || a.currency == "" || a.item == "" || a.sku == "" || a.quantity == 0 {
-		return a, cli.InputError("this check does not say enough to compare an order with: it needs the amount, and in its terms the currency, item, quantity and conditions." + shopSKUCondition + " (the article number), as deal shop cart printed them. Run deal check again with them")
+		return a, cli.InputError("this check does not say enough to compare an order with: it needs the amount, and in its terms the currency, item, quantity and conditions." + shopSKUCondition + " (the article number), as deal shop cart printed them. No order can rest on it")
 	}
 	return a, nil
 }
@@ -323,7 +323,7 @@ func (b *shopBuy) mayOrder(ctx context.Context) error {
 		return err
 	}
 	if send == nil {
-		return no("the payment is not recorded as sent yet. Run deal settle --sent first")
+		return no("the payment is not recorded as sent yet (deal settle --sent records it)")
 	}
 	var ref struct {
 		Origin string `json:"origin"`
