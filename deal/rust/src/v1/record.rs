@@ -55,6 +55,7 @@ pub enum Body {
     SentMessage(SentMessageBody),
     /// An evidence record whose body names a role (actionstate#3559).
     OutsideWord(OutsideWordBody),
+    ApprovalNotice(ApprovalNoticeBody),
 }
 
 macro_rules! bodies {
@@ -117,6 +118,7 @@ bodies! {
     SaleUnpost => TYPE_SALE_UNPOST,
     CounterpartyProfile => TYPE_COUNTERPARTY_PROFILE,
     SentMessage => TYPE_SENT_MESSAGE,
+    ApprovalNotice => TYPE_APPROVAL_NOTICE,
 }
 
 /// The values of a record's `counterparty_class` (AAC standard-history §7).

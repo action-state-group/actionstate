@@ -99,8 +99,8 @@ pub use report_bundle::{
 };
 pub use report_verify::{report_pair, verify_report, ReportRead, STAGE_REPORT};
 pub use sent::{
-    pair, payment_rows, terms_leg, verify_sent, OfferContext, Sent, SENT_SUFFIX, SETTLEMENT_MEMBER,
-    SETTLEMENT_VERSION, STAGE_SENT,
+    match_notice, pair, payment_rows, terms_leg, verify_sent, NoticePayment, OfferContext, Sent,
+    SENT_SUFFIX, SETTLEMENT_MEMBER, SETTLEMENT_VERSION, STAGE_SENT,
 };
 #[cfg(feature = "shelf")]
 pub use shelf_status::{

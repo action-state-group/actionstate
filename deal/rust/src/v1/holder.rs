@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use super::book::verify_book;
 use super::case_book::{case_log_id, CASE_LOG_PREFIX};
-use super::check::record_digest;
+use super::check::{record_digest, ref_to};
 use super::names::*;
 use super::record::{decode, Body, Record};
 use super::sent::verify_sent;
@@ -459,6 +459,27 @@ impl ReceiveProfile {
         };
         let o = self.ours()?;
         if r.log_id.starts_with(SENT_LOG_PREFIX) {
+            if let Body::ApprovalNotice(n) = &rec.body {
+                // From the buyer our agreement names, about the agreement of
+                // theirs that we hold.
+                let Some(a) = o.agreement(&rec.block.deal_id).filter(|a| {
+                    a.role == ROLE_SELLER && a.counterparty_key.value() == Some(&r.sender_key)
+                }) else {
+                    return Ok(false);
+                };
+                return Ok(shelf.held_by_deal(&rec.block.deal_id)?.iter().any(|h| {
+                    h.received.sender_key == r.sender_key
+                        && h.received.position == 1
+                        && verify_book(&h.record).is_ok_and(|b| {
+                            ref_to(&b.digest) == n.agreement
+                                && b.record.agree().is_some_and(|theirs| {
+                                    theirs.kind == KIND_AGREEMENT
+                                        && theirs.offer == a.offer
+                                        && theirs.role != a.role
+                                })
+                        })
+                }));
+            }
             let Some(ag) = rec.agree() else {
                 return Ok(false);
             };

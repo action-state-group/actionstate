@@ -180,3 +180,25 @@ func TestApprovalNoticeReceived(t *testing.T) {
 		assert.Equal(t, want, n.Signature)
 	}
 }
+
+// The admission of a notice, as a holder transcript (TestHolderTranscripts),
+// so Rust and Python run the same receives.
+func testApprovalNoticeAdmitted(t *testing.T) {
+	d := newPaymentDeal(t, nil, true)
+	d.seller.receive(d.offerPair, nil)
+	notice := d.buyer.sendOfferWith(d.notice(t, '1', SaysApprovedWithinLimit), nil)
+	_, err := d.seller.receiveRaw(notice, nil)
+	require.ErrorIs(t, err, evidencebook.ErrRefused, "before the buyer's agreement is held")
+	d.seller.receive(d.buyerAgPair, nil)
+	stranger := newParty(t, "adjudicator").sendOfferWith(d.notice(t, '1', SaysApprovedWithinLimit), nil)
+	_, err = d.seller.receiveRaw(stranger, nil)
+	require.ErrorIs(t, err, evidencebook.ErrRefused, "another key")
+	assert.True(t, d.seller.receive(notice, nil).Record.Stored)
+	assert.True(t, d.seller.receive(notice, nil).Record.Duplicate)
+	second := d.buyer.sendOfferWith(d.notice(t, '2', SaysApprovedOrAllowed), nil)
+	sent, err := VerifySent(second, nil)
+	require.NoError(t, err)
+	assert.True(t, d.seller.receive(withSignatures(t, second, `[{"record_digest":"`+sent.Digest+`"}]`), nil).Record.Stored)
+	_, err = d.seller.receiveRaw(withSignatures(t, d.offerPair, `[]`), nil)
+	require.Error(t, err, "only a notice's pair carries person signatures")
+}

@@ -276,6 +276,21 @@ pub struct SentMessageBody {
     pub content_commitment: String,
 }
 
+/// An approval_notice record's body (PROFILE §5): the buyer's own agreement,
+/// the check of the payment, the approval that authorized it, what the check
+/// was about to pay, and what the buyer's agent says of the person's
+/// approval. It holds no limit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApprovalNoticeBody {
+    pub agreement: Ref,
+    pub check: Ref,
+    pub approval: Ref,
+    pub amount_minor: i64,
+    pub currency: String,
+    pub says: String,
+}
+
 /// An agree record's body: an agreement, a decline or a cancellation, told
 /// apart by `kind` (§3.3, §3.5).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

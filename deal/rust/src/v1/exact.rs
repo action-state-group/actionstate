@@ -153,6 +153,13 @@ pub(crate) const SENT_PAIR: Spec = Spec::Obj(&[
     ("agent_input", Spec::Leaf),
     ("public_key", Spec::Leaf),
 ]);
+/// A sent pair on its own: an approval notice's may carry person signatures.
+pub(crate) const SENT_PAIR_SIGNED: Spec = Spec::Obj(&[
+    ("record", Spec::Leaf),
+    ("agent_input", Spec::Leaf),
+    ("public_key", Spec::Leaf),
+    ("person_signatures", Spec::Leaf),
+]);
 pub(crate) const BOOK_PAIR: Spec = Spec::Obj(&[
     ("record", Spec::Leaf),
     ("header", Spec::Leaf),
