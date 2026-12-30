@@ -372,7 +372,7 @@ Then check that nothing of the demo is left running. The line lists any program 
 ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-commerce-demo" | grep -Ev "^ *[0-9]+ +(-?(/[^ ]*/)?(sh|bash|zsh) -c |tmux new -s ard( -c [^ ]+)?( (bash )?[^ ]*/setup\.sh( .*)?)?$)"
 ```
 
-**Expect:** nothing printed. If lines appear, each is a program of the demo still running and starts with its process number: end it with `kill <that number>` and run the check again.
+**Expect:** nothing printed. If lines appear, each is a program of the demo still running and starts with its process number: after the number is its command. If it is the demo (not, say, your own editor or a log viewer open on the demo's files), end it with `kill <that number>` and run the check again.
 
 Optionally remove the demo entirely: `rm -rf ~/ard-demo ~/.config/ard-commerce-goose`.
 

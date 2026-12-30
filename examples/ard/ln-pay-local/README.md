@@ -54,7 +54,7 @@ Needs a current stable Rust toolchain (the crate uses edition 2024).
 cargo install --locked --path examples/ard/ln-pay-local   # from the root of an actionstate checkout
 ```
 
-or `cargo build --release` in a checkout. The pinned `Cargo.lock` matters: the `lexe` crates are released together
+or `cargo build --release` inside `examples/ard/ln-pay-local/`. The pinned `Cargo.lock` matters: the `lexe` crates are released together
 and a mixed set of versions does not compile.
 
 ## Try it with two wallets

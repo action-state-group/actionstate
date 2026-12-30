@@ -11,7 +11,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import envhelp
 
 HERE = Path(__file__).resolve().parents[1]
 RUNBOOK = (HERE / "RUNBOOK.md").read_text()
