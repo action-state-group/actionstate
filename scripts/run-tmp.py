@@ -219,9 +219,8 @@ def ramdisk(command):
                 os.makedirs(root, mode=0o700, exist_ok=True)
                 sweep_disks(root)  # first: a killed run's disk holds memory this run may need
                 free = free_memory()
-                least = int(env.get("CAPSULE_TEST_RAMDISK_MIN_FREE") or MIN_FREE)  # in bytes; its own test sets it
-                if free < least:
-                    raise OSError(f"{free / 1024 ** 3:.1f} GiB of memory free, under {least / 1024 ** 3:.0f}")
+                if free < MIN_FREE:
+                    raise OSError(f"{free / 1024 ** 3:.1f} GiB of memory free, under {MIN_FREE // 1024 ** 3}")
                 folder = tempfile.mkdtemp(prefix="r.", dir=root)
                 sectors = SECTORS - random.SystemRandom().randrange(SPREAD)
                 new = os.path.join(folder, ".lease.new")

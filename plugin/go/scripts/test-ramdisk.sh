@@ -27,7 +27,18 @@ fail() {
   printf 'test-ramdisk: %s\n' "$1" >&2
   exit 1
 }
-ramdisk() { python3 "$runtmp" ramdisk -- "$@"; }
+# run-tmp.py's ramdisk with another memory floor, set here only: a real run has no way to lower it. Its cases write a
+# few bytes, so by default they ask for no free memory and do not depend on what is free right now.
+harness=$work/ramdisk.py
+cat >"$harness" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("run_tmp", sys.argv[1])
+run_tmp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(run_tmp)
+run_tmp.MIN_FREE = int(sys.argv[2])
+sys.exit(run_tmp.ramdisk(sys.argv[3:]))
+PY
+ramdisk() { python3 "$harness" "$runtmp" "${least:-0}" "$@"; }
 disks() { mount | grep -c " on /private$base/r\." || true; }
 # shellcheck disable=SC2016 # expands in the command under test
 show='printf "%s" "${EB_TEST_TMPDIR:-none}"'
@@ -123,12 +134,9 @@ if [[ "$(uname -s)" != Darwin || "$opted_out" == 0 ]]; then
   exit 0
 fi
 
-out=$(CAPSULE_TEST_RAMDISK_MIN_FREE=1099511627776000 ramdisk bash -c 'echo "${EB_TEST_TMPDIR:-none}"')
+out=$(least=1099511627776000 ramdisk bash -c 'echo "${EB_TEST_TMPDIR:-none}"')
 [[ "$out" == *"GiB of memory free, under"*$'\n'none ]] || fail "with little memory free, got: $out"
 [[ "$(disks)" == 0 ]] || fail "a disk was made with little memory free"
-
-# These cases write a few bytes, so they need no memory to spare and do not depend on what is free right now.
-export CAPSULE_TEST_RAMDISK_MIN_FREE=0
 
 out=$(ramdisk bash -c 'touch "${EB_TEST_TMPDIR:?no disk}/a" && mount | grep -c " on $EB_TEST_TMPDIR (hfs"')
 [[ "$out" == 1 ]] || fail "no file system of its own: $out"
@@ -140,13 +148,13 @@ ramdisk bash -c 'exit 7' || st=$?
 
 # A second run sweeps while the first holds its disk, and leaves it.
 out=$(ramdisk bash -c 'export first=${EB_TEST_TMPDIR:?no disk}; touch "$first/mine"
-  python3 "$1" ramdisk -- bash -c "[[ \$EB_TEST_TMPDIR != \$first && -f \$first/mine ]] &&
-    mount | grep -q \" on \$EB_TEST_TMPDIR (hfs\" && echo two" && [[ -f "$first/mine" ]] && echo kept' _ "$runtmp")
+  python3 "$1" "$2" 0 bash -c "[[ \$EB_TEST_TMPDIR != \$first && -f \$first/mine ]] &&
+    mount | grep -q \" on \$EB_TEST_TMPDIR (hfs\" && echo two" && [[ -f "$first/mine" ]] && echo kept' _ "$harness" "$runtmp")
 [[ "$out" == two$'\n'kept ]] || fail "a concurrent run did not get a disk of its own and leave the first: $out"
 [[ "$(disks)" == 0 ]] || fail "concurrent runs left a disk"
 
 # An interrupt: the command gets the signal and the disk is ejected.
-python3 "$runtmp" ramdisk -- bash -c 'touch "$1"; exec sleep 60' _ "$work/up" &
+python3 "$harness" "$runtmp" 0 bash -c 'touch "$1"; exec sleep 60' _ "$work/up" &
 killed=$!
 for _ in $(seq 300); do [[ -f "$work/up" ]] && break; sleep 0.1; done
 kill -TERM "$killed"
@@ -174,7 +182,7 @@ rmdir "$base/other"
 
 # Killed outright: the disk stays while a child holds its lease, and the next run takes it back after.
 rm -f "$work/up"
-python3 "$runtmp" ramdisk -- bash -c 'echo $$ >"$1"; exec sleep 60' _ "$work/up" &
+python3 "$harness" "$runtmp" 0 bash -c 'echo $$ >"$1"; exec sleep 60' _ "$work/up" &
 killed=$!
 for _ in $(seq 300); do [[ -s "$work/up" ]] && break; sleep 0.1; done
 child=$(cat "$work/up")
