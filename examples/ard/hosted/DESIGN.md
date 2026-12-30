@@ -1,11 +1,11 @@
-# Hosting Alder and Kestrel on Cloud Run (evidencebook-skills#526)
+# Hosting Aldermoss and Kestrelwick on Cloud Run (evidencebook-skills#526)
 
 Status: plan, before code. Stacked on `claude/eskills-dnsaid-discovery` (#524). Everything here lives in `examples/ard/hosted/`;
 what the buyer side must change (other lane's files) is listed under "Requests to the discovery lane".
 
 ## 0. What is hosted, and what is not
 
-Each seller (Alder, Kestrel) is one Cloud Run service (project `fluxxom`, `us-central1`) that runs the existing code:
+Each seller (Aldermoss, Kestrelwick) is one Cloud Run service (project `fluxxom`, `us-central1`) that runs the existing code:
 `seller_mcp.SellerEndpoint` (signed MCP endpoint, #524), the seller's ARD entry and signed evidence commitment
 (`discovery.SellerOrigin`), and the seller's capsulectl-deal profile (`flow.SellerAgent` steps). The guest runs only the
 buyer side (Maya, her local stage with the registry/catalog stand-ins and her own local adjudicator profile). The rail is
@@ -219,7 +219,7 @@ Result of the relocation test (real `capsulectl-deal` v0.1.3 via the demo's `Par
 path names that path in its profile yaml (`.config/capsule/profiles/ard-<seller>.yaml`, the signing-seed path), so a copy
 restored elsewhere fails once the original is gone ("cannot read the secret file ... homeA/alder/deal/signing.seed"). Therefore
 `state.pack` records the root it packed at and `state.unpack` rewrites it in the profile yaml; the container also uses one
-fixed state root. Measured with the real binaries and the entrypoint (`tests/hand_guests.py` (then `hand_two_guests.py`), witness off so no network, Kestrel's 10 sample
+fixed state root. Measured with the real binaries and the entrypoint (`tests/hand_guests.py` (then `hand_two_guests.py`), witness off so no network, Kestrelwick's 10 sample
 deals): the seeded base is 1.9 MB; a guest's book object after a full deal (offer, agreement, payment, delivery, both
 statements) is 2.0 to 2.1 MB; a whole guest deal took 3 s of requests; two guests at once ran through the real server with each
 seeing only its own deal. So a snapshot per changed round is about 2 MB and the per-book byte budget (now 48 MiB, for 100 deals' growth) is many times the real size.
@@ -228,7 +228,7 @@ crashes Go itself, an environment artifact) and run against the seeded base: `/h
 capsulectl v0.1.3 and capsule-engine go/v0.8.0, the public `ard.json` is served, an unsigned MCP request gets 401, the process is
 non-root, and two guests at once each completed a full deal against it over signed MCP (16 s). That build also found that
 capsule-engine needs Go 1.27 (the Dockerfile had 1.24). Not built or run: the `linux/amd64` image Cloud Run runs.
-Not measured: the same with the hosted witness (each stamp adds its network time), Alder's 15 deals, and a card that counts the
+Not measured: the same with the hosted witness (each stamp adds its network time), Aldermoss's 15 deals, and a card that counts the
 guest's own deal: by the card code a /3 card counts a deal once the witness has timed any of its records
 (`deal/go/internal/deal/deal_standard_history3.go:276-289`, else it is left out as `no_witness_time`), and counts it as
 undecided, "not final yet", while its rows are `agreed_so_far` inside the contest window (`rowstatus/rowstatus.go:24`,
@@ -338,7 +338,7 @@ accepted for that chain, so the first fork to stamp advanced the chain and every
 the second book returned `pending: [{reason: "witness_error", text: "not delivered: the witness refused it again after a retry, as not continuing
 the checkpoint it last accepted (HTTP 409) ..."}]`. A /3 card leaves a deal out when the witness has timed none of its records
 (`deal/go/internal/deal/deal_standard_history3.go:276-289`), so guest B's deal was never counted (`in_window` of 11, counted 10) while guest A's
-was (11 counted, 1 undecided). The same showed on the live Alder and Kestrel. No step raised: the refusal is inside the tick result, which is why
+was (11 counted, 1 undecided). The same showed on the live Aldermoss and Kestrelwick. No step raised: the refusal is inside the tick result, which is why
 the service log was silent; the service now logs each `pending` entry (its checkpoint and reason) to stdout.
 
 **What is built instead.** One shared book per seller (`live/<seller>.tar`; `ARD_HOSTED_BOOK=shared`, the only mode `server.py` serves), one lock,
@@ -389,7 +389,7 @@ most one file of each kind a buyer hands a seller (`wire.TO_SELLER`, each replac
 - `deal_list`, `deal_get`, `deal_withdraw` reach only the deals bound to the guest's own signing key (tested with two guests in one book).
 - `deal_allowance` counts only the caller's own deals; its `refusal` can say the book is full, which the card's counts already show.
 - `ard_get` serves only `/.well-known/ard.json`, `/commitments/...` and `/cards/<seller>.json`. The card is the seller's shared card bundle:
-  counts, price bands, the witness anchor. A card read from the hosted Kestrel contains no deal id (0 matches of `deal-<hex>` in its 8 kB), and
+  counts, price bands, the witness anchor. A card read from the hosted Kestrelwick contains no deal id (0 matches of `deal-<hex>` in its 8 kB), and
   `tests/hand_guests.py` asserts that no guest's deal id appears in the card text. The seller's outbox, inbox, receipts and every counterparty copy
   are under `stage/` and are never served.
 - A guest sees how many deals the seller has and how they stand ("not final yet"), which also shows that other guests dealt; it never gets
@@ -407,8 +407,8 @@ the minute and the card counts a deal agreed before its checkpoint's minute), so
 it read only the quoted rulings and ran nothing). The real Sherlock2's review of the same wording is held by Ethan's 2026-11-29 instruction until
 the end-to-end test has passed, and is owed after it; the twin's and her answers are both to be logged. The wording as it stands after the twin's changes:
 1. On a hosted seller's screen and listing: "Demo seller run by Action State, not an independent business. Payment is simulated and no money moves;
-   its first N deals are sample history made before the guest run. It is replaced after 100 guest deals." (N is the seller's real count: 10 for Kestrel,
-   15 for Alder.) The twin: "on a demo domain" tells a first-time guest nothing, so what is made up is said instead, and the limit is stated once here.
+   its first N deals are sample history made before the guest run. It is replaced after 100 guest deals." (N is the seller's real count: 10 for Kestrelwick,
+   15 for Aldermoss.) The twin: "on a demo domain" tells a first-time guest nothing, so what is made up is said instead, and the limit is stated once here.
 2. After a deal, on the guest's screen: "Your deal is on this seller's card within about a minute. Its record keeps a 7-day dispute window, so until
    then it counts as not final. You cannot dispute a deal in the guest
    run. It counts as final after 7 days; this demo cannot show you that, and the seller may be replaced before then. This seller's history is shared by

@@ -118,7 +118,7 @@ def test_a_payment_statement_that_failed_to_go_out_for_a_held_delivery_is_sent_n
 
 def test_a_hosted_seller_ships_in_full_and_says_both_rows_met_where_the_local_kestrel_ships_short(tmp_path, monkeypatch):
     """#693 (Sherlock2, 2026-12-01): a hosted guest cannot dispute, so every hosted seller ships 200 of 200; the local run keeps
-    Kestrel's short delivery and the statement its dispute rests on (RUNBOOK.md Run 6)."""
+    Kestrelwick's short delivery and the statement its dispute rests on (RUNBOOK.md Run 6)."""
     performed = []
     monkeypatch.setattr(_Party, "perform", lambda self, deal_id, check, observed, states: performed.append((observed, states)) or
                         str(self.dir / "act.json"))

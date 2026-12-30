@@ -8,7 +8,7 @@ import pytest
 import receipt
 
 
-def _copy(name="Alder Print Co.", domain="alder.test", opening=True):
+def _copy(name="Aldermoss Badge Works", domain="alder.test", opening=True):
     seller = {"name": {"nonce": "n" * 64, "text": name}}
     if domain is not None:
         seller["domain"] = {"nonce": "d" * 64, "text": domain}
@@ -17,9 +17,9 @@ def _copy(name="Alder Print Co.", domain="alder.test", opening=True):
 
 
 def test_the_copys_name_and_domain():
-    assert receipt.sealed_seller(_copy()) == "Alder Print Co. (alder.test)"
-    assert receipt.sealed_seller(_copy(), domain=False) == "Alder Print Co."
-    assert receipt.sealed_seller(_copy(domain=None)) == "Alder Print Co."
+    assert receipt.sealed_seller(_copy()) == "Aldermoss Badge Works (alder.test)"
+    assert receipt.sealed_seller(_copy(), domain=False) == "Aldermoss Badge Works"
+    assert receipt.sealed_seller(_copy(domain=None)) == "Aldermoss Badge Works"
 
 
 @pytest.mark.parametrize("copy", [

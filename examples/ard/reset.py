@@ -414,7 +414,7 @@ def trust_hash(recipe: dict) -> str:
     disallowed ``envs`` too), so any recipe outside the demo's shape is refused rather than guessed: only stdio
     extensions with a description, non-empty ``args`` and no ``envs`` or ``env_keys``. Checked against real files: it
     gave the names of the three trust files Goose Desktop 1.59.2 made when the demo's windows were trusted in a
-    by-hand run at evidencebook-skills a4e554d (2026-11-25 02:03 CST; Alder 0d856bd5…, Kestrel 0c0d25da…, Maya
+    by-hand run at evidencebook-skills a4e554d (2026-11-25 02:03 CST; Aldermoss 0d856bd5…, Kestrelwick 0c0d25da…, Maya
     673ea9e2…), and the fixture test checks one more."""
     r = {"version": "1.0.0", **recipe}
     out = {k: r[k] for k in _RECIPE_KEYS if k in r}
@@ -464,7 +464,7 @@ def clear_recipe_trust(root: Path, user: Path | None = None) -> int:
 #: The stage's ports beside its own: each seller's origin and each seller's MCP endpoint. Here, not in stage.py, so a
 #: reset reads them with no evidencebook checkout; stage.py listens on the same ones.
 #: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818; cast.SCENARIO, read here from the environment since a reset imports
-#: no cast) has Tallbrook and Sparrow on the same offsets.
+#: no cast) has Brackwillow Desk Supply and Marlowick on the same offsets.
 _B = os.environ.get("ARD_SCENARIO") == "b"
 SELLER_PORT_OFFSETS = {"tallbrook": 10, "sparrow": 11} if _B else {"alder": 10, "kestrel": 11}
 MCP_PORT_OFFSETS = {"tallbrook": 20, "sparrow": 21} if _B else {"alder": 20, "kestrel": 21}

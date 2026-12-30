@@ -53,7 +53,7 @@ def said(answer: str) -> mt.ElicitResult:
 
 def test_only_the_pay_answer_approves(monkeypatch):
     window(monkeypatch, said("Pay"))
-    assert pay_dialog("Pay Alder 289 msat") is True
+    assert pay_dialog("Pay Aldermoss 289 msat") is True
 
 
 @pytest.mark.parametrize("answer,took,expected", [
@@ -203,7 +203,7 @@ def test_quotes_in_the_words_are_shown_as_they_are_sealed(monkeypatch):
 
 def test_the_dialog_names_no_demo(monkeypatch):
     asked = window(monkeypatch, said("Cancel"))
-    pay_dialog("Pay Alder Print Co. 289 msat over Lightning: this moves real money.")
+    pay_dialog("Pay Aldermoss Badge Works 289 msat over Lightning: this moves real money.")
     assert asked[0][0].startswith("Approve this payment.") and "demo" not in asked[0][0].lower()
 
 
@@ -252,7 +252,7 @@ def call(answer, timeout_s: float = 30, meta: dict | None = None):
     async def run():
         async with Client(ds.server, mode="legacy", elicitation_callback=elicit) as client:
             with anyio.fail_after(timeout_s):
-                result = await client.call_tool("ard_test_dialog", {"words": "Pay Alder 289 msat"}, meta=meta)
+                result = await client.call_tool("ard_test_dialog", {"words": "Pay Aldermoss 289 msat"}, meta=meta)
         return result.content[0].text, forms
     return anyio.run(run)
 
@@ -260,7 +260,7 @@ def call(answer, timeout_s: float = 30, meta: dict | None = None):
 def test_the_form_reaches_the_window_and_its_answer_comes_back():
     text, forms = call(lambda p: said("Pay"))
     assert text == "yes" and len(forms) == 1
-    assert forms[0].message == "Approve this payment. Pay Alder 289 msat."
+    assert forms[0].message == "Approve this payment. Pay Aldermoss 289 msat."
     assert forms[0].requested_schema["properties"][ds.ANSWER_FIELD]["default"] == "Cancel"
 
 
@@ -438,7 +438,7 @@ def no_form(monkeypatch):
 def ard_test_typed() -> None:
     """A tool that asks one dialog, for these tests only."""
     print("before the question")
-    how = ds.dialog_answer("Approve this payment", "Pay Kestrel Print 1,000 msat.", "Buy anyway", "Don't buy")
+    how = ds.dialog_answer("Approve this payment", "Pay Kestrelwick Badge Works 1,000 msat.", "Buy anyway", "Don't buy")
     print(f"answer: {how}{ds.typed_note()!r}")
 
 
@@ -536,7 +536,7 @@ def test_under_claude_code_every_dialog_is_asked_by_typed_reply_without_a_form(m
 
 
 def test_under_claude_code_a_scenario_b_seller_s_dialog_is_asked_by_typed_reply_without_a_form(monkeypatch, record):
-    # #2044 on a seller window: the tester's hand run of #1920 found Tallbrook's terms-file question tried as a form and
+    # #2044 on a seller window: the tester's hand run of #1920 found Brackwillow Desk Supply's terms-file question tried as a form and
     # declined first (agent.log "dialog 'Your offer-terms file' not shown: 'decline'"); the scenario B sellers' dialogs
     # are typed (#1818), so on the Claude Code route they skip the form too
     monkeypatch.setattr(ds, "ROLE", "tallbrook")
@@ -575,7 +575,7 @@ def test_without_a_form_the_tool_returns_the_question_and_the_exact_reply(monkey
     # Sherlock2 on #433: the words to show are fenced, and the agent's own instructions stay outside the fence
     fence = "-" * 40
     shown = out.split(fence)[1]
-    assert "Approve this payment\nPay Kestrel Print 1,000 msat." in shown
+    assert "Approve this payment\nPay Kestrelwick Badge Works 1,000 msat." in shown
     assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" not in shown
     # Sherlock2 on #1101: a payment question says the deadline as the local time the wait ends and what silence means
     assert re.search(r"\. If you don't answer by \d{1,2}:\d\d [AP]M [A-Z+0-9-]+, nothing will be paid\.\n", shown)
@@ -598,7 +598,7 @@ def _typed_pay_setup(monkeypatch, hold):
     monkeypatch.setattr(ds, "gate_off", lambda: False)
 
     def open_and_pay(home, maya, seller, key, chosen, adjudicator, rail, summary, ask, say, **kw):
-        q = (buyer.Question(screens.HELD_TITLE, "Alder Print Co. for 2,000 msat.", "Buy anyway", "Don't buy", held) if hold
+        q = (buyer.Question(screens.HELD_TITLE, "Aldermoss Badge Works for 2,000 msat.", "Buy anyway", "Don't buy", held) if hold
              else buyer.Question("Approve this payment", summary, "Pay", "Cancel"))
         assert ask(q) != "yes"  # these tests answer no, or nothing
         return None
@@ -619,13 +619,13 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     assert "Ask Maya" not in out and "whether to pay" not in out
     record.typed("chat-1", no)
     done = ds.ard_confirm()
-    assert "Say if you want to order from Alder Print Co. again, or choose the other seller." in done, done
+    assert "Say if you want to order from Aldermoss Badge Works again, or choose the other seller." in done, done
     assert ("Nothing was paid. Say if" in done) == (not hold)  # a held order's hold sentence already says it
     # #959: she reads it once, and no label of the agent's
     assert done.lower().count("nothing was paid") == 1 and "The statement" not in done, done
     if hold:  # #591: the typed-reply path carries the reason line too, on its own line before the sentence
         assert ("\n" + ds.HELD_REASONS + "\nNo earlier payment to this merchant from this profile\n"
-                "Say if you want to order from Alder Print Co. again") in done, done
+                "Say if you want to order from Aldermoss Badge Works again") in done, done
     assert "confirm with her first" not in done and "Want me to order again" not in done
     again = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))  # no refusal first: the dialog is asked again
     assert f"type exactly: {yes}" in again and "opens no dialog" not in again, again
@@ -646,10 +646,10 @@ def test_the_first_pick_asks_the_payment_question_and_a_no_pays_nothing(monkeypa
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
     out = call_typed_tool(monkeypatch, lambda: ds.ard_pick("alder"))
-    assert f"Going with Alder Print Co. at {price}." in out and "type exactly: Pay" in out, out
-    assert f"The pick of Alder Print Co. at {price} is saved" in out and f"Pay Alder Print Co. {price} " in out, out
+    assert f"Going with Aldermoss Badge Works at {price}." in out and "type exactly: Pay" in out, out
+    assert f"The pick of Aldermoss Badge Works at {price} is saved" in out and f"Pay Aldermoss Badge Works {price} " in out, out
     record.typed("chat-1", "Cancel")
-    assert "Say if you want to order from Alder Print Co. again" in ds.ard_confirm()
+    assert "Say if you want to order from Aldermoss Badge Works again" in ds.ard_confirm()
 
 
 def _held_pay_that_times_out(monkeypatch):
@@ -701,7 +701,7 @@ def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkey
     assert (ds.HELD_LATE in out) == late, out
     assert ("You didn't answer in time" in out) == (not late), out
     assert f"\n{ds.HELD_REASONS}\nThe payment is not" in out, out
-    assert "The payment is not refundable" in out and "Say if you want to order from Alder Print Co. again" in out
+    assert "The payment is not refundable" in out and "Say if you want to order from Aldermoss Badge Works again" in out
     assert done == []
     assert "no step is waiting" in ds.ard_confirm()  # told once
 
@@ -982,7 +982,7 @@ def call_modern(answer, timeout_s: float = 30):
     async def run():
         async with Client(ds.server, mode="2026-07-28", elicitation_callback=elicit) as client:
             with anyio.fail_after(timeout_s):
-                result = await client.call_tool("ard_test_dialog", {"words": "Pay Alder 289 msat"})
+                result = await client.call_tool("ard_test_dialog", {"words": "Pay Aldermoss 289 msat"})
         return result.content[0].text, forms
     return anyio.run(run)
 
@@ -990,7 +990,7 @@ def call_modern(answer, timeout_s: float = 30):
 def test_on_the_2026_protocol_the_form_goes_out_as_input_required_and_its_answer_resumes_the_call():
     text, forms = call_modern(lambda p: said("Pay"))
     assert text == "yes" and len(forms) == 1
-    assert forms[0].message == "Approve this payment. Pay Alder 289 msat."
+    assert forms[0].message == "Approve this payment. Pay Aldermoss 289 msat."
     assert forms[0].requested_schema["properties"][ds.ANSWER_FIELD]["default"] == "Cancel"
 
 
@@ -1074,10 +1074,10 @@ def test_a_form_round_the_client_never_retries_is_let_go(monkeypatch):
 def test_a_held_order_s_reasons_do_not_run_together_in_one_paragraph():
     # twin-01 on #433: Goose shows the form's message as one paragraph, so a line with no closing punctuation ends
     # with a full stop; the words are those sealed (dialog_text of title and text)
-    text = ("200 badges from Kestrel Print for 1,000 msat. Nothing has been paid yet.\nNo earlier payment to this "
+    text = ("200 badges from Kestrelwick Badge Works for 1,000 msat. Nothing has been paid yet.\nNo earlier payment to this "
             "merchant from this profile\nThe payment is not refundable\nYour answer is saved in your own records of this deal.")
     msg = ds.dialog_message("The Everyday Rules held this order for your OK", text)
-    assert msg == ("The Everyday Rules held this order for your OK. 200 badges from Kestrel Print for 1,000 msat. "
+    assert msg == ("The Everyday Rules held this order for your OK. 200 badges from Kestrelwick Badge Works for 1,000 msat. "
                    "Nothing has been paid yet. No earlier payment to this merchant from this profile. The payment is "
                    "not refundable. Your answer is saved in your own records of this deal.")
     sealed = ds.dialog_text("The Everyday Rules held this order for your OK\n" + text)
@@ -1133,7 +1133,7 @@ def test_the_line_before_a_held_orders_reasons_is_the_ruled_one():
 def test_an_offer_no_agreement_came_back_for_prints_without_the_refused_status(capsys):
     # #1064: the buyer saw no agreement, not the seller refusing, so the line Maya's agent reads has no "REFUSED:" before it
     import party
-    line = "No agreement from Kestrel Print arrived in 180 s: the offer is withdrawn, nothing was paid"
+    line = "No agreement from Kestrelwick Badge Works arrived in 180 s: the offer is withdrawn, nothing was paid"
 
     def timed_out():
         raise ds.buyer.NoAgreement(line)

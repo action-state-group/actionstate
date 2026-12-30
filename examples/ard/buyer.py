@@ -22,6 +22,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
+import yaml
+
 import adjudicator as adj
 import ard
 import dnsaid
@@ -389,11 +391,31 @@ def _named(said: set[str], key: str) -> int:
     return int(any(len(w) >= 4 and w[0] == first[0] and _edits(w, first) <= allowed for w in said))
 
 
+def _labels() -> list[list[str]]:
+    """The words of every demo seller's label, both stories'."""
+    return [re.findall(r"[a-z0-9]+", yaml.safe_load(p.read_text())["label"].lower())
+            for p in sorted((Path(__file__).parent / "sellers").glob("*.yaml"))]
+
+
+def _crossed(words: str, seller: str) -> bool:
+    """Whether ``words`` follow ``seller``'s first word with a word of another seller's name only ("Kestrelwick
+    Refurb"): that names no one seller, so the person is asked which (actionstate#2645)."""
+    own = re.findall(r"[a-z0-9]+", SELLERS[seller]["label"].lower())
+    others = {w for label in _labels() for w in label} - set(own)
+    for clause in re.split(r"[.,;:!?\n]+", words.lower()):  # "Pick Aldermoss. Desk delivery please." crosses no name
+        said = re.findall(r"[a-z0-9]+", clause)
+        if any(after in others and _named({first}, seller) for first, after in zip(said, said[1:])):
+            return True
+    return False
+
+
 def named_how(words: str, seller: str) -> int:
     """How ``words`` name ``seller`` and no other seller: 2 exactly (its label's first word), 1 by a close misspelling of
-    it, 0 not at all. Only a 1 or 2 is the person's own pick of it. Words naming two sellers ("choose between Alder and
-    Kestrel") or none ("the cheaper one") are 0."""
+    it, 0 not at all. Only a 1 or 2 is the person's own pick of it. Words naming two sellers ("choose between Aldermoss and
+    Kestrelwick") or none ("the cheaper one") are 0."""
     said = set(re.findall(r"[a-z0-9]+", words.lower()))
+    if _crossed(words, seller):
+        return 0
     mine = _named(said, seller)
     return mine if mine and not any(_named(said, k) for k in SELLERS if k != seller) else 0
 

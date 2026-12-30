@@ -137,7 +137,7 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     for role in ("alder", "kestrel"):
         assert "not in a code block and not quoted (the card's counts are the one exception)" in _recipe(ow.link(role, "fake"))["prompt"]
         assert "never type any of the tools' lines yourself" in _recipe(ow.link(role, "fake"))["prompt"]
-        # #715 item 3 (the 2026-12-02 hand run): Kestrel's agent reworded its card as "still open to dispute"
+        # #715 item 3 (the 2026-12-02 hand run): Kestrelwick's agent reworded its card as "still open to dispute"
         assert wording.REPEAT_TOOL_WORDS in _recipe(ow.link(role, "fake"))["prompt"]
         assert "at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
         # #466: no word for the kind of run (the first message may not say "demo" itself) and no comment on a tool's line, in every reply of the session
@@ -210,14 +210,14 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
 
 
 def test_every_sentence_of_an_agent_s_own_is_held_to_25_words():
-    # #674 (hand run Job 6): two sentences kept, but Kestrel's Run 8 first sentence ran to about 60 words, which defeats
+    # #674 (hand run Job 6): two sentences kept, but Kestrelwick's Run 8 first sentence ran to about 60 words, which defeats
     # the limit a person reads. 25 words is about a line and a half of a Goose window, so a reply is at most about 50, the card's counts (said whole since #925) apart.
     for role in ("alder", "kestrel", "adjudicator"):
         assert "each of at most 25 words" in _recipe(ow.link(role, "fake"))["prompt"], role
 
 
 def test_a_seller_writes_amounts_and_names_as_the_tools_do():
-    # #639 (coordinator's hand run at e0f4897e, Run 8): Kestrel's agent wrote "millisatoshis" and "your selling process"
+    # #639 (coordinator's hand run at e0f4897e, Run 8): Kestrelwick's agent wrote "millisatoshis" and "your selling process"
     # where the tools' lines say "msat" and what happened.
     for role in ("alder", "kestrel"):
         facts = _recipe(ow.link(role, "fake"))["instructions"]
@@ -225,8 +225,8 @@ def test_a_seller_writes_amounts_and_names_as_the_tools_do():
 
 
 def test_both_sellers_first_answers_are_asked_for_the_same_facts():
-    # #827 (the PR 825 hand run, step 7): Kestrel's first answer gave its publish time and its card's as-of time,
-    # Alder's neither. Both windows now open with one prompt, which asks the first reply for both times as the tools'
+    # #827 (the PR 825 hand run, step 7): Kestrelwick's first answer gave its publish time and its card's as-of time,
+    # Aldermoss's neither. Both windows now open with one prompt, which asks the first reply for both times as the tools'
     # lines give them, and every reply that gives the card with its as-of time for that time (#826).
     prompts = {role: _recipe(ow.link(role, "fake"))["prompt"] for role in ("alder", "kestrel")}
     assert prompts["alder"] == prompts["kestrel"] == ow.SELLER_PROMPT
@@ -234,7 +234,7 @@ def test_both_sellers_first_answers_are_asked_for_the_same_facts():
     assert ("The first sentence of your first reply says when your shop published its offer and the time your History card "
             "is as of, each as the tools' lines give it, and the card's counts come next, or that the card does "
             "not show them. ") in ow.SELLER_PROMPT
-    # #925 (the 2026-12-05 hand run): Kestrel's agent shortened the card to fit the sentence and word limits and dropped
+    # #925 (the 2026-12-05 hand run): Kestrelwick's agent shortened the card to fit the sentence and word limits and dropped
     # the sample-deal clause and, after the ruling, the dispute counts. Both sellers' generated recipes now say the counts
     # whole, as the card prints them, outside those limits
     for role in ("alder", "kestrel"):
@@ -278,7 +278,7 @@ def test_the_runbook_s_ruling_step_has_the_ruling_tool_answer_at_once():
     assert f'the line that begins "{start}" when the tool printed it' in prompt
 
 
-# -- scenario B (evidencebook#1818): Tallbrook, the adjudicator, Becket and Sparrow Refurb, Sherlock2's drafts (#1819) --
+# -- scenario B (evidencebook#1818): Brackwillow Desk Supply, the adjudicator, Becket and Marlowick Refurb, Sherlock2's drafts (#1819) --
 
 @pytest.fixture
 def b(monkeypatch):

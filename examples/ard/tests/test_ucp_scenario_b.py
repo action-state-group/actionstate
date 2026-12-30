@@ -50,7 +50,7 @@ def _code(home, seller="tallbrook", product="dock-usb4", agreed=1200, deal=DEAL,
 def test_the_agreed_price_is_ordered_at_exactly_that_total_through_a_code_issued_by_another_process(world):
     home, eps, asked = world
     code = _code(home)
-    got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    got = _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL)
     assert got.purchase.total_cents == 1200 and got.purchase.deal_id == DEAL and got.order.ok, got.order.problems
     assert "$12.00, the price you agreed (listed at $15.00)?" in asked[0] and "simulated" in asked[0]
     assert "at the price you agreed, $12.00 (listed at $15.00). Order " in got.lines[0] and "matches this purchase" in got.lines[1]
@@ -63,9 +63,9 @@ def test_the_code_works_once(world):
     home, eps, asked = world
     code = _code(home)
     d = _demo(eps, asked)
-    d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    d.buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL)
     with pytest.raises(demo.Refused):
-        d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+        d.buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL)
     assert len(eps["tallbrook"].checkout._orders) == 1
 
 
@@ -85,7 +85,7 @@ def test_a_code_for_another_buyers_key_orders_nothing(world):
     home, eps, asked = world
     code = _code(home, caller="2" * 64)
     with pytest.raises(demo.Refused):
-        _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+        _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL)
     assert not eps["tallbrook"].checkout._orders
 
 
@@ -93,14 +93,14 @@ def test_no_yes_sends_nothing_and_leaves_the_code_unspent(world):
     home, eps, asked = world
     code = _code(home)
     with pytest.raises(demo.Refused, match="Not approved"):
-        _demo(eps, asked, yes=False).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
-    assert _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL).order.ok
+        _demo(eps, asked, yes=False).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL)
+    assert _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL).order.ok
 
 
 def test_a_product_the_sellers_catalog_does_not_list_orders_nothing(world):
     home, eps, asked = world
     with pytest.raises(demo.Refused, match="does not list|could not be reached"):
-        _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "laptop-x1-used", 1200, "AGREED-0000000000000000", DEAL)
+        _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "laptop-x1-used", 1200, "AGREED-0000000000000000", DEAL)
     assert asked == []
 
 
@@ -202,7 +202,7 @@ def test_on_the_dollar_run_a_price_term_reads_in_dollars_and_a_limit_refusal_too
 def test_the_dialog_shows_the_agreed_terms_and_the_listed_price_only_when_it_differs(world):
     home, eps, asked = world
     code = _code(home, agreed=1500)
-    got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook", "dock-usb4", 1500, code, DEAL, "delivery (days) 2; returns (days) 30")
+    got = _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1500, code, DEAL, "delivery (days) 2; returns (days) 30")
     assert "for $15.00, the price you agreed? Agreed terms: delivery (days) 2; returns (days) 30. " in asked[0] and "listed at" not in asked[0]
     assert "at the price you agreed, $15.00. Order " in got.lines[0] and "listed at" not in got.lines[0]
 
@@ -211,24 +211,24 @@ def test_a_second_use_says_so_in_words_and_that_an_order_may_exist(world):
     home, eps, asked = world
     code = _code(home)
     d = _demo(eps, asked)
-    d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    d.buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL)
     with pytest.raises(demo.Refused) as err:
-        d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+        d.buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL)
     text = str(err.value)
-    assert text.startswith("Nothing new was ordered: the code for your agreed price with Tallbrook Graphics was already used, so you may "
-                           "already have this order. Check with Tallbrook Graphics before ordering again.")
+    assert text.startswith("Nothing new was ordered: the code for your agreed price with Brackwillow Desk Supply was already used, so you may "
+                           "already have this order. Check with Brackwillow Desk Supply before ordering again.")
     assert "{" not in text and "[" not in text and "discount_code_used" not in text
 
 
 def test_a_code_the_seller_does_not_know_or_that_does_not_fit_is_said_in_words(world):
     home, eps, asked = world
     with pytest.raises(demo.Refused) as err:
-        _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, "AGREED-0000000000000000", DEAL)
-    assert str(err.value).startswith("Nothing was ordered: Tallbrook Graphics does not recognize the code for your agreed price.")
+        _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, "AGREED-0000000000000000", DEAL)
+    assert str(err.value).startswith("Nothing was ordered: Brackwillow Desk Supply does not recognize the code for your agreed price.")
     code = _code(home, caller="2" * 64)
     with pytest.raises(demo.Refused) as err:
-        _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
-    assert str(err.value).startswith("Nothing was ordered: the code for your agreed price with Tallbrook Graphics is for another buyer")
+        _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, code, DEAL)
+    assert str(err.value).startswith("Nothing was ordered: the code for your agreed price with Brackwillow Desk Supply is for another buyer")
 
 
 def test_an_unknown_message_code_falls_back_to_the_sellers_own_text():
@@ -253,7 +253,7 @@ def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatc
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     with pytest.raises(ds.Said):
-        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), home=tmp_path, keys={"sparrow": "k"}, deals=[], rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), home=tmp_path, keys={"sparrow": "k"}, deals=[], rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Marlowick Refurb", agreed)
     assert noted == [(DEAL, 8000)]
 
 
@@ -279,7 +279,7 @@ def test_a_placed_order_is_held_as_the_paid_deal_so_the_claim_and_return_find_it
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: counted.append((deal_id, cents)))
-    ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
     assert [d.deal_id for d in s.deals] == [DEAL] and s.deals[0].seller_key == "k-sparrow" and s.deals[0].price_msat == 8000
     assert notes[0][0] == buyer.DEAL_OPENED and notes[0][1]["deal_id"] == DEAL and notes[0][1]["seller_name"] == "sparrow"
     assert counted == [(DEAL, 8000)]
@@ -299,7 +299,7 @@ def test_an_order_that_did_not_happen_opens_no_deal(monkeypatch, tmp_path):
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     with pytest.raises(ds.Said):
-        ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
     assert s.deals == []
 
 
@@ -319,13 +319,13 @@ def test_a_failure_to_save_the_deal_does_not_hide_the_order_and_a_missing_key_or
     monkeypatch.setattr(ds.az, "note_paid", lambda *a: None)
     s = types.SimpleNamespace(maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), home=tmp_path, keys={"sparrow": "k"},
                               rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
-    ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
     out = capsys.readouterr().out
     assert "ordered" in out and "could not be saved" in out and s.deals == []
     s2 = types.SimpleNamespace(maya=None, pay_lock=threading.Lock(), home=tmp_path, keys={}, rail=s.rail, deals=[])
     ordered.clear()
     with pytest.raises(KeyError):
-        ds._pay_b_ucp(s2, "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(s2, "sparrow", "Marlowick Refurb", agreed)
     assert ordered == [] and s2.deals == []
 
 
@@ -348,7 +348,7 @@ def test_the_deal_notes_the_product_it_was_ordered_for_even_if_another_item_is_a
     monkeypatch.setattr(ds.az, "note_paid", lambda *a: None)
     s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda kind, st: notes.append(st)), pay_lock=threading.Lock(),
                               keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[], home=tmp_path)
-    ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
     assert asked == ["laptop-x1-used"] and notes[0]["product"] == "laptop-x1-used"
 
 
@@ -361,10 +361,10 @@ def test_a_return_names_the_deals_own_item_not_the_one_asked_about_since(monkeyp
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(ds, "_seller_key", lambda name: "sparrow")
     monkeypatch.setattr(ds, "_b_products", {"sparrow": "dock-usb4"})
-    monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4", "label": "Sparrow Refurb"})
+    monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4", "label": "Marlowick Refurb"})
     monkeypatch.setattr(ds.seller_b, "catalog", lambda: {"sparrow": {"laptop-x1-used": {"title": "Used laptop"}, "dock-usb4": {"title": "Dock"}}})
     monkeypatch.setattr(ds.buyer_b, "return_item", lambda home, maya, d, item, who, cond, say, payee=None, said="": seen.append(item) or "r")
-    ds.ard_return_item.__wrapped__("Sparrow", "used", "used") if hasattr(ds.ard_return_item, "__wrapped__") else ds.ard_return_item("Sparrow", "used", "used")
+    ds.ard_return_item.__wrapped__("Marlowick", "used", "used") if hasattr(ds.ard_return_item, "__wrapped__") else ds.ard_return_item("Marlowick", "used", "used")
     assert seen == ["Used laptop"]
 
 
@@ -375,7 +375,7 @@ def test_pay_b_reads_the_product_with_the_agreement_before_any_wait(monkeypatch)
     agreed = types.SimpleNamespace(kind="agree", mine=True, deal_id=DEAL, terms={"price_msat": 8000}, code="C")
     monkeypatch.setattr(ds, "_b_negotiation", lambda key: ("t", agreed))
     monkeypatch.setattr(ds, "_b_products", {"sparrow": "laptop-x1-used"})
-    monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4", "label": "Sparrow Refurb"})
+    monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4", "label": "Marlowick Refurb"})
 
     def wait(*a):
         ds._b_products["sparrow"] = "dock-usb4"  # another ask lands while the payment waits for the seller to have the agreement
@@ -397,13 +397,13 @@ def test_the_agreement_the_ucp_total_and_the_approval_name_one_item_and_amount_a
                                          ("the approval", 1200, None, False)):
         deal = "deal-" + secrets.token_hex(8)  # the code is bound to this deal: only the one thing named above differs from it
         with pytest.raises(demo.Refused) as exc:
-            _demo(eps, [], yes=yes).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", total, _code(home, deal=deal, agreed=1200),
+            _demo(eps, [], yes=yes).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", total, _code(home, deal=deal, agreed=1200),
                                                deal_asked or deal)
         reasons[what] = str(exc.value)
         assert not eps["tallbrook"].checkout._orders, what  # nothing was ordered
     assert "Not approved" in reasons["the approval"] and "Not approved" not in reasons["the total"] + reasons["the deal"]
     assert len(set(reasons.values())) == 3, reasons  # three different reasons, not one check stopping all three
-    got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, _code(home, deal=DEAL, agreed=1200), DEAL)
+    got = _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1200, _code(home, deal=DEAL, agreed=1200), DEAL)
     assert got.order.ok and got.purchase.total_cents == 1200 and got.purchase.deal_id == DEAL
     title = eps["tallbrook"].checkout.catalog.variant("dock-usb4")["title"]
     assert title in asked[0] and "$12.00, the price you agreed" in asked[0], asked[0]  # the approval names the agreed item and amount
@@ -424,7 +424,7 @@ def test_a_spent_agreement_is_refused_before_the_person_is_asked(monkeypatch):
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     with pytest.raises(ds.Said, match="already used"):
-        ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
 
 
 @pytest.mark.parametrize("outcome", ["placed, not saved", "answer lost"])
@@ -453,12 +453,12 @@ def test_a_code_that_may_be_spent_is_not_asked_about_again(monkeypatch, tmp_path
     monkeypatch.setattr(ds, "_count_order", lambda *a: None)
     if outcome == "answer lost":
         with pytest.raises(ds.Said):
-            ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+            ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
     else:
-        ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
     assert s.deals == []
     with pytest.raises(ds.Said, match="already used"):
-        ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
     assert len(calls) == 1
 
 
@@ -485,7 +485,7 @@ def test_two_payments_of_one_agreement_at_once_put_it_to_the_person_once(monkeyp
 
     def pay():
         try:
-            ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+            ds._pay_b_ucp(s, "sparrow", "Marlowick Refurb", agreed)
         except ds.Said as exc:
             refused.append(str(exc))
     first, second = threading.Thread(target=pay), threading.Thread(target=pay)

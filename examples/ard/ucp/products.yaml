@@ -1,7 +1,7 @@
 # Each demo seller's own product catalog, served by its UCP catalog tools (search_catalog, lookup_catalog, get_product).
 # Prices are US dollars in cents. Demo sellers: nothing here is a real store, and the payment is simulated.
 alder:
-  label: Alder Print Co.
+  label: Aldermoss Badge Works
   products:
     - id: badges-200
       title: 200 conference badges, delivered by Friday
@@ -14,7 +14,7 @@ alder:
       price_cents: 9500
       keywords: [lanyards, neck straps]
 kestrel:
-  label: Kestrel Print
+  label: Kestrelwick Badge Works
   products:
     - id: badges-200
       title: 200 conference badges, delivered by Friday
@@ -27,7 +27,7 @@ kestrel:
       price_cents: 7000
       keywords: [stickers, vinyl]
 sparrow:
-  label: Sparrow Press
+  label: Marlowick Refurb
   products:
     - id: dock-usb4
       title: USB4 laptop dock
@@ -45,7 +45,7 @@ sparrow:
       price_cents: 18000
       keywords: [posters, banners]
 tallbrook:
-  label: Tallbrook Graphics
+  label: Brackwillow Desk Supply
   products:
     - id: dock-usb4
       title: USB4 laptop dock

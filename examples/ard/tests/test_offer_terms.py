@@ -259,7 +259,7 @@ def test_per_buyer_terms_need_the_sealed_file_and_a_mandate_yes(sparrow, sealed,
 
 
 def test_per_buyer_terms_in_an_opening_offer_are_standing_approval_only_in_a_file_with_auto_agree(tallbrook, sparrow):
-    # Sherlock2, 2026-12-15: Tallbrook's tighter terms apply with no dialog; Sparrow's need its owner's yes
+    # Sherlock2, 2026-12-15: Brackwillow Desk Supply's tighter terms apply with no dialog; Marlowick's need its owner's yes
     r = ot.record_of(None, "unavailable")
     assert not ot.per_buyer_offer(tallbrook, r, tallbrook.digest, True)["needs_owner"]
     assert ot.per_buyer_offer(sparrow, r, sparrow.digest, True)["needs_owner"]

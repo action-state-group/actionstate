@@ -16,7 +16,7 @@ import _ports
 from test_e2e import _local_witness, pytestmark  # noqa: F401  (the same witness and the same skip)
 
 
-# -- scenario B (evidencebook#1818): Tallbrook, Sparrow Refurb and Becket, through the windows' own tools ------------------
+# -- scenario B (evidencebook#1818): Brackwillow Desk Supply, Marlowick Refurb and Becket, through the windows' own tools ------------------
 # The cast is read when its modules are imported (cast.SCENARIO), so scenario B runs in its own process:
 # test_scenario_b_end_to_end starts test_scenario_b_story there with ARD_SCENARIO=b and ARD_ROLE=becket. The story calls
 # each window's tools as the person's typed lines make the agents call them (RUNBOOK-B.md), the dialogs answered here.
@@ -125,7 +125,7 @@ def test_scenario_b_story(tmp_path_factory):
             return got
 
         try:
-            # Run 0: each seller window's first reply; Tallbrook's owner approves its terms file (standing approval)
+            # Run 0: each seller window's first reply; Brackwillow Desk Supply's owner approves its terms file (standing approval)
             answers[:] = ["yes"]
             out = window("tallbrook", ds.ard_seller_activity)
             assert shown[-1][0] == "Your offer-terms file" and "You approved your offer-terms file" in out
@@ -133,39 +133,39 @@ def test_scenario_b_story(tmp_path_factory):
             assert window("tallbrook", ds.ard_seller_watch).count("You approved your offer-terms file") == 1
             assert az.sealed_digest(agents["tallbrook"].b.p, agents["tallbrook"].b.t) == agents["tallbrook"].b.t.digest
             window("sparrow", ds.ard_seller_activity)
-            assert len(shown) == 1  # Sparrow's file has no auto_agree: its owner is asked per counter instead
+            assert len(shown) == 1  # Marlowick's file has no auto_agree: its owner is asked per counter instead
             # Becket: his limits, the search, the cards and the assessment
             answers[:] = ["yes", "yes"]
             out = tool(ds.ard_find_sellers, "I need a USB4 laptop dock by Thursday.", per_order_msat=10000,
                        weekly_msat=12000)
-            assert "Tallbrook" in out and "Sparrow Refurb" in out
+            assert "Brackwillow Desk Supply" in out and "Marlowick Refurb" in out
             tool(ds.ard_show_history)
             assert "Good to buy" in tool(ds.ard_assess)
-            # Tallbrook offers its per-buyer terms under the sealed file, from Becket's card rows
-            out = tool(ds.ard_ask_offer, "Tallbrook")
-            assert "Tallbrook offers:" in out and "returns (days) 30" in out and "Under its owner's sealed terms file" in out
+            # Brackwillow Desk Supply offers its per-buyer terms under the sealed file, from Becket's card rows
+            out = tool(ds.ard_ask_offer, "Brackwillow Desk Supply")
+            assert "Brackwillow Desk Supply offers:" in out and "returns (days) 30" in out and "Under its owner's sealed terms file" in out
             assert "deals 7, as buyer 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)" in out
             # Act 1: Wednesday is outside auto_agree: a signed decline, the offer standing; Thursday is inside: agreed
-            out = tool(ds.ard_counter, "Tallbrook", delivery_days=1)
-            assert "Tallbrook declined your counter, signed. Its offer still stands:" in out
+            out = tool(ds.ard_counter, "Brackwillow Desk Supply", delivery_days=1)
+            assert "Brackwillow Desk Supply declined your counter, signed. Its offer still stands:" in out
             assert "Why:" not in out  # the shop says only that it declined (actionstate#2167)
-            out = tool(ds.ard_counter, "Tallbrook", delivery_days=2)
-            assert "Tallbrook agreed:" in out and "delivery (days) 2" in out and "sealed terms file" in out
+            out = tool(ds.ard_counter, "Brackwillow Desk Supply", delivery_days=2)
+            assert "Brackwillow Desk Supply agreed:" in out and "delivery (days) 2" in out and "sealed terms file" in out
             assert ("It agreed on your record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost "
                     "(sample history, backfilled by the demo operator).") in out  # Sherlock2 on #1920
             n_dialogs = len(shown)
             out = watch("tallbrook", lambda o: "agreed with Becket" in o)
-            assert len(shown) == n_dialogs  # Tallbrook never asks its owner mid-deal
+            assert len(shown) == n_dialogs  # Brackwillow Desk Supply never asks its owner mid-deal
             assert "declined Becket's counter" in out and "agreed with Becket" in out and "citing the sealed terms file" in out
             answers[:] = ["yes"]
-            out = tool(ds.ard_pay, "Tallbrook")
-            assert "Tallbrook's delivery record says it shipped 1 of 1 dock." in out, out
+            out = tool(ds.ard_pay, "Brackwillow Desk Supply")
+            assert "Brackwillow Desk Supply's delivery record says it shipped 1 of 1 dock." in out, out
             assert "· refundable ·" in shown[-1][1] and "not refundable" not in shown[-1][1]  # 30-day returns
-            # Becket named the dock and the 2-day delivery himself, sealed as his: only Tallbrook's returns are a pick
-            assert "I have no record that you named return days 30." in shown[-1][1], shown[-1][1]  # Tallbrook set it
+            # Becket named the dock and the 2-day delivery himself, sealed as his: only Brackwillow Desk Supply's returns are a pick
+            assert "I have no record that you named return days 30." in shown[-1][1], shown[-1][1]  # Brackwillow Desk Supply set it
             assert "I picked" not in shown[-1][1]
             assert "delivery days 2" not in shown[-1][1] and "named USB4 laptop dock" not in shown[-1][1]
-            # the pivot: the used laptop from Sparrow; Becket counters past the file; the owner says no, then yes.
+            # the pivot: the used laptop from Marlowick; Becket counters past the file; the owner says no, then yes.
             # A person takes the cadence's minute before Run 8: Becket's card then counts Run 7's purchase as well (from
             # the cadence's next checkpoint, not an on-demand stamp), and says how many of its 8 are the sample ones
             # (#1920's hand run at 819a3a32)
@@ -175,40 +175,40 @@ def test_scenario_b_story(tmp_path_factory):
                 becket.tick()
                 time.sleep(5)
             live = "deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator)"
-            said = "I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop."
-            assert "Pass the person's words" in tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")  # not the dock's
-            out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used", said)
-            assert "Sparrow Refurb offers: price 8,490 msat" in out and "battery at least (%) 85" in out
+            said = "I saw Marlowick Refurb sells used ones. Ask it for its offer on the used laptop."
+            assert "Pass the person's words" in tool(ds.ard_ask_offer, "Marlowick", "laptop-x1-used")  # not the dock's
+            out = tool(ds.ard_ask_offer, "Marlowick", "laptop-x1-used", said)
+            assert "Marlowick Refurb offers: price 8,490 msat" in out and "battery at least (%) 85" in out
             assert f"It read the buyer's History card: {live}." in out, out
-            assert "asking its owner" in tool(ds.ard_counter, "Sparrow", warranty_days=90, battery_min_pct=90)
+            assert "asking its owner" in tool(ds.ard_counter, "Marlowick", warranty_days=90, battery_min_pct=90)
             answers[:] = ["no"]
             out = watch("sparrow", lambda o: "Your shop declined the counter" in o)
             title, text = shown[-1]
             assert title == "Becket's counter" and f"Becket's History card shows: {live}." in text
             assert "battery at least (%) 85 → 90; warranty (days) 30 → 90" in text and "Your shop declined the counter" in out
-            out = tool(ds.ard_counter_answer, "Sparrow")
-            assert "Sparrow Refurb declined your counter, signed. Its offer still stands:" in out and "warranty (days) 30" in out
-            assert "asking its owner" in tool(ds.ard_counter, "Sparrow", warranty_days=90, battery_min_pct=90)
+            out = tool(ds.ard_counter_answer, "Marlowick")
+            assert "Marlowick Refurb declined your counter, signed. Its offer still stands:" in out and "warranty (days) 30" in out
+            assert "asking its owner" in tool(ds.ard_counter, "Marlowick", warranty_days=90, battery_min_pct=90)
             answers[:] = ["yes"]
             out = watch("sparrow", lambda o: "your shop sent its signed counter" in o)
             assert "your shop sent its signed counter" in out
-            out = tool(ds.ard_counter_answer, "Sparrow")
-            assert "Sparrow Refurb offers:" in out and "warranty (days) 90" in out and "battery at least (%) 88" in out
-            out = tool(ds.ard_accept, "Sparrow")
-            assert "Sparrow Refurb agreed:" in out and "Both sides signed the agreement." in out
-            assert "already agreed" in tool(ds.ard_accept, "Sparrow")  # the offer is taken exactly once
+            out = tool(ds.ard_counter_answer, "Marlowick")
+            assert "Marlowick Refurb offers:" in out and "warranty (days) 90" in out and "battery at least (%) 88" in out
+            out = tool(ds.ard_accept, "Marlowick")
+            assert "Marlowick Refurb agreed:" in out and "Both sides signed the agreement." in out
+            assert "already agreed" in tool(ds.ard_accept, "Marlowick")  # the offer is taken exactly once
             answers[:] = ["yes"]
-            out = tool(ds.ard_pay, "Sparrow")
+            out = tool(ds.ard_pay, "Marlowick")
             # the 7-day limit counts the run's own two payments, 9,990 of 10,000, never the operator's backfilled sample
             # purchases (#1818's run read 16,990 msat: 1,500 + 8,490 + 7 backfilled at 1,000, over this limit)
             assert "7-day limit" not in shown[-1][1] and "· refundable ·" in shown[-1][1], shown[-1]
-            # the battery floor his agent accepted in Sparrow's counter is said so (#3660)
+            # the battery floor his agent accepted in Marlowick's counter is said so (#3660)
             assert "you asked for 90; the seller's counter, which your agent accepted, says 88" in shown[-1][1], shown[-1]
-            assert "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%." in out, out
+            assert "Marlowick Refurb's delivery record says it shipped 1 used laptop, battery at 91%." in out, out
             out = watch("sparrow", lambda o: "shipped to the buyer" in o)
             assert "shipped to the buyer: 1 used laptop, battery at 91%" in out
             # Act 2's claim: the owner accepts, the shop signs not met, and the adjudicator rules on that statement
-            assert "warranty claim sent" in tool(ds.ard_claim_warranty, "Sparrow", 70)
+            assert "warranty claim sent" in tool(ds.ard_claim_warranty, "Marlowick", 70)
             answers[:] = ["yes"]
             # the claim's dialog can come a tick before the dispute's line in the log: watch until both have shown
             out = watch("sparrow", lambda o: "your shop signed that the warranty was not met" in o
@@ -229,9 +229,9 @@ def test_scenario_b_story(tmp_path_factory):
             while "Sent to both parties" not in (out := tool(ds.ard_case)) and time.monotonic() < stop:
                 time.sleep(2)
             assert "the battery warranty: disputed by Becket" in out
-            assert "Ruled without a person: Sparrow Refurb stated in its own signed record that the battery warranty was not met." in out
+            assert "Ruled without a person: Marlowick Refurb stated in its own signed record that the battery warranty was not met." in out
             assert "Sent to both parties" in out
-            assert "Against Sparrow Refurb. It orders Sparrow Refurb to make a repair by " in out  # script v6 run 11
+            assert "Against Marlowick Refurb. It orders Marlowick Refurb to make a repair by " in out  # script v6 run 11
             ruled = [c["ruling"] for c in adj.Adjudicator(home).cases() if c["ruling"]]
             assert len(ruled) == 1 and ruled[0]["remedy"]["kind"] == "repair"
             sealed = _find(json.loads(Path(ruled[0]["file"]).read_text()), "remedy")  # the signed ruling's own remedy
@@ -240,12 +240,12 @@ def test_scenario_b_story(tmp_path_factory):
 
             # the signed due time is 14 days after the ruling was decided, and both windows show that same time
             shown_due = screens.local_time(sealed["due"], date=True)
-            assert f"It orders Sparrow Refurb to make a repair by {shown_due}." in out
+            assert f"It orders Marlowick Refurb to make a repair by {shown_due}." in out
             ruled_deal = next(c["deal_id"] for c in adj.Adjudicator(home).cases() if c["ruling"])
             decided = adj.decision(home, ruled_deal)["decided_at"]  # the decision the due time counts from
             assert adj.epoch(sealed["due"]) - adj.epoch(decided) == adj.REMEDY_DAYS * 86400, (sealed, decided)
             mp.setattr(ds, "ROLE", "sparrow")
-            # Sparrow's window watches until its owner types, so its watch says the ruling in full once it is entered
+            # Marlowick's window watches until its owner types, so its watch says the ruling in full once it is entered
             # (the hand run of #1920 could not stop the watch to ask "What's new?"); its activity says the same
             out = watch("sparrow", lambda got: "It orders you to make a repair by " in got)
             assert "the adjudicator's ruling on deal " in out and "The adjudicator ruled against you" in out, out
@@ -255,20 +255,20 @@ def test_scenario_b_story(tmp_path_factory):
             assert screens_no_refund() not in out
             # Act 3, Run 16: the dock goes back on the person's own words, under the real rules that asked at Run 7
             mp.setattr(ds, "ROLE", "becket")
-            out = tool(ds.ard_return_item, "Sparrow Refurb", "used", "Used. Return it.")  # two paid items: it asks
+            out = tool(ds.ard_return_item, "Marlowick Refurb", "used", "Used. Return it.")  # two paid items: it asks
             assert "Which one should go back" in out and "return sent" not in out, out
-            out = tool(ds.ard_return_item, "Tallbrook", "used", "Used. Return it.", "The Tallbrook dock.")
+            out = tool(ds.ard_return_item, "Brackwillow Desk Supply", "used", "Used. Return it.", "The Brackwillow Desk Supply dock.")
             assert "return sent to the seller, as used" in out and "the seller recorded it received" in out, out
             mp.setattr(ds, "ROLE", "tallbrook")
             out = watch("tallbrook", lambda got: "Becket returned the item" in got)
             assert "your shop recorded it received, used" in out, out
             mp.setattr(ds, "ROLE", "becket")
-            # Run 17: Tallbrook's offer changes once Becket's card counts the return: a card states its time to the
+            # Run 17: Brackwillow Desk Supply's offer changes once Becket's card counts the return: a card states its time to the
             # minute, so one taken in the minute the return was stamped does not count it yet
             until = time.monotonic() + 240
             while True:
                 time.sleep(10)
-                out = tool(ds.ard_ask_offer, "Tallbrook")
+                out = tool(ds.ard_ask_offer, "Brackwillow Desk Supply")
                 if "used returns 2" in out or time.monotonic() > until:
                     break
             assert "used returns 2" in out and "returns (days) 14" in out, out

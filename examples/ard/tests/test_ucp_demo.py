@@ -40,9 +40,9 @@ def _demo(eps, asked, yes=True, terms=True):
 
 def test_find_lists_each_sellers_own_price_cheapest_first(world):
     eps, asked = world
-    got = _demo(eps, asked).find("badges", {"alder": "Alder Print Co.", "kestrel": "Kestrel Print"})
+    got = _demo(eps, asked).find("badges", {"alder": "Aldermoss Badge Works", "kestrel": "Kestrelwick Badge Works"})
     assert [(f.offer.seller, f.offer.amount_cents, f.label) for f in got] == [
-        ("kestrel", 20000, "Kestrel Print"), ("alder", 24000, "Alder Print Co.")]
+        ("kestrel", 20000, "Kestrelwick Badge Works"), ("alder", 24000, "Aldermoss Badge Works")]
 
 
 def test_a_yes_buys_and_the_order_and_its_record_match(world):

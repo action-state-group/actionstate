@@ -83,7 +83,7 @@ def test_the_words_of_a_commitment(monkeypatch):
     monkeypatch.setattr(commitment, "verify", lambda doc: None)
     doc = {"key_id": "ab" * 32, "issued_at": "2026-12-26T12:00:00Z", "answers_within": "PT1H",
            "answers": {"subjects": ["checkpoints"], "derivations": ["history_card/2", "unheard_of/1"]}}
-    words = acp_demo.commitment_words(json.dumps(doc).encode(), "Alder Print Co.")
+    words = acp_demo.commitment_words(json.dumps(doc).encode(), "Aldermoss Badge Works")
     assert "within 1 hour (Its own promise. Nothing enforces it.)" in words
     assert "Signed on 2026-12-26. No newer one was found here." in words
     for item in ("checkpoints", "history_card/2"):

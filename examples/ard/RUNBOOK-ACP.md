@@ -14,7 +14,7 @@ This is a demo form of the evidence link, so no one should read the run as confo
 2. **The terms are not a capsule.** The session's `terms` and the profile's `sealed_terms` point at the seller's signed commitment as it is served (the `digest` is the SHA-256 of those octets), not at an Agent Action Capsule sealing the terms. Nothing in this repository writes such a capsule yet (https://github.com/action-state-group/actionstate/issues/2175, the maker of the `commerce.deal` and `commerce.order_entry` capsules).
 3. **The record is the demo's.** The seller's record of the order is a `demo-order-record` (under UCP it is now a set of Agent Action Capsules), signed (EdDSA) by the key its evidence profile lists, not an Agent Action Capsule. There are no proof files, and no order events: real ACP sends the buyer an order event for each change (shipped, delivered, returned), and the note joins each to the deal; this demo sends none (they wait on #2175).
 4. **The seller does not read Maya's card.** Maya's card pointer carries the demo's `urn:ard:` address, which the seller cannot fetch, so its session echoes the pointer when the profile lists its form and the record holds the card digest the pointer carries. The note (section 5) has a merchant echo a card only when it has read it, and treat the buyer as having sent none until it knows the responder is the buyer: the demo seller does neither, and the UCP run is the same.
-5. **No mandate.** ACP has no signed approval of the buyer's. Under UCP the AP2 mandates carry what Maya approved; here they do not exist, and after the purchase Maya's window says so (A4).
+5. **No mandate.** This ACP demo carries no signature over what Maya approved. In the UCP demo, mandates signed by her agent's key, not by Maya, carry it; here there are none, and after the purchase Maya's window says so (A4).
 
 The five `acp_*_checkout_session` MCP tools stand in for ACP's REST calls (the discovery document says `mcp` and its `api_base_url` is the seller's endpoint); ACP's request item has no quantity, so 2 badges are the item listed twice. It also differs from the UCP run in these ways, all from the note: a History card that Maya's agent cannot build or read does not stop the purchase (it is not offered, and the record then names no card digest); the terms the seller's session names are shown to Maya before she answers (the UCP run asks first and reads the terms after); the evidence profile is read again from the same address when the record is read, so a key the seller has since removed leaves the record unattributed (the line says so) instead of failing the purchase.
 
@@ -39,8 +39,8 @@ Find conference badges in the sellers' ACP checkout catalogs.
 **Expect:** two lines, cheapest first, each seller's own USD price, then the demo sentence:
 
 ```
-1. Kestrel Print: 200 conference badges, delivered by Friday (product badges-200), $200.00 each
-2. Alder Print Co.: 200 conference badges, delivered by Friday (product badges-200), $240.00 each
+1. Kestrelwick Badge Works: 200 conference badges, delivered by Friday (product badges-200), $200.00 each
+2. Aldermoss Badge Works: 200 conference badges, delivered by Friday (product badges-200), $240.00 each
 These are demo sellers, and the payment is simulated: no money moves.
 ```
 
@@ -51,14 +51,14 @@ A seller is listed only if its ACP discovery document names the extension and it
 ### A3. Maya's window: ask to buy, and say no
 
 ```
-Buy 2 from Kestrel Print through ACP checkout.
+Buy 2 from Kestrelwick Badge Works through ACP checkout.
 ```
 
 **Expect:** a question in Maya's chat (or a form, see RUNBOOK.md "Before you type"). Behind it Maya's agent has already opened the session (nothing is ordered by that) and checked what the seller answered: the question shows the seller's signed terms it checked and the session's links.
 
 ```
 Approve this purchase
-Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? Its signed terms (SHA-256 <the first 12 characters of the digest>...) say: Kestrel Print (signing key <the first 12 characters of the key>...), whose signature checks out, answers evidence requests about <the subjects and derivations it answers> within <its answer time>; <whether a person approves its answers> (links: http://127.0.0.1:<port>/commitments/kestrel.json). These are demo sellers, and the payment is simulated: no money moves.
+Buy 2 x 200 conference badges, delivered by Friday from Kestrelwick Badge Works for $400.00? Its signed terms (SHA-256 <the first 12 characters of the digest>...) say: Kestrelwick Badge Works (signing key <the first 12 characters of the key>...), whose signature checks out, answers evidence requests about <the subjects and derivations it answers> within <its answer time>; <whether a person approves its answers> (links: http://127.0.0.1:<port>/commitments/kestrel.json). These are demo sellers, and the payment is simulated: no money moves.
 
 To answer Buy, type exactly: Buy
 To decline, type exactly: Cancel
@@ -75,12 +75,12 @@ Nothing was ordered. The session the agent opened stays open at the seller and i
 
 ### A4. Maya's window: buy
 
-Ask again (`Buy 2 from Kestrel Print through ACP checkout.`), then type exactly `Buy`.
+Ask again (`Buy 2 from Kestrelwick Badge Works through ACP checkout.`), then type exactly `Buy`.
 
 **Expect:**
 
 ```
-Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_acp_...).
+Ordered 2 x 200 conference badges, delivered by Friday from Kestrelwick Badge Works for $400.00 (order ord_acp_...).
 The session and the order carry our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's signing key is in its evidence profile. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key; the seller's window tells its owner that the order was placed. You approved this purchase here. ACP carries no signed approval, so the record does not show one. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
@@ -114,7 +114,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 
 ### A5. The seller side
 
-The order and its signed record live in the seller's endpoint. Kestrel's own window tells its owner that the order was placed, once per order, when the seller's agent is asked. Type this into Kestrel's window:
+The order and its signed record live in the seller's endpoint. Kestrelwick's own window tells its owner that the order was placed, once per order, when the seller's agent is asked. Type this into Kestrelwick's window:
 
 ```
 Call ard_seller_watch.
@@ -135,32 +135,32 @@ It says "placed", not paid; the delivery is simulated. This is the UCP line with
 After A5 (the seller's window has marked the order delivered), ask Maya's agent:
 
 ```
-Has my Kestrel Print order been delivered? (the ACP one)
+Has my Kestrelwick Badge Works order been delivered? (the ACP one)
 ```
 
 **Expect:** her agent reads the order again and says:
 
 ```
-Kestrel Print marked order ord_acp_... as delivered. The delivery is simulated: nothing was shipped. The session and the signed record it links still match this purchase (deal deal-...). These are demo sellers, and the payment is simulated: no money moves.
+Kestrelwick Badge Works marked order ord_acp_... as delivered. The delivery is simulated: nothing was shipped. The session and the signed record it links still match this purchase (deal deal-...). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-**Where the order status comes from.** ACP has no API for reading an order (its order management is out of scope), and a real seller tells the buyer by sending order events. This demo sends none; Maya's agent re-reads the checkout session, whose `order` the demo seller updates when it delivers (a demo-only read), and the signed record. Asked before A5, the same question answers `Kestrel Print has not marked order ord_acp_... as delivered yet.` When the seller cannot be reached (A6) it answers `could not be checked just now (...)`, never that the order does not match. `../../.venv/bin/python -m acp.show session kestrel deal-<id>` prints the session: after the delivery its `order` holds `fulfillments` with one `delivered` event (simulated).
+**Where the order status comes from.** ACP has no API for reading an order (its order management is out of scope), and a real seller tells the buyer by sending order events. This demo sends none; Maya's agent re-reads the checkout session, whose `order` the demo seller updates when it delivers (a demo-only read), and the signed record. Asked before A5, the same question answers `Kestrelwick Badge Works has not marked order ord_acp_... as delivered yet.` When the seller cannot be reached (A6) it answers `could not be checked just now (...)`, never that the order does not match. `../../.venv/bin/python -m acp.show session kestrel deal-<id>` prints the session: after the delivery its `order` holds `fulfillments` with one `delivered` event (simulated).
 
 ### A6. A seller whose window is closed
 
-Close Kestrel's Goose window (its close button), then in Maya's window:
+Close Kestrelwick's Goose window (its close button), then in Maya's window:
 
 ```
 Find conference badges in the sellers' ACP checkout catalogs.
 ```
 
-**Expect:** Kestrel is left out, Alder is listed:
+**Expect:** Kestrelwick is left out, Aldermoss is listed:
 
 ```
-Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
+Kestrelwick Badge Works: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Then `Buy 2 from Kestrel Print through ACP checkout.` is refused and nothing is ordered (`REFUSED: Kestrel Print's window is not running, so nothing new was ordered. Start it, search again, then order. ...`). To reopen the window, print its link and open it as in RUNBOOK-UCP.md U6.
+Then `Buy 2 from Kestrelwick Badge Works through ACP checkout.` is refused and nothing is ordered (`REFUSED: Kestrelwick Badge Works's window is not running, so nothing new was ordered. Start it, search again, then order. ...`). To reopen the window, print its link and open it as in RUNBOOK-UCP.md U6.
 
 ### A7. Shut down and reset
 
