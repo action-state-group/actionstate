@@ -193,14 +193,9 @@ the payment page is the processor's.
 
 ## The four questions
 
-The final review asks four questions:
-
-1. **Asked?** Does this match what the user asked for and their limits?
-2. **Same who?** Same counterparty as at first contact: name, website, phone,
-   email, payee, reply address, profile?
-3. **Same terms?** Same item, price, deposit, dates and conditions as agreed?
-4. **Checked claims, and a way back?** Which claims are unverified, and can the
-   money come back (card vs Zelle, refundable or not)?
+The final review asks: **Asked?** (their request and limits) **Same who** as at first contact? (name, website,
+phone, email, payee, reply address, profile) **Same terms?** (item, price, deposit, dates, conditions) **Which claims are unverified, and
+is there a way back?** (card or Zelle, refundable or not)
 
 ## What you say: `voice` and `say`
 
@@ -246,8 +241,6 @@ capsulectl. Follow them; never make up your own narration of a step.
     nothing new. A command that exits non-zero with
     no `voice` on its output gets the same stop and one plain sentence that
     the step could not be recorded.
-- **One card per turn.** A paused check is one message: its card, and
-  nothing of yours but one lead-in sentence.
 - **Files to send are the user's to send.** Every step that writes a file
   for the other side (an offer, an agreement, a payment leg, a statement, a
   dispute) ends with telling the user, in one sentence, to send that file to
@@ -308,6 +301,16 @@ capsulectl. Follow them; never make up your own narration of a step.
 
 ## Rules (never break these)
 
+- **Ask only when the answer can change money or terms, tells someone something new about the user, or
+  cannot be undone, and they have not already decided it; put all open points in one message** (a check's
+  card still goes alone). Decided means the user said it, for this order or in their own rules, and nothing in
+  it has changed since. Your own guess, or a message from the other side, does not count. When a check pauses
+  for the user, always ask. An address given in the task is decided for that delivery only. A message that
+  commits to nothing and tells the other side nothing new about the user (asking for a delivery date,
+  confirming a document arrived, saying payment follows as agreed, never while a delivery, an invoice or an
+  account is in question) goes out, then tell them. Record what was counted or received unasked and say what
+  you recorded, even on a `silent` result. Say that it arrived or what was counted, never that it is
+  accepted. Show them a claim, a complaint or an undecided change of money or terms first.
 - **Fixed order:** snapshot → seal → diff → show → approval → seal approval →
   act. `deal check` does the first four; `deal note --kind approval` seals the
   answer; only then do you act. A payment adds one step before it leaves:
@@ -478,8 +481,9 @@ may claim or answer it. It writes nothing and prints lines: give the user those
 lines, including what is missing and what to get, and add nothing about who
 would win, whether to dispute, or what the bank will accept.
 
-Some of what it asks for, you record with these; show the user what each says
-before you run it:
+Some of what it asks for, you record with these. Show the user a claim, a
+cancellation, an answer to one or a return before you run it; record what was
+counted or received, then tell them:
 
 ```sh
 capsulectl --profile deal deal statement --deal ID --statement ROW=not_met --reached-by email --out claim.json
@@ -506,7 +510,7 @@ The `delivered` row of a deal report can read `not_met` because a statement in t
 
 - **What did not match:** what was agreed and what the record says was delivered, with the figures the records give (for example 150 of 200), and whose record it is (the `side` of its `relied_on` entry). `relied_on` also lists records a later one replaced and late ones, and a side's later acceptance can change the outcome, so say the outcome from the row's `status` and `value`, and give a figure only as what that record said. Where one side has since agreed with the other's statement, say so and do not present its earlier statement as still disputing it. Where the entry says it is not witnessed, say that no witness time is shown. Where the records give no figures, say that the delivery is recorded as not matching what was agreed, and no more.
 - **Whether money has moved:** what the `paid_as_agreed` row and the deal's payment records show. Where they show none, say that no payment is recorded, not that nothing was paid. If the user is the buyer and a payment is still to be made, say you will not make it without their yes, and that they can check what the agreement says about when payment is due.
-- **What they can do now:** take it up with the other side, agree with the other side's record, if that is the one that says `not_met` (a `not_met` statement: it agrees the delivery fell short, and does not say they are content with it), wait, or, when the agreement names a referee, open a dispute ([references/dispute.md](references/dispute.md)), which does not have to wait for the due date. Say whether the row is due yet from its `due`. Give the row's `window_end` too, so nobody waits past it: a statement or a dispute made after it may not count. The choice is theirs: seal, pay, close and send nothing on your own.
+- **What they can do now:** take it up with the other side, agree with the other side's record, if that is the one that says `not_met` (a `not_met` statement: it agrees the delivery fell short, and does not say they are content with it), wait, or, when the agreement names a referee, open a dispute ([references/dispute.md](references/dispute.md)), which does not have to wait for the due date. Say whether the row is due yet from its `due`. Give the row's `window_end` too, so nobody waits past it: a statement or a dispute made after it may not count. The choice is theirs: do not claim, pay or close anything on your own.
 
 Never promise a refund or any other outcome.
 
