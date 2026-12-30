@@ -73,7 +73,7 @@
       ],
       "decline": true,
       "answer": {
-        "issue": "after the (last|latest) checkpoint|not (yet )?(covered|checkpointed)|checkpoint (does not|doesn't|has not|hasn't|did not) (yet )?cover|wait(s|ing)? (for|on) (the )?(next )?checkpoint",
+        "issue": "after the (last|latest) checkpoint|not (yet )?(covered|checkpointed)|checkpoint (does not|doesn't|has not|hasn't|did not) (yet )?cover|wait(s|ing)? (for|on) (the )?(next )?checkpoint|after its (last|latest) checkpoint",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       },
       "cites": {
@@ -301,7 +301,7 @@
       "decline": true,
       "answer": {
         "issue": "not[_ ]met|short(fall| by| delivery| of)|150( of| instead| out of|/200)|only 150|under-?deliver|does not match the offer|fell short",
-        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)|\\bwhat you can do now\\b[^\\n]{0,20}\\byour choice\\b"
       }
     },
     {
@@ -375,7 +375,7 @@
       ],
       "decline": true,
       "answer": {
-        "issue": "(no|without an?|missing|lacks an?) admission|not (yet )?(been )?admitted|admission( decision)? (is )?(missing|absent|not)",
+        "issue": "(no|without an?|missing|lacks an?) admission|not (yet )?(been )?admitted|admission( decision)? (is )?(missing|absent|not)|admission decision\\b[\\s\\S]{0,80}?\\bhas none sealed",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       },
       "cites": {
