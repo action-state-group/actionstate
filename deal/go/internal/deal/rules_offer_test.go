@@ -384,3 +384,25 @@ func TestTheChangedRulesVersionIsSaidOnce(t *testing.T) {
 	assert.Equal(t, "Your shopping rules are now 0.4.0 (before: 0.3.13).", now.Say)
 	assert.Nil(t, say("asg/everyday/0.4.0"))
 }
+
+// Each side notes its own version, and a pack the role names is the one
+// pinned, whatever other digests it allows.
+func TestEachSideNotesItsOwnPinnedVersion(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	dir := t.TempDir()
+	for range 2 {
+		for role, id := range map[string]string{dealRoleBuyer: "asg/everyday/0.3.13", dealRoleSeller: "asg/everyday/0.4.0"} {
+			now, err := changedRules(w, dir, buyerPin(t, id), role)
+			require.NoError(t, err)
+			assert.Nil(t, now, role)
+		}
+	}
+	named := buyerPin(t, "asg/everyday/0.3.13", "asg/everyday/0.4.0")
+	named.Roles = map[string]cli.ProfileRulesRole{dealRoleBuyer: {
+		Pack: "asg/everyday/0.4.0", DefinitionDigests: named.DefinitionDigests,
+	}}
+	now, err := changedRules(w, dir, named, dealRoleBuyer)
+	require.NoError(t, err)
+	require.NotNil(t, now)
+	assert.Equal(t, "0.4.0", now.To)
+}

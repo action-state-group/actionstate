@@ -27,8 +27,8 @@ const rulesOfferFile = "rules-offer.json"
 type rulesOffered struct {
 	Offered string `json:"offered,omitempty"`
 	SaidAt  string `json:"said_at,omitempty"`
-	// Pinned is the version the last check saw pinned (actionstate#4361).
-	Pinned string `json:"pinned,omitempty"`
+	// Pinned is the version each side's last check saw pinned (actionstate#4361).
+	Pinned map[string]string `json:"pinned,omitempty"`
 }
 
 // rulesOffer is the offer as `deal check` prints it, for the agent to say.
@@ -224,6 +224,18 @@ func packFlag(command []string) (id string) {
 	return id
 }
 
+// checkedPin is what says which pack this side is checked against, in the order
+// the checker reads it: the command's --pack, the role's pack, the digests.
+func checkedPin(rules cli.ProfileRulesChecker, role string) (digests []string, named string) {
+	if id := packFlag(rules.Command); id != "" {
+		return nil, id
+	}
+	if id := rules.Roles[role].Pack; id != "" {
+		return nil, id
+	}
+	return rules.ForRole(role).PinnedDigests(), ""
+}
+
 // offerLine is one plain sentence about what a version changes. AsksLess is a
 // change after which the person is asked about less: it is always said.
 type offerLine struct {
@@ -296,8 +308,8 @@ func mainLines(lines map[string][]offerLine, family, from, to string) []string {
 // pack is the newest or not one of ours, or this version was already offered.
 // It marks the offer as said.
 func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesOffer, error) {
-	named := packFlag(rules.Command)
-	old, next, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), named, role)
+	digests, named := checkedPin(rules, role)
+	old, next, found, err := pinnedAndNewest(digests, named, role)
 	if err != nil || !found || next.ID == old.ID {
 		return nil, err
 	}
@@ -352,15 +364,18 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 // rulesNow is what `deal check` prints once after the pinned version of a
 // rules family changed, for the agent to say (actionstate#4361).
 type rulesNow struct {
-	From string `json:"from"`
-	To   string `json:"to"`
-	Say  string `json:"say"`
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
+	Say  string `json:"say,omitempty"`
+	// Unavailable says why it cannot be told whether the version changed.
+	Unavailable string `json:"unavailable,omitempty"`
 }
 
 // changedRules notes the version pinned for this side and, when it is not the
 // one the last check saw, says so. The first check of a family only notes it.
 func changedRules(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesNow, error) {
-	pinned, _, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), packFlag(rules.Command), role)
+	digests, named := checkedPin(rules, role)
+	pinned, _, found, err := pinnedAndNewest(digests, named, role)
 	if err != nil || !found {
 		return nil, err
 	}
@@ -370,12 +385,16 @@ func changedRules(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role
 	}
 	family, to := packName(pinned.ID)
 	prior := offers[family]
-	if prior.Pinned == pinned.ID {
+	was := prior.Pinned[role]
+	if was == pinned.ID {
 		return nil, nil
 	}
-	_, from := packName(prior.Pinned)
-	seen := prior.Pinned != ""
-	prior.Pinned = pinned.ID
+	_, from := packName(was)
+	seen := was != ""
+	if prior.Pinned == nil {
+		prior.Pinned = map[string]string{}
+	}
+	prior.Pinned[role] = pinned.ID
 	offers[family] = prior
 	if err = writeRulesOffers(dir, offers); err != nil || !seen {
 		return nil, err
@@ -416,12 +435,12 @@ func (s *dealSession) offerProfile() cli.Profile {
 	return p
 }
 
-// saidRulesChange is changedRules for a session. It never stops the check:
-// state that cannot be read or written is reported by the offer beside it.
+// saidRulesChange is changedRules for a session: it never stops the check,
+// and state that cannot be read or written is said.
 func saidRulesChange(w cli.Wording, p cli.Profile, role string) *rulesNow {
 	now, err := changedRules(w, filepath.Dir(p.Connection.Database), p.RulesChecker, role)
 	if err != nil {
-		return nil
+		return &rulesNow{Unavailable: cli.SafeError(err)}
 	}
 	return now
 }
