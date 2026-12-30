@@ -1137,6 +1137,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// The proposal's currency: the snapshot's, else the deal's, else the one
 	// the user asked in, as evaluateDeal reads it.
 	r.Rules = pricedRules(w, r.Rules, state, snap, events)
+	snap = state.withDue(snap, r)
 	// The account heads the card: it is the invoice's, not the agent's pick
 	// (actionstate#4289).
 	if _, first := state.cardAccount(snap, r); first {
@@ -1369,11 +1370,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// The warnings prepended above do not take its place.
 	ask.Why = firstReason(ask.Why, repeatHere)
 	// A payment that states no amount still names the order's.
-	due := amount
-	if total := paymentDue(snap, terms); due == "" && total != nil {
-		due = money(*total)
-	}
-	sayAccount(w, state, snap, r, payee, item, due, &ask)
+	sayAccount(w, state, snap, r, payee, item, amount, &ask)
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
@@ -2022,6 +2019,7 @@ func isDefaultPick(a dealcheck.MaterialityAttribute) bool {
 // pack, before the check is sealed: verb and amount, "anyway" only when a
 // limit or rule the user set is broken, and Hold.
 func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state dealState) {
+	snap = state.withDue(snap, *r)
 	amount := cardAmount(snap, state)
 	// The button takes the unit of the card's facts line, which says the
 	// amount beside the limit it is held against (#2868).
@@ -2055,16 +2053,10 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 			}
 			label = w.Line(key, cli.V{"amount": amount})
 			// Never a bare "Pay {amount}" to an account that is not the agreed one.
-			_, proposed, _ := state.proposal(&snap)
-			due := paymentDue(snap, proposed)
-			if a, ok := state.cardAccount(snap, *r); ok && !a.none && due != nil {
-				said := amount
-				if said == "" {
-					said = spokenMoney(*due, checkCurrency(state, snap))
-				}
-				label = w.Line("card.button.pay.account.this", cli.V{"amount": said})
+			if a, ok := state.cardAccount(snap, *r); ok && !a.none && amount != "" {
+				label = w.Line("card.button.pay.account.this", cli.V{"amount": amount})
 				if a.change == accountOtherEnding {
-					label = w.Line("card.button.pay.account", cli.V{"amount": said, "now": a.now})
+					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.now})
 				}
 			}
 			if state.open.Intent.PartyRole == dealRoleSeller {

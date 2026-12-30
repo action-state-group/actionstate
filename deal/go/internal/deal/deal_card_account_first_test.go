@@ -71,9 +71,10 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 		dealID := deal(t, agreed)
 		raw, err := os.ReadFile(pay(t, "bank_transfer", `"GB29NWBK60161331927122"`))
 		require.NoError(t, err)
-		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(string(raw), `"amount_minor":4500,`, "", 1)))
+		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.NewReplacer(`"amount_minor":4500,`, "", `"authorized_max_minor":4500`, `"authorized_max_minor":6000`, `"price_minor":4500`, `"price_minor":2250,"quantity":2`).Replace(string(raw))))
 		assert.Contains(t, card(t, check).Question, "Pay $45 to the account ending 7122?")
 		assert.Equal(t, "Pay $45 to ending 7122", card(t, check).Options[1].Label)
+		assert.Contains(t, card(t, check).Facts, "2 × $22.50 = $45")
 	})
 
 	t.Run("a yes to another account, then a payment naming none", func(t *testing.T) {
@@ -154,7 +155,7 @@ func TestAChangedAccountOffersTheCallBack(t *testing.T) {
 	} {
 		var state dealState
 		state.legFirst.Phone = c.phone
-		r := dealCheckResult{Action: c.action, Differences: []dealDifference{{Question: "terms", Rule: c.rule, Field: "conditions." + bankAccountCondition}}}
+		r := dealCheckResult{otherAccount: c.rule == "terms_changed", Action: c.action, Differences: []dealDifference{{Question: "terms", Rule: c.rule, Field: "conditions." + bankAccountCondition}}}
 		settleCheck(&r, state)
 		assert.Equal(t, c.offered, slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "verify_contact" }), c.name)
 	}

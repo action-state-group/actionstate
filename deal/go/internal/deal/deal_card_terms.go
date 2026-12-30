@@ -474,6 +474,17 @@ func paymentDue(snap dealSnapshot, terms dealTerms) *int64 {
 	return total
 }
 
+// withDue is snap with the order's total as its amount, where the account
+// heads the card and the payment states none: the question, the facts and the
+// button then say one figure.
+func (s dealState) withDue(snap dealSnapshot, r dealCheckResult) dealSnapshot {
+	if _, first := s.cardAccount(snap, r); first && snap.AmountMinor == nil {
+		_, proposed, _ := s.proposal(&snap)
+		snap.AmountMinor = paymentDue(snap, proposed)
+	}
+	return snap
+}
+
 // cardAccount is what a payment's card says of the bank account before
 // anything else (actionstate#4287): the account agreed and the one this
 // payment goes to differ, cannot be told apart, or none is named.

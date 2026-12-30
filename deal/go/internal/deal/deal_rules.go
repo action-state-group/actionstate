@@ -427,6 +427,9 @@ type dealRemoteResult struct {
 }
 
 type dealCheckResult struct {
+	// otherAccount says this payment names another account than the agreed
+	// one: not sealed, read by settleCheck.
+	otherAccount bool
 	// Site is the website a payment check was held or asked about for being another one (#2789).
 	Site        string           `json:"site,omitempty"`
 	Action      string           `json:"action"`
@@ -1870,6 +1873,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if snap.Terms != nil {
 		proposed = overlayTerms(proposed, *snap.Terms)
 		proposed = s.namingNoAccount(&snap, proposed)
+		agreed, named := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
+		r.otherAccount = agreed != "" && named != "" && !strings.EqualFold(agreed, named)
 	}
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
@@ -2291,7 +2296,7 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	// Calling back is for a payee or contact that changed since first
 	// contact (a STOP card), on the number from first contact.
 	if s.legFirst.Phone != "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
-		changedAccount := r.Action == "pay" && d.Field == "conditions."+bankAccountCondition && (d.Rule == "terms_changed" || d.Rule == "not_asked")
+		changedAccount := r.Action == "pay" && r.otherAccount && d.Field == "conditions."+bankAccountCondition
 		return d.Rule == "payee_or_contact_changed" || changedAccount
 	}) {
 		r.Options = append(r.Options, dealOption{ID: "verify_contact"})
