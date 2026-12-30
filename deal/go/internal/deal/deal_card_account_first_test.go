@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -275,6 +276,56 @@ func TestEveryBankTransferStatesItsAccount(t *testing.T) {
 			assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", pay("")), "this deal has an agreed bank account")
 			check := dealRun(t, "check", "--deal", dealID, "--input", pay(`"conditions":{"bank_account":""},`))
 			assert.Contains(t, fmt.Sprint(check["card"]), "I could not compare the bank account")
+		})
+	}
+}
+
+// The agent is asked which account it paid where the check named none
+// (actionstate#4301): before the money goes a wrong or missing answer counts
+// nothing, and after it the payment is recorded and the person told.
+func TestTheAccountPaidIsAsked(t *testing.T) {
+	const agreed = "GB29NWBK60161331926819"
+	for _, c := range []struct{ name, offered, sent, settled, refused, say string }{
+		{"the agreed one", agreed, agreed, agreed, "", "Your agent says it paid the agreed account, ending 6819."},
+		{"none at sent", agreed, "", "", "Which account will you pay?", ""},
+		{"another at sent", agreed, "GB29NWBK60161331927122", "", "That is not the agreed account.", ""},
+		{"same ending at sent", agreed, "GB29NWBK99999999996819", "", "That is not the agreed account.", ""},
+		{"none at settlement", agreed, agreed, "", "", "Your agent did not say which account it paid."},
+		{"another at settlement", agreed, agreed, "GB29NWBK60161331927122", "", "Your agent says it paid an account ending 7122. The agreed account ends 6819, and your yes covered only that one. If you did not expect this, call your bank now."},
+		{"same ending at settlement", agreed, agreed, "GB29NWBK99999999996819", "", "Your agent says it paid a different account with the same ending, 6819."},
+		{"only the ending agreed", "ending 6819", agreed, agreed, "", "The ending matches the agreed account, 6819. The full number was not compared."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+c.offered+`"}`)).dealID
+			in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
+			in = strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":""},`, 1)
+			check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+			id := check["check_id"].(string)
+			dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", id, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+			send := []string{"settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"}
+			if c.sent != "" {
+				send = append(send, "--paid-account", c.sent)
+			}
+			if c.refused != "" {
+				assert.Contains(t, v1Err(t, send...), c.refused)
+				// Nothing was counted: the agreed account still sends.
+				send = append(slices.Clone(send[:10]), "--paid-account", agreed)
+				dealRun(t, send...)
+				return
+			}
+			dealRun(t, send...)
+			settle := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--out", filepath.Join(t.TempDir(), "leg.json")}
+			if c.settled != "" {
+				settle = append(settle, "--paid-account", c.settled)
+			}
+			out := dealRun(t, settle...)
+			assert.Equal(t, c.say, out["say"])
+			assert.NotContains(t, fmt.Sprint(out), "GB29NWBK")
+
+			// The same settlement reported again, the account not given this
+			// time, keeps what is on record.
+			again := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--out", filepath.Join(t.TempDir(), "again.json")}
+			assert.Equal(t, c.say, dealRun(t, again...)["say"])
 		})
 	}
 }

@@ -157,11 +157,14 @@ type settleIn struct {
 	history                                                                               *receivedHistory
 	dealID, check, status, row, reverses, supersedes, secondAfter, secondRefundAfter, out string
 	sent, noRef                                                                           bool
-	ref                                                                                   paymentRefFlags
-	routingFee, received, receiveFee                                                      int64
-	hasRoutingFee, hasReceived, hasReceiveFee                                             bool
-	statements, marks                                                                     []string
-	remedyRow                                                                             string
+	// paidAccount is --paid-account: the account a payment goes or went to,
+	// where its check named none. Read, compared and dropped to its ending.
+	paidAccount                               string
+	ref                                       paymentRefFlags
+	routingFee, received, receiveFee          int64
+	hasRoutingFee, hasReceived, hasReceiveFee bool
+	statements, marks                         []string
+	remedyRow                                 string
 	// rail is --rail: the rail the run used, "" when not given.
 	rail string
 	// preimageFile and receivedTo are --preimage-file and --received-to: the
@@ -293,6 +296,7 @@ func dealSettleCommand() *cobra.Command {
 			in.statements, _ = f.GetStringArray("statement")
 			in.marks, _ = f.GetStringArray("mark")
 			in.remedyRow, _ = f.GetString("remedy-row")
+			in.paidAccount, _ = f.GetString("paid-account")
 			in.rail, _ = f.GetString("rail")
 			in.preimageFile, _ = f.GetString("preimage-file")
 			in.receivedTo, _ = f.GetString("received-to")
@@ -395,6 +399,7 @@ func dealSettleCommand() *cobra.Command {
 	f.String("rail", "", "The rail this payment ran on, from the run itself: simulated (no money moved) or the rail's id, such as lightning. Sealed on the leg; leave it out when you do not know it, and the record says nothing about the rail")
 	f.StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable)")
 	f.StringArray("mark", nil, "A named record of the offer that this leg is (repeatable)")
+	f.String("paid-account", "", "For a payment whose check named no bank account: the account you pay (with --sent) or paid (with --status); only its ending is kept")
 	f.String("remedy-row", "", "Make the leg a remedy for this row")
 	f.String("out", "", "Where to write the file to send (required with --status)")
 	return cmd
@@ -411,7 +416,12 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 	}
 	in.accounts = accounts
 	var typed []string
-	c.Flags().Visit(func(f *pflag.Flag) { typed = append(typed, f.Value.String()) })
+	// --paid-account is the account itself, asked for: it is never sealed.
+	c.Flags().Visit(func(f *pflag.Flag) {
+		if f.Name != "paid-account" {
+			typed = append(typed, f.Value.String())
+		}
+	})
 	raw, err := json.Marshal(typed)
 	if err != nil {
 		return err
@@ -505,6 +515,19 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	}
 	if in.historyErr != nil {
 		return in.historyErr
+	}
+	// Asked before anything is counted: a wrong account can still be stopped
+	// (actionstate#4301).
+	paid, err := s.paidTo(ctx, events, in)
+	if err != nil {
+		return err
+	}
+	switch {
+	case !paid.asked:
+	case paid.kind == paidNotSaid:
+		return cli.InputError("This payment's check named no bank account. Which account will you pay? Give it with --paid-account; only its ending is kept.")
+	case paid.kind == paidOther || paid.kind == paidSameEnding:
+		return cli.InputError("That is not the agreed account. The person's yes covered the agreed account only. Nothing was recorded as sent.")
 	}
 	before, err := s.sealCheck(ctx, in.dealID, func(cand xdealv1.Record, auth *xdealv1.ActAuthorization) error {
 		if err := refuseStaleApproval(events, auth); err != nil {
@@ -681,6 +704,16 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if in.hasRoutingFee {
 		routing = &in.routingFee
 	}
+	// After the money has gone the payment is always recorded, and the person
+	// is told which account the agent says it paid (actionstate#4301).
+	events, err := s.accountSteps(ctx, in.dealID)
+	if err != nil {
+		return err
+	}
+	paid, err := s.paidTo(ctx, events, in)
+	if err != nil {
+		return err
+	}
 	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) })
 	if err != nil {
 		return err
@@ -688,6 +721,16 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	recorded, err := s.recordedAccounts(ctx, in.dealID)
 	if err != nil {
 		return err
+	}
+	// What the send's own local step is rewritten to when the rail answers.
+	var closeStep func(json.RawMessage) (json.RawMessage, error)
+	var note string
+	words, _ := cli.ActiveWording(s.p)
+	switch {
+	case in.status == legFailed:
+		closeStep = failedActStep
+	case in.status == legSettled && paid.asked:
+		closeStep = paidActStep(words, paid, &note)
 	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Check: in.check, Row: in.row, Reverses: in.reverses, Status: in.status, RoutingFee: routing,
@@ -714,7 +757,7 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 			return raw, in.accounts.check(raw)
 		},
 		Before:    before,
-		CloseStep: failedActStep,
+		CloseStep: closeStep,
 	})
 	if err != nil {
 		return libErr(err)
@@ -730,7 +773,98 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if !res.Again {
 		actResult(result, res.Gate, res.Authorization)
 	}
+	// A settlement reported again closed its send already: what it says now
+	// about the account is kept, or what is on record said back.
+	if paid.asked && in.status == legSettled && note == "" {
+		if err := st.CloseSend(ctx, in.dealID, in.check, res.Digest, in.status, closeStep); err != nil {
+			return libErr(err)
+		}
+	}
+	if note != "" {
+		result["say"], result["voice"] = note, "line"
+	}
 	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
+}
+
+// paidKind is how the account a payment went to reads against the agreed one.
+type paidKind int
+
+const (
+	paidNotSaid paidKind = iota
+	paidAgreed
+	// paidEndingOnly: the endings match and one side gave only its ending.
+	paidEndingOnly
+	paidSameEnding
+	paidOther
+)
+
+// paidAccount is what a payment on a check that named no account was said to
+// go to. asked is false for every other check.
+type paidAccount struct {
+	asked          bool
+	kind           paidKind
+	ending, agreed string
+}
+
+func (p paidAccount) say(w cli.Wording) string {
+	key := map[paidKind]string{paidNotSaid: "settle.paid.not_said", paidAgreed: "settle.paid.agreed", paidEndingOnly: "settle.paid.ending_only",
+		paidSameEnding: "settle.paid.same_ending", paidOther: "settle.paid.other"}[p.kind]
+	return w.Line(key, cli.V{"ending": p.ending, "agreed": p.agreed})
+}
+
+// paidTo reads --paid-account against the check the payment rests on. The full
+// number is compared as its deal fingerprint and never kept.
+func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settleIn) (paidAccount, error) {
+	var out paidAccount
+	i := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Digest == in.check && se.Event.Snapshot != nil })
+	if i < 0 {
+		return out, nil
+	}
+	state, err := foldDeal(events[:i])
+	if err != nil {
+		return out, err
+	}
+	if !accountNotCompared(state, *events[i].Event.Snapshot) {
+		if in.paidAccount != "" {
+			return out, cli.InputError("--paid-account goes only with a payment whose check named no bank account")
+		}
+		return out, nil
+	}
+	if err := s.fingerprintState(ctx, in.dealID, events[:i], &state); err != nil {
+		return out, err
+	}
+	agreed := state.agreed.Conditions[bankAccountCondition]
+	_, was, _ := compareAccounts(agreed, agreed)
+	out = paidAccount{asked: true, agreed: was, ending: was}
+	value := strings.TrimSpace(in.paidAccount)
+	if value == "" {
+		return out, nil
+	}
+	terms := &dealTerms{Conditions: map[string]string{bankAccountCondition: value}}
+	bad := cli.InputError("--paid-account takes the account number alone, or only \"ending\" and its last four digits")
+	if checkAccountInput(terms) != nil {
+		return out, bad
+	}
+	if err := s.fingerprintAccount(ctx, in.dealID, events, terms); err != nil {
+		return out, err
+	}
+	to := terms.Conditions[bankAccountCondition]
+	if !accountFingerprint.MatchString(to) && !accountEnding.MatchString(to) {
+		return out, bad
+	}
+	change, _, ending := compareAccounts(agreed, to)
+	out.ending = ending
+	switch {
+	case accountFingerprint.MatchString(to) && strings.EqualFold(agreed, to):
+		out.kind = paidAgreed
+	case change == accountOtherEnding:
+		out.kind = paidOther
+	case change == accountSameEnding:
+		out.kind = paidSameEnding
+	default:
+		out.kind = paidEndingOnly
+	}
+	return out, nil
 }
 
 // failedActStep is a failed payment's act event: its approval stays used and
@@ -742,6 +876,24 @@ func failedActStep(local json.RawMessage) (json.RawMessage, error) {
 	}
 	ev.Act.AmountMinor, ev.Act.Direction = nil, ""
 	return json.Marshal(ev)
+}
+
+// paidActStep keeps on the send's local step which account the agent says it
+// paid, and gives back what is kept. A settlement reported again does not take
+// an account off the record; only a warning replaces one.
+func paidActStep(w cli.Wording, paid paidAccount, kept *string) func(json.RawMessage) (json.RawMessage, error) {
+	return func(local json.RawMessage) (json.RawMessage, error) {
+		var ev dealEvent
+		if err := json.Unmarshal(local, &ev); err != nil || ev.Act == nil {
+			return nil, fmt.Errorf("%w: a send's local event is not an act", evidencebook.ErrCorrupt)
+		}
+		unsaid := paidAccount{kind: paidNotSaid}.say(w)
+		if ev.Act.Description == "" || ev.Act.Description == unsaid || paid.kind == paidOther || paid.kind == paidSameEnding {
+			ev.Act.Description = paid.say(w)
+		}
+		*kept = ev.Act.Description
+		return json.Marshal(ev)
+	}
 }
 
 // answeredRef is the payer leg's payment_ref when the rail answers: the send's
