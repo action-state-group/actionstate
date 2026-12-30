@@ -1954,6 +1954,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				list[i].Delegated = true
 				continue
 			}
+			// Nor is the account already agreed, paid again (actionstate#4286).
+			if snap.Action == "pay" && a.Field == "conditions."+bankAccountCondition &&
+				s.agreed.Conditions[bankAccountCondition] == proposed.Conditions[bankAccountCondition] {
+				continue
+			}
 			if s.materiality.IsMaterial(a) {
 				// With no item in what was recorded as asked, the person may
 				// still have named it: the check claims nothing (#2837).

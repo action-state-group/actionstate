@@ -457,12 +457,23 @@ func TestAFirstAccountIsAskedAboutOnce(t *testing.T) {
 			if rail == "" {
 				assert.Equal(t, "pass", again["verdict"])
 			} else {
-				assert.Contains(t, fmt.Sprint(again["card"]), "Why I'm asking: money paid this way can't be pulled back.")
+				differences := again["differences"].([]any)
+				require.Len(t, differences, 1)
+				assert.Equal(t, "irreversible_rail", differences[0].(map[string]any)["rule"])
 			}
 			other := pay(t, dealID, rail, "GB29NWBK99999999997122")
 			assert.Contains(t, fmt.Sprint(other["card"]), "not the same account", "the yes was for the full number")
 		})
 	}
+	t.Run("where the account is material, the agreed one is still no pick", func(t *testing.T) {
+		dealID := placeDealOffering(t, offerTo).dealID
+		pin(t, writePredicate(t, `{"type":"materiality-predicate/v0","name":"accounts","version":"1","material":[{"field":"conditions.bank_account"}]}`))
+		yes(t, dealID, pay(t, dealID, "", acct))
+		again := pay(t, dealID, "", acct)
+		// The predicate was pinned mid-deal, so the check still says the rule
+		// changed; what it must not say is that the account was picked.
+		assert.NotContains(t, fmt.Sprint(again["differences"]), "agent_picked")
+	})
 	t.Run("a card payment naming no account is not asked", func(t *testing.T) {
 		dealID := placeDealOffering(t, offerTo).dealID
 		assert.Equal(t, "pass", pay(t, dealID, "", "-")["verdict"])
