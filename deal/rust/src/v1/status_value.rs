@@ -729,7 +729,12 @@ fn buyer_owed(currency: &str, rows: &[Row]) -> Option<(Option<i64>, String)> {
         let Some(minor) = amount.as_i64() else {
             // A number past the type gives no class; anything else is no
             // amount.
-            if amount.as_f64().is_some_and(|f| f >= i64::MAX as f64) {
+            if amount.is_number()
+                && amount
+                    .to_string()
+                    .parse::<f64>()
+                    .is_ok_and(|f| f >= i64::MAX as f64)
+            {
                 return None;
             }
             continue;
