@@ -455,6 +455,14 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 	} else if d.CounterpartyAgreement == "" {
 		return Agreement{}, coded(CodeAgreeBeforeReceive, "", "the acceptor's agreement has not been received: Store.NoteReceived takes it, and you agree after")
 	} else {
+		why, err := xdealv1.CounterpartyRefusal(ctx, s.cfg.Shelf, d.DealID, d.CounterpartyKey, s.keyID())
+		if err != nil {
+			return Agreement{}, err
+		}
+		if why != "" {
+			// Uncoded, so a caller shows these words as they are.
+			return Agreement{}, inputError(otherSideRefused(role, why))
+		}
 		heldAcceptor = d.CounterpartyAgreement
 	}
 	rowsDigest, err := xdealv1.RowsDigest(prop.TermsRows)
@@ -643,4 +651,18 @@ func citableSeller(intent xdealv1.Record, role string, counterpartyKey xdealv1.N
 		return fieldError("intent", " names a seller by another key than the counterparty this agreement names")
 	}
 	return nil
+}
+
+// otherSideRefused says why the holder, in role, cannot agree on the other
+// side's agreement it received (xdealv1.CounterpartyRefusal).
+func otherSideRefused(role, why string) string {
+	them, me := "shop", xdealv1.RoleBuyer
+	if role == xdealv1.RoleSeller {
+		them, me = "buyer", xdealv1.RoleSeller
+	}
+	names := "another " + me
+	if why == xdealv1.RefusedNamesNoOne {
+		names = "no " + me
+	}
+	return "The " + them + "'s agreement names " + names + ". Ask the " + them + " for one that names you."
 }

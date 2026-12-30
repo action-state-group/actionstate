@@ -360,6 +360,19 @@ func (s *dealSession) dealEntries3(ctx context.Context, latest []evidencebook.Ha
 		if err := cli.DecodeJSON(l.StatusOpening.Value, &status); err != nil {
 			return nil, fmt.Errorf("%w: the status opening of book %s: %v", evidencebook.ErrCorrupt, l.Fact.BookID, err)
 		}
+		if status.CounterpartyLayer {
+			refused, err := xdealv1.CounterpartyRefusedNow(ctx, s.shelf, l.Fact.LogID)
+			if err != nil {
+				return nil, err
+			}
+			if refused {
+				// A value stored before the name was checked: read it as
+				// it reads now, with nothing of theirs taken.
+				status.CounterpartyProofHeld = false
+				status.Start.CounterpartAgreementHeld, status.Start.AcceptorNamesOfferer = false, false
+				status.Start.SameOfferAndRows, status.Start.OffererNamesAcceptor = nil, nil
+			}
+		}
 		deal, started, err := s.dealEntry3(ctx, l.Fact.BookID, status, at, derivation)
 		if err != nil {
 			return nil, err

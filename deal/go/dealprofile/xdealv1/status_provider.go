@@ -131,6 +131,13 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 	var choice CounterpartyChoice
 	var prefix evidencebook.CountedPrefix
 	if ag.CounterpartyKey.V != nil {
+		mine, err := VerifyBook(own[0].pair)
+		if err != nil {
+			return fail(err)
+		}
+		// A book whose agreement does not name us is not the other side's
+		// book of this deal: nothing of it starts, counts or is stamped by both.
+		held, _ = namingHolder(held, *ag.CounterpartyKey.V, mine.KeyID)
 		choice = ChooseCounterpartyLog(held, *ag.CounterpartyKey.V, seenOfRecords(b.Own))
 		if lg := choice.Log; lg != "" {
 			theirLog = lg
@@ -159,16 +166,8 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 			last := theirs[len(theirs)-1]
 			link.LastReceived = &evidencebook.ReceivedPosition{LogID: theirLog, Size: uint64(len(theirs)), RecordDigest: last.rec.RecordID}
 			theirAg, _ := asAgree(theirs[0].rec.Record.Body)
-			// Their agreement counts as stamped by both only when it names
-			// the key that signed ours.
-			mine, err := VerifyBook(own[0].pair)
-			if err != nil {
+			if b.ProofHeld, err = proofCovers(ctx, p.Shelf, *ag.CounterpartyKey.V, theirLog, theirs[0].rec.RecordID, theirAg); err != nil {
 				return fail(err)
-			}
-			if namesCounterparty(theirAg, mine.KeyID) {
-				if b.ProofHeld, err = proofCovers(ctx, p.Shelf, *ag.CounterpartyKey.V, theirLog, theirs[0].rec.RecordID, theirAg); err != nil {
-					return fail(err)
-				}
 			}
 		}
 	}
@@ -379,6 +378,101 @@ type CounterpartyChoice struct {
 	Log    string
 	Others []string
 	Basis  string
+}
+
+// Why the other side's agreement is not taken (ReportRestsOn.CounterpartyRefused).
+const (
+	RefusedNamesAnother = "names_another"
+	RefusedNamesNoOne   = "names_no_one"
+)
+
+// namingHolder is held without the logs of sender that open with an agreement
+// and none whose agreement names holder as a party with records of its own,
+// and why the first such log was left out, or "".
+func namingHolder(held []evidencebook.HeldRecord, sender, holder string) ([]evidencebook.HeldRecord, string) {
+	why, named := map[string]string{}, map[string]bool{}
+	for _, h := range held {
+		if h.SenderKey != sender || h.Position != 1 {
+			continue
+		}
+		b, err := VerifyBook(h.Record)
+		if err != nil {
+			continue
+		}
+		a, ok := asAgree(b.Record.Body)
+		switch {
+		case !ok || a.Kind != KindAgreement:
+		case namesCounterparty(a, holder):
+			named[h.LogID] = true
+		case a.CounterpartyKey.V == nil:
+			why[h.LogID] = RefusedNamesNoOne
+		default:
+			why[h.LogID] = RefusedNamesAnother
+		}
+	}
+	first := ""
+	var out []evidencebook.HeldRecord
+	for _, h := range held {
+		if w := why[h.LogID]; h.SenderKey == sender && w != "" && !named[h.LogID] {
+			if first == "" {
+				first = w
+			}
+			continue
+		}
+		out = append(out, h)
+	}
+	return out, first
+}
+
+// CounterpartyRefusedNow reports whether an agreement held for the deal book
+// logID, from the counterparty its own agreement names, does not name the
+// holder: a status value stored before that was checked may still count it.
+func CounterpartyRefusedNow(ctx context.Context, shelf *evidencebook.Shelf, logID string) (bool, error) {
+	book, err := shelf.Open(ctx, logID)
+	if err != nil {
+		return false, err
+	}
+	first, err := book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: 1})
+	if err != nil || len(first) != 1 {
+		return false, err
+	}
+	rec, kind, err := v1Payload(ctx, book, first[0])
+	if err != nil || kind != payloadV1 {
+		return false, err
+	}
+	ag, ok := asAgree(rec.Body)
+	if !ok || ag.CounterpartyKey.V == nil {
+		return false, nil
+	}
+	sealed, err := book.Sealed(ctx, first[0].RecordID)
+	if err != nil {
+		return false, err
+	}
+	payload, _, err := Encode(rec)
+	if err != nil {
+		return false, err
+	}
+	pair, err := BookPair(sealed, payload, SignerKeys(shelf)...)
+	if err != nil {
+		return false, err
+	}
+	mine, err := VerifyBook(pair)
+	if err != nil {
+		return false, err
+	}
+	why, err := CounterpartyRefusal(ctx, shelf, rec.Block.DealID, *ag.CounterpartyKey.V, mine.KeyID)
+	return why != "", err
+}
+
+// CounterpartyRefusal is why an agreement held for the deal from sender does
+// not name holder (RefusedNamesAnother or RefusedNamesNoOne), or "".
+func CounterpartyRefusal(ctx context.Context, shelf *evidencebook.Shelf, dealID, sender, holder string) (string, error) {
+	held, err := shelf.HeldByDeal(ctx, dealID)
+	if err != nil {
+		return "", err
+	}
+	_, why := namingHolder(held, sender, holder)
+	return why, nil
 }
 
 // ChooseCounterpartyLog is the one selection every reader of the other

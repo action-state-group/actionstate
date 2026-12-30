@@ -1137,6 +1137,12 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     other side signed a second agreement for this offer. This report counts the first." (`first_received`),
     "... This report counts the one your own records name." (`named`), and, with nothing counted,
     "The other side signed more than one agreement for this offer. This report counts none of them."
+  - An agreement of the other side that does not name the holder (`counterparty_layer` true and
+    `counterparty_key` the key that signed the holder's own agreement) is not the other side's
+    agreement of this deal: nothing of its book starts the deal, is counted or reads as stamped.
+    `rests_on.counterparty_refused` then says why, `names_another` or `names_no_one`, and is absent
+    otherwise. A verifier older than this member refuses a report that carries it. The holder
+    cannot agree on such an agreement either.
   - `rests_on.counterparty_proof` reads the counterparty's layer and the held proof together:
     `held`; `not_yet`, a layered counterparty whose proof has not arrived; or `no_layer`, a
     counterparty that sends no stamp proof, which a page words as

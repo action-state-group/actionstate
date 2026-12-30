@@ -219,6 +219,52 @@ pub struct CounterpartyChoice {
     pub basis: &'static str,
 }
 
+/// `held` without the logs of `sender` that open with an agreement and none
+/// whose agreement names `holder` as a party with records of its own, and
+/// why the first such log was left out, or "" (Go `namingHolder`).
+fn naming_holder(
+    held: Vec<HeldRecord>,
+    sender: &str,
+    holder: &str,
+) -> (Vec<HeldRecord>, &'static str) {
+    let mut why = std::collections::BTreeMap::new();
+    let mut named = std::collections::BTreeSet::new();
+    for h in &held {
+        if h.received.sender_key != sender || h.received.position != 1 {
+            continue;
+        }
+        let Ok(b) = verify_book(&h.record) else {
+            continue;
+        };
+        let Some(a) = b.record.agree().filter(|a| a.kind == KIND_AGREEMENT) else {
+            continue;
+        };
+        let log = h.received.log_id.clone();
+        if a.counterparty_layer == Some(true)
+            && a.counterparty_key.value().is_some_and(|k| k == holder)
+        {
+            named.insert(log);
+        } else if a.counterparty_key.value().is_none() {
+            why.insert(log, "names_no_one");
+        } else {
+            why.insert(log, "names_another");
+        }
+    }
+    let mut first = "";
+    let mut out = Vec::new();
+    for h in held {
+        match why.get(&h.received.log_id) {
+            Some(w) if h.received.sender_key == sender && !named.contains(&h.received.log_id) => {
+                if first.is_empty() {
+                    first = w;
+                }
+            }
+            _ => out.push(h),
+        }
+    }
+    (out, first)
+}
+
 pub fn choose_counterparty_log(
     held: &[HeldRecord],
     sender: &str,
@@ -1029,7 +1075,14 @@ impl DealStatus {
         for (i, o) in own.iter_mut().enumerate() {
             o.rec.time = Self::own_time(shelf, input, i as u64 + 1, &keys)?;
         }
-        let held = shelf.held_by_deal(&deal)?;
+        let mut held = shelf.held_by_deal(&deal)?;
+        // A book whose agreement does not name us is not the other side's
+        // book of this deal: nothing of it starts, counts or is stamped by
+        // both (Go `namingHolder`).
+        if let Some(key) = ag.counterparty_key.value() {
+            let mine = verify_book(&own[0].pair).map_err(|e| ShelfError::Invalid(e.to_string()))?;
+            held = naming_holder(held, key, &mine.key_id).0;
+        }
         let mut b = StatusBooks {
             offer: offer.clone(),
             own: own.iter().map(|o| o.rec.clone()).collect(),
@@ -1069,13 +1122,8 @@ impl DealStatus {
                         .agree()
                         .cloned()
                         .expect("an agreement opens their book");
-                    // Their agreement counts as stamped by both only when
-                    // it names the key that signed ours.
-                    let mine = verify_book(&own[0].pair)
-                        .map_err(|e| ShelfError::Invalid(e.to_string()))?;
-                    b.proof_held = their_ag.counterparty_layer == Some(true)
-                        && their_ag.counterparty_key.value() == Some(&mine.key_id)
-                        && proof_covers(shelf, key, log, &theirs[0].rec.record_id, &their_ag)?;
+                    b.proof_held =
+                        proof_covers(shelf, key, log, &theirs[0].rec.record_id, &their_ag)?;
                 }
                 // Nothing read of a forked book (the holder names no branch):
                 // the fork is still shown, with nothing counted.
@@ -1335,7 +1383,18 @@ impl DealStatus {
             signers.extend(ag.counterparty_key.value().cloned());
             signers.extend(ag.adjudicator.value().map(|a| a.key_id.clone()));
         }
-        let not_counted = not_counted_records(&shelf.held_by_deal(&first.block.deal_id)?, &signers);
+        let held = shelf.held_by_deal(&first.block.deal_id)?;
+        let not_counted = not_counted_records(&held, &signers);
+        let mut refused = String::new();
+        if let (Body::Agree(ag), None) = (&first.body, &counterpart) {
+            if let Some(key) = ag.counterparty_key.value() {
+                let pair = pairs.get(&b.own[0].record_id).ok_or_else(|| {
+                    invalid("xdealv1: report: the book's first record has no pair".to_string())
+                })?;
+                let mine = verify_book(pair).map_err(|e| ShelfError::Invalid(e.to_string()))?;
+                refused = naming_holder(held, key, &mine.key_id).1.to_string();
+            }
+        }
         Ok(Some((
             ReportBooks {
                 own: ReportLog {
@@ -1349,6 +1408,7 @@ impl DealStatus {
                 },
                 books: b,
                 not_counted,
+                refused,
                 stamps: None,
                 counterpart,
                 checkpoint: ReportCheckpoint {

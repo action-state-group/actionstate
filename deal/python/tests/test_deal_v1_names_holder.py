@@ -13,7 +13,16 @@ from actionstate_deal.v1.status_provider import StatusProvider
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.record import CITES, Entry, Link
 
-from test_deal_v1_holder import case, entry_of, replay
+from test_deal_v1_holder import CASES, case, entry_of, replay
+
+
+def steps_copy():
+    """The members of a report copy, as a holder transcript passes them."""
+    for c in CASES:
+        for s in c["steps"]:
+            if s["op"] == "report" and s["in"]["audience"] == "keep":
+                return s["in"]
+    raise AssertionError("no keep report in the transcripts")
 
 
 def seal(p, step, record):
@@ -51,3 +60,8 @@ def test_status_proof_names_the_holder(tmp_path, names_the_holder):
     buyer.cadence.stamp(buyer.now)
     value = buyer.shelf.openings(my_id, "counterparty")[-1].status_opening.to_json()["value"]
     assert value["counterparty_proof_held"] is names_the_holder
+    assert value["start"]["counterpart_agreement_held"] is names_the_holder
+    copy_ = dict(steps_copy(), as_of=buyer.now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    report = buyer.status.report(steps[4]["log"], copy_)
+    assert report["rests_on"].get("counterparty_refused") == (None if names_the_holder else "names_another")
+    assert ("counterparty" in report["rests_on"]) is names_the_holder

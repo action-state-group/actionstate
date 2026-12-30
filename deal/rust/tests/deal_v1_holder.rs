@@ -1942,10 +1942,29 @@ fn status_proof_names_the_holder() {
         ba["body"]["witnesses"] = json!([]);
         let (buyer_id, _) = h.buyer.seal(&log_of("buyer log"), &ba);
         h.buyer.receive(Some(&h.agreement_pair), Some(&h.proof));
+        let status = h.buyer.status.clone().unwrap();
         h.buyer.tick();
         h.buyer.cadence.stamp(h.buyer.now()).unwrap();
         let facts = h.buyer.shelf.openings(&buyer_id, "counterparty").unwrap();
         let v = &facts.last().unwrap().status_opening.as_ref().unwrap().value;
         assert_eq!(v["counterparty_proof_held"], json!(names_the_holder));
+        assert_eq!(
+            v["start"]["counterpart_agreement_held"],
+            json!(names_the_holder)
+        );
+        let copy = v1::ReportCopy {
+            audience: "keep".into(),
+            nonce: "a".repeat(64),
+            referee: String::new(),
+            as_of: h.buyer.now().rfc3339(),
+            text: None,
+        };
+        let r = serde_json::to_value(status.report(&log_of("buyer log"), &copy).unwrap()).unwrap();
+        let refused = (!names_the_holder).then(|| json!("names_another"));
+        assert_eq!(r["rests_on"].get("counterparty_refused"), refused.as_ref());
+        assert_eq!(
+            r["rests_on"].get("counterparty").is_some(),
+            names_the_holder
+        );
     }
 }

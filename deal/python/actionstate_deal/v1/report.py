@@ -166,6 +166,8 @@ def build_report_rows(books: dict, copy: dict) -> tuple[dict, list[dict]]:
         r["referee"] = referee
     if rbooks.get("NotCounted"):
         r["not_counted"] = rbooks["NotCounted"]
+    if rbooks.get("Refused"):
+        r["rests_on"]["counterparty_refused"] = rbooks["Refused"]
     legs = _payment_legs(rb)
     rows = [_report_row(rb, agreed, inp, src, legs.get(agreed["id"], []), as_of)
             for agreed, inp, src in zip(sb.offer.body["terms_rows"]["rows"] or [], ins, srcs)]

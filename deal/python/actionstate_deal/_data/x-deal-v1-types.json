@@ -2489,6 +2489,11 @@
      }
     },
     "omitempty": true
+   },
+   {
+    "name": "Refused",
+    "type": "string",
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.ReportConflict": [
@@ -2648,6 +2653,11 @@
    {
     "name": "counterparty_proof",
     "type": "string"
+   },
+   {
+    "name": "counterparty_refused",
+    "type": "string",
+    "omitempty": true
    },
    {
     "name": "witnesses",

@@ -37,6 +37,43 @@ __all__ = ["StatusProvider"]
 _SIDE_OFFERER = "offerer"
 
 
+# Why the other side's agreement is not taken (the report's rests_on.counterparty_refused).
+REFUSED_NAMES_ANOTHER = "names_another"
+REFUSED_NAMES_NO_ONE = "names_no_one"
+
+
+def naming_holder(held: list, sender: str, holder: str) -> tuple[list, str]:
+    """``held`` without the logs of ``sender`` that open with an agreement and none whose agreement names
+    ``holder`` as a party with records of its own, and why the first such log was left out, or "" (Go
+    ``namingHolder``)."""
+    why: dict[str, str] = {}
+    named: set[str] = set()
+    for h in held:
+        if h.received.sender_key != sender or h.received.position != 1:
+            continue
+        try:
+            r = verify_book(h.record).record
+        except (ValueError, StageError):
+            continue
+        if r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT:
+            continue
+        a, log = r.body, h.received.log_id
+        if a.get("counterparty_layer") is True and a.get("counterparty_key") == holder:
+            named.add(log)
+        elif not isinstance(a.get("counterparty_key"), str):
+            why[log] = REFUSED_NAMES_NO_ONE
+        else:
+            why[log] = REFUSED_NAMES_ANOTHER
+    out, first = [], ""
+    for h in held:
+        w = why.get(h.received.log_id, "")
+        if h.received.sender_key == sender and w and h.received.log_id not in named:
+            first = first or w
+            continue
+        out.append(h)
+    return out, first
+
+
 @dataclass
 class _Own:
     """A record of the holder's book (Go ``ownRecord``): the status record
@@ -96,6 +133,10 @@ class StatusProvider:
         for i, o in enumerate(own):
             o.rec["time"] = self._own_time(inp, i + 1, keys)
         held = self.shelf.held_by_deal(deal)
+        # A book whose agreement does not name us is not the other side's book of this deal: nothing of it
+        # starts, counts or is stamped by both (Go ``namingHolder``).
+        if isinstance(ag["counterparty_key"], str):
+            held, _ = naming_holder(held, ag["counterparty_key"], verify_book(own[0].pair).key_id)
         link: dict = {"last_received": None, "checked_over": []}
         theirs: list = []
         their_log, prefix, others, basis = "", None, [], ""
@@ -120,11 +161,7 @@ class StatusProvider:
                 link["last_received"] = {"log_id": their_log, "size": len(theirs), "record_digest": last.record_id}
                 from .holder import proof_covers
 
-                # Their agreement counts as stamped by both only when it names the key that signed ours.
-                named = theirs[0].record.body
-                proof_held = (named.get("counterparty_layer") is True
-                              and named.get("counterparty_key") == verify_book(own[0].pair).key_id
-                              and proof_covers(self.shelf, key, their_log, theirs[0].record_id, named))
+                proof_held = proof_covers(self.shelf, key, their_log, theirs[0].record_id, theirs[0].record.body)
         case_book: list[dict] = []
         conflicting: list[str] = []
         unnamed, decisions_unnamed = 0, 0
@@ -332,8 +369,12 @@ class StatusProvider:
         if isinstance(ag.get("adjudicator"), dict):
             signers.append(ag["adjudicator"]["key_id"])
         deal = first.block["deal_id"]
-        unfit = not_counted_records(self.shelf.held_by_deal(deal), signers)
-        return {**({"NotCounted": unfit} if unfit else {}), "Books": books, "Stamps": None, "Counterpart": counterpart,
+        held = self.shelf.held_by_deal(deal)
+        unfit = not_counted_records(held, signers)
+        refused = ""
+        if isinstance(ag.get("counterparty_key"), str) and counterpart is None:
+            _, refused = naming_holder(held, ag["counterparty_key"], verify_book(pairs[books["own"][0]["record_id"]]).key_id)
+        return {**({"NotCounted": unfit} if unfit else {}), **({"Refused": refused} if refused else {}), "Books": books, "Stamps": None, "Counterpart": counterpart,
                 "Own": {"log_id": log_id, "size": size, "last": books["own"][-1]["record_id"]},
                 "Checkpoint": {"log_id": log_id, "mmr_size": cp.tree_size, "root": cp.root},
                 "Fact": self._fact_current(book_id, books)}, pairs

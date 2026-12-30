@@ -131,6 +131,9 @@ pub struct ReportBooks {
     /// [`Report::not_counted`].
     #[serde(rename = "NotCounted", default, skip_serializing_if = "Vec::is_empty")]
     pub not_counted: Vec<ReportNotCounted>,
+    /// [`ReportRestsOn::counterparty_refused`].
+    #[serde(rename = "Refused", default, skip_serializing_if = "String::is_empty")]
+    pub refused: String,
 }
 
 /// A received record the holder keeps and does not count, and why (Go
@@ -201,6 +204,10 @@ pub struct ReportRestsOn {
     pub counterparty_layer: bool,
     pub counterparty_kind: Option<String>,
     pub counterparty_proof: String,
+    /// Why the other side's agreement the holder holds is not taken
+    /// (`names_another`, `names_no_one`); absent otherwise.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub counterparty_refused: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub witnesses: Vec<Witness>,
 }
@@ -433,6 +440,7 @@ pub(crate) fn build_report_rows(
             counterparty_layer: v.counterparty_layer,
             counterparty_kind: v.counterparty_kind.clone(),
             counterparty_proof: counterparty_proof(&v).into(),
+            counterparty_refused: b.refused.clone(),
             witnesses: Vec::new(),
         },
         status_fact: b.fact.clone(),
