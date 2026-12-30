@@ -106,6 +106,16 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 				s.sealShopKeyRead(ctx, c.ErrOrStderr(), offerDigest)
 				ag, err := s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent})
 				if err != nil {
+					var in *dealapi.InputError
+					// The input's own message is not kept, only its class.
+					if errors.As(err, &in) && in.Code == dealapi.CodeAgreeBeforeReceive {
+						if said := s.sayLostRecord(ctx, cli.ErrInput); said != cli.ErrInput {
+							return said
+						}
+					}
+					if errors.Is(err, evidencebook.ErrCorrupt) {
+						return s.sayLostRecord(ctx, libErr(err))
+					}
 					return libErr(err)
 				}
 				said, err := s.agreementSaid(ctx, offerDigest)
