@@ -82,8 +82,10 @@ The members of --input (a member this list does not name is refused):
   witnesses    witnesses to the deal: a list of {"key_id": ...}, possibly empty
 Optional members: pack_url (where the pack can be read, text), ask ({"url": ..., "digest": ...}:
 where to ask you for evidence), profiles (a list such as ["x-deal-v1"]) and listing_digest
-(64 lower-case hex characters). A counter-offer names the offer it answers with --counter-to,
-not in the file.
+(64 lower-case hex characters). A counter-offer names the offer it answers with --counter-to
+(or the file's counter_to).
+A counter-offer is held to the person's limit, as 'deal agree' is: one past
+the most they will pay, or below the least they will take, is refused.
 
 A minimal offer, to a party that keeps no signed records of its own. Save it as offer.json and
 run it with your deal profile (create one once with 'capsulectl --profile deal deal init --dir
@@ -219,6 +221,9 @@ func dealOfferCommand() *cobra.Command {
 				}
 				if err := s.ensureV1Tables(ctx); err != nil {
 					return err
+				}
+				if err := s.counterWithinLimit(ctx, &body); err != nil {
+					return sayRulesRefusal(c, s.p, err)
 				}
 				sent, err := s.store.Offer(ctx, body, request)
 				if err != nil {

@@ -54,14 +54,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	default:
 		role = xdealv1.RoleBuyer
 	}
-	bound, field := "the most you will pay", "max_total_minor"
-	if role == xdealv1.RoleSeller {
-		bound, field = "the lowest price you will take", "min_total_minor"
-	}
-	note := "`deal note --deal " + dealID + " --kind intent --input FILE`"
-	if len(events) == 0 {
-		note = "`deal note --deal " + dealID + " --kind intent --input FILE --opening OPENING`"
-	}
+	bound, field := boundWords(role)
 	noted := false
 	for _, se := range events {
 		noted = noted || se.Event.Kind == "intent"
@@ -71,32 +64,18 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 			return nil
 		}
 		return s.notAgreed("agree.refused.no_request_"+role, nil, "not agreed: what the person asked for is not noted on this deal. Note it in their own words, with "+bound+" as "+field+
-			": "+note+". Leave "+field+" out only if the person said there is no limit; never make one up")
+			": "+noteCommand(dealID, len(events) == 0)+". Leave "+field+" out only if the person said there is no limit; never make one up")
 	}
-	state, err := foldDeal(events)
+	held, err := s.limitInForce(ctx, dealID, prop, role)
 	if err != nil {
 		return err
 	}
-	limits := state.limits()
-	limit := limits.MaxTotalMinor
-	if role == xdealv1.RoleSeller {
-		limit = limits.MinTotalMinor
-	}
 	price, currency, mixed := agreedTotal(prop, role)
-	if price == nil {
-		if limit == nil {
-			return nil
-		}
-		cur := strings.ToUpper(cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency, currency))
-		// No yes covers this one: a noted limit cannot be taken away.
-		return s.notAgreed("agree.refused.no_total", cli.V{"limit": spokenMoney(*limit, cur)},
-			fmt.Sprintf("not agreed: the offer states no total, so it cannot be held to %s, %s. Ask for an offer that states the price, 0 if it is free. A noted limit cannot be taken away on this deal: if the price is only set later, start a new deal and leave %s out", bound, formatMoney(*limit, cur), field))
-	}
-	priceCur := strings.ToUpper(currency)
 	// The retail rules admitted the deal against the buyer's limit as it was
 	// then, and the pay check reads that one again: a yes since does not raise
 	// it, or the deal would be agreed and never paid.
-	if role != xdealv1.RoleSeller && !mixed {
+	if role != xdealv1.RoleSeller && !mixed && price != nil {
+		priceCur := strings.ToUpper(currency)
 		admitted, err := s.retailAdmissionUnderWay(ctx, dealID)
 		if err != nil {
 			return err
@@ -118,13 +97,183 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 			break
 		}
 	}
-	if limit == nil {
+	return s.pastLimits(prop, role, held, "then agree again")
+}
+
+// counterWithinLimit refuses a counter-offer past the limit in force on the
+// deal it answers (actionstate#4285). A first offer opens its own deal, on
+// which nothing can have been noted yet.
+func (s *dealSession) counterWithinLimit(ctx context.Context, body *xdealv1.ProposeBody) error {
+	if body.CounterTo == nil {
 		return nil
 	}
-	limitCur := strings.ToUpper(cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency))
-	limitCur, priceCur = cli.FirstNonEmpty(limitCur, priceCur), cli.FirstNonEmpty(priceCur, limitCur)
-	ask := ". Ask the person. Only if they say yes, note their new limit with " + note + " and confirm it with `deal note --deal " + dealID +
-		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; then agree again"
+	answered, err := s.offerByDigest(ctx, body.CounterTo.Digest)
+	if err != nil || answered == nil {
+		return err
+	}
+	prop, ok := proposeOf(answered.Record)
+	if !ok {
+		return nil
+	}
+	held, err := s.limitInForce(ctx, answered.Record.Block.DealID, prop, body.Role)
+	if err != nil {
+		return err
+	}
+	return s.pastLimits(body, body.Role, held, "then run `deal offer` again")
+}
+
+// heldLimit is the limit in force on one side of a deal and the deal whose
+// notes set it, which is where the person's new figure is noted.
+type heldLimit struct {
+	amount   *int64
+	currency string
+	dealID   string
+}
+
+// limitInForce is the most role's side will pay, or the least it will take, on
+// the deal whose offer is prop: what the deal's own notes say, and what the
+// deals behind its counter_to chain say, the stricter figure holding. A deal
+// on which the person confirmed a change of the figure or its currency reads
+// nothing behind it. Figures in two currencies cannot be compared, so both
+// hold: one entry per currency. The chain is followed through the offers this
+// store holds.
+func (s *dealSession) limitInForce(ctx context.Context, dealID string, prop *xdealv1.ProposeBody, role string) ([]heldLimit, error) {
+	var held []heldLimit
+	events, err := s.v1Events(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	if len(events) > 0 {
+		state, err := foldDeal(events)
+		if err != nil {
+			return nil, err
+		}
+		limits := state.limits()
+		if amount := boundOf(limits, role); amount != nil {
+			held = []heldLimit{{amount, strings.ToUpper(limits.Currency), dealID}}
+		}
+	}
+	if prop.CounterTo == nil {
+		return held, nil
+	}
+	confirmed, err := confirmedBound(events, role)
+	if err != nil || confirmed {
+		return held, err
+	}
+	answered, err := s.offerByDigest(ctx, prop.CounterTo.Digest)
+	if err != nil || answered == nil {
+		return held, err
+	}
+	before, ok := proposeOf(answered.Record)
+	if !ok {
+		return held, nil
+	}
+	behind, err := s.limitInForce(ctx, answered.Record.Block.DealID, before, role)
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range behind {
+		held = addLimit(held, b, role)
+	}
+	return held, nil
+}
+
+// addLimit adds behind to held: beside the entries in another currency, and in
+// place of the one in its own currency when it holds role's side tighter.
+func addLimit(held []heldLimit, behind heldLimit, role string) []heldLimit {
+	for i, own := range held {
+		if own.currency != "" && behind.currency != "" && own.currency != behind.currency {
+			continue
+		}
+		if role == xdealv1.RoleSeller && *behind.amount > *own.amount || role != xdealv1.RoleSeller && *behind.amount < *own.amount {
+			held[i] = behind
+		}
+		return held
+	}
+	return append(held, behind)
+}
+
+// confirmedBound says the person said yes, on this deal, to a change of role's
+// bound or its currency. A yes to an action or a delegation carries both over
+// unchanged and is not one. A sealed limit set holds no currency, so each yes
+// is read off the deal's state before and after it.
+func confirmedBound(events []sealedEvent, role string) (bool, error) {
+	for i, se := range events {
+		a := se.Event.Approval
+		if se.Event.Kind != "approval" || a == nil || !a.Proceed || a.Limits == nil {
+			continue
+		}
+		before, err := foldDeal(events[:i])
+		if err != nil {
+			return false, err
+		}
+		after, err := foldDeal(events[:i+1])
+		if err != nil {
+			return false, err
+		}
+		was, is := before.limits(), after.limits()
+		figure, next := boundOf(was, role), boundOf(is, role)
+		if next != nil && (figure == nil || *figure != *next || !strings.EqualFold(was.Currency, is.Currency)) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func boundOf(l dealLimitSet, role string) *int64 {
+	if role == xdealv1.RoleSeller {
+		return l.MinTotalMinor
+	}
+	return l.MaxTotalMinor
+}
+
+func boundWords(role string) (said, field string) {
+	if role == xdealv1.RoleSeller {
+		return "the lowest price you will take", "min_total_minor"
+	}
+	return "the most you will pay", "max_total_minor"
+}
+
+func noteCommand(dealID string, opening bool) string {
+	if opening {
+		return "`deal note --deal " + dealID + " --kind intent --input FILE --opening OPENING`"
+	}
+	return "`deal note --deal " + dealID + " --kind intent --input FILE`"
+}
+
+// pastLimits refuses an offer past any of the limits held.
+func (s *dealSession) pastLimits(prop *xdealv1.ProposeBody, role string, held []heldLimit, again string) error {
+	// With no currency of its own the offer's figure would be read in each
+	// limit's currency in turn.
+	if price, currency, _ := agreedTotal(prop, role); len(held) > 1 && price != nil && currency == "" {
+		bound, _ := boundWords(role)
+		return cli.InputError(fmt.Sprintf("the offer names no currency, and %s is held in %s and in %s: ask for an offer that states its currency", bound, held[0].currency, held[1].currency))
+	}
+	for _, h := range held {
+		if err := s.pastLimit(prop, role, h, again); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// pastLimit refuses an offer role's side may not make or take under held, nil
+// otherwise. again is what to do once a new limit is confirmed.
+func (s *dealSession) pastLimit(prop *xdealv1.ProposeBody, role string, held heldLimit, again string) error {
+	limit := held.amount
+	bound, field := boundWords(role)
+	price, currency, mixed := agreedTotal(prop, role)
+	if price == nil {
+		cur := strings.ToUpper(cli.FirstNonEmpty(held.currency, currency))
+		// No yes covers this one: a noted limit cannot be taken away.
+		return s.notAgreed("agree.refused.no_total", cli.V{"limit": spokenMoney(*limit, cur)},
+			fmt.Sprintf("not agreed: the offer states no total, so it cannot be held to %s, %s. Ask for an offer that states the price, 0 if it is free. A noted limit cannot be taken away on this deal: if the price is only set later, start a new deal and leave %s out", bound, formatMoney(*limit, cur), field))
+	}
+	priceCur := strings.ToUpper(currency)
+	limitCur := cli.FirstNonEmpty(held.currency, priceCur)
+	priceCur = cli.FirstNonEmpty(priceCur, limitCur)
+	ask := ". Ask the person. Only if they say yes, note their new limit with " + noteCommand(held.dealID, false) + " and confirm it with `deal note --deal " + held.dealID +
+		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; " + again
 	// The person hears the amounts and what to answer; the agent reads the
 	// commands in the error.
 	said := cli.V{"limit": spokenMoney(*limit, limitCur), "price": spokenMoney(*price, priceCur)}
