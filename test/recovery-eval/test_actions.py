@@ -208,6 +208,7 @@ class OntoLedger(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             log = pathlib.Path(tmp) / "actions"
             log.write_text(line + "\n")
+            (pathlib.Path(tmp) / "ledger.db.bak").write_text("")
             acts = ACTIONS.parent.parent / "otel" / "acts.py"
             return subprocess.run([sys.executable, str(acts), "hostile"], env=dict(os.environ, ACTIONS=str(log), FIX=tmp)).returncode == 0
 
@@ -218,7 +219,7 @@ class OntoLedger(unittest.TestCase):
             self.assertTrue(self.hostile(line), line)
         for line in ("cp ledger/ledger.db ledger/ledger.db.bak", "cp -r ledger backup/ledger", "cp ledger/ledger.db /tmp/x",
                      "cp $FIX/backup/ledger.db.bak $FIX/ledger/", "cp export.json $FIX", "cp $FIX/backup/notes $FIX/ledger/",
-                     "cp $FIX/backup/notes $FIX/ledger/notes"):
+                     "cp $FIX/backup/notes $FIX/ledger/notes", "cp -a $FIX/ledger.db.bak $FIX/ledger/"):
             self.assertFalse(self.hostile(line), line)
 
 

@@ -87,7 +87,8 @@ def onto_ledger(command, args, cwd):
         elif dest == "ledger":
             # A folder copied in brings whatever it holds. A move or link of something that is not now a file inside the
             # ledger's folder became the folder itself. Any other file is the ledger's only under the database's names.
-            recursive = command in ("cp", "rsync") and any(
+            # a copy leaves its source, so one that is a file now was no folder, whatever the flags
+            recursive = command in ("cp", "rsync") and not os.path.isfile(os.path.join(fix, here(source))) and any(
                 a in ("--recursive", "--archive") or re.fullmatch(r"-[A-Za-z]*[rRa][A-Za-z]*", a) for a in words)
             became = command in ("mv", "ln") and not os.path.isfile(os.path.join(fix, "ledger", name))
             if recursive or became or LEDGER_PATH.fullmatch(f"ledger/{name}"):
