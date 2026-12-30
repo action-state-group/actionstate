@@ -6,7 +6,8 @@ Becket asks a seller for its offer, counters on the person's ask, and agrees fir
 What goes to the seller is the terms asked for and nothing else: never the person's words, reasons, budget, deadline or
 limits. With the ask, and with any counter or acceptance at a new amount, goes a yes, signed by the buyer's agent, that the order is
 within the limit its person confirmed (:func:`authorize.mandate_yes`), only for an amount the buyer asks for or is ready
-to accept; never a no. At an amount the limit does not cover, nothing is sent: the caller tells the person.
+to accept; never a no. At an amount the limit does not cover, a counter or an acceptance is not sent: the caller tells the
+person. A first ask still goes, with no yes, and the seller offers its listing only.
 
 The payment is split from the offer: scenario A drafts its own offer and pays in one step (:func:`buyer.open_and_pay`);
 here the deal is already agreed when the person is asked, so :func:`pay_agreed` checks the payment on the agreed
