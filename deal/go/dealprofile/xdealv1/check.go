@@ -101,9 +101,9 @@ func RowsDigest(rows TermsRows) (string, error) {
 // RefTo is the digest reference to a record with digest d.
 func RefTo(d string) Ref { return Ref{Type: RecordRef, DigestAlg: DigestAlg, Digest: d} }
 
-func decode(record any) (any, []byte, error) {
+func decode(record any) (any, []byte, error) { //nolint:antislop // it reads any record form into decoded JSON, which the schema validator takes
 	var raw []byte
-	switch r := record.(type) {
+	switch r := record.(type) { //nolint:antislop // a record is its JSON bytes or any value that marshals to them
 	case []byte:
 		raw = r
 	case json.RawMessage:
@@ -221,7 +221,7 @@ func hex4(b []byte) rune {
 }
 
 // decodeJSON reads one JSON value with numbers kept as written.
-func decodeJSON(raw []byte) (any, error) {
+func decodeJSON(raw []byte) (any, error) { //nolint:antislop // it reads whatever one JSON value the text holds
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var v any
@@ -263,7 +263,7 @@ func check(doc any, raw []byte) error {
 }
 
 func noFloats(v any, path string) error {
-	switch x := v.(type) {
+	switch x := v.(type) { //nolint:antislop // it walks every value of a record, whatever JSON it holds
 	case json.Number:
 		if strings.ContainsAny(string(x), ".eE") {
 			return stageErr(StageCanonicalization, "a float at %s; numbers are integers", path)
@@ -720,7 +720,7 @@ func CheckRuling(ruling, agreement Record) error {
 
 // bodyOf is a body of type T, held as a value or a pointer.
 func bodyOf[T any](b Body) (*T, bool) {
-	switch x := any(b).(type) {
+	switch x := any(b).(type) { //nolint:antislop // a Body is held as a value or a pointer, and no constraint names *T
 	case T:
 		return &x, true
 	case *T:
@@ -874,6 +874,7 @@ func checkV0Body(v0 any, def string) error {
 		}
 		cached, _ = v0Bodies.LoadOrStore(def, s)
 	}
+	// v0Bodies holds only what is stored above: a *jsonschema.Schema.
 	if err := cached.(*jsonschema.Schema).Validate(doc); err != nil {
 		out := stageErr(StageSchema, "the %s body is not v0's %s: %v", strings.TrimPrefix(def, "body_"), def, err)
 		var v *jsonschema.ValidationError
@@ -931,8 +932,8 @@ func stageSchema(doc any) error {
 		return err
 	}
 	if err := s.Validate(doc); err != nil {
-		v, ok := err.(*jsonschema.ValidationError)
-		if !ok {
+		var v *jsonschema.ValidationError
+		if !errors.As(err, &v) {
 			return err
 		}
 		var leaves []string
