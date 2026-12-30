@@ -217,7 +217,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		// One already read as theirs on this order and not admitted, for
 		// want of a trusted time too, is not replaced by one that is not.
 		for _, e := range events {
-			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && ev.Card.State == servedCardVerified {
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && ev.Card.State == servedCardVerified && !showsNoHistory(ev) {
 				return s.refusedByRules("retail.refused.buyer_card_missing", "the buyer showed a History card for this order that the selling rules did not pass, so it is not decided on one that is not tied to them")
 			}
 		}
@@ -513,6 +513,8 @@ type retailCard struct {
 	LatestCheckpointAt string          `json:"latest_checkpoint_at,omitempty"`
 	Witness            string          `json:"witness,omitempty"`
 	Disputes           *retailDisputes `json:"disputes,omitempty"`
+	// Bands are the card's deals per amount band, which a history row reads.
+	Bands []admission.BandCount `json:"bands,omitempty"`
 }
 
 // retailDisputes is a card's dispute tally as the input form reads it: the
@@ -530,7 +532,7 @@ func (c servedCard) wire() *retailCard {
 	if c.State != servedCardVerified {
 		return &retailCard{State: admission.CardUnverifiable}
 	}
-	w := &retailCard{State: admission.CardVerified, Witness: c.witness}
+	w := &retailCard{State: admission.CardVerified, Witness: c.witness, Bands: c.bands}
 	if c.disputes != nil {
 		w.Disputes = &retailDisputes{Disputes: *c.disputes}
 	}
@@ -542,6 +544,9 @@ func (c servedCard) wire() *retailCard {
 
 // cardFreshRow is the pack's row on a card's age.
 const cardFreshRow = "card-fresh"
+
+// cardHistoryRow is the selling pack's recorded row on the deals a card shows.
+const cardHistoryRow = "card-history"
 
 // failedRows says, for a card that verified, which card rows it did not pass
 // and why; "" when it passed them all. A card of no known time already says
@@ -683,7 +688,7 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 		for _, e := range slices.Backward(events) {
 			// For a sale only a card that was read counts as shown: one the
 			// rules could not use costs no more than none.
-			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && (!facts.sale || ev.Card.State == servedCardVerified) {
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && (!facts.sale || ev.Card.State == servedCardVerified && !showsNoHistory(ev)) {
 				if facts.sale {
 					return nil, s.refusedByRules("retail.refused.buyer_card_missing", "the buyer showed a History card for this order, so it is not decided as if there were none")
 				}
@@ -772,6 +777,31 @@ func (s *dealSession) failedCardHeld(ctx context.Context, shop []string, sale bo
 	return failed, nil
 }
 
+// showsNoHistory reports a card that passed every rule but the history one,
+// which counts as no card (actionstate#3586). One that cannot be read is not
+// reported as such.
+func showsNoHistory(ev *dealAdmission) bool {
+	timeless, others, err := cardRowsFailed(ev)
+	if err != nil || timeless || others {
+		return false
+	}
+	var out struct {
+		Rows []struct {
+			Row    string `json:"row"`
+			Result string `json:"result"`
+		} `json:"rows"`
+	}
+	if json.Unmarshal(ev.Output, &out) != nil {
+		return false
+	}
+	for _, r := range out.Rows {
+		if r.Row == cardHistoryRow {
+			return r.Result != admission.Pass
+		}
+	}
+	return false
+}
+
 // cardRowsFailed reads which card rows of an admission's pack did not pass:
 // timeless when the age row did not because a verified card had no known time,
 // others when any other did, the age row of a card of known time included.
@@ -797,7 +827,9 @@ func cardRowsFailed(ev *dealAdmission) (timeless, others bool, err error) {
 	}
 	noTime := ev.Card.State == servedCardVerified && in.Card != nil && in.Card.LatestCheckpointAt == ""
 	for _, r := range p.Rows {
-		if r.Source != admission.SourceCard {
+		// A recorded row decides nothing: a card that shows no history did not
+		// fail the rules (actionstate#3586).
+		if r.Source != admission.SourceCard || r.OnFail == admission.Record {
 			continue
 		}
 		for _, o := range out.Rows {

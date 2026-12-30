@@ -39,6 +39,15 @@
       "backward_verdict": "DETERMINISTIC"
     },
     {
+      "id": "card-history",
+      "profile": "outcome",
+      "statement": "A buyer's History card raises their limit only when it shows at least 3 decided deals in one size class (such as 100 to 999 USD), the class just below the order's or a higher one, with at most 1 in 10 of them not held.",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.band_history_or_stake (k 3, max_adverse_permille 100, step_decades 1), from tier T1; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
       "id": "card-fresh",
       "profile": "outcome",
       "statement": "If the buyer shows a History card, a witness you trust time-stamped their records behind it at most 7 days before the order.",

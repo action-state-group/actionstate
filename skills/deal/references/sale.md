@@ -43,7 +43,9 @@ capsulectl --profile deal deal admit --deal ID --pack PACK \
 
 Leave out `--card` when the buyer showed none. A card counts only when the
 buyer's agreement ties it to them; one that is not tied is decided as no card,
-and the output says why. Tell the user the verdict, the rules not met and the
+and the output says why. A card lifts the
+limit only when it shows history (the approval page says what counts); one that
+shows none counts as no card. Tell the user the verdict, the rules not met and the
 claims the card counts.
 
 Without an agent or a deal book, `capsulectl --profile deal deal admission

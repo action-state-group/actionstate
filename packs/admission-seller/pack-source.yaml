@@ -5,6 +5,7 @@
 #
 #   - A first order from a buyer that shows no History card is admitted under
 #     $1,000; a card that passes every card row raises that to under $10,000.
+#     One that shows no history counts as no card.
 #   - A buyer who misses a row is admitted only under $10; one on the person's
 #     deny list, or with a ruling against them in the person's own records, is
 #     refused.
@@ -67,6 +68,17 @@ rows:
     on_fail: "LIMIT"
     on_unread: "no_card"
     lift: {tier: T1, max_decade: {USD: 3}}
+  # A card that shows no history counts as no card: this row is recorded, so
+  # failing it lowers nothing and only withholds the lift. A size class is a
+  # power of ten; the three deals are of one class, the one below the order's
+  # or a higher one. trust_roots pins no rail, so no stake passes it.
+  - id: card-history
+    statement: "A buyer's History card raises their limit only when it shows at least 3 decided deals in one size class (such as 100 to 999 USD), the class just below the order's or a higher one, with at most 1 in 10 of them not held."
+    source: card
+    check: card.band_history_or_stake
+    params: {k: 3, step_decades: 1, max_adverse_permille: 100}
+    from: T1
+    on_fail: "record"
   - id: card-fresh
     statement: "If the buyer shows a History card, a witness you trust time-stamped their records behind it at most 7 days before the order."
     source: card

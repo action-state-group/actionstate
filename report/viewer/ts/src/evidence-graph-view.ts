@@ -1252,9 +1252,16 @@ async function ruleReportFirstScreen(
       : keys > 1
         ? firstScreenWord("alone.keys", { n: String(keys) })
         : firstScreenWord("alone");
+  const tally = await tallyJudges(result.records, result.claims);
+  // A yes is said on the Judged by line only; anything short of one is said here too (actionstate#3944).
+  if (tally.approval !== undefined && tally.approval !== "approved")
+    limits.push({
+      kind: "approval",
+      text: firstScreenWord(`limit.judge.approval.${tally.approval}`),
+    });
   const models = [
     ...new Set(
-      (await tallyJudges(result.records, result.claims)).pins.flatMap((pin) =>
+      tally.pins.flatMap((pin) =>
         pin.model === undefined ? [] : [pin.model.replace(/^"(.*)"$/u, "$1")],
       ),
     ),

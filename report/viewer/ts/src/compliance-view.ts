@@ -4102,6 +4102,7 @@ export async function complianceGiven(
     ...(Array.isArray(records) ? { bundleRecords: records.length } : {}),
     ...(judgeModel === undefined ? {} : { judgeModel }),
     ...(judgeModelStated ? { judgeModelStated: true as const } : {}),
+    ...(tally.approval === undefined ? {} : { judgeApproval: tally.approval }),
   };
 }
 
