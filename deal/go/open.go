@@ -43,14 +43,14 @@ func notWrittenYet(body xdealv1.Body) error {
 		var b xdealv1.AskBody
 		err = json.Unmarshal(raw, &b)
 		refused = b.Term != nil || b.Asker != nil || b.Signature != "" || b.To == xdealv1.AskToHolder
-	case xdealv1.TypeSentMessage:
+	case xdealv1.TypeSentMessage, xdealv1.TypeApprovalNotice:
 		refused = true
 	}
 	if err != nil {
 		return err
 	}
 	if refused {
-		return inputError("conversation, messages, replaces, journal_pin, sent_message and the sharing term are not written by this release")
+		return inputError("conversation, messages, replaces, journal_pin, sent_message, approval_notice and the sharing term are not written by this release")
 	}
 	return nil
 }

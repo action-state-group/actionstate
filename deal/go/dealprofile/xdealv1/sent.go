@@ -53,6 +53,9 @@ type Sent struct {
 	Digest    string
 	CapsuleID string
 	KeyID     string
+	// PersonSignatures is the pair's person_signatures member as received,
+	// nil when it has none. Nothing here verifies it.
+	PersonSignatures json.RawMessage
 }
 
 // OfferContext is the offer a sent decline or cancellation answers, when the
@@ -87,6 +90,9 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 		Record     map[string]json.RawMessage `json:"record"`
 		AgentInput json.RawMessage            `json:"agent_input"`
 		PublicKey  json.RawMessage            `json:"public_key"`
+		// Person signatures travel beside the signed record (Person
+		// Signature v0 §5); only an approval notice's pair carries them.
+		PersonSignatures json.RawMessage `json:"person_signatures"`
 	}
 	if err := strictUnmarshal(pair, &p); err != nil || p.Record == nil || p.AgentInput == nil {
 		return bad("not a pair {record, agent_input}: %v", err)
@@ -120,7 +126,7 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 		// members this version does not know, so a fault of the pair takes it
 		// away (actionstate#4028).
 		var se *StageError
-		if errors.As(err, &se) && len(se.Unknown) > 0 && !pairStands(c.ActionID, p.Record[SettlementMember], p.AgentInput) {
+		if errors.As(err, &se) && len(se.Unknown) > 0 && !pairStands(c.ActionID, p.Record[SettlementMember], p.AgentInput, p.PersonSignatures) {
 			se.Unknown = nil
 		}
 		return Sent{}, err
@@ -129,11 +135,11 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 	if err != nil {
 		return Sent{}, err
 	}
-	if err := checkPair(c.ActionID, p.Record[SettlementMember], r); err != nil {
+	if err := checkPair(c.ActionID, p.Record[SettlementMember], r, p.PersonSignatures); err != nil {
 		return Sent{}, err
 	}
 	ag, isAgree := asAgree(r.Body)
-	out := Sent{Record: r, Digest: digest, CapsuleID: capsuleID, KeyID: signer}
+	out := Sent{Record: r, Digest: digest, CapsuleID: capsuleID, KeyID: signer, PersonSignatures: p.PersonSignatures}
 	if offer == nil || !isAgree {
 		return out, nil
 	}
@@ -228,7 +234,7 @@ func verifySignature(capsuleID string, envelope []byte, keyID string, publicKey 
 
 // checkPair is what a sent pair's Capsule and record must agree on: the
 // settlement member, the action_id, and a record that is sent whole.
-func checkPair(actionID string, member json.RawMessage, r Record) error {
+func checkPair(actionID string, member json.RawMessage, r Record, personSignatures json.RawMessage) error {
 	if err := checkTermsMember(member, r); err != nil {
 		return err
 	}
@@ -242,23 +248,27 @@ func checkPair(actionID string, member json.RawMessage, r Record) error {
 	if actionID != scope+SentSuffix {
 		return stageErr(StageSent, "action_id %q is not the record's %s followed by %s", actionID, scopeName, SentSuffix)
 	}
+	isNotice := r.Block.RecordType == TypeApprovalNotice
+	if personSignatures != nil && !isNotice {
+		return stageErr(StageSent, "not a pair {record, agent_input}: a %s carries no person_signatures", r.Block.RecordType)
+	}
 	ag, isAgree := asAgree(r.Body)
 	switch {
-	case r.Block.RecordType == TypePropose, isMessage:
+	case r.Block.RecordType == TypePropose, isMessage, isNotice:
 	case isAgree && (ag.Kind == KindDecline || ag.Kind == KindCancellation):
 	default:
-		return stageErr(StageSent, "a %s is not sent whole: only an offer, a message, a decline or a cancellation is", r.Block.RecordType)
+		return stageErr(StageSent, "a %s is not sent whole: only an offer, a message, a decline, a cancellation or an approval notice is", r.Block.RecordType)
 	}
 	return nil
 }
 
 // pairStands is whether the pair passes checkPair once the members this
 // version does not know are taken out of its record.
-func pairStands(actionID string, member, input json.RawMessage) bool {
+func pairStands(actionID string, member, input, personSignatures json.RawMessage) bool {
 	_, known := withoutUnknownMembers(input)
 	if known == nil {
 		return false
 	}
 	r, err := Decode(known)
-	return err == nil && checkPair(actionID, member, r) == nil
+	return err == nil && checkPair(actionID, member, r, personSignatures) == nil
 }
