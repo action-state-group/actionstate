@@ -1015,7 +1015,7 @@ func TestAConfirmationIsComparedWithTheAmountCheckedForThePayment(t *testing.T) 
 		{name: "a payment that failed", steps: []sealedEvent{failed}},
 		{name: "a payment recorded without a send", steps: []sealedEvent{unsent}},
 		{name: "a failed payment and a second one", steps: []sealedEvent{failed, pay("p", 6400, "USD")}, result: "match"},
-		{name: "two sent payments", steps: []sealedEvent{pay("p", 6400, "USD"), pay("q", 6400, "USD")}, result: "not_compared", says: "More than one payment was sent on this deal, so the email's total was not compared with the amount checked for one of them."},
+		{name: "two sent payments", steps: []sealedEvent{pay("p", 6400, "USD"), pay("q", 6400, "USD")}, result: "not_compared", says: "More than one payment was sent on this deal, so this email was not matched to one of them."},
 		{name: "an email with no total", steps: []sealedEvent{pay("p", 6400, "USD")}, raw: noTotal, result: "not_compared"},
 		{name: "not the shop's own email", steps: []sealedEvent{pay("p", 6400, "USD")}, dkim: "fail", result: "not_compared"},
 	} {
@@ -1048,7 +1048,8 @@ func TestAConfirmationIsComparedWithTheAmountCheckedForThePayment(t *testing.T) 
 			alone := confirmationCompared([]sealedEvent{open}, e)
 			assert.Equal(t, alone[0], *total, "the comparison with the price does not move")
 			lines := comparedLines(cli.BuiltinWording(), compared)
-			reported := strings.Join(v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: compared}}), "\n")
+			report := v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: compared}})
+			reported := strings.Join(report, "\n")
 			if tc.result == "" {
 				assert.Nil(t, checked)
 				return
@@ -1058,6 +1059,7 @@ func TestAConfirmationIsComparedWithTheAmountCheckedForThePayment(t *testing.T) 
 			assert.Equal(t, tc.result == "match", strings.Contains(reported, "its total, $64, is the amount checked for this payment."), reported)
 			if tc.first != "" {
 				assert.Equal(t, []string{tc.first, differs}, lines[:2], "the price line comes right after")
+				assert.Equal(t, []string{"The shop's email: its total, $64, is the amount checked for this payment.", "The shop's email differs on total: " + differs}, report[:2])
 			}
 			if tc.says != "" {
 				assert.Contains(t, lines, tc.says)
@@ -1067,6 +1069,209 @@ func TestAConfirmationIsComparedWithTheAmountCheckedForThePayment(t *testing.T) 
 					assert.Contains(t, reported, strings.TrimSuffix(tc.says, "."))
 				}
 			}
+		})
+	}
+}
+
+// With two sent payments the comparison with an earlier check still speaks, and
+// the second line does not deny it.
+func TestTwoSentPaymentsDoNotContradictAnEarlierCheck(t *testing.T) {
+	step := func(id string, ev dealEvent) sealedEvent { return sealedEvent{CapsuleID: id, Event: ev} }
+	events := []sealedEvent{step("open", dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Shop Example", Domain: "shop.example"}, Terms: dealTerms{Quantity: 1, Currency: "USD"}}})}
+	for _, n := range []string{"1", "2"} {
+		amount := int64(6000)
+		events = append(events,
+			step("snap"+n, dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "pay", AmountMinor: &amount, Terms: &dealTerms{Currency: "USD"}}}),
+			step("check"+n, dealEvent{Kind: "check", Check: &dealCheckResult{Snapshot: "snap" + n}}),
+			step("yes"+n, dealEvent{Kind: "approval", Approval: &dealApproval{Check: "check" + n, Proceed: true, Approver: "user"}}),
+			step("act"+n, dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &amount, Currency: "USD", Direction: "out", AuthorizedBy: "check" + n}, Nonces: map[string]string{"sent": "n"}}))
+	}
+	raw := []byte(merchantMessage("SE-104233", "Thu, 01 Oct 2026 10:00:00 +0000", "64.00"))
+	m := &merchantEmail{Raw: raw, Parsed: parseMerchantEmail(raw), DKIM: merchantEmailVerdict{Result: "pass", Merchant: true, FromDomain: "shop.example", Signatures: []dealSignature{{Domain: "shop.example", Result: "pass"}}}}
+	compared := confirmationCompared(events, dealEvidence{Email: m})
+	const earlier, two = "The shop's email says $64; an earlier check on this deal was for $60", "More than one payment was sent on this deal, so this email was not matched to one of them"
+	lines := comparedLines(cli.BuiltinWording(), compared)
+	assert.Contains(t, lines, earlier+".")
+	assert.Contains(t, lines, two+".")
+	report := v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: compared}})
+	assert.Contains(t, report, "The shop's email differs on total: "+earlier+".")
+	assert.Contains(t, report, "The shop's email, the amount checked for this payment: "+two+".")
+}
+
+// shopOffer is an offer of the sticker pack at price, its buyer row owing owed.
+func shopOffer(price, owed int) string {
+	o := strings.Replace(v1OfferInput, `{"item": "lamp", "currency": "USD"}`, fmt.Sprintf(`{"item": "sticker pack", "quantity": 1, "price_minor": %d, "currency": "USD"}`, price), 1)
+	return strings.Replace(o, `"amount_minor": 6000`, fmt.Sprintf(`"amount_minor": %d`, owed), 1)
+}
+
+// An agreed offer whose payment row owes more than the price (tax, shipping)
+// is compared by what the row owes, and only once the holder agreed
+// (actionstate#4444).
+func TestAConfirmationIsComparedWithTheAgreedTotal(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		owed            int
+		result, basis   string
+		detail, report  string
+		beforeAgreement bool
+	}{
+		{name: "the total with shipping", owed: 6400, result: "match", basis: "the agreed total", report: "The shop's email was compared and agrees on: total, quantity."},
+		{name: "another total", owed: 6200, result: "differs", basis: "the agreed total", detail: "The agreed total was $62; the shop's email says $64", report: "The shop's email differs on total: The agreed total was $62; the shop's email says $64."},
+		{name: "a row under the price", owed: 5000, result: "differs", basis: "the deal's price", detail: "The deal's price was $58; the shop's email says $64", report: "The shop's email differs on total: The deal's price was $58; the shop's email says $64."},
+		{name: "an email from before the agreement", owed: 6400, beforeAgreement: true, result: "differs", basis: "the deal's price", detail: "The deal's price was $58; the shop's email says $64", report: "The shop's email differs on total: The deal's price was $58; the shop's email says $64."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			newV1Side(t)
+			stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+			offered := dealRun(t, "offer", "--input", writeJSON(t, shopOffer(5800, tc.owed)), "--out", filepath.Join(t.TempDir(), "o.json"))
+			dealID := offered["deal_id"].(string)
+			intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the sticker pack"}`),
+				"--opening", writeJSON(t, `{"type": "purchase", "who": {"name": "Shop Example", "domain": "shop.example"}, "recourse": {"rail": "card", "refundable": true}}`))
+			agree := func() {
+				dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
+			}
+			if !tc.beforeAgreement {
+				agree()
+			}
+			opening := func() (local, digest string) {
+				withSession(t, func(s *dealSession) {
+					st, err := s.dealStore(t.Context())
+					require.NoError(t, err)
+					steps, err := st.StoredSteps(t.Context(), dealID)
+					require.NoError(t, err)
+					local, digest = string(steps[0].Local), steps[0].Digest
+				})
+				return local, digest
+			}
+			local, digest := opening()
+			got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+			assert.Equal(t, tc.result, got["total"]["result"], "%v", got["total"])
+			assert.Equal(t, tc.basis, got["total"]["basis"])
+			detail, _ := got["total"]["detail"].(string)
+			assert.Equal(t, tc.detail, detail)
+			if tc.beforeAgreement {
+				clockAt(t, cli.Clock().Add(time.Minute))
+				agree()
+			}
+			section := dealRun(t, "report", "--deal", dealID)["confirmation"].(map[string]any)
+			assert.Contains(t, section["lines"], tc.report)
+			if tc.result == "match" {
+				assert.NotContains(t, fmt.Sprint(section["lines"]), "differs")
+			}
+			l, d := opening()
+			assert.Equal(t, []string{local, digest}, []string{l, d}, "the stored opening does not change")
+			assert.NotContains(t, l, "agreed")
+		})
+	}
+}
+
+// The offer the holder's agreement cites decides, not the one it answers; and
+// a seller's own deal keeps the price.
+func TestTheAgreedTotalIsTheAcceptedCountersAndTheBuyersAlone(t *testing.T) {
+	seller, buyer := newV1Side(t), newV1Side(t)
+	offer := func(to v1Side, role string, owed int) string {
+		o := strings.Replace(shopOffer(2800, owed), `"to": null`, `"to": "`+to.party.signer+`"`, 1)
+		return strings.Replace(o, `"role": "buyer"`, `"role": "`+role+`"`, 1)
+	}
+	buyer.act(t)
+	first := filepath.Join(t.TempDir(), "first.json")
+	offered := dealRun(t, "offer", "--input", writeJSON(t, offer(seller, "buyer", 2900)), "--out", first)
+	seller.act(t)
+	dealRun(t, "receive", first)
+	second := filepath.Join(t.TempDir(), "counter.json")
+	countered := dealRun(t, "offer", "--input", writeJSON(t, offer(buyer, "seller", 3024)), "--counter-to", offered["offer"].(string), "--out", second)
+	buyer.act(t)
+	dealRun(t, "receive", second)
+	agreement := filepath.Join(t.TempDir(), "agreement.json")
+	dealID := dealRun(t, "agree", countered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", agreement)["deal_id"].(string)
+	price := int64(2800)
+	opened := []sealedEvent{{CapsuleID: "open", Event: dealEvent{Kind: "open", Open: &dealOpen{Terms: dealTerms{PriceMinor: &price, Quantity: 1, Currency: "USD"}}}}}
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1 SET offer_digest=? WHERE deal_id=?`, offered["offer"].(string), dealID)
+		require.NoError(t, err)
+		got := s.withAgreedTotal(t.Context(), dealID, opened)
+		require.NotNil(t, got[0].Event.Open.agreedTotal)
+		assert.EqualValues(t, 3024, got[0].Event.Open.agreedTotal.total)
+		assert.Nil(t, opened[0].Event.Open.agreedTotal, "the caller's steps are left alone")
+	})
+	seller.act(t)
+	dealRun(t, "receive", agreement)
+	sold := dealRun(t, "agree", countered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "mine.json"))["deal_id"].(string)
+	withSession(t, func(s *dealSession) {
+		assert.Nil(t, s.withAgreedTotal(t.Context(), sold, opened)[0].Event.Open.agreedTotal)
+	})
+}
+
+// The rows' total stands only for the shop, item and terms it was agreed for,
+// and for what was recorded since.
+func TestTheAgreedTotalEndsWithItsTerms(t *testing.T) {
+	terms := func(price, quantity int64, currency string) dealTerms {
+		return dealTerms{Item: "sticker pack", PriceMinor: &price, Quantity: quantity, Currency: currency}
+	}
+	at := terms(2800, 1, "USD")
+	deposit := terms(2800, 1, "USD")
+	deposit.DepositMinor = new(int64)
+	*deposit.DepositMinor = 9000
+	other := terms(2800, 1, "USD")
+	other.Item = "mug"
+	spelled := terms(2800, 1, "USD")
+	spelled.Item = "Sticker pack "
+	const agreedAt = "2026-11-01T09:00:00Z"
+	shop := dealWho{Name: "Shop Example", Domain: "shop.example"}
+	for name, tc := range map[string]struct {
+		agreed dealTerms
+		rows   *agreedRows
+		total  int64
+		named  string
+	}{
+		"another item now":       {other, &agreedRows{3024, at, agreedAt}, 2800, "the deal's price"},
+		"the item in capitals":   {spelled, &agreedRows{3024, at, agreedAt}, 3024, agreedTotalNamed},
+		"the rows owe more":      {at, &agreedRows{3024, at, agreedAt}, 3024, agreedTotalNamed},
+		"no quantity stated":     {terms(2800, 0, "USD"), &agreedRows{3024, at, agreedAt}, 3024, agreedTotalNamed},
+		"a deposit is no total":  {deposit, &agreedRows{3024, deposit, agreedAt}, 3024, agreedTotalNamed},
+		"two of one item":        {terms(2800, 2, "USD"), &agreedRows{6048, terms(2800, 2, "USD"), agreedAt}, 6048, agreedTotalNamed},
+		"the rows owe the price": {at, &agreedRows{2800, at, agreedAt}, 2800, "the deal's price"},
+		"the rows owe less":      {at, &agreedRows{2000, at, agreedAt}, 2800, "the deal's price"},
+		"no rows":                {at, nil, 2800, "the deal's price"},
+		"another price now":      {terms(2900, 1, "USD"), &agreedRows{3024, at, agreedAt}, 2900, "the deal's price"},
+		"another quantity now":   {terms(1400, 2, "USD"), &agreedRows{3024, terms(1400, 1, "USD"), agreedAt}, 2800, "the deal's total"},
+		"another currency now":   {terms(2800, 1, "EUR"), &agreedRows{3024, at, agreedAt}, 2800, "the deal's price"},
+	} {
+		state := dealState{agreed: tc.agreed, legFirst: shop, open: dealOpen{Who: shop, agreedTotal: tc.rows}}
+		total, named, ok := state.confirmedAgainst("2026-11-01T09:00:00Z")
+		require.True(t, ok, name)
+		assert.Equal(t, tc.total, *total, name)
+		assert.Equal(t, tc.named, named, name)
+	}
+	state := dealState{agreed: at, legFirst: shop, open: dealOpen{Who: shop, agreedTotal: &agreedRows{3024, at, agreedAt}}}
+	for recorded, want := range map[string]string{"": agreedTotalNamed, "2026-11-01T09:01:00Z": agreedTotalNamed, "2026-11-01T08:59:59Z": "the deal's price"} {
+		_, named, _ := state.confirmedAgainst(recorded)
+		assert.Equal(t, want, named, "recorded at %q", recorded)
+	}
+	market := state
+	market.legFirst, market.open.Who = dealWho{Domain: "etsy.com"}, dealWho{Domain: "etsy.com"}
+	_, named, _ := market.confirmedAgainst("")
+	assert.Equal(t, agreedTotalNamed, named, "a shop known by a marketplace domain alone")
+	state.legFirst = dealWho{Name: "Other Shop", Domain: "other.example"}
+	_, named, _ = state.confirmedAgainst("")
+	assert.Equal(t, "the deal's price", named, "another shop's leg")
+}
+
+// Rows in two currencies give no total to set.
+func TestRowsInTwoCurrenciesAreNoAgreedTotal(t *testing.T) {
+	mixed := func(o string) string {
+		return strings.Replace(strings.Replace(o, `"amount_minor": 6000, "currency": "USD"`, `"amount_minor": 6000, "currency": "EUR"`, 1), `"item": "lamp"`, `"item": "lamp", "price_minor": 4500`, 1)
+	}
+	price := int64(4500)
+	opened := []sealedEvent{{Event: dealEvent{Kind: "open", Open: &dealOpen{Terms: dealTerms{PriceMinor: &price, Currency: "USD"}}}}}
+	for name, tc := range map[string]struct {
+		edit func(string) string
+		set  bool
+	}{"one currency": {func(o string) string { return o }, true}, "two": {mixed, false}} {
+		dealID := noLayerAgreedWith(t, tc.edit)
+		withSession(t, func(s *dealSession) {
+			got := s.withAgreedTotal(t.Context(), dealID, opened)
+			assert.Equal(t, tc.set, got[0].Event.Open.agreedTotal != nil, name)
 		})
 	}
 }
@@ -1180,7 +1385,7 @@ func TestAConfirmationIsComparedWithTheOrderTotal(t *testing.T) {
 // A quantity that cannot be used compares nothing, and the line says so.
 func TestAnUnusableQuantityIsSaid(t *testing.T) {
 	price := int64(6000)
-	total := comparedTotal(nil, dealState{agreed: dealTerms{PriceMinor: &price, Quantity: -1}}, merchantEmailParsed{}, true, "")
+	total := comparedTotal(nil, "", dealState{agreed: dealTerms{PriceMinor: &price, Quantity: -1}}, merchantEmailParsed{}, true, "")
 	assert.Equal(t, "not_compared", total.Result)
 	dealFixture(t)
 	w, _ := cli.ActiveWording(dealProfile(t))

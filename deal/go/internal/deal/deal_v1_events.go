@@ -555,7 +555,7 @@ func (s *dealSession) useV1Note(ctx context.Context, dealID, kind string, raw, o
 		return nil, false, err
 	}
 	if len(events) > 0 {
-		return events, false, nil
+		return s.withAgreedTotal(ctx, dealID, events), false, nil
 	}
 	if kind != "intent" {
 		return nil, false, cli.InputError("deal " + dealID + " has no intent yet: seal the user's intent first, with `deal note --deal " + dealID + " --kind intent --input FILE`")

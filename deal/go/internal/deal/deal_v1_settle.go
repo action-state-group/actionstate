@@ -344,7 +344,7 @@ func dealSettleCommand() *cobra.Command {
 			case in.ref.Type == xdealv1.CashType && (payer || in.sent):
 				return cli.InputError(xdealv1.CashType + " goes only on what you received: not with --check or --sent")
 			case in.noRef && (!payer || in.sent):
-				return cli.InputError("--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying")
+				return cli.InputError("--no-payment-ref goes only with --status settled on a card checkout that showed no order number before paying")
 			case in.approval != "" && !in.sent:
 				return cli.InputError("--approval goes with --sent, on a profile that pins a check plugin")
 			case in.sent && in.rail != "":
@@ -399,7 +399,7 @@ func dealSettleCommand() *cobra.Command {
 	f.String("payment-ref-type", "", "The rail's reference type, such as ln.payment_hash or x402.transaction; "+xdealv1.CashType+" for cash you received")
 	f.String("payment-ref", "", "The payment's reference on the rail")
 	f.String("payment-ref-network", "", "The network, for x402.transaction")
-	f.Bool("no-payment-ref", false, "With --status settled on a card checkout whose order number came after paying: record the payment with no reference (the shop showed no order number, or one that looks like a card number)")
+	f.Bool("no-payment-ref", false, "With --status settled on a card checkout that showed no order number before paying: record the payment with no reference (the shop showed no order number, or one that looks like a card number)")
 	f.String("payment-ref-origin", "", "The checkout's origin (scheme and host, such as https://shop.example), for "+merchantOrderType+", the merchant's order number on a card checkout")
 	f.String("payment-ref-method", "", "The method, for mpp.reference")
 	f.String("payment-ref-debtor-agent", "", "The debtor agent, for iso20022.end_to_end_id")
@@ -996,7 +996,7 @@ func answeredRef(in settleIn, cb *xdealv1.CheckBody, send *dealapi.Send) (map[st
 		return nil, cli.InputError("the payment was sent under " + send.RefType + ", and --payment-ref-type is " + in.ref.Type)
 	}
 	if in.noRef && (cb.Action != "pay" || send.RefType != merchantOrderType || send.Ref != "" || in.ref.Value != "" || in.status != legSettled) {
-		return nil, cli.InputError("--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (" + merchantOrderType + "), and without --payment-ref")
+		return nil, cli.InputError("--no-payment-ref goes only with --status settled on a card checkout that showed no order number before paying (" + merchantOrderType + "), and without --payment-ref")
 	}
 	for name, flag := range map[string]string{"network": in.ref.Network, "method": in.ref.Method, "debtor_agent": in.ref.DebtorAgent, "origin": in.ref.Origin} {
 		if name == "origin" && flag != "" {
@@ -1024,7 +1024,8 @@ func answeredRef(in settleIn, cb *xdealv1.CheckBody, send *dealapi.Send) (map[st
 	case equal:
 	case in.noRef:
 		// No reference at all: the order number looks like a card number
-		// (Sherlock2, evidencebook#771); the report says so.
+		// (Sherlock2, evidencebook#771), or the shop showed none
+		// (actionstate#4441); the report says so.
 	case send.RefType == merchantOrderType && in.ref.Value != "":
 		// The order number recorded after paying (evidencebook#771).
 		if err := refuseCardData("--payment-ref", in.ref.Value); err != nil {
@@ -1034,7 +1035,7 @@ func answeredRef(in settleIn, cb *xdealv1.CheckBody, send *dealapi.Send) (map[st
 	case send.RefType == merchantOrderType && in.status == legFailed:
 		// A checkout that failed may leave no order number: the leg carries "".
 	case send.RefType == merchantOrderType:
-		return nil, cli.InputError("--payment-ref is required: the merchant's order number, which the checkout shows once paid (a failed checkout may leave it out with --status failed; one that looks like a card number is left out with --no-payment-ref)")
+		return nil, cli.InputError("--payment-ref is required: the merchant's order number, as the checkout shows it once paid (a failed checkout may leave it out with --status failed; one the shop does not show, or that looks like a card number, is left out with --no-payment-ref)")
 	case in.ref.Value != "":
 		bound["value"] = in.ref.Value
 	case cb.Action == "pay" || send.RefType == "x402.transaction":

@@ -166,34 +166,13 @@ func (s *dealSession) acceptedCounter(ctx context.Context, dealID string) (*deal
 	if !s.v1 {
 		return nil, ""
 	}
-	d, err := s.v1DealOf(ctx, dealID)
-	if err != nil || d == nil || d.OwnAgreementID == "" {
+	ag, _, held, p := s.offerAgreedTo(ctx, dealID)
+	if ag == nil || held.Own || p.CounterTo == nil {
 		return nil, ""
 	}
-	book, err := s.ownBookV1(ctx, d)
-	if err != nil {
-		return nil, ""
-	}
-	digest, from := "", ""
-	for _, r := range book {
-		if ag, ok := agreeOf(r); ok && ag.Kind == xdealv1.KindAgreement {
-			digest, from = ag.Offer.Digest, "seller"
-			if ag.Role == xdealv1.RoleSeller {
-				from = "buyer"
-			}
-			break
-		}
-	}
-	if digest == "" {
-		return nil, ""
-	}
-	held, err := s.offerByDigest(ctx, digest)
-	if err != nil || held == nil || held.Own {
-		return nil, ""
-	}
-	p, ok := proposeOf(held.Record)
-	if !ok || p.CounterTo == nil {
-		return nil, ""
+	from := "seller"
+	if ag.Role == xdealv1.RoleSeller {
+		from = "buyer"
 	}
 	t := p.Terms
 	out := &dealTerms{Item: t.Item, PriceMinor: t.PriceMinor, DepositMinor: t.DepositMinor, Currency: t.Currency, When: t.When, Place: t.Place, Conditions: t.Conditions}
@@ -201,6 +180,34 @@ func (s *dealSession) acceptedCounter(ctx context.Context, dealID string) (*deal
 		out.Quantity = *t.Quantity
 	}
 	return out, from
+}
+
+// offerAgreedTo is the holder's own agreement, its time and the offer it cites. All nil
+// before the holder agrees, on a v0 deal and when the offer is not held.
+func (s *dealSession) offerAgreedTo(ctx context.Context, dealID string) (ag *xdealv1.AgreeBody, at string, held *offerHeld, offer *xdealv1.ProposeBody) {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.OwnAgreementID == "" {
+		return nil, "", nil, nil
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return nil, "", nil, nil
+	}
+	for _, r := range book {
+		ag, ok := agreeOf(r)
+		if !ok || ag.Kind != xdealv1.KindAgreement {
+			continue
+		}
+		held, err := s.offerByDigest(ctx, ag.Offer.Digest)
+		if err != nil || held == nil {
+			return nil, "", nil, nil
+		}
+		if p, ok := proposeOf(held.Record); ok {
+			return ag, r.Block.At, held, p
+		}
+		return nil, "", nil, nil
+	}
+	return nil, "", nil, nil
 }
 
 // ownBookV1 is the holder's deal book of the deal as records, in order.

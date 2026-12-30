@@ -13,7 +13,7 @@ import (
 // such and never reads as agreement.
 
 // v1Confirmation is one recorded email: the domain whose signature passed, and what it was compared
-// on (confirmationCompared); Compared is nil when the deal could not be read.
+// on (confirmationComparedAt); Compared is nil when the deal could not be read.
 type v1Confirmation struct {
 	Step         string          `json:"step"`
 	From         string          `json:"from,omitempty"`
@@ -37,7 +37,7 @@ func v1Confirmations(events []sealedEvent) []v1Confirmation {
 			Step:         se.CapsuleID,
 			From:         e.Email.DKIM.signer(),
 			SignedByShop: signedByShop(e.Email.DKIM, shopAt(events, se)),
-			Compared:     withoutChargeDate(everyDifference(confirmationCompared(before, *e), through, se.CapsuleID)),
+			Compared:     withoutChargeDate(everyDifference(confirmationComparedAt(before, *e, se.Event.At), through, se.CapsuleID)),
 		})
 	}
 	return out

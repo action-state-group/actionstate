@@ -255,6 +255,9 @@ type dealOpen struct {
 	// `deal open --sale`, never from the input file.
 	Sale          string `json:"sale,omitempty"`
 	SaleAuthority string `json:"sale_authority,omitempty"`
+	// agreedTotal is what the buyer's rows of the agreed x-deal-v1 offer owe,
+	// set beside the opening in memory (withAgreedTotal), never stored.
+	agreedTotal *agreedRows
 }
 
 type dealMessage struct {
