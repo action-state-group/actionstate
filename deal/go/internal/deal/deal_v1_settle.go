@@ -801,8 +801,13 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	}
 	if paid.asked && in.status == legSettled && paid.kind == paidNotSaid {
 		result["next"] = paidQuestion
-		if paid.unreadable {
+	}
+	if paid.unreadable {
+		words, _ := cli.ActiveWording(s.p)
+		if note == (paidAccount{kind: paidNotSaid}).say(words) {
 			result["next"] = paidUnreadable
+		} else {
+			result["next"] = paidUnreadableKept
 		}
 	}
 	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
@@ -813,6 +818,9 @@ const paidQuestion = "This payment's check named no bank account. Which account 
 
 // paidUnreadable answers a settlement whose --paid-account was no account.
 const paidUnreadable = "The value of --paid-account could not be read as an account, so the payment is recorded with no account. Report it again: the same command with --paid-account and the account number, or \"ending\" and its last four digits."
+
+// paidUnreadableKept answers it where an earlier report's account is on record.
+const paidUnreadableKept = "The value of --paid-account could not be read as an account, so the record keeps what an earlier report said."
 
 // paidKind is how the account a payment went to reads against the agreed one.
 type paidKind int

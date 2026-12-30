@@ -322,6 +322,14 @@ func TestTheAccountPaidIsAsked(t *testing.T) {
 				return
 			}
 
+			if strings.Contains(c.say, "7122") {
+				// An unreadable later value says the record is unchanged.
+				bad := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--paid-account", "****7122", "--out", filepath.Join(t.TempDir(), "bad.json")}
+				res := dealRun(t, bad...)
+				assert.Equal(t, c.say, res["say"])
+				assert.Contains(t, res["next"], "the record keeps what an earlier report said")
+			}
+
 			// A later, different answer does not take a warning off the record.
 			if strings.Contains(c.say, "7122") {
 				later := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--paid-account", "GB29NWBK99999999996819", "--out", filepath.Join(t.TempDir(), "later.json")}
@@ -355,16 +363,20 @@ func TestThePaidAccountIsWrittenNowhereElse(t *testing.T) {
 func TestASettledPaymentWithNoAnswerIsNotSilent(t *testing.T) {
 	const agreed = "GB29NWBK60161331926819"
 	for _, c := range []struct {
-		status string
-		want   bool
-	}{{"settled", true}, {"failed", false}} {
-		dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+agreed+`"}`)).dealID
+		status, offered string
+		want            bool
+	}{{"settled", agreed, true}, {"failed", agreed, false}, {"settled", "primary", false}} {
+		dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+c.offered+`"}`)).dealID
 		in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
 		in = strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":""},`, 1)
 		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
 		id := check["check_id"].(string)
 		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", id, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
-		dealRun(t, "settle", "--deal", dealID, "--check", id, "--sent", "--paid-account", agreed, "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L")
+		send := []string{"settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"}
+		if c.offered == agreed {
+			send = append(send, "--paid-account", agreed)
+		}
+		dealRun(t, send...)
 		dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", c.status, "--payment-ref", "E2E-9", "--out", filepath.Join(t.TempDir(), "leg.json"))
 		// As a send closed without the question leaves it.
 		withSession(t, func(s *dealSession) {

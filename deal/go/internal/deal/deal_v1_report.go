@@ -680,7 +680,11 @@ func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID str
 		if err != nil {
 			return nil, err
 		}
-		if !accountNotCompared(state, *se.Event.Snapshot) {
+		// Asked only where the agreed value is an account to compare with.
+		agreed := state.agreed.Conditions[bankAccountCondition]
+		_, number := normalizedAccount(agreed)
+		account := number || accountEnding.MatchString(agreed) || accountFingerprint.MatchString(agreed)
+		if !account || !accountNotCompared(state, *se.Event.Snapshot) {
 			continue
 		}
 		if st == nil {
