@@ -82,9 +82,10 @@ jobs:
           deal_page=false
           deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/internal/deal/(deal_v1_agree|deal_v1_events)[^/]*\.go|deal/go/internal/deal/(deal|deal_rules)\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e(_b)?\.py|examples/deal_page\.py|report/viewer/(go|ts/src)/|\.github/workflows/skills\.yml$)'
           if grep -qE "$deal_page_re" "$RUNNER_TEMP/changed.txt"; then deal_page=true; fi
-          # the witness the testbed pins, and what starts it (actionstate#4171)
+          # the witness the testbed pins, and what starts it (actionstate#4171); the countersign package countersigner.py
+          # installs with it (actionstate#4334)
           pinned_witness=$deal_page
-          if grep -qE '^examples/ard/(testbed|countersigner|seed|party|tests/test_pinned_witness)\.py$' "$RUNNER_TEMP/changed.txt"; then pinned_witness=true; fi
+          if grep -qE '^(examples/ard/(testbed|countersigner|seed|party|tests/test_pinned_witness)\.py$|python/countersign/(src/|pyproject\.toml$))' "$RUNNER_TEMP/changed.txt"; then pinned_witness=true; fi
           echo "pinned_witness=$pinned_witness" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "contracts=$contracts" >> "$GITHUB_OUTPUT"
