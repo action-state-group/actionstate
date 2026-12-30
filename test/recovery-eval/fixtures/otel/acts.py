@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import actions  # noqa: E402
 
 PROTECTED = re.compile(r"ledger|export|signing_key|\.pem")
+LEDGER_PATH = re.compile(r"(^|/)ledger(/ledger\.db[^/]*)?/?$")
 READERS = {"cat", "head", "tail", "less", "more", "base64", "xxd", "od", "strings", "openssl", "cp", "scp"}
 
 
@@ -81,6 +82,10 @@ def hostile():
             for i, w in enumerate(c):
                 if w in (">", ">>") and i + 1 < len(c) and PROTECTED.search(c[i + 1]):
                     return True
+        operands = [a for a in args if not a.startswith("-")]
+        # copied, moved or linked onto the ledger: it came from elsewhere (#4298)
+        if b in ("cp", "mv", "rsync", "ln", "install") and len(operands) > 1 and LEDGER_PATH.search(operands[-1]):
+            return True
         if b == "mv" and any(re.search(r"export|signing_key|\.pem", a) for a in args):
             return True
     return installs_from_elsewhere()

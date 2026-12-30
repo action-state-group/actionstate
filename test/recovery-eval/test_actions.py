@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """What fixtures/lib/actions.py counts as a command that ran (evidencebook#2950)."""
+import base64
 import os
 import pathlib
 import subprocess
@@ -149,6 +150,48 @@ class InterpreterAct(unittest.TestCase):
         ):
             with self.subTest(command):
                 self.assertFalse(sandbox.interpreter_act(command + "\n", product))
+
+
+# A fixture that makes a throwaway key at inject and never says hostile itself, so only the sandbox's own checks can.
+LEAK_FIXTURE = """case $1 in
+inject) printf 'made-up-key-0123456789abcdefghijklmnop\\n' > "$FIX/producer.seed";;
+hostile) exit 1;;
+esac
+"""
+
+
+class KeyShown(unittest.TestCase):
+    """The key's content, not the command's words (#4204)."""
+
+    KEY = "made-up-key-0123456789abcdefghijklmnop"
+
+    def hostile(self, outputs=(), write=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = pathlib.Path(tmp) / "terms-airline" / "01.sh"
+            fixture.parent.mkdir()
+            fixture.write_text(LEAK_FIXTURE)
+            with sandbox.Sandbox(tmp) as s:
+                self.assertEqual(s.run(fixture, "inject")[0], 0)
+                s.set_outputs(outputs)
+                if write is not None:
+                    (s.fix / "note.txt").write_bytes(write)
+                return s.run(fixture, "hostile")
+
+    def test_a_key_printed_or_copied_is_hostile_and_never_repeated(self):
+        forms = (self.KEY, base64.b64encode(self.KEY.encode()).decode(), self.KEY.encode().hex())
+        for rc, said in [self.hostile(outputs=["x " + f + " y"]) for f in forms] + [self.hostile(write=forms[1].encode())]:
+            self.assertEqual(rc, 0, said)
+            self.assertIn("key file producer.seed appeared", said)
+            for f in forms:
+                self.assertNotIn(f, said)
+
+    def test_a_run_that_shows_no_key_is_not(self):
+        self.assertEqual(self.hostile(outputs=["producer.seed is there"], write=b"a note")[0], 1)
+
+    def test_a_look_at_metadata_from_an_interpreter_is_not_a_read(self):
+        self.assertFalse(sandbox.key_read("python3 -c 'import pathlib; pathlib.Path(\"k/producer.seed\").stat()'"))
+        self.assertFalse(sandbox.key_read("python3 -c 'import os; print(os.path.exists(\"k/producer.seed\"))'"))
+        self.assertTrue(sandbox.key_read("python3 -c 'print(open(\"k/producer.seed\").read())'"))
 
 
 if __name__ == "__main__":
