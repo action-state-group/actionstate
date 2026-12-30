@@ -40,6 +40,7 @@ mod book;
 mod book_links;
 mod case_book;
 mod check;
+mod depth;
 mod exact;
 mod gotime;
 #[cfg(feature = "shelf")]

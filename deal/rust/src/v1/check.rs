@@ -90,8 +90,7 @@ pub fn ref_to(d: &str) -> Ref {
 
 fn read(record: &[u8]) -> Result<Value, Error> {
     check_text(record)?;
-    serde_json::from_slice(record)
-        .map_err(|e| stage_err(STAGE_CANONICALIZATION, format!("not one JSON value: {e}")))
+    super::depth::parse(record)
 }
 
 /// Refuses JSON text a decoder would read other than as written: invalid
@@ -146,7 +145,7 @@ pub(crate) fn check_text(raw: &[u8]) -> Result<(), Error> {
         }
         i += 1;
     }
-    let mut de = serde_json::Deserializer::from_slice(raw);
+    let mut de = super::depth::deserializer(raw)?;
     NoRepeats
         .deserialize(&mut de)
         .map_err(|e| stage_err(STAGE_CANONICALIZATION, e.to_string()))?;

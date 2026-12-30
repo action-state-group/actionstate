@@ -9,14 +9,14 @@ use serde::ser::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
-use super::check::{check_text, stage_err};
+use super::check::check_text;
 use super::names::*;
 use super::outside_word::OutsideWordBody;
 use super::types::*;
 use crate::{
     AgentMoveBody, Claim, CounterpartyProfileBody, DetailChangeBody, DisclosureBody, Error,
     EvidenceBody, MessageBody, RulesVerdictBody, SaleBody, SaleUnpostBody, ThreadBody,
-    ThreadOpenedBody, STAGE_CANONICALIZATION,
+    ThreadOpenedBody,
 };
 use capsule_evidence_store::canonical::jcs;
 
@@ -237,8 +237,7 @@ fn record_from(doc: &Value) -> Result<Record, serde_json::Error> {
 /// [`check`](super::check) does.
 pub fn decode(data: &[u8]) -> Result<Record, Error> {
     check_text(data)?;
-    let doc: Value = serde_json::from_slice(data)
-        .map_err(|e| stage_err(STAGE_CANONICALIZATION, format!("not one JSON value: {e}")))?;
+    let doc = super::depth::parse(data)?;
     decode_value(&doc)
 }
 
