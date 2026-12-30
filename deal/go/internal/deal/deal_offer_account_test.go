@@ -189,6 +189,8 @@ func TestANumberBesideAnOfferIsHeldToItsDigest(t *testing.T) {
 				named := pay(`"conditions":{"bank_account":"` + offeredAccount + `"},`)
 				assert.Contains(t, named["card"], "could not check")
 				assert.NotContains(t, named["card"], "not the same account")
+				assert.Contains(t, named["card"], "I cannot tell whether this is the bank account agreed")
+				assert.Contains(t, named["card"], "call Kettle Shop on a number you already had")
 				silent := pay(`"conditions":{"bank_account":""},`)
 				id := silent["check_id"].(string)
 				dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", id, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, silent["card"].(string)))

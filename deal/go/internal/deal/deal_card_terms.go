@@ -508,7 +508,10 @@ func (s dealState) withDue(snap dealSnapshot, r dealCheckResult) dealSnapshot {
 type cardAccount struct {
 	change      accountChange
 	none, first bool
-	was, now    string
+	// uncompared: the offer's number never arrived, so the one named, with
+	// the same ending, can be neither matched nor called another.
+	uncompared bool
+	was, now   string
 }
 
 func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
@@ -529,10 +532,10 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 	if agreed == "" || named == "" || agreed == named {
 		return cardAccount{}, false
 	}
-	// The offer's number never arrived: this one is not called another
-	// account, and the terms line says it could not be checked.
-	if _, ok := s.askedUncompared(agreed, named); ok {
-		return cardAccount{}, false
+	// The offer's number never arrived: the card cannot tell, as where only
+	// an ending was agreed (actionstate#3842).
+	if ending, ok := s.askedUncompared(agreed, named); ok {
+		return cardAccount{change: accountFullNumber, uncompared: true, was: ending, now: ending}, true
 	}
 	change, was, now := compareAccounts(agreed, named)
 	return cardAccount{change: change, was: was, now: now}, change != accountsAsWritten
@@ -545,6 +548,8 @@ func (a cardAccount) lines(w cli.Wording) []string {
 		return []string{w.Line("card.account.first", cli.V{"ending": a.now})}
 	case a.none:
 		return []string{w.Line("card.account.none", cli.V{"was": a.was})}
+	case a.uncompared:
+		return []string{w.Line("card.account.head.unknown", nil), w.Line("card.terms.account.missing", cli.V{"was": a.was, "now": a.now})}
 	case a.change == accountSameEnding:
 		return []string{w.Line("card.account.head", nil), w.Line("card.account.same", cli.V{"ending": a.now})}
 	case a.change == accountFullNumber:
