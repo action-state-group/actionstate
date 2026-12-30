@@ -1,0 +1,240 @@
+{
+  "cadence_extension": [
+    {
+      "name": "witnessed_renames_cadence_to_parent",
+      "ext_name": "parent-log-witness/v1",
+      "ok": true,
+      "jcs": "{\"extent\":\"all\",\"leaf\":{\"size\":1},\"parent\":{\"checkpoint\":{\"cose\":\"AAAA\"}},\"state\":\"witnessed\"}"
+    },
+    {
+      "name": "scheduled_with_cadence_object_rejected",
+      "ok": false
+    },
+    {
+      "name": "pending_with_cadence_object_rejected",
+      "ok": false
+    },
+    {
+      "name": "unverified_with_cadence_object_rejected",
+      "ok": false
+    },
+    {
+      "name": "not_configured_rejected",
+      "ok": false
+    },
+    {
+      "name": "witnessed_without_cadence_object_rejected",
+      "ok": false
+    }
+  ],
+  "read_verify_proof": [
+    {
+      "name": "valid_v0_chain_proof",
+      "has_v0": true,
+      "v0_kind": "capsulectl-deal/x-deal-v0-cadence-chain",
+      "v0_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}",
+      "err": {}
+    },
+    {
+      "name": "valid_v1_stamp_proof_fallback",
+      "has_v1": true,
+      "v1_log_id": "{\"book\":\"deal/deal-7011223344556677\"}",
+      "err": {}
+    },
+    {
+      "name": "refuse_unreadable_file",
+      "err": {
+        "kind": "ErrInput",
+        "text": "cannot read --stamp-proof <tmp>/missing.proof.json",
+        "safe": "cannot read --stamp-proof <tmp>/missing.proof.json"
+      }
+    },
+    {
+      "name": "refuse_v0_nil_chain",
+      "err": {
+        "kind": "ErrInput",
+        "text": "--stamp-proof <tmp>/nil-chain.proof.json names no cadence chain",
+        "safe": "--stamp-proof <tmp>/nil-chain.proof.json names no cadence chain"
+      }
+    },
+    {
+      "name": "refuse_not_a_proof_file",
+      "err": {
+        "kind": "ErrInput",
+        "text": "--stamp-proof <tmp>/not-a-proof.json is not a proof file (deal checkpoint proof --out)",
+        "safe": "--stamp-proof <tmp>/not-a-proof.json is not a proof file (deal checkpoint proof --out)"
+      }
+    }
+  ],
+  "v0_witnessed": [
+    {
+      "name": "withheld_nil_directory",
+      "jcs": "{\"reason\":\"no witness directory was given (--witness-directory)\",\"status\":\"withheld\"}",
+      "digest": "3aec13ec378ab9055e636aa8afdfec3e77d711198a6a226eb8e592c0c1cc0a7b"
+    },
+    {
+      "name": "withheld_nil_deal_statement",
+      "jcs": "{\"reason\":\"the copy's checkpoint did not verify\",\"status\":\"withheld\"}",
+      "digest": "eb68b301edbc546d6444f39728b516da5568bc4ffa31d7aad092d5e8d32b0ad1"
+    },
+    {
+      "name": "failed_chain_not_of_copy",
+      "jcs": "{\"reason\":\"the chain is not of this copy's checkpoint: cadence_leaf_does_not_name_this_checkpoint\",\"status\":\"failed\"}",
+      "digest": "be719a15969b7dd53f66e3b1c61a38b179c04b1b6204974dd50754466dd6340d"
+    },
+    {
+      "name": "withheld_extent_part",
+      "jcs": "{\"reason\":\"the chain is witnessed for an earlier checkpoint of this deal, not this copy's\",\"status\":\"withheld\"}",
+      "digest": "260e4772ed7c88f63655a70beae73e54c6b35a22d0016a0c01613a570fc7f347"
+    },
+    {
+      "name": "failed_malformed_receipt",
+      "jcs": "{\"reason\":\"a witness receipt is malformed\",\"status\":\"failed\"}",
+      "digest": "838301cd20abd5c1b304877262e421856e4ad72e32ac7037338539c194909194"
+    },
+    {
+      "name": "withheld_empty_witnesses",
+      "jcs": "{\"reason\":\"no witness receipt is held for this checkpoint yet\",\"status\":\"withheld\"}",
+      "digest": "c71c22bb05300f9a9ae83f0f357e8c4991e148ea4569d0959ae120d7c67b8194"
+    },
+    {
+      "name": "verified_primary_own_witness",
+      "jcs": "{\"at\":\"2026-11-02T11:05:00Z\",\"independent_of\":[\"37472d2d521c423ff56bd7000139830d7a1aa0385ec2b4a1957b7f798f7ebabb\"],\"own_witness\":true,\"status\":\"verified\",\"witness\":\"Primary Witness\"}",
+      "digest": "4600e6ad324a436d2d8903374b0d834f81950319b180dac38aaa8a6f180cc364"
+    },
+    {
+      "name": "verified_earliest_secondary",
+      "jcs": "{\"at\":\"2026-11-02T11:01:00Z\",\"independent_of\":[\"3eca0120ddabbb7c7e8cba90832117c5b282a8db77b0fa07de19d118080b193d\"],\"status\":\"verified\",\"witness\":\"Secondary Witness\"}",
+      "digest": "b108bd83f048bf011e459f041909ebf354c7e1adfc6580820cdd8af15feed697"
+    },
+    {
+      "name": "failed_bad_receipt_with_row",
+      "jcs": "{\"independent_of\":[\"37472d2d521c423ff56bd7000139830d7a1aa0385ec2b4a1957b7f798f7ebabb\"],\"own_witness\":true,\"reason\":\"a witness receipt does not verify under the witness directory\",\"status\":\"failed\",\"witness\":\"Primary Witness\"}",
+      "digest": "5ff3306670206d8bb0e28598d1dd33ec85ccb8fa06506f3f496075f30f60b068"
+    },
+    {
+      "name": "withheld_verified_without_time",
+      "jcs": "{\"independent_of\":[\"37472d2d521c423ff56bd7000139830d7a1aa0385ec2b4a1957b7f798f7ebabb\"],\"own_witness\":true,\"reason\":\"no receipt verifies under the witness directory\",\"status\":\"withheld\",\"witness\":\"Primary Witness\"}",
+      "digest": "ef41d4a1b7035a2a317739db6ac8786677eed0baba37cfd1076a31f814c71c7e"
+    },
+    {
+      "name": "withheld_unlisted_witness",
+      "jcs": "{\"reason\":\"no receipt verifies under the witness directory\",\"status\":\"withheld\"}",
+      "digest": "187bb54341bcc1ca41c6f03832de5eca48de42b62719ac4c50a2afba553993c3"
+    }
+  ],
+  "chain_proof_of": [
+    {
+      "name": "witnessed_all_ok",
+      "ok": true,
+      "jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}",
+      "digest": "f75788d50844186b1b9676ece58671e8578aea6ebe64add0ecf1459020c9e40f",
+      "err": {}
+    },
+    {
+      "name": "unwitnessed_returns_false",
+      "ok": false,
+      "err": {}
+    },
+    {
+      "name": "refuse_missing_checkpoint_cose",
+      "ok": false,
+      "err": {
+        "kind": "ErrInput",
+        "text": "the copy carries no signed checkpoint",
+        "safe": "the copy carries no signed checkpoint"
+      }
+    },
+    {
+      "name": "refuse_invalid_base64_cose",
+      "ok": false,
+      "err": {
+        "kind": "ErrInput",
+        "text": "the copy carries no signed checkpoint",
+        "safe": "the copy carries no signed checkpoint"
+      }
+    }
+  ],
+  "checkpoint_cli": [
+    {
+      "name": "cli_extent_all",
+      "stdout_jcs": "{\"deal_id\":\"deal-7011223344556677\",\"extent\":\"all\",\"file\":\"<tmp>/out-all.proof.json\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "proof_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}",
+      "proof_digest": "f75788d50844186b1b9676ece58671e8578aea6ebe64add0ecf1459020c9e40f",
+      "err": {}
+    },
+    {
+      "name": "cli_extent_part_with_note",
+      "stdout_jcs": "{\"deal_id\":\"deal-7011223344556677\",\"extent\":\"part\",\"file\":\"<tmp>/out-part.proof.json\",\"note\":\"the chain is witnessed for an earlier checkpoint of this deal: deal verify reads it as withheld for this copy until a later chain covers its checkpoint\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "proof_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"earlier\":{\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXgaZGVhbC9kZWFsLTcwMTEyMjMzNDQ1NTY2NzcCeBpkZWFsL2RlYWwtNzAxMTIyMzM0NDU1NjY3N6BYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMTEtMDJUMTA6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggj0iXShg9L0L0HxannvO3YudVlzzjb09mQwA4mYtV7ptvcHJldl9jb21taXRtZW50QFhAMDL3drXhMce-cmVC0atR8PGB7OxPtHyUjkkaxeoY1n__htK2pdFgDFyKJozxPExpQ8DRLUjI6R9x510JiRLSDQ\"},\"consistency_proof\":{\"kind\":\"consistency\",\"new_peaks\":[\"fb65b23d049f79c9228049d228c3a48deb26295cf8806ce657c1f96147fe372f\"],\"new_size\":3,\"old_peaks\":[\"8f48974a183d2f42f41f16a79ef3b762e755973ce36f4f66430038998b55ee9b\"],\"old_size\":1,\"v\":1,\"witness\":[[\"1e2e533d5cfbee0e4a419ea4209952bbc7d290a6ac470b84a67deb4fbf64bece\"]]}},\"extent\":\"part\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"rest\":{\"cadence\":\"every 1h\",\"due\":\"2026-11-02T12:00:00Z\",\"state\":\"scheduled\"},\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\",\"steps\":2,\"steps_witnessed\":1}}",
+      "proof_digest": "02b379316173fee058696b2d1b47968d24d6bd2c8c82b07d534aee0a8f351bbb",
+      "err": {}
+    },
+    {
+      "name": "cli_refuse_existing_non_proof_file",
+      "file_unchanged": true,
+      "err": {
+        "kind": "ErrInput",
+        "text": "--out <tmp>/existing.txt exists and is not a proof file: choose another --out",
+        "safe": "--out <tmp>/existing.txt exists and is not a proof file: choose another --out"
+      }
+    },
+    {
+      "name": "cli_refuse_wrong_deal_copy",
+      "err": {
+        "kind": "ErrInput",
+        "text": "--copy is not a copy of deal deal-7766554433221100: its log is not this deal's",
+        "safe": "--copy is not a copy of deal deal-7766554433221100: its log is not this deal's"
+      }
+    },
+    {
+      "name": "cli_refuse_no_witnessed_chain_yet",
+      "err": {
+        "kind": "ErrInput",
+        "text": "no witnessed cadence chain covers the checkpoint your copy rests on yet: run deal tick once the witness has answered, then this again",
+        "safe": "no witnessed cadence chain covers the checkpoint your copy rests on yet: run deal tick once the witness has answered, then this again"
+      }
+    }
+  ],
+  "page_witness_of": [
+    {
+      "name": "keep_with_witnessed_chain",
+      "has_result": true,
+      "dir_norm": "<tmp>/page-dir.json",
+      "proof_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}",
+      "err": {}
+    },
+    {
+      "name": "keep_without_chain_returns_nil",
+      "has_result": false,
+      "err": {}
+    },
+    {
+      "name": "refuse_shared_copy",
+      "has_result": false,
+      "err": {
+        "kind": "ErrInput",
+        "text": "--witness-directory needs --html on your own copy: it puts your book's witness time on your own page, and a shared copy carries none",
+        "safe": "--witness-directory needs --html on your own copy: it puts your book's witness time on your own page, and a shared copy carries none"
+      }
+    },
+    {
+      "name": "refuse_unreadable_directory",
+      "has_result": false,
+      "err": {
+        "kind": "ErrInput",
+        "text": "cannot read --witness-directory <tmp>/missing-dir.json",
+        "safe": "cannot read --witness-directory <tmp>/missing-dir.json"
+      }
+    },
+    {
+      "name": "refuse_invalid_directory",
+      "has_result": false,
+      "err": {
+        "kind": "ErrInput",
+        "text": "--witness-directory <tmp>/bad-dir.json is not a witness directory: witness directory is not JSON: invalid character 'n' looking for beginning of object key string",
+        "safe": "--witness-directory <tmp>/bad-dir.json is not a witness directory: witness directory is not JSON: invalid character 'n' looking for beginning of object key string"
+      }
+    }
+  ]
+}

@@ -1,0 +1,420 @@
+{
+  "deal_texts": [
+    {
+      "name": "evidence_wrapped_headers_and_detail",
+      "jcs": "{\"carrier_headers\":\"eyJYLUNhcnJpZXIiOiJGYXN0U2hpcCIsIkRhdGUiOiIyMDI2LTExLTAyIn0\",\"detail\":\"Carrier proof attached\",\"order_id\":\"ORD-99\",\"terms\":\"Ship within 3 days\"}",
+      "digest": "84f40f743b9bd9d7ae31bf0e731092967dc1e3f003dde01867f24c291e7e4739"
+    },
+    {
+      "name": "snapshot_posting_and_representing",
+      "jcs": "{\"description\":\"Listing post\",\"item_ref\":\"bd4b03547d0f0d4b58c78a9a8bcc31a66ead8f55392ccd511cc25803257dc0e3\",\"posting_text\":\"Lamp for sale, mint condition\",\"representing_source\":\"photo-1\",\"representing_text\":\"Mint condition\"}",
+      "digest": "bad17d3af2b762e20f9493aa5dec4d3b39b7c5f653d0c762cc948113a2d1e898"
+    },
+    {
+      "name": "sale_with_bounds_and_item_ref",
+      "jcs": "{\"bounds\":\"{\\\"min_total_minor\\\":4000,\\\"type\\\":\\\"commercial-bounds/v0\\\"}\",\"claim_source_0\":\"owner\",\"claim_text_0\":\"works great\",\"item_ref\":\"35c8ebecf70334fcd4285e0e3c72d1e026169f6fbf479a1da2e067f0d167e45d\",\"verbatim\":\"Sell my lamp\"}",
+      "digest": "90963711869638304871c420c0ef918315c5341adeae578e43f04b38ed86f190"
+    },
+    {
+      "name": "sale_cut_and_threads",
+      "jcs": "{\"head_0\":\"cc5714ca7629655fa5d9015265ca6d7510bcbea133abbf12e2b3db3440826693\",\"head_1\":\"4d0bbc48a85c8cfaaa43ac8eb1f4aa944764bc54df20f65dd2dae3322eb2bee9\"}",
+      "digest": "492481bffc2f67e7ee89b705ae04fc0c38cefe07bbbf6b91ba42afcc839593f4"
+    },
+    {
+      "name": "thread_and_thread_opened",
+      "jcs": "{\"task_authority\":\"22f74de6850dba141aa9317753a9429f2a9b218013c3bc23bf50d347cf7d6975\"}",
+      "digest": "26432d9cc3df7c2d86937ce748e803a201560d9915311a7438282e652c443d26"
+    },
+    {
+      "name": "task_authority_all_fields",
+      "jcs": "{\"bounds\":\"{\\\"min_total_minor\\\":4000,\\\"type\\\":\\\"commercial-bounds/v0\\\"}\",\"confirmed\":\"confirmed yes\",\"rendered\":\"Card rendered\",\"sale_authority\":\"7a7d3af930391bfca23889a4d53bb8214cfdacea36fa10dde1f5cad6b3fc3d63\",\"verbatim\":\"Sell it\"}",
+      "digest": "ed3fe26b8e6262aa91b2c4b8b8cf66d85edcec1497a1a4f660a805d768a98c56"
+    },
+    {
+      "name": "disclosure_and_platform",
+      "jcs": "{\"displayed_text\":\"Pay $45?\",\"returned_user_text\":\"Yes, go ahead\"}",
+      "digest": "c2f4aef70a3042d717f707754361328226ab21f82fba6648ed4ba72e382dc12a"
+    },
+    {
+      "name": "disclosure_fields",
+      "jcs": "{\"value_0\":\"alice@mail.example\",\"value_1\":\"+14155550100\"}",
+      "digest": "d2197b013c303a7fabc1f5369b3ae4c3b171060f9f9aa87a6b80dfc8f51483e9"
+    }
+  ],
+  "local_values": [
+    {
+      "name": "disclosure_5_char_threshold",
+      "values": [
+        "12345"
+      ]
+    },
+    {
+      "name": "approval_own_tapped_button_exempt",
+      "values": null
+    },
+    {
+      "name": "approval_earlier_tapped_button_kept",
+      "values": [
+        "Proceed and pay the full 45 dollars now"
+      ]
+    },
+    {
+      "name": "padded_long_text_emits_both",
+      "values": [
+        "  a long padded counterparty message over 24 chars  ",
+        "a long padded counterparty message over 24 chars"
+      ]
+    },
+    {
+      "name": "evidence_settlement_accounts",
+      "values": [
+        "acct-iban-001",
+        "0xdeadbeef01",
+        "Seller Shop",
+        "seller.example"
+      ]
+    }
+  ],
+  "signer_baseline": [
+    {
+      "name": "exact_domain",
+      "same": true,
+      "known": true
+    },
+    {
+      "name": "who_subdomain_of_signer",
+      "same": true,
+      "known": true
+    },
+    {
+      "name": "signer_subdomain_of_who",
+      "same": true,
+      "known": true
+    },
+    {
+      "name": "email_domain_fallback",
+      "same": true,
+      "known": true
+    },
+    {
+      "name": "different_domain",
+      "same": false,
+      "known": true
+    },
+    {
+      "name": "no_domain_or_email",
+      "same": false,
+      "known": false
+    },
+    {
+      "name": "no_passing_signature",
+      "same": false,
+      "known": false
+    }
+  ],
+  "counterparty_ids": [
+    {
+      "name": "mixed_valid_and_unnormalizable",
+      "jcs": "{\"domain\":\"5e63c46a7817d5849236dba690fdad62b2db4d8d489d7e098237edbbef75322d\",\"name\":\"49e6d438496c45b6c5599bbc98f712dfdcb7c1ac6f64505e0f06c0fd256fc342\",\"payee\":\"8a3fc6ff07745a596af8ef4d4591f00937d68b14abdd5ab38f6f492a13d8aaba\",\"phone\":\"903711a7eb651b644b0f505f937550e822ff8e6aa505dbf0962819aa9cab3ffd\"}",
+      "digest": "95727ace16d2ec77bcade0195902dc8c925faf25b43331ac621638b589106f4a"
+    },
+    {
+      "name": "all_unnormalizable_empty",
+      "jcs": "{}",
+      "digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
+  ],
+  "as_token": [
+    {
+      "name": "simple_normalized",
+      "got": "price_moved"
+    },
+    {
+      "name": "digit_leading_uses_fallback",
+      "got": "fallback_tok"
+    },
+    {
+      "name": "empty_uses_fallback",
+      "got": "fallback_empty"
+    },
+    {
+      "name": "symbols_only_uses_fallback",
+      "got": "fallback_sym"
+    }
+  ],
+  "build_deal_record": [
+    {
+      "name": "sale_root",
+      "jcs": "{\"body\":{\"deal_type\":\"sale\",\"demo\":true,\"intent\":{\"bounds_commitment\":\"046312ab2a1efc352cec2854bbf8a7977b6bdf29c0d09a8629151b97a7675d3e\",\"party_role\":\"seller\",\"verbatim_commitment\":\"a73084c778d8272008c9885ff1c625920201a29a8ff6be68a53574c74b87b323\"},\"item_ref_commitment\":\"cf1d26c17759c1e9492da7254b61583572fcb1b4a89b8ad7470972bfd69eb6cb\",\"recourse\":{},\"terms\":{\"currency\":\"USD\",\"handover\":\"in_person\",\"item\":\"bike\",\"price_minor\":12000}},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"canonicalization\":\"jcs\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"sale-7011223344556677\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"profile\":\"x-deal-v0\",\"record_type\":\"sale\",\"seq\":1}}",
+      "digest": "711e1f775cd818fbcaf073549976b9e90bafc455bbc91756f81f58258f486e2a",
+      "err": {}
+    },
+    {
+      "name": "sale_thread",
+      "jcs": "{\"body\":{\"thread_ref_commitment\":\"85ce81b80984013390999996ac844d4739be181df080354b83ef572c474c065d\"},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"deal_id\":\"sale-7011223344556677\",\"prev\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"thread\",\"seq\":2}}",
+      "digest": "1bc1cccbd92dc5a883b4136b62b1250e042e36f7623be31376a5d60579b4f6bf",
+      "err": {}
+    },
+    {
+      "name": "sale_thread_opened",
+      "jcs": "{\"body\":{\"task_authority_commitment\":\"b2c5be9a49d06f2fe40d741f732857017a7fcb4b279b90c3d6ad91917f71d56f\"},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"deal_id\":\"sale-7011223344556677\",\"prev\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"thread_opened\",\"refs\":[{\"digest\":\"5acad4849bee55762ba880df8ffbc1ab6f1d7902e8fb70c07a126d75ee4557bf\",\"digest_alg\":\"SHA-256\",\"rel\":\"registration\",\"type\":\"deal-record\"}],\"seq\":3}}",
+      "digest": "6f2f347c4f9c9ba12b9c34228df19eb004b1aa2e48ea0f2bdee9e345219292d1",
+      "err": {}
+    },
+    {
+      "name": "sale_cut",
+      "jcs": "{\"body\":{\"thread_heads\":[{\"head_commitment\":\"dbfbd0ef82860a9e37fa2ff02015f92cba5ea7055f229b85e03b8b5a00331d63\",\"registration\":{\"digest\":\"dc0992d147077da8c557173aad6dfc2898c0c02821388cf5df8e8ea0cd5bd133\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}},{\"head_commitment\":\"f3d4abd8c998afa517131bed957c0834e8a6c150c804d3859604aa7f77f1d25b\",\"registration\":{\"digest\":\"5acad4849bee55762ba880df8ffbc1ab6f1d7902e8fb70c07a126d75ee4557bf\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}}]},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"deal_id\":\"sale-7011223344556677\",\"prev\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"sale_cut\",\"seq\":4}}",
+      "digest": "6b3e4cf611249bdb56c13bdaf6d38fd7bab5735c7592219743861ebbd7136c11",
+      "err": {}
+    },
+    {
+      "name": "sale_unpost",
+      "jcs": "{\"body\":{\"platform\":\"classifieds\"},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"deal_id\":\"sale-7011223344556677\",\"prev\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"sale_unpost\",\"refs\":[{\"digest\":\"46e9be9cd81b5599336922f492b0e8c174658dfabc307e6ff8413b37443a4347\",\"digest_alg\":\"SHA-256\",\"rel\":\"unposts\",\"type\":\"deal-record\"}],\"seq\":5}}",
+      "digest": "800d18cef302bffe6026ff1f6f5aa9fb130a2a837429fb4dc5c9158a1fce2b84",
+      "err": {}
+    },
+    {
+      "name": "sale_close",
+      "jcs": "{\"body\":{},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"deal_id\":\"sale-7011223344556677\",\"prev\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"sale_close\",\"seq\":6}}",
+      "digest": "09146f11787a52ffb0b552d4bf76c2cacbe2ae91963ae4da99e313d716c82773",
+      "err": {}
+    },
+    {
+      "name": "outcome_note_with_confirms",
+      "jcs": "{\"body\":{\"outcome\":\"did_not_hold\",\"reason\":\"seller_cancelled\"},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"deal_id\":\"deal-7011223344556677\",\"prev\":{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"outcome_note\",\"refs\":[{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"rel\":\"confirms\",\"type\":\"deal-record\"}],\"seq\":4}}",
+      "digest": "ed49210e20a48481cb9e2e9cc8b4df58d2574498e52146ff433e775dea88da0c",
+      "err": {}
+    },
+    {
+      "name": "rules_verdict_with_confirms",
+      "jcs": "{\"body\":{\"pack_digest\":\"dfa829863cc462b99bd0a2e60bf54ef99a38e84d8952489b9bdeeba362249887\",\"word\":\"met\"},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"deal_id\":\"deal-7011223344556677\",\"prev\":{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"rules_verdict\",\"refs\":[{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"rel\":\"confirms\",\"type\":\"deal-record\"}],\"seq\":4}}",
+      "digest": "5af41c36c9434159916bef6f1c08fd7fd15adb91ba40d78d65c889683f9c308d",
+      "err": {}
+    },
+    {
+      "name": "counterparty_profile",
+      "jcs": "{\"body\":{},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"counterparty_profile\":{\"fp_alg\":\"hmac-sha256-profile-key\",\"ids\":{\"payee\":\"9864e8a09b27179915fa8c70ec181730c8a13d1d227994887a2b3f892b895f97\"}},\"deal_id\":\"deal-7011223344556677\",\"prev\":{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"counterparty_profile\",\"refs\":[{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"rel\":\"about\",\"type\":\"deal-record\"}],\"seq\":4}}",
+      "digest": "74ac082b77e91dfe06cfcb4ee99d8aadea061237d8da9a604a773e5c2d052a22",
+      "err": {}
+    },
+    {
+      "name": "change_who_terms_recourse",
+      "jcs": "{\"body\":{\"changed\":[\"domain\",\"price\",\"when\",\"rail\",\"refundable\"],\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"source\":\"seller_message\",\"terms\":{\"price_minor\":4800,\"when\":\"2026-11-05\"}},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"counterparty\":{\"fp_alg\":\"hmac-sha256-deal-key\",\"ids\":{\"domain\":\"6b5c96e045c8ed359fdf39306a777a38f361840140729eb3dfaffd10a178e24c\"}},\"deal_id\":\"deal-7011223344556677\",\"prev\":{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"detail_change\",\"seq\":4}}",
+      "digest": "6af962895dcf12a5a1b55d39924a7cd4ed10ee107a9d7562bd78aaa4cabc17af",
+      "err": {}
+    },
+    {
+      "name": "close_with_carried_obligations",
+      "jcs": "{\"body\":{\"carried_obligations\":[{\"due_by\":\"2026-11-10\",\"obligation\":{\"digest\":\"bced13058520e3287167ac463c8013253235252446d8ee32c7e1d7c903c35b9a\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}},{\"cancel_by\":\"2026-11-12\",\"obligation\":{\"digest\":\"bced13058520e3287167ac463c8013253235252446d8ee32c7e1d7c903c35b9a\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}}],\"outcome\":\"ok\",\"unchecked_actions\":0},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"deal_id\":\"deal-7011223344556677\",\"prev\":{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"close\",\"seq\":4}}",
+      "digest": "41b951fbf81ca92763d85d2cd75aa9cbce05f60d09c190aa5565d205cad8b777",
+      "err": {}
+    },
+    {
+      "name": "evidence_confirms_resolves_obligation_received_to_preimage",
+      "jcs": "{\"body\":{\"counterparty_facts\":{\"domain_age_days\":420},\"detail_commitment\":\"469d1bc788575ef935389fc8ef415cfd46bd0d409869c029f7c21fd9a93ed2d3\",\"obligation\":{\"amount_minor\":4500,\"currency\":\"USD\",\"due_by\":\"2026-11-10\",\"kind\":\"deliver_by\",\"period\":\"monthly\",\"takes_effect\":\"2026-11-11\",\"terms_commitment\":\"6af4b013f546af4b8f7f5fd5d312e7d0b010fd0fb5e8ecc11a69597ed767d3e6\"},\"preimage\":\"d8e4addc83653f2cdbe017ff4e813b3c512e45e82bfdcca3f823dd44656272d1\",\"received_to\":{\"fp_alg\":\"hmac-sha256-deal-key\",\"payee\":\"a34d29a83b46c3c2cae4311814fb295dba2d80207d035125b64dcd92451105a9\"},\"resolves_obligation\":{\"digest\":\"bced13058520e3287167ac463c8013253235252446d8ee32c7e1d7c903c35b9a\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"source\":\"wallet\",\"verified\":true},\"x-deal-v0\":{\"at\":\"2026-11-02T10:00:00Z\",\"baseline_ref\":{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"counterparty\":{\"fp_alg\":\"hmac-sha256-deal-key\",\"ids\":{\"domain\":\"5e63c46a7817d5849236dba690fdad62b2db4d8d489d7e098237edbbef75322d\"}},\"deal_id\":\"deal-7011223344556677\",\"prev\":{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v0\",\"record_type\":\"evidence\",\"refs\":[{\"digest\":\"eb663ed02b9ea552bb51fd9167427a622e58fae2953a1c79468b079d36e53a3c\",\"digest_alg\":\"SHA-256\",\"rel\":\"about\",\"type\":\"deal-record\"},{\"digest\":\"a13a20ae1b4b393252fd10771af80f72a6bce4171e64788d4e11eb022d9b05c8\",\"digest_alg\":\"SHA-256\",\"rel\":\"confirms\",\"type\":\"deal-record\"}],\"seq\":4}}",
+      "digest": "c8c442c7dfbbdcba703a0fe6a68b08af82fac6bc6c66f5d90544d14002291f68",
+      "err": {}
+    },
+    {
+      "name": "refuse_missing_commitment_nonce",
+      "err": {
+        "kind": "ErrInput",
+        "text": "missing commitment nonce for content",
+        "safe": "missing commitment nonce for content"
+      }
+    },
+    {
+      "name": "refuse_open_unnormalizable_who",
+      "err": {
+        "kind": "ErrInput",
+        "text": "who has no identifier that can be recorded (check the phone, email, domain or name)",
+        "safe": "who has no identifier that can be recorded (check the phone, email, domain or name)"
+      }
+    },
+    {
+      "name": "refuse_evidence_unnormalizable_received_to",
+      "err": {
+        "kind": "ErrInput",
+        "text": "the account the payment was received to cannot be recorded: it does not normalize",
+        "safe": "the account the payment was received to cannot be recorded: it does not normalize"
+      }
+    },
+    {
+      "name": "refuse_outcome_note_without_confirms",
+      "err": {
+        "kind": "ErrInput",
+        "text": "an outcome note is sealed after the deal's final close",
+        "safe": "an outcome note is sealed after the deal's final close"
+      }
+    },
+    {
+      "name": "refuse_rules_verdict_without_confirms",
+      "err": {
+        "kind": "ErrInput",
+        "text": "a rules verdict is sealed after the deal's final close",
+        "safe": "a rules verdict is sealed after the deal's final close"
+      }
+    },
+    {
+      "name": "refuse_unknown_step_kind",
+      "err": {
+        "kind": "ErrInput",
+        "text": "unknown step kind bogus_kind",
+        "safe": "unknown step kind bogus_kind"
+      }
+    },
+    {
+      "name": "refuse_counterparty_class_on_typed_deal",
+      "err": {
+        "kind": "ErrInput",
+        "text": "\"counterparty_class\" cannot be sealed on a deal in the typed action records: the profile carries it on an x-deal-v0 pay check",
+        "safe": "\"counterparty_class\" cannot be sealed on a deal in the typed action records: the profile carries it on an x-deal-v0 pay check"
+      }
+    }
+  ],
+  "check_sealable": [
+    {
+      "name": "refuse_v0_schema",
+      "err": {
+        "kind": "ErrInput",
+        "text": "refusing to seal: the step does not fit the x-deal-v0 profile: /x-deal-v0: missing required properties \"seq\", \"at\"",
+        "safe": "refusing to seal: the step does not fit the x-deal-v0 profile: /x-deal-v0: missing required properties \"seq\", \"at\""
+      }
+    },
+    {
+      "name": "refuse_typed_record_schema",
+      "err": {
+        "kind": "ErrInput",
+        "text": "refusing to seal: the step does not fit the action-record/v0 record schema: /: missing required properties \"chain_id\", \"seq\", \"at\", \"prev\", \"chain_root\", \"refs\"",
+        "safe": "refusing to seal: the step does not fit the action-record/v0 record schema: /: missing required properties \"chain_id\", \"seq\", \"at\", \"prev\", \"chain_root\", \"refs\""
+      }
+    },
+    {
+      "name": "refuse_local_value_leak",
+      "err": {
+        "kind": "ErrInput",
+        "text": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device",
+        "safe": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device"
+      }
+    }
+  ],
+  "channel_and_source": [
+    {
+      "name": "channel_empty",
+      "err": {}
+    },
+    {
+      "name": "channel_namespaced",
+      "got": "com.example.my_chat",
+      "err": {}
+    },
+    {
+      "name": "channel_seeded",
+      "got": "whatsapp",
+      "err": {}
+    },
+    {
+      "name": "channel_alias_messenger",
+      "got": "app_chat",
+      "err": {}
+    },
+    {
+      "name": "channel_alias_text_message",
+      "got": "sms",
+      "err": {}
+    },
+    {
+      "name": "channel_alias_in_person_meeting",
+      "got": "in_person",
+      "err": {}
+    },
+    {
+      "name": "channel_fallback_other",
+      "got": "other",
+      "err": {}
+    },
+    {
+      "name": "source_namespaced",
+      "got": "com.example.order_feed",
+      "err": {}
+    },
+    {
+      "name": "source_word",
+      "got": "seller_message",
+      "err": {}
+    },
+    {
+      "name": "source_refuse_digits",
+      "err": {
+        "kind": "ErrInput",
+        "text": "source must be a short word, like seller_message or listing_photo",
+        "safe": "source must be a short word, like seller_message or listing_photo"
+      }
+    },
+    {
+      "name": "source_refuse_empty",
+      "err": {
+        "kind": "ErrInput",
+        "text": "source must be a short word, like seller_message or listing_photo",
+        "safe": "source must be a short word, like seller_message or listing_photo"
+      }
+    }
+  ],
+  "normalize": [
+    {
+      "name": "terms_valid",
+      "jcs": "{\"conditions\":{\"return_window\":\"14d\"},\"currency\":\"USD\",\"handover\":\"shipped\"}",
+      "err": {}
+    },
+    {
+      "name": "terms_refuse_bad_condition_key",
+      "err": {
+        "kind": "ErrInput",
+        "text": "condition names must be lowercase words joined by _: Bad-Key!",
+        "safe": "condition names must be lowercase words joined by _: Bad-Key!"
+      }
+    },
+    {
+      "name": "terms_refuse_bad_handover",
+      "err": {
+        "kind": "ErrInput",
+        "text": "terms.handover must be in_person or shipped",
+        "safe": "terms.handover must be in_person or shipped"
+      }
+    },
+    {
+      "name": "open_seller_defaults_and_strips_claim",
+      "jcs": "{\"channel\":\"other\",\"claims\":[{\"source\":\"seller_note\",\"source_kind\":\"merchant\",\"text\":\"new\"}],\"intent\":{\"allowed\":null,\"asked\":{},\"ordered_representations\":[],\"party_role\":\"seller\",\"verbatim\":\"Sell bike\"},\"recourse\":{},\"terms\":{\"currency\":\"USD\",\"handover\":\"in_person\"},\"type\":\"purchase\",\"who\":{}}",
+      "err": {}
+    },
+    {
+      "name": "open_refuse_buyer_ordered_reps",
+      "err": {
+        "kind": "ErrInput",
+        "text": "ordered_representations go with a deal where the user sells (intent.party_role seller)",
+        "safe": "ordered_representations go with a deal where the user sells (intent.party_role seller)"
+      }
+    },
+    {
+      "name": "note_disclosure_defaults_to_counterparty",
+      "jcs": "{\"channel\":\"app_chat\",\"fields\":[{\"class\":\"email\",\"value\":\"a@b.example\"}],\"to\":\"counterparty\"}",
+      "err": {}
+    },
+    {
+      "name": "note_change_refuse_domain_age",
+      "err": {
+        "kind": "ErrInput",
+        "text": "record the website's age as evidence, not as a change",
+        "safe": "record the website's age as evidence, not as a change"
+      }
+    },
+    {
+      "name": "note_intent_refuse_blank_verbatim",
+      "err": {
+        "kind": "ErrInput",
+        "text": "intent.verbatim (the user's own words) is required",
+        "safe": "intent.verbatim (the user's own words) is required"
+      }
+    }
+  ]
+}
