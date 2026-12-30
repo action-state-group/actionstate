@@ -32,7 +32,9 @@ var (
 	termsEmail        = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*[A-Za-z0-9]`)
 	termsPhone        = regexp.MustCompile(`\+?\(?\d[\d\s().-]{6,}\d`)
 	termsCountryPhone = regexp.MustCompile(`\+\d[\d ()-]{8,20}\d`)
-	termsDate         = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
+	// Ten digits grouped 3-3-4, the way most US shops write a number.
+	termsUSPhone = regexp.MustCompile(`(?:\+?1[ .-]?)?(?:\([0-9]{3}\)[ .-]?|[0-9]{3}[ .-])[0-9]{3}[ .-][0-9]{4}`)
+	termsDate    = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
 )
 
 // recipientLines are the values of every To, Cc and Delivered-To line of a
@@ -339,17 +341,36 @@ func shopRefundTerms(payload []byte, events []sealedEvent, ev dealEvent) (cut []
 	return cut, true, own, err
 }
 
-// cutPhones is text without the phone numbers written with a country code.
-// The copy's gate refuses any phone number, so only that unmistakable form is
-// cut: digits written another way may be a code or a card number. Each number
-// is checked again as it is cut, so the person's own stays.
+// cutPhones is text without the phone numbers in the two forms that are
+// unmistakable: written with a country code, or ten digits grouped 3-3-4.
+// The copy's gate refuses any phone number, so only those are cut: digits
+// written another way may be a code or a card number. Each number is checked
+// again as it is cut, so the person's own stays.
 func cutPhones(text string, held personHeld) string {
-	return termsCountryPhone.ReplaceAllStringFunc(text, func(m string) string {
-		if n := len(digitsOf(m)); n < 10 || n > 15 || gateCardNumber([]byte(m)) || held.isOwn(m, true) {
-			return m
+	cut := func(text string, form *regexp.Regexp) string {
+		var out strings.Builder
+		from := 0
+		for _, loc := range form.FindAllStringIndex(text, -1) {
+			m := text[loc[0]:loc[1]]
+			if n := len(digitsOf(m)); n < 10 || n > 15 || partOfLongerNumber(text, loc) || gateCardNumber([]byte(m)) || held.isOwn(m, true) {
+				continue
+			}
+			out.WriteString(text[from:loc[0]])
+			out.WriteString("-")
+			from = loc[1]
 		}
-		return "-"
-	})
+		out.WriteString(text[from:])
+		return out.String()
+	}
+	return cut(cut(text, termsCountryPhone), termsUSPhone)
+}
+
+// partOfLongerNumber is whether more digits join the number at loc, directly
+// or across one separator.
+func partOfLongerNumber(text string, loc []int) bool {
+	digit := func(i int) bool { return i >= 0 && i < len(text) && text[i] >= '0' && text[i] <= '9' }
+	sep := func(i int) bool { return i >= 0 && i < len(text) && strings.IndexByte(" .-", text[i]) >= 0 }
+	return digit(loc[0]-1) || sep(loc[0]-1) && digit(loc[0]-2) || digit(loc[1]) || sep(loc[1]) && digit(loc[1]+1)
 }
 
 // v1WithoutShopTerms is the counterparty's copy as the share gate reads it:
