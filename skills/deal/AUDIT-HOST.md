@@ -176,6 +176,7 @@ scheduled run can tell the user.
 capsulectl --profile deal deal found-later add --executions executions.jsonl --id lsr_1 --source muse_stripe_link
 capsulectl --profile deal deal found-later list
 capsulectl --profile deal deal found-later show --source muse_stripe_link --id lsr_1
+capsulectl --profile deal deal found-later show --source muse_stripe_link --id lsr_1 --html found.html
 ```
 
 `add` seals one `pay` row of the same file as its own kind of record, never as
@@ -193,5 +194,10 @@ Any other change under the same id is refused. A
 ceiling` when it has an amount. The record stays in the user's own store: no
 History, copy or export carries it. `list` gives every card and the line that
 counts them, such as "1 purchase, 2 approvals and 1 attempt found later".
-The record's format is in
+`show --html FILE` also writes the card as a page to a new file: the title,
+every line in order and the host's id under details, in one local file with no
+script and no request to anywhere. The output adds `html`, `say`, `voice`
+(`report`) and `attach` ("PRIVATE: your own copy."). It is not a receipt, since
+the audit matched the payment to no deal step, and there is no copy of it for
+anyone else. The record's format is in
 [docs/design/2712-found-later.md](../../docs/design/2712-found-later.md).

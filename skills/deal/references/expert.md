@@ -36,7 +36,7 @@ each gives every flag.
 | `deal tick` | The checkpoint cadence's poll. Prints `state` (`ticked` or `not_due`) and `due`. Schedule `cll checkpoint cadence --wait-up-to 5m` every 5 minutes ([setup.md](setup.md)). |
 | `deal settlement --deal ID` | Each payment row's check over both sides' legs you hold, as your records read it now. |
 | `deal audit-host --executions FILE` | The daily check of host actions (below). |
-| `deal found-later add --executions FILE --id ID --source muse_stripe_link\|goose_activity` / `list` / `deal found-later show --source S --id ID` | Records a payment from that file that no deal holds, marked found later, and prints its card. It claims no offer, agreement, seller or approval of the user's. |
+| `deal found-later add --executions FILE --id ID --source muse_stripe_link\|goose_activity` / `list` / `deal found-later show --source S --id ID [--html FILE]` | Records a payment from that file that no deal holds, marked found later, and prints its card; `--html` also writes the card as a page to a new file, for the user only. It claims no offer, agreement, seller or approval of the user's. |
 | `deal set-version x-deal-v1 --migrate` | Moves a store made before x-deal-v1 was the default to the new layout, once, keeping a backup. The user's step: never run it yourself. |
 
 ## Daily check of host actions

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"reflect"
 	"slices"
 	"sort"
@@ -213,7 +214,7 @@ func (r foundRecord) card() foundCard {
 	switch kind {
 	case foundPurchase:
 		title = "Purchase found later"
-		standing = host + " made this purchase" + unchecked + " before you bought. " + only
+		standing = host + "'s list shows this purchase" + unchecked + " before you bought. " + only
 	case foundApproval:
 		title = "Approval found later"
 		standing = host + "'s list shows this approval" + unchecked + ". " + only
@@ -227,16 +228,23 @@ func (r foundRecord) card() foundCard {
 	if c := r.EarlierCheck; c != nil {
 		standing = "An earlier deal check, on " + date(c.At) + ", may have been for this purchase. I can't tell. " + only
 	}
+	// What a status or a date says of the payment is the list's word, and
+	// named as such.
+	named := host + "'s list"
+	if r.Source == foundSourceMuse {
+		named = list
+	}
+	says := named + " says: "
 	var status string
 	switch {
 	case kind == foundPurchase:
-		status = "Paid"
+		status = says + "paid"
 	case kind == foundApproval:
 		status = "Approval seen, payment not confirmed"
 	case r.Status == "declined" || r.Status == "expired":
-		status = "Not paid (" + r.Status + ")"
+		status = says + "not paid (" + r.Status + ")"
 	case r.Status == "failed":
-		status = "Failed, payment not confirmed"
+		status = says + "failed. Payment not confirmed."
 	default:
 		status = "Outcome not known"
 	}
@@ -252,6 +260,11 @@ func (r foundRecord) card() foundCard {
 			amount = "Charged " + money + ", from " + list
 		case r.AmountKind == "listed":
 			amount = "Amount listed: " + money
+			// The page never shows a charge. A declined or expired row
+			// already says it was not paid.
+			if r.Status != "declined" && r.Status != "expired" {
+				amount += " · amount charged not known"
+			}
 		case kind == foundApproval:
 			amount = "Approved up to " + money + " · amount charged not known"
 		case r.Status == "declined" || r.Status == "expired":
@@ -260,11 +273,12 @@ func (r foundRecord) card() foundCard {
 			amount = "Up to " + money + " · amount charged not known"
 		}
 	}
-	dated := "Dated "
+	dated := named + " gives the date "
 	if kind == foundApproval {
 		dated = "Approved "
 	}
-	lines := []string{"Shop: " + shop, amount, status}
+	// That it was not checked, or the earlier check, comes first.
+	lines := []string{standing, "Shop: " + shop, amount, status}
 	// Where the charge is not known, say how to find it out.
 	switch {
 	case r.Status == "declined" || r.Status == "expired", r.AmountKind == "charged" && r.AmountMinor != nil:
@@ -275,14 +289,17 @@ func (r foundRecord) card() foundCard {
 	default:
 		lines = append(lines, "To see if you were charged, check the account you pay from.")
 	}
+	// A declined or expired one already says it was not paid.
+	if r.Status != "declined" && r.Status != "expired" {
+		lines = append(lines, "Whether the order went through: not known")
+	}
 	return foundCard{
 		Title: title,
 		Lines: append(lines,
 			"Item: not known",
 			dated+date(r.SourceAt)+" · found "+date(r.FoundAt),
 			"Seen in "+list,
-			"Refundable: not known",
-			standing),
+			"Refundable: not known"),
 		Details: []string{host + "'s id: " + r.SourceID},
 	}
 }
@@ -364,7 +381,7 @@ func (e foundEntry) card() foundCard {
 		return t.UTC().Format("Jan 2, 2006")
 	}
 	line := "Updated " + day(e.latest.FoundAt) + ". First recorded " + day(e.first.FoundAt) + " as " + e.first.standing() + "."
-	card.Lines = slices.Insert(card.Lines, 3, line)
+	card.Lines = slices.Insert(card.Lines, 4, line)
 	return card
 }
 
@@ -684,11 +701,25 @@ func dealFoundLaterListCommand() *cobra.Command {
 }
 
 func dealFoundLaterShowCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "show", Short: "One record found later", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "show", Short: "One record found later, and its page", Long: `One record found later.
+
+--html writes its card as a page to a new file: one local file of your own,
+with no script and no request to anywhere. It is not a receipt, since the
+audit matched this payment to no deal step, and there is no copy of it for
+anyone else.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		source, _ := c.Flags().GetString("source")
 		id, _ := c.Flags().GetString("id")
 		if source == "" || id == "" {
 			return cli.InputError("--source and --id are required")
+		}
+		html, _ := c.Flags().GetString("html")
+		if c.Flags().Changed("html") {
+			if html == "" {
+				return cli.InputError("--html needs the name of a new file")
+			}
+			if _, err := os.Lstat(html); err == nil {
+				return cli.InputError("--html " + html + " already exists: it names a new file")
+			}
 		}
 		return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 			entries, err := s.foundRecordsOf(ctx)
@@ -696,14 +727,29 @@ func dealFoundLaterShowCommand() *cobra.Command {
 				return err
 			}
 			for _, e := range entries {
-				if e.latest.Source == source && e.latest.SourceID == id {
-					return cli.Output(c, foundOutput(e))
+				if e.latest.Source != source || e.latest.SourceID != id {
+					continue
 				}
+				out := foundOutput(e)
+				if html == "" {
+					return cli.Output(c, out)
+				}
+				// The page is drawn from the card this output carries.
+				page, err := foundPageHTML(out["card"].(foundCard))
+				if err != nil {
+					return err
+				}
+				if err := cli.AtomicFile(html, page, false); err != nil {
+					return err
+				}
+				out["html"] = html
+				return cli.Output(c, cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return report(w, nil, html) }))
 			}
 			return cli.InputError("nothing is recorded as found later for " + source + " " + id)
 		})
 	}}
 	cmd.Flags().String("source", "", "Whose list: muse_stripe_link or goose_activity")
 	cmd.Flags().String("id", "", "The row's id in that list")
+	cmd.Flags().String("html", "", "Also write the record's page to this new file (your own copy)")
 	return cmd
 }

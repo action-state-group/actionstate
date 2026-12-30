@@ -30,9 +30,13 @@ The statement, `found-later/v0`, has a closed set of members:
 | `earlier_check` | optional: `deal_id`, `step`, `at` of the latest earlier `deal check` of the same action, amount, currency and shop |
 
 There is no member for an item, a refund, an offer, a seller, a signature or
-an approval by the person. The title and lines are derived, never stored. Among them: a card whose charge
+an approval by the person. The title and lines are derived, never stored. Among them: the first line says it
+was not checked, or names the earlier check; a status of paid, declined, expired or failed,
+and the date (not an approval's), are said as the list's word (#4326); a card whose charge
 is not known (not one that is declined or expired) says after its status where
-to find it out.
+to find it out, and every card but a declined or expired one says that whether
+the order went through is not known (#4326). A listed amount on such a card
+also says that the amount charged is not known.
 
 ## What a reader checks
 
@@ -67,6 +71,17 @@ A `pay` row inside the period that the audit matches to no deal step. A row is
 a purchase only for a `goose_activity` action that `succeeded`: what
 `succeeded` means in Muse's list is not known (actionstate-muse#432).
 
+## The page
+
+`found-later show --html FILE` writes the card of one record to a new file
+(#4326): the title, every line in order and the host's id under details, from
+the same card the command prints. It is a small static page with the deal
+page's theme, no script and no request to anywhere. It is not the receipt
+writer's page, which would make it look like a checked receipt, and it carries
+no seal or mark. It is the user's own: there is no copy for someone else in the
+first version, since a sent page would be a claim about a shop that its reader
+cannot check.
+
 ## Judged and not chosen
 
 A step on a deal (a flag on a deal, which the agreed text refuses), and a new
@@ -75,4 +90,4 @@ with an agreement).
 
 ## Not here
 
-The viewer's page for this record, and the Muse and Goose callers.
+A page drawn by the viewer, and the Muse and Goose callers.

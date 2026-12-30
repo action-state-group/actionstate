@@ -165,6 +165,7 @@ var fileWritersWithoutNotice = map[string]string{
 	"deal_verifier_statement.go dealVerifierStatementCommand": "a statement, no bundle",
 	"deal_window.go dealWindowChainCommand":                   "a window chain, no bundle",
 	"deal_window.go respondResult":                            "a reply: who asks under evidence-interop/3 has a reader that knows the format",
+	"found_later.go dealFoundLaterShowCommand":                "the user's own page, no bundle",
 	"deal_witnessed_row.go snapshotWitnessDirectory":          "temporary: only this process reads it",
 }
 
