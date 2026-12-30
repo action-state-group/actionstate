@@ -591,7 +591,7 @@ func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest)
 // verifiedReceipt is a receipt that passed checkReceiptBundleWithKeys: its
 // decoded bundle and the verification it passed under.
 type verifiedReceipt struct {
-	value    map[string]interface{}
+	value    map[string]interface{} //nolint:antislop // the decoded bundle, the map bundle verification takes
 	verified aacbundle.VerificationResult
 }
 
