@@ -431,7 +431,7 @@ describe("review round 1: a phrase stands only for the state that picked it, and
     expect(
       p.regions[0]!.querySelector(
         // No fixture's report has a witness receipt, so the line says that check was not run.
-        '[data-key="verify.checks_all_witness_not_run"]',
+        '[data-key="verify.earlier_form.checks_witness_not_run"]',
       ),
     ).not.toBeNull();
     const context = p.inputs.context as { verification: Obj };
@@ -449,7 +449,7 @@ describe("review round 1: a phrase stands only for the state that picked it, and
       },
     };
     expect(problemsOf(mixed).join("\n")).toContain(
-      "verify.checks_all_witness_not_run is not what the state at",
+      "verify.earlier_form.checks_witness_not_run is not what the state at",
     );
   });
   it("a seller's payment evidence said the other way than its own verified member is refused", async () => {

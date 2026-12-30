@@ -153,14 +153,19 @@ async function draw(bundle: Bundle) {
   };
 }
 
+// The fixtures' checkpoints are the earlier draft's: a page whose checks pass says so, never "Verified".
+const EARLIER_ROW = "checkpointed, earlier form";
+const EARLIER =
+  "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
+
 const CHECKPOINT =
   "None of the bundle's checks failed, but one was not run: this page did not check the checkpoint signature.";
 
 describe.each(["keep", "bilateral-keep", "seller-keep"])("%s", (name) => {
-  it("is Verified, with checkpointed rows, when everything was checked", async () => {
+  it("says the checkpoint is in the earlier form when everything was checked", async () => {
     const page = await draw(fixture(name));
-    expect(page.chip).toBe("Verified");
-    expect(page.rows).toContain("checkpointed");
+    expect(page.chip).toBe("Checkpointed, earlier form");
+    expect(page.rows).toContain(EARLIER_ROW);
     expect(page.rows).not.toContain("checkpoint not checked here");
     expect(page.scopes).not.toContain("none");
   });
@@ -185,7 +190,7 @@ describe.each(["keep", "bilateral-keep", "seller-keep"])("%s", (name) => {
     const page = await draw(bundle);
     expect(page.chip).toBe("Incomplete");
     expect(page.line).toBe(
-      `Incomplete None of the receipt's checks failed, but one was not run: this page did not check the producer signature of 1 of ${bundle.records.length} records.`,
+      `Incomplete None of the receipt's checks failed, but one was not run: this page did not check the producer signature of 1 of ${bundle.records.length} records. ${EARLIER}`,
     );
   });
 });
@@ -283,7 +288,7 @@ it("relabels rows added later, and leaves a checked bundle inside it alone", asy
   await new Promise((done) => setTimeout(done, 0));
   expect([...host.querySelectorAll("span")].map((e) => e.textContent)).toEqual([
     "checkpoint not checked here",
-    "checkpointed",
+    EARLIER_ROW,
   ]);
 });
 
@@ -310,7 +315,7 @@ it("never relabels a checked receipt while it is drawn inside an unchecked one",
   // The draw awaits after adding rows, so the outer observer runs meanwhile.
   inner.append(sealRow());
   await tick();
-  expect(inner.textContent).toBe("checkpointed");
+  expect(inner.textContent).toBe(`${EARLIER_ROW}${EARLIER}`);
 });
 
 it("keeps relabelling what a failed redraw restores", async () => {
@@ -373,7 +378,7 @@ describe("unsigned records beside records sealed but not yet checkpointed (#1428
     const n = total("seller-keep");
     expect(page.chip).toBe("Incomplete");
     expect(page.line).toBe(
-      `Incomplete None of the receipt's checks failed, but two were not run: this page did not check the producer signature of 2 of ${n} records, and 3 of ${n} records are sealed but not yet checkpointed, so they have no log position to check.`,
+      `Incomplete None of the receipt's checks failed, but two were not run: this page did not check the producer signature of 2 of ${n} records, and 3 of ${n} records are sealed but not yet checkpointed, so they have no log position to check. ${EARLIER}`,
     );
   });
 
@@ -381,7 +386,7 @@ describe("unsigned records beside records sealed but not yet checkpointed (#1428
     const page = await sentence("seller-keep", 1, 1);
     const n = total("seller-keep");
     expect(page.line).toBe(
-      `Incomplete None of the receipt's checks failed, but two were not run: this page did not check the producer signature of 1 of ${n} records, and 1 of ${n} records is sealed but not yet checkpointed, so it has no log position to check.`,
+      `Incomplete None of the receipt's checks failed, but two were not run: this page did not check the producer signature of 1 of ${n} records, and 1 of ${n} records is sealed but not yet checkpointed, so it has no log position to check. ${EARLIER}`,
     );
   });
 

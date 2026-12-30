@@ -1390,7 +1390,7 @@
     "max_fragment_length": 178
    },
    "runtime": "/*rt 19*/",
-   "error": "unsafe integer at $.bundle.data.é/."
+   "error": "unsafe integer at $.bundle.data.é/[\"\"]"
   },
   {
    "name": "case-20",
@@ -1465,7 +1465,7 @@
     ]
    },
    "runtime": "/*rt 22*/",
-   "error": "unsafe integer at $.bundle.data.\u0000 \b中"
+   "error": "unsafe integer at $.bundle.data[\"\\u0000 \\b中\"]"
   },
   {
    "name": "case-23",
@@ -1682,7 +1682,7 @@
     "viewer_url": "https://viewer.example/é/v.html"
    },
    "runtime": "/*rt 31*/",
-   "error": "float at $.bundle.data.[2]"
+   "error": "float at $.bundle.data[\"\"][2]"
   },
   {
    "name": "case-32",
@@ -2446,7 +2446,7 @@
     "max_fragment_length": 129
    },
    "runtime": "/*rt 43*/",
-   "error": "float at $.bundle.data.﻿</script> "
+   "error": "float at $.bundle.data[\"﻿</script>\\u2029\"]"
   },
   {
    "name": "case-44",

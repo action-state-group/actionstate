@@ -166,7 +166,8 @@ describe.skipIf(executablePath === undefined)(
             // actionstate#3829: the payer's page says its check count once, and its banner none.
             if (who === "payer" && !opened) {
               const text = await page.evaluate(() => document.body.innerText);
-              expect(text.match(/\d+ passed ·/g)).toEqual(["3 passed ·"]);
+              // The fixture's checkpoint is the earlier draft's: its check is not counted as passed.
+              expect(text.match(/\d+ passed ·/g)).toEqual(["2 passed ·"]);
               expect(text).not.toMatch(/\d+ of \d+ checks/);
             }
           } finally {

@@ -69,7 +69,7 @@ const ROWS = "data-checkpoint-rows";
 const NOT_CHECKED = "not-checked";
 const FAILED = "failed";
 const EARLIER_ROW = "checkpointed, earlier form";
-const EARLIER_TITLE =
+export const EARLIER_TITLE =
   "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
 const watching = new WeakMap<HTMLElement, MutationObserver>();
 
@@ -94,7 +94,17 @@ function explainInOpen(node: HTMLElement, at: Element | undefined): void {
   const why = node.ownerDocument.createElement("p");
   why.dataset.earlierFormWhy = "true";
   why.textContent = EARLIER_TITLE;
-  (at.closest("ul, table") ?? at).after(why);
+  let under = at.closest("ul, table") ?? at;
+  // A receipt states what was bought, from whom and for how much under its
+  // circles: the sentence goes under those, so it never pushes them off the
+  // first screen of a phone.
+  const tiles = node.querySelector('[data-tile="item"]')?.parentElement;
+  if (
+    tiles != null &&
+    under.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING
+  )
+    under = tiles;
+  under.after(why);
 }
 
 function relabelRows(node: HTMLElement): void {

@@ -502,6 +502,9 @@ const WHEN: Record<string, (state: unknown) => boolean> = {
   // "all <outcome>" needs every check to have that outcome; one check, or a mixed list, is said check by check.
   "verify.checks_all": (v) => allAlike(v) && !witnessNotRun(v),
   "verify.checks_all_witness_not_run": (v) => allAlike(v) && witnessNotRun(v),
+  // The earlier draft's checkpoint: the line says "checked", never "verified", and that the witness check was not run.
+  "verify.earlier_form.checks_witness_not_run": (v) =>
+    allAlike(v) && witnessNotRun(v),
   "verify.check_one": (v) => ran(v) > 0,
   // The sealed report's own check.
   "summary.sealed": (v) =>
