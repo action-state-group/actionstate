@@ -137,6 +137,11 @@ func plainReport(result []byte) string {
 	countersign := f.object("countersign")
 	limits := []string{f.text("scope"), f.object("assurance").text("text"), countersign.text("text"), countersign.text("covers"),
 		countersign.text("note")}
+	// A finding with no sentence of its own (self_countersigned,
+	// unresolved_signer, unverified, unchecked, not_countersigned).
+	if finding := countersign.text("finding"); finding != "" && countersign.text("text") == "" {
+		limits = append(limits, "Countersignature: "+strings.ReplaceAll(finding, "_", " ")+".")
+	}
 	var entries []dealStoredCountersignature
 	if json.Unmarshal(countersign["entries"], &entries) == nil {
 		for _, e := range entries {

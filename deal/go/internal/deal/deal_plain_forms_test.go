@@ -47,6 +47,7 @@ func TestAReportsPlainFormSaysWhatWasWrittenAndItsNotices(t *testing.T) {
 		plainReport([]byte(`{"html":"c.html","settled_note":"Settled by the agent's records.","row_notes":{"b":["Row b."],"a":["Row a."]},"paid_account_notes":["Paid another account."],
 			"share":{"audience":"counterparty","recipient":"Ann","item_name_notice":"It names the item.","tracking_numbers_included":true}}`)))
 	assert.Contains(t, plainReport([]byte(`{"html":"p.html","audience":"counterparty"}`)), "A copy for the other side is written: p.html.")
+	assert.Contains(t, plainReport([]byte(`{"file":"r.json","countersign":{"finding":"self_countersigned"}}`)), "Countersignature: self countersigned.")
 	assert.Empty(t, plainReport([]byte(`{"report":{}}`)), "no file written")
 	assert.Equal(t, "Already said.\nOne exchange only.\nSealed here.\nNot countersigned.\nCountersignature not checked: directory_unreadable\nWritten: r.json",
 		plainReport([]byte(`{"file":"r.json","say":"Already said.","scope":"One exchange only.","assurance":{"text":"Sealed here."},"countersign":{"text":"Not countersigned.","entries":[{"state":"unchecked","unchecked_reason":"directory_unreadable"}]}}`)))
