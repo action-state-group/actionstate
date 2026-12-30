@@ -87,7 +87,8 @@ jq -n --slurpfile p "$P/pack.json" --arg a "$AUDITOR" '{document: $p[0], recipie
 its digest. A reader can also mark a row as a spend request, a handoff, a payment page or an approval; a marked row, and
 the rows within 30 minutes of one, are then sealed as records of their own as well. The reader in step 2 marks none, so
 this run seals none. The last file is the holder's permission: the auditor may ask by this pack,
-and is shown only the pack's four fields.
+and is shown only the pack's five fields: each record's type, the three lists the terms read, and how many entries
+an import pass committed for the first time.
 
 If the reader could not read part of the log, the `Digested` line counts the gaps: the import is recorded all the same,
 and the report will count that term as Not met. If no `Digested` line appears, stop here: the message above says

@@ -146,7 +146,7 @@ Each pass sealed one `backfill_import` record whose statement names its gaps, la
 capsulectl book cll checkpoint create --profile holder | jq -c '{checkpoint, log_id}'
 ```
 
-Now the holder opts the pack in. The file names the pack, who may be answered it, the form of the question, and the only fields an answer reveals of each record: here a record's type and the three lists the terms read, never the rest of the statement.
+Now the holder opts the pack in. The file names the pack, who may be answered it, the form of the question, and the only fields an answer reveals of each record: here a record's type, the three lists the terms read and the number of entries an import pass committed for the first time, never the rest of the statement.
 
 ```sh
 mkdir -p $QS/holder-store/book/derivations

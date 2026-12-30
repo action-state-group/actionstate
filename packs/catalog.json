@@ -244,9 +244,9 @@
     {
       "path": "packs/goose-record-keeping",
       "id": "goose-record-keeping",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "scope": "after_the_fact",
-      "definition_digest": "6f9866750bae33a8cb02a834cd63d0ad61c5e053a5865545e021f1335f5ef382",
+      "definition_digest": "0774f5f0c158fa9d62aa411fcd5f7183e6d8ccb043f708882e9e8de4892931c6",
       "source": null,
       "compiled": "packs/goose-record-keeping/pack.json",
       "label": "example"
