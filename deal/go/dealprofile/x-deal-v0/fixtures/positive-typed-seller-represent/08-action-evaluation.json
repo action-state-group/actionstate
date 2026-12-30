@@ -11,7 +11,7 @@
     "prev": {
       "type": "record",
       "digest_alg": "SHA-256",
-      "digest": "2d8c420f672d4555cfd3f42c8f396aa61a4dcacd377cfae65290fde3c5ce6d73"
+      "digest": "0e5d23e415f1f7c034dfd5af708b3b8f006a59825fabb161e41ee269e4742d98"
     },
     "chain_root": {
       "type": "record",
@@ -23,7 +23,7 @@
         "rel": "checks",
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "2d8c420f672d4555cfd3f42c8f396aa61a4dcacd377cfae65290fde3c5ce6d73"
+        "digest": "0e5d23e415f1f7c034dfd5af708b3b8f006a59825fabb161e41ee269e4742d98"
       }
     ],
     "body": {
@@ -33,13 +33,13 @@
       "judge": {
         "kind": "rules"
       },
-      "proposed_action_digest": "2d8c420f672d4555cfd3f42c8f396aa61a4dcacd377cfae65290fde3c5ce6d73",
+      "proposed_action_digest": "0e5d23e415f1f7c034dfd5af708b3b8f006a59825fabb161e41ee269e4742d98",
       "task_authority_ref": {
         "type": "record",
         "digest_alg": "SHA-256",
         "digest": "856773d20d2ca65a2c90d0a5acaa6b49ff5300f302e0e886a11ec6989dcc2785"
       },
-      "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+      "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
       "materiality": "predicate",
       "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
       "valid_until": "2026-10-08T09:17:00Z",
@@ -55,5 +55,5 @@
       ]
     }
   },
-  "expected_digest": "beb4b399c046d6c5af2a46321bf235998831c098ffb6ae2b93f64e1083f4342e"
+  "expected_digest": "2f2b67fb31a104158e7296e571886c73bc15a5169cc092c9e3512dc179150a1d"
 }

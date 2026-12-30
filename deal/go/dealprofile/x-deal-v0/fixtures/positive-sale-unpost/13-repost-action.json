@@ -11,7 +11,7 @@
     "prev": {
       "type": "record",
       "digest_alg": "SHA-256",
-      "digest": "76dd1653ea4a55e7c53401f134f51f8e0e4b93f1c0e75f74f24df9933281be81"
+      "digest": "925aedd747f5f3df3cf3cecf9aa68c172c2c085633be964e6f4a93a04bcd24f0"
     },
     "chain_root": {
       "type": "record",
@@ -23,7 +23,7 @@
         "rel": "authorized_by",
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "76dd1653ea4a55e7c53401f134f51f8e0e4b93f1c0e75f74f24df9933281be81"
+        "digest": "925aedd747f5f3df3cf3cecf9aa68c172c2c085633be964e6f4a93a04bcd24f0"
       }
     ],
     "body": {
@@ -34,7 +34,7 @@
       "evaluation_ref": {
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "c8134f66197f00af44d392a15ff584f3857337d248799578daedc4e6d83deb4a"
+        "digest": "0715af0d38c72c66c0e99f2ddd201ee563eeedabbc2562cfcae3c181a8f6b92b"
       },
       "authority_basis": [
         {
@@ -50,11 +50,11 @@
           "ref": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "76dd1653ea4a55e7c53401f134f51f8e0e4b93f1c0e75f74f24df9933281be81"
+            "digest": "925aedd747f5f3df3cf3cecf9aa68c172c2c085633be964e6f4a93a04bcd24f0"
           }
         }
       ]
     }
   },
-  "expected_digest": "d28d3ae255d488a1625be60d005b8474bfbb8e08689a9562124dfefe4d4e9f67"
+  "expected_digest": "6e6c0fe52e0dd320b5ec27002e137f5959ad6dad3c269363211b24be0ebeaebb"
 }

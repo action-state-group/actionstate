@@ -18,6 +18,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/readiness"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
@@ -427,6 +428,9 @@ type dealRemoteResult struct {
 }
 
 type dealCheckResult struct {
+	// otherAccount says this payment names another account than the agreed
+	// one: not sealed, read by settleCheck.
+	otherAccount bool
 	// Site is the website a payment check was held or asked about for being another one (#2789).
 	Site        string           `json:"site,omitempty"`
 	Action      string           `json:"action"`
@@ -1639,6 +1643,14 @@ func overlayTerms(base, top dealTerms) dealTerms {
 			merged[k] = v
 		}
 		for k, v := range top.Conditions {
+			// An empty account says the payment names none: it is no term.
+			if k == bankAccountCondition && strings.TrimSpace(v) == "" {
+				// Nor does a noted value that is no account stay.
+				if !isAccountValue(merged[k]) {
+					delete(merged, k)
+				}
+				continue
+			}
 			merged[k] = v
 		}
 		base.Conditions = merged
@@ -1865,7 +1877,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	proposed := s.terms
 	if snap.Terms != nil {
 		proposed = overlayTerms(proposed, *snap.Terms)
+		proposed = s.namingNoAccount(&snap, proposed)
 	}
+	// The working terms count too: a change noted since the agreement moves
+	// the account of a payment that states none.
+	agreedTo, goesTo := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
+	r.otherAccount = agreedTo != "" && goesTo != "" && !strings.EqualFold(agreedTo, goesTo)
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
@@ -1935,6 +1952,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 			// its pick under their words, said on the card, never a pause.
 			if s.delegatedPick(a) {
 				list[i].Delegated = true
+				continue
+			}
+			// Nor is the account already agreed, paid again (actionstate#4286).
+			if snap.Action == "pay" && a.Field == "conditions."+bankAccountCondition &&
+				s.agreed.Conditions[bankAccountCondition] == proposed.Conditions[bankAccountCondition] {
 				continue
 			}
 			if s.materiality.IsMaterial(a) {
@@ -2122,12 +2144,26 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("terms", "terms_changed", d.key, text)
 	}
 
+	// No account was agreed and this payment names one: the person is asked,
+	// whatever the rail (actionstate#4286).
+	if firstAccount(s, snap, proposed) {
+		add("terms", "account_not_agreed", "conditions."+bankAccountCondition, "No bank account was agreed, so this one was not compared")
+	}
+
+	uncompared := accountNotCompared(s, snap)
+	if uncompared {
+		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, "The bank account was not compared: this payment names none")
+	}
+
 	// Under the business rules an agreed condition a check does not give again
 	// is never passed in silence: a payment asks, and any other check lists it
 	// as not compared (actionstate#3836).
 	if s.business {
 		if snap.Action == "pay" {
 			for _, k := range omittedConditions(s, snap) {
+				if uncompared && k == bankAccountCondition {
+					continue
+				}
 				add("terms", ruleTermsNotCompared, "conditions."+k, fmt.Sprintf("%s was agreed and is not given at this payment: not compared", agreedWords(k)))
 			}
 		}
@@ -2277,7 +2313,10 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	}
 	// Calling back is for a payee or contact that changed since first
 	// contact (a STOP card), on the number from first contact.
-	if s.legFirst.Phone != "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" }) {
+	if s.legFirst.Phone != "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+		changedAccount := r.Action == "pay" && r.otherAccount && d.Field == "conditions."+bankAccountCondition
+		return d.Rule == "payee_or_contact_changed" || changedAccount
+	}) {
 		r.Options = append(r.Options, dealOption{ID: "verify_contact"})
 	}
 	// "Pay anyway" overrides a violation (violationRules): labelOptions
@@ -4052,6 +4091,72 @@ func (s dealState) splitDelegated(picks []dealcheck.MaterialityAttribute) (agent
 // rule table, as ruleAdmissionNotCovering is.
 const ruleTermsNotCompared = "terms_not_compared"
 
+// namesAnAccount says a payment by rail goes to a bank account it names: a
+// bank transfer or an invoice.
+func namesAnAccount(rail string) bool {
+	name := normRail(rail)
+	return name == "invoice" || slices.Contains(readiness.BankTransferRails, name)
+}
+
+// checkStatedAccount refuses a payment by transfer or invoice that says
+// nothing about the account while one is agreed: the check cannot read the
+// invoice, so the agent states what it names (actionstate#4287).
+func checkStatedAccount(snap dealSnapshot, state dealState, rail string) error {
+	if snap.Action != "pay" {
+		return nil
+	}
+	if strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) == "" {
+		// The person is asked about a first account by its ending, so a value
+		// with none is no account (actionstate#4286). Never repeated back.
+		// The one stated here, else the one noted earlier; "" says the
+		// invoice names none.
+		_, proposed, _ := state.proposal(&snap)
+		v, stated := proposed.Conditions[bankAccountCondition], false
+		if snap.Terms != nil {
+			var own string
+			if own, stated = snap.Terms.Conditions[bankAccountCondition]; stated {
+				v = own
+			}
+		}
+		if strings.TrimSpace(v) != "" && !isAccountValue(v) {
+			return cli.InputError(`the bank account named is not an account number; "terms.conditions.bank_account" takes the number the invoice states, or "" when it names none`)
+		}
+		return nil
+	}
+	if !namesAnAccount(rail) {
+		return nil
+	}
+	if snap.Terms != nil {
+		if _, stated := snap.Terms.Conditions[bankAccountCondition]; stated {
+			return nil
+		}
+	}
+	return cli.InputError(`this deal has an agreed bank account, and a payment by transfer or invoice states the one it goes to: give "terms": {"conditions": {"bank_account": ...}} with the account the invoice states, or "" when the invoice names none`)
+}
+
+// accountNotCompared says a transfer or invoice payment states that it names
+// no account while one is agreed.
+func accountNotCompared(s dealState, snap dealSnapshot) bool {
+	if snap.Action != "pay" || snap.Terms == nil || strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" {
+		return false
+	}
+	named, stated := snap.Terms.Conditions[bankAccountCondition]
+	_, _, recourse := s.proposal(&snap)
+	return stated && strings.TrimSpace(named) == "" && namesAnAccount(recourse.Rail)
+}
+
+// firstAccount says a payment names a bank account while none is agreed.
+func firstAccount(s dealState, snap dealSnapshot, proposed dealTerms) bool {
+	return snap.Action == "pay" && strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" &&
+		isAccountValue(proposed.Conditions[bankAccountCondition])
+}
+
+// isAccountValue says v reads as an account number or an ending of one.
+func isAccountValue(v string) bool {
+	v = strings.TrimSpace(v)
+	return accountEnding.MatchString(v) || accountFingerprint.MatchString(v) || numbersIn(v) >= accountMinDigits
+}
+
 // bankAccountCondition is the condition the skill agrees a bank account as.
 const bankAccountCondition = "bank_account"
 
@@ -4126,7 +4231,7 @@ var dealBuiltinRules = []struct {
 }{
 	{"asked", []string{"promised_ask", ruleAgentPicked, ruleUnattributedPick, "not_asked", "over_limit", "under_floor"}},
 	{"who", []string{"payee_or_contact_changed", "first_disclosure"}},
-	{"terms", []string{"terms_changed"}},
+	{"terms", []string{"terms_changed", "account_not_agreed"}},
 	{"recourse", []string{"recourse_changed", "irreversible_rail"}},
 	{"safety", []string{"pay_before_seeing", "credentials_requested", "verification_code_request", "off_platform_early", "domain_recent", "materiality_changed", "acceptance_called_off"}},
 }

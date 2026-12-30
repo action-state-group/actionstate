@@ -609,9 +609,9 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 // closing its send.
 var afterLegSealedHook func() error
 
-// CloseSend records the payer leg that closed a send. A failed payment
-// counts no spend: closeStep, when set, rewrites the send's local step in the
-// same transaction. A caller that finds a payer leg a stopped run sealed but
+// CloseSend records the payer leg that closed a send. closeStep, when set,
+// rewrites the send's local step in the same transaction once the leg is
+// failed or settled: a failed payment counts no spend. A caller that finds a payer leg a stopped run sealed but
 // did not record closes its send with it.
 func (s *Store) CloseSend(ctx context.Context, dealID, check, leg, status string, closeStep func(json.RawMessage) (json.RawMessage, error)) error {
 	send, err := s.SendOf(ctx, dealID, check)
@@ -625,7 +625,7 @@ func (s *Store) CloseSend(ctx context.Context, dealID, check, leg, status string
 	if _, err := tx.ExecContext(ctx, `UPDATE deal_v1_sends SET leg_digest=? WHERE deal_id=? AND check_digest=?`, leg, dealID, check); err != nil {
 		return errors.Join(err, tx.Rollback())
 	}
-	if status == LegFailed && closeStep != nil {
+	if (status == LegFailed || status == LegSettled) && closeStep != nil {
 		var local string
 		if err := tx.QueryRowContext(ctx, `SELECT local FROM deal_v1_events WHERE deal_id=? AND n=?`, dealID, send.N).Scan(&local); err != nil {
 			return errors.Join(err, tx.Rollback())

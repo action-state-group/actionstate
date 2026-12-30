@@ -18,7 +18,7 @@
     "prev": {
       "type": "record",
       "digest_alg": "SHA-256",
-      "digest": "40ee263ea164fcc4fae2ea8c56e3a143aa5fd88a510c8932e4f43c409023333e"
+      "digest": "510e963239da53c82985a1ab6e3310c0f64b0bf8ca437a3bfd3f2f444aa9dc87"
     },
     "chain_root": {
       "type": "record",
@@ -30,7 +30,7 @@
         "rel": "authorized_by",
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "40ee263ea164fcc4fae2ea8c56e3a143aa5fd88a510c8932e4f43c409023333e"
+        "digest": "510e963239da53c82985a1ab6e3310c0f64b0bf8ca437a3bfd3f2f444aa9dc87"
       }
     ],
     "body": {
@@ -53,7 +53,7 @@
       "evaluation_ref": {
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "40ee263ea164fcc4fae2ea8c56e3a143aa5fd88a510c8932e4f43c409023333e"
+        "digest": "510e963239da53c82985a1ab6e3310c0f64b0bf8ca437a3bfd3f2f444aa9dc87"
       },
       "authority_basis": [
         {
@@ -189,7 +189,7 @@
           "digest_alg": "SHA-256",
           "digest": "856773d20d2ca65a2c90d0a5acaa6b49ff5300f302e0e886a11ec6989dcc2785"
         },
-        "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+        "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
         "materiality": "predicate",
         "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
         "valid_until": "2026-10-08T09:50:00Z",

@@ -24,6 +24,7 @@ import (
 
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
@@ -359,6 +360,7 @@ func runV1Report(c *cobra.Command) (err error) {
 	youSaidNo := false
 	var heldOrders []v1HeldOrder
 	var codeChecks *v1CodeChecks
+	var paidNotes []string
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
@@ -386,6 +388,14 @@ func runV1Report(c *cobra.Command) (err error) {
 			}
 			if len(heldOrders) > 0 {
 				result["held_orders"] = heldOrders
+			}
+			// Which account the agent says it paid, where the check named
+			// none (actionstate#4301).
+			if paidNotes, err = s.v1PaidNotes(ctx, w, dealID, events); err != nil {
+				return err
+			}
+			if len(paidNotes) > 0 {
+				result["paid_account_notes"] = paidNotes
 			}
 			checks := v1CodeChecksOf(events, snap.Report.Settled)
 			codeChecks = &checks
@@ -489,6 +499,7 @@ func runV1Report(c *cobra.Command) (err error) {
 				guestRun, _ := c.Flags().GetBool("guest-run")
 				var pageOrderChecks *orderChecks
 				if ownPage {
+					notes = append(slices.Clone(notes), paidNotes...)
 					// A signed offer cannot be cut, so your own page says what
 					// its file holds (actionstate#3827). Read from the file
 					// itself: no step of yours need be on record.
@@ -650,6 +661,60 @@ func v1YouChose(events []sealedEvent, youSaidNo bool) []string {
 		lines = append(lines, "you chose "+label)
 	}
 	return lines
+}
+
+// v1PaidNotes says, for each settled payment whose check named no account,
+// which one the agent says it paid. A payment with no answer on record says
+// that: the line comes from the missing answer, so no path that closed a send
+// without asking leaves the page silent.
+func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID string, events []sealedEvent) ([]string, error) {
+	// Opened only where a payment check named no account: a report of any
+	// other deal reads nothing more than before.
+	var st *dealapi.Store
+	var lines []string
+	for i, se := range events {
+		if se.Event.Snapshot == nil || se.Event.Snapshot.Action != "pay" {
+			continue
+		}
+		state, err := foldDeal(events[:i])
+		if err != nil {
+			return nil, err
+		}
+		if !accountNotCompared(state, *se.Event.Snapshot) {
+			continue
+		}
+		if st == nil {
+			if st, err = s.v1Store(ctx); err != nil {
+				return nil, err
+			}
+		}
+		send, err := st.SendOf(ctx, dealID, se.Digest)
+		if err != nil {
+			return nil, libErr(err)
+		}
+		if send == nil || send.Leg == "" {
+			continue
+		}
+		j := slices.IndexFunc(events, func(e sealedEvent) bool { return e.Event.N == send.N })
+		if j < 0 || events[j].Event.Act == nil || events[j].Event.Act.AmountMinor == nil {
+			// A failed payment counts no amount: nothing was paid.
+			continue
+		}
+		// A line on record is always shown. Without one, the agent was asked
+		// only where the agreed value has an ending to compare with: an
+		// ending, or what fingerprintAccount makes one of. Read without the
+		// deal's account key: a report makes none.
+		line := events[j].Event.Act.Description
+		if line == "" {
+			agreed := state.agreed.Conditions[bankAccountCondition]
+			if !accountEnding.MatchString(agreed) && !accountFingerprint.MatchString(agreed) && numbersIn(agreed) < accountMinDigits {
+				continue
+			}
+			line = paidAccount{kind: paidNotSaid}.say(w)
+		}
+		lines = append(lines, line)
+	}
+	return lines, nil
 }
 
 // personSignatureNote is the report's fixed interim line beside settled
