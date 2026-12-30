@@ -721,8 +721,6 @@
       out.counterparty_half_page = counterpartyHalfPage(v);
       out.counterparty_half_lines = counterpartyHalfLines(v);
       out.counterparty_half_record = carriedHalfRecord(c.bundle);
-      // Whether the copy carries their half at all, checked or not, however many records its book has (#4394).
-      out.counterparty_half_carried = seq(map(map(map(map(c.bundle).extensions)["x-deal-v1-counterparty-half"]).bundle).records).length > 0;
       out.book_witnessed = bookWitnessed(v, extension);
       out.checks = reportedChecks(v);
       out.verify_command = reportedCommand(v);
@@ -2733,7 +2731,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       counterparty_half_page: halfFinding(v.assurance.counterparty_half_page),
       // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
       counterparty_half_record: v.assurance.counterparty_half_record || null,
-      counterparty_half_carried: v.assurance.counterparty_half_carried === true,
+      // Whether the copy carries their half at all, checked or not, however many records its book has (#4394).
+      counterparty_half_carried: seq(map(map(map(map(v.bundle).extensions)["x-deal-v1-counterparty-half"]).bundle).records).length > 0,
       // This page's own result for each line of that check (counterpartyHalfLines).
       counterparty_half_lines: v.assurance.counterparty_half_lines || null,
       // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).

@@ -725,8 +725,6 @@ const root = {};
       out.counterparty_half_page = counterpartyHalfPage(v);
       out.counterparty_half_lines = counterpartyHalfLines(v);
       out.counterparty_half_record = carriedHalfRecord(c.bundle);
-      // Whether the copy carries their half at all, checked or not, however many records its book has (#4394).
-      out.counterparty_half_carried = seq(map(map(map(map(c.bundle).extensions)["x-deal-v1-counterparty-half"]).bundle).records).length > 0;
       out.book_witnessed = bookWitnessed(v, extension);
       out.checks = reportedChecks(v);
       out.verify_command = reportedCommand(v);
@@ -2737,7 +2735,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       counterparty_half_page: halfFinding(v.assurance.counterparty_half_page),
       // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
       counterparty_half_record: v.assurance.counterparty_half_record || null,
-      counterparty_half_carried: v.assurance.counterparty_half_carried === true,
+      // Whether the copy carries their half at all, checked or not, however many records its book has (#4394).
+      counterparty_half_carried: seq(map(map(map(map(v.bundle).extensions)["x-deal-v1-counterparty-half"]).bundle).records).length > 0,
       // This page's own result for each line of that check (counterpartyHalfLines).
       counterparty_half_lines: v.assurance.counterparty_half_lines || null,
       // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
@@ -10275,7 +10274,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "deaee2a51bf250ec93cd086f805348ce041dc70cfbc9e3586754bd83d733b05b",
+      "script_sha256": "672d38ddbce5dbd4fcff5df734c8b2300958ffc3680731d0cc2bd6927b237051",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10322,7 +10321,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "02fc51e3089737a64ba061da6abd45468023696802e2f2f29e94f72f625694dc",
+      "script_sha256": "803c7caaad058ba8776f7a97e55811885edfda73f867ffe75535dcf704bffa9d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10368,7 +10367,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4be9ba21c3a055637f15b2b4f29370d8a11bdbb4906f58297b195c9a84ff2a56",
+      "script_sha256": "aa7350db07bd6aca1737b7a4c1ef6e09c4e9e3d9672190eab4ccdbe1c68d697a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10416,7 +10415,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ef4f04e340150ab07c92d9b92f8ce36faed5de42c3f1bbaac8fabad94a23f96c",
+      "script_sha256": "5ade8146d7c635cf6b632f012bc5373832d232489d85e098dccbb34c8476ef10",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10458,7 +10457,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a70e9fe7f6856059c5c444f487761386b7c389c803af60e715330cb1858b9899",
+      "script_sha256": "ce996421407fdf47627aec5984a7a3344851e79853a98fffa21ee47687855429",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
