@@ -134,7 +134,7 @@ func otherAnswer(events []sealedEvent, a dealApproval) (*dealApproval, error) {
 	if !tellingPayCheck(events, i) {
 		pay, tell = other, i
 	}
-	if a.Choice == "proceed" && !recordable(events[pay].Event.Check.Options, events[tell].Event.Check.Options) {
+	if a.Choice == "proceed" && !combinable(events[pay].Event.Check.Options, *events[tell].Event.Check) {
 		return nil, cli.InputError("this card was refused, so it takes no yes")
 	}
 	twin := a
@@ -258,4 +258,11 @@ func onlyAFirstTelling(r dealCheckResult) bool {
 		return false
 	}
 	return !slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule != "first_disclosure" })
+}
+
+// combinable reports whether the telling's check can share a card offering
+// these choices: asked when the card is made and again when it is answered, so
+// a card refused after sealing takes no yes.
+func combinable(card []dealOption, telling dealCheckResult) bool {
+	return recordable(card, telling.Options) && onlyAFirstTelling(telling)
 }

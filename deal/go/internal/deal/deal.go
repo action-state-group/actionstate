@@ -3077,7 +3077,7 @@ func dealCheckCommand() *cobra.Command {
 				out["approval_id"] = approved.CapsuleID
 			}
 				if sameCard != "" {
-					tellingRefused = !recordable(cardOptions, result.Options) || !onlyAFirstTelling(result)
+					tellingRefused = !combinable(cardOptions, result)
 					return nil
 				}
 				if paysAndTells(snap, "share_contact") && result.Verdict != "pass" {

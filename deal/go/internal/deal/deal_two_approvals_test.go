@@ -243,6 +243,11 @@ func TestARefusedCardTakesNoYes(t *testing.T) {
 		assert.Nil(t, twin, check)
 		require.ErrorContains(t, err, "takes no yes", check)
 	}
+	// The same for a telling that had something of its own to say.
+	events[3].Event.Check.Options = []dealOption{yes, hold, verify}
+	events[3].Event.Check.Differences = []dealDifference{{Rule: "rules_not_checked"}}
+	_, err := otherAnswer(events, dealApproval{Check: "pay", Choice: "proceed", Approver: "user"})
+	require.ErrorContains(t, err, "takes no yes")
 }
 
 // A payment is not sent on a card that asked for the telling too while either
