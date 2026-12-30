@@ -57,8 +57,27 @@ const (
 
 var shopHoldPattern = regexp.MustCompile(`^[0-9a-f]{16}$`)
 
-// shopStop is a seam for tests: it ends a run at a named point.
-var shopStop = func(string) {}
+// shopSeams is what a test puts in a command's context: a server that stands in
+// for a shop, and a named point at which the run ends. A command run by a person
+// has none. No proxy is used: it would hide the address dialled.
+type shopSeams struct {
+	connect func(ctx context.Context, origin, network, addr string) (net.Conn, error)
+	tls     *tls.Config
+	stop    func(point string)
+}
+
+type shopSeamsKey struct{}
+
+func shopSeamsOf(ctx context.Context) shopSeams {
+	s, _ := ctx.Value(shopSeamsKey{}).(shopSeams)
+	if s.connect == nil {
+		s.connect = shopDial
+	}
+	if s.stop == nil {
+		s.stop = func(string) {}
+	}
+	return s
+}
 
 // shopState is shop.json. The session (cookies, nonce) is a test shop's only.
 type shopState struct {
@@ -105,7 +124,7 @@ var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (GET|POST) https?://[^/
 
 // writeShopFile replaces a file whole, so a stopped run leaves the old one or
 // the new one and never a part.
-func writeShopFile(path string, data []byte) error {
+func writeShopFile(ctx context.Context, path string, data []byte) error {
 	tmp := filepath.Join(filepath.Dir(path), ".new")
 	defer func() { _ = os.Remove(tmp) }()
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
@@ -116,7 +135,7 @@ func writeShopFile(path string, data []byte) error {
 	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return err
 	}
-	shopStop("before rename " + filepath.Base(path))
+	shopSeamsOf(ctx).stop("before rename " + filepath.Base(path))
 	if err = os.Rename(tmp, path); err != nil {
 		return err
 	}
@@ -125,17 +144,17 @@ func writeShopFile(path string, data []byte) error {
 
 func (s *dealSession) shopRoot() string { return filepath.Join(s.root().storeDir(), shopDir) }
 
-func (h *shopHold) save() error {
+func (h *shopHold) save(ctx context.Context) error {
 	raw, err := json.Marshal(h.shopState)
 	if err != nil {
 		return err
 	}
-	return writeShopFile(filepath.Join(h.dir, shopStateFile), raw)
+	return writeShopFile(ctx, filepath.Join(h.dir, shopStateFile), raw)
 }
 
 // newShopHold makes a folder for one shop. It is filled under another name, so
 // a folder with an id always holds its state.
-func (s *dealSession) newShopHold(origin string) (*shopHold, error) {
+func (s *dealSession) newShopHold(ctx context.Context, origin string) (*shopHold, error) {
 	id, err := randomHex(8)
 	if err != nil {
 		return nil, err
@@ -146,7 +165,7 @@ func (s *dealSession) newShopHold(origin string) (*shopHold, error) {
 	if err := os.MkdirAll(h.dir, 0o700); err != nil {
 		return nil, err
 	}
-	if err := h.save(); err != nil {
+	if err := h.save(ctx); err != nil {
 		return nil, err
 	}
 	dir := filepath.Join(root, h.id)
@@ -269,21 +288,21 @@ func (h *shopHold) nextNumber() (int, error) {
 	return slices.Max(append(used, 0)) + 1, nil
 }
 
-func (h *shopHold) keep(a *shopAnswer) error {
+func (h *shopHold) keep(ctx context.Context, a *shopAnswer) error {
 	head, err := json.Marshal(a)
 	if err != nil {
 		return err
 	}
-	return writeShopFile(filepath.Join(h.dir, strconv.Itoa(a.N)+shopAnswerExt), slices.Concat(head, []byte("\n"), a.body))
+	return writeShopFile(ctx, filepath.Join(h.dir, strconv.Itoa(a.N)+shopAnswerExt), slices.Concat(head, []byte("\n"), a.body))
 }
 
 // bodyFile is the path of an answer's body alone, for the agent to read.
-func (h *shopHold) bodyFile(a *shopAnswer) (string, error) {
+func (h *shopHold) bodyFile(ctx context.Context, a *shopAnswer) (string, error) {
 	path := filepath.Join(h.dir, strconv.Itoa(a.N)+".body")
 	if held, err := os.ReadFile(path); err == nil && bytes.Equal(held, a.body) {
 		return path, nil
 	}
-	return path, writeShopFile(path, a.body)
+	return path, writeShopFile(ctx, path, a.body)
 }
 
 func (h *shopHold) goFile(check string) string { return filepath.Join(h.dir, "go-"+check) }
@@ -301,12 +320,12 @@ func (h *shopHold) goGiven(check string) bool {
 // is a warning; the order reads it the same way (goGiven), so the warning is
 // given exactly when the order will be refused. A deal with no folder says nothing: a folder of another deal that
 // cannot be read is not this payment's matter.
-func (s *dealSession) markShopGo(dealID, check string, warn io.Writer) {
+func (s *dealSession) markShopGo(ctx context.Context, dealID, check string, warn io.Writer) {
 	h, _ := s.shopHoldOfDeal(dealID)
 	if h == nil {
 		return
 	}
-	if _ = writeShopFile(h.goFile(check), []byte(cli.Clock().UTC().Format(time.RFC3339)+"\n")); !h.goGiven(check) {
+	if _ = writeShopFile(ctx, h.goFile(check), []byte(cli.Clock().UTC().Format(time.RFC3339)+"\n")); !h.goGiven(check) {
 		fmt.Fprintln(warn, "warning: the payment is recorded as sent and counts as in flight, but the shop's holding folder could not take the go for its order: deal shop order will refuse it. Tell the person")
 	}
 }
@@ -458,13 +477,6 @@ func shopDial(ctx context.Context, origin, network, addr string) (net.Conn, erro
 	return (&net.Dialer{Timeout: 5 * time.Second, Control: publicAddressOnly}).DialContext(ctx, network, addr)
 }
 
-// shopConnect and shopTLS are seams for tests, which stand a server in for a
-// shop. No proxy is used: it would hide the address dialled.
-var (
-	shopConnect = shopDial
-	shopTLS     *tls.Config
-)
-
 // shopReadNames are the query names a read may carry. WooCommerce changes a
 // cart on a GET too (add-to-cart, wc-ajax), so any other name is refused.
 var shopReadNames = []string{"p", "page_id", "product", "slug", "search", "page", "per_page"}
@@ -537,10 +549,11 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 			req.AddCookie(&http.Cookie{Name: name, Value: h.Cookies[name]})
 		}
 	}
+	seams := shopSeamsOf(ctx)
 	client := &http.Client{Timeout: shopTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		Transport: &http.Transport{DisableCompression: true, DisableKeepAlives: true, TLSHandshakeTimeout: 10 * time.Second, TLSClientConfig: shopTLS,
+		Transport: &http.Transport{DisableCompression: true, DisableKeepAlives: true, TLSHandshakeTimeout: 10 * time.Second, TLSClientConfig: seams.tls,
 			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-				return shopConnect(ctx, h.Origin, network, addr)
+				return seams.connect(ctx, h.Origin, network, addr)
 			}}}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -548,7 +561,7 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 	}
 	defer func() { _ = resp.Body.Close() }()
 	got, err := io.ReadAll(io.LimitReader(resp.Body, maxWrappedObject+1))
-	shopStop("answer received")
+	seams.stop("answer received")
 	location := ""
 	if u, lerr := resp.Location(); lerr == nil {
 		u.RawQuery, u.ForceQuery, u.Fragment, u.User = "", false, "", nil
@@ -563,7 +576,7 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 		return nil, failed("the shop's answer is compressed, which this tool did not ask for")
 	}
 	if h.test() {
-		if err := h.keepSession(resp); err != nil {
+		if err := h.keepSession(ctx, resp); err != nil {
 			return nil, err
 		}
 	}
@@ -576,11 +589,11 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 	}
 	a := &shopAnswer{N: n, Type: kind, Method: method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
 		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got, location: location}
-	return a, h.keep(a)
+	return a, h.keep(ctx, a)
 }
 
 // keepSession keeps the newest cookies and nonce a test shop gave.
-func (h *shopHold) keepSession(resp *http.Response) error {
+func (h *shopHold) keepSession(ctx context.Context, resp *http.Response) error {
 	if nonce := resp.Header.Get("Nonce"); nonce != "" {
 		h.Nonce = nonce
 	}
@@ -594,5 +607,5 @@ func (h *shopHold) keepSession(resp *http.Response) error {
 			h.Cookies[c.Name] = c.Value
 		}
 	}
-	return h.save()
+	return h.save(ctx)
 }

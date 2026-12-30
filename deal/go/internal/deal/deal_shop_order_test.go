@@ -3,8 +3,8 @@
 package deal
 
 import (
+	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -99,16 +99,16 @@ func partResult(got map[string]any, part string) any {
 // process would end.
 func stopAt(t *testing.T, point string, nth int, run func()) {
 	t.Helper()
-	shopStop = func(p string) {
+	seams := shopSeamsOf(testContext(t))
+	seams.stop = func(p string) {
 		if p == point {
 			nth--
 		}
 		if p == point && nth == 0 {
-			shopStop = func(string) {}
 			panic("stopped at " + p)
 		}
 	}
-	t.Cleanup(func() { shopStop = func(string) {} })
+	defer setTestContext(t, context.WithValue(testContext(t), shopSeamsKey{}, seams))()
 	require.PanicsWithValue(t, "stopped at "+point, run)
 }
 
@@ -399,7 +399,7 @@ func TestShopOrderTwoAtOnce(t *testing.T) {
 			c.SetOut(io.Discard)
 			c.SetErr(io.Discard)
 			c.SetArgs(args)
-			done <- c.ExecuteContext(t.Context())
+			done <- c.ExecuteContext(testContext(t))
 		}()
 	}
 	require.NoError(t, <-done)
@@ -435,7 +435,6 @@ func TestShopOrderAfterRecoveryOnly(t *testing.T) {
 			check := out["check_id"].(string)
 			failPublish(t, "check-action-record/v0")
 			require.ErrorIs(t, dealRunErr(t, shopSentArgs(dealID, check)...), cli.ErrPending)
-			checkPublishHook = nil
 			assert.Equal(t, true, dealRun(t, again(dealID, check)...)["recovered"])
 			before := len(w.requests)
 			_, err := invoke(t, "", orderArgs(t, hold, check, shopPeople)...)
@@ -449,12 +448,14 @@ func TestShopOrderAfterRecoveryOnly(t *testing.T) {
 // readable the go stands and nothing is said, whatever the disk's sync said.
 func TestShopGoMarkNotSynced(t *testing.T) {
 	w, hold, dealID, check := shopChecked(t)
-	v1SyncDir = func(string) error { return errors.New("sync failed") }
-	t.Cleanup(func() { v1SyncDir = syncDir })
+	mark, _ := shopGoOf(t, hold, dealID, check)
+	// A folder that cannot be listed takes the file and refuses the sync.
+	require.NoError(t, os.Chmod(filepath.Dir(mark), 0o300))
+	require.Error(t, syncDir(filepath.Dir(mark)))
 	out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, shopSentArgs(dealID, check)...)...)
 	require.NoError(t, err, out)
 	assert.NotContains(t, out, "warning: the payment is recorded as sent")
-	v1SyncDir = syncDir
+	require.NoError(t, os.Chmod(filepath.Dir(mark), 0o700))
 	assert.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
 	assert.Equal(t, 1, w.count(askOrder))
 }

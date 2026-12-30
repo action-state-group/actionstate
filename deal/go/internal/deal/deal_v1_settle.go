@@ -651,7 +651,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		return libErr(s.shopInFlight(ctx, in.dealID, in.check, events, err))
 	}
 	if in.reverses == "" {
-		s.markShopGo(in.dealID, in.check, c.ErrOrStderr())
+		s.markShopGo(ctx, in.dealID, in.check, c.ErrOrStderr())
 	}
 	result := map[string]any{"deal_id": in.dealID, "sent": res.Evidence, "check": in.check, "amount_minor": res.AmountMinor, "currency": res.Currency,
 		"next": "hand the payment to the rail; when it answers, run " + statusHint(in.dealID, in.check, in.reverses, p.Type)}
