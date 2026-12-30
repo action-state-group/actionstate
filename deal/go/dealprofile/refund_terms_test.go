@@ -35,23 +35,32 @@ func TestTheShopsWordsPassInRefundTermsOnly(t *testing.T) {
 func TestOnlyTheRefundTermsMemberIsLonger(t *testing.T) {
 	schema, err := profileSchema()
 	require.NoError(t, err)
-	valid := func(body map[string]any) bool {
-		raw, err := os.ReadFile("x-deal-v0/fixtures/positive/07-check-share-contact.json")
+	in := func(fixture string, set func(body map[string]any)) bool {
+		raw, err := os.ReadFile("x-deal-v0/fixtures/positive/" + fixture)
 		require.NoError(t, err)
-		var fixture struct {
+		var doc struct {
 			Record map[string]any `json:"record"`
 		}
-		require.NoError(t, json.Unmarshal(raw, &fixture))
-		record := fixture.Record
-		for k, v := range body {
-			record["body"].(map[string]any)[k] = v
-		}
+		require.NoError(t, json.Unmarshal(raw, &doc))
+		record := doc.Record
+		set(record["body"].(map[string]any))
 		return schema.Validate(record) == nil
 	}
 	terms := func(member string, n int) map[string]any {
 		return map[string]any{"item": "lamp", "conditions": map[string]any{member: strings.Repeat("a", n)}}
 	}
-	assert.True(t, valid(map[string]any{"terms": terms("refund_terms", 2000)}))
-	assert.False(t, valid(map[string]any{"terms": terms("refund_terms", 2001)}))
-	assert.False(t, valid(map[string]any{"terms": terms("pickup_note", 201)}))
+	check := func(terms map[string]any) bool {
+		return in("07-check-share-contact.json", func(body map[string]any) { body["terms"] = terms })
+	}
+	assert.True(t, check(terms("refund_terms", 2000)))
+	assert.False(t, check(terms("refund_terms", 2001)))
+	assert.False(t, check(terms("pickup_note", 201)))
+	// What was asked for and what was delivered share the terms' definition,
+	// and stay at 200.
+	for n, want := range map[int]bool{200: true, 201: false} {
+		assert.Equal(t, want, in("01-baseline.json", func(body map[string]any) {
+			body["intent"].(map[string]any)["asked"] = terms("refund_terms", n)
+		}), "asked %d", n)
+		assert.Equal(t, want, in("18-outcome.json", func(body map[string]any) { body["delivered"] = terms("refund_terms", n) }), "delivered %d", n)
+	}
 }
