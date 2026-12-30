@@ -166,10 +166,19 @@ func cutWhole(text, value string) string {
 	return text
 }
 
-// standsWhole is whether value stands whole in text, both folded as the
-// record scan folds them.
+// standsWhole is whether value stands in text with no letter or digit against
+// it, both folded as the record scan folds them. An email address is read as
+// one, so an address that only ends as theirs does is another.
 func standsWhole(text, value string) bool {
-	return len(wholeAt(itemFold.String(text), itemFold.String(strings.TrimSpace(value)))) > 0
+	text, value = itemFold.String(text), itemFold.String(strings.TrimSpace(value))
+	if value == "" {
+		return false
+	}
+	if termsEmail.FindString(value) == value {
+		return slices.Contains(termsEmail.FindAllString(text, -1), value)
+	}
+	part := `[^\p{L}\p{N}]`
+	return regexp.MustCompile(`(^|` + part + `)` + regexp.QuoteMeta(value) + `($|` + part + `)`).MatchString(text)
 }
 
 // isOwn is whether value is one the person also holds as their own. A phone
@@ -202,13 +211,15 @@ func (h personHeld) ownValuesIn(text string) []string {
 			out = append(out, m)
 		}
 	}
-	for i, o := range slices.Concat(h.values, h.words) {
-		least := 3
-		if i >= len(h.values) {
-			least = 24
+	for _, v := range h.values {
+		if v = strings.TrimSpace(v); len(v) >= 3 && standsWhole(text, v) {
+			out = append(out, v)
 		}
-		if o = strings.TrimSpace(o); len(o) >= least && standsWhole(text, o) {
-			out = append(out, o)
+	}
+	// A sentence of theirs the record scan keeps is found as the scan finds it.
+	for _, w := range h.words {
+		if w = strings.TrimSpace(w); len(w) >= 24 && strings.Contains(itemFold.String(text), itemFold.String(w)) {
+			out = append(out, w)
 		}
 	}
 	return out
@@ -241,7 +252,8 @@ func cutShopValues(text, domain string, who dealWho, held personHeld) string {
 		out.WriteString(rest(text[from:loc[0]]))
 		link := text[loc[0]:loc[1]]
 		// A sentence's punctuation is no part of the link it ends.
-		if origin := ownOrigin(strings.TrimRight(link, ".,;:!?)'"), domain); origin != "" {
+		bare := strings.TrimRightFunc(link, func(r rune) bool { return r != '/' && !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+		if origin := ownOrigin(bare, domain); origin != "" {
 			link = "-" + link[len(origin):]
 		}
 		out.WriteString(link)

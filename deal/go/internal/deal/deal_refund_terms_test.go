@@ -52,6 +52,7 @@ func TestAPayCheckTakesTheShopsOwnValuesInItsRefundTerms(t *testing.T) {
 		"the number typed at the opening": "Call +1 415 555 0134 to return.",
 		"the domain twice":                "kettle.example. kettle.example takes returns.",
 		"a link ending a sentence":        "See https://kettle.example.",
+		"a link in quotation marks":       "See \u201chttps://kettle.example\u201d.",
 		"a shop's return address":         "Send returns to 9 Dock Road, Leeds.",
 		"the name":                        "Kettle Shop takes returns in 30 days.",
 		"another number":                  "Call +1 212 555 0199 to return.",
@@ -130,6 +131,9 @@ func TestWhatThePersonHoldsAsTheirOwn(t *testing.T) {
 	assert.NotEmpty(t, personHeld{values: []string{"Ann"}}.ownValuesIn("Sold by Ann Lee."))
 	assert.Empty(t, personHeld{values: []string{"ann@kettle.example"}}.ownValuesIn("Write to joann@kettle.example."))
 	assert.True(t, personHeld{values: []string{"Straße"}}.isOwn("STRASSE", false))
+	assert.Empty(t, personHeld{values: []string{"ann@kettle.example"}}.ownValuesIn("Write to returns+ann@kettle.example."))
+	slash := personHeld{words: []string{"Refunds via kettle.example"}}
+	assert.NotEmpty(t, slash.ownValuesIn("Exchanges/Refunds via kettle.example"))
 	words := personHeld{words: []string{"Return the parcel to kettle.example for a refund"}}
 	assert.NotEmpty(t, words.ownValuesIn("Return the parcel to kettle.example for a refund"))
 	assert.Empty(t, words.ownValuesIn("Returns go to kettle.example."))
