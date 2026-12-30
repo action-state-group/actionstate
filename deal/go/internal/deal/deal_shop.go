@@ -218,9 +218,9 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	case !h.test():
 		return cli.InputError(h.Origin + " is not a test shop: at a real shop this tool reads pages only and fills no cart. Nothing was sent to the shop")
 	case add < 0 || quantity < 1 || c.Flags().Changed("add") && add == 0 || c.Flags().Changed("quantity") && add == 0:
-		return cli.InputError("--add is a product's id in the shop, and --quantity, which goes with it, is 1 or more")
+		return cli.InputError("a product's id in the shop and its quantity are 1 or more, and a quantity goes with an id")
 	case check != "" && ds == nil:
-		return cli.InputError("--check compares with a check of the folder's deal, and this folder is tied to none: run deal shop seal first")
+		return cli.InputError("--check compares with a check of the folder's deal, and this folder is tied to none yet (deal shop seal ties it)")
 	}
 	var want approvedOrder
 	if check != "" {
@@ -369,7 +369,7 @@ func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string
 		return err
 	}
 	if ds == nil {
-		return cli.InputError("no order was sent: this folder is tied to no deal. Run deal shop seal first")
+		return cli.InputError("no order was sent: this folder is tied to no deal yet (deal shop seal ties it)")
 	}
 	path, _ := c.Flags().GetString("input")
 	b := &shopBuy{s: ds, h: h, events: events}
