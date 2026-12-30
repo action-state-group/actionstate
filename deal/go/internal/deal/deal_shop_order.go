@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -15,7 +16,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -58,7 +58,7 @@ type wooDoc struct {
 	Code   string    `json:"code"`
 	ID     int64     `json:"id"`
 	Items  []wooLine `json:"items"`
-	Status string    `json:"-"`
+	Status any       `json:"status"` // an order's is a word, an error has none
 	Totals struct {
 		Price    string `json:"total_price"`
 		Currency string `json:"currency_code"`
@@ -91,14 +91,13 @@ func readWoo(a *shopAnswer) (*wooDoc, error) {
 	if err := json.Unmarshal(a.body, d); err != nil {
 		return nil, fmt.Errorf("answer %d of the shop cannot be read as its Store API's", a.N)
 	}
-	// An error's data is a member "status" of another kind, so an order's is
-	// read by itself.
-	var st struct {
-		Status any `json:"status"`
-	}
-	_ = json.Unmarshal(a.body, &st)
-	d.Status, _ = st.Status.(string)
 	return d, nil
+}
+
+// inUnit is whether the amounts are in the smallest unit of their currency.
+func (d *wooDoc) inUnit() bool {
+	scale, known := dealprofile.MinorUnits(d.Totals.Currency)
+	return known && d.Totals.Decimals != nil && *d.Totals.Decimals == scale
 }
 
 // approvedOrder is what the person approved, read from the sealed check.
@@ -137,7 +136,7 @@ func shopPartsSame(parts []shopPart) bool {
 	return !slices.ContainsFunc(parts, func(p shopPart) bool { return p.Result != "same" })
 }
 
-// skuPattern is the article numbers that can be compared. The Store API sends
+// skuPattern is the article numbers that can be compared, exactly as sent. The Store API sends
 // them through WordPress's typography, which turns `--` or `12x8` into a sign
 // outside this set, so two numbers it made alike are both refused.
 var skuPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
@@ -166,26 +165,24 @@ func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 		return p
 	}
 	var line wooLine
-	if len(d.Items) == 1 && len(d.Items[0].Variation) == 0 {
+	single := len(d.Items) == 1 && len(d.Items[0].Variation) == 0
+	if single {
 		line = d.Items[0]
 	}
-	name, sku := html.UnescapeString(line.Name), html.UnescapeString(line.SKU)
+	name, sku := html.UnescapeString(line.Name), line.SKU
 	quantity := ""
 	if line.Quantity != 0 {
 		quantity = strconv.FormatFloat(line.Quantity, 'f', -1, 64)
 	}
-	// Amounts compare only in the currency's own smallest unit.
 	total := d.Totals.Price
-	scale, known := dealprofile.MinorUnits(d.Totals.Currency)
-	inUnit := known && d.Totals.Decimals != nil && *d.Totals.Decimals == scale
 	parts := []shopPart{
 		part("currency", want.currency, d.Totals.Currency, d.Totals.Currency == want.currency),
-		part("total", strconv.FormatInt(want.amount, 10), total, inUnit && total == strconv.FormatInt(want.amount, 10)),
+		part("total", strconv.FormatInt(want.amount, 10), total, d.inUnit() && total == strconv.FormatInt(want.amount, 10)),
 		part("item", want.item, name, plainName(line.Name) == plainName(want.item) && !strings.ContainsAny(name, "<>")),
 		part("article_number", want.sku, sku, sku == want.sku && skuPattern.MatchString(sku)),
 		part("quantity", strconv.FormatInt(want.quantity, 10), quantity, quantity == strconv.FormatInt(want.quantity, 10)),
 	}
-	if len(d.Items) > 1 || len(d.Items) == 1 && len(d.Items[0].Variation) > 0 {
+	if len(d.Items) > 0 && !single {
 		for i := range parts[2:] {
 			parts[2+i].Result, parts[2+i].Shop = "different", fmt.Sprintf("%d lines, or a product with a choice of its own", len(d.Items))
 		}
@@ -196,9 +193,7 @@ func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 // shopOrderState is order-CHECK.json, written before the order request goes
 // out: from then on this check sends no other. N is the number its answer gets.
 type shopOrderState struct {
-	N     int    `json:"n"`
-	Check string `json:"check"`
-	At    string `json:"at"`
+	N int `json:"n"`
 }
 
 func readShopOrder(path string) (st shopOrderState, err error) {
@@ -259,6 +254,7 @@ type shopBuy struct {
 	h      *shopHold
 	events []sealedEvent
 	check  string
+	step   int64 // the check's
 	want   approvedOrder
 	in     *shopOrderInput
 }
@@ -287,24 +283,21 @@ func (b *shopBuy) mayOrder(ctx context.Context) error {
 	if prop, ok := proposeOf(offer.Record); !ok || !dealapi.IsTestPayment(prop) {
 		return no("the deal's offer does not say its payment is a test (terms.conditions.test_payment: yes)")
 	}
-	st, err := b.s.dealStore(ctx)
+	cb, want, err := b.s.shopApproved(ctx, b.h.Deal, b.check)
 	if err != nil {
 		return err
 	}
-	cb, err := st.CheckRecord(ctx, b.h.Deal, b.check)
-	if err != nil {
-		return libErr(err)
-	}
+	b.want = want
 	i := slices.IndexFunc(b.events, func(se sealedEvent) bool { return se.Digest == b.check && se.Event.Snapshot != nil })
 	switch {
-	case cb.Action != "pay":
-		return no("the check is not a pay check")
 	case cb.PaymentRef != "":
 		return no("the check names an order that exists already (" + cb.PaymentRef + "), and an approval for it cannot make a new one")
 	case i < 0 || b.events[i].Event.Snapshot.Who == nil || !sameShopHost(b.events[i].Event.Snapshot.Who.Domain, b.h.Origin):
 		return no("the check's who.domain is not this folder's shop, " + shopHost(b.h.Origin))
 	}
-	if b.want, err = approvedIn(cb); err != nil {
+	b.step = b.events[i].Event.N
+	st, err := b.s.dealStore(ctx)
+	if err != nil {
 		return err
 	}
 	send, err := st.SendOf(ctx, b.h.Deal, b.check)
@@ -345,7 +338,7 @@ func (b *shopBuy) run(ctx context.Context) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		doc, err := readWoo(cart.shopAnswer)
+		doc, err := readWoo(cart)
 		if err != nil {
 			return nil, err
 		}
@@ -358,7 +351,6 @@ func (b *shopBuy) run(ctx context.Context) (map[string]any, error) {
 		if state.N, err = b.h.nextNumber(); err != nil {
 			return nil, err
 		}
-		state.Check, state.At = b.check, cli.Clock().UTC().Format(time.RFC3339)
 		raw, err := json.Marshal(state)
 		if err != nil {
 			return nil, err
@@ -370,7 +362,7 @@ func (b *shopBuy) run(ctx context.Context) (map[string]any, error) {
 		body := map[string]any{"billing_address": b.in.Billing, "shipping_address": b.in.Shipping,
 			"payment_method": wooTestMethod, "expected_total": strconv.FormatInt(b.want.amount, 10)}
 		// A lost or refused answer is `unknown` below, as on any later run.
-		if _, err := b.ask(ctx, shopTypeOrder, wooCheckout, body, state.N); err != nil && fileThere(b.h.dir, state.N) {
+		if r, err := b.ask(ctx, shopTypeOrder, wooCheckout, body, state.N); r != nil && err != nil {
 			return nil, err
 		}
 	} else if err != nil {
@@ -381,11 +373,6 @@ func (b *shopBuy) run(ctx context.Context) (map[string]any, error) {
 		return b.result(shopUnknown, "", nil), nil
 	}
 	return b.follow(ctx, placed)
-}
-
-func fileThere(dir string, n int) bool {
-	_, err := os.Stat(filepath.Join(dir, strconv.Itoa(n)+shopAnswerExt))
-	return err == nil
 }
 
 // follow reads the order back and compares it: what became of the payment, and
@@ -404,6 +391,12 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (map[string]an
 		return b.result(shopUnknown, "", nil), nil
 	}
 	number := cli.FirstNonEmpty(doc.OrderNumber, strconv.FormatInt(doc.OrderID, 10))
+	// The number is printed; one that repeats a secret of the shop is not.
+	for _, secret := range append(slices.Collect(maps.Values(b.h.Cookies)), b.h.Nonce, doc.OrderKey) {
+		if secret != "" && strings.Contains(number, secret) {
+			number = strconv.FormatInt(doc.OrderID, 10)
+		}
+	}
 	if !strings.EqualFold(doc.Billing.Email, b.in.Billing["email"]) {
 		return nil, cli.InputError("--input names another email than the one the order was placed under: give the same file again")
 	}
@@ -415,12 +408,12 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (map[string]an
 	if err != nil {
 		return nil, err
 	}
-	order, err := readWoo(back.shopAnswer)
+	order, err := readWoo(back)
 	if err != nil || back.Status != 200 || order.ID != doc.OrderID {
 		return b.result(shopUnknown, number, nil), nil
 	}
 	parts := compareShop(order, b.want)
-	if err := b.sealComparison(ctx, number, back.N, parts); err != nil {
+	if err := b.sealComparison(ctx, back.N, parts); err != nil {
 		return nil, err
 	}
 	switch {
@@ -433,7 +426,7 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (map[string]an
 }
 
 // ask is the folder's ask, with the answer sealed in the deal.
-func (b *shopBuy) ask(ctx context.Context, kind, path string, body any, n int) (*shopReply, error) {
+func (b *shopBuy) ask(ctx context.Context, kind, path string, body any, n int) (*shopAnswer, error) {
 	r, err := b.h.ask(ctx, kind, b.h.Origin+path, body, n)
 	if err != nil {
 		return nil, err
@@ -443,16 +436,15 @@ func (b *shopBuy) ask(ctx context.Context, kind, path string, body any, n int) (
 }
 
 // sealComparison seals what this tool compared, once for the same finding. It
-// says how each part came out and no value: the values stand in the check and in
+// says how each part came out and no value or order number: they stand in the check and in
 // the shop's answer, and digits here would be read as private ones by the share
 // gate, which would then refuse the deal's every copy.
-func (b *shopBuy) sealComparison(ctx context.Context, number string, answer int, parts []shopPart) error {
-	i := slices.IndexFunc(b.events, func(se sealedEvent) bool { return se.Digest == b.check && se.Event.Snapshot != nil })
+func (b *shopBuy) sealComparison(ctx context.Context, answer int, parts []shopPart) error {
 	found := make([]string, len(parts))
 	for j, p := range parts {
 		found[j] = p.Part + " " + p.Result
 	}
-	about := fmt.Sprintf("order %s as the shop sent it to this tool, compared with the check of step %d", number, b.events[i].Event.N)
+	about := fmt.Sprintf("the order as the shop sent it to this tool, compared with the check of step %d", b.step)
 	detail := strings.Join(found, ", ")
 	if slices.ContainsFunc(b.events, func(se sealedEvent) bool {
 		e := se.Event.Evidence
@@ -492,7 +484,7 @@ func (b *shopBuy) result(result, number string, parts []shopPart) map[string]any
 		shopNotPaid:    "the shop has the order and does not show it as paid. Tell the person. The payment stays open; run this command again later to read the order again",
 		shopRefused:    "the shop refused the request before making an order. Run " + failed,
 		shopUnknown:    "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. This command can be run again: it sends no second order",
-		shopNotOrdered: "the cart changed after the payment was recorded as sent, and no order was sent. Tell the person which part. Run " + failed,
+		shopNotOrdered: "the cart is not what was approved, and no order was sent. Tell the person which part. Run " + failed,
 	}[result]
 	out := map[string]any{"result": result, "deal_id": b.h.Deal, "check": b.check, "scope": shopScope, "next": next}
 	if number != "" {

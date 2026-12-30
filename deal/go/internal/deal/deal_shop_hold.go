@@ -5,9 +5,7 @@ package deal
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/tls"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -89,6 +87,9 @@ type shopAnswer struct {
 	Length      int       `json:"length"`
 	SHA256      string    `json:"sha256"`
 	body        []byte
+	// location is where the shop sent the reader on to, without its query. It
+	// is printed and not kept.
+	location string
 }
 
 // about names the answer in the deal: its number is unique in the folder, and
@@ -101,6 +102,7 @@ func (a *shopAnswer) about() string {
 // the new one and never a part.
 func writeShopFile(path string, data []byte) error {
 	tmp := filepath.Join(filepath.Dir(path), ".new")
+	defer func() { _ = os.Remove(tmp) }()
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
 		return err
@@ -113,7 +115,7 @@ func writeShopFile(path string, data []byte) error {
 	if err = os.Rename(tmp, path); err != nil {
 		return err
 	}
-	return syncDir(filepath.Dir(path))
+	return v1SyncDir(filepath.Dir(path))
 }
 
 func (s *dealSession) shopRoot() string { return filepath.Join(s.root().storeDir(), shopDir) }
@@ -129,11 +131,11 @@ func (h *shopHold) save() error {
 // newShopHold makes a folder for one shop. It is filled under another name, so
 // a folder with an id always holds its state.
 func (s *dealSession) newShopHold(origin string) (*shopHold, error) {
-	id := make([]byte, 8)
-	if _, err := rand.Read(id); err != nil {
+	id, err := randomHex(8)
+	if err != nil {
 		return nil, err
 	}
-	h := &shopHold{id: hex.EncodeToString(id), shopState: shopState{Origin: origin, CreatedAt: cli.Clock().UTC()}}
+	h := &shopHold{id: id, shopState: shopState{Origin: origin, CreatedAt: cli.Clock().UTC()}}
 	root := s.shopRoot()
 	h.dir = filepath.Join(root, "."+h.id)
 	if err := os.MkdirAll(h.dir, 0o700); err != nil {
@@ -161,6 +163,9 @@ func (s *dealSession) shopHoldOf(id string) (*shopHold, error) {
 	}
 	if err == nil {
 		err = json.Unmarshal(raw, &h.shopState)
+	}
+	if origin, oerr := shopOrigin(h.Origin); err == nil && (oerr != nil || origin != h.Origin) {
+		err = errors.New("its shop's address is not one this tool wrote")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("the holding folder %s cannot be read: %w", id, err)
@@ -213,7 +218,7 @@ func (h *shopHold) readAnswer(n int) (*shopAnswer, error) {
 
 // answers are the kept answers in order, and the numbers of the damaged ones.
 func (h *shopHold) answers() (kept []*shopAnswer, damaged []int, err error) {
-	numbers, err := h.numbers(shopAnswerExt)
+	numbers, err := h.numbers()
 	for _, n := range numbers {
 		if a, rerr := h.readAnswer(n); rerr == nil {
 			kept = append(kept, a)
@@ -224,12 +229,14 @@ func (h *shopHold) answers() (kept []*shopAnswer, damaged []int, err error) {
 	return kept, damaged, err
 }
 
-func (h *shopHold) numbers(ext string) ([]int, error) {
+func (h *shopHold) numbers() ([]int, error) {
 	entries, err := os.ReadDir(h.dir)
 	var out []int
 	for _, e := range entries {
-		if n, nerr := strconv.Atoi(strings.TrimSuffix(e.Name(), ext)); nerr == nil && strings.HasSuffix(e.Name(), ext) {
-			out = append(out, n)
+		if name, ok := strings.CutSuffix(e.Name(), shopAnswerExt); ok {
+			if n, nerr := strconv.Atoi(name); nerr == nil {
+				out = append(out, n)
+			}
 		}
 	}
 	slices.Sort(out)
@@ -239,7 +246,7 @@ func (h *shopHold) numbers(ext string) ([]int, error) {
 // nextNumber is the number of the next answer: never one an order request
 // reserved, whose answer may be lost.
 func (h *shopHold) nextNumber() (int, error) {
-	used, err := h.numbers(shopAnswerExt)
+	used, err := h.numbers()
 	if err != nil {
 		return 0, err
 	}
@@ -279,13 +286,16 @@ func (h *shopHold) goFile(check string) string { return filepath.Join(h.dir, "go
 // markShopGo records, in the folder tied to the deal, that `deal settle
 // --sent` gave the go on check: `deal shop order` needs it, since a send alone
 // also stands after a run that only completed an earlier send's check record.
-// The send stands whatever happens here, so a failure is a warning.
+// The send stands whatever happens here, so a failure is a warning, and leaves
+// no mark. A deal with no folder says nothing: a folder of another deal that
+// cannot be read is not this payment's matter.
 func (s *dealSession) markShopGo(dealID, check string, warn io.Writer) {
-	h, err := s.shopHoldOfDeal(dealID)
-	if h != nil {
-		err = writeShopFile(h.goFile(check), []byte(cli.Clock().UTC().Format(time.RFC3339)+"\n"))
+	h, _ := s.shopHoldOfDeal(dealID)
+	if h == nil {
+		return
 	}
-	if err != nil {
+	if err := writeShopFile(h.goFile(check), []byte(cli.Clock().UTC().Format(time.RFC3339)+"\n")); err != nil {
+		_ = os.Remove(h.goFile(check))
 		fmt.Fprintln(warn, "warning: the payment is recorded as sent and counts as in flight, but the shop's holding folder could not take the go for its order: deal shop order will refuse it. Tell the person")
 	}
 }
@@ -296,9 +306,13 @@ func (s *dealSession) markShopGo(dealID, check string, warn io.Writer) {
 func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
 	root := s.shopRoot()
 	// A folder still under its first name is what a stopped open left.
-	left, _ := filepath.Glob(filepath.Join(root, ".*"))
-	for _, dir := range left {
-		_ = os.RemoveAll(dir)
+	entries, _ := os.ReadDir(root)
+	for _, e := range entries {
+		if id, ok := strings.CutPrefix(e.Name(), "."); ok && shopHoldPattern.MatchString(id) {
+			if err := os.RemoveAll(filepath.Join(root, e.Name())); err != nil {
+				fmt.Fprintln(say, "warning: a folder a stopped deal shop open left could not be deleted: "+filepath.Join(root, e.Name()))
+			}
+		}
 	}
 	ids, err := s.shopHolds()
 	if err != nil {
@@ -319,20 +333,12 @@ func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
 			continue
 		}
 		if len(unsealed) > 0 {
-			fmt.Fprintf(say, "warning: the holding folder %s of deal %s is deleted after 30 days, and these answers of it were never sealed in the deal: %s\n", id, h.Deal, joinNumbers(unsealed))
+			fmt.Fprintf(say, "warning: the holding folder %s of deal %s is deleted after 30 days, and these answers of it were never sealed in the deal: %s\n", id, h.Deal, strings.Trim(fmt.Sprint(unsealed), "[]"))
 		}
 		if err := os.RemoveAll(h.dir); err != nil {
 			fmt.Fprintln(say, "warning: the holding folder "+id+" could not be deleted: remove "+h.dir)
 		}
 	}
-}
-
-func joinNumbers(ns []int) string {
-	out := make([]string, len(ns))
-	for i, n := range ns {
-		out[i] = strconv.Itoa(n)
-	}
-	return strings.Join(out, ", ")
 }
 
 // shopHoldOver is whether a folder's time is over, and its answers no step of
@@ -374,15 +380,15 @@ func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over bool,
 	return settled && len(unsealed) == 0 || now.Sub(last) > shopHoldTied, unsealed, nil
 }
 
-// shopPayments is whether one of the deal's payments is open, and whether one
-// settled. A failed payment's act counts no amount (failedActStep).
+// shopPayments is whether one of the deal's sends is open, a refund's too, and
+// whether a payment settled.
 func (s *dealSession) shopPayments(ctx context.Context, dealID string, events []sealedEvent) (open, settled bool, err error) {
 	st, err := s.dealStore(ctx)
 	if err != nil {
 		return false, false, err
 	}
 	for _, se := range events {
-		if se.Event.Snapshot == nil || se.Event.Snapshot.Action != "pay" {
+		if se.Event.Snapshot == nil {
 			continue
 		}
 		send, err := st.SendOf(ctx, dealID, se.Digest)
@@ -395,8 +401,9 @@ func (s *dealSession) shopPayments(ctx context.Context, dealID string, events []
 		if send.Leg == "" {
 			return true, settled, nil
 		}
-		i := slices.IndexFunc(events, func(e sealedEvent) bool { return e.Event.N == send.N && e.Event.Act != nil })
-		settled = settled || i >= 0 && events[i].Event.Act.AmountMinor != nil
+		settled = settled || send.Reverses == "" && slices.ContainsFunc(events, func(e sealedEvent) bool {
+			return e.Event.N == send.N && e.Event.Act != nil && !failedAct(e.Event)
+		})
 	}
 	return false, settled, nil
 }
@@ -404,7 +411,8 @@ func (s *dealSession) shopPayments(ctx context.Context, dealID string, events []
 // shopOrigin is a shop's origin in normal form: https, or http at a test shop.
 func shopOrigin(raw string) (origin string, err error) {
 	if origin, err = xdealv1.NormalOrigin(raw); err != nil {
-		return "", cli.InputError(err.Error())
+		// The address itself may hold a key, so it is not repeated.
+		return "", cli.InputError("--origin" + strings.TrimPrefix(err.Error(), raw))
 	}
 	if strings.HasPrefix(origin, "http://") && !isTestShop(origin) {
 		return "", cli.InputError(origin + " is not https: this tool reads a shop over https only")
@@ -476,17 +484,14 @@ func (h *shopHold) readAddress(path string) (string, error) {
 	return u.String(), nil
 }
 
-// shopReply is what one request brought: the kept answer, and where the shop
-// sent the reader on to, without its query.
-type shopReply struct {
-	*shopAnswer
-	location string
-}
-
 // ask sends one request to the folder's shop and keeps the answer exactly as
-// received under number n (0: the next one). body nil is a GET. The errors
-// name no address with its query, no cookie and no key.
-func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n int) (*shopReply, error) {
+// received under number n (0: the next one). body nil is a GET; a POST goes to
+// a test shop's cart and checkout only, whoever asks. The errors name no address
+// with its query, no cookie and no key.
+func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n int) (*shopAnswer, error) {
+	if body != nil && (!h.test() || address != h.Origin+wooAddItem && address != h.Origin+wooCheckout) {
+		return nil, errors.New("this tool changes nothing at " + h.Origin + ": nothing was sent")
+	}
 	if n == 0 {
 		var err error
 		if n, err = h.nextNumber(); err != nil {
@@ -559,8 +564,8 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 		return nil, failed(why)
 	}
 	a := &shopAnswer{N: n, Type: kind, Method: method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
-		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got}
-	return &shopReply{a, location}, h.keep(a)
+		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got, location: location}
+	return a, h.keep(a)
 }
 
 // keepSession keeps the newest cookies and nonce a test shop gave.
