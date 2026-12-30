@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -1352,26 +1353,38 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 		}
 		cov.hold(w, "retail.change.no_rail", nil, "retail.next.other")
 	}
-	// Over only with what was already sent: it is named.
-	if card && cov.sent != "" && !failed["buyer-limit"] {
-		cov.hold(w, "retail.change.sent_before", map[string]string{"sent": cov.sent}, "retail.next.card")
-	}
 	if card {
 		// The pack admits a payment that is not a refundable card only
 		// under $10 in USD and under 10,000 sat in BTC; in any other
 		// currency, never (design section 3).
+		threshold, atMost := "", ""
 		switch checkout.Currency {
 		case "USD":
-			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": "$10"}, "retail.next.card")
+			threshold, atMost = "$10", "10"
 		case "BTC":
-			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": "10,000 sat"}, "retail.next.card")
-		default:
+			threshold, atMost = "10,000 sat", "0.0001"
+		}
+		switch {
+		case threshold == "":
 			cov.hold(w, "retail.change.refundable_card_in", map[string]string{"currency": checkout.Currency}, "retail.next.card")
+		// With what was already sent, the total is named against that
+		// bound, when it is above it: at the bound it is not "above".
+		case cov.sent != "" && !failed["buyer-limit"] && decimalAbove(checkout.Amount, atMost):
+			cov.hold(w, "retail.change.total_sent", map[string]string{"sent": cov.sent, "amount": checkout.Amount + " " + checkout.Currency, "limit": threshold}, "retail.next.card")
+		default:
+			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": threshold}, "retail.next.card")
 		}
 	}
 	if len(cov.changes) == 0 {
 		cov.hold(w, "retail.change.rules", nil, "retail.next.other")
 	}
+}
+
+// decimalAbove is whether the decimal amount a is more than b.
+func decimalAbove(a, b string) bool {
+	x, ok := new(big.Rat).SetString(a)
+	y, okb := new(big.Rat).SetString(b)
+	return ok && okb && x.Cmp(y) > 0
 }
 
 // business is whether the admission ran under the business rules.

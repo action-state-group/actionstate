@@ -178,25 +178,60 @@ func TestTheRunningTotalCountsAnotherDealsUnconfirmedPayment(t *testing.T) {
 	assert.Empty(t, overLimit(other))
 }
 
-// Only payments in the check's currency are summed, and the send being made
-// is not counted with itself.
+// Only payments in the check's currency are summed, and the send being made,
+// named by its check's digest, is not counted with itself.
 func TestSentSoFarLeavesOutAnotherCurrencyAndTheSendItself(t *testing.T) {
 	h := limitedBuyer(t, "intent")
-	check := orderPayCheck(t, h.dealID, 2000, "f1")
-	payOn(t, h.dealID, check)
+	payOn(t, h.dealID, orderPayCheck(t, h.dealID, 2000, "f1"))
+	var first string
+	withSession(t, func(s *dealSession) {
+		journal, err := s.v1DealJournal(t.Context(), h.dealID)
+		require.NoError(t, err)
+		first = checkDigest(t, journal)
+	})
+	payOn(t, h.dealID, orderPayCheck(t, h.dealID, 1500, "f2"))
 	withSession(t, func(s *dealSession) {
 		events, err := s.useV1Check(t.Context(), h.dealID)
 		require.NoError(t, err)
 		usd, err := s.sentSoFar(t.Context(), h.dealID, "USD", "", events)
 		require.NoError(t, err)
-		assert.EqualValues(t, 2000, usd.pending)
+		assert.EqualValues(t, 3500, usd.pending)
 		eur, err := s.sentSoFar(t.Context(), h.dealID, "EUR", "", events)
 		require.NoError(t, err)
 		assert.Zero(t, eur.total())
-		own, err := s.sentSoFar(t.Context(), h.dealID, "USD", check["check_id"].(string), events)
+		others, err := s.sentSoFar(t.Context(), h.dealID, "USD", first, events)
 		require.NoError(t, err)
-		assert.EqualValues(t, 2000, own.total(), "check_id is a step id, not the check's digest")
+		assert.EqualValues(t, 1500, others.pending)
+		assert.Len(t, others.seen, 1)
 	})
+}
+
+// A payment the shop signed as a test moved no money: it is not summed with
+// the next one. The same payments under an offer that says no are.
+func TestAShopDeclaredTestPaymentIsNotSummed(t *testing.T) {
+	for value, summed := range map[string]bool{"yes": false, "no": true} {
+		t.Run(value, func(t *testing.T) {
+			h := agreedBoth(t, func(key string) string {
+				return strings.Replace(everydayOffer(key), `"currency": "USD"`, `"currency": "USD", "conditions": {"test_payment": "`+value+`"}`, 1)
+			})
+			h.buyer.act(t)
+			dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, everydayIntent), "--opening", writeJSON(t, v1Opening))
+			dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"at most 60 dollars","max_total_minor":6000}`))
+			first := orderPayCheck(t, h.dealID, 4000, "a7")
+			sayYes(t, h.dealID, first)
+			dealRun(t, "settle", "--deal", h.dealID, "--check", first["check_id"].(string), "--sent", "--payment-ref-type", "ucp.order_id")
+
+			next := orderPayCheck(t, h.dealID, 3000, "a8")
+			assert.Equal(t, summed, overLimit(next) != "", "%v", next)
+			withSession(t, func(s *dealSession) {
+				events, err := s.useV1Check(t.Context(), h.dealID)
+				require.NoError(t, err)
+				sent, err := s.sentSoFar(t.Context(), h.dealID, "USD", "", events)
+				require.NoError(t, err)
+				assert.Equal(t, summed, sent.total() == 4000, "%d", sent.total())
+			})
+		})
+	}
 }
 
 // The History says "within" only of payments that together are within the
@@ -263,24 +298,37 @@ func TestARetailAdmissionHoldsTheDealsPaymentsTogether(t *testing.T) {
 }
 
 // The retail rules' $10 bound on a payment with no refund is on the deal's
-// payments together, and the refusal says something was already sent.
+// payments together. Above it the refusal names what was sent, in one
+// sentence; at exactly $10 the total is not "above" it.
 func TestARetailRefundableCardRuleCountsWhatWasSent(t *testing.T) {
-	dealID := retailAgreed(t, 800, 5000)
-	check := func() map[string]any {
-		in := strings.Replace(retailOrderPay(800, "lightning", false), `"price_minor":4000`, `"price_minor":800`, 1)
-		in = strings.Replace(in, `"payment_ref_after_payment":true`, `"payment_ref":"`+sentRef("a6")+`"`, 1)
-		return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
-	}
-	first := check()
-	sayYes(t, dealID, first)
-	second := check()
-	sayYes(t, dealID, second)
-	noCheckPlugin(t)
-	sendLN(t, dealID, first)
-	err := v1Err(t, "settle", "--deal", dealID, "--check", second["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
-	assert.Contains(t, err, "8.00 USD was already sent on this deal")
+	for _, c := range []struct {
+		name  string
+		each  int
+		reads string
+	}{
+		{"above", 800, "with the 8.00 USD already sent on this deal, the total is 16.00 USD, above your $10 limit"},
+		{"at", 500, "orders of $10 or more need a refundable card payment"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dealID := retailAgreed(t, int64(c.each), 5000)
+			check := func() map[string]any {
+				in := strings.Replace(retailOrderPay(c.each, "lightning", false), `"price_minor":4000`, fmt.Sprintf(`"price_minor":%d`, c.each), 1)
+				in = strings.Replace(in, `"payment_ref_after_payment":true`, `"payment_ref":"`+sentRef("a6")+`"`, 1)
+				return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+			}
+			first := check()
+			sayYes(t, dealID, first)
+			second := check()
+			sayYes(t, dealID, second)
+			noCheckPlugin(t)
+			sendLN(t, dealID, first)
+			err := v1Err(t, "settle", "--deal", dealID, "--check", second["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+			assert.Contains(t, err, c.reads)
 
-	held := check()
-	require.Equal(t, "pause", held["verdict"], "%v", held)
-	assert.Contains(t, held["card"], "8.00 USD was already sent on this deal")
+			held := check()
+			require.Equal(t, "pause", held["verdict"], "%v", held)
+			assert.Contains(t, held["card"], c.reads)
+			assert.NotContains(t, held["card"], "was already sent on this deal")
+		})
+	}
 }

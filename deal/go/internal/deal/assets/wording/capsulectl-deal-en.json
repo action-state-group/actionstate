@@ -469,7 +469,6 @@
     "retail.change.refundable_card": "orders of {threshold} or more need a refundable card payment",
     "retail.change.refundable_card_in": "orders in {currency} need a refundable card payment",
     "retail.change.rules": "your retail rules do not admit it",
-    "retail.change.sent_before": "{sent} was already sent on this deal",
     "retail.change.total": "the total is {amount}, above your {limit} limit",
     "retail.change.total_sent": "with the {sent} already sent on this deal, the total is {amount}, above your {limit} limit",
     "retail.change.unreadable": "the admission this deal was admitted under cannot be read again",
