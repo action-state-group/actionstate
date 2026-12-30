@@ -904,7 +904,12 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 	}
 	change, _, ending := compareAccounts(agreed, to)
 	out.ending = ending
+	// The offer's number never arrived, so a number with the same ending may
+	// be it: only the ending is compared (actionstate#3842).
+	_, uncompared := state.askedUncompared(state.agreed.Conditions[bankAccountCondition], to)
 	switch {
+	case uncompared:
+		out.kind = paidEndingOnly
 	case accountFingerprint.MatchString(to) && strings.EqualFold(agreed, to):
 		out.kind = paidAgreed
 	case change == accountOtherEnding:

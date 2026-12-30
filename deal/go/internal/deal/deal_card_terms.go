@@ -529,6 +529,11 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 	if agreed == "" || named == "" || agreed == named {
 		return cardAccount{}, false
 	}
+	// The offer's number never arrived: this one is not called another
+	// account, and the terms line says it could not be checked.
+	if _, ok := s.askedUncompared(agreed, named); ok {
+		return cardAccount{}, false
+	}
 	change, was, now := compareAccounts(agreed, named)
 	return cardAccount{change: change, was: was, now: now}, change != accountsAsWritten
 }

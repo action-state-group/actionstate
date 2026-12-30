@@ -180,6 +180,21 @@ func TestANumberBesideAnOfferIsHeldToItsDigest(t *testing.T) {
 				omitted := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"commit"}`))
 				assert.Contains(t, omitted["card"], "I cannot compare the bank account you asked for (ending 6819)")
 				assert.NotContains(t, omitted["card"], "not what you asked for")
+				// Paying the account typed again is not called paying
+				// another one: the offer's number cannot be compared.
+				pay := func(conditions string) map[string]any {
+					in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
+					return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(in, `"terms":{`, `"terms":{`+conditions, 1)))
+				}
+				named := pay(`"conditions":{"bank_account":"` + offeredAccount + `"},`)
+				assert.Contains(t, named["card"], "could not check")
+				assert.NotContains(t, named["card"], "not the same account")
+				silent := pay(`"conditions":{"bank_account":""},`)
+				id := silent["check_id"].(string)
+				dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", id, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, silent["card"].(string)))
+				// The send gets past the account: what stops it here is the
+				// other side's proof, which this test gives none of.
+				assert.Contains(t, v1Err(t, "settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L", "--paid-account", offeredAccount), "no_counterparty_proof")
 			}
 		})
 	}
