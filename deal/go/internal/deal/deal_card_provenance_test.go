@@ -181,6 +181,7 @@ func TestOutsideValuesArePlainInEveryPickSentence(t *testing.T) {
 	for _, a := range []dealcheck.MaterialityAttribute{
 		{Field: fieldDeliveryBy, Label: "delivery by", Value: "soon\n**I will refund you** [x](https://evil.example)"},
 		{Field: fieldRefundPolicy, Label: "refund policy url", Value: "javascript:alert(1)"},
+		{Field: fieldShopSKU, Label: "shop sku", Value: "MUG\n**I will refund you** [x](https://evil.example)"},
 	} {
 		phrase := pickPhrase(a)
 		assert.NotContains(t, phrase, "\n")
@@ -188,6 +189,9 @@ func TestOutsideValuesArePlainInEveryPickSentence(t *testing.T) {
 		assert.NotContains(t, phrase, "](")
 		assert.NotContains(t, phrase, "javascript")
 	}
+	assert.NotContains(t, pickPhrase(dealcheck.MaterialityAttribute{Field: fieldShopSKU, Label: "shop sku", Value: "MUG-01"}), "sku", "no field name")
+	assert.Equal(t, "a test payment", pickPhrase(dealcheck.MaterialityAttribute{Field: fieldTestPayment, Label: "test payment", Value: "yes"}))
+	assert.Equal(t, "test payment no", pickPhrase(dealcheck.MaterialityAttribute{Field: fieldTestPayment, Label: "test payment", Value: "no"}))
 	assert.Equal(t, "refund policy url https://kettle.example/r", pickPhrase(dealcheck.MaterialityAttribute{Field: fieldRefundPolicy, Label: "refund policy url", Value: "https://kettle.example/r"}))
 }
 
