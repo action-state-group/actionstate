@@ -107,6 +107,14 @@ func verifyWordsChain(records []wordsRecord, dealID, cited string) error {
 		}
 	}
 
+	// The agreement cites an intent that waits for no yes.
+	if c, ok := intents[cited]; ok {
+		over, carried := intents[replaced(c.rec)]
+		if len(yes[cited]) == 0 && (answered[cited] || carried && raises(c.rec, over.rec)) {
+			return fmt.Errorf("the agreement cites a change that never had its yes")
+		}
+	}
+
 	for _, l := range intents {
 		d := replaced(l.rec)
 		x, carried := intents[d]

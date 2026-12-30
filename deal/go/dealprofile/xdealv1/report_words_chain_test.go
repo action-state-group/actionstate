@@ -231,6 +231,8 @@ func chainCases(t *testing.T) []wordsCase {
 	add("a chain of two raises", true, second, nil, opening, first, firstYes, second)
 	add("the cited raise without the opening it replaces", true, first, nil, first, firstYes)
 	add("a raise not yet answered", true, opening, nil, opening, stale)
+	add("the agreement cites a raise with no yes", false, first, nil, opening, first)
+	add("the agreement cites a request only answered too late", false, passed, nil, opening, passed, tooLate)
 	add("another deal's intent", false, opening, nil, opening, ofB)
 	add("a shared change that the agreement does not cite", false, opening, nil, opening, shared)
 	add("a later intent without the cited one", false, second, nil, opening, first, firstYes)

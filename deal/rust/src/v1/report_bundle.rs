@@ -1008,6 +1008,16 @@ fn words_chain<T: PartialOrd>(
         }
     }
 
+    // The agreement cites an intent that waits for no yes.
+    if let Some(c) = intents.get(cited) {
+        let raised = intents
+            .get(c.replaced())
+            .is_some_and(|over| raises(c.body, over.body));
+        if !yes.contains_key(cited) && (answered.contains(cited) || raised) {
+            return Err("the agreement cites a change that never had its yes".into());
+        }
+    }
+
     for new in intents.values() {
         if new.deal() != deal_id {
             continue;

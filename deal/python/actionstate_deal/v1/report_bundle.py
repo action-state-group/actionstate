@@ -620,6 +620,12 @@ def _words_chain(records: list, deal_id: str, cited: str) -> None:
                 if r.body.get("proceed"):
                     yes.setdefault(digest, []).append(r)
 
+    # The agreement cites an intent that waits for no yes.
+    if cited in intents and cited not in yes:
+        over = intents.get(replaced(intents[cited].block))
+        if cited in answered or (over is not None and _raises(intents[cited].body, over.body)):
+            raise ValueError("the agreement cites a change that never had its yes")
+
     for new in intents.values():
         old = intents.get(replaced(new.block))
         if new.block.get("deal_id", "") != deal_id or old is None:
