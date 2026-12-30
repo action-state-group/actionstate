@@ -1,0 +1,1 @@
+- A seller's own second recorded act is read as its own (actionstate#4319).
