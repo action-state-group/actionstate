@@ -276,6 +276,7 @@ func TestTheAccountPaidIsAsked(t *testing.T) {
 		{"none at settlement", agreed, agreed, "", "", "Your agent did not say which account it paid."},
 		{"another at settlement", agreed, agreed, "GB29NWBK60161331927122", "", "Your agent says it paid an account ending 7122. The agreed account ends 6819, and your yes covered only that one. If you did not expect this, call your bank now."},
 		{"same ending at settlement", agreed, agreed, "GB29NWBK99999999996819", "", "Your agent says it paid a different account with the same ending, 6819."},
+		{"not an account at settlement", agreed, agreed, "****7122", "", "Your agent did not say which account it paid."},
 		{"only the ending agreed", "ending 6819", agreed, agreed, "", "The ending matches the agreed account, 6819. The full number was not compared."},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -302,6 +303,9 @@ func TestTheAccountPaidIsAsked(t *testing.T) {
 				settle = append(settle, "--paid-account", c.settled)
 			}
 			out := dealRun(t, settle...)
+			if c.settled == "" {
+				assert.Contains(t, out["next"], "Which account did you pay?")
+			}
 			assert.Equal(t, c.say, out["say"])
 			assert.NotContains(t, fmt.Sprint(out), "GB29NWBK")
 
@@ -309,6 +313,12 @@ func TestTheAccountPaidIsAsked(t *testing.T) {
 			// time, keeps what is on record.
 			again := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--out", filepath.Join(t.TempDir(), "again.json")}
 			assert.Equal(t, c.say, dealRun(t, again...)["say"])
+
+			// A later, different answer does not take a warning off the record.
+			if strings.Contains(c.say, "7122") {
+				later := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--paid-account", "GB29NWBK99999999996819", "--out", filepath.Join(t.TempDir(), "later.json")}
+				assert.Equal(t, c.say, dealRun(t, later...)["say"])
+			}
 
 			// The person's own report and page say it too.
 			dealRun(t, "tick", "--now")

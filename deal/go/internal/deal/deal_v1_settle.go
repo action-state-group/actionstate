@@ -642,6 +642,10 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	if res.Test {
 		result["next"] = "a test payment: call no payment tool. Run " + statusHint(in.dealID, in.check, in.reverses, p.Type)
 	}
+	if paid.asked {
+		h := statusHint(in.dealID, in.check, in.reverses, p.Type) + " --paid-account THE_ACCOUNT_YOU_PAID"
+		result["next"] = strings.Replace(fmt.Sprint(result["next"]), statusHint(in.dealID, in.check, in.reverses, p.Type), h, 1) + ". " + paidQuestion
+	}
 	actResult(result, &res.Gate, res.Authorization)
 	return cli.Output(c, result)
 }
@@ -783,8 +787,14 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if note != "" {
 		result["say"], result["voice"] = note, "line"
 	}
+	if paid.asked && in.status == legSettled && paid.kind == paidNotSaid {
+		result["next"] = paidQuestion
+	}
 	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
 }
+
+// paidQuestion asks the agent, once the money has gone.
+const paidQuestion = "This payment's check named no bank account. Which account did you pay? Give it with --paid-account; only its ending is kept."
 
 // paidKind is how the account a payment went to reads against the agreed one.
 type paidKind int
@@ -835,15 +845,31 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 	}
 	agreed := state.agreed.Conditions[bankAccountCondition]
 	_, was, _ := compareAccounts(agreed, agreed)
+	// An agreed value with no ending is no account to compare with.
+	if was == "" {
+		return paidAccount{}, nil
+	}
 	out = paidAccount{asked: true, agreed: was, ending: was}
 	value := strings.TrimSpace(in.paidAccount)
 	if value == "" {
 		return out, nil
 	}
 	terms := &dealTerms{Conditions: map[string]string{bankAccountCondition: value}}
+	// A value that is no account stops a send. After the money has gone it
+	// stops nothing: the payment is recorded, the account as not said.
 	bad := cli.InputError("--paid-account takes the account number alone, or only \"ending\" and its last four digits")
+	if !in.sent {
+		bad = nil
+	}
 	if checkAccountInput(terms) != nil {
 		return out, bad
+	}
+	if n, ok := normalizedAccount(value); ok {
+		for _, typed := range []string{in.ref.Value, in.out} {
+			if writesAccount(typed, n) {
+				return out, cli.InputError("--payment-ref or --out holds the account of --paid-account, which is never sealed or written")
+			}
+		}
 	}
 	if err := s.fingerprintAccount(ctx, in.dealID, events, terms); err != nil {
 		return out, err
@@ -887,9 +913,15 @@ func paidActStep(w cli.Wording, paid paidAccount, kept *string) func(json.RawMes
 		if err := json.Unmarshal(local, &ev); err != nil || ev.Act == nil {
 			return nil, fmt.Errorf("%w: a send's local event is not an act", evidencebook.ErrCorrupt)
 		}
-		unsaid := paidAccount{kind: paidNotSaid}.say(w)
-		if ev.Act.Description == "" || ev.Act.Description == unsaid || paid.kind == paidOther || paid.kind == paidSameEnding {
+		said := func(kind paidKind) string { return paidAccount{kind: kind, ending: paid.agreed}.say(w) }
+		warns := paid.kind == paidOther || paid.kind == paidSameEnding
+		switch ev.Act.Description {
+		case "", said(paidNotSaid):
 			ev.Act.Description = paid.say(w)
+		case said(paidAgreed), said(paidEndingOnly):
+			if warns {
+				ev.Act.Description = paid.say(w)
+			}
 		}
 		*kept = ev.Act.Description
 		return json.Marshal(ev)
@@ -1331,7 +1363,11 @@ func (s *dealSession) reconcileV1Settle(ctx context.Context, dealID string, book
 		return nil, fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, rec.Block.Seq, err)
 	}
 	if send != nil {
-		if err := st.CloseSend(ctx, dealID, b.Check.Digest, digest, m.Status, failedActStep); err != nil {
+		var closeStep func(json.RawMessage) (json.RawMessage, error)
+		if m.Status == legFailed {
+			closeStep = failedActStep
+		}
+		if err := st.CloseSend(ctx, dealID, b.Check.Digest, digest, m.Status, closeStep); err != nil {
 			return nil, libErr(err)
 		}
 		return s.v1Events(ctx, dealID)
