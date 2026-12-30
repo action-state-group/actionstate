@@ -52,7 +52,7 @@ def world(tmp_path, monkeypatch):
     t.join(5)
 
 
-def _opening(price: int, who: str = "Sparrow Refurb") -> bb.Opening:
+def _opening(price: int, who: str = "Marlowick Refurb") -> bb.Opening:
     # one name per seller, at the order, the payment and the return (#2789)
     return bb.Opening(flow.sample_buyer_decision(price), "a USB4 dock by Friday", who, rails.FakeRail.SEALED, {})
 
@@ -128,7 +128,7 @@ def test_becket_agrees_first_then_pays_the_agreed_offer_on_the_persons_yes(world
     assert check["proceed"], check.get("card")
     deal = bb.agreed_deal("sparrow", sparrow.key_id, agreed, rails.FakeRail.SEALED, becket.name)
     asked = []
-    payment = bb.pay_agreed(home, becket, deal, "Used business laptop", "Sparrow Refurb", rails.FakeRail(),
+    payment = bb.pay_agreed(home, becket, deal, "Used business laptop", "Marlowick Refurb", rails.FakeRail(),
                             "Pay 8,490 msat?", lambda q: asked.append(q) or "yes", simulated=True, payee={})
     assert payment is not None and asked
     assert json.loads(wire.path(home, "sparrow", deal.deal_id, "ref").read_text())["amount_msat"] == 8490
@@ -140,11 +140,11 @@ def test_no_yes_to_the_payment_pays_nothing(world):
     _limit(becket, 10_000)
     tallbrook = sellers["tallbrook"].p
     thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
-    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500, "Tallbrook"), seconds=30)
+    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500, "Brackwillow Desk Supply"), seconds=30)
     assert agreed.kind == "agree"
     deal = bb.agreed_deal("tallbrook", tallbrook.key_id, agreed, rails.FakeRail.SEALED, becket.name)
     rail = rails.FakeRail()
-    assert bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Tallbrook", rail, "Pay?", lambda q: "no",
+    assert bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Brackwillow Desk Supply", rail, "Pay?", lambda q: "no",
                          simulated=True, payee={}) is None
     assert rail.paid == [] and not wire.path(home, "tallbrook", deal.deal_id, "paid").exists()
 
@@ -158,7 +158,7 @@ def _paid_laptop(home, becket, sellers):
     agreed = bb.answer_to(home, becket, "sparrow", counter_id, held.mine, seconds=30)
     bb.confirm(home, becket, "sparrow", agreed, _opening(8490))
     deal = bb.agreed_deal("sparrow", sparrow.key_id, agreed, rails.FakeRail.SEALED, becket.name)
-    assert bb.pay_agreed(home, becket, deal, "Used business laptop", "Sparrow Refurb", rails.FakeRail(),
+    assert bb.pay_agreed(home, becket, deal, "Used business laptop", "Marlowick Refurb", rails.FakeRail(),
                          "Pay?", lambda q: "yes", simulated=True, payee={}) is not None
     return deal, agreed
 
@@ -195,7 +195,7 @@ def test_a_warranty_claim_waits_for_the_owner_who_signs_only_on_yes(world, yes):
 @pytest.mark.parametrize("yes", [True, False])
 def test_the_adjudicator_decides_the_claim_only_on_sparrows_own_signed_statement(world, yes):
     # Sherlock2's three conditions (Buzz 7830dfab): the owner's yes signs "warranty not met" and the check decides
-    # against Sparrow on that record; on a no nothing decides the case automatically
+    # against Marlowick on that record; on a no nothing decides the case automatically
     home, becket, sellers = world
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
@@ -226,7 +226,7 @@ def test_both_sides_copies_export_after_the_wire_carries_the_signed_files(world)
     _limit(becket, 10_000)
     tallbrook = sellers["tallbrook"].p
     thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
-    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500, "Tallbrook"), seconds=30)
+    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500, "Brackwillow Desk Supply"), seconds=30)
     for q in (becket, tallbrook):
         q.stamp()
         assert q.bundle(agreed.deal_id).is_file()
@@ -315,8 +315,8 @@ def test_a_seller_agreement_to_a_counter_is_confirmed_only_within_what_is_left(m
     monkeypatch.setattr(buyer_b.az, "committed", lambda p: 5_000)
     agreed = buyer_b.Answer("agree", "deal-x", {"price_msat": 8490}, {}, mine="d" * 64)
     monkeypatch.setattr(buyer_b, "_agree", lambda *a, **k: pytest.fail("agreed past the limit"))
-    monkeypatch.setattr(buyer_b.cast, "label", {"sparrow": "Sparrow Refurb"}.get)  # this process's cast is scenario A's
-    with pytest.raises(buyer_b.NotCovered, match=r"^Sparrow Refurb agreed to your counter, but 8,490 msat is more than "
+    monkeypatch.setattr(buyer_b.cast, "label", {"sparrow": "Marlowick Refurb"}.get)  # this process's cast is scenario A's
+    with pytest.raises(buyer_b.NotCovered, match=r"^Marlowick Refurb agreed to your counter, but 8,490 msat is more than "
                                                   r"is left of your 7-day limit\. You have not agreed, and nothing was paid\.$"):
         buyer_b.confirm(None, None, "sparrow", agreed, None)
 
@@ -327,7 +327,7 @@ def test_a_return_is_an_event_on_the_deal_that_the_shop_answers_with_its_own_pai
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
     said = []
-    record_id = bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "used", said.append, seconds=30, said="I used it, return it")
+    record_id = bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "used", said.append, seconds=30, said="I used it, return it")
     assert said == ["return sent to the seller, as used", "the seller recorded it received"]
     assert wire.path(home, "becket", deal.deal_id, "return-received").is_file()
     becket.stamp()  # a card rests on a checkpoint (no witness here)
@@ -343,7 +343,7 @@ def test_a_return_is_used_or_unused_only(world):
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
     with pytest.raises(pt.Refused, match="used or unused"):
-        bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "broken", lambda line: None, said="I used it, return it")
+        bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "broken", lambda line: None, said="I used it, return it")
 
 
 @pytest.mark.parametrize("used,offered", [(1, 30), (2, 14)])
@@ -377,7 +377,7 @@ def test_the_shop_answers_the_signed_record_not_the_wrapper_around_it(world):
     home, becket, sellers = world
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
-    f, record_id = becket.perform_return(deal.deal_id, "return_used", "Used business laptop", "Sparrow Refurb", "I used it, I return it.")
+    f, record_id = becket.perform_return(deal.deal_id, "return_used", "Used business laptop", "Marlowick Refurb", "I used it, I return it.")
     doc = json.loads(Path(f).read_text())
     sparrow = sellers["sparrow"]
     sparrow.step()
@@ -392,14 +392,14 @@ def test_a_second_return_of_the_same_deal_is_refused_and_seals_and_sends_nothing
     home, becket, sellers = world
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
-    first = bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "used", lambda line: None, seconds=30, said="I used it, return it")
+    first = bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "used", lambda line: None, seconds=30, said="I used it, return it")
     sealed, sent = [], []
     real_perform, real_send = becket.perform_return, bb.link.send_json
     monkeypatch.setattr(becket, "perform_return", lambda *a, **k: sealed.append(a) or real_perform(*a, **k))
     monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: sent.append(a) or real_send(*a, **k))
     said = []
     with pytest.raises(pt.Refused, match="already returned.*nothing was sent"):
-        bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "used", said.append, seconds=30, said="I used it, return it")
+        bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "used", said.append, seconds=30, said="I used it, return it")
     assert sealed == [] and sent == [] and said == []  # nothing sealed, nothing sent, nothing said as sent
     got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
     assert got["answers"] == first  # the one receipt answers the one return
@@ -417,7 +417,7 @@ def test_two_calls_at_once_seal_and_send_one_return(world, monkeypatch):
 
     def call():
         try:
-            results.append(bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "used", lambda line: None, seconds=30, said="I used it, return it"))
+            results.append(bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "used", lambda line: None, seconds=30, said="I used it, return it"))
         except pt.Refused as exc:
             results.append(exc)
 
@@ -438,9 +438,9 @@ def test_a_return_sealed_but_not_sent_is_sent_once_by_the_next_call(world, monke
     real_send = bb.link.send_json
     monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: (_ for _ in ()).throw(pt.Refused("the line dropped")))
     with pytest.raises(pt.Refused, match="line dropped"):
-        bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "used", lambda line: None, seconds=1, said="I used it, return it")
+        bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "used", lambda line: None, seconds=1, said="I used it, return it")
     monkeypatch.setattr(bb.link, "send_json", real_send)
-    first = bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "used", lambda line: None, seconds=30, said="I used it, return it")
+    first = bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "used", lambda line: None, seconds=30, said="I used it, return it")
     got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
     assert got["answers"] == first
     assert len([n for n in becket.notes(bb.RETURNED) if n["statement"]["deal_id"] == deal.deal_id]) == 1
@@ -454,7 +454,7 @@ def test_a_receipt_that_came_late_is_taken_in_once_by_the_repeat_call(world, mon
     real_wait = bb.link.wait
     monkeypatch.setattr(bb.link, "wait", lambda *a, **k: (_ for _ in ()).throw(pt.Refused("not there yet")))
     said = []
-    first = bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "used", said.append, seconds=0.5, said="I used it, return it")
+    first = bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "used", said.append, seconds=0.5, said="I used it, return it")
     assert said[-1].startswith("the seller has not recorded it yet")
     assert not [n for n in becket.notes(bb.RETURN_RECEIVED) if n["statement"]["deal_id"] == deal.deal_id]
     monkeypatch.setattr(bb.link, "wait", real_wait)
@@ -463,7 +463,7 @@ def test_a_receipt_that_came_late_is_taken_in_once_by_the_repeat_call(world, mon
     monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: sent.append(a) or real_send(*a, **k))
     for _ in range(2):  # the second repeat finds the receipt already taken in
         with pytest.raises(pt.Refused, match="already returned: that return stands, and nothing was sent"):
-            bb.return_item(home, becket, deal, "Used business laptop", "Sparrow Refurb", "used", lambda line: None, seconds=30, said="I used it, return it")
+            bb.return_item(home, becket, deal, "Used business laptop", "Marlowick Refurb", "used", lambda line: None, seconds=30, said="I used it, return it")
     assert sent == []
     got = [n["statement"] for n in becket.notes(bb.RETURN_RECEIVED) if n["statement"]["deal_id"] == deal.deal_id]
     assert len(got) == 1 and got[0]["record_id"] == first

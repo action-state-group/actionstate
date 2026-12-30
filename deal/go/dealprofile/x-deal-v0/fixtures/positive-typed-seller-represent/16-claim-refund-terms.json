@@ -13,7 +13,7 @@
       "prev": {
         "type": "deal-record",
         "digest_alg": "SHA-256",
-        "digest": "c34f4161f4b6eae78868a6474b3342c127d9eae242c6cbe9e9f3817e653c4103"
+        "digest": "a9a03274571915c9ea5f877b872e26921a86e3b2cfa2fe56da53277eca31553d"
       },
       "baseline_ref": {
         "type": "deal-record",
@@ -27,5 +27,5 @@
       "class": "refund_terms"
     }
   },
-  "expected_digest": "cbc4e273522c338bb69894af5deda67356aa86088ef7730a4743ecb67f8209b6"
+  "expected_digest": "7b9be793976ded4eda9a2337eef29d1d4d034ae818021f75b394f13abe579921"
 }

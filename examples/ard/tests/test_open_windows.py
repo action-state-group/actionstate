@@ -82,7 +82,7 @@ def test_the_sellers_open_first_maya_last_then_the_windows_are_tiled(calls, caps
     assert calls[1][5] == "--env" and calls[1][6].startswith("GOOSE_SEARCH_PATHS=")
     assert _json.loads(calls[1][6].split("=", 1)[1]) == [str(ow.LOCKED_DIR)]  # the demo's locked adapter (#276)
     assert calls[1][7:11] == ["--env", f"ARD_ACP_PREFIX={ow.acp_prefix()}", "--env", f"ARD_PYTHON={ow.sys.executable}"]
-    # Goose starts on Alder's link, so it opens no window of its own (#322); then the other three, Maya last
+    # Goose starts on Aldermoss's link, so it opens no window of its own (#322); then the other three, Maya last
     assert calls[1][-1] == "goose://recipe?config=alder"
     assert [c[1] for c in calls[2:5]] == [f"goose://recipe?config={r}" for r in ("kestrel", "adjudicator", "maya")]
     assert calls[5] == ow.TILE and calls[6] == ow.LAYOUT and len(calls) == 7  # the click, then the frames read back

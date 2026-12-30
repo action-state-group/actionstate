@@ -35,7 +35,7 @@
       "prev": {
         "type": "deal-record",
         "digest_alg": "SHA-256",
-        "digest": "b5ba4bd63f4517c294ca8183e5903b7950422dc814233e1dd5df117d031c3f9f"
+        "digest": "c0615263f35d667bc98f465e92586bcbf34020766fb1dc5c2430afab6e596ecc"
       },
       "baseline_ref": {
         "type": "deal-record",

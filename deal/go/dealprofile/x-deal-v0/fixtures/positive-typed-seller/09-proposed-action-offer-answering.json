@@ -11,7 +11,7 @@
     "prev": {
       "type": "record",
       "digest_alg": "SHA-256",
-      "digest": "d202e9b58ea61a963f1f7d5bbb18160f6ad30dfe48a686490c61e1acb3767aa4"
+      "digest": "80425b72a7ad8ab379aa86c107726bda06602f215c88c7c5f39e209885603a14"
     },
     "chain_root": {
       "type": "record",
@@ -23,13 +23,13 @@
         "rel": "supersedes",
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "a23b65887ef6a727463705bbf6a6a17729fa989aff3453c89d3fd2e8122519f2"
+        "digest": "4cca564723e7d0d49039a33f33adf1826883d92d1eb015540e3633f36cac1f51"
       },
       {
         "rel": "source",
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "d202e9b58ea61a963f1f7d5bbb18160f6ad30dfe48a686490c61e1acb3767aa4"
+        "digest": "80425b72a7ad8ab379aa86c107726bda06602f215c88c7c5f39e209885603a14"
       }
     ],
     "body": {
@@ -43,5 +43,5 @@
       }
     }
   },
-  "expected_digest": "028534a3b89efbc846ca81d790f214b60d5c847bbab68d5b2dae0f0b3527cc81"
+  "expected_digest": "60dcd4747b0af3c0403bfbb39247334ea6ff2d11b589c3709cf1eab76b8ab3e9"
 }

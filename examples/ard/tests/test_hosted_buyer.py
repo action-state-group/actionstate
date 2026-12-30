@@ -45,7 +45,7 @@ def test_the_finder_trusts_a_hosted_sellers_own_site_and_flags_it(tmp_path, monk
 
 
 def test_a_hosted_listing_says_it_is_a_demo_seller_with_its_real_sample_count():
-    item = {"id": "kestrel", "name": "Kestrel Print", "entry": {"trustManifest": {"identity": "kestrel.test"}}, "hosted": True,
+    item = {"id": "kestrel", "name": "Kestrelwick Badge Works", "entry": {"trustManifest": {"identity": "kestrel.test"}}, "hosted": True,
             "publisher": "kestrel.test", "checks": [], "via": "dns-aid"}
     line = [l for l in screens.listing_lines(item) if "demo seller:" in l]
     assert line == ["  demo seller: Demo seller run by Action State, not an independent business. Payment is simulated and no money "
@@ -177,29 +177,29 @@ def test_a_reopened_window_keeps_the_hosted_endpoints_discovery_verified(tmp_pat
 def test_a_hosted_sellers_signed_line_says_whose_the_counts_are_once_it_shows_them():
     """#1056: while the card may hold samples the line says only that the counts are the seller's and what "not final
     yet" is; once the samples have left the window, it names them."""
-    hidden = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, counted=True, samples="hidden")
-    assert hidden.startswith(f"Signed by Alder Print Co. and {screens.WITNESS_LINE} These are the seller's own counts. ")
+    hidden = screens.signed_line("Aldermoss Badge Works", "alder", True, hosted=True, counted=True, samples="hidden")
+    assert hidden.startswith(f"Signed by Aldermoss Badge Works and {screens.WITNESS_LINE} These are the seller's own counts. ")
     assert "sample deals" not in hidden and "guests' deals" not in hidden
-    line = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, samples="aged")
-    assert line.startswith("Signed by Alder Print Co. and time-stamped") and "These are the seller's own counts." in line
+    line = screens.signed_line("Aldermoss Badge Works", "alder", True, hosted=True, samples="aged")
+    assert line.startswith("Signed by Aldermoss Badge Works and time-stamped") and "These are the seller's own counts." in line
     assert ("These counts are guests' deals with this demo seller, yours included once you have made one; "
             "the operator's 15 sample deals are older than the card's window.") in line  # computed from cast.SAMPLE_DEALS
     assert '"Not final yet" deals are still inside their 7-day dispute window.' in line
-    other = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, samples="other")
+    other = screens.signed_line("Aldermoss Badge Works", "alder", True, hosted=True, samples="other")
     assert "sample deals" not in other and "guests' deals" not in other  # another deployment's seller: this demo knows neither
     assert other.endswith('"Not final yet" deals are still inside their 7-day dispute window.')
-    assert screens.signed_line("Alder Print Co.", "alder", True) == screens.signed_line("Alder Print Co.", "alder", True, hosted=False)
-    assert "guests' deals" not in screens.signed_line("Alder Print Co.", "alder", True)  # the on-your-Mac card keeps its line
+    assert screens.signed_line("Aldermoss Badge Works", "alder", True) == screens.signed_line("Aldermoss Badge Works", "alder", True, hosted=False)
+    assert "guests' deals" not in screens.signed_line("Aldermoss Badge Works", "alder", True)  # the on-your-Mac card keeps its line
 
 
 def test_a_hosted_sellers_card_line_says_mayas_deal_is_counted_once_she_has_one():
     """#693: once Maya has a deal with a hosted seller, its card line no longer reads as if her deal were not there yet."""
-    before = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, samples="aged")
-    after = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, own_deal=True, samples="aged")
+    before = screens.signed_line("Aldermoss Badge Works", "alder", True, hosted=True, samples="aged")
+    after = screens.signed_line("Aldermoss Badge Works", "alder", True, hosted=True, own_deal=True, samples="aged")
     assert "yours included once you have made one" in before and "yours included once you have made one" not in after
     assert "yours included, each about a minute after the witness stamps it" in after
     assert '"Not final yet" deals are still inside their 7-day dispute window.' in after
-    assert screens.signed_line("Alder Print Co.", "alder", True, own_deal=True) == screens.signed_line("Alder Print Co.", "alder", True)
+    assert screens.signed_line("Aldermoss Badge Works", "alder", True, own_deal=True) == screens.signed_line("Aldermoss Badge Works", "alder", True)
 
 
 def test_has_deal_with_counts_only_an_agreed_deal_with_that_seller_under_its_current_key(monkeypatch, tmp_path):
@@ -527,7 +527,7 @@ def test_the_key_limit_sentence_is_the_sellers_own():
 
 def test_a_quantity_the_sellers_do_not_sell_is_refused_before_the_search():
     import buyer
-    assert "one order of 200 conference badges" in buyer.quantity_problem("Order 100 more badges from Kestrel Print")
+    assert "one order of 200 conference badges" in buyer.quantity_problem("Order 100 more badges from Kestrelwick Badge Works")
     assert "Ask for 200 badges" in buyer.quantity_problem("I need 1,000 conference badges by Friday")
     assert buyer.quantity_problem("I need 200 conference badges by Friday, under 3,000 msat.") is None
     assert buyer.quantity_problem("Order 200 more badges.") is None
@@ -687,7 +687,7 @@ def test_a_hosted_delivery_message_offers_no_dispute_and_the_offer_line_names_no
 
 
 def _three_recent_deals(monkeypatch, tmp_path, buyer):
-    """Maya's own records: three deals with Kestrel whose offers were acknowledged a moment ago (the estimate says used up)."""
+    """Maya's own records: three deals with Kestrelwick whose offers were acknowledged a moment ago (the estimate says used up)."""
     receipts = {}
     monkeypatch.setattr(link, "hosted", lambda me, seller: True)
     monkeypatch.setattr(link, "links", {"maya": SimpleNamespace(endpoint=lambda s: "http://127.0.0.1:1/mcp",
@@ -750,7 +750,7 @@ def test_the_allowance_is_not_read_from_a_seller_on_this_computer(monkeypatch, t
 
 
 def test_runbook_dns_guides_the_guest_by_what_run_4_says():
-    """#979: the hosted Kestrel's card can make it LIMIT, so the page names that line, what to pick instead and the pick
+    """#979: the hosted Kestrelwick's card can make it LIMIT, so the page names that line, what to pick instead and the pick
     line for it, each as the code says it on the dollar rail (evidencebook#2133), the hosted sellers' one rail."""
     import subprocess
     import sys
@@ -772,9 +772,9 @@ print(json.dumps([screens.decision_line(a, SimpleNamespace(card={{}})), SELLERS[
     out = subprocess.run([sys.executable, "-c", probe], cwd=ard_dir, env={**os.environ, "ARD_RAIL": "ucp"}, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr
     limited, alder, alder_price, kestrel_price = json.loads(out.stdout.splitlines()[-1])
-    assert limited in text and f"{alder} at {alder_price} and Kestrel Print at {kestrel_price}" in text
-    # the whole of Run 5, so the Alder pick stays conditional on what Alder itself reads and "neither" stays a stop
-    assert (f'Run 5. If Kestrel reads Good to buy, do Run 5 as written. If Kestrel does not read Good to buy and Alder reads "Needs your OK" '
+    assert limited in text and f"{alder} at {alder_price} and Kestrelwick Badge Works at {kestrel_price}" in text
+    # the whole of Run 5, so the Aldermoss pick stays conditional on what Aldermoss itself reads and "neither" stays a stop
+    assert (f'Run 5. If Kestrelwick reads Good to buy, do Run 5 as written. If Kestrelwick does not read Good to buy and Aldermoss reads "Needs your OK" '
             f'(its {alder_price} is over your per-order limit), it can still be bought: type "Pick {alder}" instead and answer Buy anyway to its '
             f'payment question (Run 6). **Expect:** "Going with {alder} at {alder_price}." '
             "If neither reads Good to buy or Needs your OK, nothing can be bought: stop here") in text

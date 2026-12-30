@@ -115,7 +115,7 @@ def test_the_card_page_tool_gives_its_path_only_when_not_opened(opened, monkeypa
         monkeypatch.setenv("ARD_OPEN_PAGES", value)
     page = tmp_path / "history.html"
     monkeypatch.setattr(ds, "ROLE", "alder")
-    monkeypatch.setattr(ds, "_own", lambda: (types.SimpleNamespace(), "Alder Print Co."))
+    monkeypatch.setattr(ds, "_own", lambda: (types.SimpleNamespace(), "Aldermoss Badge Works"))
     monkeypatch.setattr(pages, "card_page", lambda *a, **k: page)
     out = ds.ard_open_card_page()
     # #642: opened, the person-facing line names no path and carries no instruction for the agent; the path stays only
@@ -132,20 +132,20 @@ def test_in_marys_window_a_seller_named_opens_that_sellers_fetched_card_as_a_pag
     page = tmp_path / "alder-card.html"
     read = types.SimpleNamespace(signer="ab" * 32, file=tmp_path / "c.json")
     deal = types.SimpleNamespace(seller="alder", seller_key="ab" * 32)
-    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={"alder": types.SimpleNamespace(read=read, listing=("Alder Print Co.", "ab" * 32))}, deals=[deal])
+    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={"alder": types.SimpleNamespace(read=read, listing=("Aldermoss Badge Works", "ab" * 32))}, deals=[deal])
     made = []
-    monkeypatch.setattr("buyer.agreed_deals", lambda maya, deals: list(deals))  # Alder agreed that deal
+    monkeypatch.setattr("buyer.agreed_deals", lambda maya, deals: list(deals))  # Aldermoss agreed that deal
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     (tmp_path / HELD_FROM).write_text("0")  # a seed that finished
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: made.append((a, k)) or page)
-    out = ds.ard_open_card_page("Alder")
+    out = ds.ard_open_card_page("Aldermoss")
     # the card she fetched and checked, her own deals for the name, and the seed's sample count of a seller seeded here
     # and the listing she fetched it by (#813); not a hosted seller, so its held-from record still splits the counts
     assert [(a, {k: v for k, v in kw.items() if k != "on_drawn"}) for a, kw in made] == [
-        ((s.maya, read, "alder", [deal], 15, ("Alder Print Co.", "ab" * 32)), {"hosted": False})]
-    assert out.startswith("Alder Print Co.'s History card page") and out.endswith(f": {page}")
+        ((s.maya, read, "alder", [deal], 15, ("Aldermoss Badge Works", "ab" * 32)), {"hosted": False})]
+    assert out.startswith("Aldermoss Badge Works's History card page") and out.endswith(f": {page}")
 
 
 def test_a_card_page_on_a_home_whose_seed_did_not_finish_is_given_no_sample_count(monkeypatch, tmp_path):
@@ -203,7 +203,7 @@ def test_the_receipt_page_tool_gives_its_path_only_when_not_opened(opened, monke
         monkeypatch.setenv("ARD_OPEN_PAGES", value)
     page = tmp_path / "receipt.html"
     monkeypatch.setattr(ds, "ROLE", "alder")  # a seller: the page line alone, no ruling lines after it
-    monkeypatch.setattr(ds, "_own_deal", lambda: (types.SimpleNamespace(log=lambda line: None), "Alder Print Co.",
+    monkeypatch.setattr(ds, "_own_deal", lambda: (types.SimpleNamespace(log=lambda line: None), "Aldermoss Badge Works",
                                                   "deal-0123456789abcdef"))
     monkeypatch.setattr(receipt, "receipt_page", lambda *a, **k: page)
     out = ds.ard_open_receipt_page()
@@ -226,7 +226,7 @@ def test_a_reopened_window_does_not_count_an_offer_withdrawn_unanswered(monkeypa
     assert [d.seller for d in deals] == ["alder"]
     read = types.SimpleNamespace(signer="ab" * 32, file=tmp_path / "c.json")
     s = types.SimpleNamespace(home=tmp_path, maya=maya, deals=deals,
-                              evidence={"alder": types.SimpleNamespace(read=read, listing=("Alder Print Co.", "ab" * 32))})
+                              evidence={"alder": types.SimpleNamespace(read=read, listing=("Aldermoss Badge Works", "ab" * 32))})
     made = []
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setattr(ds, "ROLE", "maya")
@@ -261,4 +261,4 @@ def test_the_tool_says_when_the_card_was_signed_before_her_deal_with_that_seller
     monkeypatch.setattr(pages, "received_card_page", lambda *a, on_drawn, **k: on_drawn(doc) or tmp_path / "p.html")
     ds._open_card_page("alder")
     out = capsys.readouterr().out
-    assert ("This page is from before your latest deal with Alder Print Co., so that deal may not be on it yet." in out) is says
+    assert ("This page is from before your latest deal with Aldermoss Badge Works, so that deal may not be on it yet." in out) is says

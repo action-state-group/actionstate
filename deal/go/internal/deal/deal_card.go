@@ -1149,6 +1149,16 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// The proposal's currency: the snapshot's, else the deal's, else the one
 	// the user asked in, as evaluateDeal reads it.
 	r.Rules = pricedRules(w, r.Rules, state, snap, events)
+	snap = state.withDue(snap, r)
+	// The account heads the card: it is the invoice's, not the agent's pick
+	// (actionstate#4289).
+	// Nor is an account already agreed the agent's pick (actionstate#4286).
+	agreedAccount := snap.Action == "pay" && state.agreed.Conditions[bankAccountCondition] != ""
+	if _, first := state.cardAccount(snap, r); first || agreedAccount {
+		isAccount := func(a dealcheck.MaterialityAttribute) bool { return strings.Contains(a.Field, bankAccountCondition) }
+		r.Picked = slices.DeleteFunc(slices.Clone(r.Picked), isAccount)
+		r.Unattributed = slices.DeleteFunc(slices.Clone(r.Unattributed), isAccount)
+	}
 	currency := checkCurrency(state, snap)
 	money := func(v int64) string { return markedMoney(v, currency) }
 	// The user's limit and floor are in their intent's currency (the one they
@@ -1373,6 +1383,8 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	}
 	// The warnings prepended above do not take its place.
 	ask.Why = firstReason(ask.Why, repeatHere)
+	// A payment that states no amount still names the order's.
+	sayAccount(w, state, snap, r, payee, item, amount, &ask)
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
@@ -2021,6 +2033,7 @@ func isDefaultPick(a dealcheck.MaterialityAttribute) bool {
 // pack, before the check is sealed: verb and amount, "anyway" only when a
 // limit or rule the user set is broken, and Hold.
 func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state dealState) {
+	snap = state.withDue(snap, *r)
 	amount := cardAmount(snap, state)
 	// The button takes the unit of the card's facts line, which says the
 	// amount beside the limit it is held against (#2868).
@@ -2053,6 +2066,17 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 				key += ".anyway"
 			}
 			label = w.Line(key, cli.V{"amount": amount})
+			// Never a bare "Pay {amount}" to an account that is not the agreed one.
+			if a, ok := state.cardAccount(snap, *r); ok && amount != "" {
+				switch {
+				case a.none:
+					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.was})
+				case a.change == accountOtherEnding:
+					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.now})
+				default:
+					label = w.Line("card.button.pay.account.this", cli.V{"amount": amount})
+				}
+			}
 			if state.open.Intent.PartyRole == dealRoleSeller {
 				if seller := w.Line(key+".seller", cli.V{"amount": amount}); seller != "" {
 					label = seller

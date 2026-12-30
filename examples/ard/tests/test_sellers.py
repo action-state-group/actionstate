@@ -78,7 +78,7 @@ def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeyp
 
 def test_an_edited_seller_file_is_what_the_sellers_own_entry_lists(tmp_path, monkeypatch):
     (tmp_path / "alder.yaml").write_text(
-        "label: Alder Print Co.\noffer: {product: lanyards-300}\nterms_pack: ard-demo-deal-terms\n"
+        "label: Aldermoss Badge Works\noffer: {product: lanyards-300}\nterms_pack: ard-demo-deal-terms\n"
         "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [standard_history/6], human_gated: true, answers_within: PT2H}\n")
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
     alder = cast.seller_file("alder", {"alder": {"lanyards-300": {"title": "300 lanyards", "price_msat": 1500}}})
@@ -176,7 +176,7 @@ def test_a_changed_seller_file_changes_the_signed_commitment_the_entry_and_the_s
 def test_a_seller_offers_only_a_product_the_catalog_lists_for_it(tmp_path, monkeypatch):
     # evidencebook-skills#382: the offer's title and price are the catalog stand-in's, by the product id the file names
     (tmp_path / "alder.yaml").write_text(
-        "label: Alder Print Co.\noffer: {product: mugs}\nterms_pack: ard-demo-deal-terms\n"
+        "label: Aldermoss Badge Works\noffer: {product: mugs}\nterms_pack: ard-demo-deal-terms\n"
         "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [standard_history/6], human_gated: true, answers_within: PT2H}\n")
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
     with pytest.raises(ValueError, match="does not list for alder"):
@@ -298,7 +298,7 @@ def test_a_pack_that_answers_anyone_what_the_seller_does_not_list_is_refused(tmp
 
 
 def test_scenario_b_is_its_own_cast_and_a_stays_the_default():
-    # evidencebook#1818: ARD_SCENARIO=b brings Becket, Tallbrook and Sparrow; without it the cast is scenario A's
+    # evidencebook#1818: ARD_SCENARIO=b brings Becket, Brackwillow Desk Supply and Marlowick; without it the cast is scenario A's
     import subprocess
     import sys
     script = ("import cast; print(cast.SCENARIO, sorted(cast.SELLERS), cast.BUYER, cast.label(cast.BUYER), "
@@ -312,7 +312,7 @@ def test_scenario_b_is_its_own_cast_and_a_stays_the_default():
 
 
 def test_scenario_b_takes_scenario_as_ports_and_lists_its_terms():
-    # evidencebook#1818: a reset under ARD_SCENARIO=b frees Tallbrook's and Sparrow's ports, on A's offsets
+    # evidencebook#1818: a reset under ARD_SCENARIO=b frees Brackwillow Desk Supply's and Marlowick's ports, on A's offsets
     import subprocess
     import sys
     here = os.path.dirname(os.path.abspath(cast.__file__))

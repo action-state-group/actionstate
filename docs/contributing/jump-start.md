@@ -6,14 +6,14 @@ This page gets you from nothing to a first pull request. It has four parts: what
 
 The demo is a shopping deal between software agents, run in four Goose windows on your Mac. It is sample history on a simulated payment rail: no money moves, and you run every party, including the adjudicator. By default the demo sends checkpoints of its records to the hosted witness Action State Group runs, which time-stamps them; `ARD_WITNESS=off` turns that off.
 
-Maya asks her agent for 200 conference badges by Friday, under 3,000 msat. Two sellers answer: Alder Print Co. at 2,000 msat and Kestrel Print at 1,000 msat, each with sample history of past deals. The cycle, in order:
+Maya asks her agent for 200 conference badges by Friday, under 3,000 msat. Two sellers answer: Aldermoss Badge Works at 2,000 msat and Kestrelwick Badge Works at 1,000 msat, each with sample history of past deals. The cycle, in order:
 
 1. **Discovery.** Maya's agent finds the sellers through ARD discovery (a registry lookup) and reads each seller's offer and its signed evidence commitment.
 2. **History cards.** Each seller shares a History card: a signed summary of its deal history, including any disputes it lost. Maya checks the card with `capsulectl verify`. The history in it is still the seller's own record.
 3. **Assessment and limits.** Rules run over the card and over Maya's own records of earlier deals (`capsule-engine`), and her spending limits are checked before she is asked to pay. A rule can refuse a seller outright, and a payment the rules only hold back becomes one question to her, listing every reason.
-4. **Deal 1.** She buys from Kestrel, the cheaper one. Kestrel ships 150 of 200 badges and its own record says so.
-5. **Dispute and ruling.** Maya disputes the delivery. The adjudicator window gathers each side's books and rules against Kestrel on that record alone, with no person deciding.
-6. **Deal 2.** Kestrel's card now counts the lost dispute, and Maya's own records hold the ruling. Her rules say no to Kestrel and she buys from Alder.
+4. **Deal 1.** She buys from Kestrelwick, the cheaper one. Kestrelwick ships 150 of 200 badges and its own record says so.
+5. **Dispute and ruling.** Maya disputes the delivery. The adjudicator window gathers each side's books and rules against Kestrelwick on that record alone, with no person deciding.
+6. **Deal 2.** Kestrelwick's card now counts the lost dispute, and Maya's own records hold the ruling. Her rules say no to Kestrelwick and she buys from Aldermoss.
 
 Every deal record in the demo is written by the code in this repository (`capsulectl-deal`, the `evidencebook` library and `capsule-engine`) and drawn by `capsule-viewer`; the demo's own scripts only drive them. The demo's design is in [`examples/ard/README.md`](../../examples/ard/README.md), and each step you type is in [`examples/ard/RUNBOOK.md`](../../examples/ard/RUNBOOK.md).
 

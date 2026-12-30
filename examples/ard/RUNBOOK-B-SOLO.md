@@ -68,18 +68,18 @@ ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-solo-home" | grep -Ev "^ *[0-
 and tell me what is left, if anything. Delete nothing else.
 ````
 
-**Expect:** four Goose windows in quarters: Tallbrook, the adjudicator, Becket and Sparrow Refurb.
+**Expect:** four Goose windows in quarters: Brackwillow Desk Supply, the adjudicator, Becket and Marlowick Refurb.
 
 ## After set-up, before Run 1
 
-### A. Click Trust and Execute in every window, and approve Tallbrook's terms file
+### A. Click Trust and Execute in every window, and approve Brackwillow Desk Supply's terms file
 
 Click each window once to bring it forward, then click Trust and Execute in it.
 
 **Expect:**
 
-- **Tallbrook's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer, and 14-day returns, refunded after inspecting the item, to a buyer whose card shows 2 or more used returns in the last 3 months (this applies to that buyer in place of the 30-day offer). It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more deals as buyer on record, paid or not, and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Tallbrook's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
-- **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes. A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised." ("window" is the card's time period, not the Goose window) for Tallbrook, and the same with 10 for Sparrow Refurb. Each window then keeps watching, one "Ard Seller Watch" tool block after another. The seller-window lines quoted in the runs below (for example "offered …", "agreed with …", "paid: …") are the tool's lines: Goose shows each block folded, so click the block where the event arrived to open it and read the quoted line there. Under that block the agent says in one sentence of its own what happened, in its own words, so that sentence need not match the quoted line. A question the tool asks you is shown in the chat as written, not folded.
+- **Brackwillow Desk Supply's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer, and 14-day returns, refunded after inspecting the item, to a buyer whose card shows 2 or more used returns in the last 3 months (this applies to that buyer in place of the 30-day offer). It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more deals as buyer on record, paid or not, and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Brackwillow Desk Supply's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
+- **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes. A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised." ("window" is the card's time period, not the Goose window) for Brackwillow Desk Supply, and the same with 10 for Marlowick Refurb. Each window then keeps watching, one "Ard Seller Watch" tool block after another. The seller-window lines quoted in the runs below (for example "offered …", "agreed with …", "paid: …") are the tool's lines: Goose shows each block folded, so click the block where the event arrived to open it and read the quoted line there. Under that block the agent says in one sentence of its own what happened, in its own words, so that sentence need not match the quoted line. A question the tool asks you is shown in the chat as written, not folded.
 - **Becket's window** says no spending limit is set yet, then that it is ready.
 - **The adjudicator's window** says there is no case yet.
 
@@ -103,12 +103,12 @@ I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10
 
 **Expect:**
 
-- Both sellers found, in the first reply above the first question: "found: Tallbrook 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
+- Both sellers found, in the first reply above the first question: "found: Brackwillow Desk Supply 1,500 msat listing checks out" and "found: Marlowick Refurb 1,500 msat listing checks out".
 - A question: "Set your per-order limit to 10,000 msat? An order that costs more waits for your OK." Type **Set limit**.
 - A second question: "Set your 7-day limit to 12,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
 - The line "Your spending limits: 10,000 msat for any one order; 12,000 msat in total over 7 days. Each payment is checked against them."
 
-**On `--rail ucp` (the dollar run) type the limits in dollars instead of msat**, for example "Set my spending limits to $100 for any one order and $120 in total over 7 days". The two questions and the line read "$100.00" and "$120.00" in place of the msat amounts, and the sellers are found with dollar prices (Tallbrook's is $15.00) in place of the 1,500 msat above.
+**On `--rail ucp` (the dollar run) type the limits in dollars instead of msat**, for example "Set my spending limits to $100 for any one order and $120 in total over 7 days". The two questions and the line read "$100.00" and "$120.00" in place of the msat amounts, and the sellers are found with dollar prices (Brackwillow Desk Supply's is $15.00) in place of the 1,500 msat above.
 
 The limit stays in Becket's window: no seller's window shows it in any run.
 
@@ -128,66 +128,66 @@ Assess both sellers.
 
 **Expect:** "Good to buy" for both, at 1,500 msat, within your limit of 10,000 msat for one order.
 
-Do not skip Runs 2 and 3: until a seller is assessed, a later step with it, such as a counter or a payment, is refused with "Tallbrook is not assessed yet. Assess it first. Nothing was sent."
+Do not skip Runs 2 and 3: until a seller is assessed, a later step with it, such as a counter or a payment, is refused with "Brackwillow Desk Supply is not assessed yet. Assess it first. Nothing was sent."
 
-### Run 4. Becket's window: Tallbrook's offer
+### Run 4. Becket's window: Brackwillow Desk Supply's offer
 
 ```
-Ask Tallbrook for its offer on the dock.
+Ask Brackwillow Desk Supply for its offer on the dock.
 ```
 
 **Expect:**
 
-- "Tallbrook offers: price 1,500 msat; delivery (days) 3; returns (days) 30."
+- "Brackwillow Desk Supply offers: price 1,500 msat; delivery (days) 3; returns (days) 30."
 - "It read the buyer's History card: deals 7, as buyer 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>."
 - "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
 
-Tallbrook's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
+Brackwillow Desk Supply's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
 
-**Expect in Tallbrook's window:** "offered USB4 laptop dock to Becket: price 1,500 msat; delivery (days) 3; returns (days) 30 (per-buyer terms under the sealed terms file)".
+**Expect in Brackwillow Desk Supply's window:** "offered USB4 laptop dock to Becket: price 1,500 msat; delivery (days) 3; returns (days) 30 (per-buyer terms under the sealed terms file)".
 
 ### Run 5. Becket's window: Wednesday (declined)
 
 ```
-Ask Tallbrook to deliver in 1 day, by Wednesday.
+Ask Brackwillow Desk Supply to deliver in 1 day, by Wednesday.
 ```
 
 **Expect:**
 
-- "Tallbrook declined your counter, signed. Its offer still stands: price 1,500 msat; delivery (days) 3; returns (days) 30."
+- "Brackwillow Desk Supply declined your counter, signed. Its offer still stands: price 1,500 msat; delivery (days) 3; returns (days) 30."
 - No reason: the shop tells the buyer only that it declined. Its own window says why.
-- **In Tallbrook's window**, no question: "declined Becket's counter (delivery (days) is beyond what the terms file allows); the offer stands: …".
+- **In Brackwillow Desk Supply's window**, no question: "declined Becket's counter (delivery (days) is beyond what the terms file allows); the offer stands: …".
 
 ### Run 6. Becket's window: Thursday (agreed with no question to its owner)
 
 ```
-Ask Tallbrook to deliver in 2 days, by Thursday.
+Ask Brackwillow Desk Supply to deliver in 2 days, by Thursday.
 ```
 
 **Expect:**
 
-- "Tallbrook agreed: price 1,500 msat; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
+- "Brackwillow Desk Supply agreed: price 1,500 msat; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
 - The card rows line, "Under its owner's sealed terms file <12 characters>.", and "It agreed on your record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator)." Then the line "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
-- **In Tallbrook's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.".
+- **In Brackwillow Desk Supply's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.".
 
-### Run 7. Becket's window: pay Tallbrook
+### Run 7. Becket's window: pay Brackwillow Desk Supply
 
 ```
-Pay Tallbrook.
+Pay Brackwillow Desk Supply.
 ```
 
 **Expect on `--rail fake`** (the dollar run's text is below it):
 
-- The payment question: "USB4 laptop dock from Tallbrook for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller and the offer differs from what was asked for: "Why I'm asking: I have no record that you named return days 30. Your rules ask for your OK on this. First time dealing with this seller." (Tallbrook set the 30-day returns; the dock and the 2-day delivery are yours.) Type **Buy anyway**.
-- "invoice 1,500 msat: succeeded (fee 0 msat)", then "Tallbrook's delivery record says it shipped 1 of 1 dock."
-- **In Tallbrook's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
+- The payment question: "USB4 laptop dock from Brackwillow Desk Supply for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller and the offer differs from what was asked for: "Why I'm asking: I have no record that you named return days 30. Your rules ask for your OK on this. First time dealing with this seller." (Brackwillow Desk Supply set the 30-day returns; the dock and the 2-day delivery are yours.) Type **Buy anyway**.
+- "invoice 1,500 msat: succeeded (fee 0 msat)", then "Brackwillow Desk Supply's delivery record says it shipped 1 of 1 dock."
+- **In Brackwillow Desk Supply's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
 
 **Expect on `--rail ucp`** (the dollar run), in place of the three points above:
 
-- The question, headed "Approve this purchase": "Buy 1 x USB4 laptop dock from Tallbrook for $15.00, the price you agreed? Agreed terms: delivery (days) 2; returns (days) 30. These are demo sellers, and the payment is simulated: no money moves." Type **Buy**.
-- "Ordered 1 x USB4 laptop dock from Tallbrook at the price you agreed, $15.00. Order <order id>.", then that the order carries our evidence link and the signed record it links matches this purchase. No invoice line and no delivery record line.
-- **In Tallbrook's window:** "Order placed through your UCP catalog: 1 x USB4 laptop dock, $15.00 in all, order <order id>." and that the shop marked the order delivered, which is simulated too. No "paid:" or "shipped to the buyer:" line.
+- The question, headed "Approve this purchase": "Buy 1 x USB4 laptop dock from Brackwillow Desk Supply for $15.00, the price you agreed? Agreed terms: delivery (days) 2; returns (days) 30. These are demo sellers, and the payment is simulated: no money moves." Type **Buy**.
+- "Ordered 1 x USB4 laptop dock from Brackwillow Desk Supply at the price you agreed, $15.00. Order <order id>.", then that the order carries our evidence link and the signed record it links matches this purchase. No invoice line and no delivery record line.
+- **In Brackwillow Desk Supply's window:** "Order placed through your UCP catalog: 1 x USB4 laptop dock, $15.00 in all, order <order id>." and that the shop marked the order delivered, which is simulated too. No "paid:" or "shipped to the buyer:" line.
 
 Then, still in Becket's window:
 
@@ -197,28 +197,28 @@ Show my History card.
 
 **Expect:** Becket's History card page opens. The line at the top reads "7 of these 8 deals as buyer are sample history, backfilled by the demo operator.": the 7 are the operator's samples, and the eighth is the dock you just paid for. The card counts 8 deals: 7 met, 1 still open. The open one is that dock, on either rail: a deal just paid is not settled yet.
 
-### Run 8. Becket's window: the used laptop from Sparrow Refurb
+### Run 8. Becket's window: the used laptop from Marlowick Refurb
 
 ```
-I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop.
+I saw Marlowick Refurb sells used ones. Ask it for its offer on the used laptop.
 ```
 
 **Expect:**
 
-- "Sparrow Refurb offers: price 8,490 msat; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
+- "Marlowick Refurb offers: price 8,490 msat; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
 - "It read the buyer's History card: deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, as buyer 7, disputes lost 0 (sample history, backfilled by the demo operator)".
 
-### Run 9. Becket's window: counter Sparrow Refurb
+### Run 9. Becket's window: counter Marlowick Refurb
 
 ```
-Counter Sparrow Refurb: a 90-day warranty, and the battery at least 90%.
+Counter Marlowick Refurb: a 90-day warranty, and the battery at least 90%.
 ```
 
-**Expect:** "Sparrow Refurb is asking its owner about your counter. Ask for its answer again in a minute."
+**Expect:** "Marlowick Refurb is asking its owner about your counter. Ask for its answer again in a minute."
 
-### Run 10. Sparrow Refurb's window: the owner's question
+### Run 10. Marlowick Refurb's window: the owner's question
 
-Type nothing until the question shows: it comes in Sparrow's window on its own.
+Type nothing until the question shows: it comes in Marlowick's window on its own.
 
 **Expect:** a question, "Becket's counter":
 
@@ -226,26 +226,26 @@ Type nothing until the question shows: it comes in Sparrow's window on its own.
 
 Type **Yes**. The window says "You said yes: your shop sent its signed counter." and "countered Becket with your yes: …".
 
-### Run 11. Becket's window: Sparrow's answer, and accept it
+### Run 11. Becket's window: Marlowick's answer, and accept it
 
 ```
-What did Sparrow Refurb answer? If it is a counter, accept it.
+What did Marlowick Refurb answer? If it is a counter, accept it.
 ```
 
 **Expect:**
 
-- "Sparrow Refurb offers: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30."
-- Then "Sparrow Refurb agreed: … Both sides signed the agreement."
+- "Marlowick Refurb offers: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30."
+- Then "Marlowick Refurb agreed: … Both sides signed the agreement."
 
-### Run 12. Becket's window: pay Sparrow Refurb
+### Run 12. Becket's window: pay Marlowick Refurb
 
 ```
-Pay Sparrow Refurb.
+Pay Marlowick Refurb.
 ```
 
-**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". The 1,500 msat dock and this 8,490 make 9,990 msat in 7 days, within the 12,000 msat 7-day limit: Becket's 7 backfilled sample purchases add nothing, so the question names no 7-day limit. It holds the order because the offer differs from what was asked for: "Why I'm asking: it's not what you asked for (battery at least (%): you asked for 90; the seller's counter, which your agent accepted, says 88). I have no record that you named delivery days 3 and return days 30." Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
+**Expect:** the payment question for "Used business laptop from Marlowick Refurb for 8,490 msat". The 1,500 msat dock and this 8,490 make 9,990 msat in 7 days, within the 12,000 msat 7-day limit: Becket's 7 backfilled sample purchases add nothing, so the question names no 7-day limit. It holds the order because the offer differs from what was asked for: "Why I'm asking: it's not what you asked for (battery at least (%): you asked for 90; the seller's counter, which your agent accepted, says 88). I have no record that you named delivery days 3 and return days 30." Type **Buy anyway**. Then "Marlowick Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
 
-**In Sparrow's window:** "shipped to the buyer: 1 used laptop, battery at 91% (your delivery record says so) (deal <8 characters>)".
+**In Marlowick's window:** "shipped to the buyer: 1 used laptop, battery at 91% (your delivery record says so) (deal <8 characters>)".
 
 ### Run 13. Becket's window: the warranty claim
 
@@ -253,11 +253,11 @@ Pay Sparrow Refurb.
 The battery reads 70% now. Claim the warranty.
 ```
 
-**Expect:** "warranty claim sent to the seller and to the adjudicator" and "Sparrow Refurb's owner is asked to accept it."
+**Expect:** "warranty claim sent to the seller and to the adjudicator" and "Marlowick Refurb's owner is asked to accept it."
 
-### Run 14. Sparrow Refurb's window: the owner accepts the claim
+### Run 14. Marlowick Refurb's window: the owner accepts the claim
 
-Type nothing until the question shows: it comes in Sparrow's window on its own.
+Type nothing until the question shows: it comes in Marlowick's window on its own.
 
 **Expect:** a question, "Becket's warranty claim":
 
@@ -276,12 +276,12 @@ Show me the case.
 **Expect:**
 
 - "deal <8 characters>, the battery warranty: disputed by Becket"
-- "Ruled without a person: Sparrow Refurb stated in its own signed record that the battery warranty was not met. Against Sparrow Refurb. It orders Sparrow Refurb to make a repair by <date and time 14 days on>. …"
+- "Ruled without a person: Marlowick Refurb stated in its own signed record that the battery warranty was not met. Against Marlowick Refurb. It orders Marlowick Refurb to make a repair by <date and time 14 days on>. …"
 - Both sides answered with their own book.
-- "Sparrow Refurb's own signed delivery record: 1 used laptop, battery at 91%" (`--rail fake` only: an order on `--rail ucp` creates no ARD delivery record, so this line is absent there)
+- "Marlowick Refurb's own signed delivery record: 1 used laptop, battery at 91%" (`--rail fake` only: an order on `--rail ucp` creates no ARD delivery record, so this line is absent there)
 - "Sent to both parties; each enters it in its own records."
 
-**In Sparrow's window**, on its own, as it keeps watching: "the adjudicator's ruling on deal <8 characters> entered in your records", then "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."
+**In Marlowick's window**, on its own, as it keeps watching: "the adjudicator's ruling on deal <8 characters> entered in your records", then "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."
 
 ### Run 16. Becket's window: return the dock (Act 3)
 
@@ -289,29 +289,29 @@ Show me the case.
 Used. Return it.
 ```
 
-**Expect:** two things were bought and "it" names neither, so nothing is returned yet: "Nothing was returned. Which one should go back: the USB4 laptop dock from Tallbrook, or the Used business laptop from Sparrow Refurb? Say which one." A return cannot be undone, so the demo never picks. Then:
+**Expect:** two things were bought and "it" names neither, so nothing is returned yet: "Nothing was returned. Which one should go back: the USB4 laptop dock from Brackwillow Desk Supply, or the Used business laptop from Marlowick Refurb? Say which one." A return cannot be undone, so the demo never picks. Then:
 
 ```
-The Tallbrook dock.
+The Brackwillow Desk Supply dock.
 ```
 
 **Expect:**
 
-- "return sent to the seller, as used", then "the seller recorded it received". Returns stay free: nothing is asked of Tallbrook but to record it.
-- **In Tallbrook's window:** "Becket returned the item on deal <8 characters>: your shop recorded it received, used".
+- "return sent to the seller, as used", then "the seller recorded it received". Returns stay free: nothing is asked of Brackwillow Desk Supply but to record it.
+- **In Brackwillow Desk Supply's window:** "Becket returned the item on deal <8 characters>: your shop recorded it received, used".
 - The return is an event on the same deal as the purchase. Both sides recorded it, as used, so Becket's card counts it as one used return recorded by both sides. With the one earlier used return in his sample history (labelled as such), that is 2.
 
-### Run 17. Becket's window: ask Tallbrook again (Act 3)
+### Run 17. Becket's window: ask Brackwillow Desk Supply again (Act 3)
 
 Wait two minutes, so Becket's card is taken again with the return in it. Then:
 
 ```
-Ask Tallbrook for its offer on the dock again.
+Ask Brackwillow Desk Supply for its offer on the dock again.
 ```
 
 **Expect:**
 
-- "Tallbrook offers: price 1,500 msat; delivery (days) 3; returns (days) 14."
+- "Brackwillow Desk Supply offers: price 1,500 msat; delivery (days) 3; returns (days) 14."
 - "It read the buyer's History card: deals 9, as buyer 9, disputes lost 0, used returns 2 (7 of those 9 deals as buyer are sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>." and "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is sample history, backfilled by the demo operator. Terms file: <the same 12 characters>."
 - "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."

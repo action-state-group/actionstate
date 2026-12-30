@@ -445,11 +445,11 @@ def _typed_text(content: str) -> str | None:
     return "\n".join(texts)
 
 
-#: The whole of a message that picks a seller, as the RUNBOOK's do ("Pick Alder Print Co.", "Pick Kestrel Print, the
+#: The whole of a message that picks a seller, as the RUNBOOK's do ("Pick Aldermoss Badge Works", "Pick Kestrelwick Badge Works, the
 #: cheaper one."): a pick verb, the seller's name, and at most ", the cheaper one" or the like. Anything else is no pick of the
 #: person's: capsulectl's card then says the agent picked (evidencebook-skills#1134).
 _PICKS = re.compile(r"\s*(?:(?:ok(?:ay)?|yes)[,.!]?\s+)?(?:please\s+)?(?:pick|choose|go with|order from|buy from)\s+"
-                    r"(?:the\s+)?(?P<name>[a-z]+)(?:\s+print(?:\s+co)?)?(?:\s*,\s*the\s+(?:cheaper|cheapest|other|first|second)\s+one)?\s*[.!]*\s*", re.IGNORECASE)
+                    r"(?:the\s+)?(?P<name>[a-z]+)(?P<rest>(?:\s+(?:badge\s+works|desk\s+supply|refurb))?)(?:\s*,\s*the\s+(?:cheaper|cheapest|other|first|second)\s+one)?\s*[.!]*\s*", re.IGNORECASE)
 _NEGATES = re.compile(r"\b(?:not|no|never|don['’]?t|cannot|can['’]?t)\b", re.IGNORECASE)
 
 
@@ -480,7 +480,10 @@ def typed_pick(earlier: dict, key: str) -> str:
         _log(f"the typed pick could not be looked for: {exc}")
         return ""
     pick = _PICKS.fullmatch(text)
-    if pick and not _NEGATES.search(text) and buyer.named_how(pick["name"], key) and buyer.named_how(text, key):
+    # what follows the first word is that seller's own name or nothing: "Kestrelwick Refurb" names no seller
+    own = " ".join(SELLERS[key]["label"].lower().split()[1:]) if key in SELLERS else ""
+    if (pick and " ".join(pick["rest"].lower().split()) in ("", own) and not _NEGATES.search(text)
+            and buyer.named_how(pick["name"], key) and buyer.named_how(text, key)):
         return text.strip()
     return ""
 
@@ -983,8 +986,8 @@ def _until_paused_or_done(job: _Job):
 STALE_ROUND = "That question ended before it was answered."
 
 
-#: Scenario B (evidencebook#1818) casts Becket and Tallbrook and Sparrow in the parts scenario A's tools name: Maya's
-#: tools are the buyer's, and Alder's and Kestrel's the sellers'.
+#: Scenario B (evidencebook#1818) casts Becket and Brackwillow Desk Supply and Marlowick in the parts scenario A's tools name: Maya's
+#: tools are the buyer's, and Aldermoss's and Kestrelwick's the sellers'.
 _CAST_ROLE = {"maya": BUYER, "alder": tuple(SELLERS)[0], "kestrel": tuple(SELLERS)[-1]}
 
 #: Scenario B's tools are the buyer's and the sellers' only when the cast is scenario B (``ARD_SCENARIO=b``).
@@ -1080,8 +1083,9 @@ def _refusal(exc: BaseException) -> str:
 
 
 def _seller_key(name: str) -> str:
-    key = name.strip().lower().split()[0] if name.strip() else ""
-    if key not in SELLERS:
+    word = name.strip().lower().split()[0] if name.strip() else ""
+    key = next((k for k in SELLERS if word in (k, SELLERS[k]["label"].lower().split()[0])), "")
+    if not key:
         raise ValueError(f"unknown seller {name!r}; the sellers are " + ", ".join(SELLERS[k]["label"] for k in SELLERS))
     return key
 
@@ -1470,7 +1474,7 @@ def ard_show_limit() -> None:
 @_tool("maya")
 def ard_pick(seller: str, said: str = "") -> None:
     """Step 5: seal the pick of ``seller`` ("alder" or "kestrel"), citing every assessment, and open its payment. When
-    Maya named the seller herself, pass her words that named it as ``said``, word for word ("Pick Kestrel Print, the
+    Maya named the seller herself, pass her words that named it as ``said``, word for word ("Pick Kestrelwick Badge Works, the
     cheaper one."): the pick is sealed as hers. Leave ``said`` out only when she left the choice to you: the pick is then
     sealed as yours, and her payment question says you picked. A seller that is not GO ends here: no deal opens and
     nothing is paid. For a GO seller this same call then goes on to the payment, exactly as ard_pay does: the person's
@@ -1829,7 +1833,7 @@ def ard_acp_order(seller: str) -> None:
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))
 def ard_pay(seller: str = "") -> None:
     if not seller.strip():  # a call with no seller reads as a plain line, not the framework's error (#1136)
-        names = " or ".join(v["label"] for v in SELLERS.values()) if SCENARIO == "b" else "Alder or Kestrel"  # A unchanged
+        names = " or ".join(v["label"] for v in SELLERS.values()) if SCENARIO == "b" else "Aldermoss or Kestrelwick"  # A unchanged
         raise RuntimeError(f"Say which seller to pay, {names}. Nothing was paid.")
     s = session()
     key = _seller_key(seller)
@@ -2338,7 +2342,7 @@ _b_words: dict[str, str] = {}
 
 @_tool(*_B_BUYER)
 def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
-    """Ask ``seller`` for its offer on ``product`` (its listed product when empty; Sparrow also lists
+    """Ask ``seller`` for its offer on ``product`` (its listed product when empty; Marlowick also lists
     ``laptop-x1-used``). When Becket asks for another item than his search's, pass his words that asked for it as
     ``said``, word for word ("Ask it for its offer on the used laptop."): a deal on it seals those words as his, not his
     search's. Becket's shared History card goes with it, and his signed yes that the listed price is within the
@@ -2700,7 +2704,7 @@ ANSWER_NOT_FINISHED = "Your shop could not finish acting on your answer. Ask in 
 
 
 def _standing_approval(agent) -> str:
-    """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Tallbrook's), the owner approves
+    """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Brackwillow Desk Supply's), the owner approves
     the file in a dialog, and only their yes seals its digest in the shop's records (:func:`authorize.seal_terms`): a
     file never sealed approves nothing. Asked once per window; nothing for a file already sealed or with no standing
     approval. Prints and returns what the answer did, "" when nothing was asked: the caller passes it to
@@ -2888,7 +2892,7 @@ def ard_return_item(seller: str, condition: str, words: str, item: str = "") -> 
     ``seller`` is "" if the person named no shop: never guess it.
     ``words`` is what the person said, copied exactly, never written for them; they must say used or unused: if the
     person did not, ask them first. When they then only name the item, ``words`` stays their earlier used or unused answer. ``item`` is what the person said naming which item goes back, copied exactly ("The
-    Tallbrook dock."), or "" if they named none: never guess it. With more than one item bought, nothing is returned
+    Brackwillow Desk Supply dock."), or "" if they named none: never guess it. With more than one item bought, nothing is returned
     until ``item`` names one. The return is an event on that deal: the shop records it received, and the two records pair on the History card.
     Returns stay free; only returns both sides record as used count toward a shop's used-returns rule."""
     s = session()

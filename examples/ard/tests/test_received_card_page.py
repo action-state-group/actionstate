@@ -24,7 +24,7 @@ def deals(seller="alder", key=KEY):
 
 
 def test_a_card_signed_by_the_key_of_marys_deal_with_that_seller_is_headed_by_its_name():
-    assert pages.received_holder_name(KEY, "alder", deals()) == "Alder Print Co."
+    assert pages.received_holder_name(KEY, "alder", deals()) == "Aldermoss Badge Works"
 
 
 @pytest.mark.parametrize("signer, held", [("cd" * 32, deals()), (KEY, deals("kestrel")), (KEY, []), ("cd" * 32, [])],
@@ -49,7 +49,7 @@ def test_the_page_model_carries_the_signed_card_and_capsulectls_answer_and_no_ro
     f.write_text(json.dumps(BUNDLE))
     got = pages.received_card_input(f, verified(BUNDLE), seller="alder", deals=deals(), built_at="2026-11-30T19:00:00Z")
     assert got["reader"] == "recipient" and got["audience"] == {"kind": "shared"} and got["rows"] == [] and got["checks"] == []
-    assert got["holder"] == {"name": "Alder Print Co."}
+    assert got["holder"] == {"name": "Aldermoss Badge Works"}
     m = got["machine"]
     assert m["text"] == pages._canonical(BUNDLE) and m["verify"]["bundle_digest"] == hashlib.sha256(m["text"].encode()).hexdigest()
     assert m["verify"]["checks"] == {"producer_signatures": "pass", "checkpoint": "pass", "witnesses": "pass"}
@@ -91,8 +91,8 @@ def test_the_browser_title_names_the_seller_only_when_the_heading_does(monkeypat
     read = types.SimpleNamespace(file=f, signer=KEY)
     named = pages.received_card_page(maya, read, "alder", deals()).read_text()
     plain = pages.received_card_page(maya, read, "alder", []).read_text()
-    assert "<title>History · Alder Print Co.</title>" in named and "<title>History card</title>" in plain
-    assert "Alder Print Co." not in plain
+    assert "<title>History · Aldermoss Badge Works</title>" in named and "<title>History card</title>" in plain
+    assert "Aldermoss Badge Works" not in plain
 
 
 def test_a_received_pages_time_is_its_cards_not_the_time_it_was_drawn(monkeypatch, tmp_path):
@@ -131,10 +131,10 @@ def test_an_invalid_card_claiming_the_deals_key_gets_no_name_in_its_heading_or_i
     monkeypatch.setattr(pages, "home", lambda: tmp_path)
     monkeypatch.setattr(pages, "viewer_script", lambda: "")
     text = pages.received_card_page(maya, types.SimpleNamespace(file=f, signer=KEY), "alder", deals()).read_text()
-    assert "<title>History card</title>" in text and "Alder Print Co." not in text
+    assert "<title>History card</title>" in text and "Aldermoss Badge Works" not in text
 
 
-# A real signed card of Kestrel's from a hand run of the demo (11 deals: the 10 sample deals held, 1 real deal ruled against),
+# A real signed card of Kestrelwick's from a hand run of the demo (11 deals: the 10 sample deals held, 1 real deal ruled against),
 # its single record signed by SAMPLE_KEY.
 CARD = pathlib.Path(__file__).parent / "fixtures" / "kestrel-card-11-deals.json"
 SAMPLE_KEY = json.loads(CARD.read_text())["records"][0]["key_id"]
@@ -375,18 +375,18 @@ def test_another_deployments_seller_has_no_sample_count(monkeypatch, tmp_path):
 def test_a_hosted_card_line_with_samples_says_its_totals_and_that_it_may_hold_samples(tmp_path):
     line = screens.card_line(hosted_read(tmp_path).card, samples=(10, None))
     assert "11 deals" in line and "(this history may include sample data; the signed file does not mark which deals)" in line, line
-    signed = screens.signed_line("Kestrel Print", "kestrel", True, hosted=True, own_deal=True, counted=True, samples="hidden")
-    assert signed == (f"Signed by Kestrel Print and {screens.WITNESS_LINE} These are the seller's own counts. "
+    signed = screens.signed_line("Kestrelwick Badge Works", "kestrel", True, hosted=True, own_deal=True, counted=True, samples="hidden")
+    assert signed == (f"Signed by Kestrelwick Badge Works and {screens.WITNESS_LINE} These are the seller's own counts. "
                       f"{wording.HOSTED_NOT_FINAL_NOTE}")
 
 
 # -- #813: before any deal, the name from the seller's ARD listing -----------------------------------------
 
-LISTED = "History · Kestrel Print (name from its ARD listing, not checked)"
+LISTED = "History · Kestrelwick Badge Works (name from its ARD listing, not checked)"
 SHORT_KEY = f"{SAMPLE_KEY[:8]}…{SAMPLE_KEY[-4:]}"
 PLAIN_SIGNER = f"Signed by key {SHORT_KEY}"
 # capsule-viewer#1090: the key the listing named, in the chat's words for its source
-LISTED_SIGNER = f"{PLAIN_SIGNER}, the key Kestrel Print's ARD listing named when this card was received"
+LISTED_SIGNER = f"{PLAIN_SIGNER}, the key Kestrelwick Badge Works's ARD listing named when this card was received"
 
 
 def drawn_card(monkeypatch, tmp_path, *, listing, deals=(), outcomes=None) -> dict:
@@ -415,25 +415,25 @@ def drawn_card(monkeypatch, tmp_path, *, listing, deals=(), outcomes=None) -> di
 
 
 def test_before_any_deal_a_card_signed_by_the_listed_key_is_headed_with_the_listing_name(monkeypatch, tmp_path):
-    got = drawn_card(monkeypatch, tmp_path, listing=("Kestrel Print", SAMPLE_KEY))
+    got = drawn_card(monkeypatch, tmp_path, listing=("Kestrelwick Badge Works", SAMPLE_KEY))
     assert got["heading"] == LISTED and got["tab"] == LISTED
     assert got["signer"] == LISTED_SIGNER and "As its holder reported." in got["text"]
 
 
-@pytest.mark.parametrize("listing", [None, ("Kestrel Print", KEY)], ids=["no listing", "the listing names another key"])
+@pytest.mark.parametrize("listing", [None, ("Kestrelwick Badge Works", KEY)], ids=["no listing", "the listing names another key"])
 def test_a_card_whose_signer_is_not_the_listed_key_gets_no_listing_name(monkeypatch, tmp_path, listing):
     """The second case is also a card swapped in after a good fetch: valid, but not signed by the key the listing named."""
     got = drawn_card(monkeypatch, tmp_path, listing=listing)
-    assert got["heading"] == "History card" and got["tab"] == "History card" and "Kestrel Print" not in got["text"]
+    assert got["heading"] == "History card" and got["tab"] == "History card" and "Kestrelwick Badge Works" not in got["text"]
     assert got["signer"] == PLAIN_SIGNER
 
 
 def test_after_a_deal_the_name_from_mayas_own_record_wins(monkeypatch, tmp_path):
-    got = drawn_card(monkeypatch, tmp_path, listing=("Kestrel Listed", SAMPLE_KEY), deals=deals("kestrel", SAMPLE_KEY))
-    assert got["heading"] == "History · Kestrel Print" and got["tab"] == got["heading"]
-    assert "ARD listing" not in got["text"] and "Kestrel Listed" not in got["text"]
+    got = drawn_card(monkeypatch, tmp_path, listing=("Kestrelwick Listed", SAMPLE_KEY), deals=deals("kestrel", SAMPLE_KEY))
+    assert got["heading"] == "History · Kestrelwick Badge Works" and got["tab"] == got["heading"]
+    assert "ARD listing" not in got["text"] and "Kestrelwick Listed" not in got["text"]
     # viewer 0.43.1 says under the heading that the name is Maya's record's, not the signed card's
-    assert got["signer"] == (f"{PLAIN_SIGNER}. The signed card does not carry the name Kestrel Print; "
+    assert got["signer"] == (f"{PLAIN_SIGNER}. The signed card does not carry the name Kestrelwick Badge Works; "
                              "that comes from this page's own record.")
 
 
@@ -443,9 +443,9 @@ def test_the_page_model_gives_the_listings_key_with_its_name_and_only_with_it():
     def got(listing, **kw):
         return pages.received_card_input(CARD, verified(doc), seller="kestrel", deals=kw.get("deals", []),
                                          built_at="2026-12-03T02:00:00Z", listing=listing)["holder"]
-    assert got(("Kestrel Print", SAMPLE_KEY)) == {"listed_name": "Kestrel Print", "listed_key": SAMPLE_KEY}
-    assert got(("Kestrel Print", KEY)) == got(("  ", SAMPLE_KEY)) == got(None) == {}
-    assert got(("Kestrel Print", SAMPLE_KEY), deals=deals("kestrel", SAMPLE_KEY)) == {"name": "Kestrel Print"}
+    assert got(("Kestrelwick Badge Works", SAMPLE_KEY)) == {"listed_name": "Kestrelwick Badge Works", "listed_key": SAMPLE_KEY}
+    assert got(("Kestrelwick Badge Works", KEY)) == got(("  ", SAMPLE_KEY)) == got(None) == {}
+    assert got(("Kestrelwick Badge Works", SAMPLE_KEY), deals=deals("kestrel", SAMPLE_KEY)) == {"name": "Kestrelwick Badge Works"}
 
 
 def test_a_listing_key_spelled_in_upper_case_is_sent_in_the_lower_case_the_viewer_takes(tmp_path):
@@ -454,11 +454,11 @@ def test_a_listing_key_spelled_in_upper_case_is_sent_in_the_lower_case_the_viewe
     f = tmp_path / "card.json"
     f.write_text(json.dumps(upper))
     got = pages.received_card_input(f, verified(upper), seller="kestrel", deals=[], built_at="2026-12-03T02:00:00Z",
-                                    listing=("Kestrel Print", KEY.upper()))
-    assert got["holder"] == {"listed_name": "Kestrel Print", "listed_key": KEY}
+                                    listing=("Kestrelwick Badge Works", KEY.upper()))
+    assert got["holder"] == {"listed_name": "Kestrelwick Badge Works", "listed_key": KEY}
 
 
-@pytest.mark.parametrize("name", [42, None, "", "  ", "\U0001F980" * 101, "\ud800", "Kestrel\u202e", "\u2067Kestrel"],
+@pytest.mark.parametrize("name", [42, None, "", "  ", "\U0001F980" * 101, "\ud800", "Kestrelwick\u202e", "\u2067Kestrel"],
                          ids=["a number", "none", "empty", "blank", "past 200 UTF-16 units", "a lone surrogate",
                               "a direction override", "a direction isolate"])
 def test_a_listing_name_that_cannot_head_the_page_is_left_out(name):
@@ -479,7 +479,7 @@ def test_a_card_that_does_not_verify_under_one_key_gets_no_listing_name(tmp_path
     f = tmp_path / "card.json"
     f.write_text(json.dumps(doc))
     got = pages.received_card_input(f, verified(doc, **over), seller="alder", deals=[], built_at="2026-11-30T19:00:00Z",
-                                    listing=("Alder Print Co.", KEY))
+                                    listing=("Aldermoss Badge Works", KEY))
     assert got["holder"] == {} and got["surface"] == "neutral"
 
 

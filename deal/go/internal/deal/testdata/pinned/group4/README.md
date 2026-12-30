@@ -76,4 +76,4 @@ cp /tmp/pg4-main-out/*.json deal/go/internal/deal/testdata/pinned/group4/
 
 ## Findings observed on `deal/go/v0.51.0` (and `main`, pinned as-is)
 
-- In `deal_v1_settle.go` (`settlePayee`), sealing a Lightning preimage proof (`--preimage-file`) calls `s.v1Step(in.dealID, events, ev, false)` -> `buildDealRecord` (`deal_profile.go:1001`), which indexes `events[0].Digest` and panics (`index out of range [0] with length 0`) if the seller has not sealed an opening/intent step in its journal first (tracked in actionstate#4258).
+- In `deal_v1_settle.go` (`settlePayee`), sealing a Lightning preimage proof (`--preimage-file`) calls `s.v1Step(in.dealID, events, ev, false)` -> `buildDealRecord` (`deal_profile.go:1001`), which indexes `events[0].Digest` and panics (`index out of range [0] with length 0`) if the seller has not sealed an opening/intent step in its journal first (actionstate#4258; since fixed: `settlePayee` refuses before sealing and names the missing step).

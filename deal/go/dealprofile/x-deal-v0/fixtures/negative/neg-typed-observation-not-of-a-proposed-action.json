@@ -22,7 +22,7 @@
     "prev": {
       "type": "record",
       "digest_alg": "SHA-256",
-      "digest": "f4adcd4f0099d371993c57685d2936f909eeeead36bf16fbb746062c86197fc9"
+      "digest": "d2d70f0bec0990f455db4381cb15b32af6bd52f2f03f221e42753046eb7b1be2"
     },
     "chain_root": {
       "type": "record",

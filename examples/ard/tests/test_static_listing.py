@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from test_coined_names import OLD
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
@@ -39,7 +40,7 @@ def sellers():
     for name, source in SOURCES.items():
         policy = json.dumps({"seller": name}).encode()
         octets = signed_commitment(policy)
-        seller = {"label": {"alder": "Alder Print Co.", "kestrel": "Kestrel Print"}[name], "item": "200 badges",
+        seller = {"label": {"alder": "Aldermoss Badge Works", "kestrel": "Kestrelwick Badge Works"}[name], "item": "200 badges",
                   "price_msat": 2000, "product": "badges-200", "catalog_url": "http://127.0.0.1:47481/catalog/x.json"}
         doc = json.loads(octets)
         pages[source + ard.WELL_KNOWN] = json.dumps(ard.manifest(name, seller, doc, source)).encode()
@@ -70,7 +71,7 @@ def test_the_tree_holds_the_sellers_own_bytes_under_public_names(sellers):
     assert 2 <= len(alder["representativeQueries"]) <= 5
     assert alder["x-demo-offer"] == {"item": "200 badges", "price_msat": 2000, "currency": "msat"}
     text = files[".well-known/ard.json"].decode()
-    assert "Kestrel Print" not in text and "Alder Print" not in text and ".test" not in text and "127.0.0.1" not in text and "yzhang" not in text
+    assert not OLD.search(text) and ".test" not in text and "127.0.0.1" not in text and "yzhang" not in text
 
 
 def test_the_buyers_lookup_accepts_the_tree(sellers, monkeypatch):
@@ -146,4 +147,4 @@ def test_two_sellers_naming_one_policy_address_with_different_policies_are_refus
 
 def test_a_sellers_own_catalog_names_it_as_host(sellers):
     own = json.loads(sellers["https://kestrel.invalid" + ard.WELL_KNOWN])
-    assert own["host"] == {"displayName": "Kestrel Print"}
+    assert own["host"] == {"displayName": "Kestrelwick Badge Works"}

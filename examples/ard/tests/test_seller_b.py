@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Scenario B's seller over a real capsulectl-deal (evidencebook#1818; design note §3.3 steps 3 and 3a): Tallbrook's opening
-offer with per-buyer terms, a counter declined with the offer that stands, one agreed under standing approval, Sparrow's
+"""Scenario B's seller over a real capsulectl-deal (evidencebook#1818; design note §3.3 steps 3 and 3a): Brackwillow Desk Supply's opening
+offer with per-buyer terms, a counter declined with the offer that stands, one agreed under standing approval, Marlowick's
 owner asked, and the buyer agreeing first to a seller's offer."""
 from __future__ import annotations
 
@@ -175,7 +175,7 @@ def test_sparrow_counters_at_its_counter_at_with_the_owners_yes(world):
 
 
 def _limits_in(doc) -> list:
-    """Every value in ``doc``, under any key, that is one of Sparrow's bounds, and every sentence that states one."""
+    """Every value in ``doc``, under any key, that is one of Marlowick's bounds, and every sentence that states one."""
     bounds = set(ot.load(sb.TERMS_DIR / "sparrow.md").bounds["laptop-x1-used"].limits.values())
     if isinstance(doc, dict):
         return [x for v in doc.values() for x in _limits_in(v)]
@@ -287,7 +287,7 @@ def test_the_buyer_agrees_first_to_a_seller_offer_and_the_seller_then_agrees(wor
 
 
 def test_an_owner_yes_after_the_buyer_accepted_the_standing_offer_agrees_nothing_more(world):
-    # one agreement per thread (Codex on #1920): Becket accepts Sparrow's offer while its owner is still asked
+    # one agreement per thread (Codex on #1920): Becket accepts Marlowick's offer while its owner is still asked
     home, becket, _, sparrow, *_ = world
     opening = _ask(home, becket, sparrow, "laptop-x1-used")
     c = _counter(home, becket, sparrow, opening, {"warranty_days": 60})
@@ -326,7 +326,7 @@ def test_the_delivery_is_due_after_the_agreed_delivery_days_and_the_warranty_run
 
 
 def test_a_seller_ships_the_product_its_deal_sold(monkeypatch):
-    # Codex on #1920: Sparrow lists the dock too, and a dock sold is a dock shipped, not its laptop
+    # Codex on #1920: Marlowick lists the dock too, and a dock sold is a dock shipped, not its laptop
     monkeypatch.setattr(flow, "SELLERS", {"sparrow": {"observed": "delivered:laptop_1_of_1_battery_91",
                                                       "shipped": "1 used laptop, battery at 91%", "states": {}}})
     products = {"d-dock": "dock-usb4", "d-laptop": "laptop-x1-used"}

@@ -279,8 +279,8 @@ def test_the_generated_seller_and_buyer_recipes_say_the_runs_prices_and_unit(rai
     assert "msat" not in seller.split("Follow the")[0] or unit == "msat"
 
 
-@pytest.mark.parametrize("rail,want", [(None, ["Alder Print Co.: product badges-200, 200 conference badges, delivered by Friday, 2 sat"]),
-                                       ("ucp", ["Alder Print Co.: product badges-200, 200 conference badges, delivered by Friday, $240.00"])])
+@pytest.mark.parametrize("rail,want", [(None, ["Aldermoss Badge Works: product badges-200, 200 conference badges, delivered by Friday, 2 sat"]),
+                                       ("ucp", ["Aldermoss Badge Works: product badges-200, 200 conference badges, delivered by Friday, $240.00"])])
 def test_the_catalog_monitor_lists_the_runs_prices_and_needs_no_checkout(rail, want):
     """feeds.py is read by standalone monitors: no ARD_EVIDENCEBOOK, so no party import (#2027, Codex)."""
     code = ("import feeds, cast; print('\\n'.join(feeds.catalog_lines(cast.catalog(), lambda s: cast.SELLERS[s]['label'])))")

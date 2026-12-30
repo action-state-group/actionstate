@@ -9,9 +9,9 @@
                                    # (with ARD_ADJUDICATOR_URL set here and on the sellers: a short delivery is disputed)
     python demo.py reset           # stop the demo's processes, forget the home, clear Goose's recipe trust
 
-Deal 1: Maya picks Kestrel Print, the cheaper seller; Kestrel's own delivery record says 150 of 200 badges; Maya
-disputes; the demo's adjudicator rules against Kestrel. Deal 2: Kestrel's card counts the lost dispute, Maya's own
-records hold the ruling, and Maya buys from Alder Print Co. The Goose windows run the same story (RUNBOOK.md); this
+Deal 1: Maya picks Kestrelwick Badge Works, the cheaper seller; Kestrelwick's own delivery record says 150 of 200 badges; Maya
+disputes; the demo's adjudicator rules against Kestrelwick. Deal 2: Kestrelwick's card counts the lost dispute, Maya's own
+records hold the ruling, and Maya buys from Aldermoss Badge Works. The Goose windows run the same story (RUNBOOK.md); this
 script runs it in one terminal, each dialog asked at the prompt. The environment each command needs is listed at the
 end of --help."""
 from __future__ import annotations

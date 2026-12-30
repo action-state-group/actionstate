@@ -2358,7 +2358,7 @@ def regen():
     rules = {"evaluator": "capsulectl deal check", "materiality_digest": materiality, "rules": [
         {"question": "asked", "rules": ["promised_ask", "agent_picked", "unattributed_pick", "not_asked", "over_limit", "under_floor"]},
         {"question": "who", "rules": ["payee_or_contact_changed", "first_disclosure"]},
-        {"question": "terms", "rules": ["terms_changed"]},
+        {"question": "terms", "rules": ["terms_changed", "account_not_agreed"]},
         {"question": "recourse", "rules": ["recourse_changed", "irreversible_rail"]},
         {"question": "safety", "rules": ["pay_before_seeing", "credentials_requested", "verification_code_request",
                                          "off_platform_early", "domain_recent", "materiality_changed",

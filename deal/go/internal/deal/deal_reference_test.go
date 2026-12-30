@@ -62,7 +62,7 @@ func TestACheckSealedWithAnAccountAsItsReferenceIsRunAgainAndSettles(t *testing.
 		out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+ref+`"`)))
 		id := out["check_id"].(string)
 		if out["verdict"] != "pass" {
-			dealRun(t, "approve", "--deal", dealID, "--check", id, "--text", "yes")
+			dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", id, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, out["card"].(string)))
 		}
 		return id
 	}
@@ -124,7 +124,7 @@ func TestASentPaymentsAccountInAnEarlierStepIsNotRepeated(t *testing.T) {
 	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+account+`"`)))
 	id := out["check_id"].(string)
 	if out["verdict"] != "pass" {
-		dealRun(t, "approve", "--deal", dealID, "--check", id, "--text", "yes")
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", id, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, out["card"].(string)))
 	}
 	dealRun(t, "settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", shop)
 	refuseAccountReferences = true

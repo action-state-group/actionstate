@@ -13,7 +13,7 @@
       "prev": {
         "type": "deal-record",
         "digest_alg": "SHA-256",
-        "digest": "d28d3ae255d488a1625be60d005b8474bfbb8e08689a9562124dfefe4d4e9f67"
+        "digest": "6e6c0fe52e0dd320b5ec27002e137f5959ad6dad3c269363211b24be0ebeaebb"
       },
       "baseline_ref": {
         "type": "deal-record",
@@ -25,7 +25,7 @@
           "rel": "unposts",
           "type": "deal-record",
           "digest_alg": "SHA-256",
-          "digest": "d28d3ae255d488a1625be60d005b8474bfbb8e08689a9562124dfefe4d4e9f67"
+          "digest": "6e6c0fe52e0dd320b5ec27002e137f5959ad6dad3c269363211b24be0ebeaebb"
         }
       ]
     },
@@ -33,5 +33,5 @@
       "platform": "marketplace.example"
     }
   },
-  "expected_digest": "3c798e1da776c61c454329c625842baeed3a9e4c2b7129f24cd629ae2c4e09a0"
+  "expected_digest": "3390ee59f6c63cdaf034f155293e19f20f1b3205351c6da5e0664175c8807c26"
 }

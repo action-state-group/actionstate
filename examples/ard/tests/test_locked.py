@@ -116,8 +116,8 @@ def test_the_lock_has_no_quiet_mechanism_left():
 
 
 @pytest.mark.parametrize("role,tool_line", [("adjudicator", "Ruled without a person"),
-                                            ("kestrel", "Kestrel Print: your own History card"),
-                                            ("alder", "Alder Print Co.: your own History card"),
+                                            ("kestrel", "Kestrelwick Badge Works: your own History card"),
+                                            ("alder", "Aldermoss Badge Works: your own History card"),
                                             ("maya", "Your History card")])
 def test_every_windows_cli_output_reaches_the_adapter_untouched(tmp_path, role, tool_line):
     """claude-locked replaces itself with the CLI, so the agent's own text, its thinking and the tool's result all

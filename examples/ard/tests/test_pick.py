@@ -45,25 +45,31 @@ class FakeMaya:
 
 
 @pytest.mark.parametrize("words,seller,named", [
-    ("Pick Kestrel Print, the cheaper one.", "kestrel", True),
-    ("Pick Alder Print Co.", "alder", True),
-    ("alder please", "alder", True),
+    ("Pick Kestrelwick Badge Works, the cheaper one.", "kestrel", True),
+    ("Pick Aldermoss Badge Works", "alder", True),
+    ("aldermoss please", "alder", True),
     ("the cheaper one", "kestrel", False),  # no seller named: the agent's pick
-    ("Choose between Alder and Kestrel yourself.", "alder", False),  # two sellers named
-    ("Not Alder; pick Kestrel.", "alder", False),
-    ("Pick Kestrel Print.", "alder", False),  # another seller
-    ("Print", "kestrel", False),  # a word both labels share names neither
+    ("Choose between Aldermoss and Kestrelwick yourself.", "alder", False),  # two sellers named
+    ("Not Aldermoss; pick Kestrelwick.", "alder", False),
+    ("Pick Kestrelwick Badge Works.", "alder", False),  # another seller
+    ("Badge", "kestrel", False),  # a word both labels share names neither
     # #572: one close misspelling of one seller's name word is her pick of it
-    ("ok go with kestral", "kestrel", True),
-    ("Kestrell please", "kestrel", True),
-    ("go with aldr", "alder", True),
+    ("ok go with kestrelwik", "kestrel", True),
+    ("Kestrellwick please", "kestrel", True),
+    ("go with aldermos", "alder", True),
     ("go with ald", "alder", False),  # under 4 letters: too short to be close
-    ("go with alter", "alder", True),
-    ("go with older", "alder", False),  # a different first letter is another word
-    ("kestral and alder", "kestrel", False),  # a misspelling and another seller: two sellers named
-    ("go with kestrl", "alder", False),  # close to the other seller only
+    ("go with aldermass", "alder", True),
+    ("go with oldermoss", "alder", False),  # a different first letter is another word
+    ("kestrelwik and aldermoss", "kestrel", False),  # a misspelling and another seller: two sellers named
+    ("go with kestrelwck", "alder", False),  # close to the other seller only
     ("keystone", "kestrel", False),  # nothing close
-    ("go with kestral print", "kestrel", True),  # "Print" is both labels' word: it names neither
+    ("go with kestrelwik badge", "kestrel", True),  # "Badge" is both labels' word: it names neither
+    ("Pick Kestrelwick Refurb", "kestrel", False),  # another seller's name after this one's: which did she mean
+    ("go with Aldermoss Desk Supply", "alder", False),
+    ("Pick Aldermoss, my desk needs it", "alder", True),
+    ("Pick Aldermoss. Desk delivery please.", "alder", True),  # the next sentence's word is not part of the name
+    ("Aldermoss, desk delivery", "alder", True),
+    ("Pick Kestrelwik Refurb.", "kestrel", False),  # a misspelled first word crosses names too
 ])
 def test_her_words_are_her_pick_only_when_they_name_that_seller_alone(words, seller, named):
     assert buyer.names_only(words, seller) is named
@@ -73,7 +79,7 @@ def _assessment(verdict="GO"):
     return types.SimpleNamespace(price_msat=1000, verdict=verdict, record_id="assess-1", pack_digest="p", cap_msat=None)
 
 
-@pytest.mark.parametrize("said,by", [("Pick Kestrel Print, the cheaper one.", "maya"), ("", "agent")])
+@pytest.mark.parametrize("said,by", [("Pick Kestrelwick Badge Works, the cheaper one.", "maya"), ("", "agent")])
 def test_the_sealed_pick_names_who_picked(said, by):
     maya = FakeMaya()
     buyer.seal_pick(maya, "k" * 64, _assessment(), [], said)
@@ -82,7 +88,7 @@ def test_the_sealed_pick_names_who_picked(said, by):
     assert st.get("said") == (said or None)
 
 
-@pytest.mark.parametrize("picked", ["Pick Kestrel Print, the cheaper one.", ""])
+@pytest.mark.parametrize("picked", ["Pick Kestrelwick Badge Works, the cheaper one.", ""])
 def test_her_pick_is_sealed_after_her_ask_with_the_checks_own_item(picked):
     """purchase.md, "The user picked from options": the opening intent holds her ask and her limit; her pick follows as
     its own intent, her words and the item exactly as the check writes it. The agent's pick seals no such intent."""
@@ -120,12 +126,12 @@ def session(monkeypatch):
     return s
 
 
-@pytest.mark.parametrize("said", ["Pick Kestrel Print, the cheaper one.", ""])
+@pytest.mark.parametrize("said", ["Pick Kestrelwick Badge Works, the cheaper one.", ""])
 def test_the_pick_travels_from_ard_pick_to_the_payment(session, said):
     """The words ard_pick takes reach the payment, on every ard_pay for that pick (a retry after a no included); with
     none, the payment carries none, so the card says the agent picked."""
     out = ds.ard_pick("kestrel", said)
-    assert "REFUSED" not in out and "Going with Kestrel Print" in out, out
+    assert "REFUSED" not in out and "Going with Kestrelwick Badge Works" in out, out
     assert session.picked == {"kestrel": said}
     assert session.maya.noted[-1][1]["by"] == ("maya" if said else "agent")
     assert session.paid == [("kestrel", said)]  # ard_pick alone asks the payment (#1133)
@@ -134,29 +140,29 @@ def test_the_pick_travels_from_ard_pick_to_the_payment(session, said):
 
 
 def test_words_that_do_not_name_the_seller_alone_are_refused_and_seal_nothing(session):
-    out = ds.ard_pick("alder", "Choose between Alder and Kestrel yourself.")
+    out = ds.ard_pick("alder", "Choose between Aldermoss and Kestrelwick yourself.")
     assert out.startswith("REFUSED") and "Those words don't match one seller, so no seller was picked." in out, out
     assert session.maya.noted == [] and session.picked == {}
 
 
 def test_a_misspelled_name_is_taken_and_the_full_name_said_back(session):
-    out = ds.ard_pick("kestrel", "ok go with kestral")
-    assert "REFUSED" not in out and "Going with Kestrel Print at " in out, out
+    out = ds.ard_pick("kestrel", "ok go with kestrelwik")
+    assert "REFUSED" not in out and "Going with Kestrelwick Badge Works at " in out, out
     assert out.count("Going with") == 1, out  # #584: the misspelling's line and the pick line are one (Sherlock2)
-    assert session.picked == {"kestrel": "ok go with kestral"}  # her own words are what is sealed
+    assert session.picked == {"kestrel": "ok go with kestrelwik"}  # her own words are what is sealed
     assert session.maya.noted[-1][1]["by"] == "maya"
-    right = ds.ard_pick("kestrel", "Pick Kestrel Print.")  # spelled right: the same one line, no second echo
+    right = ds.ard_pick("kestrel", "Pick Kestrelwick Badge Works.")  # spelled right: the same one line, no second echo
     assert right.count("Going with") == 1 and "?" not in right, right
 
 
 def test_a_refused_pick_lists_the_sellers(session):
     out = ds.ard_pick("kestrel", "keystone please")
-    assert out.startswith("REFUSED") and "The sellers are Alder Print Co. and Kestrel Print." in out, out
+    assert out.startswith("REFUSED") and "The sellers are Aldermoss Badge Works and Kestrelwick Badge Works." in out, out
     assert session.maya.noted == []
 
 
 def test_a_new_search_clears_the_pick_and_its_words(session, monkeypatch):
-    ds.ard_pick("kestrel", "Pick Kestrel Print.")
+    ds.ard_pick("kestrel", "Pick Kestrelwick Badge Works.")
     # finder.find reads DNS and the wire: stub it, or another test's env on the same worker can fail the search (#1767)
     monkeypatch.setattr(ds.finder, "find", lambda *a, **k: ds.finder.Found([], "registry", [], "registry"))
     monkeypatch.setattr(buyer, "record_search", lambda *a: None)
@@ -167,34 +173,36 @@ def test_a_new_search_clears_the_pick_and_its_words(session, monkeypatch):
 def test_ard_pay_without_a_seller_is_a_plain_line(session):
     """evidencebook-skills#1136: through the registered tool, not the Python function."""
     out = asyncio.run(ds.server.call_tool("ard_pay", {}))
-    assert "Say which seller to pay, Alder or Kestrel. Nothing was paid." in str(out), out
+    assert "Say which seller to pay, Aldermoss or Kestrelwick. Nothing was paid." in str(out), out
     assert session.paid == []
 
 
 def test_a_typed_pick_the_agent_left_out_of_said_is_sealed_as_hers(session, monkeypatch):
     """evidencebook-skills#1134."""
-    monkeypatch.setattr(ds, "typed_pick", lambda meta, key: "Pick Kestrel Print, the cheaper one.")
+    monkeypatch.setattr(ds, "typed_pick", lambda meta, key: "Pick Kestrelwick Badge Works, the cheaper one.")
     ds.ard_pick("kestrel")
     assert session.maya.noted[-1][1]["by"] == "maya"
-    assert session.paid == [("kestrel", "Pick Kestrel Print, the cheaper one.")]
+    assert session.paid == [("kestrel", "Pick Kestrelwick Badge Works, the cheaper one.")]
 
 
 @pytest.mark.parametrize("typed,key,hers", [
-    ("Pick Kestrel Print, the cheaper one.", "kestrel", True),
-    ("Pick Alder Print Co.", "alder", True),
-    ("ok go with kestral", "kestrel", True),
-    ("Pick Alder Print Co.", "kestrel", False),
-    ("Don't pick Kestrel", "kestrel", False),
-    ("Which is cheaper, Kestrel?", "kestrel", False),
-    ("Pick whichever of Alder or Kestrel is cheaper", "kestrel", False),
-    ("Pick whichever seller you recommend. How much is Kestrel?", "kestrel", False),
-    ("Pick a seller like Kestrel.", "kestrel", False),
-    ("Pick Kestrel's closest competitor.", "kestrel", False),
-    ("Pick Kestrel-like sellers.", "kestrel", False),
-    ("Pick Kestrel or tell me about Alder.", "kestrel", False),
-    ("Pick Kestrel, if I approve it later.", "kestrel", False),
-    ("Pick Kestrel, or choose whichever seller you recommend.", "kestrel", False),
-    ("Okay, pick Kestrel Print.", "kestrel", True),
+    ("Pick Kestrelwick Badge Works, the cheaper one.", "kestrel", True),
+    ("Pick Aldermoss Badge Works", "alder", True),
+    ("ok go with kestrelwik", "kestrel", True),
+    ("Pick Aldermoss Badge Works", "kestrel", False),
+    ("Don't pick Kestrelwick", "kestrel", False),
+    ("Which is cheaper, Kestrelwick?", "kestrel", False),
+    ("Pick whichever of Aldermoss or Kestrelwick is cheaper", "kestrel", False),
+    ("Pick whichever seller you recommend. How much is Kestrelwick?", "kestrel", False),
+    ("Pick a seller like Kestrelwick.", "kestrel", False),
+    ("Pick Kestrelwick's closest competitor.", "kestrel", False),
+    ("Pick Kestrelwick-like sellers.", "kestrel", False),
+    ("Pick Kestrelwick or tell me about Aldermoss.", "kestrel", False),
+    ("Pick Kestrelwick, if I approve it later.", "kestrel", False),
+    ("Pick Kestrelwick, or choose whichever seller you recommend.", "kestrel", False),
+    ("Okay, pick Kestrelwick Badge Works.", "kestrel", True),
+    ("Pick Kestrelwick Refurb.", "kestrel", False),  # another seller's second word: no seller's name
+    ("Pick Aldermoss Desk Supply", "alder", False),
 ])
 def test_only_a_pick_naming_that_seller_alone_is_taken_from_the_chat(tmp_path, monkeypatch, typed, key, hers):
     """The latest typed message of the chat the assessment ran in; another chat's and an older message never count."""
@@ -202,12 +210,12 @@ def test_only_a_pick_naming_that_seller_alone_is_taken_from_the_chat(tmp_path, m
     db.parent.mkdir(parents=True)
     con = sqlite3.connect(db)
     con.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, session_id TEXT, role TEXT, content_json TEXT)")
-    rows = [("mine", "user", [{"type": "text", "text": "Pick Kestrel Print."}]),
+    rows = [("mine", "user", [{"type": "text", "text": "Pick Kestrelwick Badge Works."}]),
             ("mine", "assistant", [{"type": "toolRequest", "id": "assess-1"}]),
             ("mine", "user", [{"type": "text", "text": typed}]),
             ("mine", "user", [{"type": "toolResponse", "id": "x"}]),
             ("mine", "user", [{"type": "text", "text": "<turn-context>now</turn-context>"}]),
-            ("other", "user", [{"type": "text", "text": "Pick Kestrel Print."}])]
+            ("other", "user", [{"type": "text", "text": "Pick Kestrelwick Badge Works."}])]
     con.executemany("INSERT INTO messages (session_id, role, content_json) VALUES (?, ?, ?)",
                     [(a, b, json.dumps(c)) for a, b, c in rows])
     con.commit()

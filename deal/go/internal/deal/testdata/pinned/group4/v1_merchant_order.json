@@ -332,8 +332,8 @@
     {
       "name": "counterparty_held_email_in_ref_refused",
       "error_kind": "ErrInput",
-      "error": "refusing to write the shared copy: the page would carry a private value",
-      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+      "error": "refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in step 0 (open). A sealed step cannot be changed",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in step 0 (open). A sealed step cannot be changed"
     },
     {
       "name": "counterparty_held_email_allowed_when_in_own"
@@ -341,14 +341,14 @@
     {
       "name": "counterparty_held_phone_in_ref_refused",
       "error_kind": "ErrInput",
-      "error": "refusing to write the shared copy: the page would carry a private value",
-      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+      "error": "refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in step 0 (open), step 0 (evidence). A sealed step cannot be changed",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in step 0 (open), step 0 (evidence). A sealed step cannot be changed"
     },
     {
       "name": "counterparty_email_body_otp_refused",
       "error_kind": "ErrInput",
-      "error": "refusing to write the shared copy: the page would carry a private value",
-      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+      "error": "refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in step 0 (evidence). A sealed step cannot be changed",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in step 0 (evidence). A sealed step cannot be changed"
     },
     {
       "name": "counterparty_card_in_origin_refused",
@@ -368,8 +368,8 @@
     {
       "name": "adjudicator_independent_msg_code_refused",
       "error_kind": "ErrInput",
-      "error": "refusing to write the shared copy: the page would carry a private value",
-      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+      "error": "refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in step 0 (message). A sealed step cannot be changed",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value: a payment's reference repeats one held in step 0 (message). A sealed step cannot be changed"
     },
     {
       "name": "audit_clean_order"

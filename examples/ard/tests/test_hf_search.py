@@ -45,7 +45,7 @@ def test_sends_the_stand_in_body_and_prints_raw_results():
     assert seen == [("/search", {"query": {"text": "conference badges print"}, "federation": "none", "pageSize": 3})]
     text = "\n".join(lines)
     assert "Paper2Poster" in text and "score 33" in text
-    assert "No Alder or Kestrel entry is there" in text
+    assert "No Aldermoss or Kestrelwick entry is there" in text
 
 
 def closed_url() -> str:

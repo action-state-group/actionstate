@@ -2665,6 +2665,9 @@ func dealCheckCommand() *cobra.Command {
 			if snap.Action == "pay" && rail == "" {
 				return cli.InputError(`a pay check needs the way it is paid: "recourse": {"rail": ..., "refundable": ...}`)
 			}
+			if err := checkStatedAccount(snap, legState, rail); err != nil {
+				return err
+			}
 			if err := checkAuthorizedMax(snap, legState.wayToPay().Rail); err != nil {
 				return err
 			}

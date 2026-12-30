@@ -404,6 +404,7 @@ func (g *accountGate) check(data []byte) error {
 			return cli.InputError("refusing to write the copy: it carries the value the offer's account digest was made under")
 		}
 	}
+	data = withoutEncoded(data)
 	if g.pastRefs {
 		// An offer's own number goes in no record, a payment reference
 		// included (actionstate#3842).

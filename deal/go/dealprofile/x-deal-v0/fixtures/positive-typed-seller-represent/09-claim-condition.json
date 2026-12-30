@@ -13,7 +13,7 @@
       "prev": {
         "type": "deal-record",
         "digest_alg": "SHA-256",
-        "digest": "beb4b399c046d6c5af2a46321bf235998831c098ffb6ae2b93f64e1083f4342e"
+        "digest": "2f2b67fb31a104158e7296e571886c73bc15a5169cc092c9e3512dc179150a1d"
       },
       "baseline_ref": {
         "type": "deal-record",
@@ -27,5 +27,5 @@
       "class": "condition"
     }
   },
-  "expected_digest": "f047708b85a6425b46506be5f08a5032deae696d19683ebfdfbf8e1d5b271c41"
+  "expected_digest": "04e4861a084b928a0035c4e0d1f5c11c4db21ae18596210ca76df8971a8899a5"
 }
