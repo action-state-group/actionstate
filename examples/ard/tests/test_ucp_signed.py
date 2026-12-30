@@ -30,7 +30,7 @@ def _placed(store, tmp_path, create, complete):  # noqa: F811
 
 
 def test_a_placed_order_keeps_both_signatures_and_they_check_again(store, tmp_path, capsys):  # noqa: F811
-    path, doc = _placed(store, tmp_path, _request({"checkout": {"line_items": []}}), _request({"payment": "sekret-credential"}))
+    path, doc = _placed(store, tmp_path, _request({"params": {"arguments": {"checkout": {"line_items": []}}}}), _request({"payment": "sekret-credential"}))
     create, complete = doc["requests"]
     assert [create["tool"], complete["tool"]] == ["create_checkout", "complete_checkout"]
     assert signed.check(create) == signed.check(complete) == "good"
@@ -44,7 +44,10 @@ def test_a_placed_order_keeps_both_signatures_and_they_check_again(store, tmp_pa
 @pytest.mark.parametrize("body", [
     {"checkout": {"payment": {"credential": "sekret-credential"}}},
     {"meta": {"access_token": "sekret-token"}},
-    b'{"a": {"token": "sekret-first"}, "a": 1}',  # a repeated member hides nothing
+    {"meta": {"authorization": "Bearer sekret-bearer"}},
+    {"meta": {"profile": "Bearer sekret-in-a-known-member"}},
+    {"meta": {"profile": "https://a.example/p?access_token=sekret-query"}},
+    b'{"meta": {"x": "sekret-first", "x": "https://sekret@a.example"}}',  # a repeated member hides nothing
     b"not json sekret",
 ])
 def test_a_create_body_that_may_hold_a_secret_is_not_kept(store, tmp_path, body):  # noqa: F811
@@ -67,6 +70,18 @@ def test_a_tampered_entry_is_bad(store, tmp_path, change):  # noqa: F811
     assert signed.check(doc["requests"][0]).startswith("bad")
     path.write_text(json.dumps(doc))
     assert signed.main([str(path)]) == 1
+
+
+def test_a_request_to_a_url_with_a_query_is_not_kept(store, tmp_path):  # noqa: F811
+    asked = {**_request({}), "target": URL + "?access_token=sekret-url"}
+    path, doc = _placed(store, tmp_path, asked, asked)
+    assert [r["signature"] for r in doc["requests"]] == ["not kept", "not kept"]
+    assert "sekret" not in path.read_text() and signed.main([str(path)]) == 0
+
+
+def test_an_entry_that_says_none_and_carries_a_signature_is_bad(store, tmp_path):  # noqa: F811
+    _, doc = _placed(store, tmp_path, _request({}), _request({}))
+    assert signed.check({**doc["requests"][0], "signature": "none"}).startswith("bad")
 
 
 def test_an_unsigned_order_is_recorded_as_none_and_is_not_a_failure(store, tmp_path):  # noqa: F811
