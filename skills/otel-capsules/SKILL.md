@@ -358,9 +358,9 @@ of: `verify` says a key file is beside the path and records may be lost; a `<led
 app, its documents or the person speak of records already sealed. With such a sign, stop. Say that the ledger is
 not there and earlier records may be lost, that sealing again makes a new ledger with today's times, which does
 not continue a checkpoint a witness may still hold, and ask the person whether to seal; seal only after they say
-yes. Delete and replace nothing. With none of these signs, or when the only one is a key you created yourself in
-this session before anything was sealed, it is a first run: seal without asking, and say in your report that you
-found no earlier ledger.
+yes. Delete and replace nothing. With none of these signs, it is a first run: seal without asking, and say in
+your report that you found no earlier ledger. A key file is no sign when you, the app or the person can show
+that the key was made and nothing has been sealed with it.
 
 If any other check fails, fix the cause in the app's code and run again; never loosen the check.
 
