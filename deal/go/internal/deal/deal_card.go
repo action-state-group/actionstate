@@ -1137,6 +1137,13 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// The proposal's currency: the snapshot's, else the deal's, else the one
 	// the user asked in, as evaluateDeal reads it.
 	r.Rules = pricedRules(w, r.Rules, state, snap, events)
+	// The account heads the card: it is the invoice's, not the agent's pick
+	// (actionstate#4289).
+	if _, first := state.cardAccount(snap, r); first {
+		isAccount := func(a dealcheck.MaterialityAttribute) bool { return strings.Contains(a.Field, bankAccountCondition) }
+		r.Picked = slices.DeleteFunc(slices.Clone(r.Picked), isAccount)
+		r.Unattributed = slices.DeleteFunc(slices.Clone(r.Unattributed), isAccount)
+	}
 	currency := checkCurrency(state, snap)
 	money := func(v int64) string { return markedMoney(v, currency) }
 	// The user's limit and floor are in their intent's currency (the one they
@@ -1361,6 +1368,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	}
 	// The warnings prepended above do not take its place.
 	ask.Why = firstReason(ask.Why, repeatHere)
+	sayAccount(w, state, snap, r, payee, item, amount, &ask)
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
@@ -2041,6 +2049,13 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 				key += ".anyway"
 			}
 			label = w.Line(key, cli.V{"amount": amount})
+			// Never a bare "Pay {amount}" to an account that is not the agreed one.
+			if a, ok := state.cardAccount(snap, *r); ok && !a.none && amount != "" {
+				label = w.Line("card.button.pay.account.this", cli.V{"amount": amount})
+				if a.change == accountOtherEnding {
+					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.now})
+				}
+			}
 			if state.open.Intent.PartyRole == dealRoleSeller {
 				if seller := w.Line(key+".seller", cli.V{"amount": amount}); seller != "" {
 					label = seller

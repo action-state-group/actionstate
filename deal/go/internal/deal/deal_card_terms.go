@@ -163,6 +163,10 @@ func cardTermsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	keys, agreed, proposed := state.cardChangedTerms(snap)
 	account, proposed := changedAccountLine(w, agreed, proposed)
 	line := changedTermsLine(w, keys, agreed, proposed)
+	if _, first := state.cardAccount(snap, r); first {
+		// Said at the head of the card (sayAccount).
+		account = ""
+	}
 	if account == "" || line == "" {
 		return line + account
 	}
@@ -437,4 +441,78 @@ func conditionName(key string) string {
 		return quoted(key)
 	}
 	return name
+}
+
+// cardAccount is what a payment's card says of the bank account before
+// anything else (actionstate#4287): the account agreed and the one this
+// payment goes to differ, cannot be told apart, or none is named.
+type cardAccount struct {
+	change   accountChange
+	none     bool
+	was, now string
+}
+
+func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
+	if snap.Action != "pay" {
+		return cardAccount{}, false
+	}
+	agreed := s.agreed.Conditions[bankAccountCondition]
+	if accountNotCompared(s, snap) {
+		_, was, _ := compareAccounts(agreed, agreed)
+		return cardAccount{none: true, was: was}, was != ""
+	}
+	_, proposed, _ := s.proposal(&snap)
+	named := proposed.Conditions[bankAccountCondition]
+	if agreed == "" || named == "" || agreed == named {
+		return cardAccount{}, false
+	}
+	change, was, now := compareAccounts(agreed, named)
+	return cardAccount{change: change, was: was, now: now}, change != accountsAsWritten
+}
+
+// lines are the sentences that open the card.
+func (a cardAccount) lines(w cli.Wording) []string {
+	switch {
+	case a.none:
+		return []string{w.Line("card.account.none", cli.V{"was": a.was})}
+	case a.change == accountSameEnding:
+		return []string{w.Line("card.account.head", nil), w.Line("card.account.same", cli.V{"ending": a.now})}
+	case a.change == accountFullNumber:
+		return []string{w.Line("card.account.head.unknown", nil), w.Line("card.account.full", cli.V{"ending": a.now})}
+	}
+	return []string{w.Line("card.account.head", nil), w.Line("card.account.other", cli.V{"was": a.was, "now": a.now})}
+}
+
+// sayAccount puts the account first on a payment's card. Where a yes can be
+// given the account is the question, and what is bought opens the facts;
+// where none can, it is the first reason.
+func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, payee, item, amount string, ask *cli.Ask) {
+	a, ok := state.cardAccount(snap, r)
+	if !ok {
+		return
+	}
+	lines := a.lines(w)
+	if a.none {
+		// The reason would say again what the first line says.
+		same := w.Line("card.why.terms_not_compared", cli.V{"what": agreedWords(bankAccountCondition)})
+		ask.Why = slices.DeleteFunc(ask.Why, func(why string) bool { return why == same })
+	}
+	takesYes := slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" })
+	if !takesYes || amount == "" {
+		ask.Why = append([]string{strings.Join(lines, " ")}, ask.Why...)
+		return
+	}
+	if a.none {
+		ask.Question = strings.Join(append(lines, ask.Question), "\n")
+		return
+	}
+	question := w.Line("card.account.question", cli.V{"amount": amount, "now": a.now})
+	if a.change == accountSameEnding {
+		question = w.Line("card.account.question.same", cli.V{"amount": amount})
+	}
+	ask.Question = strings.Join(append(lines, w.Line("card.account.call", cli.V{"payee": payee}), question), "\n")
+	if item != "" {
+		ask.Facts = strings.TrimSuffix(item+" · "+ask.Facts, " · ")
+	}
+	ask.Next = strings.TrimSpace(ask.Next + " " + w.Line("card.account.replaces", nil))
 }

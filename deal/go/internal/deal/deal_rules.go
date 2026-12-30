@@ -1639,6 +1639,10 @@ func overlayTerms(base, top dealTerms) dealTerms {
 			merged[k] = v
 		}
 		for k, v := range top.Conditions {
+			// An empty account says the payment names none: it is no term.
+			if k == bankAccountCondition && v == "" {
+				continue
+			}
 			merged[k] = v
 		}
 		base.Conditions = merged
@@ -2122,12 +2126,20 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("terms", "terms_changed", d.key, text)
 	}
 
+	uncompared := accountNotCompared(s, snap)
+	if uncompared {
+		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, "The bank account was not compared: this payment names none")
+	}
+
 	// Under the business rules an agreed condition a check does not give again
 	// is never passed in silence: a payment asks, and any other check lists it
 	// as not compared (actionstate#3836).
 	if s.business {
 		if snap.Action == "pay" {
 			for _, k := range omittedConditions(s, snap) {
+				if uncompared && k == bankAccountCondition {
+					continue
+				}
 				add("terms", ruleTermsNotCompared, "conditions."+k, fmt.Sprintf("%s was agreed and is not given at this payment: not compared", agreedWords(k)))
 			}
 		}
@@ -2277,7 +2289,9 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	}
 	// Calling back is for a payee or contact that changed since first
 	// contact (a STOP card), on the number from first contact.
-	if s.legFirst.Phone != "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" }) {
+	if s.legFirst.Phone != "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+		return d.Rule == "payee_or_contact_changed" || d.Field == "conditions."+bankAccountCondition
+	}) {
 		r.Options = append(r.Options, dealOption{ID: "verify_contact"})
 	}
 	// "Pay anyway" overrides a violation (violationRules): labelOptions
@@ -4051,6 +4065,35 @@ func (s dealState) splitDelegated(picks []dealcheck.MaterialityAttribute) (agent
 // not give. It comes from the deal's admission, so it is outside the built-in
 // rule table, as ruleAdmissionNotCovering is.
 const ruleTermsNotCompared = "terms_not_compared"
+
+// transferRails are the rails a payment names a bank account on.
+var transferRails = map[string]bool{"bank_transfer": true, "wire": true, "invoice": true}
+
+// checkStatedAccount refuses a payment by transfer or invoice that says
+// nothing about the account while one is agreed: the check cannot read the
+// invoice, so the agent states what it names (actionstate#4287).
+func checkStatedAccount(snap dealSnapshot, state dealState, rail string) error {
+	if snap.Action != "pay" || !transferRails[normRail(rail)] || strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) == "" {
+		return nil
+	}
+	if snap.Terms != nil {
+		if _, stated := snap.Terms.Conditions[bankAccountCondition]; stated {
+			return nil
+		}
+	}
+	return cli.InputError(`this deal has an agreed bank account, and a payment by transfer or invoice states the one it goes to: give "terms": {"conditions": {"bank_account": ...}} with the account the invoice states, or "" when the invoice names none`)
+}
+
+// accountNotCompared says a transfer or invoice payment states that it names
+// no account while one is agreed.
+func accountNotCompared(s dealState, snap dealSnapshot) bool {
+	if snap.Action != "pay" || snap.Terms == nil || strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" {
+		return false
+	}
+	named, stated := snap.Terms.Conditions[bankAccountCondition]
+	_, _, recourse := s.proposal(&snap)
+	return stated && strings.TrimSpace(named) == "" && transferRails[normRail(recourse.Rail)]
+}
 
 // bankAccountCondition is the condition the skill agrees a bank account as.
 const bankAccountCondition = "bank_account"
