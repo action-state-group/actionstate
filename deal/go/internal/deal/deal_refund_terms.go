@@ -33,7 +33,7 @@ var (
 	termsPhone        = regexp.MustCompile(`\+?\(?\d[\d\s().-]{6,}\d`)
 	termsCountryPhone = regexp.MustCompile(`\+\d[\d ()-]{8,20}\d`)
 	// Ten digits grouped 3-3-4, the way most US shops write a number.
-	termsUSPhone = regexp.MustCompile(`(?:\+?1[ .-]?)?(?:\([0-9]{3}\)[ .-]?|[0-9]{3}[ .-])[0-9]{3}[ .-][0-9]{4}`)
+	termsUSPhone = regexp.MustCompile(`(?:\+?1[ .-]?)?(?:\([2-9][0-9]{2}\)[ .-]?|[2-9][0-9]{2}[ .-])[2-9][0-9]{2}[ .-][0-9]{4}`)
 	termsDate    = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
 )
 
@@ -124,13 +124,14 @@ func heldByThePerson(events []sealedEvent, ev dealEvent) personHeld {
 	return h
 }
 
+// digitsOf are the ASCII digits of s, folded as the share check folds them.
 func digitsOf(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r < '0' || r > '9' {
 			return -1
 		}
 		return r
-	}, s)
+	}, foldText(s))
 }
 
 // wholeAt are the places value stands whole in text, in any letter case: no
@@ -362,6 +363,11 @@ func cutPhones(text string, held personHeld) string {
 		out.WriteString(text[from:])
 		return out.String()
 	}
+	// A card number anywhere in the sentences, however it is spaced, and
+	// nothing is cut.
+	if gateCardNumber([]byte(foldText(text))) {
+		return text
+	}
 	return cut(cut(text, termsCountryPhone), termsUSPhone)
 }
 
@@ -370,7 +376,9 @@ func cutPhones(text string, held personHeld) string {
 func partOfLongerNumber(text string, loc []int) bool {
 	digit := func(i int) bool { return i >= 0 && i < len(text) && text[i] >= '0' && text[i] <= '9' }
 	sep := func(i int) bool { return i >= 0 && i < len(text) && strings.IndexByte(" .-", text[i]) >= 0 }
-	return digit(loc[0]-1) || sep(loc[0]-1) && digit(loc[0]-2) || digit(loc[1]) || sep(loc[1]) && digit(loc[1]+1)
+	// A + or a bracket starts a number; only bare digits may continue one.
+	before := digit(loc[0]) && (digit(loc[0]-1) || sep(loc[0]-1) && digit(loc[0]-2))
+	return before || digit(loc[1]) || sep(loc[1]) && digit(loc[1]+1)
 }
 
 // v1WithoutShopTerms is the counterparty's copy as the share gate reads it:
