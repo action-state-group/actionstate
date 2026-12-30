@@ -120,3 +120,25 @@ func TestABuyerRecordingARefundIsAskedWhetherItArrived(t *testing.T) {
 	assert.Contains(t, msg, saidReceiving)
 	assert.NotContains(t, msg, "pay again")
 }
+
+// A payment sent on a deal whose book the store no longer names has no known
+// failures: it is not said to be recorded as sent.
+func TestADealWithNoBookDoesNotSayRecordedAsSent(t *testing.T) {
+	for name, edit := range map[string]string{
+		"no deal row": `DELETE FROM deal_versions WHERE deal_id=?`,
+		"no book id":  `UPDATE deal_versions SET own_log_id='' WHERE deal_id=?`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, _, _, check := sentOnce(t)
+			dealRun(t, append([]string{"settle", "--deal", h.dealID, "--check", check, "--status", "failed", "--payment-ref", "A-1001", "--out", filepath.Join(t.TempDir(), "leg.json")}, kettleRef...)...)
+			execStore(t, edit, h.dealID)
+			withSession(t, func(s *dealSession) {
+				s.v1 = true
+				var fact dealapi.AlteredError
+				require.NoError(t, s.sayOutcome(t.Context(), h.dealID, &fact))
+				assert.False(t, fact.Recorded, "not known to be sent and not failed")
+				assert.True(t, fact.Recording)
+			})
+		})
+	}
+}

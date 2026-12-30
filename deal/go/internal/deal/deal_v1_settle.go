@@ -481,14 +481,12 @@ func (s *dealSession) sayPaid(ctx context.Context, dealID string, fact *dealapi.
 }
 
 // failedSends is how many of dealID's payments its sealed book records as
-// failed; known is false where the book cannot be read.
+// failed; known is false where the book cannot be read, or the store names
+// none: a payment was sent, so there is one.
 func (s *dealSession) failedSends(ctx context.Context, dealID string) (n int, known bool) {
 	d, err := s.v1DealOf(ctx, dealID)
-	if err != nil {
+	if err != nil || d == nil || d.OwnLogID == "" {
 		return 0, false
-	}
-	if d == nil {
-		return 0, true
 	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
