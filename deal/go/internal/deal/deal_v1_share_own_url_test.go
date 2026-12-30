@@ -100,7 +100,7 @@ func TestOnlyTheShopsOwnOriginIsReadPast(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			id := refundURLDeal(t, url)
 			out, err := invoke(t, "", shareArgs(id, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
-			assert.ErrorContains(t, err, "would carry a private value", out)
+			assert.True(t, err != nil && isPrivateValueRefusal(err), "%v %v", err, out)
 		})
 	}
 	// With two counterparty domains in the deal, neither's address is read
@@ -114,7 +114,7 @@ func TestOnlyTheShopsOwnOriginIsReadPast(t *testing.T) {
 			dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"or buy it from the other shop","who":{"name":"Other Shop","domain":"other.example"}}`))
 			require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
 			out, err := invoke(t, "", shareArgs(h.dealID, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
-			assert.ErrorContains(t, err, "would carry a private value", out)
+			assert.True(t, err != nil && isPrivateValueRefusal(err), "%v %v", err, out)
 		})
 	}
 	t.Run("another member", func(t *testing.T) {
@@ -122,6 +122,6 @@ func TestOnlyTheShopsOwnOriginIsReadPast(t *testing.T) {
 			return strings.Replace(offerTo(key), `"terms": {`, `"terms": {"conditions": {"pickup_note": "https://kettle.example/refunds"},`, 1)
 		})
 		out, err := invoke(t, "", shareArgs(h.dealID, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
-		assert.ErrorContains(t, err, "would carry a private value", out)
+		assert.True(t, err != nil && isPrivateValueRefusal(err), "%v %v", err, out)
 	})
 }

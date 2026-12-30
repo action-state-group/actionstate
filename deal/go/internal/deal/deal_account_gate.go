@@ -2,11 +2,16 @@ package deal
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"github.com/spf13/cobra"
+	"maps"
 	"regexp"
+	"slices"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -25,9 +30,12 @@ func (s *dealSession) refuseAccounts(ctx context.Context, dealIDs []string, file
 		if err != nil {
 			return err
 		}
+		if g != nil && s.refereeSeesAccount {
+			g.pastRefs = true
+		}
 		for _, file := range files {
 			if err := g.check(file); err != nil {
-				return err
+				return g.named(file, err)
 			}
 		}
 	}
@@ -38,7 +46,7 @@ func (s *dealSession) refuseAccounts(ctx context.Context, dealIDs []string, file
 // writes the deal's account is refused before it is sealed. The deal's
 // digests are read here, not inside the store's write.
 func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi.BeforeSeal) (dealapi.BeforeSeal, error) {
-	g, err := s.accountGateOf(ctx, dealID)
+	g, err := s.sendGate(ctx, dealID)
 	if err != nil {
 		return nil, err
 	}
@@ -54,10 +62,217 @@ func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi
 	}, nil
 }
 
+// sendGate is accountGateOf for what goes to the other side.
+func (s *dealSession) sendGate(ctx context.Context, dealID string) (*accountGate, error) {
+	g, err := s.accountGateOf(ctx, dealID)
+	if g != nil {
+		g.pastRefs = true
+	}
+	return g, err
+}
+
+// refuseInStep refuses a step before it is sealed when a field other than the
+// bank account writes the deal's account (actionstate#3954): another member
+// of its terms, a change's source, or an approval's own option label. The
+// person's own words, the other side's messages and a payment reference are
+// recorded as given, and so is what the offer itself states in that member.
+func (s *dealSession) refuseInStep(ctx context.Context, dealID string, events []sealedEvent, ev dealEvent) error {
+	g, err := s.accountGateFrom(ctx, dealID, append(slices.Clone(events), sealedEvent{Event: ev}))
+	if err != nil || g == nil {
+		return err
+	}
+	offered := map[accountField]bool{}
+	for _, se := range events {
+		if o := se.Event.Open; o != nil {
+			fields, err := membersOf("", o.Terms)
+			if err != nil {
+				return err
+			}
+			for _, f := range fields {
+				offered[f] = true
+			}
+		}
+	}
+	var fields []accountField
+	add := func(label string, v any) error {
+		got, err := membersOf(label, v)
+		fields = append(fields, got...)
+		return err
+	}
+	for _, t := range eventTerms(ev) {
+		got, err := membersOf("", *t)
+		if err != nil {
+			return err
+		}
+		for _, f := range got {
+			if !offered[f] {
+				fields = append(fields, f)
+			}
+		}
+	}
+	if c := ev.Change; c != nil {
+		change := *c
+		change.Terms = nil
+		if err := add("", change); err != nil {
+			return err
+		}
+	}
+	if e := ev.Evidence; e != nil {
+		if err := add("", map[string]any{"about": e.About, "source": e.Source, "detail": e.Detail, "who": e.Who}); err != nil {
+			return err
+		}
+	}
+	if e := ev.Evidence; e != nil && e.Wrapped != nil {
+		if err := add("", map[string]any{"object type": e.Wrapped.Type}); err != nil {
+			return err
+		}
+	}
+	if a := ev.Approval; a != nil {
+		for name, label := range a.ShownOptions {
+			fields = append(fields, accountField{label: "the name of an option", value: name}, accountField{label: "the " + printableTerm(name) + " option", value: label})
+		}
+	}
+	for _, f := range fields {
+		// The value is checked as JSON so that its own digits are read and no
+		// name is joined to them.
+		raw, err := json.Marshal([]string{f.value})
+		if err != nil {
+			return err
+		}
+		if g.check(raw) != nil {
+			return cli.InputError(`Not recorded: "` + f.label + `" contains this deal's bank account number. The number belongs only in the bank account field. Take it out of "` + f.label + `" and try again.`)
+		}
+	}
+	return nil
+}
+
+// accountField is one text an agent filled in: the name the person sees and
+// what it says.
+type accountField struct{ path, label, value string }
+
+// membersOf is every name and text of v's JSON form, the bank account's own
+// left out. A name is read as a text of its own, and is never repeated in the
+// refusal.
+func membersOf(label string, v any) ([]accountField, error) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var tree any
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	// An amount or a quantity is read as written.
+	dec.UseNumber()
+	if err := dec.Decode(&tree); err != nil {
+		return nil, err
+	}
+	var out []accountField
+	var walk func(path, label string, v any)
+	walk = func(path, label string, v any) {
+		switch t := v.(type) { //nolint:antislop // decoded JSON of any shape
+		case string:
+			out = append(out, accountField{path, label, t})
+		case json.Number:
+			out = append(out, accountField{path, label, t.String()})
+		case []any:
+			for _, m := range t {
+				walk(path, label, m)
+			}
+		case map[string]any:
+			for _, name := range slices.Sorted(maps.Keys(t)) {
+				if name == bankAccountCondition {
+					continue
+				}
+				out = append(out, accountField{path + "/", "a name under " + cmp.Or(label, "the terms"), name})
+				walk(path+"/"+name, agreedWords(printableTerm(name)), t[name])
+			}
+		}
+	}
+	walk(label, label, tree)
+	return out, nil
+}
+
+// checkMember reads a leg's payment_ref before it is sealed: every member of
+// it but its value.
+func (g *accountGate) checkMember(ref []byte) error {
+	if g == nil {
+		return nil
+	}
+	wrapped, err := json.Marshal(map[string]json.RawMessage{"payment_ref": ref})
+	if err != nil {
+		return err
+	}
+	return g.check(wrapped)
+}
+
+// named says the refusal came from a payment reference, when the file passes
+// once the deal's references are read past.
+func (g *accountGate) named(file []byte, refused error) error {
+	if g == nil {
+		return refused
+	}
+	past := *g
+	past.pastRefs = true
+	if past.check(file) != nil {
+		return refused
+	}
+	return cli.InputError(refused.Error() + " (payment_ref)")
+}
+
+// maxAccountText is longer than any account number as typed, separators and
+// all.
+const maxAccountText = 80
+
+// refereeAccountFlag is the sender's answer to whether the referee's copy may
+// show the account their bank wrote into a payment reference.
+const refereeAccountFlag = "referee-account"
+
+const refereeAccountUsage = "On a referee's copy: the person's answer, yes or no, to whether it may show the bank account number their bank wrote into a payment reference"
+
+// refereeAccountQuestion is put to whoever sends the dispute, each time.
+const refereeAccountQuestion = "The payment reference from your bank contains the bank account number used in this deal. " +
+	"The referee named in this deal would see it in their copy. Include it? If not, no copy is made for the referee, " +
+	"and this dispute cannot go to them. No other third party receives it."
+
+// refereeAccount asks before the copy for the deal's referee shows the account
+// in a payment reference, and records the answer (actionstate#3954). An
+// account anywhere else in the copy is refused as in any other.
+func (s *dealSession) refereeAccount(c *cobra.Command, dealID, referee string, file []byte) error {
+	ctx := c.Context()
+	g, err := s.accountGateOf(ctx, dealID)
+	if err != nil || g == nil || g.check(file) == nil {
+		return err
+	}
+	past := *g
+	past.pastRefs = true
+	if err := past.check(file); err != nil {
+		return err
+	}
+	answer, _ := c.Flags().GetString(refereeAccountFlag)
+	switch answer {
+	case "yes", "no":
+	case "":
+		return cli.InputError(refereeAccountQuestion + " Ask them, then run this again with --" + refereeAccountFlag + " yes or --" + refereeAccountFlag + " no.")
+	default:
+		return cli.InputError("--" + refereeAccountFlag + " takes yes or no")
+	}
+	if _, err := s.recordExchange(ctx, dealID, dealExchangeRefereeAccount, "", map[string]interface{}{"answer": answer, "recipient": referee}); err != nil {
+		return err
+	}
+	if answer == "no" {
+		return cli.InputError("No copy is made for the referee, and this dispute cannot go to them.")
+	}
+	s.refereeSeesAccount = true
+	return nil
+}
+
 type accountGate struct {
 	key     []byte // not 32 bytes: the store no longer holds it
 	forms   map[string]bool
 	endings map[string]bool
+	// pastRefs reads past the payment_ref members, and nothing else: a
+	// payment reference is the bank's own fact, recorded as given and sent to
+	// the other side (actionstate#3954). A copy for anyone else reads them.
+	pastRefs bool
 }
 
 // accountSteps reads a deal's local steps as stored, writing nothing.
@@ -88,6 +303,12 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 	if err != nil {
 		return nil, err
 	}
+	return s.accountGateFrom(ctx, dealID, events)
+}
+
+// accountGateFrom is accountGateOf over events, a step about to be sealed
+// among them.
+func (s *dealSession) accountGateFrom(ctx context.Context, dealID string, events []sealedEvent) (*accountGate, error) {
 	g := &accountGate{forms: map[string]bool{}, endings: map[string]bool{}}
 	// A form the offer itself states is its writer's text, not a digest made
 	// under this deal's key.
@@ -116,7 +337,7 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 	if len(g.forms) == 0 {
 		return nil, nil
 	}
-	err = s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&g.key)
+	err := s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&g.key)
 	if errors.Is(err, sql.ErrNoRows) {
 		return g, nil
 	}
@@ -151,6 +372,12 @@ func (g *accountGate) check(data []byte) error {
 		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
 	}
 	data = withoutEncoded(data)
+	if g.pastRefs {
+		var v any
+		if wholeJSON(data, &v) {
+			return g.readPastRefs(v, 0)
+		}
+	}
 	if err := g.read(string(data), 0); err != nil {
 		return err
 	}
@@ -184,6 +411,77 @@ func (g *accountGate) check(data []byte) error {
 		return nil
 	}
 	return walk(v)
+}
+
+// wholeJSON decodes data into v when the whole of it is one object, as a
+// record is. Anything else is read as text: a number's first digits, and some
+// account numbers, decode as JSON too.
+func wholeJSON(data []byte, v *any) bool {
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || data[0] != '{' || !json.Valid(data) {
+		return false
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	return dec.Decode(v) == nil
+}
+
+// readPastRefs reads every key and value of v but a payment_ref's value,
+// opening what is encoded so that a reference inside it is known by its name.
+func (g *accountGate) readPastRefs(v any, depth int) error {
+	switch t := v.(type) { //nolint:antislop // decoded JSON of any shape
+	case map[string]any:
+		for k, m := range t {
+			if err := g.read(k, depth); err != nil {
+				return err
+			}
+			// Only the reference itself: a string, or a reference member's
+			// value. Anything else under the name is read.
+			if k == "payment_ref" {
+				switch ref := m.(type) { //nolint:antislop // a payment_ref is a string or an object
+				case string:
+					continue
+				case map[string]any:
+					ref = maps.Clone(ref)
+					if _, ok := ref["value"].(string); ok {
+						delete(ref, "value")
+					}
+					m = ref
+				}
+			}
+			if err := g.readPastRefs(m, depth); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for _, m := range t {
+			if err := g.readPastRefs(m, depth); err != nil {
+				return err
+			}
+		}
+	case json.Number:
+		return g.read(t.String(), depth)
+	case string:
+		if depth < 2 {
+			for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawURLEncoding} {
+				raw, err := enc.DecodeString(t)
+				var inner any
+				if err == nil && wholeJSON(raw, &inner) {
+					if err := g.readPastRefs(inner, depth+1); err != nil {
+						return err
+					}
+					// A short string is no record, and may be the account
+					// itself: it is read as text too.
+					if len(t) > maxAccountText {
+						return nil
+					}
+					break
+				}
+			}
+		}
+		return g.read(t, depth)
+	}
+	return nil
 }
 
 // read reads s as written and with its escapes (URL, HTML, JSON) decoded,

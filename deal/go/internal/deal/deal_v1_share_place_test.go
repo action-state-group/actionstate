@@ -134,5 +134,5 @@ func TestAnotherPlaceOfTheHoldersStillRefusesTheCounterpartyCopy(t *testing.T) {
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "ok", "--shown-card", shownCard(t, check["card"].(string)))
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "disclosure", "--input", writeJSON(t, `{"fields":[{"class":"pickup_location","value":"Juniper Court"}]}`))
 	out, err := invoke(t, "", shareArgs(h.dealID, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
-	assert.ErrorContains(t, err, "would carry a private value", out)
+	assert.True(t, err != nil && isPrivateValueRefusal(err), "%v %v", err, out)
 }

@@ -71,6 +71,8 @@ var dealIndexSchema = []string{
 // dealSession holds the write lock, the index handle and the signing key for
 // one deal command, and the store opened for the one deal it acts on.
 type dealSession struct {
+	// refereeSeesAccount is this run's recorded yes (refereeAccount).
+	refereeSeesAccount bool
 	// A seller's store (deal_sellers.go): the operator its records name, the
 	// seller's name, the profile's store it was opened from, and on that one
 	// the sellers' stores opened so far.
@@ -981,6 +983,9 @@ func (s *dealSession) recoverStep(ctx context.Context, events []sealedEvent, ev 
 // that is not sealed was not checked. If the step never reached
 // the log, its index row is withdrawn; if it did, the next read recovers it.
 func (s *dealSession) seal(ctx context.Context, dealID string, events []sealedEvent, ev dealEvent) (sealedEvent, error) {
+	if err := s.refuseInStep(ctx, dealID, events, ev); err != nil {
+		return sealedEvent{}, err
+	}
 	if s.v1 {
 		return s.sealV1Step(ctx, dealID, events, ev)
 	}
@@ -3531,6 +3536,7 @@ func dealReportCommand() *cobra.Command {
 	cmd.Flags().String("share", dealprofile.AudienceKeep, "Who the copy is for: keep (your own copy, nothing withheld), counterparty or adjudicator (a shared copy, put on record first), or, for an x-deal-v1 deal, audit (for an outside reader who is not a party: parties shown by key; with --bundle it is not written when one of its records holds a tracking number)")
 	cmd.Flags().String("to", "", "With --share: who the shared copy is for, as sealed in the disclosure record. On an x-deal-v1 adjudicator's copy it is a label for who it is for; the copy is recorded for the adjudicator key the agreement names")
 	addIncludeAgentClaimsFlag(cmd.Flags())
+	cmd.Flags().String(refereeAccountFlag, "", refereeAccountUsage)
 	cmd.Flags().Bool(includeTrackingFlag, false, "On an x-deal-v1 deal, with --share adjudicator: the person agrees that the copy may carry the tracking numbers its records hold, which can identify a person")
 	cmd.Flags().String("judged", "", "With --judged-pack and --html: put on your own receipt page the rows of this Evidence Result, judged from your deal's bundle, labelled judged (a settled deal only)")
 	cmd.Flags().String("judged-pack", "", "With --judged: the compiled pack the rows are of, for their names")
@@ -4008,6 +4014,14 @@ func (s *dealSession) notedAccounts(ctx context.Context, dealID string, events [
 			return err
 		}
 		if err := s.fingerprintAccount(ctx, dealID, events, terms); err != nil {
+			return err
+		}
+		// The opening note is sealed outside seal, so its other fields are
+		// read here (actionstate#3954).
+		if terms == nil {
+			continue
+		}
+		if err := s.refuseInStep(ctx, dealID, events, dealEvent{Intent: &dealIntent{Asked: *terms}}); err != nil {
 			return err
 		}
 	}

@@ -71,7 +71,10 @@ const (
 	// dealExchangeHeld is a request above the standard that the holder has
 	// not decided: pending, with no reply written.
 	dealExchangeHeld = "evidence_request_held"
-	dealOutcomeHeld  = "held"
+	// dealExchangeRefereeAccount is the sender's answer on a referee's copy
+	// that would show the deal's account (actionstate#3954).
+	dealExchangeRefereeAccount = "referee_account_answer"
+	dealOutcomeHeld            = "held"
 )
 
 // dealRequestsLogID names the log a deal's request records go on. An answer
@@ -159,6 +162,13 @@ func (s *dealSession) recordExchange(ctx context.Context, dealID, kind, cites st
 	local, err := json.Marshal(record)
 	if err != nil {
 		return "", err
+	}
+	// A request, a held request and an absence route are kept as given, so
+	// they are read for the deal's account first (actionstate#3954).
+	if dealID != "" {
+		if err := s.refuseAccounts(ctx, []string{dealID}, local); err != nil {
+			return "", err
+		}
 	}
 	lp := s.p
 	lp.LogID = dealUnroutedLog
@@ -1094,6 +1104,9 @@ func (s *dealSession) compose(c *cobra.Command, dealID string, members []compose
 	container["extensions"] = extensions
 	encoded, err := json.Marshal(container)
 	if err != nil {
+		return err
+	}
+	if err = s.refuseAccounts(ctx, []string{dealID}, encoded); err != nil {
 		return err
 	}
 	if err = cli.AtomicFile(path, encoded, false); err != nil {
