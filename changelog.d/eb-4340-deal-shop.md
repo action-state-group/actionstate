@@ -1,0 +1,1 @@
+- `deal shop` keeps what an ordinary web shop sends to this tool exactly as received and seals it in your deal. At a test shop on this machine it also fills the cart and, after `deal settle --sent`, places one simulated order and compares it with what you approved; on a test payment there, `deal settle --sent` names that order as the next step (actionstate#4340, #4341).

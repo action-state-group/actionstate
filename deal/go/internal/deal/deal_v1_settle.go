@@ -669,12 +669,20 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		return cli.InputError(libErr(err).Error() + ". This send was not recorded. If the money has already gone out, the deal's record does not show it: check your payment account, and if it left, ask the seller for a refund.")
 	}
 	if err != nil {
-		return libErr(err)
+		return libErr(s.shopInFlight(ctx, in.dealID, in.check, events, err))
+	}
+	if in.reverses == "" {
+		s.markShopGo(ctx, in.dealID, in.check, c.ErrOrStderr())
 	}
 	result := map[string]any{"deal_id": in.dealID, "sent": res.Evidence, "check": in.check, "amount_minor": res.AmountMinor, "currency": res.Currency,
 		"next": "hand the payment to the rail; when it answers, run " + statusHint(in.dealID, in.check, in.reverses, p.Type)}
 	if res.Test {
 		result["next"] = "a test payment: call no payment tool. Run " + statusHint(in.dealID, in.check, in.reverses, p.Type)
+		if in.reverses == "" && p.Value == "" {
+			if next := s.shopNext(ctx, in.dealID, in.check, events); next != "" {
+				result["next"] = next
+			}
+		}
 	}
 	if paid.asked {
 		h := statusHint(in.dealID, in.check, in.reverses, p.Type) + " --paid-account THE_ACCOUNT_YOU_PAID"

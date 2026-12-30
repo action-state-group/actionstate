@@ -1061,7 +1061,7 @@ const (
 
 func dealCommands() *cobra.Command {
 	deal := &cobra.Command{Use: "deal", Short: "Seal a deal's baseline and check every point of no return against it", Long: "Seal a deal's baseline and check every point of no return against it.\n\nNew deals are x-deal-v1, which start with `deal offer`. `deal close` and `deal terms-result` are for x-deal-v0 deals opened before; no new x-deal-v0 deal can be started."}
-	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealFoundLaterCommand(), dealTickCommand(), dealVerifyEmailCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealAdmissionCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealWitnessCommand(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), refusedWithSellers(dealStandardHistoryCommand(), standardHistoryWithSellers), dealTermsResultCommand(), dealRulesResultCommand(), dealOrderChecksCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealPinCommand(), dealDoctorCommand(), dealSellerCommand(), dealOfferCommand(), dealAdmitCommand(), dealPackCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealNodeCommands(), refusedWithSellers(dealWindowCommands(), windowWithSellers), dealHostCommands())
+	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealFoundLaterCommand(), dealTickCommand(), dealVerifyEmailCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealAdmissionCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealWitnessCommand(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), refusedWithSellers(dealStandardHistoryCommand(), standardHistoryWithSellers), dealTermsResultCommand(), dealRulesResultCommand(), dealOrderChecksCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealPinCommand(), dealDoctorCommand(), dealSellerCommand(), dealOfferCommand(), dealAdmitCommand(), dealPackCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealShopCommand(), dealNodeCommands(), refusedWithSellers(dealWindowCommands(), windowWithSellers), dealHostCommands())
 	// A deal profile's copies: asked for, answered, composed.
 	deal.AddCommand(dealEvidenceCommands()...)
 	// A scheduled demo deal and the watcher that alarms when it stops.
@@ -1113,7 +1113,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 			if s, err = home.storeOfDeal(ctx, id); err != nil {
 				return err
 			}
-		} else if args := c.Flags().Args(); len(args) > 0 {
+		} else if args := c.Flags().Args(); len(args) > 0 && c.Name() != "fetch" { // deal shop fetch names an address
 			if s, err = home.storeOfOffer(ctx, args[0]); err != nil {
 				return err
 			}
@@ -1785,6 +1785,9 @@ func dealNoteCommand() *cobra.Command {
 				if ev.Evidence.About == "" {
 					ev.Evidence.About = wrappedAbout(wrapped)
 				}
+				if shopAbout.MatchString(ev.Evidence.About) {
+					return cli.InputError("these words are how deal shop names an answer it kept itself: say in about what this object is, in your own words")
+				}
 			}
 		case kind == "approval":
 			check, _ := c.Flags().GetString("check")
@@ -1932,13 +1935,8 @@ func dealNoteCommand() *cobra.Command {
 				return cli.InputError("this deal is closed; it takes later evidence only (`deal note --kind evidence`, linked to the close), and any other step needs a new deal (`deal offer`)")
 			}
 			if ev.Evidence != nil {
-				if err := evidenceAgainst(events, &ev); err != nil {
+				if err := checkEvidenceNote(s, events, &ev); err != nil {
 					return err
-				}
-				if ev.Evidence.Wrapped != nil {
-					if err := checkWrappedNote(s, events); err != nil {
-						return err
-					}
 				}
 			}
 			if disputeKind != "" {

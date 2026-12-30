@@ -93,6 +93,9 @@ func gateRefusedTerms(data []byte, events []sealedEvent, secrets, words, placeWo
 					if amountConditionNames[name] && isDigits(v) && len(v) > 6 {
 						term += " is an amount too long for this version (seven digits or more): write it with its currency, as \"$15,000.00\""
 					}
+					if name == shopSKUCondition {
+						term += " is the shop's article number: this version shares none with four digits or more in a row"
+					}
 					names = append(names, term)
 				}
 			}
@@ -825,7 +828,17 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 		if e.Evidence != nil {
 			whoValues(e.Evidence.Who)
 			ids = append(ids, e.Evidence.SettlementAccounts...)
-			texts = append(texts, e.Evidence.About, gateEvidenceDetail(e.Evidence))
+			// A shop's own answer to an order request repeats its order's
+			// number, as a merchant's email does: for a payment reference
+			// alone, that number is left out of that step's text.
+			var order *emailSource
+			if w := e.Evidence.Wrapped; forRef && w != nil && w.Type == shopTypeOrder {
+				order = &emailSource{texts: []string{e.Evidence.About}, orderIDs: wooOrderIDs(e.Evidence)}
+				emails = append(emails, order)
+			} else {
+				texts = append(texts, e.Evidence.About)
+			}
+			texts = append(texts, gateEvidenceDetail(e.Evidence))
 			if m := e.Evidence.Email; m != nil {
 				// The merchant's email: its order id, the addresses in its
 				// headers, its subject, its text and its items.
@@ -855,7 +868,11 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			}
 			if w := e.Evidence.Wrapped; w != nil {
 				// A held object: its text and its carrier headers' values.
-				texts = append(texts, wrappedTexts(w, shown)...)
+				if order != nil {
+					order.texts = append(order.texts, wrappedTexts(w, shown)...)
+				} else {
+					texts = append(texts, wrappedTexts(w, shown)...)
+				}
 				ids = append(ids, wrappedHeaderValues(w)...)
 			}
 		}
@@ -946,7 +963,8 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			}
 		}
 	}
-	// A merchant email's own text repeats its order id and tracking number;
+	// A merchant email's own text repeats its order id and tracking number, and
+	// a shop's order answer its order's number;
 	// for a payment reference only those needles are left out of that email's
 	// text, so an independent value that happens to equal one is still found
 	// in any other source, another email included.

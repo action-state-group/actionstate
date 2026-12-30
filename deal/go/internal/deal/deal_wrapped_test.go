@@ -624,3 +624,51 @@ func TestWrappedObjectFeedsTheAdapters(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, adapter.Pass, got.Status)
 }
+
+// A string value that is exactly an amount the copy shows is not mined, as the
+// number is not; every other string, and a member's name, still is
+// (actionstate#4340).
+func TestWrappedShownAmountAsAString(t *testing.T) {
+	shown := map[int64]bool{4500: true}
+	for object, want := range map[string]string{
+		`{"total_price":"4500"}`:         `{"total_price":"    "}`,
+		`["4500",4500]`:                  `["    ",    ]`,
+		`{"last4":"4501"}`:               `{"last4":"4501"}`,
+		`{"code":"7739","n":"12"}`:       `{"code":"7739","n":"12"}`,
+		`{"id":"ref-4500-abc"}`:          `{"id":"ref-4500-abc"}`,
+		`{"phone":"45004500"}`:           `{"phone":"45004500"}`,
+		`{"a":" 4500","b":"4500 "}`:      `{"a":" 4500","b":"4500 "}`,
+		`{"a":"+4500","b":"04500"}`:      `{"a":"+4500","b":"04500"}`,
+		`{"a":"45.00","b":"4500.0"}`:     `{"a":"45.00","b":"4500.0"}`,
+		`{"a":"-4500"}`:                  `{"a":"-4500"}`,
+		`{"a":"\u0034500"}`:              `{"a":"\u0034500"}`,
+		`{"a":"x\"4500"}`:                `{"a":"x\"4500"}`,
+		`{"4500":"x"}`:                   `{"4500":"x"}`,
+		`{"4500":"4500","b":{"4500":1}}`: `{"4500":"    ","b":{"4500":1}}`,
+	} {
+		assert.Equal(t, want, string(blankShownNumbers([]byte(object), shown)), object)
+	}
+}
+
+// Through the gate: the shop's total as a string does not refuse a copy that
+// shows it, and a string that is no amount of the deal (an account's ending, a
+// code, a longer string) refuses a copy that shows the same digits.
+func TestWrappedStringAmountAtTheGate(t *testing.T) {
+	paid := int64(4500)
+	events := []sealedEvent{
+		{Event: dealEvent{Kind: "act", Act: &dealAct{AmountMinor: &paid, Currency: "USD"}}},
+		{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "the shop's answer", Source: wrappedSource, Wrapped: &dealWrapped{
+			Type: "shop.order", Octets: wrappedAsTransmitted, Object: []byte(`{"total_price":"4500","last4":"7739","code":"6182","ref":"ab-9146-4500"}`)}}}},
+	}
+	secrets, words, places := gateSecretsFor(events, false)
+	refused := func(page string) bool { return gateCheck([]byte(page), secrets, words, places, nil, 0) != nil }
+	assert.False(t, refused(`{"value":"4500"}`))
+	assert.True(t, refused(`{"account":"7739"}`))
+	assert.True(t, refused(`{"quantity":6182}`))
+	assert.True(t, refused(`{"ref":"ab-9146-4500"}`))
+	// The digits pass as an amount the copy shows, never for standing there as
+	// something else: with no amount of 4500 in the deal, an order number refuses.
+	secrets, words, places = gateSecretsFor(events[1:], false)
+	assert.True(t, refused(`{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"4500"}}`))
+	assert.True(t, refused(`{"quantity":4500}`))
+}

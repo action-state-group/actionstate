@@ -11,6 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,6 +26,8 @@ import (
 	aacsettlement "github.com/action-state-group/agent-action-capsule/go/settlement"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
+
+	"golang.org/x/net/html"
 )
 
 // A held object on a buyer's deal (capsule-cli#250; design note on the
@@ -106,6 +111,9 @@ type dealWrapped struct {
 	Digest  string `json:"digest"`
 	Object  []byte `json:"object,omitempty"`
 	Headers []byte `json:"headers,omitempty"`
+	// Media is the content type a shop declared for an answer deal shop kept,
+	// "" for any other object. It stays in the local event.
+	Media string `json:"media,omitempty"`
 }
 
 // wrappedAbout is a held object note's default about: a digest given
@@ -275,16 +283,17 @@ func wrappedNoteInput(c *cobra.Command) (*dealWrapped, error) {
 		}
 		w.Headers = headers
 	}
-	if err := checkWrappedRule(w); err != nil {
-		return nil, err
-	}
-	if w.Object != nil {
-		var err error
-		if w.Digest, err = wrappedDigest(w.Object, rule); err != nil {
-			return nil, cli.InputError("--octets jcs: --object " + err.Error())
+	return w, w.fix()
+}
+
+// fix checks a held object against its type's rule and sets its digest.
+func (w *dealWrapped) fix() (err error) {
+	if err = checkWrappedRule(w); err == nil && w.Object != nil {
+		if w.Digest, err = wrappedDigest(w.Object, w.Octets); err != nil {
+			return cli.InputError("--octets jcs: --object " + err.Error())
 		}
 	}
-	return w, nil
+	return err
 }
 
 func readCapped(path, name string, limit int) ([]byte, error) {
@@ -332,6 +341,18 @@ func checkWrappedNote(s *dealSession, events []sealedEvent) error {
 	return nil
 }
 
+// checkEvidenceNote holds an evidence note, and the object it may hold, to the
+// deal it is sealed on: for `deal note` and `deal shop` alike.
+func checkEvidenceNote(s *dealSession, events []sealedEvent, ev *dealEvent) error {
+	if ev.Evidence.Source == shopCompareSource {
+		return cli.InputError("source " + shopCompareSource + " is sealed only by deal shop order")
+	}
+	if err := evidenceAgainst(events, ev); err != nil || ev.Evidence.Wrapped == nil {
+		return err
+	}
+	return checkWrappedNote(s, events)
+}
+
 // headerValues are the values of a held object's header lines, trimmed and
 // valid UTF-8. The start line has none.
 func headerValues(w *dealWrapped) []string {
@@ -353,22 +374,123 @@ func wrappedHeaderValues(w *dealWrapped) []string {
 
 // wrappedTexts are a held object's private texts for the share gate: the
 // object, when it is text, and its header values. The gate mines them for
-// identifiers as it mines a sealed email's text; capsule-cli does not read
+// identifiers as it mines a sealed email's text, of a shop's web page only what
+// pageTexts gives; capsule-cli does not read
 // the object's fields. A JSON number value in the object equal to an amount
-// the deal's copies show anyway (shown, in minor units) is not mined: a held
-// checkout states the deal's own total, and that alone must not refuse every
-// copy. Digits inside a string (an id such as "ref-5400-abc") are always
-// mined.
+// the deal's copies show anyway (shown, in minor units) is not mined, and
+// neither is a string value that is exactly that number ("5400", as some shops
+// write their totals): a held checkout states the deal's own total, and that
+// alone must not refuse every copy. Digits inside a longer string (an id such
+// as "ref-5400-abc"), and a member's name, are always mined.
 func wrappedTexts(w *dealWrapped, shown map[int64]bool) []string {
 	var out []string
 	if w.Object != nil && utf8.Valid(w.Object) {
-		out = append(out, string(blankShownNumbers(w.Object, shown)))
+		if page := pageTexts(w); page != nil {
+			out = append(out, page...)
+		} else {
+			out = append(out, string(blankShownNumbers(w.Object, shown)))
+		}
 	}
 	return append(out, headerValues(w)...)
 }
 
-// blankShownNumbers blanks the JSON number values of object that are shown
-// amounts. An object that is not exactly one JSON value (a decoder alone
+// Of a web page, only what lays it out is not text: these attributes, and a
+// script, a style sheet or a link to one.
+var (
+	pageLayoutAttrs = map[string]bool{"class": true, "id": true, "for": true, "style": true, "width": true, "height": true,
+		"sizes": true, "xmlns": true, "viewbox": true, "d": true, "points": true}
+	pageLayoutLinks = map[string]bool{"stylesheet": true, "modulepreload": true}
+)
+
+// pageLayout is whether an element only lays the page out.
+func pageLayout(t html.Token) bool {
+	return t.Data == "script" || t.Data == "style" || t.Data == "link" && slices.ContainsFunc(t.Attr, func(a html.Attribute) bool {
+		return a.Key == "rel" && pageLayoutLinks[strings.ToLower(strings.TrimSpace(a.Val))]
+	})
+}
+
+// pageTexts are the private texts of a held web page: what a reader sees, and
+// every attribute but the layout's, so a form field's value, a hidden one's
+// too, and every address are read whole. A colour in a style sheet (#000000) is
+// then no private number. The texts are given three times: run together, for a
+// number split by markup; each apart, for one written with spaces beside another; and
+// each word apart, for one beside another in the same text. nil is an
+// object its shop did not declare a page, or that is none, one that breaks off
+// in a tag, a style or a script, or one whose skipped text is not exactly what an
+// HTML parser takes for its styles and scripts: all of it is read.
+func pageTexts(w *dealWrapped) []string {
+	if media, _, err := mime.ParseMediaType(w.Media); err != nil || media != "text/html" || w.Type != shopTypePage ||
+		!strings.HasPrefix(http.DetectContentType(w.Object), "text/html") {
+		return nil
+	}
+	var texts, skipped []string
+	z, layout := html.NewTokenizer(bytes.NewReader(w.Object)), ""
+	for {
+		kind := z.Next()
+		if kind == html.ErrorToken {
+			// Bytes left over are a tag that never closed.
+			if z.Err() != io.EOF || layout != "" || len(z.Raw()) != 0 || !pageLayoutIs(w.Object, skipped) {
+				return nil
+			}
+			page := strings.Join(texts, " ")
+			return []string{page, strings.Join(texts, "|"), strings.Join(strings.Fields(page), "|")}
+		}
+		t := z.Token()
+		switch kind {
+		case html.StartTagToken, html.SelfClosingTagToken:
+			if t.Data == "script" || t.Data == "style" {
+				layout, skipped = t.Data, append(skipped, "")
+			}
+			for _, a := range t.Attr {
+				if pageLayout(t) || pageLayoutAttrs[a.Key] {
+					continue
+				}
+				texts = append(texts, a.Val)
+				if plain, err := url.QueryUnescape(a.Val); err == nil && plain != a.Val {
+					texts = append(texts, plain)
+				}
+			}
+		case html.EndTagToken:
+			if t.Data == layout {
+				layout = ""
+			}
+		case html.TextToken, html.CommentToken:
+			if layout == "" {
+				texts = append(texts, t.Data)
+			} else {
+				skipped[len(skipped)-1] += t.Data
+			}
+		}
+	}
+}
+
+// pageLayoutIs is whether skipped is, in order, the text of every style and
+// script of the page. The tokenizer alone does not know where one ends: inside
+// svg or math it holds markup, which a browser shows.
+func pageLayoutIs(object []byte, skipped []string) bool {
+	page, err := html.Parse(bytes.NewReader(object))
+	if err != nil {
+		return false
+	}
+	var found []string
+	for n := range page.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "script" && n.Data != "style" {
+			continue
+		}
+		text := ""
+		if n.FirstChild != nil {
+			text = n.FirstChild.Data
+		}
+		if n.Namespace != "" {
+			return false
+		}
+		found = append(found, text)
+	}
+	return slices.Equal(found, skipped)
+}
+
+// blankShownNumbers blanks the JSON values of object that are shown amounts, as
+// a number or as a string of exactly that number. An object that is not exactly one JSON value (a decoder alone
 // would take a stream of several) is returned unchanged.
 func blankShownNumbers(object []byte, shown map[int64]bool) []byte {
 	opts := []jsontext.Options{jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)}
@@ -385,13 +507,21 @@ func blankShownNumbers(object []byte, shown map[int64]bool) []byte {
 			}
 			return out
 		}
-		if tok.Kind() != '0' {
+		raw, end := tok.String(), int(dec.InputOffset())
+		v, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || !shown[v] {
 			continue
 		}
-		raw := tok.String()
-		if v, err := strconv.ParseInt(raw, 10, 64); err == nil && shown[v] {
-			end := int(dec.InputOffset())
+		switch tok.Kind() {
+		case '0':
 			copy(out[end-len(raw):end], strings.Repeat(" ", len(raw)))
+		case '"':
+			// In an object, the odd strings are the members' names.
+			kind, n := dec.StackIndex(dec.StackDepth())
+			isName := kind == '{' && n%2 == 1
+			if !isName && raw == strconv.FormatInt(v, 10) && bytes.HasSuffix(object[:end], []byte(`"`+raw+`"`)) {
+				copy(out[end-len(raw)-1:end-1], strings.Repeat(" ", len(raw)))
+			}
 		}
 	}
 }

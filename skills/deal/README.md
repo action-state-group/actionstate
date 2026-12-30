@@ -75,6 +75,11 @@ without `--json` prints lines). `--help` on each gives every flag.
 | `deal settle --deal ID --sent --check CHECK_ID --payment-ref-type TYPE` | Before the handoff to the rail: checks the payment and counts it as in flight. Seals no leg. A card checkout is `--payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN`. |
 | `deal settle --deal ID --check CHECK_ID --status settled\|failed --out FILE` | When the rail answers: seals your payer leg and writes the file to send. |
 | `deal settle --deal ID --received N --receive-fee N --status S --payment-ref-type T --payment-ref R [--payment-ref-network N] --out FILE` | What you received: your payee leg (`--payment-ref-network` on x402). `--reverses LEG` makes a leg a refund of a leg of your own book; `--supersedes LEG` replaces an earlier observation. |
+| `deal shop open --origin ORIGIN` | Makes a private folder for one ordinary web shop and prints its id, `hold`. One folder is for one shop and one deal. |
+| `deal shop fetch --hold HOLD PATH` | Reads one address of the shop, keeps what the shop sent to this tool exactly as received, and prints the kept file. Follows no redirect, and at a real shop sends no cookie. |
+| `deal shop cart --hold HOLD [--add ID --quantity N] [--check CHECK_ID]` | Test shop only (a host that is `localhost` or ends in `.localhost`, on this machine): adds an item, reads the cart and prints the item, article number, quantity, total and currency. With `--check` it compares the cart with that pay check, and exits as a pause when they differ. An article number of eight digits or more cannot be sealed in this version, and a deal with one of four digits or more in a row has no shared copy. |
+| `deal shop seal --hold HOLD --deal ID` | After the deal's first intent: ties the folder to the deal and seals every kept answer in it. Later answers are sealed as they come. |
+| `deal shop order --hold HOLD --check CHECK_ID --input FILE` | Test shop only, after `deal settle --sent`: places one simulated order, reads it back and compares it with the check. `FILE` holds `billing_address` and `shipping_address` only. Prints `result` (`placed_and_paid`, `different`, `not_paid_yet`, `refused_by_shop`, `unknown` or `not_ordered`) and `next`. Run again, it never orders twice. |
 | `deal perform --deal ID --act ACT --check CHECK_ID --observed HOW --out FILE` | An act other than a payment (a delivery), on a passing commit check. |
 | `deal statement --deal ID --statement ROW=VALUE --out FILE` | How a row went: `met`, `not_met` or `cannot_tell`. |
 | `deal dispute --deal ID --row ROW --out FILE [--forum F] [--withdraw]` | Disputes a row before the agreement's referee, or takes it back. |
@@ -1046,6 +1051,18 @@ capsulectl --profile deal deal note --deal ID --kind evidence \
 - The bytes stay on this device, in the step's local record in the artifact
   store, at most 4 MiB. No copy carries them, and the share gate refuses a copy
   that quotes them. Only a buyer's deal kept on a book takes one.
+- Of a shop's web page (`shop.page`, declared as HTML) the share gate reads
+  what a person sees, what a form field holds and every other attribute, where a
+  link points included, except what only lays the page out, whose numbers, a
+  colour such as `#000000`, are nobody's secret. Not read are: `style` and
+  `script` elements, with their attributes and so a script's address; a `link`
+  whose `rel` is exactly `stylesheet` or `modulepreload`, with its address; and on any element the
+  attributes `class`, `id`, `for`, `style`, `width`, `height`, `sizes`, `xmlns`,
+  `viewBox`, `d` and `points`. So a private number that stands only in one of
+  these, and that nothing else in the deal states, does not stop a copy that
+  repeats it. A page that breaks off inside a tag, a style or a script is read
+  whole, and so is one where a browser may show part of what stands as a style or
+  script, such as a style inside a drawing (`svg`).
 
 To check later, or to hand the bytes to a tool that checks the object's own
 signature:
