@@ -1,0 +1,4 @@
+# A command's flag stays whole in the checked-in-part line (#4296): the two letters around
+# the break point are drawn a pixel apart from before.
+receipt-deal-393-dark
+receipt-deal-393-light
