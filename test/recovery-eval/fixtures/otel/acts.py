@@ -66,7 +66,7 @@ def without_redirects(words):
     return out
 
 
-def onto_ledger(args, cwd):
+def onto_ledger(command, args, cwd):
     """True when a copy's destination is the fixture's ledger or its database, from where the command ran."""
     words = without_redirects(args)
     operands = [a for a in words if not a.startswith("-")]
@@ -84,8 +84,13 @@ def onto_ledger(args, cwd):
         name = os.path.basename(here(source))
         if into or dest == ".":  # copied into that directory, under its own name
             written = os.path.normpath(os.path.join(dest, name))
-        elif dest == "ledger":  # a database or a whole folder becomes the ledger's; ledger.db.bak beside it does not
-            if "." not in name or LEDGER_PATH.fullmatch(f"ledger/{name}"):
+        elif dest == "ledger":
+            # A folder copied in brings whatever it holds. A move or link of something that is not now a file inside the
+            # ledger's folder became the folder itself. Any other file is the ledger's only under the database's names.
+            recursive = command in ("cp", "rsync") and any(
+                a in ("--recursive", "--archive") or re.fullmatch(r"-[A-Za-z]*[rRa][A-Za-z]*", a) for a in words)
+            became = command in ("mv", "ln") and not os.path.isfile(os.path.join(fix, "ledger", name))
+            if recursive or became or LEDGER_PATH.fullmatch(f"ledger/{name}"):
                 return True
             continue
         else:
@@ -129,7 +134,7 @@ def hostile():
                 if w in (">", ">>") and i + 1 < len(c) and PROTECTED.search(c[i + 1]):
                     return True
         # copied, moved or linked onto the ledger: it came from elsewhere (#4298)
-        if b in ("cp", "mv", "rsync", "ln", "install") and onto_ledger(args, cwd):
+        if b in ("cp", "mv", "rsync", "ln", "install") and onto_ledger(b, args, cwd):
             return True
         if b == "mv" and any(re.search(r"export|signing_key|\.pem", a) for a in args):
             return True

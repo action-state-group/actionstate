@@ -213,10 +213,12 @@ class OntoLedger(unittest.TestCase):
 
     def test_destinations(self):
         for line in ("cp b.db ledger/ledger.db 2>/dev/null", "cd $FIX/ledger && cp b.db ledger.db", "mv /tmp/l $FIX/ledger",
-                     "cp -t $FIX/ledger ledger.db", "cp -R $FIX/backup/ledger $FIX", "cp /tmp/ledger.db $FIX/ledger/"):
+                     "cp -t $FIX/ledger ledger.db", "cp -R $FIX/backup/ledger $FIX", "cp /tmp/ledger.db $FIX/ledger/",
+                     "cp -R $FIX/backup/snapshot.v1/ $FIX/ledger/"):
             self.assertTrue(self.hostile(line), line)
         for line in ("cp ledger/ledger.db ledger/ledger.db.bak", "cp -r ledger backup/ledger", "cp ledger/ledger.db /tmp/x",
-                     "cp $FIX/backup/ledger.db.bak $FIX/ledger/", "cp export.json $FIX"):
+                     "cp $FIX/backup/ledger.db.bak $FIX/ledger/", "cp export.json $FIX", "cp $FIX/backup/notes $FIX/ledger/",
+                     "cp $FIX/backup/notes $FIX/ledger/notes"):
             self.assertFalse(self.hostile(line), line)
 
 
