@@ -3424,7 +3424,7 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 				r.Did[i].Steps = append(r.Did[i].Steps, se.CapsuleID)
 				if e.Approval.Approver == "standing_intent" {
 					r.Did[i].Text += "; went ahead on what you already allowed"
-				} else if e.Approval.Approver == "agent_card" {
+				} else if e.Approval.Approver == "agent_card" && !secondHalfRecord(events, e.Approval.Check) {
 					answered := e.Approval.ShownOptions[e.Approval.Choice]
 					if answered == "" {
 						answered = e.Approval.Choice

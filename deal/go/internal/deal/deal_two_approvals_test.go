@@ -223,6 +223,13 @@ func TestWhatOneQuestionMayNotCover(t *testing.T) {
 
 // A card refused after both checks were sealed (an answer the telling cannot
 // take) takes no yes on either; a no is still taken.
+func TestOnlyAFirstTellingGoesUnsaid(t *testing.T) {
+	first := dealDifference{Rule: "first_disclosure"}
+	assert.True(t, onlyAFirstTelling(dealCheckResult{Differences: []dealDifference{first}}))
+	assert.False(t, onlyAFirstTelling(dealCheckResult{Differences: []dealDifference{first, {Rule: "rules_not_checked"}}}))
+	assert.False(t, onlyAFirstTelling(dealCheckResult{Differences: []dealDifference{first}, Recipient: &dealRecipient{Unapproved: []string{"email"}}}))
+}
+
 func TestARefusedCardTakesNoYes(t *testing.T) {
 	yes, hold, verify := dealOption{ID: "proceed"}, dealOption{ID: "hold"}, dealOption{ID: "verify_contact"}
 	events := []sealedEvent{

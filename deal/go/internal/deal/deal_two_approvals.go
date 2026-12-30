@@ -176,6 +176,10 @@ func oneQuestionAllowed(events []sealedEvent, snap dealSnapshot, given *dealWho,
 	if saidNoTo(events, "share_contact") != "" {
 		return cli.InputError("you said no to giving these before" + apart)
 	}
+	// A payment to a bank account has its own question.
+	if accountsOf(state) != nil || snap.Terms != nil && snap.Terms.Conditions[bankAccountCondition] != "" {
+		return cli.InputError("a payment to a bank account is asked on its own" + apart)
+	}
 	// The total is on the card.
 	if snap.AmountMinor == nil {
 		return cli.InputError("a card for both needs the total" + apart)
@@ -243,4 +247,15 @@ func givenWho(raw []byte) *dealWho {
 		return nil
 	}
 	return in.Who
+}
+
+// onlyAFirstTelling reports whether a telling's check has nothing to say but
+// that the party hears these details for the first time. Its own card is not
+// shown, so anything else it found (a warning, a rules check that did not
+// run, an earlier telling without a yes) keeps the two questions apart.
+func onlyAFirstTelling(r dealCheckResult) bool {
+	if r.Recipient != nil && len(r.Recipient.Unapproved) > 0 {
+		return false
+	}
+	return !slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule != "first_disclosure" })
 }

@@ -3077,7 +3077,7 @@ func dealCheckCommand() *cobra.Command {
 				out["approval_id"] = approved.CapsuleID
 			}
 				if sameCard != "" {
-					tellingRefused = result.Verdict != "pass" && !recordable(cardOptions, result.Options)
+					tellingRefused = !recordable(cardOptions, result.Options) || !onlyAFirstTelling(result)
 					return nil
 				}
 				if paysAndTells(snap, "share_contact") && result.Verdict != "pass" {
@@ -3092,7 +3092,7 @@ func dealCheckCommand() *cobra.Command {
 						return fmt.Errorf("the telling on this card was not recorded, so nothing on it can be done: %w", err)
 					}
 					if tellingRefused {
-						return cli.InputError("not every answer on this card can be recorded for the telling, so it asks nothing: leave disclosing out of the pay check and check the telling on its own")
+						return cli.InputError("the telling has something of its own to say or to answer, so this card asks nothing: leave disclosing out of the pay check and check the telling on its own")
 					}
 				}
 			out["check_id"] = checked.CapsuleID
