@@ -22,7 +22,7 @@ import (
 const verifiedContextJS = `// inertElement is a DOM node that takes every call and draws nothing: the
 // runtime draws its frame (header, checking bar) before the registry is asked.
 function inertElement() {
-  const lists = new Set(["childNodes", "children"]);
+  const lists = new Set(["childNodes", "children", "adoptedStyleSheets"]);
   const plain = new Set(["dataset", "style"]);
   const handler = {
     get(target, prop) {
