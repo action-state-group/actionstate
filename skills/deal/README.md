@@ -1051,6 +1051,11 @@ capsulectl --profile deal deal note --deal ID --kind evidence \
 - The bytes stay on this device, in the step's local record in the artifact
   store, at most 4 MiB. No copy carries them, and the share gate refuses a copy
   that quotes them. Only a buyer's deal kept on a book takes one.
+- Of a shop's web page (`shop.page`) the share gate reads what a person sees,
+  what a form field holds and where a link points, not the page's styles and
+  scripts: their numbers, a colour such as `#000000`, are nobody's secret. So a
+  private number that stands only in a page's script, and that nothing else in
+  the deal states, does not stop a copy that repeats it.
 
 To check later, or to hand the bytes to a tool that checks the object's own
 signature:

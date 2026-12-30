@@ -462,3 +462,61 @@ func TestShopAnswerWordsReserved(t *testing.T) {
 	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, string(about)),
 		"--object", writeJSON(t, `{"order_id":739142}`), "--object-type", shopTypeOrder, "--octets", wrappedAsTransmitted), "how deal shop names an answer")
 }
+
+// Of a held web page the share gate reads what a person sees or a form or a
+// link holds, not the page's layout. Anything that is not a whole page, and any
+// other held object, is read in full.
+func TestShopPageAtTheGate(t *testing.T) {
+	held := func(kind, object string) sealedEvent {
+		return sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "answer", Source: wrappedSource,
+			Wrapped: &dealWrapped{Type: kind, Octets: wrappedAsTransmitted, Object: []byte(object)}}}}
+	}
+	page := func(body string) string { return fmt.Sprintf(shopStockPage, body) }
+	refused := func(text string, events ...sealedEvent) bool {
+		secrets, words, places := gateSecretsFor(events, false)
+		return gateCheck([]byte(text), secrets, words, places, nil, 0) != nil
+	}
+	const phone = "2175550188"
+	copied := `{"note":"` + phone + `"}`
+
+	// Every number of the stock page that still counts.
+	secrets, _, _ := gateSecretsFor([]sealedEvent{held(shopTypePage, page("Lamp"))}, false)
+	assert.Equal(t, []string{"0567"}, secrets)
+	for _, layout := range []string{"000000", "1500", "2000", "9999", "838873", "521362", "604800"} {
+		assert.False(t, refused(layout, held(shopTypePage, page("Lamp"))), layout)
+		assert.True(t, refused(layout, held(shopTypeCart, page("Lamp"))), "%s in another held object", layout)
+	}
+
+	for name, body := range map[string]string{
+		"seen":              "Call " + phone,
+		"split by markup":   "Call <b>217</b>555<i>0188</i>",
+		"beside another":    "<td>" + phone + "</td><td>42</td>",
+		"written as codes":  "&#50;175550188",
+		"hidden field":      `<input type="hidden" name="phone" value="` + phone + `">`,
+		"typed field":       `<input name="phone" value="(217) 555-0188">`,
+		"text area":         "<textarea>" + phone + "</textarea>",
+		"select":            `<select><option value="` + phone + `" selected>home</option></select>`,
+		"a link's query":    `<a href="/account/?phone=` + phone + `">x</a>`,
+		"an encoded query":  `<a href="/account/?phone=%32175550188">x</a>`,
+		"a phone link":      `<a href="tel:` + phone + `">x</a>`,
+		"a picture's query": `<img src="/p.gif?phone=` + phone + `">`,
+		"another attribute": `<p data-phone="` + phone + `">x</p>`,
+		"a comment":         "<!-- " + phone + " -->",
+	} {
+		assert.True(t, refused(copied, held(shopTypePage, page(body))), name)
+	}
+
+	// Not caught: a number that only a script holds. One the deal knows is
+	// caught as ever, and so is any number of a page that does not end.
+	script := held(shopTypePage, page("<script>var phone="+phone+"</script>"))
+	assert.False(t, refused(copied, script))
+	told := sealedEvent{Event: dealEvent{Kind: "message", Message: &dealMessage{Text: "my phone is " + phone}}}
+	assert.True(t, refused(copied, script, told))
+	for name, object := range map[string]string{
+		"open script": "<html><script>var phone=" + phone,
+		"open tag":    `<html><p class="` + phone,
+		"no page":     `{"style":"<style>` + phone + `</style>"}`,
+	} {
+		assert.True(t, refused(copied, held(shopTypePage, object)), name)
+	}
+}
