@@ -99,7 +99,7 @@ func dealAdmitCommand() *cobra.Command {
 					}
 				}
 				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-					return s.admitPack(ctx, c, dealID, p, raw, shown)
+					return s.newDealError(ctx, s.admitPack(ctx, c, dealID, p, raw, shown))
 				})
 			}
 			if path == "" {
@@ -138,7 +138,8 @@ func dealAdmitCommand() *cobra.Command {
 			if err != nil {
 				return libErr(err)
 			}
-			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) (err error) {
+				defer func() { err = s.newDealError(ctx, err) }()
 				if _, err := s.requireMigrated(ctx); err != nil {
 					return err
 				}

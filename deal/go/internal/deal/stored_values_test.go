@@ -316,11 +316,7 @@ func TestAnAgreedDealIsCheckedAfterALostRecord(t *testing.T) {
 	} {
 		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
 		require.Error(t, err, "%s: %s", name, out)
-		want := "holds it purged"
-		if name == "receive" {
-			want = "Your agent can't receive a new deal"
-		}
-		assert.Contains(t, err.Error(), want, name)
+		assert.Contains(t, err.Error(), "Your agent can't receive a new deal", name)
 	}
 
 	// $35 is over the $30 agreed, so the check asks and the person answers.
