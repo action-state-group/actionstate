@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	htmlpkg "html"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,7 +130,7 @@ func pg6IsCSPSHA256Source(tok string) bool {
 }
 
 func pg6IsHTMLTagDelim(b byte) bool {
-	return b == '>' || b == '/' || b == ' ' || b == '\t' || b == '\n' || b == '\r'
+	return b == '>' || b == '/' || b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\f'
 }
 
 func pg6FindTagStart(lowerHTML string, offset int, tag string) int {
@@ -206,10 +207,10 @@ func pg6ScanInlineElements(t *testing.T, html string) (jsonScripts, bareScripts,
 
 // pg6LinkedViewerModules loads every presentation module directly from the
 // linked report/viewer/go packages (never from the deal functions under test),
-// returning name -> exact script code and exact script code -> name maps.
-func pg6LinkedViewerModules(t *testing.T) (byName map[string]string, nameByCode map[string]string) {
+// returning name -> linked emitter.Module and exact script code -> name maps.
+func pg6LinkedViewerModules(t *testing.T) (byName map[string]emitter.Module, nameByCode map[string]string) {
 	t.Helper()
-	byName = map[string]string{}
+	byName = map[string]emitter.Module{}
 	nameByCode = map[string]string{}
 	add := func(id string, mod emitter.Module) {
 		require.NotEmpty(t, id, "linked viewer module ID must be non-empty")
@@ -219,7 +220,7 @@ func pg6LinkedViewerModules(t *testing.T) (byName map[string]string, nameByCode 
 		require.False(t, dupName, "duplicate linked viewer module ID %q", id)
 		_, dupCode := nameByCode[code]
 		require.False(t, dupCode, "duplicate linked viewer module code for %q", id)
-		byName[id] = code
+		byName[id] = mod
 		nameByCode[code] = id
 	}
 	for _, kind := range receipt.Kinds {
@@ -336,18 +337,37 @@ func pg6PinHTML(t *testing.T, html string) pg6HTMLResult {
 	byName, nameByCode := pg6LinkedViewerModules(t)
 	modScripts := bareScripts[2 : len(bareScripts)-1]
 	modNames := make([]string, 0, len(modScripts))
+	linkedMods := make([]emitter.Module, 0, len(modScripts))
 	for i, modScript := range modScripts {
 		name, ok := nameByCode[modScript]
 		require.True(t, ok, "module script %d does not equal any linked viewer module", i)
-		require.Equal(t, byName[name], modScript, "module script %d must equal linked viewer module %q", i, name)
+		linkedMod := byName[name]
+		require.Equal(t, string(linkedMod.Code), modScript, "module script %d must equal linked viewer module %q", i, name)
 		modNames = append(modNames, name)
+		linkedMods = append(linkedMods, linkedMod)
 	}
 
-	optsRaw := pg6BootstrapOptionsRaw(t, bareScripts[len(bareScripts)-1])
+	bootstrap := bareScripts[len(bareScripts)-1]
+	optsRaw := pg6BootstrapOptionsRaw(t, bootstrap)
 	optsJCS, optsDig := pg3RawJCS(t, []byte(optsRaw))
 	require.Len(t, bareScripts, 3+len(modNames), "page must contain no bare <script> element besides loader, runtime, modules, and bootstrap")
 
 	strippedCSP := pg6VerifyAndStripCSP(t, csp, bareScripts, styles)
+
+	// Rebuild the full page directly from the linked viewer using the extracted
+	// parts (bundle, unescaped title, theme CSS, bootstrap, pageruntime.IIFE +
+	// SHA256, and linked modules of the pinned names in order) and require
+	// byte-for-byte equality with the whole page under test, with nothing blanked.
+	bundleObj := pg6DecodeJSON(t, []byte(jsonScripts[0]))
+	expectedPage, err := emitter.EmitEvidenceGraphHTMLWithOptions(bundleObj, pageruntime.IIFE, emitter.Options{
+		Title:             htmlpkg.UnescapeString(titles[0]),
+		ThemeCSS:          styles[1],
+		CoreRuntimeSHA256: pageruntime.SHA256,
+		Modules:           linkedMods,
+		Bootstrap:         bootstrap,
+	})
+	require.NoError(t, err, "linked viewer EmitEvidenceGraphHTMLWithOptions must rebuild page")
+	require.Equal(t, expectedPage, html, "page under test must equal linked viewer page byte for byte")
 
 	return pg6HTMLResult{
 		CSP:                 strippedCSP,
@@ -375,7 +395,9 @@ func pg6PinHTML(t *testing.T, html string) pg6HTMLResult {
 //
 // It then replaces ONLY that verified stampTS inside the bootstrap script with
 // 2026-02-10T12:00:00Z, updates ONLY that bootstrap script's CSP hash token,
-// and pins the resulting normalized HTML byte-for-byte via pg6PinHTML.
+// and passes the resulting normalized HTML to pg6PinHTML, where the whole page
+// is compared byte for byte with the linked viewer's page (not with a pinned
+// file) while the pinned file fixes the viewer-version-stable slots.
 func pg6PinOwnV1HTML(t *testing.T, html string, before, after time.Time) pg6HTMLResult {
 	t.Helper()
 	_, scripts, _ := pg6ScanInlineElements(t, html)
