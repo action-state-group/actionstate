@@ -70,6 +70,16 @@ func TestANumberBesideAFingerprintIsStillPrivate(t *testing.T) {
 	assert.NotContains(t, withoutFingerprints(fp+" "+card), fp)
 }
 
+// A number joined to a fingerprint is one digest on the page, so the
+// fingerprint stays read and the copy is refused as before.
+func TestANumberJoinedToAFingerprintIsStillRefused(t *testing.T) {
+	for _, sep := range []string{"/", "-", "_", "+", "="} {
+		id := dealWithCondition(t, pageFingerprint("refund page c")+sep+"482913")
+		msg := v1Err(t, "report", "--deal", id, "--share", "audit", "--to", "the reader", "--bundle", filepath.Join(t.TempDir(), "audit.json"))
+		assert.Contains(t, msg, "refusing to write the audit copy", sep)
+	}
+}
+
 // The refusal of either copy names the condition.
 func TestARefusedCopyNamesTheCondition(t *testing.T) {
 	id := dealWithCondition(t, pageFingerprint("refund page a")+" card 4111111111111111")

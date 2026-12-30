@@ -728,20 +728,22 @@ func gateSecrets(events []sealedEvent) (secrets, words, placeWords []string) {
 }
 
 var (
-	gateAlnum       = regexp.MustCompile(`[0-9A-Za-z]+`)
-	gateFingerprint = regexp.MustCompile(`^[0-9A-Fa-f]{64}$`)
+	// gateJoined is a run of what the gate reads as one digest (gateDigest).
+	gateJoined      = regexp.MustCompile(`[0-9A-Za-z+/=_-]+`)
+	gateFingerprint = regexp.MustCompile(`^(?:sha256-)?([0-9A-Fa-f]{64})$`)
 )
 
 // withoutFingerprints is a condition's value with each file fingerprint left
-// out: a token of exactly 64 hex digits, a letter among them. Its runs of
-// digits are no number of anybody's (actionstate#4317). The rest of the value
-// is read as before.
+// out: 64 hex digits, a letter among them, standing on their own (after
+// "sha256:" or "sha256-" too). Its runs of digits are no number of anybody's
+// (actionstate#4317). Anything joined to it keeps it read: on the page the
+// whole run is one digest, where a short number is not looked for.
 func withoutFingerprints(v string) string {
-	return gateAlnum.ReplaceAllStringFunc(v, func(token string) string {
-		if gateFingerprint.MatchString(token) && strings.ContainsAny(token, "abcdefABCDEF") {
+	return gateJoined.ReplaceAllStringFunc(v, func(run string) string {
+		if m := gateFingerprint.FindStringSubmatch(run); m != nil && strings.ContainsAny(m[1], "abcdefABCDEF") {
 			return ";"
 		}
-		return token
+		return run
 	})
 }
 
