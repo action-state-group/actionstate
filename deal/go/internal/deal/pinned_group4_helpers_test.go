@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -359,7 +360,8 @@ func pg4NormURL(s, srvURL string) string {
 
 // pg4StartMockWitnessRouter starts an in-process loopback HTTPS server speaking
 // the witness.Client.Submit JSON protocol across named route prefixes
-// (/<route>/checkpoints) and writes its leaf certificate to a temporary PEM
+// (POST /<route>/checkpoints) plus a read-only counter endpoint
+// (GET /<route>/count), and writes its leaf certificate to a temporary PEM
 // file suitable for SSL_CERT_FILE in a child test process. Zero external
 // network and zero package-variable patching (nomonkeypatch clean).
 func pg4StartMockWitnessRouter(t *testing.T, witnessKey ed25519.PrivateKey, iat time.Time, handlers map[string]func(call int, stmt []byte) (int, string)) (srvURL, certPEMPath string, callsOf func(route string) int64) {
@@ -367,6 +369,16 @@ func pg4StartMockWitnessRouter(t *testing.T, witnessKey ed25519.PrivateKey, iat 
 	var mu sync.Mutex
 	counts := map[string]int64{}
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/count") {
+			route := strings.TrimPrefix(strings.TrimSuffix(r.URL.Path, "/count"), "/")
+			mu.Lock()
+			c := counts[route]
+			mu.Unlock()
+			w.Header().Set("Content-Type", "text/plain")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(strconv.FormatInt(c, 10)))
+			return
+		}
 		if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "/checkpoints") {
 			http.Error(w, "unexpected route", http.StatusNotFound)
 			return
@@ -401,7 +413,11 @@ func pg4StartMockWitnessRouter(t *testing.T, witnessKey ed25519.PrivateKey, iat 
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		receiptBytes := pg4MintReceiptAt(t, entry, witnessKey, iat, stmt)
+		receiptBytes, err := pg4MintReceiptAtErr(entry, witnessKey, iat, stmt)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		resp, err := json.Marshal(struct {
 			ReceiptB64      string `json:"receipt_b64"`
 			EntryHash       string `json:"entry_hash"`
@@ -481,11 +497,12 @@ func (p *pg4Party) close() {
 }
 
 type pg4WitnessOpts struct {
-	endpoint string
-	pubHex   string
-	interval string
-	jitter   string
-	pad      uint64
+	endpoint    string
+	pubHex      string
+	interval    string
+	jitter      string
+	pad         uint64
+	skipCadence bool
 }
 
 func newPG4Party(t *testing.T, keyPrefix, instanceLabel string, migrate bool) *pg4Party {
@@ -611,11 +628,14 @@ func newPG4PartyOpts(t *testing.T, keyPrefix, instanceLabel string, migrate bool
 	s.index = s.books()
 
 	// Build cadence via cadenceOf so witness directory, WitnessIDs, and
-	// StatusProvider match production wiring.
-	cadence, _, err := s.cadenceOf(ctx)
-	require.NoError(t, err)
-	if migrate {
-		require.NoError(t, cadence.Migrate(ctx, party.now))
+	// StatusProvider match production wiring (unless the caller opens its own
+	// cadence with a custom StatusProvider or empty witness directory).
+	if wopts == nil || !wopts.skipCadence {
+		cadence, _, err := s.cadenceOf(ctx)
+		require.NoError(t, err)
+		if migrate {
+			require.NoError(t, cadence.Migrate(ctx, party.now))
+		}
 	}
 
 	party.session = s
@@ -974,30 +994,129 @@ func pg4AddBuyerCheck(t *testing.T, h *pg4V1Handshake, action string, amountMino
 	return checkDigest, checkID
 }
 
+// pg4AddSellerCancelCheck seals a deterministic seller intent (if absent) +
+// passing cancel check in h.seller's journal using h.seller's pinned clock and
+// returns (checkRecordDigest, checkID).
+func pg4AddSellerCancelCheck(t *testing.T, h *pg4V1Handshake, amountMinor int64, currency string) (checkDigest, checkID string) {
+	t.Helper()
+	ctx := t.Context()
+	s := h.seller.session
+	h.seller.now = h.seller.now.Add(1 * time.Minute)
+
+	events, err := s.v1Events(ctx, h.dealID)
+	require.NoError(t, err)
+	if len(events) == 0 {
+		openingRaw := []byte(`{"type":"purchase","who":{"name":"Example Buyer","domain":"buyer.example","payee":"Kettle Shop"},"recourse":{"rail":"lightning","refundable":true}}`)
+		intentRaw, mErr := json.Marshal(dealIntent{
+			Verbatim:      "sell one synthetic lamp",
+			PartyRole:     dealRoleSeller,
+			MaxTotalMinor: pg4Int64Ptr(amountMinor * 2),
+			Asked:         dealTerms{Item: "lamp", PriceMinor: pg4Int64Ptr(amountMinor), Currency: currency},
+		})
+		require.NoError(t, mErr)
+		_, err = s.openV1(ctx, h.dealID, intentRaw, openingRaw)
+		require.NoError(t, err)
+		events, err = s.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+	}
+
+	snap := dealSnapshot{
+		Action:             "cancel",
+		AmountMinor:        pg4Int64Ptr(amountMinor),
+		AuthorizedMaxMinor: pg4Int64Ptr(amountMinor),
+		Terms:              &dealTerms{Item: "lamp", PriceMinor: pg4Int64Ptr(amountMinor), Currency: currency},
+	}
+	require.NoError(t, v1CheckInput(&snap))
+
+	state, err := foldDeal(events)
+	require.NoError(t, err)
+	eval := evaluateDeal(state, snap)
+	require.Equal(t, "pass", eval.Verdict, "expected passing seller cancel check: %+v", eval.Differences)
+
+	snapEv := dealEvent{Kind: "snapshot", Snapshot: &snap}
+	sealedSnap, err := s.sealV1(ctx, h.dealID, events, snapEv, false)
+	require.NoError(t, err)
+	checkDigest = sealedSnap.Digest
+
+	events, err = s.v1Events(ctx, h.dealID)
+	require.NoError(t, err)
+	h.seller.now = h.seller.now.Add(1 * time.Minute)
+
+	chkEv := dealEvent{
+		Kind: "check",
+		Check: &dealCheckResult{
+			Snapshot:    sealedSnap.CapsuleID,
+			Verdict:     eval.Verdict,
+			Differences: eval.Differences,
+		},
+	}
+	sealedChk, err := s.sealV1(ctx, h.dealID, events, chkEv, false)
+	require.NoError(t, err)
+	events, err = s.v1Events(ctx, h.dealID)
+	require.NoError(t, err)
+	h.seller.now = h.seller.now.Add(1 * time.Minute)
+	appEv := dealEvent{
+		Kind: "approval",
+		Approval: &dealApproval{
+			Check:    sealedChk.CapsuleID,
+			Choice:   "proceed",
+			Approver: "standing_intent",
+			Proceed:  true,
+		},
+	}
+	_, err = s.sealV1(ctx, h.dealID, events, appEv, false)
+	require.NoError(t, err)
+	return checkDigest, sealedChk.CapsuleID
+}
+
+// pg4CheckpointDigestErr computes the SHA-256 of the COSE Sig_structure for a
+// checkpoint statement (matching cli.VerifyWitness continuity claim) without
+// touching *testing.T, so it is safe on background goroutines.
+func pg4CheckpointDigestErr(statement []byte) ([]byte, error) {
+	var tag cbor.RawTag
+	if err := cbor.Unmarshal(statement, &tag); err != nil {
+		return nil, err
+	}
+	var parts []cbor.RawMessage
+	if err := cbor.Unmarshal(tag.Content, &parts); err != nil {
+		return nil, err
+	}
+	if len(parts) != 4 {
+		return nil, fmt.Errorf("expected 4 COSE_Sign1 parts, got %d", len(parts))
+	}
+	var protected, payload []byte
+	if err := cbor.Unmarshal(parts[0], &protected); err != nil {
+		return nil, err
+	}
+	if err := cbor.Unmarshal(parts[2], &payload); err != nil {
+		return nil, err
+	}
+	structure, err := cbor.Marshal([]any{"Signature1", protected, []byte{}, payload})
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(structure)
+	return sum[:], nil
+}
+
 // pg4CheckpointDigest computes the SHA-256 of the COSE Sig_structure for a
 // checkpoint statement (matching cli.VerifyWitness continuity claim).
 func pg4CheckpointDigest(t *testing.T, statement []byte) []byte {
 	t.Helper()
-	var tag cbor.RawTag
-	require.NoError(t, cbor.Unmarshal(statement, &tag))
-	var parts []cbor.RawMessage
-	require.NoError(t, cbor.Unmarshal(tag.Content, &parts))
-	require.Len(t, parts, 4)
-	var protected, payload []byte
-	require.NoError(t, cbor.Unmarshal(parts[0], &protected))
-	require.NoError(t, cbor.Unmarshal(parts[2], &payload))
-	structure, err := cbor.Marshal([]any{"Signature1", protected, []byte{}, payload})
+	got, err := pg4CheckpointDigestErr(statement)
 	require.NoError(t, err)
-	sum := sha256.Sum256(structure)
-	return sum[:]
+	return got
 }
 
-// pg4MintReceiptAt builds a deterministic offline COSE_Sign1 witness receipt
-// without network or system randomness.
-func pg4MintReceiptAt(t *testing.T, entry []byte, key ed25519.PrivateKey, iat time.Time, continues ...[]byte) []byte {
-	t.Helper()
+// pg4MintReceiptAtErr builds a deterministic offline COSE_Sign1 witness receipt
+// without network, system randomness, or *testing.T calls (safe on HTTP server
+// goroutines).
+func pg4MintReceiptAtErr(entry []byte, key ed25519.PrivateKey, iat time.Time, continues ...[]byte) ([]byte, error) {
 	proof, err := cbor.Marshal([]any{int64(1), int64(0), [][]byte{}})
-	require.NoError(t, err)
+	if err != nil {
+		return nil, err
+	}
 	leaf := sha256.Sum256(append([]byte{0}, entry...))
 	msg := cose.NewSign1Message()
 	msg.Headers.Protected.SetAlgorithm(cose.AlgorithmEdDSA)
@@ -1006,15 +1125,30 @@ func pg4MintReceiptAt(t *testing.T, entry []byte, key ed25519.PrivateKey, iat ti
 		msg.Headers.Protected[int64(15)] = map[any]any{int64(6): iat.Unix()}
 	}
 	for _, stmt := range continues {
-		msg.Headers.Protected[int64(-65538)] = []any{uint64(1), pg4CheckpointDigest(t, stmt)}
+		dig, err := pg4CheckpointDigestErr(stmt)
+		if err != nil {
+			return nil, err
+		}
+		msg.Headers.Protected[int64(-65538)] = []any{uint64(1), dig}
 	}
 	msg.Headers.Unprotected[int64(396)] = map[any]any{int64(-1): []any{proof}}
 	msg.Payload = leaf[:]
 	signer, err := cose.NewSigner(cose.AlgorithmEdDSA, key)
-	require.NoError(t, err)
-	require.NoError(t, msg.Sign(newPG4Reader("cose-receipt:"+hex.EncodeToString(entry)), nil, signer))
+	if err != nil {
+		return nil, err
+	}
+	if err := msg.Sign(newPG4Reader("cose-receipt:"+hex.EncodeToString(entry)), nil, signer); err != nil {
+		return nil, err
+	}
 	msg.Payload = nil
-	encoded, err := msg.MarshalCBOR()
+	return msg.MarshalCBOR()
+}
+
+// pg4MintReceiptAt builds a deterministic offline COSE_Sign1 witness receipt
+// without network or system randomness.
+func pg4MintReceiptAt(t *testing.T, entry []byte, key ed25519.PrivateKey, iat time.Time, continues ...[]byte) []byte {
+	t.Helper()
+	encoded, err := pg4MintReceiptAtErr(entry, key, iat, continues...)
 	require.NoError(t, err)
 	return encoded
 }

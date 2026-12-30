@@ -85,38 +85,46 @@
     {
       "name": "zero",
       "value": "0",
+      "nil_value": false,
       "ok": true
     },
     {
       "name": "positive_usdc",
       "value": "1500000",
+      "nil_value": false,
       "ok": true
     },
     {
       "name": "negative",
       "value": "-500",
+      "nil_value": false,
       "ok": true
     },
     {
       "name": "huge_int",
       "value": "123456789012345678901234567890",
+      "nil_value": false,
       "ok": true
     },
     {
       "name": "leading_plus",
       "value": "100",
+      "nil_value": false,
       "ok": true
     },
     {
       "name": "leading_space_invalid",
+      "nil_value": true,
       "ok": false
     },
     {
       "name": "decimal_invalid",
+      "nil_value": true,
       "ok": false
     },
     {
       "name": "empty_invalid",
+      "nil_value": true,
       "ok": false
     }
   ],

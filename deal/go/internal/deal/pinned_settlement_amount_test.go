@@ -13,7 +13,7 @@ type pg4SettlementAmountFixture struct {
 	Target string                `json:"target"`
 	Scale  []pg4AmountScaleCase  `json:"scale"`
 	Name   []pg4AmountStringCase `json:"name"`
-	Units  []pg4AmountStringCase `json:"units"`
+	Units  []pg4AmountUnitsCase  `json:"units"`
 	Text   []pg4AmountRenderCase `json:"text"`
 	Spoken []pg4AmountRenderCase `json:"spoken"`
 }
@@ -28,6 +28,13 @@ type pg4AmountStringCase struct {
 	Name  string `json:"name"`
 	Value string `json:"value,omitempty"`
 	OK    bool   `json:"ok"`
+}
+
+type pg4AmountUnitsCase struct {
+	Name     string `json:"name"`
+	Value    string `json:"value,omitempty"`
+	NilValue bool   `json:"nil_value"`
+	OK       bool   `json:"ok"`
 }
 
 type pg4AmountRenderCase struct {
@@ -92,8 +99,8 @@ func TestPinnedSettlementAmount(t *testing.T) {
 		{"empty_invalid", ""},
 	} {
 		v, ok := settlementAmount{Value: tc.val}.units()
-		row := pg4AmountStringCase{Name: tc.name, OK: ok}
-		if ok && v != nil {
+		row := pg4AmountUnitsCase{Name: tc.name, NilValue: v == nil, OK: ok}
+		if v != nil {
 			row.Value = v.String()
 		}
 		fix.Units = append(fix.Units, row)
