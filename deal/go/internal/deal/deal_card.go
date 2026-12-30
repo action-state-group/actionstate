@@ -1713,6 +1713,7 @@ const (
 	fieldDeliveryDateFrom = "conditions.delivery_date_from"
 	fieldDeliveryShopText = "conditions.delivery_date_shop_text"
 	fieldRefundPolicy     = "conditions.refund_policy_url"
+	fieldShopSKU          = "conditions." + shopSKUCondition
 )
 
 // provenanceSaid is whether pickNoteLines says the pick of field in its own sentence, so that the
@@ -1943,8 +1944,13 @@ func pickNoteList(w cli.Wording, r dealCheckResult, picks []dealcheck.Materialit
 // pickPhrase names a pick for a person: its value, with the label that gives
 // it meaning ("size small"), but never the generic "item" (evidencebook#953).
 func pickPhrase(a dealcheck.MaterialityAttribute) string {
-	if a.Field == "item" {
+	switch {
+	case a.Field == "item":
 		return a.Value
+	case a.Field == fieldShopSKU:
+		return "item " + outsideValue(a) + " at the shop"
+	case a.Field == fieldTestPayment && a.Value == "yes":
+		return "a test payment"
 	}
 	return a.Label + " " + outsideValue(a)
 }
@@ -1953,7 +1959,7 @@ func pickPhrase(a dealcheck.MaterialityAttribute) string {
 // shown as plain quoted text, and a link that would not be shown on its own is left out.
 func outsideValue(a dealcheck.MaterialityAttribute) string {
 	switch a.Field {
-	case fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText:
+	case fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldShopSKU:
 		if v := quotedShopText(a.Value); v != "" {
 			return v
 		}
