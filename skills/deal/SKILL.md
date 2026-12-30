@@ -338,7 +338,7 @@ capsulectl. Follow them; never make up your own narration of a step.
   **One exception: a report refused for a missing checkpoint and marked
   retryable** (never one that writes a file). Ask your person before you run
   the checkpoint command that refusal names: with no schedule running it
-  contacts the witness. On a yes, run it once, then the report again. Without
+  contacts the witness, if one is set up. On a yes, run it once, then the report again. Without
   a yes, or if it is refused again, hold.
   **One exception: writing down the request.** If the intent note is refused
   for how it is written, correct it and run it again once, without telling your

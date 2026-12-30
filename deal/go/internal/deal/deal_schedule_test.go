@@ -6,6 +6,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"testing"
@@ -233,4 +234,25 @@ func TestAWeeksOldFinishedDealIsCoveredWhileTheScheduleRuns(t *testing.T) {
 	assert.NotNil(t, dealRun(t, "report", "--deal", dealID)["report"])
 	assert.Equal(t, ticks, cadenceTicks(t))
 	assert.Equal(t, sent, connections.Load(), "no one was contacted")
+}
+
+// A host member's refusal says its host sends, and asks first (actionstate#4311).
+func TestAHostMembersRefusalSaysItsHostSends(t *testing.T) {
+	witnessKey, requests := hostWitness(t)
+	dealID := noLayerAgreedWith(t, func(o string) string { return o }, func() {
+		hostDir := filepath.Join(t.TempDir(), "host")
+		out, err := invoke(t, "", "deal", "host", "init", "--dir", hostDir, "--witness-url", hostTestWitness, "--witness-key", hex.EncodeToString(witnessKey))
+		require.NoError(t, err, out)
+		dealRun(t, "host", "join", "--host-dir", hostDir, "--accept-witness", hostTestWitness)
+	})
+	dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
+	for _, extra := range [][]string{nil, {"--dispute-readiness", "13.6"}} {
+		stdout, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "report", "--deal", dealID}, extra...)...)
+		require.Error(t, err)
+		var got map[string]any
+		require.NoError(t, json.Unmarshal([]byte(stdout), &got), stdout)
+		assert.Contains(t, got["say"], "your host is asked to send a fingerprint to its witness now, never the records. Shall I?", extra)
+		assert.Contains(t, got["error"], "Your host is asked to send a fingerprint", extra)
+	}
+	assert.Zero(t, requests.Load())
 }
