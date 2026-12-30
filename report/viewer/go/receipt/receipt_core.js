@@ -8500,7 +8500,7 @@
         if (open) { button.setAttribute("aria-expanded", "true"); tip.removeAttribute("hidden"); }
       });
       tips.push({ button: button, tip: tip });
-      return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + state + (i > 0 && reachedSoFar ? " cv-rcpt-circle--joined" : ""), "data-badge": c.key, "data-badge-name": c.badge, "data-badge-state": state, "data-state": dashed(state) }, [button]);
+      return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + state + (i > 0 && reachedSoFar ? " cv-rcpt-circle--joined" : ""), "data-badge": c.key, "data-long-label": c.badgeWords ? "" : undefined, "data-badge-name": c.badge, "data-badge-state": state, "data-state": dashed(state) }, [button]);
     });
     return d.el("div", { class: "cv-rcpt-circles", "data-surface": "badges" }, [d.el("ul", { class: "cv-rcpt-badges" }, items)].concat(tips.map(function (t) { return t.tip; })));
   };

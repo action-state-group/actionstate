@@ -984,6 +984,9 @@ body.cv-kit { margin: 0; }
    shows only between them), solid up to the last stamp reached and dashed after, and the state word under the name. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { gap: min(0.5rem, 2.5vw); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle { position: relative; }
+/* A label that says what a copy lacks runs to several lines: the three stamps then share their rows, so the second lines stay level (#4394). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges:has(> [data-long-label]) > .cv-rcpt-circle, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges:has(> [data-long-label]) .cv-rcpt-circle__button { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges:has(> [data-long-label]) .cv-rcpt-circle__button { row-gap: 0.25rem; align-items: start; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__button { position: relative; z-index: 1; grid-template-columns: minmax(0, 1fr); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { justify-self: center; text-align: center; max-width: 100%; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__disc { width: min(3.5rem, 18vw); height: min(3.5rem, 18vw); background: var(--cv-color-surface); }
