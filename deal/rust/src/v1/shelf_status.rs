@@ -289,6 +289,15 @@ pub(crate) fn naming_holder(
     let mut unknown = false;
     for (log_id, seen) in named {
         let mut of = reads.remove(&log_id).unwrap_or_default();
+        // The agreement each named record cites, read before an unlinked
+        // record is set aside.
+        let cites: HashMap<&String, String> = seen
+            .iter()
+            .filter_map(|s| {
+                let r = of.get(s)?.record.block.agreement_ref.as_ref()?;
+                Some((s, r.digest.clone()))
+            })
+            .collect();
         drop_unlinked(&mut of);
         for seen in &seen {
             match branch_to(&of, seen) {
@@ -303,10 +312,7 @@ pub(crate) fn naming_holder(
                 // its book's agreement: a first record held with that digest
                 // is the one. Otherwise which it is is not known.
                 None => {
-                    let cited = of
-                        .get(seen)
-                        .and_then(|b| b.record.block.agreement_ref.as_ref())
-                        .and_then(|r| opening.get(&log_id)?.get(&r.digest));
+                    let cited = cites.get(seen).and_then(|d| opening.get(&log_id)?.get(d));
                     match cited {
                         Some(n) => decides.push(*n),
                         None => unknown = true,

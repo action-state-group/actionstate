@@ -92,14 +92,15 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
     unknown = False
     for log_id in sorted(named):
         of = reads.get(log_id, {})
+        # The agreement each named record cites, read before an unlinked record is set aside.
+        cites = {s: of[s].record.block.get("agreement_ref") for s in named[log_id] if s in of}
         drop_unlinked(of)
         for seen in named[log_id]:
             branch = branch_to(of, seen)
             if branch is None:
                 # A record between is not held. The named record still cites its book's agreement: a first record held
                 # with that digest is the one. Otherwise which it is is not known.
-                named_record = of.get(seen)
-                ref = named_record.record.block.get("agreement_ref") if named_record else None
+                ref = cites.get(seen)
                 cited = opening.get(log_id, {}).get(ref["digest"]) if ref else None
                 if cited is not None:
                     agreements.append(cited)

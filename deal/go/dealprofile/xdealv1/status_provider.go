@@ -462,6 +462,12 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 	unknown := false
 	for _, logID := range slices.Sorted(maps.Keys(named)) {
 		of := reads[logID]
+		// The agreement each named record cites, read before an unlinked
+		// record is set aside.
+		cites := map[string]*Ref{}
+		for _, seen := range named[logID] {
+			cites[seen] = of[seen].Record.Block.AgreementRef
+		}
 		dropUnlinked(of)
 		for _, seen := range named[logID] {
 			branch := branchTo(of, seen)
@@ -470,7 +476,7 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 				// its book's agreement: a first record held with that digest
 				// is the one. Otherwise which it is is not known.
 				var cited *AgreeBody
-				if ref := of[seen].Record.Block.AgreementRef; ref != nil {
+				if ref := cites[seen]; ref != nil {
 					cited = opening[logID][ref.Digest]
 				}
 				if cited != nil {

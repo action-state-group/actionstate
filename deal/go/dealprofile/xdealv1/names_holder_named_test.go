@@ -118,8 +118,8 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	_, why = namingHolder(fork, h.seller.key(), h.buyer.key(), []string{nextID})
 	assert.Equal(t, RefusedNamesAnother, why, "the records name the fork's second record")
 
-	// A named record that does not follow the one it cites is set aside, so
-	// what it cites settles nothing.
+	// A named record that does not follow the one it cites is set aside, and
+	// the agreement it cites still settles which it is.
 	looseLog := "deal/" + hex.EncodeToString(seed("loose log")[:16])
 	looseRoot, loose := h.seller.seal(looseLog, agreement(another))
 	bad := next
@@ -128,7 +128,7 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	looseID, loosePair := h.seller.seal(looseLog, bad)
 	unlinked := []evidencebook.HeldRecord{right, heldAs(looseLog, 1, looseRoot, 1, loose), heldAs(looseLog, 2, looseID, 2, loosePair)}
 	_, why = namingHolder(unlinked, h.seller.key(), h.buyer.key(), []string{looseID})
-	assert.Equal(t, RefusedNotTraced, why, "a record that does not follow the one it cites settles nothing")
+	assert.Equal(t, RefusedNamesAnother, why, "an unlinked record still cites its agreement")
 
 	// The named record is not followed back: the agreement it cites settles it
 	// where that first record is held, and nothing else does.
