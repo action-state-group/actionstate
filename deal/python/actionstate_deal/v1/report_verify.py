@@ -34,7 +34,7 @@ from ..check import StageError
 from ..names import AUDIENCE_AUDIT, AUDIENCE_DISPUTE, REPORT_ACTION_ID, REPORT_TYPE
 from . import gotypes, rawjson
 from .book_links import NOT_COUNTED_AFTER, NOT_COUNTED_AGREEMENT, NOT_COUNTED_PREV
-from .check import _read_text, utc_second
+from .check import _read_text, backup_named, utc_second
 from .names import KIND_AGREEMENT, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_AGREE
 from .sent import _agent_input_digest, _err, _pair_members, _verify_capsule, pair, verify_book
 
@@ -95,7 +95,14 @@ def verify_report(report: bytes, first: bytes) -> ReportRead:
         raise _err(STAGE_REPORT, f"the payload does not read as a report: {exc}") from None
     if doc["type"] != REPORT_TYPE or doc["profile"] != PROFILE:
         raise _err(STAGE_REPORT, f"not a deal_report of {PROFILE}")
-    _check_rulings(doc)
+    # Whether the deal names a backup adjudicator is read from its agreement,
+    # verified below; a first record that does not verify is refused there.
+    try:
+        ag = verify_book(first).record
+        backup = ag.record_type == TYPE_AGREE and backup_named(ag.body)
+    except StageError:
+        backup = False
+    _check_rulings(doc, backup)
     if ("readiness" in doc) != (doc["audience"] == AUDIENCE_DISPUTE):
         raise _err(STAGE_REPORT, "a dispute report, and only it, has a readiness member")
     if doc["audience"] == AUDIENCE_AUDIT:
@@ -152,14 +159,16 @@ def _check_conflict(doc: dict) -> None:
         seen.add(o["record_id"])
 
 
-def _check_rulings(doc: dict) -> None:
+def _check_rulings(doc: dict, backup: bool = False) -> None:
     """Each ruled row's ruling: against buyer, seller or null, and an optional
     independence that is only "shared_operator" (the producer's finding,
     evidencebook#1186; this port does not compute it), and an optional
     challenge_by that is RFC 3339 UTC to the second with Z (evidencebook#2006;
     the port does not write it), and an optional finality, the producer's
     finding as of as_of that a reader cannot recompute (evidencebook#2593): it
-    is refused only where impossible."""
+    is refused only where impossible. With a ``backup`` adjudicator named no
+    ruling counts (``backup_named``): no row is ruled, and a ruling marked
+    final shows on a row that is not, stated provisional."""
     for row in doc["rows"]:
         ruling = row["ruling"] or {}
         if row["ruling"] is not None:
@@ -168,7 +177,11 @@ def _check_rulings(doc: dict) -> None:
             # (evidencebook#2550), which a final ruling from before may lack.
             final, status, digest = ruling.get("final"), row.get("status"), ruling.get("digest")
             ruled = status == "ruled"
-            if final is True and not ruled:
+            if backup and ruled:
+                raise _err(STAGE_REPORT, f"row {row['id']!r}: a ruled row with a backup adjudicator named: this version cannot tell which ruling counts")
+            if backup and final is True and ruling.get("finality") != "provisional":
+                raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.finality is {ruling.get('finality')!r} with a backup adjudicator named, not 'provisional': this version cannot tell which ruling counts")
+            if final is True and not ruled and not backup:
                 raise _err(STAGE_REPORT, f"row {row['id']!r}: a final ruling on a row whose status is {status!r}, not 'ruled'")
             if final is False and ruled:
                 raise _err(STAGE_REPORT, f"row {row['id']!r}: a ruled row's ruling is not final")

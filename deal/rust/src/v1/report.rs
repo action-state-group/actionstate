@@ -16,7 +16,9 @@ use super::names::*;
 use super::record::Body;
 use super::sent::{owed_amount, payment_rows};
 use super::start::{start, FirstAct, StartInput, StartResult, STATE_STARTED};
-use super::status_rows::{row_inputs_with, BookKind, RecRef, RowBooks, RowSources, TimedRecord};
+use super::status_rows::{
+    backup_named, row_inputs_with, BookKind, RecRef, RowBooks, RowSources, TimedRecord,
+};
 use super::status_value::{
     build_status, first_remedy, payment_checks, resolve_time, StatusBooks, StatusDispute,
     StatusRecord, StatusValue,
@@ -794,7 +796,9 @@ fn report_row(
             record: r.record_id.clone(),
         });
     }
-    let ruling_line = |k: usize, fin: bool| -> Result<Option<ReportRuling>, Error> {
+    // The line carries the ruling's own final mark, and the finality of the
+    // ruling as it counts (input.rulings[k].r#final, counts_as_final).
+    let ruling_line = |k: usize| -> Result<Option<ReportRuling>, Error> {
         let (r, _) = rec(src.rulings[k]);
         let Body::Ruling(body) = &r.record.body else {
             return Ok(None);
@@ -814,21 +818,21 @@ fn report_row(
             })
             .filter(|c| c.at.as_str() <= as_of)
             .collect();
-        let finality = card_finality(fin, (!by.is_empty()).then_some(by), &made, as_of)
+        let finality = card_finality(ru.r#final, (!by.is_empty()).then_some(by), &made, as_of)
             .map_err(|e| Error::Invalid(format!("xdealv1: report: ruling finality: {e}")))?;
         Ok(Some(ReportRuling {
             record: r.record_id.clone(),
             digest: Some(record_digest(&r.record)?),
             value: ru.value.clone(),
             against: body.against.value().cloned(),
-            r#final: fin,
+            r#final: body.r#final,
             remedy_due: ru.remedy_due.clone(),
             finality: Some(finality.to_string()),
         }))
     };
     if res.status == "ruled" {
         if let Some(k) = input.rulings.iter().position(|ru| ru.r#final) {
-            row.ruling = ruling_line(k, true)?;
+            row.ruling = ruling_line(k)?;
             let (r, _) = rec(src.rulings[k]);
             if let Body::Ruling(body) = &r.record.body {
                 if body
@@ -840,11 +844,18 @@ fn report_row(
                 }
             }
         }
-    } else if let Some(k) = provisional_ruling(input, &res.status) {
+    } else if let Some(mut k) = provisional_ruling(input, &res.status) {
+        // With a backup named no ruling counts, so one marked final lands here
+        // too: the first one marked final is the one to show.
+        if b.own.first().is_some_and(|r| backup_named(&r.record)) {
+            let marked =
+                |rf: &RecRef| matches!(&rec(*rf).0.record.body, Body::Ruling(x) if x.r#final);
+            k = src.rulings.iter().position(marked).unwrap_or(k);
+        }
         // A provisional ruling shows on the receipt with its digest, labeled
         // by final false; it is not applied, so status and remedy are
         // rowstatus's (evidencebook#2550).
-        row.ruling = ruling_line(k, false)?;
+        row.ruling = ruling_line(k)?;
     }
     let (owing, owing_book) = if own_role == agreed.owed_by {
         (&b.own, BookKind::Own)

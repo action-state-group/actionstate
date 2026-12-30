@@ -16,7 +16,9 @@ use super::names::*;
 use super::record::{Body, Record};
 use super::start::{act_check, start_input};
 use super::start::{BookRecord, StartBooks};
-use super::status_rows::{row_inputs_with, BookKind, RecRef, RowBooks, TimedRecord};
+use super::status_rows::{
+    backup_named, counts_as_final, row_inputs_with, BookKind, RecRef, RowBooks, TimedRecord,
+};
 use super::types::*;
 use crate::row_status::{self, Input};
 use crate::{Error, Terms};
@@ -839,6 +841,7 @@ pub(crate) fn effective_ruling<'a>(
     if conflicting {
         return None;
     }
+    let backup = b.own.first().is_some_and(|r| backup_named(&r.record));
     let mut entries: Vec<(&Record, String)> = Vec::new();
     let mut rulings: Vec<(&'a RulingBody, String)> = Vec::new();
     for r in &b.case_book {
@@ -849,7 +852,7 @@ pub(crate) fn effective_ruling<'a>(
             continue;
         };
         if let Body::Ruling(rb) = &r.record.body {
-            if rb.row == row && rb.r#final {
+            if rb.row == row && counts_as_final(rb, backup) {
                 rulings.push((rb, digest.clone()));
             }
         }

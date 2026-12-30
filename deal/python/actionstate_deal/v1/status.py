@@ -16,7 +16,7 @@ from typing import Any
 
 from .. import standard_history
 from .. import row_status
-from .check import Record, _record_of, digest as _record_digest
+from .check import Record, _record_of, backup_named, counts_as_final, digest as _record_digest
 from . import golenient, gotypes
 from .gotypes import GoTypeError, NIL_RAW
 from .names import (
@@ -374,6 +374,7 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
     books = {own_role: b.own, other_role: b.counterpart}
     book_of = {own_role: _OWN, other_role: _COUNTERPART}
     tr = b.offer.body["terms_rows"]
+    backup = backup_named(own)
     by_challenge, replaced, never = _decisions_of(b.case_book, b.offer.block["deal_id"], [b.own, b.counterpart])
 
     named: dict[str, dict] = {}
@@ -403,7 +404,7 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
         inp: dict[str, Any] = {"at": at, "parties": [ROLE_BUYER, ROLE_SELLER], "row": _row_value(row)}
         if named:
             inp["named"] = named
-        conflicting = row["id"] in b.conflicting
+        conflicting = row["id"] in b.conflicting and not backup
         if conflicting:
             inp["conflicting_final_rulings"] = True
         if row["id"] in b.checks:
@@ -436,7 +437,8 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
             rd = _record_digest(r.record)
             if rd in never:
                 continue
-            ru: dict[str, Any] = {"final": rb["final"], "value": rb["value"], "time": r.time}
+            final = counts_as_final(rb, backup)
+            ru: dict[str, Any] = {"final": final, "value": rb["value"], "time": r.time}
             if rb["remedy"] is not None:
                 ru["remedy_due"] = rb["remedy"]["due"]
             rul.append(ru)
@@ -454,7 +456,7 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
                 decided.append(x)
             src.decided.append(decided)
             src.replaced.append(replaced.get(rd))
-            if rb["final"] and effective is None and not conflicting:
+            if final and effective is None and not conflicting:
                 effective = rb
         remedies: list[dict] = []
         against = effective["against"] if effective is not None else None
@@ -933,8 +935,9 @@ def _effective_ruling(b: _Books, row: str, conflicting: bool) -> dict | None:
     entries = [(r.record, _record_digest(r.record)) for r in b.case_book
                if r.record.block["deal_id"] == b.offer.block["deal_id"]]
     never = _decisions_in(entries, _challenged_of([b.own, b.counterpart]), set())[2]
+    backup = backup_named(b.own[0].record.body)
     for r, d in entries:
-        if r.record_type == TYPE_RULING and r.body["row"] == row and r.body["final"] and d not in never:
+        if r.record_type == TYPE_RULING and r.body["row"] == row and counts_as_final(r.body, backup) and d not in never:
             return r.body
     return None
 

@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use actionstate_deal::v1;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 fn vectors(rel: &str) -> Vec<Value> {
     let p: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -1035,4 +1035,135 @@ fn a_dispute_copy_with_a_case_book_record_is_refused() {
             "{name}: {err}"
         );
     }
+}
+
+/// report-verify/backup.json: VerifyReport on a deal whose agreement names a
+/// backup adjudicator, where no ruling is known to count (actionstate#4452).
+#[test]
+fn report_verify_backup_vectors() {
+    for c in vectors("report-verify/backup.json") {
+        let name = c["name"].as_str().unwrap();
+        let report = hex::decode(c["report"].as_str().unwrap()).unwrap();
+        let first = hex::decode(c["first"].as_str().unwrap()).unwrap();
+        let got = v1::verify_report(&report, &first);
+        let want = &c["want"];
+        if let Some(key) = want.get("key_id").and_then(Value::as_str) {
+            let read = got.unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(read.key_id, key, "{name}");
+            continue;
+        }
+        let err = got.expect_err(name);
+        let fragment = want["error"].as_str().unwrap();
+        assert!(
+            err.to_string().contains(fragment),
+            "{name}: {err} lacks {fragment:?}"
+        );
+    }
+}
+
+/// With a backup named no ruling counts: the as_described row, its disputes
+/// and the status value read as with no ruling, a withdrawn dispute included,
+/// and the report still shows the ruling with its own mark (actionstate#4452).
+#[test]
+fn a_ruling_with_a_backup_named_does_not_count() {
+    let c = vectors("report/vectors.json")
+        .into_iter()
+        .find(|c| c["name"] == "appendix-a-21-nov")
+        .expect("the case");
+    let copy = v1::ReportCopy {
+        audience: "keep".into(),
+        nonce: c["copy"]["nonce"].as_str().unwrap().into(),
+        referee: "".into(),
+        as_of: c["copy"]["as_of"].as_str().unwrap().into(),
+        text: None,
+    };
+    for withdrawn in [false, true] {
+        let build = |ruled: bool| {
+            let books: v1::ReportBooks =
+                serde_json::from_value(backup_books(&c["books"], withdrawn, ruled)).unwrap();
+            v1::build_report(&books, &copy).unwrap()
+        };
+        let (got, plain) = (build(true), build(false));
+        let row = |r: &v1::Report| {
+            let row = r.rows.iter().find(|r| r.id == "as_described").unwrap();
+            serde_json::to_value(row).unwrap()
+        };
+        let (row, unruled) = (row(&got), row(&plain));
+        assert_eq!(row["status"] == "in_dispute", !withdrawn);
+        for member in ["status", "value", "remedy"] {
+            assert_eq!(row[member], unruled[member], "{member}");
+        }
+        assert_eq!(got.settled, plain.settled);
+        assert_eq!(
+            serde_json::to_value(&got.disputes).unwrap(),
+            serde_json::to_value(&plain.disputes).unwrap()
+        );
+        assert_eq!(row["ruling"]["final"], true);
+        assert_eq!(row["ruling"]["finality"], "provisional");
+    }
+
+    // The status value, which the Standard History derivation recomputes from.
+    let books: v1::StatusBooks =
+        serde_json::from_value(backup_books(&c["books"], false, true)["Books"].clone()).unwrap();
+    let value = serde_json::to_value(v1::build_status(&books).unwrap()).unwrap();
+    for row in value["rows"].as_array().unwrap() {
+        assert_ne!(row["input"]["conflicting_final_rulings"], true);
+        assert!(row["ruling_against"].is_null());
+        for r in row["input"]["rulings"].as_array().into_iter().flatten() {
+            assert_eq!(r["final"], false);
+        }
+    }
+    assert_eq!(value["disputes"][0]["outcome"], "open");
+}
+
+/// Report books with their offer and agreements naming a backup adjudicator.
+fn backup_books(books: &Value, withdrawn: bool, ruled: bool) -> Value {
+    let mut books = books.clone();
+    let digest = |record: &Value| v1::digest(&serde_json::to_vec(record).unwrap()).unwrap();
+    let b = &mut books["Books"];
+    let mut backup = b["own"][0]["record"]["body"]["adjudicator"].clone();
+    backup["key_id"] = json!("b".repeat(64));
+    let statement =
+        json!({"operator": "o", "ties": "none", "fee_payer": "buyer", "record_url": "u"});
+    let name = |body: &mut Value| {
+        body["backup_adjudicator"] = backup.clone();
+        body["adjudicator_statement"] = statement.clone();
+        body["backup_adjudicator_statement"] = statement.clone();
+    };
+    name(&mut b["offer"]["body"]);
+    let offer = digest(&b["offer"]);
+    for side in ["own", "counterpart"] {
+        let body = &mut b[side][0]["record"]["body"];
+        name(body);
+        body["offer"]["digest"] = json!(offer);
+        if !withdrawn {
+            continue;
+        }
+        let book = b[side].as_array_mut().unwrap();
+        let Some(mut rec) = book
+            .iter()
+            .find(|r| {
+                r["record"]["x-deal-v1"]["record_type"] == "dispute"
+                    && r["record"]["body"]["kind"] == "dispute"
+            })
+            .cloned()
+        else {
+            continue;
+        };
+        let last = &book[book.len() - 1]["record"];
+        let prev = json!({"type": "deal-record", "digest_alg": "SHA-256", "digest": digest(last)});
+        let seq = last["x-deal-v1"]["seq"].as_i64().unwrap() + 1;
+        rec["record"]["x-deal-v1"]["seq"] = json!(seq);
+        rec["record"]["x-deal-v1"]["prev"] = prev;
+        let row = rec["record"]["body"]["row"].clone();
+        rec["record"]["body"] = json!({"kind": "withdrawal", "row": row});
+        rec["record_id"] = json!("d".repeat(64));
+        rec["time"] = json!("2026-11-21T10:00:00Z");
+        book.push(rec);
+    }
+    if !ruled {
+        b["case_book"] = json!([]);
+    }
+    b["conflicting_final_rulings"] = json!(["as_described"]);
+    books
 }

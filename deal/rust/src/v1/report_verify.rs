@@ -10,6 +10,7 @@ use super::check::{check_text, stage_err};
 use super::names::*;
 use super::report::{Report, CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED};
 use super::sent::{pair, verify_capsule};
+use super::status_rows::backup_named;
 use crate::names::{AUDIENCE_AUDIT, AUDIENCE_DISPUTE, REPORT_ACTION_ID, REPORT_TYPE};
 use crate::Error;
 use capsule_evidence_store::canonical::jcs;
@@ -92,13 +93,31 @@ pub fn verify_report(report: &[u8], first: &[u8]) -> Result<ReportRead, Error> {
     if r.r#type != REPORT_TYPE || r.profile != PROFILE {
         return Err(bad(format!("not a deal_report of {PROFILE}")));
     }
+    // Whether the deal names a backup adjudicator is read from its agreement,
+    // verified below; a first record that does not verify is refused there.
+    let backup = verify_book(first).is_ok_and(|b| backup_named(&b.record));
     for row in &r.rows {
         if let Some(ru) = &row.ruling {
             // A final ruling only on a ruled row; a provisional one (final
             // false) only on a row that is not, always with its record digest
             // (evidencebook#2550), which a final ruling from before may lack.
+            // With a backup named no ruling counts (backup_named): no row is
+            // ruled, and a ruling marked final shows on a row that is not,
+            // stated provisional.
             let ruled = row.status == "ruled";
-            if ru.r#final && !ruled {
+            if backup && ruled {
+                return Err(bad(format!(
+                    "row {:?}: a ruled row with a backup adjudicator named: this version cannot tell which ruling counts",
+                    row.id
+                )));
+            }
+            if backup && ru.r#final && ru.finality.as_deref() != Some("provisional") {
+                return Err(bad(format!(
+                    "row {:?}: ruling.finality is {:?} with a backup adjudicator named, not \"provisional\": this version cannot tell which ruling counts",
+                    row.id, ru.finality
+                )));
+            }
+            if ru.r#final && !ruled && !backup {
                 return Err(bad(format!(
                     "row {:?}: a final ruling on a row whose status is {:?}, not \"ruled\"",
                     row.id, row.status

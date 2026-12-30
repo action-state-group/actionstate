@@ -619,6 +619,11 @@ func runV1Report(c *cobra.Command) (err error) {
 			addReaderNotice(c, result, carried)
 		}
 	}
+	if slices.ContainsFunc(snap.Report.Rows, func(r xdealv1.ReportRow) bool { return r.Ruling != nil }) {
+		if err := s.sayRulingNotCounted(ctx, dealID, result); err != nil {
+			return err
+		}
+	}
 	return cli.Output(c, result)
 }
 

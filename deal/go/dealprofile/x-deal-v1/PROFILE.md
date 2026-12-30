@@ -1264,8 +1264,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   ruling, which a page labels provisional and never shows as decided. A provisional ruling leaves
   the row's `status` and `remedy` as rowstatus gives them, since it is not applied. The one exception to
   "a ruled row with `final` true" is a ruling not known to count with a backup named (above): the report
-  shows it with `final` true on a row that is not `ruled`. `VerifyReport` refuses that today, as
-  backups are not built yet; it changes with them. `digest` is the
+  shows it with `final` true on a row that is not `ruled`. `VerifyReport` accepts that case,
+  with `finality` `provisional`, and refuses a ruled row when a backup is named.
+  `digest` is the
   ruling's record digest (section 2, "Digest"), the one a challenge names and the same on both
   parties' receipts; `record` stays its record id. A report writes `digest` on every ruling; one
   built before it (evidencebook#2550) carries none on a final ruling, and a reader never shows

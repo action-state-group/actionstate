@@ -139,6 +139,7 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			return nil, nil, fmt.Errorf("xdealv1: row inputs: a check given for row %q, which the terms do not have", id)
 		}
 	}
+	backup := BackupNamed(b.Own[0].Record)
 	decisions, err := decisionsOf(b.CaseBook, b.Offer.Block.DealID, books)
 	if err != nil {
 		return nil, nil, err
@@ -149,7 +150,7 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 		src := rowSources{named: namedSrc}
 		in := rowstatus.Input{At: at, Parties: []string{RoleBuyer, RoleSeller}, Named: named,
 			Row:                     rowstatus.Row{ID: row.ID, OwedBy: row.OwedBy, Due: projectDate(row.Due), WindowEnd: projectDate(row.WindowEnd), Recomputed: row.Recomputed},
-			ConflictingFinalRulings: slices.Contains(b.ConflictingFinalRulings, row.ID)}
+			ConflictingFinalRulings: !backup && slices.Contains(b.ConflictingFinalRulings, row.ID)}
 		if c, given := b.Checks[row.ID]; given {
 			if !row.Recomputed {
 				return nil, nil, fmt.Errorf("xdealv1: row inputs: a check given for row %q, which is not recomputed", row.ID)
@@ -196,7 +197,8 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			if decisions.never[rd] {
 				continue
 			}
-			ru := rowstatus.Ruling{Final: rb.Final, Value: rb.Value, Time: r.Time}
+			final := countsAsFinal(rb, backup)
+			ru := rowstatus.Ruling{Final: final, Value: rb.Value, Time: r.Time}
 			if rb.Remedy != nil {
 				due := rb.Remedy.Due
 				ru.RemedyDue = &due
@@ -220,7 +222,7 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			}
 			src.decided = append(src.decided, decided)
 			src.replaced = append(src.replaced, decisions.replaced[rd])
-			if rb.Final && effective == nil && !in.ConflictingFinalRulings {
+			if final && effective == nil && !in.ConflictingFinalRulings {
 				effective = rb
 			}
 		}

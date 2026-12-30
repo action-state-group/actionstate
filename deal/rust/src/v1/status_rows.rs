@@ -317,6 +317,27 @@ fn project_date(d: &Date) -> row_status::Date {
     }
 }
 
+/// Whether `agreement` is one that names a backup adjudicator (Go
+/// `BackupNamed`).
+///
+/// It is the one place that decides which rulings count when a backup is
+/// named: none does. This version does not work out which of the referee's and
+/// the backup's rulings counts (PROFILE.md "One ruling counts"; the full rule
+/// is <https://github.com/action-state-group/actionstate/issues/4452>), so no
+/// ruling of such a deal reads as final: rows, disputes and remedies are
+/// computed as with no ruling, and a report states the ruling provisional.
+pub(crate) fn backup_named(agreement: &Record) -> bool {
+    agreement
+        .agree()
+        .is_some_and(|a| a.backup_adjudicator.value().is_some())
+}
+
+/// Whether a ruling is one to apply: marked final, on a deal with no backup
+/// adjudicator ([`backup_named`]).
+pub(crate) fn counts_as_final(ruling: &RulingBody, backup: bool) -> bool {
+    ruling.r#final && !backup
+}
+
 pub(crate) fn row_inputs_with(
     b: &RowBooks,
     at: &str,
@@ -338,6 +359,7 @@ pub(crate) fn row_inputs_with(
             ))
         }
     };
+    let backup = backup_named(&first.record);
     let own_role = own.role.as_str();
     let other_role = if own_role == ROLE_BUYER {
         ROLE_SELLER
@@ -432,7 +454,7 @@ pub(crate) fn row_inputs_with(
             disputes: Vec::new(),
             withdrawals: Vec::new(),
             rulings: Vec::new(),
-            conflicting_final_rulings: b.conflicting_final_rulings.contains(&row.id),
+            conflicting_final_rulings: !backup && b.conflicting_final_rulings.contains(&row.id),
             remedies: Vec::new(),
         };
         if let Some(c) = b.checks.get(&row.id) {
@@ -493,8 +515,9 @@ pub(crate) fn row_inputs_with(
             if decisions.never.contains(&rd) {
                 continue;
             }
+            let counted = counts_as_final(rb, backup);
             input.rulings.push(row_status::Ruling {
-                r#final: rb.r#final,
+                r#final: counted,
                 value: rb.value.clone(),
                 time: r.time.clone(),
                 remedy_due: rb.remedy.as_ref().map(|m| m.due.clone()),
@@ -526,7 +549,7 @@ pub(crate) fn row_inputs_with(
             src.ruling_challenges.push(challenges);
             src.decided.push(decided);
             src.replaced.push(decisions.replaced.get(&rd).copied());
-            if rb.r#final && effective.is_none() && !input.conflicting_final_rulings {
+            if counted && effective.is_none() && !input.conflicting_final_rulings {
                 effective = Some(rb);
             }
         }

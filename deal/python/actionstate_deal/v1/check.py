@@ -488,6 +488,25 @@ def _given(v: Any) -> Any:
     return None if isinstance(v, type(ABSENT)) else v
 
 
+def backup_named(agreement_body: Any) -> bool:
+    """Whether an agreement's body names a backup adjudicator (Go
+    ``BackupNamed``).
+
+    It is the one place that decides which rulings count when a backup is
+    named: none does. This version does not work out which of the referee's
+    and the backup's rulings counts (PROFILE.md "One ruling counts"; the full
+    rule is https://github.com/action-state-group/actionstate/issues/4452), so
+    no ruling of such a deal reads as final: rows, disputes and remedies are
+    computed as with no ruling, and a report states the ruling provisional."""
+    return _given(agreement_body.get("backup_adjudicator", ABSENT)) is not None
+
+
+def counts_as_final(ruling_body: Any, backup: bool) -> bool:
+    """Whether a ruling is one to apply: marked final, on a deal with no backup
+    adjudicator (:func:`backup_named`)."""
+    return bool(ruling_body["final"]) and not backup
+
+
 def same_referee_members(a: Any, b: Any) -> bool:
     """Whether two records of one deal (an offer or an agreement) state the
     same backup and referee statements; an absent backup is a null one. A
