@@ -27,7 +27,8 @@ if [[ -n "$plat" ]]; then
   # The newest build that runs: a half-installed, emptied or broken one must not hide an older good one. A build
   # runs when --version succeeds and names the version its folder is named for.
   c=$(for f in "$cache"/chrome/*-"$plat"/chrome-"$plat"/"Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"; do
-    [[ -f "$f" && -s "$f" && -x "$f" ]] && printf '%s\n' "$f"
+    # A path holding a newline would be read back as two other paths: it is not a candidate.
+    [[ $f != *$'\n'* && -f "$f" && -s "$f" && -x "$f" ]] && printf '%s\n' "$f"
   done | sort -rV | while IFS= read -r f; do
     v=${f#"$cache"/chrome/}
     v=${v%%-"$plat"/*}
