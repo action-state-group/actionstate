@@ -109,6 +109,12 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if accountNotCompared(state, snap) && statesAnotherAccount(events[ci+1:], state.agreed.Conditions[bankAccountCondition]) {
 		return cli.InputError("check " + checkDigest + " named no bank account, and a later record of this deal states one that is not the agreed account, so the yes given to it, which covers the agreed account only, does not cover this payment. Nothing was sent")
 	}
+	if snap.Action == "pay" {
+		if err := s.totalsReadable(ctx); err != nil {
+			return err
+		}
+		state.said = s.waysSaid(ctx, dealID, events[:si])
+	}
 	// Judged as the check was: one that could not say who picked still cannot.
 	state.pickerUnknown = len(orig.Unattributed) > 0
 	now := evaluateDeal(state, snap)

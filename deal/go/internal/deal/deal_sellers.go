@@ -184,7 +184,7 @@ func (s *dealSession) sellerStore(ctx context.Context, c evidencebook.Counterpar
 				return nil, kerr
 			}
 			if _, err := os.Lstat(made); err == nil || known[id] != "" {
-				return nil, cli.InputError(fmt.Sprintf("the records of %q are missing: restore %s from a backup", c.Label, p.Connection.Database))
+				return nil, cli.InputError(fmt.Sprintf("the records of %q are missing on this computer (%s). Nothing can repair them yet, so your agent can't make payments to this seller. Keep the deal folder as it is.", c.Label, p.Connection.Database))
 			}
 			if err = initSellerStore(ctx, p); err != nil {
 				return nil, err
@@ -275,7 +275,7 @@ func (s *dealSession) readableStores(ctx context.Context) (stores []*dealSession
 		return nil, nil, err
 	}
 	for _, label := range gone {
-		unread = append(unread, fmt.Sprintf("the records of %q are missing: restore %s from a backup", label, filepath.Join(s.root().storeDir(), sellersDir)))
+		unread = append(unread, fmt.Sprintf("the records of %q are missing on this computer (%s). Nothing can repair them yet. Keep the deal folder as it is.", label, filepath.Join(s.root().storeDir(), sellersDir)))
 	}
 	stores = []*dealSession{s.root()}
 	for _, c := range list {
@@ -435,7 +435,7 @@ func (s *dealSession) namedSeller(ctx context.Context, name string) (*dealSessio
 			return nil, gerr
 		}
 		if slices.Contains(gone, name) {
-			return nil, cli.InputError(fmt.Sprintf("the records of %q are missing: restore %s from a backup", name, filepath.Join(s.root().storeDir(), sellersDir)))
+			return nil, cli.InputError(fmt.Sprintf("the records of %q are missing on this computer (%s). Nothing can repair them yet, so your agent can't make payments to this seller. Keep the deal folder as it is.", name, filepath.Join(s.root().storeDir(), sellersDir)))
 		}
 		return nil, nil
 	}

@@ -1398,7 +1398,12 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 		return nil // recheckAtSend refuses it
 	}
 	w, _ := cli.ActiveWording(s.p)
-	cov := admissionCoverage(w, events, *events[i].Event.Snapshot, s.currentDenyList(ctx))
+	state, err := foldDeal(events[:i])
+	if err != nil {
+		return err
+	}
+	state.said = s.waysSaid(ctx, events[i].Event.DealID, events[:i])
+	cov := admissionCoverage(w, events, strictSnapshot(state, *events[i].Event.Snapshot), s.currentDenyList(ctx))
 	if cov == nil {
 		return nil
 	}

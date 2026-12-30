@@ -1276,8 +1276,11 @@ type dealState struct {
 	// agreedRecourse is the way back as agreed: the baseline's, updated only
 	// by an approved check.
 	agreedRecourse dealRecourse
-	claims         []dealClaim
-	messages       []dealMessage
+	// said are the ways to pay the deal's records stated before this check
+	// (waysSaid), nil where the caller read none.
+	said     []dealRecourse
+	claims   []dealClaim
+	messages []dealMessage
 	// memory is the cross-deal counterparty memory, when the check has one.
 	memory *dealCounterpartyMemory
 	// promisedAsk is, on a pay, that an earlier card promised the user to
@@ -1908,6 +1911,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	}
 	// What was said of refunds on another way to pay is not said of this one.
 	recourse = recourse.onItsRail()
+	stated := recourse
+	if snap.Action == "pay" && len(s.said) > 0 {
+		if use, rail, both := stricterWay(s.said, recourse); rail != "" || both {
+			recourse = use
+		}
+	}
 	rail := normRail(recourse.Rail)
 	add := func(q, rule, field, text string) {
 		r.Differences = append(r.Differences, dealDifference{Question: q, Rule: rule, Field: field, Text: text})
@@ -2274,6 +2283,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if recourse.Refundable != nil && !*recourse.Refundable && !refundChanged {
 		r.Notes = append(r.Notes, "not refundable")
 	}
+	r.Differences = wayToPayAsks(s, snap, stated, r.Differences)
 	settleCheck(&r, s)
 	return r
 }
@@ -4269,7 +4279,7 @@ var dealBuiltinRules = []struct {
 	{"asked", []string{"promised_ask", ruleAgentPicked, ruleUnattributedPick, "not_asked", "over_limit", "under_floor"}},
 	{"who", []string{"payee_or_contact_changed", "first_disclosure"}},
 	{"terms", []string{"terms_changed", "account_not_agreed"}},
-	{"recourse", []string{"recourse_changed", "irreversible_rail"}},
+	{"recourse", []string{"recourse_changed", ruleWayToPayChanged, ruleRefundableBoth, "irreversible_rail"}},
 	{"safety", []string{"pay_before_seeing", "credentials_requested", "verification_code_request", "off_platform_early", "domain_recent", "materiality_changed", "acceptance_called_off"}},
 }
 

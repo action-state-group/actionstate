@@ -32,6 +32,10 @@ type AlteredError struct {
 	// DealID is then the other deal that names it, "" when no deal does (whose
 	// it is cannot be told), and Kind is not set.
 	Elsewhere bool
+	// Total is that a running total needs the payment's amount, and Until the
+	// date it leaves that total, "" when not known.
+	Total bool
+	Until string
 }
 
 func (e *AlteredError) Error() string {
@@ -59,6 +63,21 @@ func (e *AlteredError) sentence() string {
 			"The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first.",
 			e.RecordID, e.Kind, e.DealID)
 	}
+	const changed = "The contents of record %s (%s) in deal %s no longer match what was sealed. " +
+		"This can't tell you who changed it, when, or whether it was damage. "
+	if e.Total && !e.Recording {
+		first := changed
+		if e.Missing {
+			first = "Record %s (%s) in deal %s is missing on this computer. "
+		}
+		until := ""
+		if e.Until != "" {
+			until = " until " + e.Until
+		}
+		return fmt.Sprintf(first+"This payment was not made: your running total includes that deal, and its amount can't be read. "+
+			"Nothing can repair this record yet, so your agent can't make payments that count toward this total%s. "+
+			"Keep the deal folder as it is. You can still pay yourself, but this check won't cover it.", e.RecordID, e.Kind, e.DealID, until)
+	}
 	if e.Missing {
 		seller := e.Seller
 		if seller == "" {
@@ -72,9 +91,7 @@ func (e *AlteredError) sentence() string {
 	if e.SealedChanged {
 		others = "Until this is fixed, your agent can't pay on your other deals either."
 	}
-	return fmt.Sprintf("The contents of record %s (%s) in deal %s no longer match what was sealed. "+
-		"This can't tell you who changed it, when, or whether it was damage. "+
-		"Don't rely on this deal's amounts or terms here. %s", e.RecordID, e.Kind, e.DealID, others)
+	return fmt.Sprintf(changed+"Don't rely on this deal's amounts or terms here. %s", e.RecordID, e.Kind, e.DealID, others)
 }
 
 // AlteredKind is a record type or step kind in the words a person reads.
@@ -92,6 +109,8 @@ func AlteredKind(recordType string) string {
 		return "evidence"
 	case "act":
 		return "payment"
+	case xdealv1.TypePropose:
+		return "offer"
 	case "admission":
 		return "admission decision"
 	case "open":

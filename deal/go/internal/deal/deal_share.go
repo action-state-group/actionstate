@@ -1500,6 +1500,8 @@ var dealShareAnomaly = map[string]string{
 	"changed_identifier":       "A payee or contact detail changed after first contact",
 	"materiality_changed":      "The rule for which of the agent's picks need an answer changed while this exchange was open",
 	"recourse_changed":         "The way to pay changed after it was agreed",
+	ruleWayToPayChanged:        "The way to pay changed",
+	ruleRefundableBoth:         "Recorded both as refundable and as not refundable",
 	"irreversible_rail":        "Payment by a rail with no card protection",
 	"domain_recent":            "The website was registered recently",
 	"unsealed_approval":        "Went ahead without your approval",

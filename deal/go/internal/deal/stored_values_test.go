@@ -472,15 +472,17 @@ func TestARecordWithANullDealIsNotTheStepsRecord(t *testing.T) {
 	}
 }
 
-// Where payments are totalled the same hole stops a new deal too.
-func TestALostRecordStopsANewDealWherePaymentsAreTotalled(t *testing.T) {
+// Where payments are totalled, a lost record the total does not need stops the
+// deal that lost it and no new deal: the payment's amount is still shown.
+func TestALostIntentStopsNoNewDealWhereTheAmountIsShown(t *testing.T) {
 	h, check := checkedStore(t)
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
 	other := secondDeal(t, h, 4000)
 	pinChecker(t, map[string]any{"command": []string{stubChecker(t, "rules-pass", checkerPrints("allow", passFinding))}})
 	purge(t)
 	v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, storedPay()))
-	v1Err(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))
+	out := dealRun(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))
+	assert.NotEmpty(t, out["check_id"])
 }
 
 // unplacedTail ends the line about a record no deal can be told for.

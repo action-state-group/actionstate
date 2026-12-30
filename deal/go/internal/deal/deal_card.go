@@ -272,6 +272,12 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	held := snap.Action == "pay" && rules["rules_escalate"] && !rules["rules_deny"]
 	places := 0  // of the two usual reasons; the repeat line counts in neither
 	itemAt := -1 // where why says the unchecked item
+	// What the records say two ways is said in full (actionstate#4319).
+	for _, d := range r.Differences {
+		if d.Rule == ruleWayToPayChanged || d.Rule == ruleRefundableBoth {
+			why = append(why, d.Text)
+		}
+	}
 	for _, row := range cardReasons {
 		applies := row.when != nil && row.when(r, snap, f)
 		for _, rule := range row.rules {

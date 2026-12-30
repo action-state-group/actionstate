@@ -67,8 +67,10 @@ func sealedRefusal(fact *dealapi.AlteredError) error {
 type sealedRecord struct {
 	id, dealID, recordType string
 	content                []byte
-	changed                bool
-	err                    error
+	// committed is the log's own time of the record.
+	committed string
+	changed   bool
+	err       error
 }
 
 // sealedJournal is the journal's records by payload digest.
@@ -86,7 +88,7 @@ func (s *dealSession) sealedJournal(ctx context.Context) (map[string]sealedRecor
 	}
 	for _, r := range records {
 		for _, c := range r.Header.PayloadCommitments {
-			rec := sealedRecord{id: r.RecordID}
+			rec := sealedRecord{id: r.RecordID, committed: r.Header.CommittedAt}
 			payload, err := j.ResolvePayload(ctx, r.RecordID, c)
 			var gone *evidencebook.UnavailableError
 			switch {
@@ -180,10 +182,24 @@ func (s *dealSession) decide(ctx context.Context, dealID string) ([]sealedEvent,
 	return s.v1Events(ctx, dealID)
 }
 
-// verifiedEvents is dealID's steps, held to the sealed records. A step a
-// stopped run stored is verified as it stands before it is appended, and the
-// whole again after.
+// verifiedEvents is dealID's steps, held to the sealed records. Where a
+// running total covers a payment that cannot be shown, a refusal about a
+// payment is said in the total's words.
 func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]sealedEvent, error) {
+	events, err := s.appendedEvents(ctx, dealID)
+	var fact *dealapi.AlteredError
+	if errors.As(err, &fact) && !fact.Total && !fact.Recording && fact.Kind == dealapi.AlteredKind("act") {
+		total := s.totalsReadable(ctx)
+		if total != nil {
+			return nil, total
+		}
+	}
+	return events, err
+}
+
+// appendedEvents reads the steps verified. A step a stopped run stored is
+// verified as it stands before it is appended, and the whole again after.
+func (s *dealSession) appendedEvents(ctx context.Context, dealID string) ([]sealedEvent, error) {
 	for appended := false; ; appended = true {
 		events, unappended, err := s.verifyRead(ctx, dealID)
 		// While a payment of the deal is in flight, the money may have left: no
@@ -237,13 +253,13 @@ func (s *dealSession) paymentInFlight(ctx context.Context, dealID string) (bool,
 // matches its sealed record; unappended is that a record is still to be
 // appended. A step that does not match or whose record is missing, and a
 // sealed check or approval of this deal that no step names, refuses. Another
-// deal's unusable record stops nothing here, except where payments are
-// totalled. A step whose record was removed refuses, its trace in the log
-// notwithstanding. A removed record no step names, and an intent or approval
+// deal's changed record refuses; one only lost stops nothing here, except where
+// a total needs it (totalsReadable). A step whose record was removed refuses,
+// its trace in the log notwithstanding. A removed record no step names, and an intent or approval
 // that belongs to no deal that can be told, are left in s.uncompared: they stop
 // no deal, and the check's card and the agreement name them. It writes nothing.
 func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealedEvent, unappended bool, err error) {
-	s.badRecords, s.uncompared = map[string]bool{}, nil
+	s.badRecords, s.uncompared, s.removed = map[string]bool{}, nil, nil
 	steps, err := s.storedSteps(ctx, dealID)
 	if err != nil || len(steps) == 0 {
 		return nil, false, err
@@ -299,9 +315,9 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 			return nil, false, sealedRefusal(&dealapi.AlteredError{RecordID: r.id, DealID: of, Elsewhere: true})
 		}
 		if r.err != nil {
-			// Whose it is cannot be told, or a total should count it: it
-			// refuses as the read does.
-			if !isNamed || s.totalsRead() {
+			// Whose it is cannot be told: it refuses as the read does.
+			// Whether a total needs a named one is totalsReadable's to say.
+			if !isNamed {
 				return nil, false, r.err
 			}
 			s.badRecords[r.id] = true
@@ -326,6 +342,9 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 		}
 	}
 	s.uncompared = append(s.uncompared, unlisted...)
+	if err := s.ownDealSealed(ctx, dealID); err != nil {
+		return nil, false, err
+	}
 	return events, len(pending) > 0, nil
 }
 

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"os/exec"
@@ -1017,7 +1018,7 @@ func (s *dealSession) rulesInput(ctx context.Context, capsuleID string, events [
 		// A v1 deal seals no v0 Capsule: the checker gets the v0-shaped
 		// record built from the local snapshot (xdealv1-write-path §12 item 6).
 		var checked []sealedEvent
-		if checked, err = withAgreedRecourse(capsuleID, events); err == nil {
+		if checked, err = s.withAgreedRecourse(ctx, capsuleID, events); err == nil {
 			record, err = s.v1CapsuleWithInput(capsuleID, checked)
 		}
 	} else {
@@ -1219,7 +1220,7 @@ func withoutAgentEffort(input []byte) ([]byte, bool) {
 // withAgreedRecourse is events with the checked pay step's recourse read over
 // what the deal already agreed (actionstate#2875), for the checker's input
 // only: no record is sealed from it.
-func withAgreedRecourse(capsuleID string, events []sealedEvent) ([]sealedEvent, error) {
+func (s *dealSession) withAgreedRecourse(ctx context.Context, capsuleID string, events []sealedEvent) ([]sealedEvent, error) {
 	for i, se := range events {
 		sn := se.Event.Snapshot
 		if se.CapsuleID != capsuleID || sn == nil || sn.Action != "pay" {
@@ -1234,6 +1235,10 @@ func withAgreedRecourse(capsuleID string, events []sealedEvent) ([]sealedEvent, 
 			recourse = overlayRecourse(recourse, *sn.Recourse)
 		}
 		recourse = recourse.onItsRail()
+		// The stricter of what was said, as the card is judged.
+		if use, rail, both := stricterWay(s.waysSaid(ctx, se.Event.DealID, events[:i]), recourse); rail != "" || both {
+			recourse = use
+		}
 		snap := *sn
 		snap.Recourse = &recourse
 		out := slices.Clone(events)
@@ -1650,6 +1655,9 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 		deal, id string
 		at       time.Time
 		v1       bool
+		// proven is set for a payment of a deal that does not match what
+		// was sealed (actionstate#4319).
+		proven *sealedPayment
 	}
 	var acts []act
 	// An act whose event or time cannot be read is missing from the history.
@@ -1682,7 +1690,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 				unread = true
 				continue
 			}
-			acts = append(acts, act{store, deal, id, at, false})
+			acts = append(acts, act{store, deal, id, at, false, nil})
 		}
 		// An x-deal-v1 deal's acts are its local act events (xdealv1-write-path
 		// §13 item 9): every act that cites a check, a payment counted from its
@@ -1694,7 +1702,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 		}
 		v1Incomplete = v1Incomplete || incomplete
 		for _, va := range v1Acts {
-			acts = append(acts, act{store, va.deal, va.id, va.at, true})
+			acts = append(acts, act{store, va.deal, va.id, va.at, true, va.proven})
 		}
 	}
 	acts = slices.DeleteFunc(acts, func(a act) bool { return a.at.Before(since) })
@@ -1741,6 +1749,17 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 	}
 	items := map[string]string{}
 	for _, a := range acts {
+		if a.proven != nil {
+			record := a.store.provenHistoryRecord(ctx, a.proven)
+			if record == nil {
+				scope.Complete = false
+				continue
+			}
+			if err := keep(record, a); err != nil {
+				return nil, nil, err
+			}
+			continue
+		}
 		if a.v1 {
 			evs, ok := v1Events[a.deal]
 			if !ok {
@@ -2106,6 +2125,7 @@ func receivedNotice(ctx context.Context, p cli.Profile, role string, input []byt
 type v1RulesAct struct {
 	deal, id string
 	at       time.Time
+	proven   *sealedPayment
 }
 
 // v1RulesActs are every x-deal-v1 deal's local act events that rest on a
@@ -2122,6 +2142,12 @@ func (s *dealSession) v1RulesActs(ctx context.Context) ([]v1RulesAct, bool, erro
 	if err != nil {
 		return nil, false, err
 	}
+	// A deal that does not match what was sealed gives the payments its
+	// sealed records show, and no other act (actionstate#4319).
+	sealed, err := s.sealedDeals(ctx)
+	if err != nil {
+		return nil, false, err
+	}
 	rows, err := s.db.QueryContext(ctx, `SELECT deal_id, n, local FROM deal_v1_events WHERE kind='act' ORDER BY deal_id, n`)
 	if err != nil {
 		return nil, false, err
@@ -2135,17 +2161,24 @@ func (s *dealSession) v1RulesActs(ctx context.Context) ([]v1RulesAct, bool, erro
 			return nil, false, err
 		}
 		var ev dealEvent
-		if failed[deal] || json.Unmarshal([]byte(local), &ev) != nil || ev.Act == nil || ev.Act.AuthorizedBy == "" {
+		if failed[deal] || sealed[deal] != nil && !sealed[deal].confirmed || json.Unmarshal([]byte(local), &ev) != nil || ev.Act == nil || ev.Act.AuthorizedBy == "" {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339, ev.At)
 		if err != nil {
 			continue
 		}
-		out = append(out, v1RulesAct{deal, v1EventID(deal, n), at})
+		out = append(out, v1RulesAct{deal, v1EventID(deal, n), at, nil})
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return nil, false, err
+	}
+	for _, id := range slices.Sorted(maps.Keys(sealed)) {
+		if d := sealed[id]; !d.confirmed {
+			for _, p := range d.payments {
+				out = append(out, v1RulesAct{id, v1EventID(id, p.n), p.at, p})
+			}
+		}
 	}
 	// A test payment moved no money: it uses up no limit, and is no earlier
 	// payment to the shop. Only the shop's own word counts, so an agent
@@ -2154,7 +2187,7 @@ func (s *dealSession) v1RulesActs(ctx context.Context) ([]v1RulesAct, bool, erro
 	return slices.DeleteFunc(out, func(a v1RulesAct) bool {
 		test, seen := tests[a.deal]
 		if !seen {
-			test = s.shopSaysTest(ctx, a.deal)
+			test = s.shopSaysTest(ctx, a.deal) && s.shopOfferAsSealed(ctx, a.deal)
 			tests[a.deal] = test
 		}
 		return test

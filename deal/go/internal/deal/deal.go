@@ -132,6 +132,9 @@ type dealSession struct {
 	// (accountNotice). An append of a pending record reads the journal again.
 	journalRead map[string]sealedRecord
 	namedRead   map[string]string
+	// removed are the records removed with their trace that a payment would
+	// have been compared with: the check asks about them.
+	removed []string
 	// shelf is the deal store's one writer (deal_shelf.go), open from
 	// openDealSession until close; legacy is the current deal's log on it,
 	// and cadence the profile's cadence once opened.
@@ -2859,6 +2862,9 @@ func dealCheckCommand() *cobra.Command {
 			}
 			state.countSent(events)
 			state.memory = memory
+			if snap.Action == "pay" {
+				state.said = s.waysSaid(ctx, dealID, events[:len(events)-1])
+			}
 			state.materiality = predicate
 			state.pickerUnknown = pickerUnknown
 			if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
@@ -2876,10 +2882,23 @@ func dealCheckCommand() *cobra.Command {
 			}
 			state.promisedAsk = state.promisedAsk || offerOwes != ""
 			result := evaluateDeal(state, snap)
+			// An earlier payment a total needs is shown, or this stops
+			// (actionstate#4319).
+			if snap.Action == "pay" {
+				if err := s.totalsReadable(ctx); err != nil {
+					return err
+				}
+			}
 			// A record nothing accounts for may have held a limit, so it asks.
 			unplaced := s.unplacedLines()
 			for _, text := range unplaced {
 				result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleRecordUnplaced, Text: text})
+			}
+			// A record removed on purpose leaves nothing to compare, so it asks.
+			if len(s.removed) > 0 {
+				text := "Your rules were not fully checked: there was nothing to compare with for record " + strings.Join(s.removed, ", ")
+				result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: "rules_not_evaluable", Text: text})
+				unplaced = append(unplaced, text)
 			}
 			sayOfferOwes(&result, offerOwes)
 			result.Materiality = predicate.Ref()
@@ -2941,7 +2960,7 @@ func dealCheckCommand() *cobra.Command {
 			result.Differences = append(result.Differences, ruleDiffs...)
 			// A deal admitted under a retail pack: the checkout is evaluated
 			// again, and one the admission does not cover is held.
-			coverage := admissionCoverage(words, events, snap, s.currentDenyList(ctx))
+			coverage := admissionCoverage(words, events, strictSnapshot(state, snap), s.currentDenyList(ctx))
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
