@@ -97,7 +97,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 			break
 		}
 	}
-	return s.pastLimits(prop, role, held, "then agree again")
+	return s.pastLimits(prop, role, held, agreeRefusal)
 }
 
 // counterWithinLimit refuses a counter-offer past the limit in force on the
@@ -119,7 +119,7 @@ func (s *dealSession) counterWithinLimit(ctx context.Context, body *xdealv1.Prop
 	if err != nil {
 		return err
 	}
-	return s.pastLimits(body, body.Role, held, "then run `deal offer` again")
+	return s.pastLimits(body, body.Role, held, offerRefusal)
 }
 
 // heldLimit is the limit in force on one side of a deal and the deal whose
@@ -244,8 +244,17 @@ func noteCommand(dealID string, opening bool) string {
 	return "`deal note --deal " + dealID + " --kind intent --input FILE`"
 }
 
+// refusal is how a command words a price past a limit: its own sentences
+// for the person, and what the agent reads before and after.
+type refusal struct{ keys, not, again string }
+
+var (
+	agreeRefusal = refusal{"agree.refused.", "not agreed", "then agree again"}
+	offerRefusal = refusal{"offer.refused.", "not sent", "then run `deal offer` again"}
+)
+
 // pastLimits refuses an offer past any of the limits held.
-func (s *dealSession) pastLimits(prop *xdealv1.ProposeBody, role string, held []heldLimit, again string) error {
+func (s *dealSession) pastLimits(prop *xdealv1.ProposeBody, role string, held []heldLimit, say refusal) error {
 	// With no currency of its own the offer's figure would be read in each
 	// limit's currency in turn.
 	if price, currency, _ := agreedTotal(prop, role); len(held) > 1 && price != nil && currency == "" {
@@ -253,7 +262,7 @@ func (s *dealSession) pastLimits(prop *xdealv1.ProposeBody, role string, held []
 		return cli.InputError(fmt.Sprintf("the offer names no currency, and %s is held in %s and in %s: ask for an offer that states its currency", bound, held[0].currency, held[1].currency))
 	}
 	for _, h := range held {
-		if err := s.pastLimit(prop, role, h, again); err != nil {
+		if err := s.pastLimit(prop, role, h, say); err != nil {
 			return err
 		}
 	}
@@ -262,21 +271,21 @@ func (s *dealSession) pastLimits(prop *xdealv1.ProposeBody, role string, held []
 
 // pastLimit refuses an offer role's side may not make or take under held, nil
 // otherwise. again is what to do once a new limit is confirmed.
-func (s *dealSession) pastLimit(prop *xdealv1.ProposeBody, role string, held heldLimit, again string) error {
+func (s *dealSession) pastLimit(prop *xdealv1.ProposeBody, role string, held heldLimit, say refusal) error {
 	limit := held.amount
 	bound, field := boundWords(role)
 	price, currency, mixed := agreedTotal(prop, role)
 	if price == nil {
 		cur := strings.ToUpper(cli.FirstNonEmpty(held.currency, currency))
 		// No yes covers this one: a noted limit cannot be taken away.
-		return s.notAgreed("agree.refused.no_total", cli.V{"limit": spokenMoney(*limit, cur)},
-			fmt.Sprintf("not agreed: the offer states no total, so it cannot be held to %s, %s. Ask for an offer that states the price, 0 if it is free. A noted limit cannot be taken away on this deal: if the price is only set later, start a new deal and leave %s out", bound, formatMoney(*limit, cur), field))
+		return s.notAgreed(say.keys+"no_total", cli.V{"limit": spokenMoney(*limit, cur)},
+			fmt.Sprintf(say.not+": the offer states no total, so it cannot be held to %s, %s. Ask for an offer that states the price, 0 if it is free. A noted limit cannot be taken away on this deal: if the price is only set later, start a new deal and leave %s out", bound, formatMoney(*limit, cur), field))
 	}
 	priceCur := strings.ToUpper(currency)
 	limitCur := cli.FirstNonEmpty(held.currency, priceCur)
 	priceCur = cli.FirstNonEmpty(priceCur, limitCur)
 	ask := ". Ask the person. Only if they say yes, note their new limit with " + noteCommand(held.dealID, false) + " and confirm it with `deal note --deal " + held.dealID +
-		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; " + again
+		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; " + say.again
 	// The person hears the amounts and what to answer; the agent reads the
 	// commands in the error.
 	said := cli.V{"limit": spokenMoney(*limit, limitCur), "price": spokenMoney(*price, priceCur)}
@@ -285,20 +294,20 @@ func (s *dealSession) pastLimit(prop *xdealv1.ProposeBody, role string, held hel
 	case mixed:
 		return s.notAgreed("agree.refused.two_currencies", said, fmt.Sprintf("not agreed: the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
 	case limitCur != priceCur:
-		return s.notAgreed("agree.refused.other_currency", said, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
+		return s.notAgreed(say.keys+"other_currency", said, fmt.Sprintf(say.not+": the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
 	case role != xdealv1.RoleSeller && listed != nil:
 		// The listed total, not a larger deposit the limit also reads.
 		said["total"], said["owed"] = spokenMoney(*listed, priceCur), spokenMoney(*owed, priceCur)
 		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", formatMoney(*listed, priceCur), bound, formatMoney(*limit, limitCur), formatMoney(*owed, priceCur))+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
-		return s.notAgreed("agree.refused.over", said, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
+		return s.notAgreed(say.keys+"over", said, fmt.Sprintf(say.not+": the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	case role == xdealv1.RoleSeller && *price < *limit:
-		return s.notAgreed("agree.refused.below", said, fmt.Sprintf("not agreed: the offer is %s, below %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
+		return s.notAgreed(say.keys+"below", said, fmt.Sprintf(say.not+": the offer is %s, below %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	}
 	return nil
 }
 
-// notAgreed is `deal agree`'s refusal: msg is the error's text, key the
+// notAgreed is a refusal over a limit: msg is the error's text, key the
 // wording entry of the sentence for the person.
 func (s *dealSession) notAgreed(key string, v cli.V, msg string) error {
 	w, _ := cli.ActiveWording(s.p)

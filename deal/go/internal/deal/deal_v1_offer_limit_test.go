@@ -46,6 +46,17 @@ func counterInput(t *testing.T, role, key string, price any, answers string) str
 
 type limitDeal struct{ offer, id, file string }
 
+// refusedSays runs a `deal offer` that must be refused and returns the
+// sentence for the person.
+func refusedSays(t *testing.T, input, counterTo string) string {
+	t.Helper()
+	out, err := invoke(t, "", "--profile", "deal", "deal", "offer", "--input", input, "--counter-to", counterTo, "--out", filepath.Join(t.TempDir(), "offer.json"))
+	require.Error(t, err)
+	var said struct{ Say, Reason string }
+	require.NoError(t, json.NewDecoder(strings.NewReader(out)).Decode(&said), out)
+	return said.Reason
+}
+
 // sendOffer runs `deal offer` in the profile that is active.
 func sendOffer(t *testing.T, input string, more ...string) limitDeal {
 	t.Helper()
@@ -102,6 +113,9 @@ func TestACounterOfferIsHeldToThePersonsLimit(t *testing.T) {
 		assert.Contains(t, msg, "the offer is $60.00, below the lowest price you will take, $70.00")
 		assert.Contains(t, msg, "deal note --deal "+got.id+" ")
 		assert.Contains(t, refusedOffer(t, counter(nil), "--counter-to", got.offer), "the offer states no total")
+		assert.Equal(t, "I haven't sent it: this offer is $60, below the least you will take, $70. If you'll take less, tell me the least you will take now.", refusedSays(t, counter(6000), got.offer))
+		assert.Equal(t, "I haven't sent it: this offer states no total price, so I can't check it against your limit of $70. Tell me the total to offer, or 0 if it is free.", refusedSays(t, counter(nil), got.offer))
+		assert.Equal(t, "I haven't sent it: your limit is $70 and this offer is €80, in another currency, so I can't compare them. Tell me your limit in the offer's currency, or a price in your limit's currency.", refusedSays(t, inCurrency(t, counter(8000), "EUR"), got.offer))
 		assert.Contains(t, refusedOffer(t, counterInput(t, "seller", them.party.signer, 6000, got.offer)),
 			"below the lowest price", "counter_to in the input file")
 
@@ -128,6 +142,7 @@ func TestACounterOfferIsHeldToThePersonsLimit(t *testing.T) {
 		openNote(t, got.id, `{"verbatim":"a lamp, at most 50","party_role":"buyer","max_total_minor":5000}`)
 		counter := counterInput(t, "buyer", them.party.signer, 6000, "")
 		assert.Contains(t, refusedOffer(t, counter, "--counter-to", got.offer), "the offer is $60.00, over the most you will pay, $50.00")
+		assert.Equal(t, "I haven't sent it: this offer is $60, over the most you will pay, $50. If you'll pay more, tell me the most you will pay now.", refusedSays(t, counter, got.offer))
 		confirmedNote(t, got.id, `{"verbatim":"up to 60","max_total_minor":6000}`)
 		sendOffer(t, counter, "--counter-to", got.offer)
 	})
