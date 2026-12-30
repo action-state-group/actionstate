@@ -118,13 +118,25 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	_, why = namingHolder(fork, h.seller.key(), h.buyer.key(), []string{nextID})
 	assert.Equal(t, RefusedNamesAnother, why, "the records name the fork's second record")
 
+	// A named record that does not follow the one it cites is not traced:
+	// every first record of its book decides.
+	looseLog := "deal/" + hex.EncodeToString(seed("loose log")[:16])
+	looseRoot, loose := h.seller.seal(looseLog, agreement(another))
+	bad := next
+	wrongPrev := RefTo(ref('a').Digest)
+	bad.Block.Prev = &wrongPrev
+	looseID, loosePair := h.seller.seal(looseLog, bad)
+	unlinked := []evidencebook.HeldRecord{right, heldAs(looseLog, 1, looseRoot, 1, loose), heldAs(looseLog, 2, looseID, 2, loosePair)}
+	_, why = namingHolder(unlinked, h.seller.key(), h.buyer.key(), []string{looseID})
+	assert.Equal(t, RefusedNamesAnother, why, "the records name a record that is not traced")
+
 	// A second book whose first received branch is wrong and whose named
 	// branch is right.
 	secondLog := "deal/" + hex.EncodeToString(seed("second seller log")[:16])
-	badID, bad := h.seller.seal(secondLog, agreement(another))
+	badID, badPair := h.seller.seal(secondLog, agreement(another))
 	otherLog := "deal/" + hex.EncodeToString(seed("third seller log")[:16])
 	goodID, good := h.seller.seal(otherLog, h.agreement)
-	second := []evidencebook.HeldRecord{right, heldAs(secondLog, 1, badID, 1, bad), heldAs(secondLog, 1, goodID, 2, good)}
+	second := []evidencebook.HeldRecord{right, heldAs(secondLog, 1, badID, 1, badPair), heldAs(secondLog, 1, goodID, 2, good)}
 	_, why = namingHolder(second, h.seller.key(), h.buyer.key(), []string{goodID})
 	assert.Empty(t, why)
 }

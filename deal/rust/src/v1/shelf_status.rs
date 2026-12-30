@@ -243,10 +243,19 @@ pub(crate) fn naming_holder(
     };
     let mut reads: BTreeMap<String, BTreeMap<String, BookRead>> = BTreeMap::new();
     let mut opening: BTreeMap<String, Vec<(bool, bool)>> = BTreeMap::new();
+    // What the records name, by log, taken before any record is set aside: a
+    // named record that reads no further still names its log.
+    let mut named: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut first: Option<(_, (bool, bool))> = None;
     for h in &held {
         if h.received.sender_key != sender {
             continue;
+        }
+        if own_seen.contains(&h.received.digest) {
+            named
+                .entry(h.received.log_id.clone())
+                .or_default()
+                .push(h.received.digest.clone());
         }
         let Ok(b) = verify_book(&h.record) else {
             continue;
@@ -276,9 +285,10 @@ pub(crate) fn naming_holder(
     // The first received gives the reason shown when it does not name the
     // holder.
     let mut decides: Vec<(bool, bool)> = first.map(|(_, n)| n).into_iter().collect();
-    for (log_id, mut of) in reads {
+    for (log_id, seen) in named {
+        let mut of = reads.remove(&log_id).unwrap_or_default();
         drop_unlinked(&mut of);
-        for seen in own_seen.iter().filter(|s| of.contains_key(*s)) {
+        for seen in &seen {
             match branch_to(&of, seen) {
                 Some(branch) => decides.extend(
                     branch[0]

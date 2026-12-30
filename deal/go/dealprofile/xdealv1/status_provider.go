@@ -414,11 +414,17 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 	firstLog := ChooseCounterpartyLog(held, sender, nil).Log
 	reads := map[string]map[string]BookRead{}
 	opening := map[string][]*AgreeBody{}
+	// What the records name, by log, taken before any record is set aside: a
+	// named record that reads no further still names its log.
+	named := map[string][]string{}
 	var first *AgreeBody
 	var at time.Time
 	for _, h := range held {
 		if h.SenderKey != sender {
 			continue
+		}
+		if slices.Contains(ownSeen, h.Digest) {
+			named[h.LogID] = append(named[h.LogID], h.Digest)
 		}
 		b, err := VerifyBook(h.Record)
 		if err != nil {
@@ -443,13 +449,10 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 	}
 	// The first received gives the reason shown when it does not name holder.
 	agreements := []*AgreeBody{first}
-	for _, logID := range slices.Sorted(maps.Keys(reads)) {
+	for _, logID := range slices.Sorted(maps.Keys(named)) {
 		of := reads[logID]
 		dropUnlinked(of)
-		for _, seen := range ownSeen {
-			if _, ok := of[seen]; !ok {
-				continue
-			}
+		for _, seen := range named[logID] {
 			branch := branchTo(of, seen)
 			if branch == nil {
 				// Not traced to a first record: every one of that log decides.

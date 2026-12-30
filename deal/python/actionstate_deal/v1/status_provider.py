@@ -58,11 +58,16 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
     received = {lg: min(h.received_at for h in held if h.received.sender_key == sender and h.received.log_id == lg) for lg in logs}
     reads: dict = {}
     opening: dict = {}
+    # What the records name, by log, taken before any record is set aside: a named record that reads no further still
+    # names its log.
+    named: dict = {}
     firsts = []
     for h in held:
         rr = h.received
         if rr.sender_key != sender:
             continue
+        if rr.digest in own_seen:
+            named.setdefault(rr.log_id, []).append(rr.digest)
         try:
             b = verify_book(h.record)
         except (ValueError, StageError):
@@ -81,12 +86,10 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
     # name its branch; of receipts that read as equal, one that does not name the holder refuses.
     at = {lg: min(f[2] for f in firsts if f[1] == lg) for _, lg, _, _ in firsts}
     agreements = [ag for _, lg, t, ag in sorted(firsts, key=lambda f: f[:2]) if t == at[lg]]
-    for log_id in sorted(reads):
-        of = reads[log_id]
+    for log_id in sorted(named):
+        of = reads.get(log_id, {})
         drop_unlinked(of)
-        for seen in own_seen:
-            if seen not in of:
-                continue
+        for seen in named[log_id]:
             branch = branch_to(of, seen)
             if branch is None:
                 # Not traced to a first record: every one of that log decides.
