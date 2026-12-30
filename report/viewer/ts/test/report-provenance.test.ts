@@ -8,10 +8,13 @@ import { expect, it } from "vitest";
 import {
   jsonDigest,
   verifyBundle,
+  type ResultClaim,
 } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   judgeLine,
+  registerStatedJudgePins,
+  tallyJudges,
   verifierLine,
   witnessLine,
   type JudgeTally,
@@ -853,4 +856,78 @@ it("INVALID with no failed receipt and no unreadable entry still names AAC's fin
   expect(bare.witness).toBe("invalid");
   expect(bare.text).toMatch(/^not witnessed: the witness check failed\./u);
   expect(bare.text).not.toContain("The check states");
+});
+
+it("says whether a person's yes is on record, the worst any claim states (#3944)", async () => {
+  const claims = ["approved", "skipped", "something-new"].map((status, i) => ({
+    id: `c${i}`,
+    status,
+  }));
+  const doc = {
+    claims: claims.map((c) => ({
+      id: c.id,
+      "x-spec-approval": { status: c.status },
+    })),
+  };
+  const read = async (n: number): Promise<string> => {
+    const result = {
+      claims: claims
+        .slice(0, n)
+        .map((c) => ({ id: c.id, evidence: [] }) as unknown as ResultClaim),
+    };
+    registerStatedJudgePins(result, doc);
+    return judgeLine(await tallyJudges(new Map(), result.claims)).text;
+  };
+  expect(await read(1)).toContain("a person's yes to these criteria");
+  expect(await read(2)).toContain("Not approved: nobody was asked.");
+  // A judged claim with no status beside an approved one is no yes.
+  const mixed = [claims[0]!.id, "unstated"].map(
+    (id) => ({ id, evidence: [] }) as unknown as ResultClaim,
+  );
+  registerStatedJudgePins({ claims: mixed }, doc);
+  expect(judgeLine(await tallyJudges(new Map(), mixed)).text).toContain(
+    "approval of these criteria is not on record",
+  );
+  // Nor is a claim tiered recomputed whose cited report names a judge.
+  const tiered = [
+    { id: claims[0]!.id, evidence: [] },
+    { id: "pinned", tier: "recomputed", evidence: [{ digest: "d1" }] },
+  ] as unknown as ResultClaim[];
+  registerStatedJudgePins({ claims: tiered }, doc);
+  const report = new Map([
+    [
+      "d1",
+      {
+        agentInput: {
+          state: "disclosed",
+          payload: { judge_pin_digest: "ab".repeat(32) },
+        },
+      },
+    ],
+  ]) as unknown as Parameters<typeof tallyJudges>[0];
+  expect(judgeLine(await tallyJudges(report, tiered)).text).toContain(
+    "approval of these criteria is not on record",
+  );
+  // The same where the report is a judgment that names no judge pin.
+  const unpinned = new Map([
+    [
+      "d1",
+      {
+        agentInput: {
+          state: "disclosed",
+          payload: { epistemic_type: "semantic_judgment" },
+        },
+      },
+    ],
+  ]) as unknown as Parameters<typeof tallyJudges>[0];
+  expect(judgeLine(await tallyJudges(unpinned, tiered)).text).toContain(
+    "approval of these criteria is not on record",
+  );
+  // A status the page does not know is no yes.
+  expect(await read(3)).toContain(
+    "approval of these criteria is not on record",
+  );
+  expect(judgeLine(await tallyJudges(new Map(), [])).text).not.toContain(
+    "approv",
+  );
 });

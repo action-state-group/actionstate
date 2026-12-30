@@ -1,3 +1,4 @@
+import type { SpecApproval } from "./report-provenance.js";
 // SPDX-License-Identifier: BSD-3-Clause
 import { wordTier } from "./chart-dataset.js";
 import {
@@ -1330,6 +1331,8 @@ export interface ComplianceGiven {
   readonly judgeModel?: string;
   /** `judgeModel` rests in part on the producer's own `x-judge-pin` (`ComplianceStatements.judgeModelStated`). */
   readonly judgeModelStated?: true;
+  /** What the judged claims' `x-spec-approval` says, where any states it. */
+  readonly judgeApproval?: SpecApproval;
 }
 
 export function buildComplianceModel(

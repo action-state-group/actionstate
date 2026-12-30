@@ -28,6 +28,9 @@ import {
 
 // A receipt AAC fails refuses the whole page (report-witness-status.test.ts), so
 // no bundle reaches the first screen with a failed one: one test states it.
+const approval = vi.hoisted(() => ({
+  forced: undefined as "criteria_only" | "approved" | undefined,
+}));
 const witness = vi.hoisted(() => ({
   forced: undefined as "invalid" | undefined,
 }));
@@ -37,6 +40,10 @@ vi.mock("../src/report-provenance.js", async (original) => {
     ...real,
     witnessStatus: (...args: Parameters<typeof real.witnessStatus>) =>
       witness.forced ?? real.witnessStatus(...args),
+    tallyJudges: async (...args: Parameters<typeof real.tallyJudges>) => ({
+      ...(await real.tallyJudges(...args)),
+      ...(approval.forced === undefined ? {} : { approval: approval.forced }),
+    }),
   };
 });
 
@@ -209,6 +216,23 @@ describe("a rule report's page (actionstate#3307)", () => {
       );
     } finally {
       witness.forced = undefined;
+    }
+  });
+
+  it("says on the first screen what is short of a yes to the judge's criteria (#3944)", async () => {
+    try {
+      approval.forced = "criteria_only";
+      const short = await page();
+      expect(short.querySelector(".cv-first")!.textContent).toContain(
+        "Judge criteria · The approval covers the criteria only",
+      );
+      approval.forced = "approved";
+      const yes = await page();
+      expect(yes.querySelector(".cv-first")!.textContent).not.toContain(
+        "approv",
+      );
+    } finally {
+      approval.forced = undefined;
     }
   });
 
