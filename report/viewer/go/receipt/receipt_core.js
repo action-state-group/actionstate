@@ -1357,7 +1357,7 @@
   // take one (deal/go/internal/deal): the file claims a sale section, its log
   // holds no report record, and it discloses a sale record and a sale's task
   // authority. The claim alone is not taken. The sale's threads are not checked
-  // here.
+  // here (the page's own report check compares which are carried).
   function saleCopy(v) {
     if (!own(map(v.bundle.extensions), "x-deal-sale/v0")) return false;
     if (seq(v.bundle.records).some(function (r) { return map(r).action_id === REPORT_ACTION_ID; })) return false;

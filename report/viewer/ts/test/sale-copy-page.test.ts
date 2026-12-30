@@ -3,7 +3,8 @@
 // A sale's x-deal-v0 section never names a sealed report, so the page does not
 // say `capsulectl deal verify` calls an honest sale copy INVALID for that
 // (actionstate#4259). The claim counts only when the records support it, and
-// the page, which does not check a sale's threads, never says a sale passed.
+// the page, which makes one of `deal verify`'s checks of a sale's threads
+// (those carried are those listed present), never says a sale passed.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -126,4 +127,61 @@ describe("a copy that only looks like a sale's (#4259)", () => {
     expect(verifyState(el)).toBe("failed");
     expect(el.textContent).not.toContain("Checks passed");
   });
+});
+
+// `deal verify` refuses each as carried_threads_are_not_the_present_ones.
+const THREADS =
+  "Didn't verify: the sale threads this file carries are not the ones it lists as present.";
+
+const unmatched: [string, () => Obj][] = [
+  [
+    "the carried threads emptied",
+    () => {
+      const b = sale();
+      b["extensions"]["x-deal-sale/v0"].threads = {};
+      return b;
+    },
+  ],
+  [
+    "one thread dropped (sale-thread-dropped.json)",
+    () => read(`${DEAL}/deal-verify/sale-thread-dropped.json`),
+  ],
+  [
+    "a carried thread under another id",
+    () => {
+      const b = sale();
+      const threads = b["extensions"]["x-deal-sale/v0"].threads;
+      const [id] = Object.keys(threads);
+      threads["deal-0000000000000000"] = threads[id!];
+      delete threads[id!];
+      return b;
+    },
+  ],
+  [
+    "the list of threads removed",
+    () => {
+      const b = sale();
+      delete b["extensions"]["x-deal-v0"].sale_threads;
+      return b;
+    },
+  ],
+];
+
+describe("a sale copy without the threads it lists (#4259)", () => {
+  for (const [why, make] of unmatched) {
+    it(`is drawn as failed: ${why}`, async () => {
+      const b = make();
+      expect(await dealStandaloneReportFailures(b)).toEqual(["threads"]);
+      const el = await page(b);
+      expect(verifyState(el)).toBe("failed");
+      expect(
+        el.querySelector(
+          '[data-checks="failed"] [data-check="deal-report-threads"]',
+        )?.textContent,
+      ).toBe(THREADS);
+      expect(el.textContent).not.toContain("Checks passed");
+      expect(el.textContent).not.toContain(SAYS_INVALID);
+      expect((await checkReceipt(b)).kind).toBe("did_not_verify");
+    });
+  }
 });

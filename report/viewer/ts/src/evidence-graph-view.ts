@@ -3397,6 +3397,9 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   absent: "Didn't verify: this file names a deal report it does not carry.",
   unnamed:
     "The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.",
+  // A sale's copy, as `deal verify` reads its threads (actionstate#4259).
+  threads:
+    "Didn't verify: the sale threads this file carries are not the ones it lists as present.",
   // A carried check report naming another file (#1135).
   unbound:
     "Didn't verify: the check report this page carries does not match this file.",
@@ -9193,8 +9196,8 @@ async function drawVerifiedContext(
   if (refuseModule) refusal = "presentation-failed";
   // A receipt module that took the file and refuses it (#1135): nothing on
   // the page may say the file is unchanged or that all its checks passed.
-  // The same holds for a file claiming a sale section: the page does not check
-  // a sale's threads, which `deal verify` does (actionstate#4259).
+  // The same holds for a file claiming a sale section: of `deal verify`'s checks
+  // of a sale's threads the page makes only one (actionstate#4259).
   const moduleRefused =
     "x-deal-sale/v0" in object(object(bundle)["extensions"]) ||
     (selected !== undefined &&
