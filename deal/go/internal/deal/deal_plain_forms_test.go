@@ -18,7 +18,7 @@ func TestAPassingChecksPlainFormKeepsEveryWarning(t *testing.T) {
 	got := plainCheck([]byte(`{"verdict":"pass","deal_id":"deal-1","check_id":"c1","demo":true,
 		"say":"First payment to this address.","rules_notice":"The rules checker's line.",
 		"rules_notice_unavailable":"The cards were not read.","note":"Told them your email before.",
-		"unverified":["payee","price"],"open_deadlines":[{"cancel_by":"2026-10-05"},{"due_by":"2026-10-06"}],
+		"unverified":["payee","price"],"open_deadlines":[{"cancel_by":"2026-10-05","note":"Nothing cancels it for you."},{"due_by":"2026-10-06"}],"remote":"unavailable",
 		"checked_at":"2026-10-03T12:00:00Z","stale_after_minutes":15}`))
 	assert.Equal(t, strings.Join([]string{
 		"This is a demo.",
@@ -28,7 +28,8 @@ func TestAPassingChecksPlainFormKeepsEveryWarning(t *testing.T) {
 		"The cards were not read.",
 		"Told them your email before.",
 		"Not compared: payee; price",
-		"Cancel by 2026-10-05",
+		"The remote check was not available.",
+		"Cancel by 2026-10-05. Nothing cancels it for you.",
 		"Due by 2026-10-06",
 		"Valid until 2026-10-03 12:15 UTC. Deal deal-1, check c1.",
 	}, "\n"), got)
@@ -41,18 +42,19 @@ func TestAReportsPlainFormSaysWhatWasWrittenAndItsNotices(t *testing.T) {
 	assert.Equal(t, "Your report is written: r.json.\nOlder readers cannot open it.",
 		plainReport([]byte(`{"file":"r.json","reader_notice":"Older readers cannot open it."}`)))
 	assert.Equal(t, "A copy for Ann is written: c.html. It has not been sent. Look at it, then send it yourself.\n"+
-		"It names the item.\nIt includes tracking numbers.\nSettled by the agent's records.\nRow a.\nRow b.",
-		plainReport([]byte(`{"html":"c.html","settled_note":"Settled by the agent's records.","row_notes":{"b":"Row b.","a":"Row a."},
+		"It names the item.\nIt includes tracking numbers.\nSettled by the agent's records.\nPaid another account.\nRow a.\nRow b.",
+		plainReport([]byte(`{"html":"c.html","settled_note":"Settled by the agent's records.","row_notes":{"b":["Row b."],"a":["Row a."]},"paid_account_notes":["Paid another account."],
 			"share":{"audience":"counterparty","recipient":"Ann","item_name_notice":"It names the item.","tracking_numbers_included":true}}`)))
 	assert.Contains(t, plainReport([]byte(`{"html":"p.html","audience":"counterparty"}`)), "A copy for the other side is written: p.html.")
 	assert.Empty(t, plainReport([]byte(`{"report":{}}`)), "no file written")
-	assert.Empty(t, plainReport([]byte(`{"file":"r.json","say":"Already said."}`)))
+	assert.Equal(t, "Already said.\nOne exchange only.\nSealed here.\nNot countersigned.\nWritten: r.json",
+		plainReport([]byte(`{"file":"r.json","say":"Already said.","scope":"One exchange only.","assurance":{"text":"Sealed here."},"countersign":{"text":"Not countersigned."}}`)))
 }
 
 func TestAnOffersPlainForm(t *testing.T) {
 	assert.Equal(t, "The offer is written to o.json. It has not been sent. Send it to the other side. With capsulectl they open it with `capsulectl deal receive FILE`.",
 		plainOffer([]byte(`{"offer":"d","file":"o.json"}`)))
-	assert.Equal(t, "The offer is written to o.json. It stays with you: the other side keeps no signed records of its own.",
+	assert.Equal(t, "The offer is written to o.json. It stays with you: the other side keeps no signed records of its own. Agree to it yourself with `capsulectl deal agree` once your admission decision and intent are sealed.",
 		plainOffer([]byte(`{"offer":"d","file":"o.json","note":"this offer names no key"}`)))
 }
 
@@ -66,8 +68,8 @@ func TestADoctorsPlainForm(t *testing.T) {
 }
 
 func TestInitsPlainFormNamesTheScheduleOnlyWithAWitness(t *testing.T) {
-	with := plainInit([]byte(`{"profile":"deal","say":"Sellers can tell.","guarantee":"g","witness":"scheduled"}`))
-	assert.Equal(t, "Sellers can tell.\nNote: g\nNext: set up a schedule on this computer that runs `capsulectl --profile deal cll checkpoint cadence --wait-up-to 5m` every 5 minutes. It gets your records a time from the witness.", with)
+	with := plainInit([]byte(`{"profile":"deal","say":"Sellers can tell.","guarantee":"g","witness":"scheduled","kept_keys_note":"Keys are copied.","witness_sees":"hashes only"}`))
+	assert.Equal(t, "Sellers can tell.\nNote: g\nKeys are copied.\nThe witness sees: hashes only\nNext: set up a schedule on this computer that runs `capsulectl --profile deal cll checkpoint cadence --wait-up-to 5m` every 5 minutes. It gets your records a time from the witness.", with)
 	assert.Equal(t, "Sellers can tell.\nNote: g", plainInit([]byte(`{"profile":"deal","say":"Sellers can tell.","guarantee":"g","witness":"not_configured"}`)))
 }
 

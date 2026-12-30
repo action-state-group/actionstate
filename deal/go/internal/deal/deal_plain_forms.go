@@ -70,7 +70,8 @@ func plainInit(result []byte) string {
 		next = "Next: set up a schedule on this computer that runs `capsulectl --profile " + profile +
 			" cll checkpoint cadence --wait-up-to 5m` every 5 minutes. It gets your records a time from the witness."
 	}
-	return plainLines(say, prefixed("Note: ", f.text("guarantee")), next)
+	return plainLines(say, prefixed("Note: ", f.text("guarantee")), f.text("kept_keys_note"),
+		prefixed("The witness sees: ", f.text("witness_sees")), next)
 }
 
 func plainCheck(result []byte) string {
@@ -93,10 +94,20 @@ func plainCheck(result []byte) string {
 	if json.Unmarshal(f["unverified"], &unverified) == nil && len(unverified) > 0 {
 		lines = append(lines, "Not compared: "+strings.Join(unverified, "; "))
 	}
+	if f.text("remote") == "unavailable" {
+		lines = append(lines, "The remote check was not available.")
+	}
 	var deadlines []dealDeadline
 	if json.Unmarshal(f["open_deadlines"], &deadlines) == nil {
 		for _, d := range deadlines {
-			lines = append(lines, prefixed("Cancel by ", d.CancelBy), prefixed("Due by ", d.DueBy))
+			date := prefixed("Cancel by ", d.CancelBy)
+			if date == "" {
+				date = prefixed("Due by ", d.DueBy)
+			}
+			if date != "" && d.Note != "" {
+				date += ". " + d.Note
+			}
+			lines = append(lines, date)
 		}
 	}
 	valid := ""
@@ -115,9 +126,20 @@ func plainReport(result []byte) string {
 			file = f.text(key)
 		}
 	}
-	// A result with a sentence of its own keeps it, and one that wrote no
-	// file is left whole.
-	if f.text("say") != "" || file == "" {
+	// What the report says of its own reach, which the file written does not
+	// say here (scope and assurance on a receipt, what a countersignature
+	// covers).
+	countersign := f.object("countersign")
+	limits := []string{f.text("scope"), f.object("assurance").text("text"), countersign.text("text"), countersign.text("covers")}
+	if string(countersign["flag"]) == "true" {
+		limits = append(limits, countersign.text("note"))
+	}
+	// A result with a sentence of its own keeps it; one that wrote no file
+	// is left whole.
+	if say := f.text("say"); say != "" {
+		return plainLines(append(append([]string{say}, limits...), prefixed("Written: ", file))...)
+	}
+	if file == "" {
 		return ""
 	}
 	share := f.object("share")
@@ -142,7 +164,7 @@ func plainReport(result []byte) string {
 		}
 		first = "A copy for " + name + " is written: " + file + ". It has not been sent. Look at it, then send it yourself."
 	}
-	lines := []string{first, share.text("item_name_notice"), f.text("reader_notice")}
+	lines := append([]string{first, share.text("item_name_notice"), f.text("reader_notice")}, limits...)
 	if string(share["tracking_numbers_included"]) == "true" {
 		lines = append(lines, "It includes tracking numbers.")
 	}
@@ -151,9 +173,15 @@ func plainReport(result []byte) string {
 	if json.Unmarshal(f["confirmation"], &confirmation) == nil {
 		lines = append(lines, confirmation.Lines...)
 	}
-	notes := f.object("row_notes")
-	for _, id := range slices.Sorted(maps.Keys(notes)) {
-		lines = append(lines, notes.text(id))
+	var paid []string
+	if json.Unmarshal(f["paid_account_notes"], &paid) == nil {
+		lines = append(lines, paid...)
+	}
+	var notes map[string][]string
+	if json.Unmarshal(f["row_notes"], &notes) == nil {
+		for _, id := range slices.Sorted(maps.Keys(notes)) {
+			lines = append(lines, notes[id]...)
+		}
 	}
 	return plainLines(lines...)
 }
@@ -166,7 +194,8 @@ func plainOffer(result []byte) string {
 	}
 	// A note is set only for an offer that names no key.
 	if f.text("note") != "" {
-		return "The offer is written to " + file + ". It stays with you: the other side keeps no signed records of its own."
+		return "The offer is written to " + file + ". It stays with you: the other side keeps no signed records of its own. " +
+			"Agree to it yourself with `capsulectl deal agree` once your admission decision and intent are sealed."
 	}
 	return "The offer is written to " + file + ". It has not been sent. Send it to the other side. With capsulectl they open it with `capsulectl deal receive FILE`."
 }
