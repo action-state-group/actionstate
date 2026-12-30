@@ -3151,7 +3151,7 @@ func actText(a dealAct, currency string) string {
 			// Money coming back reads as a return, never as a second charge.
 			text = a.Action + ": " + formatMoney(*a.AmountMinor, cur) + " back to you"
 			if a.Rail != "" {
-				text += byRail(a.Rail)
+				text += " on the " + railName(a.Rail)
 			}
 			if a.Reverses != "" {
 				text += ", reversing the payment"
