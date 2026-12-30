@@ -64,6 +64,9 @@ class FakeMaya:
     ("go with kestrelwck", "alder", False),  # close to the other seller only
     ("keystone", "kestrel", False),  # nothing close
     ("go with kestrelwik badge", "kestrel", True),  # "Badge" is both labels' word: it names neither
+    ("Pick Kestrelwick Refurb", "kestrel", False),  # another seller's name after this one's: which did she mean
+    ("go with Aldermoss Desk Supply", "alder", False),
+    ("Pick Aldermoss, my desk needs it", "alder", True),
 ])
 def test_her_words_are_her_pick_only_when_they_name_that_seller_alone(words, seller, named):
     assert buyer.names_only(words, seller) is named
