@@ -456,6 +456,30 @@
    "value_band": null
   },
   {
+   "name": "zero price, the rows carry an amount",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 0
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 100,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": null
+  },
+  {
    "name": "no price, no rows",
    "terms": {
     "currency": "USD"
