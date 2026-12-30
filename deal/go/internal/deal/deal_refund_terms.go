@@ -341,11 +341,11 @@ func shopRefundTerms(payload []byte, events []sealedEvent, ev dealEvent) (cut []
 
 // cutPhones is text without the phone numbers written with a country code.
 // The copy's gate refuses any phone number, so only that unmistakable form is
-// cut: digits written another way may be a code or a card number. It is used
-// on sentences that hold none of the person's own.
-func cutPhones(text string) string {
+// cut: digits written another way may be a code or a card number. Each number
+// is checked again as it is cut, so the person's own stays.
+func cutPhones(text string, held personHeld) string {
 	return termsCountryPhone.ReplaceAllStringFunc(text, func(m string) string {
-		if n := len(digitsOf(m)); n < 10 || n > 15 || gateCardNumber([]byte(m)) {
+		if n := len(digitsOf(m)); n < 10 || n > 15 || gateCardNumber([]byte(m)) || held.isOwn(m, true) {
 			return m
 		}
 		return "-"
@@ -372,7 +372,7 @@ func v1WithoutShopTerms(data []byte, book xdealv1.ReportBook, events []sealedEve
 		if v, _ := conditions[refundTermsCondition].(string); v != text {
 			return false
 		}
-		conditions[refundTermsCondition] = cutPhones(cutShopValues(text, domain, legWho(events), held))
+		conditions[refundTermsCondition] = cutPhones(cutShopValues(text, domain, legWho(events), held), held)
 		return true
 	})
 }

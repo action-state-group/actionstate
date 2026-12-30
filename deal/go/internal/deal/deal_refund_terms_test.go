@@ -146,6 +146,8 @@ func TestWhatThePersonHoldsAsTheirOwn(t *testing.T) {
 	assert.Empty(t, spaced.ownValuesIn("Buy it from Kettle Shop."), "the shorter form is not one the scan keeps")
 	led := personHeld{words: []string{" Refunds via kettle.example"}}
 	assert.Contains(t, led.ownValuesIn("Refunds via kettle.example today."), "Refunds via kettle.example")
+	said := personHeld{words: []string{"My number is 212 555 0199. 3 parcels arrived."}}
+	assert.Contains(t, cutPhones("Call +1 212 555 0199. 2026-12-31 is the deadline.", said), "0199", "their number stays for the gate")
 	words := personHeld{words: []string{"Return the parcel to kettle.example for a refund"}}
 	assert.NotEmpty(t, words.ownValuesIn("Return the parcel to kettle.example for a refund"))
 	assert.Empty(t, words.ownValuesIn("Returns go to kettle.example."))
