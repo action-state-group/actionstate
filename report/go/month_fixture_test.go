@@ -33,9 +33,8 @@ import (
 //
 // month.charts.json is views.json as `report build --charts` takes it, written
 // by the same command: the filled form minus what the builder states (each
-// lane's and count's window filter and statement), with every chart
-// described. A by-period view's column charts stay filled: the builder's
-// chartSpecsOf does not reach them, so it would not fill them. The page is:
+// chart's window filter and statement), with every chart described. The page
+// is:
 //
 //	capsulectl book report build --bundle testdata/views/month.bundle.json \
 //	  --card outcome --charts testdata/views/month.charts.json --out page.html
@@ -158,7 +157,7 @@ func makeMonthCharts(t *testing.T) []byte {
 		var entry map[string]interface{}
 		require.NoError(t, json.Unmarshal(unfilled(t, raw), &entry))
 		// A page's chart needs its text alternative.
-		for _, spec := range everyChartOf(entry) {
+		for _, spec := range chartSpecsOf(entry) {
 			spec["description"] = fmt.Sprintf("%v view: counts from the month's records", entry["view"])
 		}
 		out, err := json.Marshal(entry)
@@ -191,11 +190,11 @@ func TestTheMonthBundleBuildsItsViews(t *testing.T) {
 	for _, raw := range charts {
 		var entry map[string]interface{}
 		require.NoError(t, json.Unmarshal(raw, &entry))
-		for _, spec := range everyChartOf(entry) {
+		for _, spec := range chartSpecsOf(entry) {
 			described++
 			assert.NotEmpty(t, spec["description"], "%v view", entry["view"])
 		}
-		assert.Equal(t, len(everyChartOf(entry)), strings.Count(string(raw), `"$schema"`), "%v view has a chart the walk misses", entry["view"])
+		assert.Equal(t, len(chartSpecsOf(entry)), strings.Count(string(raw), `"$schema"`), "%v view has a chart the walk misses", entry["view"])
 	}
 	require.Positive(t, described)
 	page, err := Build(mustRead(t, monthBundle), View{Card: "outcome", Charts: charts})
@@ -208,16 +207,36 @@ func TestTheMonthBundleBuildsItsViews(t *testing.T) {
 	}
 }
 
-// everyChartOf is a view entry's chart specs, a by-period view's columns
-// included, which chartSpecsOf leaves out.
-func everyChartOf(entry map[string]interface{}) []map[string]interface{} {
-	specs := chartSpecsOf(entry)
-	columns, _ := entry["columns"].([]interface{})
-	for _, raw := range columns {
-		column, _ := raw.(map[string]interface{})
-		if spec, ok := column["chart"].(map[string]interface{}); ok {
-			specs = append(specs, spec)
+// A by-period view's column charts are filled and need a text alternative like
+// the other charts (actionstate#4026).
+func TestAByPeriodColumnChartIsFilledAndDescribed(t *testing.T) {
+	build := func(change func(column map[string]interface{})) (*Page, error) {
+		var charts []json.RawMessage
+		require.NoError(t, json.Unmarshal(mustRead(t, monthCharts), &charts))
+		changed := 0
+		for i, raw := range charts {
+			var entry map[string]interface{}
+			require.NoError(t, json.Unmarshal(raw, &entry))
+			columns, _ := entry["columns"].([]interface{})
+			if len(columns) == 0 {
+				continue
+			}
+			change(columns[0].(map[string]interface{})["chart"].(map[string]interface{}))
+			out, err := json.Marshal(entry)
+			require.NoError(t, err)
+			charts[i], changed = out, changed+1
 		}
+		require.Positive(t, changed, "no by-period view to change")
+		return Build(mustRead(t, monthBundle), View{Card: "outcome", Charts: charts})
 	}
-	return specs
+	_, err := build(func(chart map[string]interface{}) { delete(chart, "description") })
+	require.ErrorContains(t, err, "has no description")
+
+	// Filled: the builder states the column's window, so one it was not given
+	// is in the page's copy, and a statement of its own is replaced.
+	page, err := build(func(chart map[string]interface{}) {
+		chart["usermeta"] = map[string]interface{}{"capsule": map[string]interface{}{"population": map[string]interface{}{"count": 7340917}}}
+	})
+	require.NoError(t, err)
+	assert.NotContains(t, string(page.HTML), "7340917")
 }
