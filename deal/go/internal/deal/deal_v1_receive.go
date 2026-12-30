@@ -403,6 +403,16 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 		} else if w != "" {
 			out["record"] = w
 		}
+		// The seller keeping the buyer's agreement is told whose signature it is.
+		if info != nil && info.kind == xdealv1.TypeAgree && (res.Record.Stored && res.Record.Counted || res.Record.Duplicate) {
+			d, err := s.v1DealOf(ctx, info.dealID)
+			if err != nil {
+				return errors.Join(rerr, err)
+			}
+			if d != nil && d.Role == xdealv1.RoleSeller && d.CounterpartyAgreement != "" {
+				out["signature_note"] = buyerAgentSignedNote
+			}
+		}
 	}
 	if res.Proof != nil {
 		out["stamp_proof"] = proofWords(res.Proof)

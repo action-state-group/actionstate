@@ -352,6 +352,10 @@ func runV1Report(c *cobra.Command) (err error) {
 		return err
 	}
 	result["countersign"] = countersign
+	// Said to a seller who holds the buyer's signed agreement, whatever the share.
+	if agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller && d.CounterpartyAgreement != "" {
+		result["signature_note"] = buyerAgentSignedNote
+	}
 	// What the person chose on a check, in the labels the host showed, is
 	// said in the holder's own copy only: no shared copy (counterparty,
 	// adjudicator or audit) carries it (Sherlock2, evidencebook#1590).
@@ -654,6 +658,11 @@ func v1YouChose(events []sealedEvent, youSaidNo bool) []string {
 // (Sherlock2, evidencebook#727): no act carries the person's own signature
 // until its format exists. evidencebook#729 replaces it with the check per act.
 const personSignatureNote = "No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \"Settled\" here is computed from the agent's records, which the person has not signed."
+
+// buyerAgentSignedNote is what every answer that tells the seller about the signatures says
+// beside them (actionstate#4284): the approval of a person stays in the buyer's journal and is
+// never sent (x-deal-v1 sections 4 and 8).
+const buyerAgentSignedNote = "The buyer's agent signed this. Nothing here shows that a person approved it."
 
 // shopSignedNothingNote is what a row says where the offer names no key of the shop's (Sherlock,
 // Muse 3adf6971; the words of actionstate#3531): it is the person's own record, never a claim the shop left uncontested.

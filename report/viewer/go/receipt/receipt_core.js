@@ -7284,6 +7284,24 @@
     if (half === "verified") return { state: "filled" };
     return { state: model.checks === null ? "not_checked" : "open" };
   };
+  // Whether this copy tells the seller about the buyer's signature (#4284): the seller's own copy, or the copy the
+  // buyer made for the seller, of a deal between two agents. The sentence asserts a signature, so it is said only
+  // where one was verified: the x-deal-v1 report rule passed (it verifies every record the copy's book carries) and
+  // the buyer's agreement is one of those records, or the carried half of it verified. Absent, unchecked (no verify
+  // report, as on a page opened without one) and failed signatures say nothing.
+  P.buyerAgentSigned = function (model) {
+    var seller = model.role === "seller";
+    if (!seller && !(model.role === "buyer" && model.audience === "counterparty")) return false;
+    if (model.report_checked !== "pass" || this.halfState(model) === "failed") return false;
+    if (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") return false;
+    if (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true) return false;
+    var agreed = function (book) { return model.sealed_steps.some(function (s) { return vof(s.kind) === "agree" && vof(s.book) === book; }); };
+    if (seller) return model.counterparty_half === "verified" || agreed("other");
+    // The buyer's copy for the seller: the buyer's own agreement, on a deal whose seller signed records too (the
+    // report counted them, or the copy carries one), so never a shop that keeps none.
+    var theirs = model.rests_on.counterparty;
+    return agreed("holder") && ((theirs !== null && theirs.counted > 0) || model.sealed_steps.some(function (s) { return vof(s.book) === "other"; }));
+  };
   // The check's state as the page may draw it (#701): "passed" only where capsulectl reported the half verified AND this page's own
   // check of the half the copy carries passed; capsulectl's answer alone stays "reported"; a failure on either side is "failed"
   // (a page failure is never softened to reported); no answer is "not_checked".
@@ -9055,6 +9073,13 @@
     var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
     var callout = dr.callout(model, verdict);
     var notices = dr.notices(model, verdict);
+    // The three circles, and beside their signatures what a seller is told of the buyer's (#4284).
+    var circles = function () {
+      var badges = dr.badges(checks, verdict);
+      if (verdict.line !== "failed" && dr.buyerAgentSigned(model))
+        badges.appendChild(d.el("p", { class: "cv-rcpt-sub", "data-buyer-agent-signed": "" }, [w("deal.badge.signed.buyer_agent")]));
+      return badges;
+    };
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1", "data-receipt-mode": dr.mode(model) }, [
       // The shared skeleton (#1282): header, answer, trust, body; the technical disclosure below is its proofs. The
       // verification banner is the core's, above the page, as the contract keeps it for a receipt (6.2, 9.1).
@@ -9072,7 +9097,7 @@
         earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")])]) : null,
       ].concat(notices, [
         dr.disclosure(model, verdict),
-        dr.badges(checks, verdict),
+        circles(),
       ]))]),
       block(d, "trust", [dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)])]),
       block(d, "body", [

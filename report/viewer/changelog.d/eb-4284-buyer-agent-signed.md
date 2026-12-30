@@ -1,0 +1,1 @@
+- The x-deal-v1 receipt tells a seller, under the circles, that the buyer's agent signed and that nothing shows a person approved it, only where that signature was verified (#4284).

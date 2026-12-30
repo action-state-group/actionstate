@@ -1562,6 +1562,7 @@
     "deal.tile.ruled.value.not_met": "Not met",
     "deal.badge.signed": "Both sides signed",
     "deal.badge.signed.note": "Both sides signed the agreement, not its outcome.",
+    "deal.badge.signed.buyer_agent": "The buyer's agent signed this. Nothing here shows that a person approved it.",
     "deal.badge.witnessed": "Witnessed",
     "deal.badge.countersigned": "Countersigned",
     "deal.badge.tip": "What this check means",
