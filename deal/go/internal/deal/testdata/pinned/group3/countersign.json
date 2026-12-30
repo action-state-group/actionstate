@@ -1,6 +1,6 @@
 {
   "target": "deal/go/internal/deal/deal_countersign.go",
-  "deal_not_countersigned_jcs": "{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no other party has signed this record. It stands on the agent's own seal and any witness signature this file carries.\"}",
+  "deal_not_countersigned_jcs": "{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no third party has signed this copy.\"}",
   "short": [
     {
       "input": "",
@@ -85,8 +85,8 @@
   "deal_countersign_verify": [
     {
       "name": "no_countersignatures",
-      "view_jcs": "{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no other party has signed this record. It stands on the agent's own seal and any witness signature this file carries.\"}",
-      "view_jcs_sha256": "57eb3f7be9b7520afecb2b650fa7b9379db2c7758ea4c5eeef134c37475b073c"
+      "view_jcs": "{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no third party has signed this copy.\"}",
+      "view_jcs_sha256": "73c6e72d7d63c60bb7cdc6219019b63370bf82a9f1e999dfa97dac201f1bbe26"
     },
     {
       "name": "refuse_empty_directory",
@@ -167,7 +167,7 @@
   "countersign_bundle": [
     {
       "name": "verify_not_countersigned_stores_nothing",
-      "output_jcs": "{\"bundle\":\"<tmp>/cs-target-bundle.json\",\"countersign\":{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no other party has signed this record. It stands on the agent's own seal and any witness signature this file carries.\"},\"deal_id\":\"deal-1122334455667788\",\"say\":\"The countersignature did not check out.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "output_jcs": "{\"bundle\":\"<tmp>/cs-target-bundle.json\",\"countersign\":{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no third party has signed this copy.\"},\"deal_id\":\"deal-1122334455667788\",\"say\":\"The countersignature did not check out.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
       "file_sha256": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0",
       "stored_count": 0
     },

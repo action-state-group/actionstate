@@ -110,7 +110,7 @@ func TestDealReceiptIsNotCountersignedByDefault(t *testing.T) {
 	assert.Nil(t, pageCountersign(t, html), "the page's verify report checked no countersignature")
 	email, err := os.ReadFile(eml)
 	require.NoError(t, err)
-	assert.Contains(t, string(email), "Not countersigned: no other party has signed this record.")
+	assert.Contains(t, string(email), "Not countersigned: no third party has signed this copy.")
 	assert.Contains(t, out["email"].(map[string]any)["text"], dealNotCountersignedText)
 }
 
