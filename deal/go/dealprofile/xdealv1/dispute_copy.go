@@ -142,6 +142,12 @@ type DisputeRead struct {
 	At  string
 	// RowSet is RowSetMatched or RowSetNotEvaluable.
 	RowSet string
+	// OtherSideKey is the key the holder's agreement names as the other
+	// side's, when the copy carries their agreement signed by it; empty when
+	// it carries none.
+	OtherSideKey string
+	// Role is the holder's role in its agreement.
+	Role string
 }
 
 const (
@@ -326,6 +332,14 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 		}
 		carried[sent.Digest] = true
 	}
+	var other *BookRead
+	if x.Book.CounterpartyAgreement != nil {
+		theirs, err := otherSideAgreement(x.Book.CounterpartyAgreement, first)
+		if err != nil {
+			return bad("the other side's agreement: %v", err)
+		}
+		other, carried[theirs.Digest] = &theirs, true
+	}
 	named := map[string]bool{}
 	for _, m := range yes.Manifest {
 		if m.Content != nil {
@@ -350,11 +364,50 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err := disputePayloads(exts[payloadsExtension], named); err != nil {
 		return bad("%v", err)
 	}
-	rowSet, err := checkReadiness(*r.Readiness, *yes, first.Digest, definition)
+	agreements := []string{first.Digest}
+	if other != nil {
+		agreements = append(agreements, other.Digest)
+	}
+	rowSet, err := checkReadiness(*r.Readiness, *yes, agreements, definition)
 	if err != nil {
 		return bad("%v", err)
 	}
-	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet}, nil
+	out := DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet, Role: ag.Role}
+	if key := ag.CounterpartyKey.V; other != nil && key != nil {
+		out.OtherSideKey = *key
+	}
+	return out, nil
+}
+
+// otherSideAgreement reads book.counterparty_agreement against the holder's
+// agreement: the other role's agreement of the same deal, offer and
+// referees, the first record of their book, signed by the key the holder's
+// agreement names. That the key is theirs is the holder's word.
+func otherSideAgreement(pair []byte, holder BookRead) (BookRead, error) {
+	theirs, err := VerifyBook(pair)
+	if err != nil {
+		return BookRead{}, err
+	}
+	hAg, ok := asAgree(holder.Record.Body)
+	if !ok || hAg.CounterpartyLayer == nil || !*hAg.CounterpartyLayer || hAg.CounterpartyKey.V == nil {
+		return BookRead{}, fmt.Errorf("the holder's agreement names no counterparty that keeps its own book")
+	}
+	tAg, ok := asAgree(theirs.Record.Body)
+	switch {
+	case !ok || tAg.Kind != KindAgreement || theirs.Seq != 1:
+		return BookRead{}, fmt.Errorf("it is not an agreement at the start of their book")
+	case theirs.KeyID != *hAg.CounterpartyKey.V:
+		return BookRead{}, fmt.Errorf("it is not signed by the counterparty key the holder's agreement names")
+	case theirs.Record.Block.DealID != holder.Record.Block.DealID:
+		return BookRead{}, fmt.Errorf("it is of another deal")
+	case tAg.Offer.Digest != hAg.Offer.Digest:
+		return BookRead{}, fmt.Errorf("it is of another offer")
+	case !sameAgreedDeal(&tAg, &hAg):
+		return BookRead{}, fmt.Errorf("it names another referee or backup")
+	case tAg.Role == hAg.Role || (tAg.Role != RoleBuyer && tAg.Role != RoleSeller):
+		return BookRead{}, fmt.Errorf("it is not of the other role")
+	}
+	return theirs, nil
 }
 
 // jsonMembers are an object's members by their exact names, as a digest
@@ -492,7 +545,7 @@ func disputePayloads(v any, named map[string]bool) error {
 
 // checkReadiness holds the report's rows against the yes and, when the
 // reader holds it, the pack's definition.
-func checkReadiness(rd ReportReadiness, yes DisclosureYesBody, agreement string, definition []byte) (string, error) {
+func checkReadiness(rd ReportReadiness, yes DisclosureYesBody, agreements []string, definition []byte) (string, error) {
 	switch {
 	case rd.Pack != yes.Pack || rd.Edition != yes.Edition || rd.Reason != yes.Reason || rd.Side != yes.Side:
 		return "", fmt.Errorf("the readiness member's pack, edition, reason or side is not the yes's")
@@ -503,7 +556,11 @@ func checkReadiness(rd ReportReadiness, yes DisclosureYesBody, agreement string,
 	for _, m := range yes.Manifest {
 		inManifest[m.Digest] = true
 	}
-	used := map[string]bool{agreement: true}
+	// The agreements go without a row that uses them.
+	used := map[string]bool{}
+	for _, digest := range agreements {
+		used[digest] = true
+	}
 	ids := map[string]bool{}
 	for _, row := range rd.Rows {
 		switch {

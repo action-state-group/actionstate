@@ -271,6 +271,7 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 		c.Example = strings.TrimRight(c.Example, "\n") + "\n  capsulectl deal verify --capsule offer.sent.json"
 		c.Flags().String(countersignDirectoryFlag, "", "With --bundle on an x-deal-v0 copy that carries countersignatures: the countersigner directory (HTTPS URL or file) that resolves who countersigned; the copy's x-deal-v0 entry reports countersign (each countersignature's state, as capsulectl countersign verify reports it), which never changes the verdict")
 		c.Flags().StringArray(producerKeyFlag, nil, "With --"+countersignDirectoryFlag+": a key of the copy's producer, as 64 lowercase hex characters (repeat for each); a countersignature by it is reported not independent")
+		c.Flags().StringArray(theirKeyFlag, nil, "With --bundle on a dispute copy: the other side's record key, from a source of your own, as hex (repeat for each)")
 		c.Flags().String(stampProofFlag, "", "With --bundle on your own copy: the proof file deal checkpoint proof wrote for it; the copy's x-deal-v1 or x-deal-v0 entry reports witnessed (verified, failed, or withheld when no --witness-directory is given), which never changes the verdict")
 		c.RunE = func(c *cobra.Command, args []string) error {
 			bundle, _ := c.Flags().GetString("bundle")
@@ -299,6 +300,9 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			}
 			if len(producerKeys) > 0 && csDir == "" {
 				return cli.InputError("--" + producerKeyFlag + " goes with --" + countersignDirectoryFlag)
+			}
+			if raw, err := cli.ReadInput(bundle); err == nil && bundle != "-" && disputeAudienceOf(raw) {
+				return verifyDisputeBundle(c, raw)
 			}
 			var proof *entryProof
 			var v0Chain *v0ChainProof

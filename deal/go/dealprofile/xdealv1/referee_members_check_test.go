@@ -97,6 +97,8 @@ func TestOfferDigestsAreComparedInKnownPlaces(t *testing.T) {
 		// An agreement against its offer, with sameReferees beside it.
 		"report_bundle.go": 1, "report_bundle.py": 1, "report_bundle.rs": 1,
 		"start_books.go": 1, "start.py": 1, "start.rs": 1,
+		// The other side's agreement in a dispute copy, with sameAgreedDeal beside it.
+		"dispute_copy.go": 1,
 		// The refusal that names a different offer, ahead of sameAgreedDeal.
 		"case_check.go": 1, "case.py": 1, "counterparty_half.go": 1,
 		// Whether an offer was answered at all: not a pairing.

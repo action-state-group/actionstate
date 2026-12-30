@@ -1512,6 +1512,8 @@ The rules of this subsection are numbered so that each can be checked. For the `
 17. The reader MUST check what the disclosed evidence decides, MUST refuse a contradiction, and MUST report the rest as "not evaluable from this copy".
 18. Only after the yes is sealed may the holder's page say "your agent recorded your yes to this copy". A page the reader of the copy sees says "the holder's agent recorded the holder's yes to this copy; the person's approval was not independently verified". Both stand until the person's own signature exists. A yes is the holder's record of an answer; it does not prove that a person gave it.
 
+*The other side's signature* (actionstate#3542; proposed, test build). A `dispute` copy MAY carry `book.counterparty_agreement`, the other side's agreement as its book pair `{"record", "header", "payload", "public_key"?}`: nothing else of theirs, and no checkpoint or proof, which state the size of their book. The yes lists its record digest in the manifest. The reader requires an agreement of the other role for the same deal, offer and referees, first in its book, signed by the `counterparty_key` of the holder's agreement. It shows that the holder of that key signed the terms; that the key is the other side's is the holder's word unless the reader knows the key from a source of its own.
+
 *Member names* (actionstate#3542; proposed)
 
 These names carry rules 3, 5, 11, 15 and 16 and change none of them. An object named here is closed: a reader MUST refuse an unknown member, a missing required member, and a value of another type or above a limit. `hex64` is 64 lower-case hex characters. A record digest is the profile's (section 2), and a checkpoint is `{"log_id", "mmr_size", "root"}`, as the report's `deal_checkpoint`.

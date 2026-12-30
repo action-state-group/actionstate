@@ -120,9 +120,11 @@ type disputeCase struct {
 	// full, payer and rows are the holder's own: what the copy selects from.
 	full  ReportBook
 	payer string
-	rows  [][]ReportSource
-	yes   map[string]any
-	exts  map[string]json.RawMessage
+	// theirs is the seller's agreement, as the holder received it.
+	theirs json.RawMessage
+	rows   [][]ReportSource
+	yes    map[string]any
+	exts   map[string]json.RawMessage
 }
 
 // pays, when set, changes the settlement member of the deal's payment legs.
@@ -161,7 +163,7 @@ func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]an
 		{ID: "r13_1_cardholder_purchase_description", Verdict: "met", Disclosed: true, Records: []string{agreement.Digest, offer.Digest}},
 		{ID: "r13_1_cardholder_attempt_to_resolve", Verdict: "not_met"},
 	}}
-	c := &disputeCase{full: full, payer: payer, rows: rows, report: r, book: book, include: []string{agreement.RecordID}, yes: map[string]any{
+	c := &disputeCase{theirs: d.sellerAgPair, full: full, payer: payer, rows: rows, report: r, book: book, include: []string{agreement.RecordID}, yes: map[string]any{
 		"agreement":       map[string]any{"type": RecordRef, "digest_alg": DigestAlg, "digest": agreement.Digest},
 		"reader":          map[string]any{"name": "Card issuer", "key": strings.Repeat("1", 64)},
 		"not_other_party": true, "reason": "13.1", "side": "cardholder", "pack": pack, "rulebook_edition": disputeEdition,

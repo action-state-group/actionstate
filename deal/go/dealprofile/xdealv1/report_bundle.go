@@ -58,6 +58,9 @@ type ReportBook struct {
 	Words         *ReportWords     `json:"words,omitempty"`
 	// Disclosure is the yes of a dispute copy, on that audience alone.
 	Disclosure *ReportDisclosure `json:"disclosure,omitempty"`
+	// CounterpartyAgreement is the other side's agreement as its book pair,
+	// on a dispute copy alone, so a reader can check they signed (#3542).
+	CounterpartyAgreement json.RawMessage `json:"counterparty_agreement,omitempty"`
 }
 
 // ReportWords is the member only a holder's stand-alone keep copy may carry
@@ -374,6 +377,8 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 	switch {
 	case dispute != (r.Audience == dealprofile.AudienceDispute):
 		return bad("audience %q: a dispute copy is read whole, by VerifyDisputeCopy, and it alone reads nothing else", r.Audience)
+	case !dispute && x.Book.CounterpartyAgreement != nil:
+		return bad("only a dispute copy carries book.counterparty_agreement")
 	case dispute != (x.Book.Disclosure != nil):
 		return bad("a dispute copy, and only it, carries book.disclosure")
 	case dispute && (x.Book.Records != nil || x.Book.Opening != nil || x.Book.Words != nil):

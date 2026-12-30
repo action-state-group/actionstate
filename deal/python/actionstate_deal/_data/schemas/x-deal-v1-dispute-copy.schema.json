@@ -169,6 +169,9 @@
           "$ref": "#/$defs/book_pair"
          }
         },
+        "counterparty_agreement": {
+         "$ref": "#/$defs/book_pair"
+        },
         "disclosure": {
          "type": "object",
          "additionalProperties": false,
