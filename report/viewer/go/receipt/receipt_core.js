@@ -5111,9 +5111,9 @@
         return this.timed("deal.stamp.countersigned." + copy.words, copy.at, { signer: copy.signer, k: copy.k, n: copy.n }, copy.at_src);
       }
     }
-    // A two-sided copy is not unsigned by the other party: its half is above.
+    // Whether the other side signed has its own line above; this one speaks of the countersignature only.
     // On an x-deal-v1 page "the other party" reads as the deal's other side (#494); the v0 pages keep the frozen words.
-    if (!model.countersignatures.length) return w(model.counterparty_half === "verified" ? "countersign.none.two_sided" : Array.isArray(model.sealed_steps) ? "deal.countersign.none" : "countersign.none");
+    if (!model.countersignatures.length) return w(Array.isArray(model.sealed_steps) ? "deal.countersign.none" : "countersign.none");
     // Each status as the page's own check of that countersignature gave it (the context's countersignatures).
     var self = this;
     var statuses = tagging === null ? model.countersignatures.join(", ")

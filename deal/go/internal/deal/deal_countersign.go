@@ -47,7 +47,7 @@ type dealCountersignView struct {
 	Entries   []cli.CountersignatureReport `json:"entries,omitempty"`
 }
 
-const dealNotCountersignedText = "Not countersigned: no third party has signed this copy."
+const dealNotCountersignedText = "Not countersigned: this copy carries no separate signature by a third party over the whole copy."
 
 const dealCountersignCheckYourself = "Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust."
 

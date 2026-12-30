@@ -993,6 +993,16 @@ describe("what a half-filled circle and the person's words say (#3928, #3929)", 
     );
   });
 
+  it("the countersignature line says nothing of the other side, also where the verifier and this page disagree on it (#4305)", async () => {
+    for (const page of [null, "pass", "fail"]) {
+      const { host } = await draw(bundleOf(SELLER, asKeep), {
+        assurance: { counterparty_half: "verified", counterparty_half_page: page },
+      });
+      const all = [host.L0, host.L1, host.L2].map((n) => n?.textContent ?? "").join(" ");
+      expect(all, String(page)).not.toContain("own signed agreement is the line above");
+    }
+  });
+
   it("a keep copy that carries the person's own words does not say they are missing", async () => {
     const without = await draw(bundleOf(SELLER, asKeep));
     expect(without.host.L0.querySelector("[data-own-words]")).not.toBeNull();
@@ -1770,7 +1780,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       countersigned_copy: { ...copy, at: "yesterday" },
     });
     expect(badTime.state).toBe("not_checked");
-    expect(badTime.line).toMatch(/^No countersignature in this copy/);
+    expect(badTime.line).toMatch(/^Not countersigned in this copy/);
     // A countersignature the copy carries but this page could not check is not "has none" (Codex, round 6).
     const present = await both({ countersignatures: ["invalid"] });
     expect(present.state).toBe("not_checked");
@@ -1783,7 +1793,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const own = await draw(bundleOf(SELLER, asKeep));
     expect(q(own.host.L0, '[data-trust-row="countersigned"]')).toBeNull();
     expect(q(own.host.L2, '[data-rung="countersign"]').textContent).toMatch(
-      /^No countersignature in this copy/,
+      /^Not countersigned in this copy/,
     );
     const shared = await draw(bundleOf(SELLER));
     expect(q(shared.host.L0, '[data-trust-row="countersigned"]')).toBeNull();
