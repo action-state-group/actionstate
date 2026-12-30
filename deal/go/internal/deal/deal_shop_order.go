@@ -338,7 +338,7 @@ func (b *shopBuy) mayOrder(ctx context.Context) error {
 	case send.AmountMinor != b.want.amount || send.Currency != b.want.currency:
 		return no("the payment sent is not the amount of the check")
 	}
-	if mark, err := os.ReadFile(b.h.goFile(b.check)); err != nil || len(mark) == 0 {
+	if !b.h.goGiven(b.check) {
 		return no("deal settle --sent did not give the go for this order (it only finished an earlier record, or could not mark this folder). The payment counts as in flight: tell the person, and ask how to go on")
 	}
 	return nil
@@ -407,13 +407,7 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (map[string]an
 	if placed.Status/100 != 2 || doc.OrderID == 0 || doc.OrderKey == "" {
 		return b.result(shopUnknown, "", nil), nil
 	}
-	number := cli.FirstNonEmpty(doc.OrderNumber, strconv.FormatInt(doc.OrderID, 10))
-	// The number is printed; one that repeats a secret of the shop is not.
-	for _, secret := range append(slices.Collect(maps.Values(b.h.Cookies)), b.h.Nonce, doc.OrderKey) {
-		if secret != "" && strings.Contains(number, secret) {
-			number = strconv.FormatInt(doc.OrderID, 10)
-		}
-	}
+	number := cli.FirstNonEmpty(b.printable(doc.OrderNumber, doc.OrderKey), b.printable(strconv.FormatInt(doc.OrderID, 10), doc.OrderKey))
 	if !strings.EqualFold(doc.Billing.Email, b.in.Billing["email"]) {
 		return nil, cli.InputError("--input names another email than the one the order was placed under: give the same file again")
 	}
@@ -440,6 +434,18 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (map[string]an
 		return b.result(shopPlaced, number, parts), nil
 	}
 	return b.result(shopNotPaid, number, parts), nil
+}
+
+// printable is an order's number, or "" when it repeats the order's key, the
+// nonce or a session's cookie. A cookie under eight characters is a flag of the
+// shop's ("1"), not a secret.
+func (b *shopBuy) printable(number, key string) string {
+	for _, secret := range append(slices.Collect(maps.Values(b.h.Cookies)), b.h.Nonce, key) {
+		if len(secret) >= 8 && strings.Contains(number, secret) {
+			return ""
+		}
+	}
+	return number
 }
 
 // ask is the folder's ask, with the answer sealed in the deal.

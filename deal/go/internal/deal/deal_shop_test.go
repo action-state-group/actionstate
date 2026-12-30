@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -38,6 +39,7 @@ type testShop struct {
 	total       string
 	currency    string
 	variation   string
+	second      string // another line of the cart
 	inCart      bool
 	orderTotal  string
 	orderStatus string
@@ -82,7 +84,7 @@ func (w *testShop) say(rw http.ResponseWriter, status int, body string) {
 func (w *testShop) lines(id int, total string) string {
 	items := ""
 	if w.inCart && (id != 12 || !w.ordered) {
-		items = fmt.Sprintf(`{"id":%d,"name":%q,"sku":%q,"quantity":%d,"variation":[%s],"prices":{"price":%q}}`, id, w.name, w.sku, w.quantity, w.variation, total)
+		items = fmt.Sprintf(`{"id":%d,"name":%q,"sku":%q,"quantity":%d,"variation":[%s],"prices":{"price":%q}}`, id, w.name, w.sku, w.quantity, w.variation, total) + w.second
 	}
 	return fmt.Sprintf(`"items":[%s],"totals":{"total_price":%q,"currency_code":%q,"currency_minor_unit":2}`, items, total, w.currency)
 }
@@ -131,7 +133,7 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		// The order's line has an id of its own, not the product's.
 		w.say(rw, 200, fmt.Sprintf(`{"id":%d,"status":%q,%s}`, w.orderID, w.orderStatus, w.lines(501, total)))
 	case strings.HasPrefix(path, "/product/"), path == "/refund_returns/":
-		w.say(rw, 200, "<html>"+path+"</html>")
+		w.say(rw, 200, "<html>"+r.Host+path+"</html>")
 	case path == "/moved/":
 		http.Redirect(rw, r, "https://elsewhere.example/x?token=1", http.StatusFound)
 	default:
@@ -145,6 +147,13 @@ func (w *testShop) placedID() string {
 		return "77"
 	}
 	return w.orderNumber
+}
+
+// since is every request after the first n, in order.
+func (w *testShop) since(n int) []string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]string{}, w.requests[n:]...)
 }
 
 func (w *testShop) count(request string) (n int) {
@@ -175,16 +184,26 @@ func shopOpened(t *testing.T, origin string) string {
 func shopAgreed(t *testing.T) (hold, dealID string) {
 	t.Helper()
 	newV1Side(t)
-	hold = shopOpened(t, storeA)
+	return shopDealAt(t, storeA, shopTerms, false)
+}
+
+// shopDealAt is a folder and a deal at a shop, with the offer's terms given;
+// seal ties them after the intent and before the agreement, as a run does.
+func shopDealAt(t *testing.T, origin, terms string, seal bool) (hold, dealID string) {
+	t.Helper()
+	hold = shopOpened(t, origin)
 	dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")
 	dealRun(t, "shop", "cart", "--hold", hold, "--add", "12")
 	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
-	offer = strings.Replace(offer, `"currency": "USD"},`, shopTerms+`},`, 1)
-	require.Contains(t, offer, shopTerms)
+	offer = strings.Replace(offer, `"currency": "USD"},`, terms+`},`, 1)
+	require.Contains(t, offer, terms)
 	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
 	dealID = offered["deal_id"].(string)
-	opening := strings.NewReplacer("kettle.example", "store-a.localhost", `"rail": "card"`, `"rail": "simulated"`).Replace(v1Opening)
+	opening := strings.NewReplacer("kettle.example", shopHost(origin), `"rail": "card"`, `"rail": "simulated"`).Replace(v1Opening)
 	intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, opening))
+	if seal {
+		require.Len(t, dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)["sealed"], 3)
+	}
 	dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent))
 	return hold, dealID
@@ -194,9 +213,8 @@ func shopAgreed(t *testing.T) (hold, dealID string) {
 // the bytes the shop sent, and one order is placed.
 func TestShopPurchase(t *testing.T) {
 	w := newTestShop(t)
-	hold, dealID := shopAgreed(t)
-	sealed := dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
-	require.Len(t, sealed["sealed"], 3)
+	newV1Side(t)
+	hold, dealID := shopDealAt(t, storeA, shopTerms, true)
 	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, shopPay))
 	require.Equal(t, "pass", check["verdict"], "%v", check)
 	id := check["check_id"].(string)
@@ -210,16 +228,61 @@ func TestShopPurchase(t *testing.T) {
 	assert.Equal(t, "4500", w.posted[0]["expected_total"])
 	assert.Len(t, w.posted[0], 4)
 
-	held := map[string]bool{}
-	for _, se := range withSessionEvents(t, dealID) {
-		if e := se.Event.Evidence; e != nil && e.Wrapped != nil {
-			held[e.Wrapped.Digest] = true
-		}
-	}
+	var want []string
 	for _, body := range w.sent {
-		assert.True(t, held[digestBytesHex(body)], "%s", body)
+		want = append(want, digestBytesHex(body))
+	}
+	digests, bodies := shopJournal(t, dealID)
+	assert.Equal(t, want, digests, "each answer once, in the order the shop sent them")
+	for _, secret := range []string{shopSecret, shopNonce, shopKey, shopBuyerEmail, "Made Up Street"} {
+		assert.NotContains(t, bodies, secret)
 	}
 	dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--rail", "simulated", "--payment-ref", "77", "--out", filepath.Join(t.TempDir(), "leg.json"))
+}
+
+// shopJournal is the digests of the objects the deal's journal records name, in
+// order, and the text of all its records.
+func shopJournal(t *testing.T, dealID string) (digests []string, bodies string) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		journal, err := s.v1DealJournal(t.Context(), dealID)
+		require.NoError(t, err)
+		for _, r := range journal {
+			raw, err := json.Marshal(r.Body)
+			require.NoError(t, err)
+			bodies += string(raw)
+			for _, m := range regexp.MustCompile(`"digest":"([0-9a-f]{64})"[^}]*"type":"shop\.|"type":"shop\.[a-z]+"[^}]*"digest":"([0-9a-f]{64})"`).FindAllStringSubmatch(string(raw), -1) {
+				digests = append(digests, m[1]+m[2])
+			}
+		}
+	})
+	return digests, bodies
+}
+
+// Two shops, two folders, two deals: neither deal's journal names an answer of
+// the other shop, and a folder is not tied to a deal with another shop.
+func TestShopTwoShops(t *testing.T) {
+	w := newTestShop(t)
+	newV1Side(t)
+	holdA, dealA := shopDealAt(t, storeA, shopTerms, false)
+	holdB, dealB := shopDealAt(t, "http://store-b.localhost", shopTerms, false)
+	assert.Contains(t, v1Err(t, "shop", "seal", "--hold", holdB, "--deal", dealA), "nothing was sealed")
+	dealRun(t, "shop", "seal", "--hold", holdB, "--deal", dealB)
+	dealRun(t, "shop", "seal", "--hold", holdA, "--deal", dealA)
+	inA, _ := shopJournal(t, dealA)
+	inB, _ := shopJournal(t, dealB)
+	require.Len(t, inA, 3)
+	require.Len(t, inB, 3)
+	assert.NotEqual(t, inA[0], inB[0], "the two shops' pages")
+	assert.Equal(t, digestBytesHex(w.sent[0]), inA[0])
+	assert.Equal(t, digestBytesHex(w.sent[3]), inB[0])
+
+	// A check of the other shop's deal is none of this folder's.
+	out := dealRun(t, "check", "--deal", dealB, "--input", writeJSON(t, strings.Replace(shopPay, "store-a", "store-b", 1)))
+	before := len(w.requests)
+	_, err := invoke(t, "", orderArgs(t, holdA, out["check_id"].(string), shopPeople)...)
+	require.Error(t, err)
+	assert.Empty(t, w.since(before))
 }
 
 // At a real shop this tool reads over TLS, sends no cookie and changes nothing.
@@ -315,8 +378,6 @@ func TestShopRedirectAndSeal(t *testing.T) {
 
 	other := shopOpened(t, storeA)
 	assert.Contains(t, v1Err(t, "shop", "seal", "--hold", other, "--deal", dealID), "one deal has one folder")
-	stranger := shopOpened(t, "http://store-b.localhost")
-	require.Error(t, dealRunErr(t, "shop", "seal", "--hold", stranger, "--deal", dealID))
 }
 
 // The counterparty's copy of a deal with an order in it is made, and holds
@@ -383,24 +444,36 @@ func TestShopCleanUpAfterSettled(t *testing.T) {
 	_, hold, dealID, check := shopSent(t)
 	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
 	shopLeg(t, dealID, check, "settled")
-	var stray, stopped string
+	var stray, stopped, file, refund string
+	refund = dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"cancel","amount_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))["check_id"].(string)
+	sends := func(query string, args ...any) {
+		withSession(t, func(s *dealSession) {
+			_, err := s.db.ExecContext(t.Context(), query, args...)
+			require.NoError(t, err)
+		})
+	}
 	withSession(t, func(s *dealSession) {
 		stray, stopped = filepath.Join(s.shopRoot(), ".keep-me"), filepath.Join(s.shopRoot(), ".0123456789abcdef")
 		require.NoError(t, os.Mkdir(stray, 0o700))
 		require.NoError(t, os.Mkdir(stopped, 0o700))
-		digest, err := s.resolveV1Check(t.Context(), dealID, check)
-		require.NoError(t, err)
-		_, err = s.db.ExecContext(t.Context(), `UPDATE deal_v1_sends SET leg_digest='', reverses='x' WHERE deal_id=? AND check_digest=?`, dealID, digest)
+		file = filepath.Join(s.shopRoot(), ".fedcba9876543210")
+		require.NoError(t, os.WriteFile(file, []byte("mine"), 0o600))
+		var err error
+		refund, err = s.resolveV1Check(t.Context(), dealID, refund)
 		require.NoError(t, err)
 	})
+	sends(`INSERT INTO deal_v1_sends (deal_id, check_digest, event_n, amount_minor, currency, ref_type, ref_value, ref_json, reverses) VALUES (?, ?, 99, 4500, 'USD', 'x', '', '{}', 'leg')`, dealID, refund)
 	shopOpened(t, storeA)
 	assert.True(t, shopHeld(t, hold), "a refund is open")
 	assert.DirExists(t, stray)
+	assert.FileExists(t, file)
 	assert.NoDirExists(t, stopped)
-	withSession(t, func(s *dealSession) {
-		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1_sends SET leg_digest='d', reverses='' WHERE deal_id=?`, dealID)
-		require.NoError(t, err)
-	})
+	sends(`UPDATE deal_v1_sends SET leg_digest='d', amount_minor='unreadable' WHERE check_digest=?`, refund)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "shop", "open", "--origin", storeA)
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "is kept: the payments of its deal "+dealID+" could not be read")
+	assert.True(t, shopHeld(t, hold), "a send that cannot be read")
+	sends(`UPDATE deal_v1_sends SET amount_minor=4500 WHERE check_digest=?`, refund)
 	shopOpened(t, storeA)
 	assert.False(t, shopHeld(t, hold))
 }
