@@ -2706,15 +2706,11 @@ On a phone, the Outcomes report shows its Result section again: what Met, Missed
   An agreement of the other side that does not name you neither starts the deal nor counts: the report says why
   (`rests_on.counterparty_refused`), you cannot agree on it, and no payment, nor your first delivery, goes out on it: ask for a new offer.
 
-- The deal plugin builds its pages with the viewer of this release (`report/viewer/go` v0.52.0).
-
 - `capsulectl-actionstate`, `capsulectl-book`, `capsulectl-deal` and the `capsule-engine` command are built with `engine/go` 0.52.1. v0.52.0 shipped them with `engine/go` 0.50.1.
 
 - The release plan refuses when a program of the release pins an engine whose content differs from `engine/go` at the release commit. v0.52.0 shipped with the previous engine because nothing compared the two.
 
 - The release plan also refuses when `plugin/go`, `deal/go` or `report/go` has no `engine/go` pin, instead of skipping that module.
-
-- The book and report pages are drawn with the viewer of this release (`report/viewer/go` v0.52.0).
 
 - `.github/release_plan.py` on a Python without `tomllib` or `tomli` stops with a message naming the version it needs (#3315).
 
