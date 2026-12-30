@@ -1129,7 +1129,7 @@ def tags_elsewhere(repo: Path, packages: dict, version: str, commit: str, rc: in
 ENGINE_PROGRAM_MODULES = ("plugin/go", "deal/go", "report/go")
 
 
-def check_engine_pins(repo: Path, commit: str) -> list[str]:
+def check_engine_pins(repo: Path, packages: dict, commit: str) -> list[str]:
     """Why a program of this release would be built with another engine than the release commit holds. v0.52.0 shipped
     with engine/go v0.50.1 while engine/go at its commit had moved on: nothing compared the two before the tag."""
     engine = "github.com/action-state-group/actionstate/engine/go"
@@ -1140,9 +1140,11 @@ def check_engine_pins(repo: Path, commit: str) -> list[str]:
             return None
         return {line.split("\t", 1)[1]: line.split()[2] for line in listing.stdout.split("\0") if line}
 
-    released = tree(commit)
-    if released is None:  # a tree without the engine module (a test's) ships no program built with it
+    if "engine/go" not in packages:  # a release without the engine module (a test's) builds no program with it
         return []
+    released = tree(commit)
+    if released is None:
+        return [f"cannot read engine/go at {commit[:12]}, so no program's engine pin can be checked"]
     problems = []
     pins = {}
     for module in ENGINE_PROGRAM_MODULES:
@@ -1402,7 +1404,7 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here
             problems += tags_elsewhere(repo, packages, version, commit, rc)
             if not names:  # a rehearsal builds no program
-                problems += check_engine_pins(repo, commit)
+                problems += check_engine_pins(repo, packages, commit)
         if args.state or args.verify:
             states = package_states(repo, packages, version, commit, regs, args.artifacts if args.verify else None, names, rc)
             print(format_states(states))

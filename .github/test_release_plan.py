@@ -1758,6 +1758,7 @@ def test_a_program_pinning_an_older_engine_than_the_release_commit_is_refused(tm
     def require(version):
         return f"module m\n\nrequire github.com/action-state-group/actionstate/engine/go {version}\n"
 
+    packages = {"engine/go": {}}
     git("init", "-q", "-b", "main")
     write("engine/go/guard/fold.go", "package guard\n")
     write("engine/go/CHANGELOG.md", "old\n")
@@ -1767,11 +1768,11 @@ def test_a_program_pinning_an_older_engine_than_the_release_commit_is_refused(tm
     git("tag", "engine/go/v0.50.1")
     write("engine/go/CHANGELOG.md", "new\n")  # no binary holds it
     commit()
-    assert rp.check_engine_pins(tmp_path, "HEAD") == []
+    assert rp.check_engine_pins(tmp_path, packages, "HEAD") == []
 
     write("engine/go/guard/fold.go", "package guard // changed\n")
     commit()
-    problems = rp.check_engine_pins(tmp_path, "HEAD")
+    problems = rp.check_engine_pins(tmp_path, packages, "HEAD")
     assert [p.split()[0] for p in problems] == list(rp.ENGINE_PROGRAM_MODULES)
     assert "guard/fold.go" in problems[0]
 
@@ -1779,26 +1780,28 @@ def test_a_program_pinning_an_older_engine_than_the_release_commit_is_refused(tm
     for module in rp.ENGINE_PROGRAM_MODULES:
         write(f"{module}/go.mod", require("v0.52.1"))
     commit()
-    assert rp.check_engine_pins(tmp_path, "HEAD") == []
+    assert rp.check_engine_pins(tmp_path, packages, "HEAD") == []
 
     write("deal/go/go.mod", require("v0.99.0"))  # a pin with no tag cannot be compared
     commit()
-    assert any("cannot read" in p for p in rp.check_engine_pins(tmp_path, "HEAD"))
+    assert any("cannot read" in p for p in rp.check_engine_pins(tmp_path, packages, "HEAD"))
 
     git("tag", "engine/go/v0.53.0", "engine/go/v0.52.1")  # the same content under another version
     write("deal/go/go.mod", require("v0.53.0"))
     commit()
-    assert ["different engine/go versions" in p for p in rp.check_engine_pins(tmp_path, "HEAD")] == [True]
+    assert ["different engine/go versions" in p for p in rp.check_engine_pins(tmp_path, packages, "HEAD")] == [True]
 
     quoted = 'module m\n\nrequire "github.com/action-state-group/actionstate/engine/go" v0.50.1\n'
     write("deal/go/go.mod", quoted)
     commit()
-    assert any(p.startswith("deal/go pins engine/go v0.50.1") for p in rp.check_engine_pins(tmp_path, "HEAD"))
+    assert any(p.startswith("deal/go pins engine/go v0.50.1") for p in rp.check_engine_pins(tmp_path, packages, "HEAD"))
 
     write("deal/go/go.mod", require("v0.52.1"))
     write("plugin/go/go.mod", "module m\n")  # a program module with no engine line
     (tmp_path / "report/go/go.mod").unlink()  # and one with no go.mod
     commit()
-    problems = rp.check_engine_pins(tmp_path, "HEAD")
+    problems = rp.check_engine_pins(tmp_path, packages, "HEAD")
     assert [p.split()[0] for p in problems] == ["plugin/go/go.mod", "report/go/go.mod"]
     assert all("no engine/go pin" in p for p in problems)
+    assert rp.check_engine_pins(tmp_path, packages, "f" * 40) != []  # a tree that cannot be read is not an absent engine
+    assert rp.check_engine_pins(tmp_path, {}, "HEAD") == []
