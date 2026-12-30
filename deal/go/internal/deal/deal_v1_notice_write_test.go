@@ -207,7 +207,7 @@ func TestTheApprovalNoticeAfterARecoveredSend(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "notice.json")
 			_, err := invoke(t, "", sentArgs(h, check, "--out", path)...)
 			require.ErrorIs(t, err, cli.ErrPending)
-			checkPublishHook = nil
+			checkPublishHook = nil //nolint:antislop // the existing publish seam, cleared for the retry
 			assert.NoFileExists(t, path)
 
 			if c.finish {
@@ -316,7 +316,7 @@ func TestALostStatementFileIsSaidOnRecovery(t *testing.T) {
 	failPublish(t, "check-action-record/v0")
 	_, err := invoke(t, "", sentArgs(h, check)...)
 	require.ErrorIs(t, err, cli.ErrPending)
-	checkPublishHook = nil
+	checkPublishHook = nil //nolint:antislop // the existing publish seam, cleared for the retry
 	path := filepath.Join(t.TempDir(), "statement.json")
 	out, err := invoke(t, "", sentArgs(h, check, "--out", path)...)
 	require.NoError(t, err, out)

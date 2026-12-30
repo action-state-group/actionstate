@@ -95,7 +95,7 @@ func (s *dealSession) approvalNotice(ctx context.Context, st *dealapi.Store, eve
 // writeKeptNotice signs the notice kept with the send on in.check, once, and
 // writes it to --out when given: the same bytes every time. It is false when
 // the send keeps none.
-func (s *dealSession) writeKeptNotice(ctx context.Context, c *cobra.Command, st *dealapi.Store, in settleIn, result map[string]any) (bool, error) {
+func (s *dealSession) writeKeptNotice(ctx context.Context, c *cobra.Command, st *dealapi.Store, in settleIn, result map[string]any) (bool, error) { //nolint:antislop // the command's JSON answer, as settle builds it
 	sent, ok, err := st.SendApprovalNotice(ctx, in.dealID, in.check)
 	if err != nil || !ok {
 		return false, libErr(err)
@@ -179,7 +179,7 @@ func sameFile(path string, data []byte) bool {
 // addStatementNotice is the older reader notice of the statement's own file:
 // a seller whose version does not know the record refuses the file and keeps
 // the deal. Said on stderr and in the answer.
-func addStatementNotice(c *cobra.Command, result map[string]any) {
+func addStatementNotice(c *cobra.Command, result map[string]any) { //nolint:antislop // the command's JSON answer, as settle builds it
 	const notice = "A seller running a version that does not know this statement refuses the file and keeps the deal. Send it all the same: the payment does not wait on it."
 	_, _ = fmt.Fprintln(c.ErrOrStderr(), notice)
 	result["reader_notice"] = notice

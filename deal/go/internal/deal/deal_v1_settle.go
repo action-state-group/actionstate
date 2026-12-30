@@ -741,6 +741,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		}
 	case made && in.out != "":
 		result["statement"] = in.out
+		// result["next"] is the string this command put there above.
 		result["next"] = "send " + in.out + " to the seller, then " + result["next"].(string)
 	}
 	return cli.Output(c, result)
