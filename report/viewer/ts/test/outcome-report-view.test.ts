@@ -248,15 +248,15 @@ it("ends the sheet with the canvas's footnotes 1-3, the record and conversation 
   expect(notes).toEqual([
     [
       "records",
-      `Records are the sealed items in this file (${records.toLocaleString()}); a conversation is the report's subject, made of one or more records (50).`,
+      `¹ Records are the sealed items in this file (${records.toLocaleString()}); a conversation is the report's subject, made of one or more records (50).`,
     ],
     [
       "resolved",
-      "Met means every rule that applied was met, and at least one applied.",
+      "² Met means every rule that applied was met, and at least one applied.",
     ],
     [
       "readonly",
-      "This page is read-only: it records nothing the reader does. A disagreement leaves the page as an evidence request or a dispute.",
+      "³ This page is read-only: it records nothing the reader does. A disagreement leaves the page as an evidence request or a dispute.",
     ],
   ]);
 });
@@ -2950,6 +2950,3 @@ it("keeps the exceptions table and states no share where there is no total (#349
     [...node.querySelectorAll(".counts-failed li")].map((li) => li.textContent),
   ).toEqual(["RuleMissedMock judge", "A2", "B1"]);
 });
-
-// actionstate#4141: a list of conversations is in number order, whatever order
-// the report lists them in.

@@ -176,7 +176,7 @@ describe("the Outcomes report (lines)", () => {
   it("with the contract, footnote 2 adds that an informational rule never changes the answer", async () => {
     const root = await render(bundle, contract);
     expect(root.querySelector('[data-footnote="resolved"]')?.textContent).toBe(
-      "Met means every rule that applied was met, and at least one applied. A rule the contract marks informational never changes the answer.",
+      "² Met means every rule that applied was met, and at least one applied. A rule the contract marks informational never changes the answer.",
     );
   });
 
@@ -456,10 +456,10 @@ describe("the EU AI Act Results (groups)", () => {
     const note = (root: HTMLElement) =>
       root.querySelector('[data-footnote="resolved"]')?.textContent;
     expect(note(await render(bundle, contract))).toBe(
-      "A conversation is met when every requirement that applied to it was satisfied and at least one applied. A requirement the contract marks informational never changes the answer.",
+      "² A conversation is met when every requirement that applied to it was satisfied and at least one applied. A requirement the contract marks informational never changes the answer.",
     );
     expect(note(await render(bundle))).toBe(
-      "A conversation is met when every requirement that applied to it was satisfied and at least one applied.",
+      "² A conversation is met when every requirement that applied to it was satisfied and at least one applied.",
     );
   });
 

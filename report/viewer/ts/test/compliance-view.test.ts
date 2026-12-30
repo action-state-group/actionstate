@@ -1178,14 +1178,14 @@ it("draws the canvas's footnotes 1-3 on the groups page, in the groups pack's ow
   expect(notes.map(([k]) => k)).toEqual(["records", "resolved", "readonly"]);
   expect(notes[0]![1]).toMatch(
     new RegExp(
-      `^Records are the ${records} sealed items in this file\\. A conversation `,
+      `^¹ Records are the ${records} sealed items in this file\\. A conversation `,
       "u",
     ),
   );
   expect(notes[1]![1]).toBe(
-    "A conversation is met when every requirement that applied to it was satisfied and at least one applied.",
+    "² A conversation is met when every requirement that applied to it was satisfied and at least one applied.",
   );
-  expect(notes[2]![1]).toMatch(/^This page is read-only/u);
+  expect(notes[2]![1]).toMatch(/^³ This page is read-only/u);
 });
 
 // ---------------------------------------------------------------------------
