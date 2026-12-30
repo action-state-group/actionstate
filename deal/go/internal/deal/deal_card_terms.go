@@ -556,6 +556,8 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		return
 	case a.none:
 		join(w.Line("card.account.question.agreed", cli.V{"amount": amount, "was": a.was}))
+		// This question names neither, so the facts open with both.
+		ask.Facts = leadFacts(ask.Facts, payee, item)
 		return
 	}
 	question := w.Line("card.account.question", cli.V{"amount": amount, "now": a.now})
@@ -563,8 +565,12 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		question = w.Line("card.account.question.same", cli.V{"amount": amount})
 	}
 	ask.Question = strings.Join(append(lines, w.Line("card.account.call", cli.V{"payee": payee}), question), "\n")
-	if item != "" {
-		ask.Facts = strings.TrimSuffix(item+" · "+ask.Facts, " · ")
-	}
+	ask.Facts = leadFacts(ask.Facts, item)
 	ask.Next = strings.TrimSpace(ask.Next + " " + w.Line("card.account.replaces", nil))
+}
+
+// leadFacts is facts with what is bought, and from whom, ahead of it.
+func leadFacts(facts string, lead ...string) string {
+	all := append(slices.DeleteFunc(lead, func(v string) bool { return v == "" }), facts)
+	return strings.TrimSuffix(strings.Join(all, " · "), " · ")
 }

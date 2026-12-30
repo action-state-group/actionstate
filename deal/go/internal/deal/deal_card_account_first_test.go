@@ -118,6 +118,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 		assert.True(t, strings.HasPrefix(ask.Question, "I could not compare the bank account: this payment names none. Agreed for this order: ending 6819. Before you pay, check that the money goes to that account.\nPay $45 to the agreed account, ending 6819?"), ask.Question)
 		assert.Equal(t, "hold", ask.Options[0].Choice)
 		assert.Equal(t, "Pay $45 to ending 6819", ask.Options[1].Label)
+		assert.True(t, strings.HasPrefix(ask.Facts, "Kettle Shop · lamp · "), ask.Facts)
 		assert.NotContains(t, strings.Join(ask.Why, " "), "nothing was compared")
 
 		// The yes keeps the agreed account: another one still asks.
