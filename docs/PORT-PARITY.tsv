@@ -195,7 +195,7 @@ dealprofile/xdealv1	func	KnownTime	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	LastLinked	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	func	MakeCounterpartyHalf	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	func	MatchAsk	x-deal-v1	ported	ported
-dealprofile/xdealv1	func	MatchNotice	x-deal-v1	frozen #4283	frozen #4283
+dealprofile/xdealv1	func	MatchNotice	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NameAllRulings	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NameRulings	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NewNonce	x-deal-v1	ported	frozen #653
@@ -255,7 +255,7 @@ dealprofile/xdealv1	type	AdmitBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AgreeBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AnswerBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ApprovalBody	x-deal-v1	ported	not needed
-dealprofile/xdealv1	type	ApprovalNoticeBody	x-deal-v1	frozen #4283	frozen #4283
+dealprofile/xdealv1	type	ApprovalNoticeBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AskAddress	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AskBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AskMatch	x-deal-v1	ported	not needed
@@ -302,7 +302,7 @@ dealprofile/xdealv1	type	JournalPin	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ManifestEntry	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Messages	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Named	x-deal-v1	ported	ported
-dealprofile/xdealv1	type	NoticePayment	x-deal-v1	frozen #4283	frozen #4283
+dealprofile/xdealv1	type	NoticePayment	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	NoticeRead	x-deal-v1	frozen #4283	frozen #4283
 dealprofile/xdealv1	type	Null	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	OfferContext	x-deal-v1	ported	ported
