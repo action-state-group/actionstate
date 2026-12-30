@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -265,6 +266,69 @@ func agentItemName(e dealEvent, name string) bool {
 // Each states it as its member "item"; nothing else does, so a condition the
 // caller names "item" is not a slot.
 var itemSlots = []string{"terms", "delivered", "asked"}
+
+// scanPastOwnRefundLink is scanLocalValues, except that a payment check
+// repeating the refund link the deal was opened on has that link's own origin
+// read past (actionstate#4369). Every other check, the schema's included,
+// reads the record as it is sealed.
+func scanPastOwnRefundLink(payload []byte, events []sealedEvent, ev dealEvent) error {
+	cut, changed, err := withoutOwnRefundOrigin(payload, events)
+	if err != nil {
+		return err
+	}
+	if !changed {
+		return scanLocalValues(payload, events, ev)
+	}
+	if err := dealprofile.Check(json.RawMessage(payload), nil); err != nil {
+		return err
+	}
+	var se *dealprofile.StageError
+	if err := scanLocalValues(cut, events, ev); err != nil && !(errors.As(err, &se) && se.Stage == dealprofile.StageSchema) {
+		return err
+	}
+	return nil
+}
+
+// withoutOwnRefundOrigin is a payment check's record as its local values are
+// read: terms.conditions.refund_policy_url, when it is the very link the
+// deal's opening terms state and it is on the shop's own https origin, is the
+// shop's published page, so that origin, and nothing else, is cut from that
+// one member. The rest of the address is still read.
+func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool, error) {
+	var record map[string]interface{}
+	dec := json.NewDecoder(bytes.NewReader(payload))
+	dec.UseNumber()
+	if err := dec.Decode(&record); err != nil {
+		return nil, false, err
+	}
+	body, _ := record["body"].(map[string]interface{})
+	terms, _ := body["terms"].(map[string]interface{})
+	conditions, _ := terms["conditions"].(map[string]interface{})
+	link, _ := conditions[refundPolicyCondition].(string)
+	if body["action"] != "pay" || link == "" || len(events) == 0 || events[0].Event.Open == nil || events[0].Event.Open.Terms.Conditions[refundPolicyCondition] != link {
+		return payload, false, nil
+	}
+	domain := onlyDomain(events)
+	u, err := url.Parse(link)
+	if domain == "" || err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Hostname(), domain) || (u.Port() != "" && u.Port() != "443") {
+		return payload, false, nil
+	}
+	origin := "https://" + u.Host
+	if len(link) < len(origin) || !strings.EqualFold(link[:len(origin)], origin) {
+		return payload, false, nil
+	}
+	conditions[refundPolicyCondition] = link[len(origin):]
+	raw, err := json.Marshal(record)
+	if err != nil {
+		return nil, false, err
+	}
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	if err != nil {
+		return nil, false, err
+	}
+	cut, err := canonical.JCS(doc)
+	return cut, true, err
+}
 
 // scanLocalValues runs the profile's record checks against the deal's local
 // values, with one exemption (evidencebook#1067): an item slot whose whole
@@ -1571,7 +1635,7 @@ func labelRefusal(id string) error {
 // record-level checks (dealprofile.Check: canonicalization, the privacy and
 // wording scans, the schema). Such a step is not sealed.
 func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
-	err := scanLocalValues(payload, events, ev)
+	err := scanPastOwnRefundLink(payload, events, ev)
 	if err == nil {
 		return nil
 	}
