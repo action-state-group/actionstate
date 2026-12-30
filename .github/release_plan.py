@@ -1142,11 +1142,18 @@ def check_engine_pins(repo: Path, commit: str) -> list[str]:
 
     released = tree(commit)
     problems = []
+    pins = {}
     for module in ENGINE_PROGRAM_MODULES:
         gomod = release.git(repo, "show", f"{commit}:{module}/go.mod")
-        pin = dict(go_requires(gomod.stdout)).get(engine) if gomod.returncode == 0 else None
-        if pin is None:
+        if gomod.returncode != 0:
             continue
+        # Go also reads a quoted module path.
+        pin = {required.strip('"'): at for required, at in go_requires(gomod.stdout)}.get(engine)
+        if pin is None:
+            if engine in gomod.stdout:
+                problems.append(f"{module}/go.mod names engine/go, but its required version cannot be read")
+            continue
+        pins[module] = pin
         tagged = tree(f"refs/tags/engine/go/{pin}")
         if tagged is None or released is None:
             problems.append(f"{module} pins engine/go {pin}: cannot read engine/go at that tag and at {commit[:12]}")
@@ -1156,6 +1163,9 @@ def check_engine_pins(repo: Path, commit: str) -> list[str]:
             problems.append(f"{module} pins engine/go {pin}, and engine/go at {commit[:12]} differs from it in "
                             f"{', '.join(differs[:5])}{' and more' if len(differs) > 5 else ''}: "
                             "release the engine, move the pin and cut again")
+    if len(set(pins.values())) > 1:  # the release set states one engine version for every program
+        problems.append("the programs pin different engine/go versions: "
+                        + ", ".join(f"{module} {pin}" for module, pin in pins.items()))
     return problems
 
 
