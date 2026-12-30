@@ -12,7 +12,7 @@ import (
 func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	const account = "482913"
 	key := make([]byte, 32)
-	g := &accountGate{dealID: "deal-482913aaaaaaaaaa", key: key, forms: map[string]bool{accountForm(key, account): true}, endings: map[string]bool{"2913": true}}
+	g := &accountGate{key: key, forms: map[string]bool{accountForm(key, account): true}, endings: map[string]bool{"2913": true}}
 	digest := "7d40c69140b3bda8c54482913776e8cae2180d51a02a8b0aec769b6f14d0a1b2"
 	require := func(refused bool, doc string) {
 		t.Helper()
@@ -32,6 +32,7 @@ func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	require(true, `{"records":[{"capsule_id":"`+digest+`"}],"note":"see \"`+digest+`\""}`)
 	require(true, `{"note":"refdeal-482913aaaaaaaaaax"}`)
 	require(true, `{"note":"deal-482913aaaaaaaaaa/482913"}`)
+	require(true, `{"deal_id":"deal-482913aaaaaaaaaa","note":"deal-aaaaaaaaaaaaa482/913"}`)
 	require(false, `{"checkpoint":{"cose":"`+strings.Repeat("A", 100)+account+`"}}`)
 	require(false, `{"records":[{"signature":"`+strings.Repeat("a", 128)+account+`"}]}`)
 	// The same digest inside a longer text is read.

@@ -40,18 +40,17 @@ var encodedMembers = map[string]*regexp.Regexp{
 	"counterparty_openings.key": encodedDigest, "x-deal-v0.sealed_report": encodedDigest,
 }
 
+// A deal's id is random hex too. These members name it, alone, as its book's
+// id or as one of its records.
+var (
+	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]+)?$`)
+	dealIDMembers = map[string]bool{"deal_id": true, "action_id": true, "subject_ref": true, "book_id": true, "log_id": true}
+)
+
 // encodedKeys are the maps whose member names are record digests.
 var encodedKeys = map[string]bool{"disclosures": true, "memberships": true}
 
 var jsonScripts = regexp.MustCompile(`(?s)<script type="application/json"[^>]*>(.*?)</script>`)
-
-// dealIDWritten is the deal's id (random hex) as a whole string, alone or as
-// its book's id or one of its records' names. A record number is at most
-// three digits here, one fewer than an account can have.
-func dealIDWritten(data []byte, dealID string) []byte {
-	whole := regexp.MustCompile(`(^|[^\\])"(?:deal/)?` + regexp.QuoteMeta(dealID) + `(?:/[0-9]{1,3})?"`)
-	return whole.ReplaceAll(data, []byte(`${1}"~"`))
-}
 
 // withoutEncoded is data with those values blanked, for the account read. A
 // value is found by its place in a JSON document data holds (the file, or a
@@ -100,6 +99,9 @@ func encodedIn(v any, parent, name string, found map[string]bool) {
 		shape := encodedMembers[parent+"."+name]
 		if shape == nil {
 			shape = encodedMembers[parent+".*"]
+		}
+		if shape == nil && dealIDMembers[name] {
+			shape = encodedDealID
 		}
 		if shape != nil && shape.MatchString(t) {
 			found[t] = true
