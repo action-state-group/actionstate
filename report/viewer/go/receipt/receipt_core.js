@@ -8275,8 +8275,9 @@
       // one says what a passed check would show (#4394, Sherlock's words).
       halfRow.absent = true;
       var held = model.rests_on.counterparty_proof === "held";
-      halfRow.badgeWords = held ? "deal.stamp.both_sides.open" : "deal.stamp.both_sides.not_arrived";
-      halfRow.text = w(halfRow.badgeWords);
+      // Under the circle the line is short; the row and what opens from it keep the full sentence.
+      halfRow.badgeWords = held ? "deal.stamp.both_sides.circle_left_out" : "deal.stamp.both_sides.circle_not_received";
+      halfRow.text = w(held ? "deal.stamp.both_sides.open" : "deal.stamp.both_sides.not_arrived");
       halfRow.note = held ? w("deal.row.counterparty_half.held") : null;
     }
     var stamp = this.timeStamp(model);

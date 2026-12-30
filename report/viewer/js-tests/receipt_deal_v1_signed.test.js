@@ -12,6 +12,8 @@ const CHECKS = Object.fromEntries(["producer_signatures", "interval_coverage", "
 CHECKS.witnesses = { status: "withheld", findings: ["witness_receipt_absent"] };
 const LINE = "No signed agreement from the other side in this copy";
 const NOT_ARRIVED = "No signed agreement from the other side had arrived when this page was made.";
+const CIRCLE_LEFT_OUT = "Other side: not in this copy";
+const CIRCLE_NOT_RECEIVED = "Other side: not received";
 const HELD = "If this check passes, both sides signed the agreement. It says nothing about the outcome.";
 
 // The copy with their half in it, as `deal report` puts it there; the page reads only that it has records.
@@ -61,7 +63,8 @@ describe.each(Object.entries(VIEWS))("who signed, by what the copy holds: %s", (
 
   it("after, held and left out of this copy: the copy says so, and what a passed check would show", async () => {
     const { text, circle } = await draw(source, "held", null);
-    expect(circle).toEqual([LINE]);
+    expect(circle).toEqual([CIRCLE_LEFT_OUT]);
+    expect(text).toContain(LINE);
     expect(text).toContain(HELD);
     expect(text).not.toContain("Both sides signed");
     expect(text).not.toContain("half matches");
@@ -69,7 +72,8 @@ describe.each(Object.entries(VIEWS))("who signed, by what the copy holds: %s", (
 
   it("before the other side agrees: nothing says or suggests that both sides signed", async () => {
     const { text, circle } = await draw(source, "not_yet", null);
-    expect(circle).toEqual([NOT_ARRIVED]);
+    expect(circle).toEqual([CIRCLE_NOT_RECEIVED]);
+    expect(text).toContain(NOT_ARRIVED);
     expect(text).not.toContain(LINE);
     expect(text).not.toMatch(/both sides signed/i);
     expect(text).not.toContain("half matches");
