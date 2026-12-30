@@ -238,6 +238,7 @@ func TestARefusedCardTakesNoYes(t *testing.T) {
 	}
 }
 
+// A payment is not sent on a card that asked for the telling too while either
 // record of the yes is missing (the send has its own recheck).
 func TestNoSendOnHalfAnAnswer(t *testing.T) {
 	events := []sealedEvent{

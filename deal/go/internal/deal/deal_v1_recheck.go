@@ -52,6 +52,10 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 		return fmt.Errorf("%w: check %s has no verdict step", cli.ErrConflict, checkDigest)
 	}
 	orig := events[ci].Event.Check
+	// A card that asked for the telling too sends only with both records.
+	if waits := otherHalfUnanswered(events, ci); waits != "" {
+		return cli.InputError(waits + ". Nothing was sent")
+	}
 	// A share card promised to ask again before paying and this check did not
 	// (actionstate#4318).
 	if events[si].Event.Snapshot.Action == "pay" && promiseUnasked(events, ci) {
