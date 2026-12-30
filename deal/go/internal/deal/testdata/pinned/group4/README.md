@@ -22,12 +22,13 @@ Generated twice from clean `git archive deal/go/v0.51.0` trees (verified byte-id
 - `v1_merchant_order.json` — `TestPinnedV1MerchantOrder` (`deal_v1_merchant_order.go`)
 - `payload_hash.json` — `TestPinnedPayloadHash` (`deal_payload_hash.go`)
 
-### Pinned from `main` (`50346c74793f7b5e1a88efc86e0b5b79dc9317dd`) — two authorized post-`v0.51.0` changes
+### Pinned from `main` (`25121742a1c4ba02c0cc74907da4a689d242886a`) — three authorized post-`v0.51.0` changes
 
-Two intentional behavior/copy changes landed on `main` after `deal/go/v0.51.0` (the only two commits touching any of the eight files between `deal/go/v0.51.0` and `50346c74793f7b5e1a88efc86e0b5b79dc9317dd`). Each is isolated in its own test file and expected file, written only when `PINNED_GROUP4_MAIN_OUT` is set so regenerating the `v0.51.0` files never overwrites them:
+Three intentional behavior/copy changes landed on `main` after `deal/go/v0.51.0` across these eight files. Each is isolated in its own test file and expected file, written only when `PINNED_GROUP4_MAIN_OUT` is set so regenerating the `v0.51.0` files never overwrites them:
 
 - `cadence_witness_sees_main.json` — `TestPinnedCadenceWitnessSeesMain`: pins `dealWitnessSees` and `dealWitnessSeesNow` in `deal_cadence.go` updated in PR `#4116` (`fca8fd5cc`).
 - `v1_settle_test_payment_main.json` — `TestPinnedV1SettleTestPaymentMain`: pins the extra `"next"` sentence emitted by `dealSession.settleSent` (`deal_v1_settle.go`) when `res.Test` is true (`test_payment: "yes"`), added in PR `#4207` / `#4161` (`de9791298`).
+- `v1_settle_account_ref_main.json` — `TestPinnedV1SettleAccountRefMain`: pins the two account-in-`payment_ref` refusal texts (`settle_sent_account_in_inherited_check_ref_refused` and `payee_rerun_account_refused_by_write_push`) in `deal_v1_settle.go`, updated in PR `#4276` (`a84289854`).
 
 ## Regenerating expected files
 
@@ -53,12 +54,12 @@ cp deal/go/internal/deal/pinned_group4_helpers_test.go \
 cp /tmp/pg4-out/*.json deal/go/internal/deal/testdata/pinned/group4/
 ```
 
-To regenerate the two authorized `main`-pinned files:
+To regenerate the three authorized `main`-pinned files:
 
 ```sh
 mkdir -p /tmp/pg4-main-out
 (cd deal/go && PINNED_GROUP4_MAIN_OUT=/tmp/pg4-main-out \
-  go test -count=1 -run '^TestPinned(CadenceWitnessSeesMain|V1SettleTestPaymentMain)$' ./internal/deal)
+  go test -count=1 -run '^TestPinned(CadenceWitnessSeesMain|V1SettleTestPaymentMain|V1SettleAccountRefMain)$' ./internal/deal)
 cp /tmp/pg4-main-out/*.json deal/go/internal/deal/testdata/pinned/group4/
 ```
 

@@ -834,12 +834,6 @@
       "safe_error": "refusing to write the copy: it carries the deal's bank account number"
     },
     {
-      "name": "settle_sent_account_in_inherited_check_ref_refused",
-      "error_kind": "ErrInput",
-      "error": "refusing to write the copy: it carries the deal's bank account number",
-      "safe_error": "refusing to write the copy: it carries the deal's bank account number"
-    },
-    {
       "name": "settle_answered_account_in_bound_send_ref_refused",
       "error_kind": "ErrInput",
       "error": "refusing to write the copy: it carries the deal's bank account number",
@@ -895,12 +889,6 @@
       "stdout_sha256": "a117525fd4ae5b0aa8a0344245e7c00e8b22cea09da677c4d57394f6aa56a8dd",
       "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/0ce31628ddef281dc1a472b41b89196a\",\"committed_at\":\"2026-02-10T12:04:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"e25a25630da8928ecb03ded99816a6d9c3aabfda1cec01776fcaac79ee25c1be\",\"type\":\"cites\"}],\"payload_commitments\":[\"6b8e8c6c4d6c48cf32d888567dc129603ddc30b5fcf5d39996a7f4dac5441a79\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-5ab9e0f37f38a3d8\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"rail\":\"simulated\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"19d07d3db55a48a9d48d0864547e7676acc2f23024d04c5a29ae1261582b1506\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:04:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-5ab9e0f37f38a3d8\",\"prev\":{\"digest\":\"19d07d3db55a48a9d48d0864547e7676acc2f23024d04c5a29ae1261582b1506\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"dee71b395804c703774bfb046794f7bf159f3af7c14a5be884d7e7431ae9ce69\",\"seq\":2}},\"record\":{\"action_id\":\"deal/0ce31628ddef281dc1a472b41b89196a#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"fec4ae3a873cf1527992c2b62590487e27073d735603f2c82c0b3a06fc3ea99d\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"cadc46358352eba7da6173f33ee91b40dc15df2579b23372a03ee5d2ec8e2748\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"e25a25630da8928ecb03ded99816a6d9c3aabfda1cec01776fcaac79ee25c1be\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:04:00Z\",\"payment_ref\":{\"type\":\"acp.order_id\",\"value\":\"sim-order-1\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"b26b47422f27e55a84c9f6462bccd4d27f9518d909f93c46aee9dcf5b39712f8\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820fec4ae3a873cf1527992c2b62590487e27073d735603f2c82c0b3a06fc3ea99d5840cc6982f9b690cae322184fe0044bc3fab5c15f719f25d6a019d66ff645f27257ace9c7115001679d92979266ef4e0c906bf70b5a48865f867220d63d6bb8b402\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:04:00Z\"}}}",
       "out_file_sha256": "e4c489aa5d84eb5818c44cd9965c1082b49e3cd3905068aa128ac32a96cd2a8f"
-    },
-    {
-      "name": "payee_rerun_account_refused_by_write_push",
-      "error_kind": "ErrInput",
-      "error": "refusing to write the copy: it carries the deal's bank account number",
-      "safe_error": "refusing to write the copy: it carries the deal's bank account number"
     }
   ],
   "cash_flows": [

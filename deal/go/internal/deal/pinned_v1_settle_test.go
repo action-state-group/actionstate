@@ -1417,10 +1417,11 @@ func TestPinnedV1Settle(t *testing.T) {
 		})
 	}
 
-	// settle / settleSent / settleAnswered account checks:
+	// settle / settleAnswered account checks:
 	// (1) typed flag carries bank account (settle top-level check);
-	// (2) --sent omits --payment-ref and inherits bank account from check's PaymentRef (RefFor check);
-	// (3) --status omits --payment-ref and inherits bank account from bound send.RefJSON (LegRef check, before sealing).
+	// (2) --status omits --payment-ref and inherits bank account from bound send.RefJSON (LegRef check, before sealing).
+	// The inherited check-ref --sent case (RefFor) changed refusal text in PR #4276 (a84289854) and is pinned
+	// as a main-only case in pinned_v1_settle_account_ref_main_test.go (TestPinnedV1SettleAccountRefMain).
 	{
 		h := pg4SetupV1Deal(t, "payer-account-gate", 4500, "USD", true, false, false, nil, nil)
 		const iban = "GB29NWBK60161331926819"
@@ -1444,33 +1445,6 @@ func TestPinnedV1Settle(t *testing.T) {
 		k, txt, safe := pg4ErrInfo(accErr)
 		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
 			Name:      "account_gate_refuses_bank_account_in_flag",
-			ErrorKind: k,
-			Error:     txt,
-			SafeError: safe,
-		})
-
-		// Check records acctRef as PaymentRef; --sent omits --payment-ref (so top-level visited-flag check passes),
-		// sendRef inherits p.Value = acctRef, and RefFor's in.accounts.check([]byte(p.Value)) refuses!
-		hRef := pg4SetupV1Deal(t, "payer-ref-account-gate", 4500, "USD", true, false, false, nil, nil)
-		_, oRefErr := hRef.buyer.session.openV1(ctx, hRef.dealID,
-			[]byte(`{"verbatim":"buy lamp","party_role":"buyer","max_total_minor":9000,"asked":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{"bank_account":"`+acctRef+`"}}}`),
-			openingRaw,
-		)
-		require.NoError(t, oRefErr)
-		chkAcct, _ := pg4AddBuyerCheck(t, hRef, "pay", 4500, "USD", acctRef, false, "")
-		evsBeforeRef := len(pg4AllV1Events(t, hRef.buyer.session, hRef.dealID))
-		_, _, refAccErr := runSettleDirect(hRef.buyer, settleIn{
-			dealID: hRef.dealID,
-			check:  chkAcct,
-			sent:   true,
-			ref:    paymentRefFlags{Type: "acp.order_id"},
-		}, map[string]string{"deal": hRef.dealID, "check": chkAcct, "sent": "true", "payment-ref-type": "acp.order_id"})
-		require.Error(t, refAccErr)
-		require.Contains(t, refAccErr.Error(), "bank account number")
-		require.Equal(t, evsBeforeRef, len(pg4AllV1Events(t, hRef.buyer.session, hRef.dealID)), "RefFor account refusal must store nothing")
-		k, txt, safe = pg4ErrInfo(refAccErr)
-		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
-			Name:      "settle_sent_account_in_inherited_check_ref_refused",
 			ErrorKind: k,
 			Error:     txt,
 			SafeError: safe,
@@ -1843,57 +1817,8 @@ func TestPinnedV1Settle(t *testing.T) {
 		})
 	}
 
-	// Payee rerun where the previously sealed pair contains the deal's later-recorded bank account
-	// (visited flags omit payment-ref) -> writePush's refuseAccounts blocks writing the file.
-	{
-		h := pg4SetupV1Deal(t, "payee-writepush-account-gate", 4500, "USD", true, false, false, nil, nil)
-		const acctRef = "BANK29NWBK6016"
-		h.seller.now = h.seller.now.Add(1 * time.Minute)
-		firstOut := filepath.Join(h.seller.dir, "payee-iban-first.json")
-		_, _, fErr := runSettleDirect(h.seller, settleIn{
-			dealID:        h.dealID,
-			status:        legSettled,
-			received:      4500,
-			receiveFee:    0,
-			hasReceived:   true,
-			hasReceiveFee: true,
-			ref:           paymentRefFlags{Type: "acp.order_id", Value: acctRef},
-			out:           firstOut,
-		}, map[string]string{"deal": h.dealID, "status": legSettled, "out": firstOut})
-		require.NoError(t, fErr)
-
-		// Record acctRef as the deal's bank account AFTER sealing the leg.
-		h.seller.now = h.seller.now.Add(1 * time.Minute)
-		_, oErr := h.seller.session.openV1(ctx, h.dealID,
-			[]byte(`{"verbatim":"sell lamp","party_role":"seller","asked":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{"bank_account":"`+acctRef+`"}}}`),
-			[]byte(`{"type":"purchase","who":{"name":"Example Buyer","domain":"buyer.example"},"recourse":{"rail":"card","refundable":true}}`),
-		)
-		require.NoError(t, oErr)
-
-		// Rerun without acctRef in visited flags -> writePush's s.refuseAccounts must refuse and write no file.
-		secondOut := filepath.Join(h.seller.dir, "payee-iban-rerun.json")
-		_, _, wpAccErr := runSettleDirect(h.seller, settleIn{
-			dealID:        h.dealID,
-			status:        legSettled,
-			received:      4500,
-			receiveFee:    0,
-			hasReceived:   true,
-			hasReceiveFee: true,
-			ref:           paymentRefFlags{Type: "acp.order_id", Value: acctRef},
-			out:           secondOut,
-		}, map[string]string{"deal": h.dealID, "status": legSettled, "out": secondOut})
-		require.Error(t, wpAccErr)
-		require.Contains(t, wpAccErr.Error(), "bank account number")
-		_, stErr := os.Stat(secondOut)
-		require.True(t, os.IsNotExist(stErr), "writePush account refusal must write no file")
-		k, txt, safe := pg4ErrInfo(wpAccErr)
-		fix.PayeeFlows = append(fix.PayeeFlows, pg4SettleFlowCase{
-			Name:      "payee_rerun_account_refused_by_write_push",
-			ErrorKind: k,
-			Error:     txt,
-			SafeError: safe,
-		})
-	}
+	// Note: payee_rerun_account_refused_by_write_push changed refusal text in PR #4276 (a84289854) and is pinned
+	// as a main-only case in pinned_v1_settle_account_ref_main_test.go (TestPinnedV1SettleAccountRefMain).
 
 	// 15. Cash flows: initial settled cash, repeated cash (count 1, count 2 = twice, count 3 = many via --second-payment-after),
 	//     correction file superseding cash2, writePush conflict on cashNotRecorded, new statement refusal (CodeCashStatement),

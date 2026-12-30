@@ -1,0 +1,19 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_settle.go (main-pinned account-ref refusals: PR #4276)",
+  "payer_flows": [
+    {
+      "name": "settle_sent_account_in_inherited_check_ref_refused",
+      "error_kind": "ErrInput",
+      "error": "the check's payment_ref is an account number, not the payment's own reference: run deal check again with the payment's own reference, and put the account in terms.conditions.bank_account",
+      "safe_error": "the check's payment_ref is an account number, not the payment's own reference: run deal check again with the payment's own reference, and put the account in terms.conditions.bank_account"
+    }
+  ],
+  "payee_flows": [
+    {
+      "name": "payee_rerun_account_refused_by_write_push",
+      "error_kind": "ErrInput",
+      "error": "payment_ref: give the payment's own reference, not an account number; the account goes in terms.conditions.bank_account",
+      "safe_error": "payment_ref: give the payment's own reference, not an account number; the account goes in terms.conditions.bank_account"
+    }
+  ]
+}
