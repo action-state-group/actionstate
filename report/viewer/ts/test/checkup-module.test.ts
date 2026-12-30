@@ -473,3 +473,43 @@ describe("the module's pins and words", () => {
     expect((executable as Obj)["carrier"]).toBe("module-slot");
   });
 });
+
+describe("what the period could not count (actionstate#732)", () => {
+  const counts = (o: Obj = {}) => ({
+    seller_amounts: 0,
+    not_checkpointed: 0,
+    unreadable_steps: 0,
+    ...o,
+  });
+  const note = (uncounted?: Obj) =>
+    draw({ ...RECORD, ...(uncounted && { uncounted }) }).text;
+  const START = "Some deals aren't fully counted here: ";
+
+  it("says only the reasons that apply", () => {
+    expect(note(counts({ not_checkpointed: 2 }))).toContain(
+      `${START}records not yet in a checkpoint.`,
+    );
+    expect(
+      note(
+        counts({
+          seller_amounts: 1,
+          not_checkpointed: 1,
+          unreadable_steps: 1,
+        }),
+      ),
+    ).toContain(
+      `${START}amounts where you're the seller, records not yet in a checkpoint, steps this computer can't read.`,
+    );
+  });
+
+  it("says nothing when nothing is uncounted or the record names none", () => {
+    expect(note(counts())).not.toContain(START);
+    expect(note()).not.toContain(START);
+  });
+
+  it("does not read a record with a count missing", () => {
+    expect(
+      readCheckupRecord({ ...RECORD, uncounted: { seller_amounts: 1 } }),
+    ).toBeUndefined();
+  });
+});
