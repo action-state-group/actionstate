@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -116,9 +117,9 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 			w.checkout(rw, r)
 			return
 		}
-		w.say(rw, 200, fmt.Sprintf(`{"order_id":77,"status":%q,"order_key":%q,"order_number":%q,"billing_address":{"last_name":"Buyer","address_1":"12 Made Up Street","email":%q},"payment_result":{"payment_status":%q}}`,
-			w.orderStatus, shopKey, w.orderNumber, shopBuyerEmail, w.payment))
-	case path == wooOrder+"77":
+		w.say(rw, 200, fmt.Sprintf(`{"order_id":%s,"status":%q,"order_key":%q,"order_number":%q,"billing_address":{"last_name":"Buyer","address_1":"12 Made Up Street","email":%q},"payment_result":{"payment_status":%q}}`,
+			w.placedID(), w.orderStatus, shopKey, w.orderNumber, shopBuyerEmail, w.payment))
+	case strings.HasPrefix(path, wooOrder):
 		if r.URL.Query().Get("key") != shopKey || r.URL.Query().Get("billing_email") != shopBuyerEmail {
 			w.say(rw, 401, `{"code":"woocommerce_rest_invalid_order","data":{"status":401}}`)
 			return
@@ -136,6 +137,14 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	default:
 		w.say(rw, 404, "not found")
 	}
+}
+
+// placedID is the id the checkout gives: the order number, when that is one.
+func (w *testShop) placedID() string {
+	if _, err := strconv.Atoi(w.orderNumber); err != nil {
+		return "77"
+	}
+	return w.orderNumber
 }
 
 func (w *testShop) count(request string) (n int) {
@@ -313,9 +322,10 @@ func TestShopRedirectAndSeal(t *testing.T) {
 // The counterparty's copy of a deal with an order in it is made, and holds
 // neither the shop's secrets nor the buyer's address.
 func TestShopSharedCopy(t *testing.T) {
-	_, hold, dealID, check := shopSent(t)
+	w, hold, dealID, check := shopSent(t)
+	w.orderNumber, w.orderID = "739142", 739142 // of a real length
 	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
-	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--rail", "simulated", "--payment-ref", "77", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--rail", "simulated", "--payment-ref", "739142", "--out", filepath.Join(t.TempDir(), "leg.json"))
 	tickCovering(t)
 	shared := filepath.Join(t.TempDir(), "cp.json")
 	dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", shared)

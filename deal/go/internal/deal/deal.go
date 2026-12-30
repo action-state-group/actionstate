@@ -1763,6 +1763,9 @@ func dealNoteCommand() *cobra.Command {
 				if ev.Evidence.About == "" {
 					ev.Evidence.About = wrappedAbout(wrapped)
 				}
+				if shopAbout.MatchString(ev.Evidence.About) {
+					return cli.InputError("these words are how deal shop names an answer it kept itself: say in about what this object is, in your own words")
+				}
 			}
 		case kind == "approval":
 			check, _ := c.Flags().GetString("check")

@@ -94,6 +94,23 @@ func readWoo(a *shopAnswer) (*wooDoc, error) {
 	return d, nil
 }
 
+// wooOrderIDs are the numbers an order answer gives its own order: order_number
+// and order_id at the checkout, and id when that order was asked for by it.
+func wooOrderIDs(e *dealEvidence) []string {
+	asked := shopAbout.FindStringSubmatch(e.About)
+	d, err := readWoo(&shopAnswer{body: e.Wrapped.Object})
+	if err != nil || asked == nil {
+		return nil
+	}
+	switch id := strconv.FormatInt(d.ID, 10); {
+	case asked[1] == "GET" && asked[2] == wooOrder+id:
+		return []string{id}
+	case asked[1] == "POST" && asked[2] == wooCheckout && d.OrderID != 0:
+		return []string{d.OrderNumber, strconv.FormatInt(d.OrderID, 10)}
+	}
+	return nil
+}
+
 // inUnit is whether the amounts are in the smallest unit of their currency.
 func (d *wooDoc) inUnit() bool {
 	scale, known := dealprofile.MinorUnits(d.Totals.Currency)

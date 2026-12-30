@@ -98,6 +98,11 @@ func (a *shopAnswer) about() string {
 	return fmt.Sprintf("answer %d: %s %s, HTTP %d, received %s", a.N, a.Method, a.Address, a.Status, a.ReceivedAt.Format(time.RFC3339))
 }
 
+// shopAbout is about's form: the method, the path and nothing else is read from
+// it. deal note refuses an object note in this form, so one in a deal is an
+// answer deal shop kept.
+var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (GET|POST) https?://[^/ ]+(/\S*), HTTP [0-9]{3}, received \S+$`)
+
 // writeShopFile replaces a file whole, so a stopped run leaves the old one or
 // the new one and never a part.
 func writeShopFile(path string, data []byte) error {
