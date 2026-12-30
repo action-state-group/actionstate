@@ -809,8 +809,9 @@ the digest could try each likely content against it.
   answered, name the same one. Where the change is made for
   one deal it also carries that deal's `deal_id`. A change that serves more than one deal, or none
   yet, carries no `deal_id`. Two deals can start from one request, so the ref alone ties a change
-  to no deal. A later intent carries the `seller` of the one it replaces where that one names a
-  seller. An agreement cites the latest later intent of its deal that waits for no yes when it is
+  to no deal. A later intent
+  made for one deal carries that deal's own `seller`, where an intent of that deal named one, and
+  never one taken from the intent it replaces when that is another deal's. An agreement cites the latest later intent of its deal that waits for no yes when it is
   sealed: one a `confirm_limits` yes approved, or one that needed none. With no such one it cites
   the opening intent. A change that still waits for its yes is not cited, though a narrowing in it
   already applies (section 8). A retail admission keeps citing the intent its rules read. The
