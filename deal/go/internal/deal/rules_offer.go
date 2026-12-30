@@ -25,8 +25,10 @@ import (
 const rulesOfferFile = "rules-offer.json"
 
 type rulesOffered struct {
-	Offered string `json:"offered"`
-	SaidAt  string `json:"said_at"`
+	Offered string `json:"offered,omitempty"`
+	SaidAt  string `json:"said_at,omitempty"`
+	// Pinned is the version each side's last check saw pinned (actionstate#4361).
+	Pinned map[string]string `json:"pinned,omitempty"`
 }
 
 // rulesOffer is the offer as `deal check` prints it, for the agent to say.
@@ -60,12 +62,10 @@ func packName(id string) (family, version string) {
 // familyOfRole is the rules family each side's own pack belongs to.
 var familyOfRole = map[string]string{dealRoleBuyer: "asg/everyday", dealRoleSeller: "asg/seller"}
 
-// pinnedAndNewest returns, of the embedded packs, the newest one the role's
-// digests pin (of the role's own family when it pins one) and the newest of
-// that family. found is false when no digest is an embedded pack's: the
-// person's own rules are never offered another.
-// An older pin names its pack in the command (--pack) and no digest.
-func pinnedAndNewest(digests []string, named, role string) (pinned, newest pack.Pack, found bool, err error) {
+// pinnedAndNewest returns the embedded pack this side is checked against and
+// the newest of its family. found is false when the pin selects no embedded
+// pack: the person's own rules are never offered another.
+func pinnedAndNewest(rules cli.ProfileRulesChecker, role string) (pinned, newest pack.Pack, found bool, err error) {
 	var all []pack.Pack
 	for _, e := range pack.Embedded() {
 		p, err := e.Load()
@@ -74,33 +74,53 @@ func pinnedAndNewest(digests []string, named, role string) (pinned, newest pack.
 		}
 		all = append(all, p)
 	}
-	later := func(a, b pack.Pack) bool {
-		_, av := packName(a.ID)
-		_, bv := packName(b.ID)
-		return newerVersion(av, bv)
-	}
-	own := familyOfRole[role]
-	for _, p := range all {
-		if !slices.Contains(digests, p.DefinitionDigest) && (len(digests) > 0 || p.ID != named) {
-			continue
-		}
-		family, _ := packName(p.ID)
-		now, _ := packName(pinned.ID)
-		if !found || family == own && now != own || family == now && later(p, pinned) {
-			pinned, found = p, true
-		}
-	}
-	if !found {
-		return pinned, newest, false, nil
+	pinned, found, err = checkedPack(all, rules, role)
+	if err != nil || !found {
+		return pinned, newest, false, err
 	}
 	family, _ := packName(pinned.ID)
 	newest = pinned
 	for _, p := range all {
-		if f, _ := packName(p.ID); f == family && later(p, newest) {
+		f, v := packName(p.ID)
+		if _, have := packName(newest.ID); f == family && newerVersion(v, have) {
 			newest = p
 		}
 	}
 	return pinned, newest, true, nil
+}
+
+// checkedPack is the pack the checker selects for this side, as it selects it
+// (engine/go/guard/external packFor): the command's --pack, else the role's
+// named pack, else the side's own default among the pinned digests, else the
+// first embedded pack the digests allow. A pack whose digest is not pinned is
+// refused by the check, so it is not found.
+func checkedPack(all []pack.Pack, rules cli.ProfileRulesChecker, role string) (pack.Pack, bool, error) {
+	digests := rules.ForRole(role).PinnedDigests()
+	allowed := func(p pack.Pack) bool {
+		return len(digests) == 0 || slices.Contains(digests, p.DefinitionDigest)
+	}
+	named := packFlag(rules.Command)
+	if named == "" {
+		named = rules.Roles[role].Pack
+	}
+	if named == "" {
+		if len(digests) == 0 {
+			return pack.Pack{}, false, nil
+		}
+		own, err := defaultPack(role)
+		if err != nil {
+			return pack.Pack{}, false, err
+		}
+		if allowed(own) {
+			return own, true, nil
+		}
+	}
+	for _, p := range all {
+		if (named == "" || p.ID == named) && allowed(p) {
+			return p, true, nil
+		}
+	}
+	return pack.Pack{}, false, nil
 }
 
 // ruleDecision is what decides a rule's answer: two rules with the same value
@@ -294,8 +314,7 @@ func mainLines(lines map[string][]offerLine, family, from, to string) []string {
 // pack is the newest or not one of ours, or this version was already offered.
 // It marks the offer as said.
 func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesOffer, error) {
-	named := packFlag(rules.Command)
-	old, next, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), named, role)
+	old, next, found, err := pinnedAndNewest(rules, role)
 	if err != nil || !found || next.ID == old.ID {
 		return nil, err
 	}
@@ -304,7 +323,7 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 		return nil, err
 	}
 	family, to := packName(next.ID)
-	if prior, ok := offers[family]; ok {
+	if prior, ok := offers[family]; ok && prior.Offered != "" {
 		if _, offered := packName(prior.Offered); !newerVersion(to, offered) {
 			return nil, nil
 		}
@@ -315,13 +334,7 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 		return nil, nil
 	}
 	_, from := packName(old.ID)
-	kind := role
-	if family == familyOfRole[dealRoleBuyer] {
-		kind = dealRoleBuyer
-	} else if family == familyOfRole[dealRoleSeller] {
-		kind = dealRoleSeller
-	}
-	vals := cli.V{"new": to, "old": from, "kind": rulesKindWords(w, kind)}
+	vals := cli.V{"new": to, "old": from, "kind": familyWords(w, family, role)}
 	lines := []string{w.Line("say.rules_offer.intro", vals)}
 	count := "say.rules_offer.count"
 	if len(changed) == 1 {
@@ -340,7 +353,7 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 	}
 	lines = append(lines, w.Line(last, nil))
 	lines = append(lines, w.Line("say.rules_offer.ask", vals))
-	offers[family] = rulesOffered{Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
+	offers[family] = rulesOffered{Pinned: offers[family].Pinned, Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
 	if err = writeRulesOffers(dir, offers); err != nil {
 		return nil, err
 	}
@@ -351,6 +364,76 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 		Needs            string `json:"needs"`
 	}{next.ID, next.DefinitionDigest, rePinNeeds(rules)}
 	return offer, nil
+}
+
+// rulesNow is what `deal check` prints once after the pinned version of a
+// rules family changed, for the agent to say (actionstate#4361).
+type rulesNow struct {
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
+	Say  string `json:"say,omitempty"`
+	// Unavailable says why it cannot be told whether the version changed.
+	Unavailable string `json:"unavailable,omitempty"`
+}
+
+// changedRules notes the version pinned for this side and, when it is not the
+// one the last check saw, says so. The first check of a family only notes it.
+func changedRules(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesNow, error) {
+	pinned, _, found, err := pinnedAndNewest(rules, role)
+	if err != nil || !found || !checkerHears(rules, pinned, role) {
+		return nil, err
+	}
+	offers, err := readRulesOffers(dir)
+	if err != nil {
+		return nil, err
+	}
+	family, to := packName(pinned.ID)
+	prior := offers[family]
+	was := prior.Pinned[role]
+	if was == pinned.ID {
+		return nil, nil
+	}
+	_, from := packName(was)
+	seen := was != ""
+	if prior.Pinned == nil {
+		prior.Pinned = map[string]string{}
+	}
+	prior.Pinned[role] = pinned.ID
+	offers[family] = prior
+	if err = writeRulesOffers(dir, offers); err != nil || !seen {
+		return nil, err
+	}
+	say := w.Line("say.rules_offer.now", cli.V{"new": to, "old": from, "kind": familyWords(w, family, role)})
+	return &rulesNow{From: from, To: to, Say: say}, nil
+}
+
+// checkerHears reports whether the check really runs pinned. With no roles and
+// no --pack the checker is sent no pin and runs the side's default, so another
+// pinned digest is a check it refuses, not a version in use.
+func checkerHears(rules cli.ProfileRulesChecker, pinned pack.Pack, role string) bool {
+	if len(rules.Roles) > 0 || packFlag(rules.Command) != "" {
+		return true
+	}
+	own, err := defaultPack(role)
+	return err == nil && own.ID == pinned.ID
+}
+
+// defaultPack is the pack the checker runs for a side it is sent no pin for.
+func defaultPack(role string) (pack.Pack, error) {
+	if role == dealRoleSeller {
+		return pack.LoadSeller015()
+	}
+	return pack.LoadEveryday040()
+}
+
+// familyWords names the rules of a family, by the side they belong to.
+func familyWords(w cli.Wording, family, role string) string {
+	for side, f := range familyOfRole {
+		if f == family {
+			return rulesKindWords(w, side)
+		}
+	}
+	return rulesKindWords(w, role)
 }
 
 // rePinNeeds says what taking an offer takes. Where the person has an approver
@@ -373,6 +456,16 @@ func (s *dealSession) offerProfile() cli.Profile {
 		p.RulesChecker.ApproverKeys = s.contract.pin.ApproverKeys
 	}
 	return p
+}
+
+// saidRulesChange is changedRules for a session: it never stops the check,
+// and state that cannot be read or written is said.
+func saidRulesChange(w cli.Wording, p cli.Profile, role string) *rulesNow {
+	now, err := changedRules(w, filepath.Dir(p.Connection.Database), p.RulesChecker, role)
+	if err != nil {
+		return &rulesNow{Unavailable: cli.SafeError(err)}
+	}
+	return now
 }
 
 // offeredRules is pendingRulesOffer for a session: an offer that cannot be
