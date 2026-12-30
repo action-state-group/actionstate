@@ -415,7 +415,8 @@ func TestAChangedSealedRecordSaysWhatItStops(t *testing.T) {
 				assert.True(t, strings.HasSuffix(msg, changedTail), msg)
 			} else {
 				execStore(t, `DELETE FROM deal_v1_events WHERE deal_id=? AND kind='intent'`, h.dealID)
-				where = " in another deal"
+				// Whose it is cannot be told, so no deal is spoken of.
+				where = ""
 			}
 			_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", other, "--input", writeJSON(t, cardPay))
 			require.Error(t, err)
@@ -442,6 +443,32 @@ func TestAChangedSealedRecordNeverDeniesASentPayment(t *testing.T) {
 	msg := v1Err(t, "settle", "--deal", other, "--check", check, "--status", "settled", "--payment-ref", "A-1001", "--out", filepath.Join(t.TempDir(), "leg.json"))
 	assert.Contains(t, msg, "The payment may already have been made, but I could not record it here.")
 	assert.NotContains(t, msg, "was not made")
+}
+
+// A payment already recorded is not in flight: a later one, refused for another
+// deal's changed record, was not made.
+func TestARecordedPaymentIsNotInFlight(t *testing.T) {
+	h, _ := checkedStore(t)
+	other := secondDeal(t, h, 4000)
+	check := dealRun(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))["check_id"].(string)
+	dealRun(t, "settle", "--deal", other, "--check", check, "--sent", "--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
+	dealRun(t, "settle", "--deal", other, "--check", check, "--status", "settled", "--payment-ref", "A-1001", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
+	msg := v1Err(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))
+	assert.Contains(t, msg, "This payment was not made.")
+	assert.NotContains(t, msg, "may already have been made")
+}
+
+// A record that says its deal is null is not the step's record; one that says
+// nothing of a deal can be.
+func TestARecordWithANullDealIsNotTheStepsRecord(t *testing.T) {
+	record := &dealapi.JournalRecord{RecordType: "intent", Block: map[string]any{}, Body: map[string]any{"verbatim": "a lamp"}}
+	sealed := func(deal string) []byte {
+		return []byte(`{"x-deal-v1":{"record_type":"intent","at":"2026-09-27T18:00:00Z"` + deal + `},"body":{"verbatim":"a lamp"}}`)
+	}
+	for deal, same := range map[string]bool{"": true, `,"deal_id":"deal-a"`: true, `,"deal_id":null`: false, `,"deal_id":"deal-b"`: false} {
+		assert.Equal(t, same, sameRecord("deal-a", sealed(deal), record, "2026-09-27T18:00:00Z"), deal)
+	}
 }
 
 // Where payments are totalled the same hole stops a new deal too.

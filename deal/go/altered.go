@@ -28,8 +28,9 @@ type AlteredError struct {
 	// SealedChanged, on a deal's own altered record, is that a sealed record on
 	// this computer was itself changed, which stops payments on every deal.
 	SealedChanged bool
-	// Elsewhere is that the changed sealed record is another deal's: DealID is
-	// then that deal, "" when not known, and Kind is not set.
+	// Elsewhere is that the changed sealed record is none of this deal's steps':
+	// DealID is then the other deal that names it, "" when no deal does (whose
+	// it is cannot be told), and Kind is not set.
 	Elsewhere bool
 }
 
@@ -43,15 +44,15 @@ func (e *AlteredError) Error() string {
 
 func (e *AlteredError) sentence() string {
 	if e.Elsewhere {
-		where := "another deal"
+		where := ""
 		if e.DealID != "" {
-			where += " (" + e.DealID + ")"
+			where = " in another deal (" + e.DealID + ")"
 		}
 		then := "This payment was not made. Your agent can't make payments while that is so."
 		if e.Recording {
 			then = "The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first."
 		}
-		return fmt.Sprintf("The contents of record %s in %s no longer match what was sealed. %s", e.RecordID, where, then)
+		return fmt.Sprintf("The contents of record %s%s no longer match what was sealed. %s", e.RecordID, where, then)
 	}
 	if e.Missing && e.Recording {
 		return fmt.Sprintf("Record %s (%s) in deal %s is missing or can't be read on this computer. "+

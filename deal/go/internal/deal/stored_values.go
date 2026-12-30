@@ -180,11 +180,11 @@ func (s *dealSession) decide(ctx context.Context, dealID string) ([]sealedEvent,
 func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]sealedEvent, error) {
 	for appended := false; ; appended = true {
 		events, unappended, err := s.verifyRead(ctx, dealID)
-		// Once a payment of the deal was counted as in flight, the money may
-		// have left: no refusal says it was not paid.
+		// While a payment of the deal is in flight, the money may have left: no
+		// refusal says it was not paid.
 		var refusal *alteredRefusal
 		if errors.As(err, &refusal) && (refusal.fact.Missing || refusal.fact.Elsewhere) {
-			sent, serr := s.anySend(ctx, dealID)
+			sent, serr := s.paymentInFlight(ctx, dealID)
 			if serr != nil {
 				return nil, serr
 			}
@@ -209,10 +209,11 @@ func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]seal
 	}
 }
 
-// anySend is that a payment of dealID was counted as in flight (--sent).
-func (s *dealSession) anySend(ctx context.Context, dealID string) (bool, error) {
+// paymentInFlight is that a payment of dealID was sent (--sent) and its result
+// is not recorded yet.
+func (s *dealSession) paymentInFlight(ctx context.Context, dealID string) (bool, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deal_v1_sends WHERE deal_id=?`, dealID).Scan(&n)
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deal_v1_sends WHERE deal_id=? AND leg_digest=''`, dealID).Scan(&n)
 	if err != nil && strings.Contains(err.Error(), "no such table") {
 		return false, nil
 	}
@@ -524,22 +525,22 @@ func sameRecord(dealID string, payload []byte, record *dealapi.JournalRecord, at
 		Block map[string]json.RawMessage `json:"x-deal-v1"`
 		Body  map[string]json.RawMessage `json:"body"`
 	}
-	var head struct {
-		Block struct {
-			RecordType string  `json:"record_type"`
-			At         string  `json:"at"`
-			DealID     *string `json:"deal_id"`
-		} `json:"x-deal-v1"`
-	}
 	var sealed, built parts
 	raw, err := json.Marshal(map[string]any{xdealv1.Profile: record.Block, "body": record.Body})
-	if err != nil || json.Unmarshal(raw, &built) != nil || json.Unmarshal(payload, &sealed) != nil || json.Unmarshal(payload, &head) != nil {
+	if err != nil || json.Unmarshal(raw, &built) != nil || json.Unmarshal(payload, &sealed) != nil {
 		return false
 	}
-	if head.Block.RecordType != record.RecordType || head.Block.At != at {
+	// says is that the sealed block's member of that exact name is the string
+	// want: a null one says nothing.
+	says := func(name, want string) bool {
+		var got *string
+		return json.Unmarshal(sealed.Block[name], &got) == nil && got != nil && *got == want
+	}
+	if !says("record_type", record.RecordType) || !says("at", at) {
 		return false
 	}
-	if id := head.Block.DealID; id != nil && *id != dealID {
+	// A record may name no deal at all; one that has the member names this one.
+	if _, has := sealed.Block["deal_id"]; has && !says("deal_id", dealID) {
 		return false
 	}
 	for _, k := range []string{"profile", "canonicalization", "record_type", "at", "deal_id"} {
