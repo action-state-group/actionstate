@@ -12,12 +12,16 @@ afterwards what you gave. A street, a full postcode or a pickup spot still asks,
 as below.
 
 **With an order: one question.** When the checkout shows the total before it
-needs the person's contact details, don't check them on their own: put
+needs the person's contact details, and this seller has not had them from you,
+don't check them on their own: put
 `"disclosing_to": "counterparty"` and `"disclosing"` on the order's pay check
 ([Purchase](purchase.md#purchase), step 7). Its card names both; one answer on
 it is recorded for the details and for the payment. Type the details only after
 a yes, then do step 4 below. That is the order's payment check: don't run
-another while the checkout is unchanged. When the total shows only once the address is
+another while the checkout is unchanged. When the command refuses the combined check and says to
+check the telling on its own, nothing was asked: run the payment check without
+`disclosing`, then steps 1 to 4 for the details. That refusal, alone, is not a
+reason to hold. When the total shows only once the address is
 typed, follow the steps below first, and say in your one lead-in sentence that
 the shop needs the address to show the total and that a second question will
 come with it.
