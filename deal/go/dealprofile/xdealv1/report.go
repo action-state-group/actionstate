@@ -191,7 +191,8 @@ type ReportRestsOn struct {
 	CounterpartyKind  *string               `json:"counterparty_kind"`
 	CounterpartyProof string                `json:"counterparty_proof"`
 	// CounterpartyRefused says why the other side's agreement the holder
-	// holds is not taken (RefusedNamesAnother or RefusedNamesNoOne); absent
+	// holds is not taken (RefusedNamesAnother, RefusedNamesNoOne or
+	// RefusedNotTraced); absent
 	// otherwise, so every other report is byte for byte what it was.
 	CounterpartyRefused string    `json:"counterparty_refused,omitempty"`
 	Witnesses           []Witness `json:"witnesses,omitempty"`

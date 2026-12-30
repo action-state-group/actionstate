@@ -1140,12 +1140,15 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   - An agreement of the other side that does not name the holder (`counterparty_layer` true and
     `counterparty_key` the key that signed the holder's own agreement) is not the other side's
     agreement of this deal: nothing of its book starts the deal, is counted or reads as stamped.
-    `rests_on.counterparty_refused` then says why, `names_another` or `names_no_one`, and is absent
+    `rests_on.counterparty_refused` then says why, `names_another`, `names_no_one` or `not_traced`, and is absent
     otherwise. When more than one agreement of the other side is held, the first received
     and the one the holder's own records name (`rests_on.counterparty.conflict`) must both name
     the holder: if either does not, none counts and the member is present; otherwise the member
     is absent. `rests_on.counterparty_refused` gives the reason of the first received if that one
-    does not name the holder, otherwise of the one the holder's own records name. A report that
+    does not name the holder, otherwise of the one the holder's own records name. A record the holder's own records name that cannot be traced to the first record of its book
+    (a record between is not held) is read by the first records of that book: where they all name
+    the holder, it changes nothing; where none does, the reason is theirs; where they differ, none
+    counts and the reason is `not_traced`, unless another reason above is known. A report that
     refuses has no `rests_on.counterparty`, so no `conflict`. A verifier older than this member
     refuses a report that carries it. The holder cannot agree on such an agreement either.
   - `rests_on.counterparty_proof` reads the counterparty's layer and the held proof together:

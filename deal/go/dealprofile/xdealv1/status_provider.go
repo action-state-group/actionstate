@@ -385,6 +385,10 @@ type CounterpartyChoice struct {
 const (
 	RefusedNamesAnother = "names_another"
 	RefusedNamesNoOne   = "names_no_one"
+	// RefusedNotTraced: a record the holder's own records name cannot be traced
+	// to its first record, and the first records of its book do not agree on
+	// naming the holder, so which agreement is named is not known.
+	RefusedNotTraced = "not_traced"
 )
 
 // RefusedSentence says why the holder, in role, takes no agreement of the
@@ -399,6 +403,9 @@ func RefusedSentence(role, why string) string {
 	wrong := "The " + them + "'s agreement names another " + me
 	if why == RefusedNamesNoOne {
 		wrong = "The " + them + "'s agreement doesn't name you as the " + me
+	}
+	if why == RefusedNotTraced {
+		wrong = "A record needed to tell which of the " + them + "'s agreements yours names is missing here"
 	}
 	return wrong + ", so it doesn't count. Ask the " + them + " for a new offer and start again."
 }
@@ -449,14 +456,28 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 	}
 	// The first received gives the reason shown when it does not name holder.
 	agreements := []*AgreeBody{first}
+	unknown := false
 	for _, logID := range slices.Sorted(maps.Keys(named)) {
 		of := reads[logID]
 		dropUnlinked(of)
 		for _, seen := range named[logID] {
 			branch := branchTo(of, seen)
 			if branch == nil {
-				// Not traced to a first record: every one of that log decides.
-				agreements = append(agreements, opening[logID]...)
+				// Not traced to a first record. Where every first record of
+				// that log agrees on naming holder, the answer is theirs.
+				names := 0
+				for _, a := range opening[logID] {
+					if namesCounterparty(*a, holder) {
+						names++
+					}
+				}
+				switch names {
+				case len(opening[logID]):
+				case 0:
+					agreements = append(agreements, opening[logID]...)
+				default:
+					unknown = true
+				}
 				continue
 			}
 			if a, ok := asAgree(branch[0].Record.Body); ok {
@@ -474,6 +495,10 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 			why = RefusedNamesNoOne
 		}
 		break
+	}
+	// What is known to name another is said before what is not known.
+	if why == "" && unknown {
+		why = RefusedNotTraced
 	}
 	if why == "" {
 		return held, ""
@@ -564,7 +589,8 @@ func CounterpartyRefusedNow(ctx context.Context, shelf *evidencebook.Shelf, logI
 }
 
 // CounterpartyRefusal is why an agreement held for the deal from sender does
-// not name holder (RefusedNamesAnother or RefusedNamesNoOne), or "".
+// not name holder (RefusedNamesAnother or RefusedNamesNoOne), why that cannot
+// be told (RefusedNotTraced), or "".
 func CounterpartyRefusal(ctx context.Context, shelf *evidencebook.Shelf, dealID, sender, holder string) (string, error) {
 	held, err := shelf.HeldByDeal(ctx, dealID)
 	if err != nil {

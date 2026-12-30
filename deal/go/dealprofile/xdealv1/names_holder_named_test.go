@@ -130,6 +130,33 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	_, why = namingHolder(unlinked, h.seller.key(), h.buyer.key(), []string{looseID})
 	assert.Equal(t, RefusedNamesAnother, why, "the records name a record that is not traced")
 
+	// Forked at its first record, the named record not traced: where the two
+	// first records differ on naming the holder it is not known which is named.
+	for name, tc := range map[string]struct {
+		roots []string
+		want  string
+	}{
+		"they differ":       {[]string{h.buyer.key(), another}, RefusedNotTraced},
+		"both name us":      {[]string{h.buyer.key(), h.buyer.key()}, ""},
+		"both name another": {[]string{another, another}, RefusedNamesAnother},
+	} {
+		log := "deal/" + hex.EncodeToString(seed(name)[:16])
+		forked := []evidencebook.HeldRecord{}
+		if tc.roots[0] != h.buyer.key() {
+			forked = append(forked, right)
+		}
+		for i, root := range tc.roots {
+			r := agreement(root)
+			r.Block.At = []string{"2026-11-01T09:45:00Z", "2026-11-01T09:46:00Z"}[i]
+			id, p := h.seller.seal(log+hex.EncodeToString([]byte{byte(i)}), r)
+			forked = append(forked, heldAs(log, 1, id, 3+i, p))
+		}
+		forked = append(forked, heldAs(log, 2, looseID, 5, loosePair))
+		_, why = namingHolder(forked, h.seller.key(), h.buyer.key(), []string{looseID})
+		assert.Equal(t, tc.want, why, name)
+	}
+	assert.Contains(t, RefusedSentence(RoleBuyer, RefusedNotTraced), "is missing here")
+
 	// A second book whose first received branch is wrong and whose named
 	// branch is right.
 	secondLog := "deal/" + hex.EncodeToString(seed("second seller log")[:16])

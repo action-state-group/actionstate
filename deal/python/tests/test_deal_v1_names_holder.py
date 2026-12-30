@@ -151,3 +151,17 @@ def test_the_named_record_is_traced_to_its_branch(tmp_path):
     good = held_as(second_log, 1, right, "deal/" + "d" * 32, 2)
     second = [first, held_as(second_log, 1, wrong, "deal/" + "e" * 32, 1), good]
     assert naming_holder(second, sender, holder, [good.received.digest])[1] == ""
+
+    # Forked at its first record, the named record not traced: where the two first records differ on naming the
+    # holder it is not known which is named.
+    for n, (roots, want) in enumerate(((("right", "wrong"), "not_traced"), (("right", "right"), ""),
+                                       (("wrong", "wrong"), "names_another"))):
+        log = "deal/" + str(n) * 32
+        forked = [] if roots[0] == "right" else [first]
+        for i, root_of in enumerate(roots):
+            record = copy.deepcopy(right if root_of == "right" else wrong)
+            record["x-deal-v1"]["at"] = f"2026-11-01T09:4{i}:00Z"
+            forked.append(held_as(log, 1, record, "deal/" + f"{n}{i}" * 16, 3 + i))
+        lost = SimpleNamespace(record=forked[-1].record, received_at=at + datetime.timedelta(seconds=9),
+                               received=SimpleNamespace(sender_key=sender, log_id=log, position=3, digest="9" * 64, prev="e" * 64))
+        assert naming_holder(forked + [lost], sender, holder, ["9" * 64])[1] == want, roots

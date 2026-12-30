@@ -40,6 +40,9 @@ _SIDE_OFFERER = "offerer"
 # Why the other side's agreement is not taken (the report's rests_on.counterparty_refused).
 REFUSED_NAMES_ANOTHER = "names_another"
 REFUSED_NAMES_NO_ONE = "names_no_one"
+# A record the holder's own records name cannot be traced to its first record, and the first records of its book do
+# not agree on naming the holder (Go ``RefusedNotTraced``).
+REFUSED_NOT_TRACED = "not_traced"
 
 
 def _seen_of(records) -> list[str]:
@@ -86,14 +89,24 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
     # name its branch; of receipts that read as equal, one that does not name the holder refuses.
     at = {lg: min(f[2] for f in firsts if f[1] == lg) for _, lg, _, _ in firsts}
     agreements = [ag for _, lg, t, ag in sorted(firsts, key=lambda f: f[:2]) if t == at[lg]]
+    def names_holder(ag) -> bool:
+        return ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder
+
+    unknown = False
     for log_id in sorted(named):
         of = reads.get(log_id, {})
         drop_unlinked(of)
         for seen in named[log_id]:
             branch = branch_to(of, seen)
             if branch is None:
-                # Not traced to a first record: every one of that log decides.
-                agreements += opening.get(log_id, [])
+                # Not traced to a first record. Where every first record of that log agrees on naming the holder, the
+                # answer is theirs.
+                roots = opening.get(log_id, [])
+                names = sum(names_holder(a) for a in roots)
+                if names == 0:
+                    agreements += roots
+                elif names < len(roots):
+                    unknown = True
             elif branch[0].record.record_type == TYPE_AGREE and branch[0].record.body["kind"] == KIND_AGREEMENT:
                 agreements.append(branch[0].record.body)
     why = ""
@@ -101,6 +114,9 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
         if not (ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder):
             why = REFUSED_NAMES_ANOTHER if isinstance(ag.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
             break
+    # What is known to name another is said before what is not known.
+    if not why and unknown:
+        why = REFUSED_NOT_TRACED
     if not why:
         return held, ""
     return [h for h in held if h.received.sender_key != sender or h.received.log_id not in logs], why

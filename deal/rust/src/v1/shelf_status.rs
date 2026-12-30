@@ -285,6 +285,7 @@ pub(crate) fn naming_holder(
     // The first received gives the reason shown when it does not name the
     // holder.
     let mut decides: Vec<(bool, bool)> = first.map(|(_, n)| n).into_iter().collect();
+    let mut unknown = false;
     for (log_id, seen) in named {
         let mut of = reads.remove(&log_id).unwrap_or_default();
         drop_unlinked(&mut of);
@@ -297,14 +298,24 @@ pub(crate) fn naming_holder(
                         .filter(|a| a.kind == KIND_AGREEMENT)
                         .map(&names),
                 ),
-                // Not traced to a first record: every one of that log decides.
-                None => decides.extend(opening.get(&log_id).into_iter().flatten()),
+                // Not traced to a first record. Where every first record of
+                // that log agrees on naming the holder, the answer is theirs.
+                None => {
+                    let roots = opening.get(&log_id).map(Vec::as_slice).unwrap_or_default();
+                    match roots.iter().filter(|(holds, _)| *holds).count() {
+                        0 => decides.extend_from_slice(roots),
+                        n if n < roots.len() => unknown = true,
+                        _ => {}
+                    }
+                }
             }
         }
     }
     let why = match decides.into_iter().find(|(holds, _)| !holds) {
         Some((_, true)) => "names_another",
         Some((_, false)) => "names_no_one",
+        // What is known to name another is said before what is not known.
+        None if unknown => "not_traced",
         None => "",
     };
     if why.is_empty() {
@@ -1986,6 +1997,46 @@ mod tests {
     // The other side's book is the one the holder's records name in `seen`,
     // else the first received, never the lowest log id (a book's author
     // picks its own log id).
+    /// Forked at its first record, the named record not traced: where the two
+    /// first records differ on naming the holder it is not known which is
+    /// named (Go `TestTheNamedRecordIsTracedToItsBranch`).
+    #[test]
+    fn an_untraced_record_of_a_forked_book_is_not_guessed() {
+        let key = signer();
+        let key_id = hex::encode(key.verifying_key().to_bytes());
+        let (holder, other) = ("ab".repeat(32), "cd".repeat(32));
+        for (second, want) in [(&holder, ""), (&other, "not_traced")] {
+            let mut held_records = Vec::new();
+            // The right one, received first, in its own book, and two first
+            // records of a second book: `holder`, then `second`.
+            for (i, (log, named)) in [
+                ("deal/11111111111111111111111111111111", &holder),
+                ("deal/22222222222222222222222222222222", &holder),
+                ("deal/22222222222222222222222222222222", second),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let mut r = fixture("buyer-book/01-agreement.json");
+                r["body"]["counterparty_layer"] = json!(true);
+                r["body"]["counterparty_key"] = json!(named);
+                r["x-deal-v1"]["at"] = json!(format!("2026-11-01T09:4{i}:00Z"));
+                let (id, pair) = seal(&key, log, 1, &r, "");
+                let mut h = held(pair, &key_id, log, 1, "", &id);
+                h.received_at = Time::parse(&format!("2026-11-13T10:0{i}:00Z")).unwrap();
+                held_records.push(h);
+            }
+            // The named record: held, its predecessor not.
+            let mut lost = held_records[2].clone();
+            lost.received.position = 3;
+            lost.received.prev = "ef".repeat(32);
+            lost.received.digest = "99".repeat(32);
+            held_records.push(lost);
+            let (_, why) = naming_holder(held_records, &key_id, &holder, &["99".repeat(32)]);
+            assert_eq!(why, want);
+        }
+    }
+
     #[test]
     fn the_counterparty_log_is_the_first_received_not_the_lowest_id() {
         let key = signer();
