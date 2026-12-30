@@ -67,8 +67,17 @@ func TestFoundLaterCardAmountsAndEarlierCheck(t *testing.T) {
 	if got := testFoundRecord(foundSourceGoose, "action", "succeeded", "charged").card().Lines[1]; got != "Charged $11.00, from Goose's activity list" {
 		t.Error(got)
 	}
-	if got := testFoundRecord(foundSourceGoose, "action", "failed", "listed").card().Lines[1]; got != "Amount listed: $11.00" {
-		t.Error(got)
+	// A listed amount is not a charge, and says so unless the row was not paid.
+	for _, c := range []struct{ observed, status, want string }{
+		{"action", "failed", "Amount listed: $11.00. Amount charged: not known."},
+		{"action", "unknown", "Amount listed: $11.00. Amount charged: not known."},
+		{"approval", "succeeded", "Amount listed: $11.00. Amount charged: not known."},
+		{"action", "declined", "Amount listed: $11.00"},
+		{"action", "expired", "Amount listed: $11.00"},
+	} {
+		r := testFoundRecord(foundSourceGoose, c.observed, c.status, "listed")
+		require.NoError(t, r.validate())
+		assert.Equal(t, c.want, r.card().Lines[1], "%s %s", c.observed, c.status)
 	}
 	r := testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling")
 	r.AmountMinor, r.AmountKind, r.Currency, r.MerchantDomain = nil, "", "", ""

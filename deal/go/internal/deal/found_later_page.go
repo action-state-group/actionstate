@@ -7,8 +7,8 @@ import (
 
 // The page of a record found later (actionstate#4326): the card as one local
 // file, for the person whose store holds the record. It is not the receipt
-// writer's: nothing was checked before this payment, so the page carries no
-// seal, mark or checking script, and looks like no receipt. It has no script
+// writer's: the audit matched this payment to no deal step, so the page carries
+// no seal, mark or checking script, and looks like no receipt. It has no script
 // and asks for nothing outside itself. The theme is the deal page's tokens.
 var foundPageTemplate = template.Must(template.New("found-later").Parse(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

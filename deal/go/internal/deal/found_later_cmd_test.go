@@ -260,6 +260,8 @@ func TestFoundLaterShowPage(t *testing.T) {
 		words := cli.BuiltinWording()
 		assert.Equal(t, map[string]any{"path": path, "media_type": "text/html", "label": words.Line("report.private", nil)}, out["attach"])
 		assert.Equal(t, words.Line("report.view_details", nil), out["say"])
+		// The voice is what has a host deliver the attachment (SKILL.md).
+		assert.Equal(t, cli.VoiceReport, out["voice"])
 		raw, err := json.Marshal(out["card"])
 		require.NoError(t, err)
 		var card foundCard
@@ -282,6 +284,7 @@ func TestFoundLaterShowPage(t *testing.T) {
 	for _, member := range []string{"html", "attach", "say"} {
 		assert.NotContains(t, plain, member)
 	}
+	assert.Equal(t, cli.VoiceSilent, plain["voice"])
 
 	// An updated record's page says when it changed.
 	add(foundSourceMuse, `{"id":"p-1","at":"2027-03-01T18:00:00Z","tool":"link","action":"pay","status":"declined","observed":"approval","currency":"USD","amount_minor":1100,"amount_kind":"ceiling","merchant_domain":"stickers.example"}`)

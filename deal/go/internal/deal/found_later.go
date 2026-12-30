@@ -253,6 +253,11 @@ func (r foundRecord) card() foundCard {
 			amount = "Charged " + money + ", from " + list
 		case r.AmountKind == "listed":
 			amount = "Amount listed: " + money
+			// The page never shows a charge. A declined or expired row
+			// already says it was not paid.
+			if r.Status != "declined" && r.Status != "expired" {
+				amount += ". Amount charged: not known."
+			}
 		case kind == foundApproval:
 			amount = "Approved up to " + money + " · amount charged not known"
 		case r.Status == "declined" || r.Status == "expired":
@@ -692,8 +697,9 @@ func dealFoundLaterShowCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "show", Short: "One record found later, and its page", Long: `One record found later.
 
 --html writes its card as a page to a new file: one local file of your own,
-with no script and no request to anywhere. It is not a receipt: nothing was
-checked before this payment, and there is no copy of it for anyone else.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+with no script and no request to anywhere. It is not a receipt, since the
+audit matched this payment to no deal step, and there is no copy of it for
+anyone else.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		source, _ := c.Flags().GetString("source")
 		id, _ := c.Flags().GetString("id")
 		if source == "" || id == "" {

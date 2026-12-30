@@ -33,7 +33,8 @@ There is no member for an item, a refund, an offer, a seller, a signature or
 an approval by the person. The title and lines are derived, never stored. Among them: a card whose charge
 is not known (not one that is declined or expired) says after its status where
 to find it out, and every card but a declined or expired one says that whether
-the order went through is not known (#4326).
+the order went through is not known (#4326). A listed amount on such a card
+also says that the amount charged is not known.
 
 ## What a reader checks
 

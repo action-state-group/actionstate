@@ -196,8 +196,8 @@ History, copy or export carries it. `list` gives every card and the line that
 counts them, such as "1 purchase, 2 approvals and 1 attempt found later".
 `show --html FILE` also writes the card as a page to a new file: the title,
 every line in order and the host's id under details, in one local file with no
-script and no request to anywhere. The output adds `html`, `say` and `attach`
-("PRIVATE: your own copy."). It is not a receipt, since nothing was checked
-before the payment, and there is no copy of it for anyone else. The record's
-format is in
+script and no request to anywhere. The output adds `html`, `say`, `voice`
+(`report`) and `attach` ("PRIVATE: your own copy."). It is not a receipt, since
+the audit matched the payment to no deal step, and there is no copy of it for
+anyone else. The record's format is in
 [docs/design/2712-found-later.md](../../docs/design/2712-found-later.md).

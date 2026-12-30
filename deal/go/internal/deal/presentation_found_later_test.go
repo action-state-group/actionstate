@@ -25,11 +25,12 @@ func TestPresentationFoundLaterPage(t *testing.T) {
 	purchase := testFoundRecord(foundSourceGoose, "action", "succeeded", "ceiling")
 	unknown := testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling")
 	unknown.MerchantDomain, unknown.AmountMinor, unknown.AmountKind, unknown.Currency = "", nil, "", ""
+	listed := testFoundRecord(foundSourceGoose, "action", "failed", "listed")
 	long := testFoundRecord(foundSourceMuse, "approval", "declined", "ceiling")
 	long.SourceID = "lsr_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	long.MerchantDomain = "a-very-long-shop-name-that-does-not-break-on-its-own-anywhere.stickers.example"
 
-	for name, r := range map[string]foundRecord{"purchase": purchase, "unknown": unknown, "long": long} {
+	for name, r := range map[string]foundRecord{"purchase": purchase, "unknown": unknown, "listed": listed, "long": long} {
 		require.NoError(t, r.validate())
 		html, err := foundPageHTML(r.card())
 		require.NoError(t, err)
