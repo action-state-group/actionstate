@@ -1,0 +1,2 @@
+- `deal settle --sent` refused because an upgrade replaced a pinned program now says to re-pin it (#4049).
+- A share and an evidence request cut their per-deal checkpoints without a witness, as other per-deal checkpoints are (#4058).
