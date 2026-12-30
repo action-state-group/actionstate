@@ -2,6 +2,8 @@ package deal
 
 import (
 	"encoding/base64"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,16 +31,16 @@ func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	require(false, `<html><script type="application/json">`+member+`</script></html>`)
 	require(false, `{"x-deal-v1":{"prev":{"digest":"`+digest+`"}}}`)
 	require(false, `{"x-deal-v1":{"agreement_ref":{"digest":"`+digest+`"}}}`)
-	require(false, `{"book_id":"deal/deal-482913aaaaaaaaaa","action_id":"deal-482913aaaaaaaaaa/1"}`)
+	require(false, `{"records":[{"action_id":"deal-482913aaaaaaaaaa/1","evidence_record_header":{"book_id":"deal/deal-482913aaaaaaaaaa"}}]}`)
 	require(true, `{"records":[{"capsule_id":"`+digest+`"}],"note":"see \"`+digest+`\""}`)
 	require(true, `{"note":"refdeal-482913aaaaaaaaaax"}`)
-	require(false, `{"action_id":"deal-482913aaaaaaaaaa/1000"}`)
+	require(false, `{"records":[{"action_id":"deal-482913aaaaaaaaaa/1000"}]}`)
 	require(true, `{"note":"deal-482913aaaaaaaaaa/482913"}`)
 	require(true, `{"deal_id":"deal-482913aaaaaaaaaa","note":"deal-aaaaaaaaaaaaa482/913"}`)
 	// The same value as a member's and as free text: the text is read.
 	require(true, `{"action_id":"deal-aaaaaaaaaaaaa482/913","note":"deal-aaaaaaaaaaaaa482/913"}`)
 	require(true, `{"records":[{"capsule_id":"`+digest+`"}],"note":"`+digest+`"}`)
-	require(false, `{"chain":{"parent_capsule_id":"`+digest+`"}}`)
+	require(false, `{"records":[{"chain":{"parent_capsule_id":"`+digest+`"}}]}`)
 	require(false, `{"root":"`+digest+`"}`)
 	// Two blanked keys stay two members: the first is still decoded and read.
 	require(true, `{"disclosures":{"`+strings.Repeat("a", 64)+`":"482\t913","`+strings.Repeat("b", 64)+`":""}}`)
@@ -46,7 +48,7 @@ func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	require(false, `{"records":[{"signature":"`+strings.Repeat("a", 128)+account+`"}]}`)
 	// The same digest inside a longer text is read.
 	require(true, `{"records":[{"capsule_id":"`+digest+`"}],"note":"see `+digest+`"}`)
-	require(false, `{"disclosures":{"`+digest+`":{}},"deal_id":"deal-482913aaaaaaaaaa"}`)
+	require(false, `{"disclosures":{"`+digest+`":{}},"records":[{"deal_id":"deal-482913aaaaaaaaaa"}]}`)
 
 	require(true, `{"note":"pay to `+account+`"}`)
 	require(true, `{"note":"ref`+account+`x"}`)
@@ -84,26 +86,59 @@ func TestTheAccountReadRefusesEveryPlaceACopyShowsIt(t *testing.T) {
 		"a header":                   `{"records":[{"evidence_record_header":{"subject_ref":"` + account + `"}}]}`,
 		"a subject beside a deal id": `{"deal_id":"deal-aaaaaaaaaaaaaaaa","subject_ref":"deal-aaaaaaaaaaaaaaaa/` + account + `"}`,
 	}
-	for name := range encodedMembers {
-		parent, member, _ := strings.Cut(name, "/")
-		if parent == "" {
-			continue
-		}
-		value, inner := `"`+account+`"`, strings.TrimSuffix(member, "[]")
-		if inner != member {
-			value = `[` + value + `]`
-		}
-		if inner == "*" {
-			inner = "any"
-		}
-		doc := `{"` + inner + `":` + value + `}`
-		if list := strings.TrimSuffix(parent, "[]"); list != parent {
-			places["under "+name] = `{"` + list + `":[` + doc + `]}`
-		} else {
-			places["under "+name] = `{"` + parent + `":` + doc + `}`
-		}
+	// The account under each listed member's own name, anywhere but at its
+	// place, is read.
+	for _, path := range slices.Sorted(maps.Keys(encodedPaths)) {
+		name := path[strings.LastIndex(path, "/")+1:]
+		name = strings.TrimSuffix(strings.Replace(name, "~", "any", 1), "[]")
+		places["a condition named "+name] = `{"terms":{"conditions":{"` + name + `":"` + account + `"}}}`
 	}
 	for place, doc := range places {
 		assert.ErrorContains(t, g.check([]byte(doc)), "bank account number", "%s: %s", place, doc)
+	}
+}
+
+// A free value takes any name, so no member's name makes the account read
+// skip it: only its place from the document's root (actionstate#4385).
+func TestAFreeValueNamedAsAnEncodedMemberIsRead(t *testing.T) {
+	const account = "4829130012345678"
+	key := make([]byte, 32)
+	g := &accountGate{key: key, forms: map[string]bool{accountForm(key, account): true}, endings: map[string]bool{"5678": true}}
+	id, digest := "deal-"+account, strings.Repeat("0", 48)+account
+	free := map[string]string{
+		"deal_id": `{"deal_id":"` + id + `"}`, "action_id": `{"action_id":"` + id + `/1"}`,
+		"book_id": `{"book_id":"deal/` + id + `"}`, "log_id": `{"log_id":"deal/` + id + `"}`,
+		"subject_ref": `{"subject_ref":"` + id + `"}`,
+		"root":        `{"root":"` + digest + `"}`, "digest": `{"prev":{"digest":"` + digest + `"}}`,
+		"capsule_id":         `{"record":{"capsule_id":"` + digest + `"}}`,
+		"records":            `{"records":[{"capsule_id":"` + digest + `","deal_id":"` + id + `"}]}`,
+		"signature":          `{"record":{"signature":"` + strings.Repeat("a", 112) + account + `"}}`,
+		"cose":               `{"checkpoint":{"cose":"` + strings.Repeat("A", 100) + account + `"}}`,
+		"disclosures":        `{"disclosures":{"` + digest + `":1}}`,
+		"memberships":        `{"completeness_certificate":{"memberships":{"` + digest + `":1}}}`,
+		"a path in one name": `{"records[]":{"capsule_id":"` + digest + `"},"record/capsule_id":"` + digest + `"}`,
+	}
+	// Where a document holds free values.
+	places := map[string]func(string) string{
+		"conditions": func(v string) string { return `{"x-deal-v1":{"terms":{"conditions":` + v + `}}}` },
+		"a notice":   func(v string) string { return `{"payload":{"x-deal-v1":{"notice":` + v + `}}}` },
+		"a note":     func(v string) string { return `{"records":[{"evidence_record_header":{"note":` + v + `}}]}` },
+		"a disclosed condition": func(v string) string {
+			return `{"disclosures":{"` + strings.Repeat("a", 64) + `":{"agent_input":{"conditions":` + v + `}}}}`
+		},
+		"a page's data block": func(v string) string {
+			return `<!doctype html><script type="application/json">{"terms":{"conditions":` + v + `}}</script>`
+		},
+	}
+	for where, in := range places {
+		for name, value := range free {
+			doc := in(value)
+			assert.ErrorContains(t, g.check([]byte(doc)), "bank account number", "%s, %s: %s", name, where, doc)
+		}
+	}
+	// A reference a person types is read again with its punctuation gone, so a
+	// document's shape in it skips nothing.
+	for _, ref := range []string{`{"root":"` + digest + `"}`, `{"records":[{"deal_id":"` + id + `"}]}`} {
+		assert.ErrorContains(t, g.checkReference(ref), "bank account number", ref)
 	}
 }
