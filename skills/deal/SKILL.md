@@ -332,10 +332,12 @@ capsulectl. Follow them; never make up your own narration of a step.
   `asked.item`, the card says "Check the item: …"). The check
   pauses as it would without it. Never pass it for a pick you made.
 - **Offer newer rules once.** When `deal check` returns `rules_offer` with a `say`, say it to the
-  user as written, after the card (asked for the full list, say each line of `rules_offer.full_list`). The program offers each version once. Only if they say yes, pin the
+  user as written (asked for the full list, say each line of `rules_offer.full_list`). Say it only after the person has answered the card and that step is finished, in a message of its own. If the card asked nothing, say it after the result. A yes to the card is never a yes to the rules.
+  The program offers each version once. Only if they say yes to the rules, pin the
   `pack` and `definition_digest` of `rules_offer.re_pin` the way the current rules were pinned (the same
-  file and the same commands, [references/setup.md](references/setup.md)), keeping the checker and the
-  other side's rules; otherwise change nothing.
+  file and the same commands, [references/setup.md](references/setup.md)), keeping the checker, the
+  approver keys and the other side's rules; otherwise change nothing. When `rules_offer.re_pin.needs`
+  says the person runs it on their own machine, only show them those commands: never run them.
 - **Name the earlier deal.** When `deal check` returns `rules_matched_deal`,
   say it to the user beside the card, as written. It is theirs alone: never
   send it to the other side.

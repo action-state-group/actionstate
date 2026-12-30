@@ -329,7 +329,7 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 	}
 	lines = append(lines, w.Line(count, cli.V{"n": strconv.Itoa(len(changed))}))
 	if main := mainLines(offerLines, family, from, to); len(main) > 0 {
-		lines[len(lines)-1] += " " + w.Line("say.rules_offer.main", nil)
+		lines[len(lines)-1] += " " + w.Line("say.rules_offer.main", vals)
 		for _, key := range main {
 			lines = append(lines, "- "+w.Line(key, nil))
 		}
@@ -349,9 +349,21 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 		Pack             string `json:"pack"`
 		DefinitionDigest string `json:"definition_digest"`
 		Needs            string `json:"needs"`
-	}{next.ID, next.DefinitionDigest, "the person's yes"}
+	}{next.ID, next.DefinitionDigest, rePinNeeds(rules)}
 	return offer, nil
 }
+
+// rePinNeeds says what taking an offer takes. Where the person has an approver
+// key, the pin that holds it is theirs to set on their own machine, never the
+// agent's (noApproverStop, unpayablePinStop).
+func rePinNeeds(rules cli.ProfileRulesChecker) string {
+	if len(rules.ApproverKeys) > 0 {
+		return rePinByThePerson
+	}
+	return "the person's yes"
+}
+
+const rePinByThePerson = "the person runs it on their own machine"
 
 // offeredRules is pendingRulesOffer for a session: an offer that cannot be
 // worked out says so and never stops the check.

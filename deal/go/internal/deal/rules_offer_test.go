@@ -50,8 +50,8 @@ func TestANewerRuleVersionIsOfferedOnceAndNeverTaken(t *testing.T) {
 	require.NotNil(t, offer)
 	assert.Equal(t, "0.3.13", offer.From)
 	assert.Equal(t, "0.4.0", offer.To)
-	assert.Equal(t, "A newer version of your shopping rules is out: 0.4.0. You approved 0.3.13.\n"+
-		"8 rules change. The main ones:\n"+
+	assert.Equal(t, "A newer version of your shopping rules is out: 0.4.0. You're using 0.3.13.\n"+
+		"8 rules would change. With 0.4.0:\n"+
 		"- I no longer ask about a possible double payment when the last one like it was recorded as repeating weekly or monthly, and the next comes no more than 3 days early.\n"+
 		"- I ask before a purchase paid by gift card, crypto or person-to-person transfer, not only before a money transfer.\n"+
 		"- I ask before a purchase that sets up a repeating charge, if that charge is stated.\n"+
@@ -326,4 +326,24 @@ func TestAHomeAddressIsStillAskedAboutBeforeItIsFirstTold(t *testing.T) {
 	// Accepted, and no yes of the user's names the address yet: it is held.
 	held := heldNote(t, id, `{"channel":"app_chat","fields":[{"class":"home_address","value":"Example Street 1"}]}`)
 	assert.Equal(t, []any{"home_address"}, held["held"])
+}
+
+// Where the person has an approver key, the agent only shows the commands;
+// elsewhere their yes is enough (actionstate#4234).
+func TestWhoSetsTheNewPin(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	for _, c := range []struct {
+		keys  []string
+		needs string
+	}{
+		{nil, "the person's yes"},
+		{[]string{"PERSON_PUBLIC_KEY"}, "the person runs it on their own machine"},
+	} {
+		pin := buyerPin(t, "asg/everyday/0.3.13")
+		pin.ApproverKeys = c.keys
+		offer, err := pendingRulesOffer(w, t.TempDir(), pin, dealRoleBuyer)
+		require.NoError(t, err)
+		require.NotNil(t, offer)
+		assert.Equal(t, c.needs, offer.RePin.Needs)
+	}
 }
