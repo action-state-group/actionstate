@@ -1,0 +1,1 @@
+- `capsulectl-actionstate`, `capsulectl-book`, `capsulectl-deal` and the `capsule-engine` command are built with `engine/go` 0.52.1. v0.52.0 shipped them with `engine/go` 0.50.1.
