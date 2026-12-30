@@ -46,7 +46,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 			"Pay $45 to the new account?", "Pay $45 to this account"},
 		{"only the ending was agreed", "ending 6819", agreed,
 			"I cannot tell whether this is the bank account agreed for this order.\nThe offer said only \"ending 6819\". This invoice gives a full number with the same ending.",
-			"Pay $45 to the account ending 6819?", "Pay $45 to this account"},
+			"Pay $45 to this account?", "Pay $45 to this account"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dealID := deal(t, c.was)
@@ -60,6 +60,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 				// Where only the ending was agreed, nothing is known to have
 				// changed (the other cases say both).
 				if c.was == "ending 6819" {
+					assert.True(t, strings.HasSuffix(ask.Next, "If you pay, this full number becomes the agreed account for this order."), ask.Next)
 					assert.NotContains(t, ask.Next, "replaces the agreed one")
 					assert.NotContains(t, strings.Join(ask.Why, " "), "terms changed")
 				} else {
@@ -79,6 +80,16 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 		dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "ending 6819", "gift_wrap": "yes"}`)).dealID
 		check := dealRun(t, "check", "--deal", dealID, "--input", pay(t, "bank_transfer", `"`+agreed+`","gift_wrap":"no"`))
 		assert.Contains(t, strings.Join(card(t, check).Why, " "), "the terms changed since you agreed")
+	})
+
+	// What the card says a yes does: the full number is what a later
+	// payment is compared with.
+	t.Run("a yes where only the ending was agreed adopts the full number", func(t *testing.T) {
+		dealID := deal(t, "ending 6819")
+		check := dealRun(t, "check", "--deal", dealID, "--input", pay(t, "bank_transfer", `"`+agreed+`"`))
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+		again := dealRun(t, "check", "--deal", dealID, "--input", pay(t, "bank_transfer", `"GB29NWBK99999999996819"`))
+		assert.Contains(t, card(t, again).Question, "Both end in 6819, but they are not the same account.")
 	})
 
 	t.Run("a payment that states no amount", func(t *testing.T) {

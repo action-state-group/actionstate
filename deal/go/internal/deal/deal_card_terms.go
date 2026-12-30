@@ -573,11 +573,14 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 	if a.change == accountSameEnding {
 		question = w.Line("card.account.question.same", cli.V{"amount": amount})
 	}
+	next := "card.account.replaces"
+	if unknown {
+		question = w.Line("card.account.question.this", cli.V{"amount": amount})
+		next = "card.account.becomes.full"
+	}
 	ask.Question = strings.Join(append(lines, w.Line("card.account.call", cli.V{"payee": payee}), question), "\n")
 	ask.Facts = leadFacts(ask.Facts, item)
-	if !unknown {
-		ask.Next = strings.TrimSpace(ask.Next + " " + w.Line("card.account.replaces", nil))
-	}
+	ask.Next = strings.TrimSpace(ask.Next + " " + w.Line(next, nil))
 }
 
 // leadFacts is facts with what is bought, and from whom, ahead of it.
