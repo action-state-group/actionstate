@@ -123,7 +123,7 @@ var errorInstructionsLeft = map[string]string{
 	"you owe this row: a payment you make rests on your pay check (--check), ": refusedInput,
 	"no payment on check  was sent: run deal settle --deal  --check  --sent b": refusedInput,
 	"--copy is a party's own copy, which carries its private details: give th": refusedInput,
-	"your deal book of  has records after its last checkpoint, and a report r": waitForLog,
+	"Your deal book of  has records after its last checkpoint, and a report r": waitForLog,
 	"give at most two --answer files: each party's answer to your request (`d": refusedInput,
 	"give each party's copy that opened the case (--copy) or its answer to yo": refusedInput,
 	"--decided-by is empty: give the deciding record's id `deal ruling check`": refusedInput,

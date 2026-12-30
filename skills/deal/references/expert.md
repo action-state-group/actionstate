@@ -15,9 +15,9 @@ This one is yours to run when Purchase step 11
 
 `deal settlement --deal ID` and `deal report --deal ID` read your book only
 up to its last checkpoint, and refuse a book with records after it. Run
-`deal tick`: if it prints `state: not_due`, wait until the `due` time it
-prints and run it again (the scheduled cadence does this by itself every 5
-minutes). Then run the report again.
+`deal tick --unless-scheduled`, then the report again. It never prints
+`not_due`: while the schedule runs it checkpoints your books on this computer
+and contacts no one.
 
 `deal settlement --deal ID` gives each payment row's check on both sides'
 legs you hold. On a deal whose other side keeps no signed records, it says

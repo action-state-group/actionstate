@@ -195,3 +195,42 @@ func TestAQuietPurchaseIsWitnessedByTheNextScheduledSend(t *testing.T) {
 	deliver(t, p, cadenceSize(t, p), key)
 	assert.Equal(t, "witnessed", state())
 }
+
+// A finished deal, weeks later, with a record after its last checkpoint and the
+// schedule running: the command a report's refusal names covers its book, so
+// the same report is then made (actionstate#4311).
+func TestAWeeksOldFinishedDealIsCoveredWhileTheScheduleRuns(t *testing.T) {
+	endpoint, connections := countingWitness(t)
+	public, key, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	var p cli.Profile
+	dealID := noLayerAgreedWith(t, func(o string) string { return o }, func() {
+		p, err = cli.LoadProfile("deal")
+		require.NoError(t, err)
+		p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = endpoint, hex.EncodeToString(public)
+		require.NoError(t, cli.SaveProfile(p, true))
+		scheduleSent(t, time.Minute)
+	})
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`)))
+	require.Equal(t, "pass", check["verdict"], "%v", check)
+	id := check["check_id"].(string)
+	dealRun(t, "settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+	clockAt(t, cli.Clock().Add(10*time.Minute))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	deliver(t, p, cadenceSize(t, p), key)
+
+	clockAt(t, cli.Clock().Add(30*24*time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	deliver(t, p, cadenceSize(t, p), key)
+	withSession(t, func(s *dealSession) { require.NoError(t, s.recordScheduledSend(t.Context(), cli.Clock())) })
+	dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=not_met", "--out", filepath.Join(t.TempDir(), "s.json"))
+	require.Contains(t, v1Err(t, "report", "--deal", dealID), "after its last checkpoint")
+	ticks, sent := cadenceTicks(t), connections.Load()
+
+	out := dealRun(t, "tick", "--unless-scheduled")
+	assert.Equal(t, "scheduled", out["state"], "%v", out)
+	assert.NotNil(t, dealRun(t, "report", "--deal", dealID)["report"])
+	assert.Equal(t, ticks, cadenceTicks(t))
+	assert.Equal(t, sent, connections.Load(), "no one was contacted")
+}

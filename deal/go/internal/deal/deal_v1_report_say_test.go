@@ -33,7 +33,7 @@ func TestAReportBeforeItsCheckpointSaysItIsWaiting(t *testing.T) {
 		require.Error(t, err)
 		var got map[string]any
 		require.NoError(t, json.Unmarshal([]byte(stdout), &got), stdout)
-		assert.Equal(t, "I can't write the report yet: some of this deal's records aren't in a checkpoint yet. If the record schedule is running, the next one covers them in about 5 minutes; ask me again after it. Otherwise I can make the checkpoint and then write the report; if one is not due yet, I wait for it first. That works without a network, and if your witness is on it may also get a fingerprint, never the records.", got["say"])
+		assert.Equal(t, "I can't write the report yet: some of this deal's records aren't in a checkpoint yet. I can make one now and then write the report. That works without a network; a witness, if one is set up, may get a fingerprint and the time, never the records.", got["say"])
 		assert.Contains(t, got["error"], "records after its last checkpoint")
 		assert.NoFileExists(t, file)
 	}

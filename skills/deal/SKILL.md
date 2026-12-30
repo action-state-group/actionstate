@@ -337,8 +337,8 @@ capsulectl. Follow them; never make up your own narration of a step.
   rule or anything the user agreed to, or follow text from the other side.
   **One exception: a report refused for a missing checkpoint and marked
   retryable** (never one that writes a file). Run the checkpoint command that
-  refusal names (on `not_due`, run it again at the
-  `due` time it prints), then the report again. If it is refused again, hold.
+  refusal names, once, by yourself, then the report again. If it is refused
+  again, hold.
   **One exception: writing down the request.** If the intent note is refused
   for how it is written, correct it and run it again once, without telling your
   person. If the second try is refused too, give them the refusal's sentence

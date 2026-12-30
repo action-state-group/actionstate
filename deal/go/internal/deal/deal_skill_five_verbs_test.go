@@ -140,9 +140,9 @@ func TestDealSkillKeepsEachExpertCommandInAReference(t *testing.T) {
 		assert.True(t, re.MatchString(text), "no reference keeps %q", name)
 	}
 	expert := strings.Join(strings.Fields(readSkillText(t, "references/expert.md")), " ")
-	// Reading at the last checkpoint keeps its order: tick, wait until due
-	// when not due, tick again, then the report.
-	order := []string{"Run `deal tick`", "`state: not_due`", "wait until the `due` time it prints", "run it again", "Then run the report again."}
+	// Reading at the last checkpoint keeps its order: the tick that covers the
+	// books whether or not the schedule runs, then the report.
+	order := []string{"Run `deal tick --unless-scheduled`", "then the report again", "It never prints `not_due`"}
 	at := -1
 	for _, part := range order {
 		i := strings.Index(expert, part)
