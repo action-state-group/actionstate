@@ -13,15 +13,23 @@ conversation, not an obligation a dispatch path must satisfy before acting.
 **What runs this pack today.** `capsule-engine-py packs propose` reads the pack
 and a corpus and prints a measurability report: for each row, whether your
 corpus carries what a check of that row would need. It reads two things, the
-pack directory and a JSONL file with one unit per line shaped
-`{"messages": [...]}`, plus the unit field that identifies a repeat entity
-(here `task_id`). It writes the report to standard output and nothing else.
+pack directory and a JSONL file with one unit per line, shaped
+`{"task_id": "...", "messages": [{"role": "...", "content": "..."}]}`,
+where `task_id` identifies a repeat entity. It writes the report to
+standard output and nothing else.
 
 **What does not run it.** Nothing here scores this pack's rows with a model.
 The judge in this repository,
 [`judge/`](https://github.com/action-state-group/actionstate/tree/main/judge),
 judges the compiled criteria of its own outcome packs; this pack has none, so
 `judge/` does not run it. Do not report a verdict for any row.
+
+To have a model judge your conversations, write your own outcome pack with the
+[`outcome-pack-author`](https://github.com/action-state-group/actionstate/blob/main/skills/outcome-pack-author/SKILL.md) skill in this
+repository; `judge/` runs those on conversations recorded in an evidence book,
+not on this JSONL file. Putting your conversations in a book takes a reader for
+your own logs, as
+[`tau2_reader.py`](https://github.com/action-state-group/actionstate/blob/main/examples/quickstart/tau2_reader.py) is for tau2 logs.
 
 Install and run:
 
