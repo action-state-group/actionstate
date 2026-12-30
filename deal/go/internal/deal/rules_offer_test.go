@@ -370,7 +370,7 @@ func TestTheChangedRulesVersionIsSaidOnce(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
 	dir := t.TempDir()
 	say := func(id string) *rulesNow {
-		now, err := changedRules(w, dir, buyerPin(t, id), dealRoleBuyer)
+		now, err := changedRules(w, dir, rolePin(t, dealRoleBuyer, id), dealRoleBuyer)
 		require.NoError(t, err)
 		return now
 	}
@@ -393,7 +393,7 @@ func TestEachSideNotesItsOwnPinnedVersion(t *testing.T) {
 	dir := t.TempDir()
 	for range 2 {
 		for role, id := range map[string]string{dealRoleBuyer: "asg/everyday/0.3.13", dealRoleSeller: "asg/everyday/0.4.0"} {
-			now, err := changedRules(w, dir, buyerPin(t, id), role)
+			now, err := changedRules(w, dir, rolePin(t, role, id), role)
 			require.NoError(t, err)
 			assert.Nil(t, now, role)
 		}
@@ -413,7 +413,7 @@ func TestEachSideNotesItsOwnPinnedVersion(t *testing.T) {
 func TestARefusedPinSaysNothing(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
 	dir := t.TempDir()
-	_, err := changedRules(w, dir, buyerPin(t, "asg/everyday/0.3.13"), dealRoleBuyer)
+	_, err := changedRules(w, dir, rolePin(t, dealRoleBuyer, "asg/everyday/0.3.13"), dealRoleBuyer)
 	require.NoError(t, err)
 	wrong := buyerPin(t, "asg/everyday/0.3.13")
 	wrong.Roles = map[string]cli.ProfileRulesRole{dealRoleBuyer: {
@@ -422,8 +422,28 @@ func TestARefusedPinSaysNothing(t *testing.T) {
 	now, err := changedRules(w, dir, wrong, dealRoleBuyer)
 	require.NoError(t, err)
 	assert.Nil(t, now)
-	now, err = changedRules(w, dir, buyerPin(t, "asg/everyday/0.4.0"), dealRoleBuyer)
+	now, err = changedRules(w, dir, rolePin(t, dealRoleBuyer, "asg/everyday/0.4.0"), dealRoleBuyer)
 	require.NoError(t, err)
 	require.NotNil(t, now)
 	assert.Equal(t, "0.3.13", now.From)
+}
+
+// rolePin pins one version for a side the way setup.md does, under roles.
+func rolePin(t *testing.T, role, id string) cli.ProfileRulesChecker {
+	t.Helper()
+	p := buyerPin(t, id)
+	p.Roles = map[string]cli.ProfileRulesRole{role: {Pack: id, DefinitionDigest: p.DefinitionDigest}}
+	return p
+}
+
+// With no roles and no --pack the checker is sent no pin: a digest of another
+// version is a refused check, not a change to say.
+func TestAPinTheCheckerNeverHearsSaysNothing(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	dir := t.TempDir()
+	for _, id := range []string{"asg/everyday/0.4.0", "asg/everyday/0.3.13"} {
+		now, err := changedRules(w, dir, buyerPin(t, id), dealRoleBuyer)
+		require.NoError(t, err)
+		assert.Nil(t, now, id)
+	}
 }

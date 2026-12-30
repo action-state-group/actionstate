@@ -107,11 +107,7 @@ func checkedPack(all []pack.Pack, rules cli.ProfileRulesChecker, role string) (p
 		if len(digests) == 0 {
 			return pack.Pack{}, false, nil
 		}
-		load := pack.LoadEveryday040
-		if role == dealRoleSeller {
-			load = pack.LoadSeller015
-		}
-		own, err := load()
+		own, err := defaultPack(role)
 		if err != nil {
 			return pack.Pack{}, false, err
 		}
@@ -384,7 +380,7 @@ type rulesNow struct {
 // one the last check saw, says so. The first check of a family only notes it.
 func changedRules(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesNow, error) {
 	pinned, _, found, err := pinnedAndNewest(rules, role)
-	if err != nil || !found {
+	if err != nil || !found || !checkerHears(rules, pinned, role) {
 		return nil, err
 	}
 	offers, err := readRulesOffers(dir)
@@ -409,6 +405,25 @@ func changedRules(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role
 	}
 	say := w.Line("say.rules_offer.now", cli.V{"new": to, "old": from, "kind": familyWords(w, family, role)})
 	return &rulesNow{From: from, To: to, Say: say}, nil
+}
+
+// checkerHears reports whether the check really runs pinned. With no roles and
+// no --pack the checker is sent no pin and runs the side's default, so another
+// pinned digest is a check it refuses, not a version in use.
+func checkerHears(rules cli.ProfileRulesChecker, pinned pack.Pack, role string) bool {
+	if len(rules.Roles) > 0 || packFlag(rules.Command) != "" {
+		return true
+	}
+	own, err := defaultPack(role)
+	return err == nil && own.ID == pinned.ID
+}
+
+// defaultPack is the pack the checker runs for a side it is sent no pin for.
+func defaultPack(role string) (pack.Pack, error) {
+	if role == dealRoleSeller {
+		return pack.LoadSeller015()
+	}
+	return pack.LoadEveryday040()
 }
 
 // familyWords names the rules of a family, by the side they belong to.
