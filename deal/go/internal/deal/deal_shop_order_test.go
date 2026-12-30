@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -161,11 +162,40 @@ func TestShopGoMarkNotWritten(t *testing.T) {
 	out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, shopSentArgs(dealID, check)...)...)
 	require.NoError(t, err, out)
 	assert.Contains(t, out, "warning: the payment is recorded as sent")
+	assert.Contains(t, out, "Order nothing, do not record this payment as settled")
+	assert.NotContains(t, out, "--status settled")
 	require.NotNil(t, sendRow(t, dealID, digest))
 	before := len(w.requests)
 	_, err = invoke(t, "", orderArgs(t, hold, check, shopPeople)...)
 	require.Error(t, err)
 	assert.Len(t, w.requests, before)
+}
+
+// The next step of a test payment at a test shop is the order, with a command
+// that works as printed, and nothing where deal shop order would refuse it.
+func TestShopSentNamesTheOrder(t *testing.T) {
+	order := regexp.MustCompile(`deal shop order --hold (\S+) --check (\S+) --input`)
+
+	_, hold, dealID, check := shopChecked(t)
+	next := dealRun(t, shopSentArgs(dealID, check)...)["next"].(string)
+	named := order.FindStringSubmatch(next)
+	require.NotNil(t, named, next)
+	assert.Equal(t, hold, named[1])
+	assert.NotContains(t, next, "--status settled")
+	assert.Equal(t, shopPlaced, ordered(t, named[1], named[2])["result"])
+
+	// The order exists already, so the payment is recorded next.
+	t.Run("order number known", func(t *testing.T) {
+		_, _, dealID, _ := shopChecked(t)
+		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, `"payment_ref_after_payment":true`, `"payment_ref":"T-77"`, 1)))["check_id"].(string)
+		assert.Contains(t, dealRun(t, shopSentArgs(dealID, check)...)["next"], "--status settled")
+	})
+	t.Run("no folder", func(t *testing.T) {
+		newTestShop(t)
+		_, dealID := shopAgreed(t)
+		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, shopPay))["check_id"].(string)
+		assert.Contains(t, dealRun(t, shopSentArgs(dealID, check)...)["next"], "--status settled")
+	})
 }
 
 // A cart that is not what was approved leads to no order request.
