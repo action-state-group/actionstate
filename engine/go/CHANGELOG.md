@@ -7,7 +7,7 @@ and `portedDefinitions` (`guard/engine.go`).
 
 ## 0.52.1 — 2026-12-30
 
-Pack list and definition list: unchanged since 0.50.1. The company releases 0.51.0 and 0.52.0 tagged this module but their programs were built with 0.50.1.
+Pack list and definition list: unchanged since 0.50.1. The programs of the company release 0.52.0 were built with 0.50.1; this version is the first tag for programs to take with the changes below.
 
 ### Changed (capsule-engine, Go): it says which program it is, and where a Python command is
 
