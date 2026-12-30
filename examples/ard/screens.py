@@ -345,6 +345,33 @@ def limit_line(limits: Limits, pack_ceilings: list[int]) -> str:
 #: The limit dialog's yes button (ard_set_limit).
 LIMIT_YES = "Set limit"
 
+#: The strict rule's dialog (ard_set_card_rule, actionstate#2036): a rule of hers, said as one, never a fault of a card.
+CARD_RULE_TITLE = "Strict History card rule"
+CARD_RULE_ON_YES, CARD_RULE_OFF_YES = "Require it", "Stop requiring it"
+CARD_WAIT_YES = "Wait for it"
+#: What a purchase says under the rule, before the payment question.
+CARD_RULE_LINE = "Your strict rule asks for a History card stamped after you asked to buy."
+
+
+def card_rule_question(on: bool) -> tuple[str, str, str]:
+    """The title, question and yes button that set or drop the strict rule."""
+    if on:
+        return (CARD_RULE_TITLE, "Require a History card stamped after you ask to buy? Each purchase then waits for the "
+                "seller's next scheduled time-stamp, up to 2.5 minutes, and buys nothing if none comes.", CARD_RULE_ON_YES)
+    return (CARD_RULE_TITLE, "Stop requiring a History card stamped after you ask to buy?", CARD_RULE_OFF_YES)
+
+
+def card_wait_question(seller: str) -> tuple[str, str, str]:
+    """The title, question and yes button shown before a purchase waits under the strict rule: a chat shows a step's
+    lines only when it ends, so the reason is on screen before the wait starts (Sherlock on #3342)."""
+    return (CARD_RULE_TITLE, f"{CARD_RULE_LINE} {seller} is asked for one now, and nothing new shows while you wait for "
+            "its next scheduled time-stamp, up to 2.5 minutes.", CARD_WAIT_YES)
+
+
+def card_rule_line(on: bool) -> str:
+    return "Your strict History card rule is on." if on else "Your strict History card rule is off."
+
+
 #: What each limit is called in its dialog, and what it does.
 _LIMIT_WORDS = {
     "per_order": ("per-order limit", "An order that costs more waits for your OK."),

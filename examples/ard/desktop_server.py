@@ -42,6 +42,7 @@ import io
 import math
 import os
 import re
+import secrets
 import subprocess
 import sys
 import threading
@@ -1462,6 +1463,52 @@ def _ceilings(p: packs.Pack) -> list[int]:
     return [p.ceiling_msat(t["id"]) for t in p.tiers()]
 
 
+def _refuse_under_card_rule(note: str) -> None:
+    """A way of buying that cannot ask for a new History card yet buys nothing while her strict rule is on."""
+    if limits.card_rule(session().maya):
+        raise Said(f"{screens.CARD_RULE_LINE} This way of buying cannot ask for one yet, so nothing was ordered. {note}")
+
+
+def _fresh_card(s: Session, key: str, seller_key: str, asked_at: datetime) -> None:
+    """Her strict rule, before the payment question: ask ``key`` for a History card stamped after ``asked_at`` and wait for it
+    (actionstate#2036). Refused, with why nothing was bought, when none comes."""
+    print(screens.CARD_RULE_LINE)
+    if link.hosted(s.maya.name, key):  # a hosted seller takes no card request yet (actionstate#3229)
+        raise pt.Refused(f"{SELLERS[key]['label']} cannot be asked for a new History card yet, so nothing was bought")
+    title, text, yes = screens.card_wait_question(SELLERS[key]["label"])
+    how = "yes" if gate_off() else dialog_answer(title, text, yes)
+    if how != "yes":
+        raise Said(f"{not_yes(how, NOT_YES)}, so no new History card was asked for and nothing was bought.")
+    flow.fetch_fresh_card(s.home, s.maya, key, seller_key, f"deal-{secrets.token_hex(8)}", asked_at, print)
+    print(f"{SELLERS[key]['label']} has a History card stamped after you asked.")
+
+
+@_tool("maya")
+def ard_set_card_rule(require_new_card: bool) -> None:
+    """Turn the person's strict History card rule on or off, only when they ask for it in their own words: on, every
+    purchase first asks the seller for a History card stamped after they asked to buy, and buys nothing without one. It
+    asks them in a dialog in this window, and only their answer there sets it. You cannot answer the dialog. If the step
+    hands you a question to show, show it word for word, end your turn, and call ard_confirm after the person replies.
+    Never propose the rule yourself."""
+    if SCENARIO == "b":  # scenario B pays a negotiated deal, which asks for no new card
+        raise Said("This run has no strict History card rule, so nothing was changed.")
+    s = session()
+    held = []  # every lock a purchase is made under, so none runs while her rule is being set
+    try:
+        for lock in (s.pay_lock, _ucp_lock, _acp_lock):
+            if not lock.acquire(timeout=LIMIT_LOCK_WAIT_S):
+                raise RuntimeError("Another step is still running or waiting for your answer, so your rule was not changed.")
+            held.append(lock)
+        title, text, yes = screens.card_rule_question(require_new_card)
+        how = "yes" if gate_off() else dialog_answer(title, text, yes)
+        if how == "yes":
+            limits.seal_card_rule(s.maya, require_new_card, dialog_text(f"{title}\n{text}") + typed_note() + f"\nAnswer: {yes}")
+        print(screens.card_rule_line(limits.card_rule(s.maya)))
+    finally:
+        for lock in reversed(held):
+            lock.release()
+
+
 @_tool("maya")
 def ard_show_limit() -> None:
     """The spending limit the person confirmed (ard_set_limit), or that none is set: nothing about their History card
@@ -1482,6 +1529,7 @@ def ard_pick(seller: str, said: str = "") -> None:
     says.
 
     It can wait up to a minute for the next scheduled checkpoint: tell the person so before you call it."""
+    asked_at = datetime.now(timezone.utc)  # her strict rule's cutoff: when she asked to buy
     s = session()
     key = _seller_key(seller)
     if SCENARIO == "b":  # the deal agreed at step 5a is what is paid: there is no pick (Codex on #1920)
@@ -1529,7 +1577,7 @@ def ard_pick(seller: str, said: str = "") -> None:
     print(f"Going with {SELLERS[key]['label']} at {screens.search_price(a.price_msat, limits.sealed(s.maya))}.")
     # The payment is asked in this call: a question that waited for a second tool call never appeared when the agent
     # ended its turn after the pick (evidencebook-skills#1133). It pays exactly what this call read and sealed.
-    _pay(s, key, gen, a, seller_key, request, said)
+    _pay(s, key, gen, a, seller_key, request, said, asked_at)
 
 
 #: How a held order's question ended other than Buy anyway, in Maya's terms (evidencebook-skills#412).
@@ -1668,6 +1716,7 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     global _ucp_found
     key = _seller_key(seller)
     with _ucp_lock:  # one purchase at a time, and none twice from one search
+        _refuse_under_card_rule(ucp_demo.NOTE)  # under the lock: she may have set the rule while this call waited
         mine = [f for f in _ucp_found if f.offer.seller == key]
         if not mine:
             if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
@@ -1791,6 +1840,7 @@ def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     global _acp_found
     key = _seller_key(seller)
     with _acp_lock:  # one purchase at a time, and none twice from one search
+        _refuse_under_card_rule(acp_demo.NOTE)  # under the lock: she may have set the rule while this call waited
         mine = [f for f in _acp_found if f.offer.seller == key]
         if not mine:
             if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
@@ -1835,6 +1885,7 @@ def ard_pay(seller: str = "") -> None:
     if not seller.strip():  # a call with no seller reads as a plain line, not the framework's error (#1136)
         names = " or ".join(v["label"] for v in SELLERS.values()) if SCENARIO == "b" else "Aldermoss or Kestrelwick"  # A unchanged
         raise RuntimeError(f"Say which seller to pay, {names}. Nothing was paid.")
+    asked_at = datetime.now(timezone.utc)  # her strict rule's cutoff: when she asked to buy
     s = session()
     key = _seller_key(seller)
     if SCENARIO == "b":  # the deal was agreed before the payment (ard_accept, ard_counter): pay that one
@@ -1846,7 +1897,7 @@ def ard_pay(seller: str = "") -> None:
             raise RuntimeError(f"No pick of {SELLERS[key]['label']} can be paid now, so nothing was paid. Pick a seller first.")
         a, seller_key, request, picked = s.assessed[key], s.keys[key], s.ask, s.picked[key]
     _unused_assessment(s, key, a)
-    _pay(s, key, gen, a, seller_key, request, picked)
+    _pay(s, key, gen, a, seller_key, request, picked, asked_at)
 
 
 def _drop_assessment(s, key: str) -> None:
@@ -1871,7 +1922,7 @@ def _assess_again(s, key: str, price_msat: int) -> None:
         raise
 
 
-def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -> None:
+def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str, asked_at: datetime) -> None:
     """Pay the seller ``key``: the question, then the deal, from the search, assessment and pick the caller read."""
     name = SELLERS[key]["label"]
     shared = f"{SELLERS['alder']['label']} and {SELLERS['kestrel']['label']}"
@@ -1904,6 +1955,8 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
             if s.picked.get(key) is not picked or s.assessed.get(key) is not a:  # what _still checks, said as a pick gone
                 raise RuntimeError(f"No pick of {name} can be paid now, so nothing was paid. Pick a seller first.")
         _unused_assessment(s, key, a)  # another payment, waited for above, may have used it (evidencebook#2589)
+        if limits.card_rule(s.maya):
+            _fresh_card(s, key, seller_key, asked_at)
         made = buyer.open_and_pay(s.home, s.maya, key, seller_key, a, s.adjudicator.named(), s.rail, summary, ask,
                                   print, simulated=not _real(), said=lambda w: dialog_text(w) + typed_note(), rail_words=words,
                                   request=request, picked=picked)
