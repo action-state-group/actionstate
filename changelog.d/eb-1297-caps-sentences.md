@@ -1,1 +1,0 @@
-- The older-deal guide says a limit over a week is checked against earlier payments only when the pinned check compares one; the deal skill's documented setup compares none.

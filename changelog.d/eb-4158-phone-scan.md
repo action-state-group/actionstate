@@ -1,1 +1,0 @@
-- The deal record checks in Go, Python and Rust no longer take a build's own version, or a payment reference that mixes letters and digits, for a phone number (#4158). A phone number in free text is refused as before.

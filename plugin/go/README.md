@@ -32,16 +32,16 @@ still name capsule-cli's assets and attestations.
 
 ## Install a release
 
-The block below installs `actionstate/v0.51.0`.
+The block below installs `actionstate/v0.52.0`.
 
-**These plugins are built for capsulectl v0.1.29.** The block installs v0.1.29 as `~/.local/bin/capsulectl`, replacing one you have there; paste it whole into bash or zsh. It ends with `v0.51.0 installed.`; to keep `capsulectl` on your PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. It needs `curl`; checking the build attestations also needs `gh` 2.51 or later.
+**These plugins are built for capsulectl v0.1.32.** The block installs v0.1.32 as `~/.local/bin/capsulectl`, replacing one you have there; paste it whole into bash or zsh. It ends with `v0.52.0 installed.`; to keep `capsulectl` on your PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. It needs `curl`; checking the build attestations also needs `gh` 2.51 or later.
 
 ```bash
 bash <<'INSTALL' && export PATH="$HOME/.local/bin:$PATH"
 {
 set -euo pipefail
-trap 'rc=$?; if [ "$rc" != 0 ]; then echo "INSTALL FAILED (exit $rc): v0.51.0 is NOT installed completely. See the error above, fix it, and run the block again." >&2; fi' EXIT
-V=v0.51.0 C=v0.1.29
+trap 'rc=$?; if [ "$rc" != 0 ]; then echo "INSTALL FAILED (exit $rc): v0.52.0 is NOT installed completely. See the error above, fix it, and run the block again." >&2; fi' EXIT
+V=v0.52.0 C=v0.1.32
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) P=linux-amd64 ;; Linux-aarch64|Linux-arm64) P=linux-arm64 ;; Darwin-arm64) P=darwin-arm64 ;;
   *) echo "no build for $(uname -s)-$(uname -m)" >&2; exit 1 ;;
@@ -102,13 +102,13 @@ fi
 
 "$CTL" --version
 "$CTL" plugin ls
-echo "v0.51.0 installed."
+echo "v0.52.0 installed."
 echo "Tell your agent: My purchase rules pack is $PACK"
 } </dev/null
 INSTALL
 ```
 
-Expect: each plugin install prints `"version":"v0.51.0","version_check":"matches capsulectl v0.1.29"`, `--version` prints `capsulectl v0.1.29`, and `plugin ls` shows nothing under `refused` or `presentations_refused`.
+Expect: each plugin install prints `"version":"v0.52.0","version_check":"matches capsulectl v0.1.32"`, `--version` prints `capsulectl v0.1.32`, and `plugin ls` shows nothing under `refused` or `presentations_refused`.
 
 Another release of `actionstate/vX.Y.Z`: change `V`, and `C` to the core version its release notes name.
 

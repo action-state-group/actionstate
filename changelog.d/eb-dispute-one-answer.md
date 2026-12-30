@@ -1,1 +1,0 @@
-- The dispute readiness pack's contract requires, for the merchant side of 13.1, 13.3 and 13.7, one row: one whole answer is held. Until now those sides had no required row. A side that cannot be checked yet is never met.

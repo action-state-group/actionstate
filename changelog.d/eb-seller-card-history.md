@@ -1,1 +1,0 @@
-- Under the published selling rules, a buyer's History card raises their limit only when it shows history; a card that shows none counts as no card (#3586).

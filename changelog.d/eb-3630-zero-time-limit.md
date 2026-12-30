@@ -1,2 +1,0 @@
-- ARD demo: a commitment whose time limit is zero (`PT0H`) shows it as written, not as "0 hours" (#3630).
-- ARD demo: the lines beside each commitment item follow the merged spec table (no log is called the seller's before it is bound; "original record") (#3630).

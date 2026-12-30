@@ -1,1 +1,0 @@
-- `capsulectl book pack compile` and `engine/go/pack` compile a `scope.kind: disclosure` pack source, with the bytes, refusals and definition digest of `compiler/pack_compile.py` (#4148). The command takes it from the release whose launcher requires this engine.

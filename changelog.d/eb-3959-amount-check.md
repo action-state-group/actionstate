@@ -1,1 +1,0 @@
-- A Mesh payment receipt now says where the payer's node's own check found a settled amount differing from its invoice, as that node's result and not one the page checked (actionstate#3959).

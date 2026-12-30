@@ -1,1 +1,0 @@
-- A Result is no longer built from a recorded response whose record names no responder key as a string: the copy is refused (#4054).

@@ -1,1 +1,0 @@
-- The outcome-pack-author skill names all three example packs, the UK FCA Handbook pack included.

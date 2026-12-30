@@ -1,1 +1,0 @@
-- The ARD demo and its hosted sellers use release set 13 (actionstate v0.51.0).
