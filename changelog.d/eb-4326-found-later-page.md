@@ -1,0 +1,1 @@
+- `deal found-later show --html FILE` writes a purchase, approval or attempt found later as a page for the user: the card's title and lines, in one local file with no script, that does not look like a receipt. The card now says that whether the order went through is not known, unless it was declined or expired (#4326).

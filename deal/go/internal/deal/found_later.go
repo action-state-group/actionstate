@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"reflect"
 	"slices"
 	"sort"
@@ -274,6 +275,10 @@ func (r foundRecord) card() foundCard {
 		lines = append(lines, "To see if you were charged, check your card statement or your Link account.")
 	default:
 		lines = append(lines, "To see if you were charged, check the account you pay from.")
+	}
+	// A declined or expired one already says it was not paid.
+	if r.Status != "declined" && r.Status != "expired" {
+		lines = append(lines, "Whether the order went through: not known")
 	}
 	return foundCard{
 		Title: title,
@@ -684,11 +689,24 @@ func dealFoundLaterListCommand() *cobra.Command {
 }
 
 func dealFoundLaterShowCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "show", Short: "One record found later", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "show", Short: "One record found later, and its page", Long: `One record found later.
+
+--html writes its card as a page to a new file: one local file of your own,
+with no script and no request to anywhere. It is not a receipt: nothing was
+checked before this payment, and there is no copy of it for anyone else.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		source, _ := c.Flags().GetString("source")
 		id, _ := c.Flags().GetString("id")
 		if source == "" || id == "" {
 			return cli.InputError("--source and --id are required")
+		}
+		html, _ := c.Flags().GetString("html")
+		if c.Flags().Changed("html") {
+			if html == "" {
+				return cli.InputError("--html needs the name of a new file")
+			}
+			if _, err := os.Lstat(html); err == nil {
+				return cli.InputError("--html " + html + " already exists: it names a new file")
+			}
 		}
 		return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 			entries, err := s.foundRecordsOf(ctx)
@@ -696,14 +714,29 @@ func dealFoundLaterShowCommand() *cobra.Command {
 				return err
 			}
 			for _, e := range entries {
-				if e.latest.Source == source && e.latest.SourceID == id {
-					return cli.Output(c, foundOutput(e))
+				if e.latest.Source != source || e.latest.SourceID != id {
+					continue
 				}
+				out := foundOutput(e)
+				if html == "" {
+					return cli.Output(c, out)
+				}
+				// The page is drawn from the card this output carries.
+				page, err := foundPageHTML(out["card"].(foundCard))
+				if err != nil {
+					return err
+				}
+				if err := cli.AtomicFile(html, page, false); err != nil {
+					return err
+				}
+				out["html"] = html
+				return cli.Output(c, cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return report(w, nil, html) }))
 			}
 			return cli.InputError("nothing is recorded as found later for " + source + " " + id)
 		})
 	}}
 	cmd.Flags().String("source", "", "Whose list: muse_stripe_link or goose_activity")
 	cmd.Flags().String("id", "", "The row's id in that list")
+	cmd.Flags().String("html", "", "Also write the record's page to this new file (your own copy)")
 	return cmd
 }

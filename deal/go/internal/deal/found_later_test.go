@@ -3,9 +3,15 @@ package deal
 import (
 	"encoding/json"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"html"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func foundAt(s string) time.Time {
@@ -39,6 +45,11 @@ func TestFoundLaterCardPerStatus(t *testing.T) {
 		}
 		card := r.card()
 		n := len(card.Lines)
+		// Said on every row but a declined or expired one, among the unknowns.
+		const order = "Whether the order went through: not known"
+		if said := c.status != "declined" && c.status != "expired"; said != slices.Contains(card.Lines, order) || said && card.Lines[n-6] != order {
+			t.Errorf("%s %s %s: order line %q", c.source, c.observed, c.status, card.Lines)
+		}
 		if card.Title != c.title || card.Lines[0] != "Shop: stickers.example" || card.Lines[1] != c.amount || card.Lines[2] != c.shown ||
 			card.Lines[n-4] != c.date+"Oct 3, 2026 · found Dec 22, 2026" || !strings.Contains(card.Lines[n-1], c.standing) {
 			t.Errorf("%s %s %s: %q %q", c.source, c.observed, c.status, card.Title, card.Lines)
@@ -338,4 +349,70 @@ func TestAuditHostListsDeclinedAndExpiredAsFailedAttempts(t *testing.T) {
 	if len(out["failed_attempts"].([]map[string]any)) != 2 || len(out["unrecorded"].([]map[string]any)) != 0 {
 		t.Errorf("%v", out)
 	}
+}
+
+var foundPageText = regexp.MustCompile(`<(h1|p)>(.*?)</(?:h1|p)>`)
+
+// foundPageWords is the title and every line a page shows, in order, unescaped.
+func foundPageWords(page string) []string {
+	var words []string
+	for _, m := range foundPageText.FindAllStringSubmatch(page, -1) {
+		words = append(words, html.UnescapeString(m[2]))
+	}
+	return words
+}
+
+// assertFoundPage checks that a page says the card and nothing else, runs and
+// fetches nothing, and does not pass for a checked receipt.
+func assertFoundPage(t *testing.T, page string, card foundCard) {
+	t.Helper()
+	want := append(append([]string{card.Title}, card.Lines...), card.Details...)
+	assert.Equal(t, want, foundPageWords(page))
+	assert.Contains(t, page, "<title>"+html.EscapeString(card.Title)+"</title>")
+	assert.Contains(t, card.Title, "found later")
+	assert.Contains(t, page, "default-src 'none'")
+	lower := strings.ToLower(page)
+	for _, no := range []string{"<script", "<link", "<img", "<iframe", "<object", "<a ", "<form", "src=", "href=", "url(", "@import", "http://", "https://",
+		"verified", "receipt", "seal", "✓", "✔", "✅"} {
+		assert.NotContains(t, lower, no)
+	}
+}
+
+func TestFoundLaterPageSaysTheCard(t *testing.T) {
+	for _, source := range []string{foundSourceMuse, foundSourceGoose} {
+		for _, observed := range []string{"approval", "action"} {
+			if source == foundSourceMuse && observed == "action" {
+				continue
+			}
+			for _, status := range []string{"succeeded", "failed", "declined", "expired", "unknown"} {
+				full := testFoundRecord(source, observed, status, "ceiling")
+				bare := full
+				bare.MerchantDomain, bare.AmountMinor, bare.AmountKind, bare.Currency = "", nil, "", ""
+				for _, r := range []foundRecord{full, bare} {
+					require.NoError(t, r.validate())
+					page, err := foundPageHTML(r.card())
+					require.NoError(t, err)
+					assertFoundPage(t, string(page), r.card())
+					words := foundPageWords(string(page))
+					assert.Contains(t, words, "Item: not known")
+					if r.MerchantDomain == "" {
+						assert.Contains(t, words, "Shop: not known")
+						assert.Contains(t, words, "Amount not known")
+					}
+				}
+			}
+		}
+	}
+}
+
+// What a row or the store gives is text on the page, never markup.
+func TestFoundLaterPageEscapes(t *testing.T) {
+	const hostile = `<script src="https://x.example/a.js">alert(1)</script>`
+	r := testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling")
+	r.SourceID = hostile
+	page, err := foundPageHTML(r.card())
+	require.NoError(t, err)
+	assert.NotContains(t, string(page), "<script")
+	assert.Contains(t, string(page), "&lt;script src=&#34;https://x.example/a.js&#34;&gt;")
+	assert.Equal(t, "Muse's id: "+hostile, foundPageWords(string(page))[len(r.card().Lines)+1])
 }
