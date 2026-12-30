@@ -137,6 +137,8 @@ func TestWhatThePersonHoldsAsTheirOwn(t *testing.T) {
 	assert.False(t, personHeld{values: []string{"ann@kettle.example"}}.isOwn("Kettle", false), "an address does not hold a name")
 	slash := personHeld{words: []string{"Refunds via kettle.example"}}
 	assert.NotEmpty(t, slash.ownValuesIn("Exchanges/Refunds via kettle.example"))
+	spaced := personHeld{words: []string{"Buy it from Kettle Shop "}}
+	assert.NotEmpty(t, spaced.ownValuesIn("Buy it from Kettle Shop today."))
 	words := personHeld{words: []string{"Return the parcel to kettle.example for a refund"}}
 	assert.NotEmpty(t, words.ownValuesIn("Return the parcel to kettle.example for a refund"))
 	assert.Empty(t, words.ownValuesIn("Returns go to kettle.example."))

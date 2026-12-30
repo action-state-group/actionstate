@@ -227,7 +227,8 @@ func (h personHeld) ownValuesIn(text string) []string {
 	}
 	// A sentence of theirs the record scan keeps is found as the scan finds it.
 	for _, w := range h.words {
-		if w = strings.TrimSpace(w); len(w) >= 24 && strings.Contains(itemFold.String(text), itemFold.String(w)) {
+		// Counted before trimming, as the scan counts it.
+		if long := len(w) >= 24; long && strings.Contains(itemFold.String(text), itemFold.String(strings.TrimSpace(w))) {
 			out = append(out, w)
 		}
 	}
