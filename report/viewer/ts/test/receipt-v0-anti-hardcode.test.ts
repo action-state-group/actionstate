@@ -452,6 +452,17 @@ describe("review round 1: a phrase stands only for the state that picked it, and
       "verify.earlier_form.checks_witness_not_run is not what the state at",
     );
   });
+  it("an earlier-form checkpoint's line said as the current one's is refused", async () => {
+    const { page, node } = await pageWith(
+      "unilateral",
+      '[data-key="verify.earlier_form.checks_witness_not_run"]',
+    );
+    expect(problemsOf(page)).toEqual([]);
+    node.setAttribute("data-key", "verify.checks_all_witness_not_run");
+    expect(problemsOf(page).join("\n")).toContain(
+      "verify.checks_all_witness_not_run is not what the state at",
+    );
+  });
   it("a seller's payment evidence said the other way than its own verified member is refused", async () => {
     const { page, node } = await pageWith(
       "seller",

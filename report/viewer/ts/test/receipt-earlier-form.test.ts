@@ -2,8 +2,8 @@
 // Runs in node with its own JSDOM document: signed fixtures do not verify
 // under vitest's jsdom environment.
 // actionstate#3722: a receipt under an earlier-form checkpoint never reads
-// "Verified", and says why in the open. The finding is added by hand: the
-// pinned agent-action-capsule release does not emit it yet.
+// "Verified", and says why in the open. The fixtures' checkpoints are the earlier
+// draft's; a current-format one is drawn by taking that finding off.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { JSDOM } from "jsdom";
@@ -20,16 +20,38 @@ vi.mock("@action-state-group/agent-action-capsule", async (original) => {
       ...args: Parameters<typeof actual.buildVerifiedBundleContext>
     ) => {
       const context = await actual.buildVerifiedBundleContext(...args);
-      if (!earlier.on || context.strict === undefined) return context;
-      const claims = context.strict.claims.map((c) =>
-        c.name === "checkpoint"
+      if (context.strict === undefined) return context;
+      const without = (findings: readonly string[]) =>
+        findings.filter((f) => f !== "checkpoint_earlier_form");
+      const claims = context.strict.claims.map((c) => {
+        if (!earlier.on) return { ...c, findings: without(c.findings) };
+        return c.name === "checkpoint"
           ? {
               ...c,
               findings: ["checkpoint_earlier_form"],
               ...(earlier.unchecked ? { status: "withheld" as const } : {}),
             }
-          : c,
-      );
+          : c;
+      });
+      if (!earlier.on) {
+        // The library also carries the finding on the plain claims that rest on the checkpoint.
+        const { intervalCoverage, perRecordMembership } = context.verification;
+        return {
+          ...context,
+          verification: {
+            ...context.verification,
+            intervalCoverage: {
+              ...intervalCoverage,
+              findings: without(intervalCoverage.findings),
+            },
+            perRecordMembership: {
+              ...perRecordMembership,
+              findings: without(perRecordMembership.findings),
+            },
+          },
+          strict: { ...context.strict, claims },
+        } as typeof context;
+      }
       return { ...context, strict: { ...context.strict, claims } };
     },
   };
@@ -61,16 +83,15 @@ describe("a receipt under an earlier-form checkpoint (#3722)", () => {
     "does not say Verified and says why: %s",
     async (name) => {
       earlier.on = false;
-      const before = (await draw(name)).querySelector(
-        ".cv-verification__outcome",
-      )?.textContent;
-      expect(before).toBeDefined();
+      const current = await draw(name);
+      expect(
+        current.querySelector(".cv-verification__outcome")?.textContent,
+      ).toBe("Verified");
+      expect(current.querySelector("[data-earlier-form-why]")).toBeNull();
       earlier.on = true;
       const host = await draw(name);
       const pill = host.querySelector(".cv-verification__outcome");
-      expect(pill?.textContent).toBe(
-        before === "Verified" ? "Checkpointed, earlier form" : before,
-      );
+      expect(pill?.textContent).toBe("Checkpointed, earlier form");
       expect(host.querySelector("[data-earlier-form-why]")?.textContent).toBe(
         WHY,
       );

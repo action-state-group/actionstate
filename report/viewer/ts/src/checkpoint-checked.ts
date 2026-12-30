@@ -13,8 +13,7 @@ import {
 } from "@action-state-group/agent-action-capsule";
 
 // The banner's value for a checkpoint whose signature was checked, signed in the
-// draft -01 claims form (agent-action-capsule#1203). The pinned release does not
-// type it yet.
+// draft -01 claims form (agent-action-capsule#1203).
 const EARLIER_FORM = "earlier-form";
 
 const banneredCheckpoint = (context: VerifiedBundleContext): string =>
