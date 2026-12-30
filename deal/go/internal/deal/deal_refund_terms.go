@@ -227,11 +227,12 @@ func (h personHeld) ownValuesIn(text string) []string {
 	}
 	// A sentence of theirs the record scan keeps is found as the scan finds it.
 	for _, w := range h.words {
-		// Counted before trimming, as the scan counts it; what is found is
-		// what is refused.
-		long, bare := len(w) >= 24, strings.TrimSpace(w)
-		if long && strings.Contains(itemFold.String(text), itemFold.String(bare)) {
-			out = append(out, bare)
+		// Both forms the scan keeps, each counted by its own length
+		// (localValuesBut).
+		for _, form := range []string{w, strings.TrimSpace(w)} {
+			if len(form) >= 24 && strings.Contains(itemFold.String(text), itemFold.String(form)) {
+				out = append(out, form)
+			}
 		}
 	}
 	return out
