@@ -325,7 +325,7 @@ cp "$wc/terms.json" "$wc/repo/terms.json" && wc_git add . && wc_git commit -qm c
 wc_case "pre-push word check: a list file inside the repository is refused" 1 'outside the repository' \
   LEAK_LINT_TERMS_FILE="$wc/repo/terms.json"
 rm -rf "$wc"
-check_plan "pre-push: a Go file runs antislop (actionstate#4279)" 'antislop: base=$(git merge-base HEAD origin/main) && python3 scripts/antislop.py check --base' judge/go/x.go
+check_plan "pre-push: a Go file runs antislop (actionstate#4279)" 'antislop: base=$(git merge-base HEAD origin/main) && python3 scripts/antislop.py check --base "$base"' judge/go/x.go
 check_plan "pre-push: antislop's baseline alone runs antislop" 'antislop: ' scripts/antislop-baseline.json
 prepush_plan "pre-push: the judge module's own checks run before what its change only reaches" \
   'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check|antislop' judge/go/x.go
