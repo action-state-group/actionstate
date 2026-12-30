@@ -57,6 +57,7 @@ func TestANumberWithAFingerprintIsStillRefused(t *testing.T) {
 		fp + " 4111111111111111", "sha256:" + fp + " call +14155550134", "GB29NWBK60161331926819 " + fp,
 		fp + "4111111111111111", "4111111111111111" + fp[:40], strings.Repeat("7", 64),
 		fp + "/482913", fp + "／482913", fp + "％2F482913", fp + " ４８２９１３",
+		fp + "@example.org", "sha256@example.org " + fp,
 	} {
 		assert.Equal(t, value, withoutFingerprints(value))
 		id := dealWithCondition(t, value)

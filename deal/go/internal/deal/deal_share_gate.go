@@ -731,6 +731,7 @@ var (
 	gateAlnum       = regexp.MustCompile(`[0-9A-Za-z]+`)
 	gateFingerprint = regexp.MustCompile(`^[0-9A-Fa-f]{64}$`)
 	gateAnyDigit    = regexp.MustCompile(`\p{Nd}`)
+	gateSHA256Name  = regexp.MustCompile(`(?i)sha256`)
 )
 
 // withoutFingerprints is a condition's value with its file fingerprints (64
@@ -744,12 +745,12 @@ func withoutFingerprints(v string) string {
 		if gateFingerprint.MatchString(token) && strings.ContainsAny(token, "abcdefABCDEF") {
 			return ";"
 		}
-		if strings.EqualFold(token, "sha256") {
-			return ""
-		}
 		return token
 	})
-	if gateAnyDigit.MatchString(foldText(foldText(rest))) {
+	// "sha256" names the fingerprint's kind, and an "@" may make an address
+	// of what stands before it.
+	read := gateSHA256Name.ReplaceAllString(foldText(foldText(rest)), "")
+	if gateAnyDigit.MatchString(read) || strings.Contains(read, "@") {
 		return v
 	}
 	return rest
