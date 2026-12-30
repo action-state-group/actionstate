@@ -877,7 +877,7 @@ the digest could try each likely content against it.
   one (`report.checkReceiptBundle`), whatever a verifier says of the member.
 - `xdealv1.CheckAuthorizations` refuses a journal in which two records share a nonce or a
   `verbatim_commitment`.
-- A record sent whole (an offer, a sent message, a decline, a cancellation, an approval notice;
+- A record sent whole (an offer, a sent message, a decline, a cancellation, an approval statement;
   section 7) is exempt. Its content
   leaves with it, so its digest tells nobody anything the record does not.
 - The citation stays a plain digest ref, and the lookup in the holder's journal is unchanged, as
@@ -896,13 +896,13 @@ in the journal and `ruling` carry no `seen`.
 
 ## 7. Records sent whole
 
-An offer, a sent message, a decline, a cancellation and an approval notice leave the shelf whole. Each is sealed twice: as a journal
+An offer, a sent message, a decline, a cancellation and an approval statement leave the shelf whole. Each is sealed twice: as a journal
 book record whose payload commitment is the record digest, and as a standalone Capsule appended to
 no log, with `action_id` `"<deal_id>/sent"` (for a `sent_message`, `"<conversation>/sent"`, since
 there may be no deal yet), `action_type` `fyi`, no chain, no `references`,
 no `evidence_record_header`, and the record as its payload, so its `agent_input_digest` is the
 record digest. It travels as `{"record": <the Capsule>, "agent_input": <the record>}`, with
-`public_key` for an ML-DSA signer (below). An approval notice's pair may also carry
+`public_key` for an ML-DSA signer (below). An approval statement's pair may also carry
 `person_signatures`, person signatures beside the record as Person Signature v0 defines them
 (agent-action-capsule `spec/person-signature-v0.md`, section 5); no other sent pair does. The
 notice is the same record whoever signs it: a person signature is added beside it and changes no
@@ -1030,7 +1030,7 @@ certifies what the approval already says, no more: on a `user` approval, the per
 on an `agent_card` approval, that the person answered the card the agent composed, which, as in
 x-deal-v0 §6 rule 6, is not consent in the person's own words.
 
-An approval notice (section 5) authorizes nothing: no act rests on it, and it is not the person's
+An approval statement (section 5) authorizes nothing: no act rests on it, and it is not the person's
 signature this section asks for, whether or not a person signature travels with it.
 
 **The first-act gate** (Steven, `docs/design/461-deal-profile.md` §7.1 and §7.2). A party's first

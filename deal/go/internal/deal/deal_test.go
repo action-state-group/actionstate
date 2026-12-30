@@ -798,7 +798,7 @@ func TestADifferenceSealedWithTheKeyReadsInWords(t *testing.T) {
 	assert.Equal(t, "a_b", inWords(dealDifference{Field: "item", Text: "a_b"}))
 }
 
-// buyerNotice is the file of an approval notice about the buyer's agreement,
+// buyerNotice is the file of an approval statement about the buyer's agreement,
 // sealed by the selected profile. No command writes one yet (#4283).
 func buyerNotice(t *testing.T, dealID, buyerAgreement, says string) string {
 	t.Helper()
@@ -841,7 +841,7 @@ func TestTheSellerKeepsAnApprovalNotice(t *testing.T) {
 	require.NoError(t, err)
 	var verified map[string]any
 	require.NoError(t, json.Unmarshal([]byte(out), &verified))
-	assert.Equal(t, "approval notice", verified["sent"], "%v", verified)
+	assert.Equal(t, "approval statement", verified["sent"], "%v", verified)
 	withSession(t, func(s *dealSession) {
 		store, err := s.dealStore(t.Context())
 		require.NoError(t, err)
@@ -854,7 +854,8 @@ func TestTheSellerKeepsAnApprovalNotice(t *testing.T) {
 	})
 
 	h.seller.act(t)
-	assert.Contains(t, v1Err(t, "receive", notice), "their agreement")
+	refused := v1Err(t, "receive", notice)
+	assert.Contains(t, refused, "A statement about the person's approval came in and was refused: their agreement")
 	dealRun(t, "receive", buyerAgree)
 	page := func() string {
 		path := filepath.Join(t.TempDir(), "page.html")
@@ -862,7 +863,7 @@ func TestTheSellerKeepsAnApprovalNotice(t *testing.T) {
 		return withoutViewerRuntime(mustRead(t, path))
 	}
 	before := page()
-	assert.Contains(t, before, "○ Nothing was sent about the person")
+	assert.Contains(t, before, "○ This copy holds no accepted statement about the person")
 	assert.Contains(t, before, "That does not mean the person did not approve.")
 
 	got := dealRun(t, "receive", notice)
@@ -872,7 +873,7 @@ func TestTheSellerKeepsAnApprovalNotice(t *testing.T) {
 	assert.Contains(t, after, "says the person approved this payment, within their limit. The buyer")
 	assert.Contains(t, after, "Payment of $9.00: no payment record yet.")
 	assert.Contains(t, after, "○ No signature by the person is in this copy.")
-	assert.NotContains(t, after, "Nothing was sent about the person")
+	assert.NotContains(t, after, "no accepted statement about the person")
 	withSession(t, func(s *dealSession) {
 		var state string
 		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT state FROM deal_versions WHERE deal_id=?`, h.dealID).Scan(&state))
