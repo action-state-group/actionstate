@@ -87,10 +87,10 @@ command that prints text unless given `--json` still needs `--json`.
 5a. **Ask for other terms** only when a seller offers terms of its own and the person asks for
    different ones (a delivery date, a warranty, a battery minimum). Send the terms asked for and
    nothing else: never the person's words, reasons, budget, own deadline or limits (a delivery date
-   asked for is a term; the person's deadline is not). Send the person's signed yes that the order
-   is within the mandate they sealed, only for an amount you ask for or are ready to accept: with
-   the request for a seller's offer, and with any counter or acceptance at a new amount. Never sign
-   a no: at an amount the mandate does not cover, counter or decline without naming the mandate.
+   asked for is a term; the person's deadline is not). Send your signed yes that the order
+   is within the limit the person confirmed, only for an amount you ask for or are ready to accept:
+   with the request for a seller's offer, and with any counter or acceptance at a new amount. Never
+   sign a no: at an amount the limit does not cover, counter or decline without naming the limit.
    No yes, no agreement.
    Tell the person the seller's answer as the tool gives it: agreed, a counter, or declined with
    the offer that still stands. Before agreeing to any offer, assess it as step 4 does and seal
