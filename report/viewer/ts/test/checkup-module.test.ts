@@ -490,9 +490,18 @@ describe("what the period could not count (actionstate#732)", () => {
   const START = "Some deals aren't fully counted here:";
 
   it.each([
-    ["seller_amounts", "Amounts where you're the seller"],
-    ["not_checkpointed", "Records not yet in a checkpoint"],
-    ["unreadable_steps", "Steps this computer can't read"],
+    [
+      "seller_amounts",
+      "Deals in the newer format where you're the seller: no amounts are counted, so a refund or fee you paid is missing.",
+    ],
+    [
+      "not_checkpointed",
+      "Deals with records not yet in a checkpoint: counted as open, but may already be finished.",
+    ],
+    [
+      "unreadable_steps",
+      "Deals with steps this computer can't read: any number here may be wrong.",
+    ],
   ])("says %s alone", (member, reason) => {
     expect(reasons(counts({ [member]: 1 }))).toEqual([reason]);
   });
@@ -500,7 +509,7 @@ describe("what the period could not count (actionstate#732)", () => {
   it("says only the reasons that apply", () => {
     expect(drawn(counts({ not_checkpointed: 2 })).text).toContain(START);
     expect(reasons(counts({ not_checkpointed: 2 }))).toEqual([
-      "Records not yet in a checkpoint",
+      "Deals with records not yet in a checkpoint: counted as open, but may already be finished.",
     ]);
     expect(
       reasons(
@@ -511,9 +520,9 @@ describe("what the period could not count (actionstate#732)", () => {
         }),
       ),
     ).toEqual([
-      "Amounts where you're the seller",
-      "Records not yet in a checkpoint",
-      "Steps this computer can't read",
+      "Deals in the newer format where you're the seller: no amounts are counted, so a refund or fee you paid is missing.",
+      "Deals with records not yet in a checkpoint: counted as open, but may already be finished.",
+      "Deals with steps this computer can't read: any number here may be wrong.",
     ]);
   });
 

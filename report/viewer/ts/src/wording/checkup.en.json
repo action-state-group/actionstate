@@ -97,8 +97,8 @@
     "money.none": "No money on record in this period.",
     "money.no_currency": "No currency recorded",
     "uncounted.line": "Some deals aren't fully counted here:",
-    "uncounted.seller_amounts": "Amounts where you're the seller",
-    "uncounted.not_checkpointed": "Records not yet in a checkpoint",
-    "uncounted.unreadable_steps": "Steps this computer can't read"
+    "uncounted.seller_amounts": "Deals in the newer format where you're the seller: no amounts are counted, so a refund or fee you paid is missing.",
+    "uncounted.not_checkpointed": "Deals with records not yet in a checkpoint: counted as open, but may already be finished.",
+    "uncounted.unreadable_steps": "Deals with steps this computer can't read: any number here may be wrong."
   }
 }
