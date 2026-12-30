@@ -109,7 +109,8 @@ func buildEncodedPaths() (map[string]*regexp.Regexp, map[string]bool, map[string
 // addFormatValues lists the further places the formats fill with a digest,
 // a key, a checkpoint proof or an id of their own making. A place a person or
 // an agent writes (a payment reference, a tracking number, a note, a term, a
-// request's nonce) is not here, and neither is an encoded document, which the
+// request's nonce, an offer's rules, pack, adjudicator, witness and recipient
+// keys and digests, a delivered content's digest) is not here, and neither is an encoded document, which the
 // read decodes and looks into.
 func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string, ...string), keys map[string]bool, disclosed, book string) {
 	records := []string{"offer/", "agreement/", "relied_on/*/", "records/*/", "received/records/*/", "received_other[]/records/*/"}
@@ -127,7 +128,7 @@ func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string
 		add(p, encodedDigest, "x-deal-v1/seen", "x-deal-v1/prev/digest", "x-deal-v1/agreement_ref/digest")
 		id(p, "x-deal-v1/deal_id")
 		add(p+"body/", encodedDigest,
-			"adjudicator", "adjudicator/key_id", "adjudicator/rules_digest", "admit/digest", "answers",
+			"admit/digest",
 			"authority_basis[]/ref/digest", "bounds_commitment", "card_commitment", "check/digest",
 			"checkpoint_key", "content_commitment", "counterparty_key", "detail_commitment",
 			"evaluation_ref/digest", "intent/bounds_commitment", "intent/digest", "item_ref_commitment",
@@ -135,12 +136,12 @@ func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string
 			"merchant_email/dmarc_record_digest", "merchant_email/key_records_digest",
 			"merchant_email/message_digest", "merchant_email/parsed/order_id_commitment",
 			"names/cancel_request/digest", "names/claim/digest", "names/dispute/digest",
-			"offer/digest", "offer_fields_basis", "pack_digest", "proposed_action_digest",
+			"offer/digest", "offer_fields_basis", "proposed_action_digest",
 			"proposed_action_ref/digest", "read/buyer", "rendering_commitment", "reverses/digest",
-			"rows_digest", "ruleset_digest", "rules_digest", "said_commitment",
+			"rows_digest", "ruleset_digest", "said_commitment",
 			"sale_authority_commitment", "source_ref_commitment", "statements[]/digest",
-			"task_authority_ref/digest", "text_commitment", "to", "unverified_claims[]/claim/digest",
-			"verbatim_commitment", "witnesses[]/key_id", "wrapped[]/digest")
+			"task_authority_ref/digest", "text_commitment", "unverified_claims[]/claim/digest",
+			"verbatim_commitment", "wrapped[]/digest")
 		id(p+"body/", "shelf_log_id")
 	}
 	add(disclosed+"body/counterparty/ids/", encodedDigest, "domain", "name")
@@ -152,7 +153,7 @@ func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string
 		"selection[]/bundle_digest", "selection[]/book/agreement_header/payload_commitments[]")
 	id(disclosed, "book_id", "chain_id", "selection[]/book/log_id", "selection[]/book/agreement_header/book_id")
 	for _, p := range []string{"agent_input/", "extensions/x-deal-report|v0/agent_input/", disclosed} {
-		add(p, encodedDigest, "pack_digest", "rests_on/own/last", "rests_on/counterparty/last",
+		add(p, encodedDigest, "rests_on/own/last", "rests_on/counterparty/last",
 			"report/anomalies[]/steps[]", "report/did[]/self", "report/did[]/steps[]", "report/merchant[]/steps[]",
 			"report/told[]/steps[]", "report/claim_openings[]/record_digest", "report/claim_openings[]/source/nonce",
 			"report/claim_openings[]/text/nonce", "report/lifecycle/later[]/capsule_id",
@@ -167,7 +168,7 @@ func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string
 		"completeness_certificate/memberships/*/inclusion_proof/peaks_right[]",
 		"completeness_certificate/memberships/*/inclusion_proof/witness[]",
 		"records[]/evidence_record_header/links[]/target", "records[]/references[]/digest",
-		"records[]/settlement/delivery/content_digest", "records[]/settlement/terms_ref",
+		"records[]/settlement/terms_ref",
 		"records[]/settlement/wrapped[]/digest", "extensions/producer-key|v1/public_key", "extensions/x-deal-v1/sealed_report",
 		"facts/book_id",
 		"field_openings/*/amount/nonce", "field_openings/*/currency/nonce")
@@ -179,7 +180,7 @@ func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string
 	// What a book proves of another: inclusion proofs and facts.
 	for _, p := range []string{book + "received/proofs[]/", book + "received_other[]/proofs[]/", "facts/facts[]/proof/"} {
 		add(p, encodedDigest, "inclusion/proof/peaks_left[]", "inclusion/proof/peaks_right[]", "inclusion/proof/witness[]",
-			"status_opening/salt", "status_opening/value/adjudicator/key_id", "status_opening/value/adjudicator/rules_digest")
+			"status_opening/salt")
 	}
 	add("facts/", encodedDigest, "consistency[]/proof/proof/new_peaks[]", "consistency[]/proof/proof/old_peaks[]",
 		"consistency[]/proof/proof/witness[][]", "facts[]/link_opening/salt", "facts[]/link_opening/value/last_received/record_digest")

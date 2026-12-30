@@ -275,6 +275,9 @@ func TestTheAnswerFileAndTheFormatsFurtherPlacesAreSkipped(t *testing.T) {
 			`{"terms":{"bundle":{"records":[{"capsule_id":"` + digest + `"}]}}}`,
 			`{"records":[{"settlement":{"payment_ref":{"value":"` + digest + `"}}}]}`,
 			`{"request":{"nonce":"` + digest + `"}}`,
+			`{"payload":{"body":{"adjudicator":{"rules_digest":"` + digest + `"}}}}`,
+			`{"payload":{"body":{"witnesses":[{"key_id":"` + digest + `"}]}}}`,
+			`{"records":[{"settlement":{"delivery":{"content_digest":"` + digest + `"}}}]}`,
 			`{"checkpoint":{"log_id":"` + account + `"}}`,
 			`{"records":[{"action_id":"` + logID + `#2 ` + account + `"}]}`,
 		} {
