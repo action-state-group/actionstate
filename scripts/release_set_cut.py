@@ -28,6 +28,12 @@ import release_set_drift as rsd
 ENGINE_DOCS = ("CHANGELOG.md", "README.md")
 
 
+def engine_differences(tagged: dict, released: dict) -> list[str]:
+    """The engine/go files a build would take differently from the tag than from the release commit, given each
+    side's {path below engine/go: object id}. release_plan.py refuses a release on the same comparison."""
+    return sorted(p for p in set(tagged) | set(released) if p not in ENGINE_DOCS and tagged.get(p) != released.get(p))
+
+
 def engine_pin(commit: str, remote: rsd.Remote) -> tuple[str, list[str]]:
     """(the engine version the release's binaries are built with, why the set cannot state it)."""
     repo = rsd.COMPANY_REPO
@@ -39,7 +45,7 @@ def engine_pin(commit: str, remote: rsd.Remote) -> tuple[str, list[str]]:
     if remote.tag_commit(repo, tag) is None:
         raise rsd.Cannot(f"{repo} has no tag {tag}, which plugin/go/go.mod at {commit} pins")
     tagged, released = remote.tree(repo, tag, "engine/go"), remote.tree(repo, commit, "engine/go")
-    differs = sorted(p for p in set(tagged) | set(released) if p not in ENGINE_DOCS and tagged.get(p) != released.get(p))
+    differs = engine_differences(tagged, released)
     if not differs:
         return pin, []
     return pin, [f"capsule-engine: the release pins engine/go {pin}, and engine/go at its commit {commit[:12]} differs from "

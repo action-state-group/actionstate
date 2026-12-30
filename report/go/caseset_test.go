@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -62,11 +63,13 @@ type caseSpec struct {
 }
 
 type caseFixture struct {
-	t       *testing.T
-	ctx     context.Context
-	shelf   *evidencebook.Shelf
-	profile *evidencebook.Book
-	clock   time.Time
+	// wrappedElsewhere is the Capsule the last wrapped case published.
+	wrappedElsewhere emit.Result
+	t                *testing.T
+	ctx              context.Context
+	shelf            *evidencebook.Shelf
+	profile          *evidencebook.Book
+	clock            time.Time
 	// root overrides the record a case bundle is rooted at (by seq).
 	root uint64
 	// identity signs the case books' records when set.
@@ -183,6 +186,7 @@ func (f *caseFixture) writeCase(spec caseSpec) *evidencebook.Book {
 				SourceAssertedAt: at.Format(time.RFC3339), ImportBatch: "backfill:fixture#2", ImportedAt: f.clock.Format(time.RFC3339Nano), TimeRung: emit.TimeRungSelfAttested}},
 			Payload: map[string]any{"schema": "fixture/v0"}, Identity: identity})
 		require.NoError(t, err)
+		f.wrappedElsewhere = sealedElsewhere
 		_, err = book.Append(f.ctx, evidencebook.Entry{RecordType: recordTypePublishedCapsule, EpistemicType: evidencebook.ProducerClaim, SubjectRef: sealedElsewhere.CapsuleID, Links: []evidencebook.Link{},
 			Payloads: [][]byte{sealedElsewhere.Payload, sealedElsewhere.Envelope}})
 		require.NoError(t, err)
@@ -527,7 +531,7 @@ func TestCaseSetNoticeCarriesTheSetsFacts(t *testing.T) {
 	assert.True(t, got.BackfillOnly)
 }
 
-const caseSetNoticeGolden = `<div class="aac-banner" data-state="verified" data-case-set="3" data-imported="all" role="status"><strong>Covers the 3 case books the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest. The holder marks every published Capsule of every case as added later from older logs, not recorded as it happened. The page's builder checked this from the file this page was made from, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Each case is the holder&#39;s signed snapshot of its book at the tree listed: it does not show that the holder never signed another tree for the same case, nor that this is the case&#39;s latest state. The records&#39; field values are the holder&#39;s word. The &#34;added later&#34; mark is the holder&#39;s own word; this page does not check it. The set lists the case books the shelf held when it was sealed; no proof shows that none was left out. <details><summary>The 3 cases and what each carries</summary><ul><li>case urn:tau2:airline:m:task-1:trial-0: 7 records at its signed checkpoint, 2 published Capsules, all marked as added later from older logs; its conversation text is not in this copy</li><li>case urn:tau2:airline:m:task-2:trial-0: 6 records at its signed checkpoint, 1 published Capsules, all marked as added later from older logs; its conversation text is not in this copy</li><li>case urn:tau2:airline:m:task-3:trial-0: 6 records at its signed checkpoint, 1 published Capsules, all marked as added later from older logs; its conversation text is not in this copy</li></ul></details></div>`
+const caseSetNoticeGolden = `<div class="aac-banner" data-state="verified" data-case-set="3" data-imported="all" role="status"><strong>Covers the 3 case books the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest. The holder marks every published Capsule of every case as added later from older logs, not recorded as it happened. The page's builder checked this from the file this page was made from, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Each case is the holder&#39;s signed snapshot of its book at the tree listed: it does not show that the holder never signed another tree for the same case, nor that this is the case&#39;s latest state. The records&#39; field values are the holder&#39;s word. The &#34;added later&#34; mark is the holder&#39;s own word; this page does not check it. The set lists the case books the shelf held when it was sealed; no proof shows that none was left out. <details><summary>The 3 cases and what each carries</summary><ul><li>case urn:tau2:airline:m:task-1:trial-0: its own book, the records of this one conversation, holds 7 at its signed checkpoint, 2 of them published Capsules, all marked as added later from older logs; its conversation text is not in this copy. By record id, none of the 7 is counted in this file&#39;s 7.</li><li>case urn:tau2:airline:m:task-2:trial-0: its own book, the records of this one conversation, holds 6 at its signed checkpoint, 1 of them a published Capsule, all marked as added later from older logs; its conversation text is not in this copy. By record id, none of the 6 is counted in this file&#39;s 7.</li><li>case urn:tau2:airline:m:task-3:trial-0: its own book, the records of this one conversation, holds 6 at its signed checkpoint, 1 of them a published Capsule, all marked as added later from older logs; its conversation text is not in this copy. By record id, none of the 6 is counted in this file&#39;s 7.</li></ul></details></div>`
 
 // assertNoticeAfterReport checks that the page carries exactly one case-set
 // notice, that it is the element directly after the viewer's mount point, so
@@ -970,7 +974,8 @@ func TestACaseWithheldByCommitmentIsNotCarriedNotAFinding(t *testing.T) {
 	assert.True(t, got.Cases[2].NotCarried)
 	assert.Equal(t, gone, got.Cases[2].Record)
 	assert.Contains(t, got.Cases[2].Line, "not in this copy")
-	assert.Contains(t, got.Cases[2].Line, "Evidence Request")
+	assert.Equal(t, "case "+got.Cases[2].Case+": its own book holds 6 records at its signed checkpoint. That book is not in this copy.", got.Cases[2].Line)
+	assert.Contains(t, got.NotCarriedLimit(), "fetch it by Evidence Request")
 	assert.Equal(t, CaseSetLimit, got.Limit, "the page's limit is unchanged: the viewer's banner states not-carried cases")
 	assert.Contains(t, got.NotCarriedLimit(), "1 of the 3 cases is not carried in this copy")
 	assert.Contains(t, CaseSetCoverage{NotCarried: 2, Cases: make([]CaseLine, 3)}.NotCarriedLimit(), "2 of the 3 cases are not carried")
@@ -1097,6 +1102,13 @@ func TestAFetchedCaseIsCheckedAsACarriedOne(t *testing.T) {
 	assert.Equal(t, want.BackfillOnly, got.BackfillOnly, "with the case fetched, the set reads as the full copy does")
 	assert.Equal(t, want.SourceBackfillOnly, got.SourceBackfillOnly)
 	got.Cases[2].Fetched = false
+	// The second file was built after the first, from a log that had grown:
+	// only the count of the file's records differs.
+	count := regexp.MustCompile(`this file's \d+`)
+	for i := range got.Cases {
+		got.Cases[i].Line = count.ReplaceAllString(got.Cases[i].Line, "this file's N")
+		want.Cases[i].Line = count.ReplaceAllString(want.Cases[i].Line, "this file's N")
+	}
 	assert.Equal(t, want.Cases, got.Cases)
 }
 
@@ -1349,4 +1361,59 @@ func TestTheNoticeNamesRulesByTheContractsStatements(t *testing.T) {
 	assert.Equal(t, []string{"No manipulation", "other.rule"}, notice.NoExampleFailed)
 	assert.Nil(t, notice.NoExamplePassed)
 	assert.Equal(t, []string{"art5.x"}, caseSetNotice(CaseSetCoverage{NoExampleFailed: []string{"art5.x"}}, nil).NoExampleFailed)
+}
+
+// The last sentence of a case line says what the page compared
+// (actionstate#3439).
+func TestACaseLineSaysWhetherItsRecordsAreAlsoInTheFile(t *testing.T) {
+	build := func(t *testing.T, publishToo bool) CaseLine {
+		t.Helper()
+		f := newCaseFixture(t)
+		specs := []caseSpec{{id: "urn:tau2:airline:m:task-1:trial-0", wrapped: true}}
+		s := f.sealSet(specs, CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, nil)
+		cited, links := s.citedAll(), s.links()
+		if publishToo {
+			c := f.wrappedElsewhere
+			published, err := f.profile.Append(f.ctx, evidencebook.Entry{RecordType: recordTypePublishedCapsule, EpistemicType: evidencebook.ProducerClaim, SubjectRef: c.CapsuleID, Links: []evidencebook.Link{},
+				Payloads: [][]byte{c.Payload, c.Envelope}})
+			require.NoError(t, err)
+			cited, links = append(cited, published.RecordID), append(links, published.RecordID)
+		}
+		bundle := f.resultBundleWithholding(caseResult(t, s.set, cited, true), links)
+		got, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: holderKeyID()})
+		require.NoError(t, err)
+		require.Len(t, got.Cases, 1)
+		return got.Cases[0]
+	}
+	t.Run("none", func(t *testing.T) {
+		line := build(t, false)
+		assert.Regexp(t, `its own book, the records of this one conversation, holds 6 at its signed checkpoint, 1 of them a published Capsule, .*\. By record id, none of the 6 is counted in this file's \d+\.$`, line.Line)
+	})
+	t.Run("a Capsule published into both books", func(t *testing.T) {
+		assert.Regexp(t, `older logs\.$`, build(t, true).Line, "the Capsule is found, and sealed records leave no count to state")
+	})
+	t.Run("the plural, and nothing when not every record was compared", func(t *testing.T) {
+		file := &CaseSetFile{Records: 11, Names: map[string]bool{"a": true, "c": true}, IDs: map[string]bool{"a": true}}
+		book := [][]string{{"a"}, {"b", "c"}, {"d"}}
+		assert.Equal(t, " 2 of the 3 are also among this file's 11.", overlapSentence(book, 3, file))
+		unread := &CaseSetFile{Records: 11, Names: file.Names, IDs: file.IDs, Unread: true}
+		assert.Equal(t, " By record id, 1 of the 2 is also among this file's 11.", overlapSentence([][]string{{"a"}, {"z"}}, 2, unread))
+		assert.Empty(t, overlapSentence(book, 3, unread), "a Capsule found under another record id: no count can be stated")
+		assert.Equal(t, " By record id, none of the 1 is counted in this file's 11.", overlapSentence([][]string{{"z"}}, 1, unread))
+		assert.Equal(t, " None of the 1 is counted in this file's 11.", overlapSentence([][]string{{"z"}}, 1, file))
+		assert.Empty(t, overlapSentence(book, 4, file))
+		assert.Empty(t, overlapSentence(book, 3, nil))
+	})
+}
+
+func TestAMigratedEntryNamesACapsuleOnlyWhenItPublishedOne(t *testing.T) {
+	for _, tc := range []struct {
+		statement string
+		payloads  []string
+		names     int
+	}{{`{"capsule":true}`, nil, 2}, {`{}`, []string{"p"}, 2}, {`{}`, nil, 1}} {
+		r := evidencebook.PeerRecord{RecordID: "r", Header: &evidencebook.Header{RecordType: recordTypeBackfilledEntry, SubjectRef: "c",
+			PayloadCommitments: tc.payloads, Statement: json.RawMessage(tc.statement)}}
+		assert.Len(t, recordNames(r), tc.names, "%s %v", tc.statement, tc.payloads)
+	}
 }

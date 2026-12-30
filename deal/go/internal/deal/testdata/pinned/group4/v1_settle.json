@@ -1,0 +1,1185 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_settle.go",
+  "payment_ref_member": [
+    {
+      "name": "cash_alone",
+      "jcs": "{\"type\":\"x-deal-v1.cash\",\"value\":\"\"}",
+      "sha256": "267288ac0418fbbd958b908cf2b4eb474183fdd65d3c82fff709d6690f569d0e"
+    },
+    {
+      "name": "cash_with_value_refused",
+      "error_kind": "ErrInput",
+      "error": "x-deal-v1.cash has no reference and no qualifiers: --payment-ref-type goes alone",
+      "safe_error": "x-deal-v1.cash has no reference and no qualifiers: --payment-ref-type goes alone"
+    },
+    {
+      "name": "cash_with_origin_refused",
+      "error_kind": "ErrInput",
+      "error": "x-deal-v1.cash has no reference and no qualifiers: --payment-ref-type goes alone",
+      "safe_error": "x-deal-v1.cash has no reference and no qualifiers: --payment-ref-type goes alone"
+    },
+    {
+      "name": "unknown_type_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-type must be one of acp.order_id, ap2.network_confirmation_id, ap2.payment_id, ap2.transaction_id, bolt12.invoice_payment_hash, iso20022.end_to_end_id, iso20022.uetr, ln.payment_hash, mpp.reference, open_payments.incoming_payment, ucp.order_id, x-deal-v1.cash, x-deal-v1.merchant_order, x402.transaction",
+      "safe_error": "--payment-ref-type must be one of acp.order_id, ap2.network_confirmation_id, ap2.payment_id, ap2.transaction_id, bolt12.invoice_payment_hash, iso20022.end_to_end_id, iso20022.uetr, ln.payment_hash, mpp.reference, open_payments.incoming_payment, ucp.order_id, x-deal-v1.cash, x-deal-v1.merchant_order, x402.transaction"
+    },
+    {
+      "name": "origin_on_non_merchant_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin goes with x-deal-v1.merchant_order only",
+      "safe_error": "--payment-ref-origin goes with x-deal-v1.merchant_order only"
+    },
+    {
+      "name": "missing_value_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref is required: the payment's reference on the rail",
+      "safe_error": "--payment-ref is required: the payment's reference on the rail"
+    },
+    {
+      "name": "ln_payment_hash_valid",
+      "jcs": "{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"}",
+      "sha256": "ee541ad739e648eaa6da0c0afe3ea84b6a6e04c7133b334f4ece30e2b9a6a8d4"
+    },
+    {
+      "name": "ln_with_extra_network_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-network does not go with ln.payment_hash",
+      "safe_error": "--payment-ref-network does not go with ln.payment_hash"
+    },
+    {
+      "name": "x402_valid",
+      "jcs": "{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5A1F00000000000000000000000000000000000000000000000000000000C3D2\"}",
+      "sha256": "d3596ca360adceb471274efd5ca8b30feaad46d6534345ec13fc1a9361407fae"
+    },
+    {
+      "name": "x402_missing_network_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-network is required for x402.transaction",
+      "safe_error": "--payment-ref-network is required for x402.transaction"
+    },
+    {
+      "name": "x402_extra_method_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-method does not go with x402.transaction",
+      "safe_error": "--payment-ref-method does not go with x402.transaction"
+    },
+    {
+      "name": "mpp_valid",
+      "jcs": "{\"method\":\"card\",\"type\":\"mpp.reference\",\"value\":\"mpp-001\"}",
+      "sha256": "6ec419998429a493de34cb379ebde5aeb1c56304614dce8cd047de67bc7750ec"
+    },
+    {
+      "name": "mpp_missing_method_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-method is required for mpp.reference",
+      "safe_error": "--payment-ref-method is required for mpp.reference"
+    },
+    {
+      "name": "iso20022_valid",
+      "jcs": "{\"debtor_agent\":\"BANKEX2L\",\"type\":\"iso20022.end_to_end_id\",\"value\":\"e2e-001\"}",
+      "sha256": "47977c9dea313a3fe64f1717804d0c0f5b20b40b401e7fad6740daeddc8ee88c"
+    },
+    {
+      "name": "iso20022_missing_debtor_agent_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-debtor-agent is required for iso20022.end_to_end_id",
+      "safe_error": "--payment-ref-debtor-agent is required for iso20022.end_to_end_id"
+    },
+    {
+      "name": "merchant_order_valid_trimmed",
+      "jcs": "{\"origin\":\"https://shop.example\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"ORD-42\"}",
+      "sha256": "1b265ba9b5f5519d09b13748582f44947b0bcbb5c7105829b49545df5ac59f6e"
+    },
+    {
+      "name": "merchant_order_empty_disallowed",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref is required: the merchant's order number",
+      "safe_error": "--payment-ref is required: the merchant's order number"
+    },
+    {
+      "name": "merchant_order_empty_allowed",
+      "jcs": "{\"origin\":\"https://shop.example\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"\"}",
+      "sha256": "96b6fd12cb8df0ebf4fb0f821a44185eb5fafba2caa767ad098f71903d608cb3"
+    },
+    {
+      "name": "merchant_order_missing_origin",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin is required for x-deal-v1.merchant_order: the checkout's origin, such as https://shop.example",
+      "safe_error": "--payment-ref-origin is required for x-deal-v1.merchant_order: the checkout's origin, such as https://shop.example"
+    },
+    {
+      "name": "merchant_order_bad_origin",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin https://shop.example/checkout is not a checkout origin: it carries a path (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin https://shop.example/checkout is not a checkout origin: it carries a path (give the scheme and host only, such as https://shop.example)"
+    },
+    {
+      "name": "merchant_order_extra_network",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-network does not go with x-deal-v1.merchant_order",
+      "safe_error": "--payment-ref-network does not go with x-deal-v1.merchant_order"
+    },
+    {
+      "name": "merchant_order_card_number_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    }
+  ],
+  "settle_of": [
+    {
+      "name": "pointer_body",
+      "ok": true,
+      "leg": "payer"
+    },
+    {
+      "name": "value_body",
+      "ok": true,
+      "leg": "payee"
+    },
+    {
+      "name": "other_body",
+      "ok": false
+    }
+  ],
+  "send_ref": [
+    {
+      "name": "cancel_check_passes_flags_through",
+      "type": "x402.transaction",
+      "value": "tx-refund",
+      "network": "base"
+    },
+    {
+      "name": "cancel_check_preserves_mpp_method",
+      "type": "mpp.reference",
+      "value": "mpp-refund",
+      "method": "card"
+    },
+    {
+      "name": "cancel_check_preserves_iso20022_debtor_agent",
+      "type": "iso20022.end_to_end_id",
+      "value": "e2e-refund",
+      "debtor_agent": "BANKEX2L"
+    },
+    {
+      "name": "pay_after_payment_wrong_type_refused",
+      "error_kind": "ErrInput",
+      "error": "check 2458eadbe3b5accb230a8a16457de800634ca58038a0e7cf2df15adafb126aaf records no payment_ref (the checkout showed no reference before paying), so the payment is sent as x-deal-v1.merchant_order: give --payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN",
+      "safe_error": "check 2458eadbe3b5accb230a8a16457de800634ca58038a0e7cf2df15adafb126aaf records no payment_ref (the checkout showed no reference before paying), so the payment is sent as x-deal-v1.merchant_order: give --payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN"
+    },
+    {
+      "name": "pay_after_payment_value_given_refused",
+      "error_kind": "ErrInput",
+      "error": "check 2458eadbe3b5accb230a8a16457de800634ca58038a0e7cf2df15adafb126aaf records no payment_ref, so the order number comes when the rail answers: leave out --payment-ref here and give it with --status",
+      "safe_error": "check 2458eadbe3b5accb230a8a16457de800634ca58038a0e7cf2df15adafb126aaf records no payment_ref, so the order number comes when the rail answers: leave out --payment-ref here and give it with --status"
+    },
+    {
+      "name": "pay_after_payment_merchant_order_ok",
+      "type": "x-deal-v1.merchant_order",
+      "origin": "https://shop.example",
+      "empty_value": true
+    },
+    {
+      "name": "pay_equal_ln_inherits_check_ref",
+      "type": "ln.payment_hash",
+      "value": "9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885"
+    },
+    {
+      "name": "pay_equal_ln_mismatch_refused",
+      "error_kind": "ErrInput",
+      "error": "on ln.payment_hash the payment's reference is the check's payment_ref (9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885), and --payment-ref differs",
+      "safe_error": "on ln.payment_hash the payment's reference is the check's payment_ref (9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885), and --payment-ref differs"
+    },
+    {
+      "name": "pay_equal_merchant_order_matching",
+      "type": "x-deal-v1.merchant_order",
+      "value": "A-100",
+      "origin": "https://shop.example"
+    },
+    {
+      "name": "pay_x402_inherits_nonce_when_empty",
+      "type": "x402.transaction",
+      "value": "nonce-001",
+      "network": "base"
+    },
+    {
+      "name": "pay_x402_keeps_explicit_value",
+      "type": "x402.transaction",
+      "value": "nonce-explicit",
+      "network": "base"
+    }
+  ],
+  "refuse_real_money_on_simulated": [
+    {
+      "name": "non_lightning_allowed"
+    },
+    {
+      "name": "missing_check_conflict",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: check d4818d21fb8c9041beae8e438621d197985f03ac3794c7a3208465ede9651db1 has no local step",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "lightning_rail_allowed"
+    },
+    {
+      "name": "simulated_ln_refused",
+      "error_kind": "ErrInput",
+      "error": "check def37d1e20ceb8fd575829e2766d76b2747f059a82ac2b3cfe6be1df4dc2ec69 is for a simulated payment (no money moves), and a ln.payment_hash reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on",
+      "safe_error": "check def37d1e20ceb8fd575829e2766d76b2747f059a82ac2b3cfe6be1df4dc2ec69 is for a simulated payment (no money moves), and a ln.payment_hash reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on"
+    },
+    {
+      "name": "simulated_bolt12_refused",
+      "error_kind": "ErrInput",
+      "error": "check def37d1e20ceb8fd575829e2766d76b2747f059a82ac2b3cfe6be1df4dc2ec69 is for a simulated payment (no money moves), and a bolt12.invoice_payment_hash reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on",
+      "safe_error": "check def37d1e20ceb8fd575829e2766d76b2747f059a82ac2b3cfe6be1df4dc2ec69 is for a simulated payment (no money moves), and a bolt12.invoice_payment_hash reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on"
+    }
+  ],
+  "status_hint": [
+    {
+      "name": "equal_ln_pay",
+      "value": "deal settle --deal deal-1122334455667788 --check dc55451b43144b9e50feda6e48d461a61cf67e040a59b8769596dfacb5b87adc --status settled|failed --out FILE"
+    },
+    {
+      "name": "equal_ln_refund",
+      "value": "deal settle --deal deal-1122334455667788 --check dc55451b43144b9e50feda6e48d461a61cf67e040a59b8769596dfacb5b87adc --reverses a6855b90a4edb3cfe84e0eb1748da9b2a77977f58578aa2d5d7e36b0c6de804f --status settled|failed --out FILE"
+    },
+    {
+      "name": "merchant_order_pay",
+      "value": "deal settle --deal deal-1122334455667788 --check dc55451b43144b9e50feda6e48d461a61cf67e040a59b8769596dfacb5b87adc --status settled|failed --out FILE [--payment-ref THE_ORDER_NUMBER, when the check recorded none]"
+    },
+    {
+      "name": "x402_pay",
+      "value": "deal settle --deal deal-1122334455667788 --check dc55451b43144b9e50feda6e48d461a61cf67e040a59b8769596dfacb5b87adc --status settled|failed --out FILE --payment-ref THE_RAILS_REFERENCE (on x402, the transaction)"
+    },
+    {
+      "name": "x402_refund",
+      "value": "deal settle --deal deal-1122334455667788 --check dc55451b43144b9e50feda6e48d461a61cf67e040a59b8769596dfacb5b87adc --reverses a6855b90a4edb3cfe84e0eb1748da9b2a77977f58578aa2d5d7e36b0c6de804f --status settled|failed --out FILE --payment-ref THE_RAILS_REFERENCE (on x402, the transaction)"
+    },
+    {
+      "name": "iso20022_pay",
+      "value": "deal settle --deal deal-1122334455667788 --check dc55451b43144b9e50feda6e48d461a61cf67e040a59b8769596dfacb5b87adc --status settled|failed --out FILE --payment-ref THE_RAILS_REFERENCE"
+    },
+    {
+      "name": "iso20022_refund",
+      "value": "deal settle --deal deal-1122334455667788 --check dc55451b43144b9e50feda6e48d461a61cf67e040a59b8769596dfacb5b87adc --reverses a6855b90a4edb3cfe84e0eb1748da9b2a77977f58578aa2d5d7e36b0c6de804f --status settled|failed --out FILE [--payment-ref THE_RAILS_REFERENCE]"
+    }
+  ],
+  "failed_act_step": [
+    {
+      "name": "valid_act_clears_amount_and_direction",
+      "jcs": "{\"act\":{\"action\":\"pay\",\"authorized_by\":\"step-2\",\"currency\":\"USD\",\"reference\":\"order-1\",\"unchecked\":false},\"at\":\"\",\"deal_id\":\"\",\"kind\":\"act\",\"n\":0}",
+      "sha256": "5a06a952da8eebfe8beba2c241c9a20a5dd6e95245fc6c91f32148ee6fd1b7b7"
+    },
+    {
+      "name": "non_act_corrupt",
+      "error_kind": "ErrCorrupt",
+      "error": "evidencebook: corrupt: a send's local event is not an act",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "invalid_json_corrupt",
+      "error_kind": "ErrCorrupt",
+      "error": "evidencebook: corrupt: a send's local event is not an act",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    }
+  ],
+  "answered_ref": [
+    {
+      "name": "corrupt_send_json",
+      "error_kind": "ErrCorrupt",
+      "error": "evidencebook: corrupt: the send of check 9b90540d7656b7a55dae17fd5e3c17b860a76aa1d7c1af9a9544f4562f40913a: invalid character 'b' looking for beginning of object key string",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "type_mismatch_refused",
+      "error_kind": "ErrInput",
+      "error": "the payment was sent under ln.payment_hash, and --payment-ref-type is acp.order_id",
+      "safe_error": "the payment was sent under ln.payment_hash, and --payment-ref-type is acp.order_id"
+    },
+    {
+      "name": "no_ref_on_non_merchant_refused",
+      "error_kind": "ErrInput",
+      "error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (x-deal-v1.merchant_order), and without --payment-ref",
+      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (x-deal-v1.merchant_order), and without --payment-ref"
+    },
+    {
+      "name": "no_ref_on_failed_refused",
+      "error_kind": "ErrInput",
+      "error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (x-deal-v1.merchant_order), and without --payment-ref",
+      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (x-deal-v1.merchant_order), and without --payment-ref"
+    },
+    {
+      "name": "no_ref_valid_after_payment",
+      "jcs": "{\"origin\":\"https://shop.example\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"\"}",
+      "sha256": "96b6fd12cb8df0ebf4fb0f821a44185eb5fafba2caa767ad098f71903d608cb3"
+    },
+    {
+      "name": "origin_on_non_merchant_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin goes with x-deal-v1.merchant_order only, and this payment was sent under ln.payment_hash",
+      "safe_error": "--payment-ref-origin goes with x-deal-v1.merchant_order only, and this payment was sent under ln.payment_hash"
+    },
+    {
+      "name": "origin_mismatch_refused",
+      "error_kind": "ErrInput",
+      "error": "the payment was sent with origin https://shop.example, and --payment-ref-origin differs",
+      "safe_error": "the payment was sent with origin https://shop.example, and --payment-ref-origin differs"
+    },
+    {
+      "name": "origin_normal_form_matches",
+      "jcs": "{\"origin\":\"https://shop.example\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"ORD-9\"}",
+      "sha256": "79231529f1c62944d1164ad87d10a92066a290c2b41343b02d73c9bdc0cc1150"
+    },
+    {
+      "name": "network_mismatch_refused",
+      "error_kind": "ErrInput",
+      "error": "the payment was sent with network base, and --payment-ref-network differs",
+      "safe_error": "the payment was sent with network base, and --payment-ref-network differs"
+    },
+    {
+      "name": "equal_ln_mismatch_refused",
+      "error_kind": "ErrInput",
+      "error": "on ln.payment_hash the leg's reference is the one the payment was sent under (9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885), and --payment-ref differs",
+      "safe_error": "on ln.payment_hash the leg's reference is the one the payment was sent under (9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885), and --payment-ref differs"
+    },
+    {
+      "name": "equal_ln_empty_keeps_send",
+      "jcs": "{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"}",
+      "sha256": "ee541ad739e648eaa6da0c0afe3ea84b6a6e04c7133b334f4ece30e2b9a6a8d4"
+    },
+    {
+      "name": "merchant_after_payment_card_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "merchant_after_payment_failed_empty_ok",
+      "jcs": "{\"origin\":\"https://shop.example\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"\"}",
+      "sha256": "96b6fd12cb8df0ebf4fb0f821a44185eb5fafba2caa767ad098f71903d608cb3"
+    },
+    {
+      "name": "merchant_after_payment_settled_missing_value_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref is required: the merchant's order number, which the checkout shows once paid (a failed checkout may leave it out with --status failed; one that looks like a card number is left out with --no-payment-ref)",
+      "safe_error": "--payment-ref is required: the merchant's order number, which the checkout shows once paid (a failed checkout may leave it out with --status failed; one that looks like a card number is left out with --no-payment-ref)"
+    },
+    {
+      "name": "x402_pay_missing_tx_refused",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref is required: on x402.transaction the leg carries the rail's own reference (the transaction on x402), which comes back with the rail's answer, not the nonce-1 known before paying",
+      "safe_error": "--payment-ref is required: on x402.transaction the leg carries the rail's own reference (the transaction on x402), which comes back with the rail's answer, not the nonce-1 known before paying"
+    },
+    {
+      "name": "x402_pay_updates_value",
+      "jcs": "{\"network\":\"base\",\"type\":\"x402.transaction\",\"value\":\"0x5A1F00000000000000000000000000000000000000000000000000000000C3D2\"}",
+      "sha256": "10cd8b223f3cc493bbbf72939fe5cb80f149bcba4087c53c4640fa0b23d79a0d"
+    },
+    {
+      "name": "iso20022_refund_omits_value_keeps_send",
+      "jcs": "{\"debtor_agent\":\"BANKEX2L\",\"type\":\"iso20022.end_to_end_id\",\"value\":\"e2e-refund-1\"}",
+      "sha256": "0e6de96723b73b0e9aedafe9e31eaacecd22a6ff383bfd65622811b5ab7ab9f9"
+    }
+  ],
+  "leg_amount_said": [
+    {
+      "name": "usd_valid",
+      "amount": "$45",
+      "ok": true
+    },
+    {
+      "name": "btc_msat_valid",
+      "amount": "500 sat",
+      "ok": true
+    },
+    {
+      "name": "unknown_currency",
+      "ok": false
+    },
+    {
+      "name": "nil_scale",
+      "ok": false
+    },
+    {
+      "name": "wrong_scale",
+      "ok": false
+    },
+    {
+      "name": "bad_int_error",
+      "ok": false,
+      "error": "strconv.ParseInt: parsing \"not-a-number\": invalid syntax"
+    }
+  ],
+  "cash_mark_refusal": [
+    {
+      "name": "no_held_mark",
+      "value": "Not recorded: this cash is already on the deal, with no mark. The mark \"deposit_paid\" was not added. If you want it added, or this is another $25 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-1122334455667788 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2500 --receive-fee 0 --status settled --remedy-row delivered --statement paid_as_agreed=met --mark deposit_paid --supersedes dc83e5bde625e9a6f522905ebbf3bca694b78fcafc547d3b5b01ab7615c3e712 --out NEW-FILE`."
+    },
+    {
+      "name": "single_held_mark",
+      "value": "Not recorded: this cash is already on the deal, marked \"initial_mark\". The mark was not changed to \"deposit_paid\". If you want the mark changed, or this is another $25 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-1122334455667788 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2500 --receive-fee 0 --status settled --remedy-row delivered --statement paid_as_agreed=met --mark deposit_paid --supersedes dc83e5bde625e9a6f522905ebbf3bca694b78fcafc547d3b5b01ab7615c3e712 --out NEW-FILE`."
+    },
+    {
+      "name": "two_held_marks",
+      "value": "Not recorded: this cash is already on the deal, marked \"mark_a\", \"mark_b\". The mark was not changed to \"deposit_paid\". If you want the mark changed, or this is another $25 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-1122334455667788 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2500 --receive-fee 0 --status settled --remedy-row delivered --statement paid_as_agreed=met --mark deposit_paid --supersedes dc83e5bde625e9a6f522905ebbf3bca694b78fcafc547d3b5b01ab7615c3e712 --out NEW-FILE`."
+    }
+  ],
+  "cash_when": [
+    {
+      "name": "today",
+      "value": "today at 14:02"
+    },
+    {
+      "name": "previous_day",
+      "value": "on Feb 9, 2026 at 14:02"
+    }
+  ],
+  "read_preimage_flags": [
+    {
+      "name": "both_empty_ok"
+    },
+    {
+      "name": "file_without_received_to",
+      "error_kind": "ErrInput",
+      "error": "--preimage-file and --received-to go together: the proof of a Lightning payment you received, and the node id it came to",
+      "safe_error": "--preimage-file and --received-to go together: the proof of a Lightning payment you received, and the node id it came to"
+    },
+    {
+      "name": "received_to_without_file",
+      "error_kind": "ErrInput",
+      "error": "--preimage-file and --received-to go together: the proof of a Lightning payment you received, and the node id it came to",
+      "safe_error": "--preimage-file and --received-to go together: the proof of a Lightning payment you received, and the node id it came to"
+    },
+    {
+      "name": "with_check_refused",
+      "error_kind": "ErrInput",
+      "error": "--preimage-file goes with what you received, which cites no --check",
+      "safe_error": "--preimage-file goes with what you received, which cites no --check"
+    },
+    {
+      "name": "with_reverses_refused",
+      "error_kind": "ErrInput",
+      "error": "--preimage-file goes with a payment you received, not a refund (--reverses)",
+      "safe_error": "--preimage-file goes with a payment you received, not a refund (--reverses)"
+    },
+    {
+      "name": "wrong_status_refused",
+      "error_kind": "ErrInput",
+      "error": "--preimage-file goes with --status settled and --payment-ref-type ln.payment_hash: the preimage is the proof of payment",
+      "safe_error": "--preimage-file goes with --status settled and --payment-ref-type ln.payment_hash: the preimage is the proof of payment"
+    },
+    {
+      "name": "wrong_type_refused",
+      "error_kind": "ErrInput",
+      "error": "--preimage-file goes with --status settled and --payment-ref-type ln.payment_hash: the preimage is the proof of payment",
+      "safe_error": "--preimage-file goes with --status settled and --payment-ref-type ln.payment_hash: the preimage is the proof of payment"
+    },
+    {
+      "name": "bad_node_id_refused",
+      "error_kind": "ErrInput",
+      "error": "--received-to is the node id the payment came to: 66 lowercase hex characters",
+      "safe_error": "--received-to is the node id the payment came to: 66 lowercase hex characters"
+    },
+    {
+      "name": "missing_file_refused",
+      "error_kind": "ErrInput",
+      "error": "cannot read the preimage from --preimage-file <tmp>/missing.hex",
+      "safe_error": "cannot read the preimage from --preimage-file <tmp>/missing.hex"
+    },
+    {
+      "name": "bad_preimage_hex_refused",
+      "error_kind": "ErrInput",
+      "error": "--preimage-file holds the preimage: 64 lowercase hex characters",
+      "safe_error": "--preimage-file holds the preimage: 64 lowercase hex characters"
+    },
+    {
+      "name": "valid_file_trimmed",
+      "preimage": "abababababababababababababababababababababababababababababababab"
+    },
+    {
+      "name": "valid_stdin",
+      "preimage": "abababababababababababababababababababababababababababababababab"
+    }
+  ],
+  "cli_flag_refusals": [
+    {
+      "name": "bad_rail",
+      "error_kind": "ErrInput",
+      "error": "--rail is a lowercase token: simulated, or the id of the rail the payment ran on (such as lightning)",
+      "safe_error": "--rail is a lowercase token: simulated, or the id of the rail the payment ran on (such as lightning)"
+    },
+    {
+      "name": "bad_deal_id",
+      "error_kind": "ErrInput",
+      "error": "--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters",
+      "safe_error": "--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters"
+    },
+    {
+      "name": "bad_check_hex",
+      "error_kind": "ErrInput",
+      "error": "--check must be the check_id deal check printed, or the check record's digest: 64 lowercase hex characters",
+      "safe_error": "--check must be the check_id deal check printed, or the check record's digest: 64 lowercase hex characters"
+    },
+    {
+      "name": "bad_reverses_hex",
+      "error_kind": "ErrInput",
+      "error": "--reverses must be a record digest: 64 lowercase hex characters",
+      "safe_error": "--reverses must be a record digest: 64 lowercase hex characters"
+    },
+    {
+      "name": "bad_supersedes_hex",
+      "error_kind": "ErrInput",
+      "error": "--supersedes must be a record digest: 64 lowercase hex characters",
+      "safe_error": "--supersedes must be a record digest: 64 lowercase hex characters"
+    },
+    {
+      "name": "bad_second_refund_after_hex",
+      "error_kind": "ErrInput",
+      "error": "--second-refund-after must be a record digest: 64 lowercase hex characters",
+      "safe_error": "--second-refund-after must be a record digest: 64 lowercase hex characters"
+    },
+    {
+      "name": "finish_check_record_without_check",
+      "error_kind": "ErrInput",
+      "error": "--finish-check-record goes with --deal and --check alone: it seals the check record of a committed --sent",
+      "safe_error": "--finish-check-record goes with --deal and --check alone: it seals the check record of a committed --sent"
+    },
+    {
+      "name": "check_record_request_without_finish",
+      "error_kind": "ErrInput",
+      "error": "--check-record-request goes with --finish-check-record",
+      "safe_error": "--check-record-request goes with --finish-check-record"
+    },
+    {
+      "name": "sent_without_check",
+      "error_kind": "ErrInput",
+      "error": "--sent goes with --check: the check the payment rests on",
+      "safe_error": "--sent goes with --check: the check the payment rests on"
+    },
+    {
+      "name": "cash_with_check",
+      "error_kind": "ErrInput",
+      "error": "x-deal-v1.cash goes only on what you received: not with --check or --sent",
+      "safe_error": "x-deal-v1.cash goes only on what you received: not with --check or --sent"
+    },
+    {
+      "name": "no_payment_ref_on_sent",
+      "error_kind": "ErrInput",
+      "error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying",
+      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying"
+    },
+    {
+      "name": "approval_without_sent",
+      "error_kind": "ErrInput",
+      "error": "--approval goes with --sent, on a profile that pins a check plugin",
+      "safe_error": "--approval goes with --sent, on a profile that pins a check plugin"
+    },
+    {
+      "name": "sent_with_rail",
+      "error_kind": "ErrInput",
+      "error": "--rail is sealed on the leg: give it with --status, when the rail answers",
+      "safe_error": "--rail is sealed on the leg: give it with --status, when the rail answers"
+    },
+    {
+      "name": "sent_with_out",
+      "error_kind": "ErrInput",
+      "error": "--sent seals no leg and writes no file: run it before the handoff, then --status when the rail answers",
+      "safe_error": "--sent seals no leg and writes no file: run it before the handoff, then --status when the rail answers"
+    },
+    {
+      "name": "payer_pending_status",
+      "error_kind": "ErrInput",
+      "error": "--status settled or failed, when the rail answers (run --sent before the handoff); while the rail says pending, run nothing more",
+      "safe_error": "--status settled or failed, when the rail answers (run --sent before the handoff); while the rail says pending, run nothing more"
+    },
+    {
+      "name": "payer_status_with_second_refund_after",
+      "error_kind": "ErrInput",
+      "error": "--second-refund-after goes with --sent on a refund you pay back, or with what you received: not with --status on a --check",
+      "safe_error": "--second-refund-after goes with --sent on a refund you pay back, or with what you received: not with --status on a --check"
+    },
+    {
+      "name": "payer_with_received_flag",
+      "error_kind": "ErrInput",
+      "error": "--received, --receive-fee, --supersedes and --second-payment-after go with what you received, which cites no --check",
+      "safe_error": "--received, --receive-fee, --supersedes and --second-payment-after go with what you received, which cites no --check"
+    },
+    {
+      "name": "payee_with_routing_fee",
+      "error_kind": "ErrInput",
+      "error": "--routing-fee goes with a payment you make (--check)",
+      "safe_error": "--routing-fee goes with a payment you make (--check)"
+    },
+    {
+      "name": "payee_bad_status",
+      "error_kind": "ErrInput",
+      "error": "--status is pending, settled or failed",
+      "safe_error": "--status is pending, settled or failed"
+    },
+    {
+      "name": "payee_missing_receive_fee",
+      "error_kind": "ErrInput",
+      "error": "--received and --receive-fee are required on what you received, in minor units (--receive-fee 0 when none was taken)",
+      "safe_error": "--received and --receive-fee are required on what you received, in minor units (--receive-fee 0 when none was taken)"
+    },
+    {
+      "name": "missing_out",
+      "error_kind": "ErrInput",
+      "error": "--out is required: the file to send",
+      "safe_error": "--out is required: the file to send"
+    },
+    {
+      "name": "history_unreadable_without_sent",
+      "error_kind": "ErrInput",
+      "error": "--history needs --counterparty-key: the counterparty's key from your deployment policy, never one read from the History or from anything the counterparty sent",
+      "safe_error": "--history needs --counterparty-key: the counterparty's key from your deployment policy, never one read from the History or from anything the counterparty sent"
+    },
+    {
+      "name": "history_goes_with_sent",
+      "error_kind": "ErrInput",
+      "error": "--history goes with --sent: the payment is checked again there against the History its check read",
+      "safe_error": "--history goes with --sent: the payment is checked again there against the History its check read"
+    }
+  ],
+  "resolve_v1_check": [
+    {
+      "name": "empty"
+    },
+    {
+      "name": "unknown_passthrough",
+      "value": "86ffe3729d122de031f2f2ba402fa5a06622262110fe24a5ae4b29df53f038c7"
+    },
+    {
+      "name": "check_id_resolves_to_digest",
+      "value": "f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2"
+    },
+    {
+      "name": "digest_passthrough",
+      "value": "f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2"
+    }
+  ],
+  "payer_flows": [
+    {
+      "name": "ln_sent",
+      "stdout_jcs": "{\"amount_minor\":4500,\"check\":\"f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2\",\"currency\":\"USD\",\"deal_id\":\"deal-9a70bc342c8e55e4\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"next\":\"hand the payment to the rail; when it answers, run deal settle --deal deal-9a70bc342c8e55e4 --check f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2 --status settled|failed --out FILE\",\"person_signature\":\"missing\",\"person_signs\":[\"a35e449c06dac2f572e09e8aaabc1dbd2adceac57792aa346a8ed6fe864247fe\",\"7c9421483832218a3bf8bfd8574b4ccb7acc371d1bcaff036093b088cf3cf8f5\"],\"sent\":\"57b04ffe87ed2cb9627e31f72be92174f9c57347ef9b1df8bb4f226f2a8dac16\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "e9a27bd1922827b381e15b94359686ffb940ab3e0be953f701fff000f469b358",
+      "send_row_jcs": "{\"AmountMinor\":4500,\"Binding\":null,\"Check\":\"f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2\",\"Currency\":\"USD\",\"DealID\":\"deal-9a70bc342c8e55e4\",\"Leg\":\"\",\"N\":6,\"Ref\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\",\"RefJSON\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"RefType\":\"ln.payment_hash\",\"Reverses\":\"\"}",
+      "act_local_jcs": "{\"act\":{\"action\":\"pay\",\"amount_minor\":4500,\"authorized_by\":\"a66a6f042cff6ed979f89230fada4be303ef61156ff45c1f53c67f7f4b8cb48a\",\"currency\":\"USD\",\"direction\":\"out\",\"reference\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\",\"unchecked\":false},\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-02-10T12:07:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-9a70bc342c8e55e4\",\"journey\":\"2\",\"kind\":\"act\",\"n\":6,\"nonces\":{\"reference\":\"c74c6853a617fc6f1700b7d803e26983b48e5a854c0d2ecd6573fe723645d52b\",\"sent\":\"f29c5ea805f7f6f512e4a78a0902e867303646b7b5b27620337065833a5ceb09\"},\"offer_class\":\"1\",\"prev\":\"a35e449c06dac2f572e09e8aaabc1dbd2adceac57792aa346a8ed6fe864247fe\",\"producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"}",
+      "send_ref": "9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885",
+      "act_count": 1,
+      "act_amount_present": true,
+      "act_amount_minor": 4500,
+      "act_direction": "out"
+    },
+    {
+      "name": "ln_second_sent_in_flight_refused",
+      "error_kind": "codedRefusal:send_in_flight",
+      "error": "a payment on check f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2 is in flight ($45.00, ln.payment_hash 9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885): when the rail answers, run deal settle --deal deal-9a70bc342c8e55e4 --check f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2 --status settled|failed --out FILE",
+      "safe_error": "a payment on check f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2 is in flight ($45.00, ln.payment_hash 9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885): when the rail answers, run deal settle --deal deal-9a70bc342c8e55e4 --check f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2 --status settled|failed --out FILE"
+    },
+    {
+      "name": "ln_settled_existing_out_refused",
+      "error_kind": "ErrInput",
+      "error": "<tmp>/occupied-payer.json exists: --out names a new file, and this seals a new record",
+      "safe_error": "<tmp>/occupied-payer.json exists: --out names a new file, and this seals a new record"
+    },
+    {
+      "name": "approval_without_plugin_refused",
+      "error_kind": "ErrInput",
+      "error": "--approval answers an ask_human check, and this profile pins no check plugin",
+      "safe_error": "--approval answers an ask_human check, and this profile pins no check plugin"
+    },
+    {
+      "name": "ln_settled",
+      "stdout_jcs": "{\"deal_id\":\"deal-9a70bc342c8e55e4\",\"digest\":\"fede56f4d32d6d375cc2b07f5bd8729bf61e25a9f26d1e7db1dbc88290b0b589\",\"file\":\"<tmp>/payer-ln-settled.json\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"leg\":\"payer\",\"person_signature\":\"missing\",\"person_signs\":[\"a35e449c06dac2f572e09e8aaabc1dbd2adceac57792aa346a8ed6fe864247fe\",\"7c9421483832218a3bf8bfd8574b4ccb7acc371d1bcaff036093b088cf3cf8f5\"],\"record\":\"settle\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"silent\"}",
+      "stdout_sha256": "dce0b631c3004e5577d4f75ddbcbef1d367b432d15deb8d20105e3b8aa1f1fd0",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/37c795e296cfdf2df879a5b487cfa7c4\",\"committed_at\":\"2026-02-10T12:08:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"9afd164224ab7d1ac044189bff344fa202d84a9c8c013129e6397072d9171e9b\",\"type\":\"cites\"}],\"payload_commitments\":[\"fede56f4d32d6d375cc2b07f5bd8729bf61e25a9f26d1e7db1dbc88290b0b589\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-9a70bc342c8e55e4\",\"v\":1},\"payload\":{\"body\":{\"check\":{\"digest\":\"f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"rail\":\"lightning\",\"statements\":[{\"row\":\"paid_as_agreed\",\"value\":\"met\"}]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"6ff006ee01718734ca939f8871573512abbf10783974ebd2645ed8cc7ce732e2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:08:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-9a70bc342c8e55e4\",\"prev\":{\"digest\":\"6ff006ee01718734ca939f8871573512abbf10783974ebd2645ed8cc7ce732e2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"226663fccd8f11a72737e1631e4179632490d226b3eeec24e89a590d4c64dc9c\",\"seq\":2}},\"record\":{\"action_id\":\"deal/37c795e296cfdf2df879a5b487cfa7c4#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"f87afae59d0e1dcc5d7b554c49dd4cfc08207999f5c5892130246bbb6eb2f614\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"d81f2c6974a11811b836a523e3499cda168eb219ec3ccb141d09cc6ceb1050ce\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"9afd164224ab7d1ac044189bff344fa202d84a9c8c013129e6397072d9171e9b\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"2026-02-10T12:08:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"routing_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"15\"},\"sealer_role\":\"payer\",\"status\":\"settled\",\"terms_ref\":\"64a61d842c27ac9eaf3f9530a379e7bde4e16b08e49f168bb62c009182829ecd\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a05820f87afae59d0e1dcc5d7b554c49dd4cfc08207999f5c5892130246bbb6eb2f6145840b627a63399a0bf7d283ff7b36e0fd105027b237a4eed8b739066aeb8d5d83c43a386d4cd5ad4c884aadc0f6e7bc9d42c7f1b3d42bbb520a4fa091f29eab8fb0f\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:08:00Z\"}}}",
+      "out_file_sha256": "502f111dbedee210f3746a387b17eb90819098ffacd027b4c05611c026a04591",
+      "book_record_jcs": "{\"body\":{\"check\":{\"digest\":\"f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"rail\":\"lightning\",\"statements\":[{\"row\":\"paid_as_agreed\",\"value\":\"met\"}]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"6ff006ee01718734ca939f8871573512abbf10783974ebd2645ed8cc7ce732e2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:08:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-9a70bc342c8e55e4\",\"prev\":{\"digest\":\"6ff006ee01718734ca939f8871573512abbf10783974ebd2645ed8cc7ce732e2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"226663fccd8f11a72737e1631e4179632490d226b3eeec24e89a590d4c64dc9c\",\"seq\":2}}",
+      "send_row_jcs": "{\"AmountMinor\":4500,\"Binding\":null,\"Check\":\"f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2\",\"Currency\":\"USD\",\"DealID\":\"deal-9a70bc342c8e55e4\",\"Leg\":\"fede56f4d32d6d375cc2b07f5bd8729bf61e25a9f26d1e7db1dbc88290b0b589\",\"N\":6,\"Ref\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\",\"RefJSON\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"RefType\":\"ln.payment_hash\",\"Reverses\":\"\"}",
+      "send_ref": "9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885",
+      "send_leg": "fede56f4d32d6d375cc2b07f5bd8729bf61e25a9f26d1e7db1dbc88290b0b589",
+      "act_count": 1
+    },
+    {
+      "name": "ln_settled_rerun_idempotent",
+      "stdout_jcs": "{\"deal_id\":\"deal-9a70bc342c8e55e4\",\"digest\":\"fede56f4d32d6d375cc2b07f5bd8729bf61e25a9f26d1e7db1dbc88290b0b589\",\"file\":\"<tmp>/payer-ln-settled.json\",\"leg\":\"payer\",\"record\":\"settle\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"silent\"}",
+      "stdout_sha256": "7df368c94288f8c2a3067616b2b40685f0cbe0d904f4e29ba27b619b60c906f5",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/37c795e296cfdf2df879a5b487cfa7c4\",\"committed_at\":\"2026-02-10T12:08:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"9afd164224ab7d1ac044189bff344fa202d84a9c8c013129e6397072d9171e9b\",\"type\":\"cites\"}],\"payload_commitments\":[\"fede56f4d32d6d375cc2b07f5bd8729bf61e25a9f26d1e7db1dbc88290b0b589\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-9a70bc342c8e55e4\",\"v\":1},\"payload\":{\"body\":{\"check\":{\"digest\":\"f27c52cc7373bb4c1e6ca80be6c3c86fe8c5b6156365e00a27228402af7d33d2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"rail\":\"lightning\",\"statements\":[{\"row\":\"paid_as_agreed\",\"value\":\"met\"}]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"6ff006ee01718734ca939f8871573512abbf10783974ebd2645ed8cc7ce732e2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:08:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-9a70bc342c8e55e4\",\"prev\":{\"digest\":\"6ff006ee01718734ca939f8871573512abbf10783974ebd2645ed8cc7ce732e2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"226663fccd8f11a72737e1631e4179632490d226b3eeec24e89a590d4c64dc9c\",\"seq\":2}},\"record\":{\"action_id\":\"deal/37c795e296cfdf2df879a5b487cfa7c4#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"f87afae59d0e1dcc5d7b554c49dd4cfc08207999f5c5892130246bbb6eb2f614\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"d81f2c6974a11811b836a523e3499cda168eb219ec3ccb141d09cc6ceb1050ce\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"9afd164224ab7d1ac044189bff344fa202d84a9c8c013129e6397072d9171e9b\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"2026-02-10T12:08:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"routing_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"15\"},\"sealer_role\":\"payer\",\"status\":\"settled\",\"terms_ref\":\"64a61d842c27ac9eaf3f9530a379e7bde4e16b08e49f168bb62c009182829ecd\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a05820f87afae59d0e1dcc5d7b554c49dd4cfc08207999f5c5892130246bbb6eb2f6145840b627a63399a0bf7d283ff7b36e0fd105027b237a4eed8b739066aeb8d5d83c43a386d4cd5ad4c884aadc0f6e7bc9d42c7f1b3d42bbb520a4fa091f29eab8fb0f\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:08:00Z\"}}}",
+      "out_file_sha256": "502f111dbedee210f3746a387b17eb90819098ffacd027b4c05611c026a04591",
+      "out_file_raw_sha256": "c0570c1f4384cd60e73942e73e88bd802b43501200d92ae320209af670f0a734"
+    },
+    {
+      "name": "ln_settled_rerun_existing_other_out_refused",
+      "error_kind": "other",
+      "error": "link <tmp>/.capsule-<tmp> <tmp>/occupied-rerun.json: file exists",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "ln_settled_rerun_existing_other_push_record_refused",
+      "error_kind": "other",
+      "error": "link <tmp>/.capsule-<tmp> <tmp>/occupied-other-push.json: file exists",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "x402_sent",
+      "stdout_jcs": "{\"amount_minor\":4500,\"check\":\"8fdb853720feefd29572beb89381bdca9dee53531f732a027b0f78bb48d7bae5\",\"currency\":\"USD\",\"deal_id\":\"deal-9caddb1f2642db64\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"next\":\"hand the payment to the rail; when it answers, run deal settle --deal deal-9caddb1f2642db64 --check 8fdb853720feefd29572beb89381bdca9dee53531f732a027b0f78bb48d7bae5 --status settled|failed --out FILE --payment-ref THE_RAILS_REFERENCE (on x402, the transaction)\",\"person_signature\":\"missing\",\"person_signs\":[\"277bf36275df6611a52a4dadbaa770a351e659afcfae0e51929091c5d5c96abe\",\"ce0a16e9c11a6670b8aac30accb272c579c86130e794c5bd6ecbcc8cb22e4e6b\"],\"sent\":\"529c982174cd793bd1b5658566097b91378c5ebfa457446e06ef0eac6c21ce80\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "9f45e94c2b4c41139d5b6a851d5d692f01f24cee233a8a450feda3641609fc37"
+    },
+    {
+      "name": "x402_failed_releases_spend",
+      "stdout_jcs": "{\"deal_id\":\"deal-9caddb1f2642db64\",\"digest\":\"8eb047018e9245c3f488c6368b1765630aa7ef79fd0074b1b89e1aa041d491bf\",\"file\":\"<tmp>/payer-x402-failed.json\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"leg\":\"payer\",\"person_signature\":\"missing\",\"person_signs\":[\"277bf36275df6611a52a4dadbaa770a351e659afcfae0e51929091c5d5c96abe\",\"ce0a16e9c11a6670b8aac30accb272c579c86130e794c5bd6ecbcc8cb22e4e6b\"],\"record\":\"settle\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"failed\",\"voice\":\"silent\"}",
+      "stdout_sha256": "837dca0dbca9d32da2bcd439f820448c003447396d24c7ddba4843b9cafdeda7",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/23bc8b7c3537c283d12c8d76474dda70\",\"committed_at\":\"2026-02-10T12:08:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"fbe556b694331d7cc00404235a9ba5a877dcdf8990e47f2888a81417c1a64213\",\"type\":\"cites\"}],\"payload_commitments\":[\"8eb047018e9245c3f488c6368b1765630aa7ef79fd0074b1b89e1aa041d491bf\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-9caddb1f2642db64\",\"v\":1},\"payload\":{\"body\":{\"check\":{\"digest\":\"8fdb853720feefd29572beb89381bdca9dee53531f732a027b0f78bb48d7bae5\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"rail\":\"simulated\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"6ae6dd8123a94a80da186eb925526a3d785fe0e0ebb9adb6525f091877b98a4d\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:08:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-9caddb1f2642db64\",\"prev\":{\"digest\":\"6ae6dd8123a94a80da186eb925526a3d785fe0e0ebb9adb6525f091877b98a4d\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"2d5e808a10bab6283e0b436cef569fc1fab1dda9b12b1d50aeec071d71ae8f09\",\"seq\":2}},\"record\":{\"action_id\":\"deal/23bc8b7c3537c283d12c8d76474dda70#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"35d1196dd91f323a6a6060f589e2e1789b22ee033b01f99840f7fd39c74acbad\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"62dae28543620088d6bd73559d7b7fd304aed5c551d2e9a5e00d8c4a3f97f291\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"fbe556b694331d7cc00404235a9ba5a877dcdf8990e47f2888a81417c1a64213\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"2026-02-10T12:08:00Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5A1F00000000000000000000000000000000000000000000000000000000C3D2\"},\"sealer_role\":\"payer\",\"status\":\"failed\",\"terms_ref\":\"39ad03058862b2f180073cacbfe8e6c215911c80ac79dc897f2b5dc4429830f2\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a0582035d1196dd91f323a6a6060f589e2e1789b22ee033b01f99840f7fd39c74acbad5840eb69e0b9b0c96344e1145f045619d50c3e4f063bdf415d4b6657dc67922dde97afef96343b03929341550191d69f169b0a372d7a713efb73d7835ad4da0de803\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:08:00Z\"}}}",
+      "out_file_sha256": "a095695a987b67ddaa6745ff1f3498c22cc6c18a103ec752d6ec5b225010290d",
+      "act_count": 1
+    },
+    {
+      "name": "x402_failed_check_used_refused",
+      "error_kind": "codedRefusal:check_used",
+      "error": "check 8fdb853720feefd29572beb89381bdca9dee53531f732a027b0f78bb48d7bae5 is used: its payment was sealed as leg 8eb047018e9245c3f488c6368b1765630aa7ef79fd0074b1b89e1aa041d491bf, and a check authorizes one payment",
+      "safe_error": "check 8fdb853720feefd29572beb89381bdca9dee53531f732a027b0f78bb48d7bae5 is used: its payment was sealed as leg 8eb047018e9245c3f488c6368b1765630aa7ef79fd0074b1b89e1aa041d491bf, and a check authorizes one payment"
+    },
+    {
+      "name": "x402_failed_reconcile_releases_spend",
+      "send_leg": "8eb047018e9245c3f488c6368b1765630aa7ef79fd0074b1b89e1aa041d491bf",
+      "act_count": 1
+    },
+    {
+      "name": "merchant_after_payment_sent",
+      "stdout_jcs": "{\"amount_minor\":4500,\"check\":\"0d29dee4af448e13ec952ce47203784c4edf6cfc22707d00b0c7317daf91d8e2\",\"currency\":\"USD\",\"deal_id\":\"deal-3ca41dbb7d94d36c\",\"first_act_gate\":{\"allowed\":true,\"gated\":true,\"reason\":\"counterparty_no_layer\",\"unguarded\":true},\"next\":\"hand the payment to the rail; when it answers, run deal settle --deal deal-3ca41dbb7d94d36c --check 0d29dee4af448e13ec952ce47203784c4edf6cfc22707d00b0c7317daf91d8e2 --status settled|failed --out FILE [--payment-ref THE_ORDER_NUMBER, when the check recorded none]\",\"person_signature\":\"missing\",\"person_signs\":[\"3e162061330df659b3e3ddd15190e7c93b61fe99d5aa1497d7e1ad820e50648d\",\"50552eb2db186e25c2bc34adfd799baaf4acc82b5351e78fbb02854f95b3c660\"],\"sent\":\"a5c2c7fad81b5b50cf88d34d69a70423471c3ae8503d83afd5b3868b1c2b423b\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "0d1c0ef933e3a24cdc65aceee2378fcac496f6bceb8194f6c0222c039a7ac4d5"
+    },
+    {
+      "name": "merchant_after_payment_settled_no_ref",
+      "stdout_jcs": "{\"deal_id\":\"deal-3ca41dbb7d94d36c\",\"digest\":\"f027bd0f16187bbbb406a722a42e9f5421ae4b462545c5cb338a050fb5f013c8\",\"file\":\"<tmp>/merchant-noref.json\",\"first_act_gate\":{\"allowed\":true,\"gated\":true,\"reason\":\"counterparty_no_layer\",\"unguarded\":true},\"leg\":\"payer\",\"person_signature\":\"missing\",\"person_signs\":[\"3e162061330df659b3e3ddd15190e7c93b61fe99d5aa1497d7e1ad820e50648d\",\"50552eb2db186e25c2bc34adfd799baaf4acc82b5351e78fbb02854f95b3c660\"],\"record\":\"settle\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"silent\"}",
+      "stdout_sha256": "79b424388e174f76484e60ace8e15718f6234c1ffef303f9d5965127b1fbb88c",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/20f72d5d8d9eb0a8b1ce137ab207f057\",\"committed_at\":\"2026-02-10T12:09:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"fb4a559dc9024a07aaf6953064dc9f478175e0913b89c087f4c0b4b8b8787e92\",\"type\":\"cites\"}],\"payload_commitments\":[\"f027bd0f16187bbbb406a722a42e9f5421ae4b462545c5cb338a050fb5f013c8\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-3ca41dbb7d94d36c\",\"v\":1},\"payload\":{\"body\":{\"check\":{\"digest\":\"0d29dee4af448e13ec952ce47203784c4edf6cfc22707d00b0c7317daf91d8e2\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"4d809f6153f9650c41ae6a54d4316e5e0a6d07ea56ef710b69863fdb29956402\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:09:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-3ca41dbb7d94d36c\",\"prev\":{\"digest\":\"4d809f6153f9650c41ae6a54d4316e5e0a6d07ea56ef710b69863fdb29956402\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":null,\"seq\":2}},\"record\":{\"action_id\":\"deal/20f72d5d8d9eb0a8b1ce137ab207f057#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"4482c013290c7c86269aad6ef3bc7b0973593a69cd9572c60640da669b728e9a\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"c1cf47588fc8ec7c0c80fa8d397965832433299ab2face385ee7183ebe275dc0\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"fb4a559dc9024a07aaf6953064dc9f478175e0913b89c087f4c0b4b8b8787e92\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"2026-02-10T12:09:00Z\",\"payment_ref\":{\"origin\":\"https://shop.example\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"\"},\"sealer_role\":\"payer\",\"status\":\"settled\",\"terms_ref\":\"8c02a57a993060ea0cb5c3fc5ded9216985e5638b1f135a56b892312a7877a34\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a058204482c013290c7c86269aad6ef3bc7b0973593a69cd9572c60640da669b728e9a58400668e8b53f2566dc47e91127382c72f6bdec128bc7365c5e784615b28bdff7ec9918460c441df5b32f015c0ca8dff81ae29693b8f523084718817c52b94ed201\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:09:00Z\"}}}",
+      "out_file_sha256": "fe70741c7aecf8f82e2be8319f77afa70fb883e560ae2de3e4045dddf77c0e83"
+    },
+    {
+      "name": "settle_sent_invalid_statement_refused",
+      "error_kind": "ErrInput",
+      "error": "deal deal-01b6b8d88c8d65b7 has no row no_such_row: the rows are the ones its offer names",
+      "safe_error": "deal deal-01b6b8d88c8d65b7 has no row no_such_row: the rows are the ones its offer names"
+    },
+    {
+      "name": "settle_sent_invalid_mark_refused",
+      "error_kind": "ErrInput",
+      "error": "--mark no_such_mark: the offer of deal deal-01b6b8d88c8d65b7 names no record no_such_mark",
+      "safe_error": "--mark no_such_mark: the offer of deal deal-01b6b8d88c8d65b7 names no record no_such_mark"
+    },
+    {
+      "name": "settle_sent_invalid_remedy_row_refused",
+      "error_kind": "ErrInput",
+      "error": "deal deal-01b6b8d88c8d65b7 has no row no_such_row: the rows are the ones its offer names",
+      "safe_error": "deal deal-01b6b8d88c8d65b7 has no row no_such_row: the rows are the ones its offer names"
+    },
+    {
+      "name": "multi_row_missing_row_flag_refused",
+      "error_kind": "ErrInput",
+      "error": "the offer has more than one payment row: name it with --row",
+      "safe_error": "the offer has more than one payment row: name it with --row"
+    },
+    {
+      "name": "multi_row_with_row_mark_remedy_settled",
+      "stdout_jcs": "{\"deal_id\":\"deal-01b6b8d88c8d65b7\",\"digest\":\"2d7998dddce07042041b60cbc15c5112eaa876d0843cf518ceaeda0c6ba0b243\",\"file\":\"<tmp>/deposit-settled.json\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"leg\":\"payer\",\"person_signature\":\"missing\",\"person_signs\":[\"635957b2001e1dfd2254cf73cd483f1bb0f1970aa3f70b6f865e04e65d1fa031\",\"62ad3f8158b2d8fa5a00a8acb8fd20e43d5f196d1d9ae2d369aca2502074e929\"],\"record\":\"settle\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"silent\"}",
+      "stdout_sha256": "a884a572f26a43a705fea3efa61608ae5c517b8f40f2a9af9d74d79ff7bd786b",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/a6c41da6acad243947925c140a0a22d7\",\"committed_at\":\"2026-02-10T12:08:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"a40aefdcd9932efa69cf68affb448b64d4fbb758edac589bbf82410b699dffcb\",\"type\":\"cites\"}],\"payload_commitments\":[\"2d7998dddce07042041b60cbc15c5112eaa876d0843cf518ceaeda0c6ba0b243\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-01b6b8d88c8d65b7\",\"v\":1},\"payload\":{\"body\":{\"check\":{\"digest\":\"a0af24b5ca3b0de1778b0d476cee40ad632ea56590509f450ae71d2feb609bcf\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"remedy_for\":{\"row\":\"paid_as_agreed\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"e61d68bb6dad2e216326253cc51a1db8981ccd5b5261f0d4ff22d4268ba0cb2e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:08:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-01b6b8d88c8d65b7\",\"marks\":[\"deposit_sent\"],\"prev\":{\"digest\":\"e61d68bb6dad2e216326253cc51a1db8981ccd5b5261f0d4ff22d4268ba0cb2e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"55ba8b6adff4a50474d411a110651c08a02b4165c48f3387b2cd1fcef89a0102\",\"seq\":2}},\"record\":{\"action_id\":\"deal/a6c41da6acad243947925c140a0a22d7#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"62fc314f88dcf0b2582f2e5a813887713c4260cfc10d122da20b7f3c2ee9e8f3\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"1c4c5e43548b4ff2f4cdde3f05483b47a1ff98b8d2fe03d11608741cfe2e3561\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"a40aefdcd9932efa69cf68affb448b64d4fbb758edac589bbf82410b699dffcb\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"2026-02-10T12:08:00Z\",\"payment_ref\":{\"type\":\"acp.order_id\",\"value\":\"DEP-ORD-1\"},\"sealer_role\":\"payer\",\"status\":\"settled\",\"terms_ref\":\"3d6a95726dd07b8bf79e785ef1f546f197086efa4eee343ca43eaf6a577679bc\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a0582062fc314f88dcf0b2582f2e5a813887713c4260cfc10d122da20b7f3c2ee9e8f3584088d58beab2087819a2aed6d7e144c5c53d88aad69ee2d3dc49d1c3f2034e9f53c01e5d06a05d88b8d2fa9db9d57e9129b29e6e1307c2c5bfecf6bb301d777405\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:08:00Z\"}}}",
+      "out_file_sha256": "9d07e4be1dab3495aabc2aba8d82ceff313537acf275c6af9f8d988867b59127",
+      "book_record_jcs": "{\"body\":{\"check\":{\"digest\":\"a0af24b5ca3b0de1778b0d476cee40ad632ea56590509f450ae71d2feb609bcf\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"remedy_for\":{\"row\":\"paid_as_agreed\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"e61d68bb6dad2e216326253cc51a1db8981ccd5b5261f0d4ff22d4268ba0cb2e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:08:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-01b6b8d88c8d65b7\",\"marks\":[\"deposit_sent\"],\"prev\":{\"digest\":\"e61d68bb6dad2e216326253cc51a1db8981ccd5b5261f0d4ff22d4268ba0cb2e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"55ba8b6adff4a50474d411a110651c08a02b4165c48f3387b2cd1fcef89a0102\",\"seq\":2}}"
+    },
+    {
+      "name": "settle_sent_simulated_check_ln_refused",
+      "error_kind": "ErrInput",
+      "error": "check 21011bf733df7bee3f2f2a21e53d5089b0ff2ecd0d3a8de0c636b8b095b8668f is for a simulated payment (no money moves), and a ln.payment_hash reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on",
+      "safe_error": "check 21011bf733df7bee3f2f2a21e53d5089b0ff2ecd0d3a8de0c636b8b095b8668f is for a simulated payment (no money moves), and a ln.payment_hash reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on"
+    },
+    {
+      "name": "settle_sent_stale_approval_refused",
+      "error_kind": "ErrInput",
+      "error": "the act is not authorized: the user's answer to this check was not applied (superseded by newer card). Run deal check again, show its card, and seal the user's answer to the new check",
+      "safe_error": "the act is not authorized: the user's answer to this check was not applied (superseded by newer card). Run deal check again, show its card, and seal the user's answer to the new check"
+    },
+    {
+      "name": "settle_sent_recheck_unexpected_history_refused",
+      "error_kind": "ErrInput",
+      "error": "--history goes with a check that read the counterparty's History; check c8dd7124549d4ada4303ae274371f7ae42c9d014ad7ec683cce42f98fb07356b read none",
+      "safe_error": "--history goes with a check that read the counterparty's History; check c8dd7124549d4ada4303ae274371f7ae42c9d014ad7ec683cce42f98fb07356b read none"
+    },
+    {
+      "name": "settle_sent_history_err_refused",
+      "error_kind": "ErrInput",
+      "error": "cannot read --history missing.json",
+      "safe_error": "cannot read --history missing.json"
+    },
+    {
+      "name": "settle_sent_answered_no_not_recorded_refused",
+      "error_kind": "ErrInput",
+      "error": "the act is not authorized: the person took back a yes this check rests on, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts. This send was not recorded. If the money has already gone out, the deal's record does not show it: check your payment account, and if it left, ask the seller for a refund.",
+      "safe_error": "the act is not authorized: the person took back a yes this check rests on, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts. This send was not recorded. If the money has already gone out, the deal's record does not show it: check your payment account, and if it left, ask the seller for a refund."
+    },
+    {
+      "name": "settle_sent_retail_check_before_admission_refused",
+      "error_kind": "other",
+      "error": "check 74148158b0a5587b8039a8a8c8f4db52edd37d6c51fe3c0489d05289012fade0 was made before this deal was admitted under the retail rules. Nothing was sent: run deal check again, and tell the person what it says",
+      "safe_error": "refused: the check did not allow this action: check 74148158b0a5587b8039a8a8c8f4db52edd37d6c51fe3c0489d05289012fade0 was made before this deal was admitted under the retail rules. Nothing was sent: run deal check again, and tell the person what it says"
+    },
+    {
+      "name": "account_gate_refuses_bank_account_in_flag",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the copy: it carries the deal's bank account number",
+      "safe_error": "refusing to write the copy: it carries the deal's bank account number"
+    },
+    {
+      "name": "settle_answered_account_in_bound_send_ref_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the copy: it carries the deal's bank account number",
+      "safe_error": "refusing to write the copy: it carries the deal's bank account number"
+    },
+    {
+      "name": "seller_refund_cancel_fee_sent_refused",
+      "error_kind": "ErrInput",
+      "error": "--check dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1 is a cancel that states a cancellation fee, and the record does not say who bears it, so the refund owed is not known and no refund is sent for it (evidencebook#743)",
+      "safe_error": "--check dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1 is a cancel that states a cancellation fee, and the record does not say who bears it, so the refund owed is not known and no refund is sent for it (evidencebook#743)"
+    },
+    {
+      "name": "seller_refund_cancel_fee_answered_amount_not_checked_note",
+      "stdout_jcs": "{\"deal_id\":\"deal-9d0c1caf88d60008\",\"digest\":\"ed48372999956f5bafef2d7dfc67cf7e8ef7a1ba8adba6c9fdb21c447cfc898e\",\"file\":\"<tmp>/seller-refund-fee.json\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"leg\":\"payer\",\"person_signature\":\"missing\",\"person_signs\":[\"33198cde59d6187f6ede017678d5137d638fae3e12c056532d36f568843888f7\",\"d9a5022366ff2c984d6a9ae6136ed92a5cb31f97d6797f95fe5af58718f24077\"],\"record\":\"settle\",\"seq\":3,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"silent\"}",
+      "stdout_sha256": "c889f53143497c8b0c9ca99ed35a51e7867e869e1d49c45b331ef04b4d483739",
+      "stderr": "note: --check dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1 states a cancellation fee and the record does not say who bears it, so this refund's amount (the full cancelled amount its send recorded) is not checked (evidencebook#743)\n",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/5bb39ee8009ceef005acfab4e0ebbe52\",\"committed_at\":\"2026-02-10T12:09:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"f0ef78c09803c0e986a715f1ea68931b78747b679c8514816a55f97ada892c89\",\"type\":\"cites\"}],\"payload_commitments\":[\"ed48372999956f5bafef2d7dfc67cf7e8ef7a1ba8adba6c9fdb21c447cfc898e\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"subject_ref\":\"deal-9d0c1caf88d60008\",\"v\":1},\"payload\":{\"body\":{\"check\":{\"digest\":\"dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"reverses\":{\"digest\":\"ba84eedf477d3d33024a515d5834161a4bd7318cbb9e25b6246b065473692f0f\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"23f3855997ff4934efac5012baf09b4ab2632ce2668566dca183d1aedbf2d81f\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:09:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-9d0c1caf88d60008\",\"prev\":{\"digest\":\"ba84eedf477d3d33024a515d5834161a4bd7318cbb9e25b6246b065473692f0f\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"dcbee04e99737888bf7f755cfc268209609309de01053493cadafff49810c21c\",\"seq\":3}},\"record\":{\"action_id\":\"deal/5bb39ee8009ceef005acfab4e0ebbe52#3\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"bc199f40fad3d67e9e048e892724e2324d408d26f198c67a9f244533922d3a85\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"5c328f847769cd2166b6e7b1cff72a20011e69d359cc0804a9263d9d9b553fae\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"f0ef78c09803c0e986a715f1ea68931b78747b679c8514816a55f97ada892c89\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"2026-02-10T12:09:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"b5d7c5cbeee7848b5e892d30f9d1c1f8300645d05ac4592a08f3c8a525b605a9\"},\"sealer_role\":\"payer\",\"status\":\"settled\",\"terms_ref\":\"8e0aaecf4e1bf98e3eb05d5e415601b23f908a82bd328036aaf0d89e5622ec01\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820bc199f40fad3d67e9e048e892724e2324d408d26f198c67a9f244533922d3a8558404b907d29df7218d3ff7c95b064d81b6477dc15a02d4fab54ceddb9ee47b92ae1a607a17e33451e97494a722d6491678adb1f2125810f3b0f3f25cc409a4d2504\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:09:00Z\"}}}",
+      "out_file_sha256": "33591b34b645f32d26383ff2372a08ce1e7dc53bebbd70f0a6a69c5d49b99eac",
+      "book_record_jcs": "{\"body\":{\"check\":{\"digest\":\"dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"reverses\":{\"digest\":\"ba84eedf477d3d33024a515d5834161a4bd7318cbb9e25b6246b065473692f0f\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"23f3855997ff4934efac5012baf09b4ab2632ce2668566dca183d1aedbf2d81f\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:09:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-9d0c1caf88d60008\",\"prev\":{\"digest\":\"ba84eedf477d3d33024a515d5834161a4bd7318cbb9e25b6246b065473692f0f\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"dcbee04e99737888bf7f755cfc268209609309de01053493cadafff49810c21c\",\"seq\":3}}"
+    }
+  ],
+  "payee_flows": [
+    {
+      "name": "payee_pending",
+      "stdout_jcs": "{\"deal_id\":\"deal-bedbb4d57008f03b\",\"digest\":\"18947c26b7672b3ec993eecee15d619a4eb27594e774b3333235b49ed5504362\",\"file\":\"<tmp>/payee-pending.json\",\"leg\":\"payee\",\"record\":\"settle\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"pending\",\"voice\":\"silent\"}",
+      "stdout_sha256": "e0246d6046fe74f1775b34087f60bee1a32c526fcbf65fe864bd1e85a22c058c",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/74f77e9b4c6e36dbf2036b4ba220af82\",\"committed_at\":\"2026-02-10T12:05:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"a318081d29ff869a1f398f4256ea3711f3b02d67d6f9274ff25db3a6abdf3aa1\",\"type\":\"cites\"}],\"payload_commitments\":[\"18947c26b7672b3ec993eecee15d619a4eb27594e774b3333235b49ed5504362\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-bedbb4d57008f03b\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"0d799b83ae031f9bf3433e9005f8e692f8960a24e02f8cb69c63f7ca33968f4c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:05:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-bedbb4d57008f03b\",\"prev\":{\"digest\":\"0d799b83ae031f9bf3433e9005f8e692f8960a24e02f8cb69c63f7ca33968f4c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"60bc765569636f288d11256144ebac34806d99e671ad0470542115b86a87efb0\",\"seq\":2}},\"record\":{\"action_id\":\"deal/74f77e9b4c6e36dbf2036b4ba220af82#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"c82d4fc15a9bc3876f4145e2a6648d0df2e9deb54e594398fb80ffe871d5edd3\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"f8d88ea0a8edb89e798d66607e7d15fe54132b827f769cfe1c0dbfbfe36c23b7\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"a318081d29ff869a1f398f4256ea3711f3b02d67d6f9274ff25db3a6abdf3aa1\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:05:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"30\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4470\"},\"sealer_role\":\"payee\",\"status\":\"pending\",\"terms_ref\":\"fbb06cf1a32e4df544d81726f004aa6ad1acbc7cd35b9df9f5a7b23c3ef747c1\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820c82d4fc15a9bc3876f4145e2a6648d0df2e9deb54e594398fb80ffe871d5edd358409a173d1649c6a57d03fa80ca039c78b1eab0bfb4c1fba83f8f64fb019841f9c3b7b1e5e05526710ef4e6935360b4bcd7e61c2aa9abfcc2b49378d19c86b80007\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:05:00Z\"}}}",
+      "out_file_sha256": "50eb6fc7e106db8f6e206f2b8ab8e568886cb9cf86fad32bf6487cf377d6f933"
+    },
+    {
+      "name": "payee_wrong_preimage_refused",
+      "error_kind": "ErrInput",
+      "error": "--preimage is not this payment's: its SHA-256 is not the payment_ref value",
+      "safe_error": "--preimage is not this payment's: its SHA-256 is not the payment_ref value"
+    },
+    {
+      "name": "payee_existing_out_refused",
+      "error_kind": "ErrInput",
+      "error": "<tmp>/occupied-payee.json exists: --out names a new file, and this seals a new record",
+      "safe_error": "<tmp>/occupied-payee.json exists: --out names a new file, and this seals a new record"
+    },
+    {
+      "name": "payee_settled_with_preimage_supersedes",
+      "stdout_jcs": "{\"deal_id\":\"deal-bedbb4d57008f03b\",\"digest\":\"d31b4185618923470ff44d58849602466507109d188416bc45caa0e59331e84a\",\"file\":\"<tmp>/payee-settled-preimage.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $44.70.\",\"seq\":3,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "317b227d3facfbdb3608bb618aae9dc1f333b94e7503e9ca849a866d445478d0",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/74f77e9b4c6e36dbf2036b4ba220af82\",\"committed_at\":\"2026-02-10T12:06:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"c82d4fc15a9bc3876f4145e2a6648d0df2e9deb54e594398fb80ffe871d5edd3\",\"type\":\"cites\"}],\"payload_commitments\":[\"d31b4185618923470ff44d58849602466507109d188416bc45caa0e59331e84a\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"subject_ref\":\"deal-bedbb4d57008f03b\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[{\"row\":\"paid_as_agreed\",\"value\":\"met\"}],\"supersedes\":{\"digest\":\"18947c26b7672b3ec993eecee15d619a4eb27594e774b3333235b49ed5504362\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"0d799b83ae031f9bf3433e9005f8e692f8960a24e02f8cb69c63f7ca33968f4c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:06:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-bedbb4d57008f03b\",\"prev\":{\"digest\":\"18947c26b7672b3ec993eecee15d619a4eb27594e774b3333235b49ed5504362\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"60bc765569636f288d11256144ebac34806d99e671ad0470542115b86a87efb0\",\"seq\":3}},\"record\":{\"action_id\":\"deal/74f77e9b4c6e36dbf2036b4ba220af82#3\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"2cddd112ff2ee0d421bd5f999498d8ed1d35a2cd1b982a6ccb068ed5e11e8119\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"fd7b1fb79f291e859a7f2c5b2721191b287ea6c5b77b535c0c0c3e348aaad189\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"c82d4fc15a9bc3876f4145e2a6648d0df2e9deb54e594398fb80ffe871d5edd3\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:06:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"30\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4470\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"fbb06cf1a32e4df544d81726f004aa6ad1acbc7cd35b9df9f5a7b23c3ef747c1\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a058202cddd112ff2ee0d421bd5f999498d8ed1d35a2cd1b982a6ccb068ed5e11e811958408cc4fa3a1ffafb9eed99f5cf14c87fc7146ad76c1ba7bd8fcd9e2864d85e410154555c995736d18256e8b9aa14894f16e72edb0207aa25dbc6040b9fe6a1a50f\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:06:00Z\"}}}",
+      "out_file_sha256": "87de9447730c8ce496edbee8d1cfdae12cebb4b72431ddfa84ce4e33749c7289",
+      "journal_has_proof": true
+    },
+    {
+      "name": "payee_settled_simulated_rail",
+      "stdout_jcs": "{\"deal_id\":\"deal-5ab9e0f37f38a3d8\",\"digest\":\"6b8e8c6c4d6c48cf32d888567dc129603ddc30b5fcf5d39996a7f4dac5441a79\",\"file\":\"<tmp>/payee-sim.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $45 (a simulated payment: no money moved).\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "a117525fd4ae5b0aa8a0344245e7c00e8b22cea09da677c4d57394f6aa56a8dd",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/0ce31628ddef281dc1a472b41b89196a\",\"committed_at\":\"2026-02-10T12:04:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"e25a25630da8928ecb03ded99816a6d9c3aabfda1cec01776fcaac79ee25c1be\",\"type\":\"cites\"}],\"payload_commitments\":[\"6b8e8c6c4d6c48cf32d888567dc129603ddc30b5fcf5d39996a7f4dac5441a79\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-5ab9e0f37f38a3d8\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"rail\":\"simulated\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"19d07d3db55a48a9d48d0864547e7676acc2f23024d04c5a29ae1261582b1506\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:04:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-5ab9e0f37f38a3d8\",\"prev\":{\"digest\":\"19d07d3db55a48a9d48d0864547e7676acc2f23024d04c5a29ae1261582b1506\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"dee71b395804c703774bfb046794f7bf159f3af7c14a5be884d7e7431ae9ce69\",\"seq\":2}},\"record\":{\"action_id\":\"deal/0ce31628ddef281dc1a472b41b89196a#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"fec4ae3a873cf1527992c2b62590487e27073d735603f2c82c0b3a06fc3ea99d\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"cadc46358352eba7da6173f33ee91b40dc15df2579b23372a03ee5d2ec8e2748\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"e25a25630da8928ecb03ded99816a6d9c3aabfda1cec01776fcaac79ee25c1be\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:04:00Z\",\"payment_ref\":{\"type\":\"acp.order_id\",\"value\":\"sim-order-1\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"b26b47422f27e55a84c9f6462bccd4d27f9518d909f93c46aee9dcf5b39712f8\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820fec4ae3a873cf1527992c2b62590487e27073d735603f2c82c0b3a06fc3ea99d5840cc6982f9b690cae322184fe0044bc3fab5c15f719f25d6a019d66ff645f27257ace9c7115001679d92979266ef4e0c906bf70b5a48865f867220d63d6bb8b402\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:04:00Z\"}}}",
+      "out_file_sha256": "e4c489aa5d84eb5818c44cd9965c1082b49e3cd3905068aa128ac32a96cd2a8f"
+    }
+  ],
+  "cash_flows": [
+    {
+      "name": "cash_first_settled",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"digest\":\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\",\"file\":\"<tmp>/cash-1.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $20.\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "ec9c6e48d1826f18e8cbff905a0ad6c5ba647120ff83505ef007bb7c58234305",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/f88221b68606352b033d738633048b05\",\"committed_at\":\"2026-02-10T12:04:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"c415670322f1c1dd969a7fa7c75ebce0aad79a5c94726a086d4c3ac4f988e12a\",\"type\":\"cites\"}],\"payload_commitments\":[\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-c44bdf066357aaa2\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:04:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":2}},\"record\":{\"action_id\":\"deal/f88221b68606352b033d738633048b05#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"5dacd8794e3355a80787f69989a224b9b7b4ed2e88a39cda304a9147ed822359\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"c415670322f1c1dd969a7fa7c75ebce0aad79a5c94726a086d4c3ac4f988e12a\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:04:00Z\",\"payment_ref\":{\"type\":\"x-deal-v1.cash\",\"value\":\"\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"7c732889390fc73ebb707c8e4854f720466d67536b8e36564c6f7f4aa4bb55b5\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce5840a3e8de7c4c05c99ca27384cc6834bf3cb4ff0d49d3e6f270109f27a75853db13395b51c1ca27fdcc2e7862a4aaea4eb4e5f8be8779f8979b1af382e7096ef006\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:04:00Z\"}}}",
+      "out_file_sha256": "db2a5cb59a4cc762aecf9bb35b29131c2206f227c18687a295105af418acfdd9",
+      "out_file_raw_sha256": "f550fb6c44a901e247a4749e8a0fe7c7c1333087f3760db6c5cdec7e4c5c0f9f",
+      "book_record_jcs": "{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:04:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":2}}"
+    },
+    {
+      "name": "cash_repeat_not_recorded_count1",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"digest\":\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\",\"file\":\"<tmp>/cash-repeat.json\",\"leg\":\"payee\",\"record\":\"settle\",\"recorded\":false,\"say\":\"Not recorded: you already recorded $20 in cash on this deal, <local-cash-when>. If this is another $20 payment, say so.\",\"second_payment_after\":\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "stdout_sha256": "2977ff8ca9a4abc169e285044c71bafb6381f0691057068863690077e982fe20",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/f88221b68606352b033d738633048b05\",\"committed_at\":\"2026-02-10T12:04:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"c415670322f1c1dd969a7fa7c75ebce0aad79a5c94726a086d4c3ac4f988e12a\",\"type\":\"cites\"}],\"payload_commitments\":[\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-c44bdf066357aaa2\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:04:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":2}},\"record\":{\"action_id\":\"deal/f88221b68606352b033d738633048b05#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"5dacd8794e3355a80787f69989a224b9b7b4ed2e88a39cda304a9147ed822359\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"c415670322f1c1dd969a7fa7c75ebce0aad79a5c94726a086d4c3ac4f988e12a\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:04:00Z\",\"payment_ref\":{\"type\":\"x-deal-v1.cash\",\"value\":\"\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"7c732889390fc73ebb707c8e4854f720466d67536b8e36564c6f7f4aa4bb55b5\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce5840a3e8de7c4c05c99ca27384cc6834bf3cb4ff0d49d3e6f270109f27a75853db13395b51c1ca27fdcc2e7862a4aaea4eb4e5f8be8779f8979b1af382e7096ef006\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:04:00Z\"}}}",
+      "out_file_sha256": "db2a5cb59a4cc762aecf9bb35b29131c2206f227c18687a295105af418acfdd9"
+    },
+    {
+      "name": "cash_repeat_existing_other_out_refused",
+      "error_kind": "other",
+      "error": "link <tmp>/.capsule-<tmp> <tmp>/occupied-cash.json: file exists",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "cash_repeat_existing_other_push_record_refused",
+      "error_kind": "other",
+      "error": "link <tmp>/.capsule-<tmp> <tmp>/occupied-cash-push.json: file exists",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "cash_repeat_statement_refused",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"error\":\"Not recorded: this cash is already on the deal. Your statement about it was not added. If you want it added, say so. Once they say so, `deal statement` adds it.\",\"hold\":true,\"recorded\":false,\"say\":\"Not recorded: this cash is already on the deal. Your statement about it was not added. If you want it added, say so.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"error\"}",
+      "stdout_sha256": "655ab4475357bc24ae001ea27fda5248ac6b7161c2bf8d62e503360e78316786",
+      "error_kind": "ErrInput",
+      "error": "Not recorded: this cash is already on the deal. Your statement about it was not added. If you want it added, say so. Once they say so, `deal statement` adds it.",
+      "safe_error": "Not recorded: this cash is already on the deal. Your statement about it was not added. If you want it added, say so. Once they say so, `deal statement` adds it."
+    },
+    {
+      "name": "cash_repeat_mark_refused",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"error\":\"Not recorded: this cash is already on the deal, with no mark. The mark \\\"deposit_paid\\\" was not added. If you want it added, or this is another $20 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-c44bdf066357aaa2 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2000 --receive-fee 0 --status settled --mark deposit_paid --supersedes 6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc --out NEW-FILE`.\",\"hold\":true,\"recorded\":false,\"say\":\"Not recorded: this cash is already on the deal with no mark. The mark \\\"deposit_paid\\\" was not added. If you want it added, or this is another $20 payment, say so.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"error\"}",
+      "stdout_sha256": "25183d244c23142f7af0e4e856ad8bce6eefab83eeaed412b290f592be5f4a78",
+      "error_kind": "ErrInput",
+      "error": "Not recorded: this cash is already on the deal, with no mark. The mark \"deposit_paid\" was not added. If you want it added, or this is another $20 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-c44bdf066357aaa2 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2000 --receive-fee 0 --status settled --mark deposit_paid --supersedes 6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc --out NEW-FILE`.",
+      "safe_error": "Not recorded: this cash is already on the deal, with no mark. The mark \"deposit_paid\" was not added. If you want it added, or this is another $20 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-c44bdf066357aaa2 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2000 --receive-fee 0 --status settled --mark deposit_paid --supersedes 6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc --out NEW-FILE`."
+    },
+    {
+      "name": "cash_second_payment_with_second_after",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"digest\":\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\",\"file\":\"<tmp>/cash-2.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $20.\",\"seq\":3,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "36f65f0f146ffb562a273f9c5f149937565211461e0d88612e427e922f59f51a",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/f88221b68606352b033d738633048b05\",\"committed_at\":\"2026-02-10T12:05:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce\",\"type\":\"cites\"}],\"payload_commitments\":[\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"subject_ref\":\"deal-c44bdf066357aaa2\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:05:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":3}},\"record\":{\"action_id\":\"deal/f88221b68606352b033d738633048b05#3\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"cf6ff76e77931d58691d1b2276f9f84d27e51a2e8563f40eeced82c4facfe96e\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"3116673f1d33c0d7697563150fdbe6fbacd0976fd11032d45872ce639cd63bee\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:05:00Z\",\"payment_ref\":{\"type\":\"x-deal-v1.cash\",\"value\":\"\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"7c732889390fc73ebb707c8e4854f720466d67536b8e36564c6f7f4aa4bb55b5\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820cf6ff76e77931d58691d1b2276f9f84d27e51a2e8563f40eeced82c4facfe96e584083be901c537651ccda2c5ef4a114707105fda3b30ad477e5bdbf764163c0c6c3c301a731145f4e70b66d076862bb1e9235bfce95e2747953078d59d54a4b1c0e\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:05:00Z\"}}}",
+      "out_file_sha256": "42680dbe48faf6b02754552454f05c6051320df06a110b06a6ab46027c903bca",
+      "book_record_jcs": "{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:05:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":3}}"
+    },
+    {
+      "name": "cash_repeat_not_recorded_count2_twice",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"digest\":\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\",\"file\":\"<tmp>/cash-rep-2.json\",\"leg\":\"payee\",\"record\":\"settle\",\"recorded\":false,\"say\":\"Not recorded: you already recorded $20 in cash twice on this deal, last <local-cash-when>. If this is another $20 payment, say so.\",\"second_payment_after\":\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\",\"seq\":3,\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "stdout_sha256": "891587e9080fbbbcbd19bc40639814c6d26637c7e7c477604fb618d9cb8eb6d0",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/f88221b68606352b033d738633048b05\",\"committed_at\":\"2026-02-10T12:05:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce\",\"type\":\"cites\"}],\"payload_commitments\":[\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"subject_ref\":\"deal-c44bdf066357aaa2\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:05:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":3}},\"record\":{\"action_id\":\"deal/f88221b68606352b033d738633048b05#3\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"cf6ff76e77931d58691d1b2276f9f84d27e51a2e8563f40eeced82c4facfe96e\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"3116673f1d33c0d7697563150fdbe6fbacd0976fd11032d45872ce639cd63bee\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:05:00Z\",\"payment_ref\":{\"type\":\"x-deal-v1.cash\",\"value\":\"\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"7c732889390fc73ebb707c8e4854f720466d67536b8e36564c6f7f4aa4bb55b5\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820cf6ff76e77931d58691d1b2276f9f84d27e51a2e8563f40eeced82c4facfe96e584083be901c537651ccda2c5ef4a114707105fda3b30ad477e5bdbf764163c0c6c3c301a731145f4e70b66d076862bb1e9235bfce95e2747953078d59d54a4b1c0e\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:05:00Z\"}}}",
+      "out_file_sha256": "42680dbe48faf6b02754552454f05c6051320df06a110b06a6ab46027c903bca"
+    },
+    {
+      "name": "cash_third_payment_with_second_after",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"digest\":\"9a6df86c10c2e27d70269ed71c723d0f041d518ec33086793bf33872e4e6f405\",\"file\":\"<tmp>/cash-3.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $20.\",\"seq\":4,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "43d14221d37b96620158bc1ded0aac20feaa14324f60d4e817146f0631a6ba91",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/f88221b68606352b033d738633048b05\",\"committed_at\":\"2026-02-10T12:06:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"cf6ff76e77931d58691d1b2276f9f84d27e51a2e8563f40eeced82c4facfe96e\",\"type\":\"cites\"}],\"payload_commitments\":[\"9a6df86c10c2e27d70269ed71c723d0f041d518ec33086793bf33872e4e6f405\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":4,\"subject_ref\":\"deal-c44bdf066357aaa2\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:06:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":4}},\"record\":{\"action_id\":\"deal/f88221b68606352b033d738633048b05#4\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"7b721749477fcf6419045bf71f9f6a36ec6bb510108885cea8c19d75633c4b24\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"0e62a51e8bc6e491bc69e1b9ae0153cb3a96360f13e16db79bae844038ffb3f7\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"cf6ff76e77931d58691d1b2276f9f84d27e51a2e8563f40eeced82c4facfe96e\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:06:00Z\",\"payment_ref\":{\"type\":\"x-deal-v1.cash\",\"value\":\"\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"7c732889390fc73ebb707c8e4854f720466d67536b8e36564c6f7f4aa4bb55b5\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a058207b721749477fcf6419045bf71f9f6a36ec6bb510108885cea8c19d75633c4b245840ef3e11639a0a86b202b8a80dd6049163be20d37bf04486e0f23e554f68bd58fc4e0b88b3c9c851fa0c8446ba972254b268c8e496183fd7a6eb67a56d8a5f3708\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:06:00Z\"}}}",
+      "out_file_sha256": "94d557234c913bae8a14109efd064f0182fe8b69d46565dd3d62d471b9ce7446",
+      "book_record_jcs": "{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:06:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":4}}"
+    },
+    {
+      "name": "cash_repeat_not_recorded_count3_many",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"digest\":\"9a6df86c10c2e27d70269ed71c723d0f041d518ec33086793bf33872e4e6f405\",\"file\":\"<tmp>/cash-rep-3.json\",\"leg\":\"payee\",\"record\":\"settle\",\"recorded\":false,\"say\":\"Not recorded: you already recorded $20 in cash 3 times on this deal, last <local-cash-when>. If this is another $20 payment, say so.\",\"second_payment_after\":\"9a6df86c10c2e27d70269ed71c723d0f041d518ec33086793bf33872e4e6f405\",\"seq\":4,\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "stdout_sha256": "17d434197c420688c7258a5ac5fe67761857b72df4319201e07e913f725e114a",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/f88221b68606352b033d738633048b05\",\"committed_at\":\"2026-02-10T12:06:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"cf6ff76e77931d58691d1b2276f9f84d27e51a2e8563f40eeced82c4facfe96e\",\"type\":\"cites\"}],\"payload_commitments\":[\"9a6df86c10c2e27d70269ed71c723d0f041d518ec33086793bf33872e4e6f405\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":4,\"subject_ref\":\"deal-c44bdf066357aaa2\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:06:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":4}},\"record\":{\"action_id\":\"deal/f88221b68606352b033d738633048b05#4\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"7b721749477fcf6419045bf71f9f6a36ec6bb510108885cea8c19d75633c4b24\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"0e62a51e8bc6e491bc69e1b9ae0153cb3a96360f13e16db79bae844038ffb3f7\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"cf6ff76e77931d58691d1b2276f9f84d27e51a2e8563f40eeced82c4facfe96e\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:06:00Z\",\"payment_ref\":{\"type\":\"x-deal-v1.cash\",\"value\":\"\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"7c732889390fc73ebb707c8e4854f720466d67536b8e36564c6f7f4aa4bb55b5\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a058207b721749477fcf6419045bf71f9f6a36ec6bb510108885cea8c19d75633c4b245840ef3e11639a0a86b202b8a80dd6049163be20d37bf04486e0f23e554f68bd58fc4e0b88b3c9c851fa0c8446ba972254b268c8e496183fd7a6eb67a56d8a5f3708\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:06:00Z\"}}}",
+      "out_file_sha256": "94d557234c913bae8a14109efd064f0182fe8b69d46565dd3d62d471b9ce7446"
+    },
+    {
+      "name": "cash_corrected_supersedes_cash2",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"digest\":\"d6221e2727b00f8ec74c47aeaf04426ecccc8ae856080085928a55399f9cb57c\",\"file\":\"<tmp>/cash-corrected.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $18.\",\"seq\":5,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "fcc4f825089ca09645dfbc415304dac20e6f53a61d56cf8beb006416527633f0",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/f88221b68606352b033d738633048b05\",\"committed_at\":\"2026-02-10T12:07:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"7b721749477fcf6419045bf71f9f6a36ec6bb510108885cea8c19d75633c4b24\",\"type\":\"cites\"}],\"payload_commitments\":[\"d6221e2727b00f8ec74c47aeaf04426ecccc8ae856080085928a55399f9cb57c\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":5,\"subject_ref\":\"deal-c44bdf066357aaa2\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[],\"supersedes\":{\"digest\":\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:07:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"9a6df86c10c2e27d70269ed71c723d0f041d518ec33086793bf33872e4e6f405\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":5}},\"record\":{\"action_id\":\"deal/f88221b68606352b033d738633048b05#5\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"637ed347a55f60f9583a21f132d49eb7054d4f62b217cea339a7810c9552af37\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"b62afda10bbd0e21934681722321c2bd0db083b0377a10f4d4c8b28fadb023f9\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"7b721749477fcf6419045bf71f9f6a36ec6bb510108885cea8c19d75633c4b24\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:07:00Z\",\"payment_ref\":{\"type\":\"x-deal-v1.cash\",\"value\":\"\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"1800\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"7c732889390fc73ebb707c8e4854f720466d67536b8e36564c6f7f4aa4bb55b5\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820637ed347a55f60f9583a21f132d49eb7054d4f62b217cea339a7810c9552af3758401c4551c8057684dca204934dc68682621e4d066c10261833e218f2ed4f8650297665ec5f2634392c00f9e3d72fdca1627aabe405cb7ee84146196dc9edbb1707\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:07:00Z\"}}}",
+      "out_file_sha256": "f460e02421bf493b49f27695c1074367f252b8859d54f311f3e42023683e4d1d",
+      "book_record_jcs": "{\"body\":{\"leg\":\"payee\",\"statements\":[],\"supersedes\":{\"digest\":\"47be7ab950aec367b5c8ef820ffbf014fa5705829243e4d1f583619eeab3a95e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:07:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"9a6df86c10c2e27d70269ed71c723d0f041d518ec33086793bf33872e4e6f405\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":5}}"
+    },
+    {
+      "name": "cash_repeat_after_correction_refused",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"error\":\"Not recorded: you already recorded this cash, and that record was later corrected. If this is another payment, say so.\",\"hold\":true,\"recorded\":false,\"say\":\"Not recorded: you already recorded this cash, and that record was later corrected. If this is another payment, say so.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"error\"}",
+      "stdout_sha256": "77b349a509180aea19e33203a0faebe71354ff8826011fecb9ecfea88146b330",
+      "error_kind": "ErrInput",
+      "error": "Not recorded: you already recorded this cash, and that record was later corrected. If this is another payment, say so.",
+      "safe_error": "Not recorded: you already recorded this cash, and that record was later corrected. If this is another payment, say so."
+    },
+    {
+      "name": "cash_repeat_after_last_replaced_second_payment_after_differs",
+      "stdout_jcs": "{\"deal_id\":\"deal-c44bdf066357aaa2\",\"digest\":\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\",\"file\":\"<tmp>/cash-rep-diff.json\",\"leg\":\"payee\",\"record\":\"settle\",\"recorded\":false,\"say\":\"Not recorded: you already recorded $20 in cash on this deal, <local-cash-when>. If this is another $20 payment, say so.\",\"second_payment_after\":\"9a6df86c10c2e27d70269ed71c723d0f041d518ec33086793bf33872e4e6f405\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "stdout_sha256": "28f2aa766cd481a4847b94e2a56069681f46e6d3df1d46a367124dde102b6130",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/f88221b68606352b033d738633048b05\",\"committed_at\":\"2026-02-10T12:04:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"c415670322f1c1dd969a7fa7c75ebce0aad79a5c94726a086d4c3ac4f988e12a\",\"type\":\"cites\"}],\"payload_commitments\":[\"6aec64b4a8f2b6efe30ca371bd6b4e43a013c061baf5d7a23d50b1b762b4b8dc\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-c44bdf066357aaa2\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:04:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c44bdf066357aaa2\",\"prev\":{\"digest\":\"2ba4a62702f895f298d0dba7442c10e89864ee01b43e4c37b90c0dd1f7232688\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"d47636299328d582d6ce7949787ed8afea7962c0aefe32d26f397dd29e68b86b\",\"seq\":2}},\"record\":{\"action_id\":\"deal/f88221b68606352b033d738633048b05#2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"5dacd8794e3355a80787f69989a224b9b7b4ed2e88a39cda304a9147ed822359\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"c415670322f1c1dd969a7fa7c75ebce0aad79a5c94726a086d4c3ac4f988e12a\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:04:00Z\",\"payment_ref\":{\"type\":\"x-deal-v1.cash\",\"value\":\"\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"7c732889390fc73ebb707c8e4854f720466d67536b8e36564c6f7f4aa4bb55b5\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a05820350cc685588c97e875941920fade526ea200b9c575ed964c9ec9ac883edb22ce5840a3e8de7c4c05c99ca27384cc6834bf3cb4ff0d49d3e6f270109f27a75853db13395b51c1ca27fdcc2e7862a4aaea4eb4e5f8be8779f8979b1af382e7096ef006\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:04:00Z\"}}}",
+      "out_file_sha256": "db2a5cb59a4cc762aecf9bb35b29131c2206f227c18687a295105af418acfdd9",
+      "out_file_raw_sha256": "f550fb6c44a901e247a4749e8a0fe7c7c1333087f3760db6c5cdec7e4c5c0f9f"
+    },
+    {
+      "name": "cash_repeat_mark_on_held_mark_refused",
+      "stdout_jcs": "{\"deal_id\":\"deal-0d3979cad6400845\",\"error\":\"Not recorded: this cash is already on the deal, marked \\\"deposit_paid\\\". The mark was not changed to \\\"balance_paid\\\". If you want the mark changed, or this is another $20 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-0d3979cad6400845 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2000 --receive-fee 0 --status settled --mark balance_paid --supersedes c14ce6b826798939b77c420023dfce4e0ac1a7f843f221b61ef65c5cbe48b2b7 --out NEW-FILE`.\",\"hold\":true,\"recorded\":false,\"say\":\"Not recorded: this cash is already on the deal, marked \\\"deposit_paid\\\". The mark was not changed to \\\"balance_paid\\\". If you want the mark changed, or this is another $20 payment, say so.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"error\"}",
+      "stdout_sha256": "803695320f21094f10cae207308cbafe787a5676ad09131124b475371809d8ef",
+      "error_kind": "ErrInput",
+      "error": "Not recorded: this cash is already on the deal, marked \"deposit_paid\". The mark was not changed to \"balance_paid\". If you want the mark changed, or this is another $20 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-0d3979cad6400845 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2000 --receive-fee 0 --status settled --mark balance_paid --supersedes c14ce6b826798939b77c420023dfce4e0ac1a7f843f221b61ef65c5cbe48b2b7 --out NEW-FILE`.",
+      "safe_error": "Not recorded: this cash is already on the deal, marked \"deposit_paid\". The mark was not changed to \"balance_paid\". If you want the mark changed, or this is another $20 payment, say so. To change the mark on the recorded payment, correct it with `deal settle --deal deal-0d3979cad6400845 --row paid_as_agreed --payment-ref-type x-deal-v1.cash --received 2000 --receive-fee 0 --status settled --mark balance_paid --supersedes c14ce6b826798939b77c420023dfce4e0ac1a7f843f221b61ef65c5cbe48b2b7 --out NEW-FILE`."
+    }
+  ],
+  "refund_and_reconcile": [
+    {
+      "name": "partial_refund_credited",
+      "stdout_jcs": "{\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"digest\":\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\",\"file\":\"<tmp>/refund-1.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $20.\",\"seq\":3,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "232005c8eedad5c7abfa1cad0fa07b528ad96730366bbac46c65b223cda30203",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a\",\"committed_at\":\"2026-02-10T12:09:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"03aac88c7cc8687a888cb3f3d85a16090b912cb336ea2dd6c880d982ce88c222\",\"type\":\"cites\"}],\"payload_commitments\":[\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"subject_ref\":\"deal-e10c4cff8e2b3aec\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"reverses\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"3ba847ebcb2466addf3311184bea1b82f7913d604552abcade5caee89cc188db\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:09:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"prev\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"0cbaeae6729635a184d73c91e5a946098d17c759a946b2f4b9e4263a8feb8bbe\",\"seq\":3}},\"record\":{\"action_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a#3\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"b5ab25dd194f9ef8e021495c5b8610386f2912e5f38d6c8acdfdd88621be618a\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"19fdf14625420c02b81fa694fddbd06367812cd5f80da4d7bb8b01c87ee202a9\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"03aac88c7cc8687a888cb3f3d85a16090b912cb336ea2dd6c880d982ce88c222\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:09:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"8492a2616a21549419ab91f17613c81dd14dfbc9521932b1f3f28e443bae97c8\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"27bce500b578d51494f7c437990322acaf1988da9fad6f3ec4f6c9a180d973e4\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a05820b5ab25dd194f9ef8e021495c5b8610386f2912e5f38d6c8acdfdd88621be618a5840f952bb924678e812eb40fea5a2672b665c230b159ade19b7e16a66fe15e0b3986b1184e97dc03c4bdd7b18246de06cd07e5c9700419d4c28bfe6e01542eb5e07\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:09:00Z\"}}}",
+      "out_file_sha256": "7fb9db5c899eb629e3d9be71d17f4e377dad91c475b05cf6265d14526675ed3e",
+      "out_file_raw_sha256": "814c5696a6ac3ba1fabdb03f8c65d014f0912363fccb6aa672911daa1e6496f3",
+      "book_record_jcs": "{\"body\":{\"leg\":\"payee\",\"reverses\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"3ba847ebcb2466addf3311184bea1b82f7913d604552abcade5caee89cc188db\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:09:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"prev\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"0cbaeae6729635a184d73c91e5a946098d17c759a946b2f4b9e4263a8feb8bbe\",\"seq\":3}}",
+      "act_count": 2,
+      "act_n": 7,
+      "act_kind": "act",
+      "act_record_digest": "09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41",
+      "act_at": "2026-02-10T12:09:00Z",
+      "act_local_jcs": "{\"act\":{\"action\":\"cancel\",\"amount_minor\":2000,\"currency\":\"USD\",\"direction\":\"in\",\"reverses\":\"e8e5c2d0e137a20067a8ed94b34d0fa6ddf215d9fcb60d7d6195894d95d8571e\",\"unchecked\":false},\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-02-10T12:09:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"journey\":\"2\",\"kind\":\"act\",\"n\":7,\"offer_class\":\"1\",\"prev\":\"2ecc1625b6e44e47e881f960f99b46d4a2fcdab8b4066ae97bdf526c1a4872d9\",\"producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"}",
+      "last_act_action": "cancel",
+      "last_act_direction": "in",
+      "last_act_amount": 2000
+    },
+    {
+      "name": "partial_refund_repeat_emits_second_refund_after",
+      "stdout_jcs": "{\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"digest\":\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\",\"file\":\"<tmp>/refund-1.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $20.\",\"second_refund_after\":\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\",\"seq\":3,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "933149e08aa2c000dfa3d8cd4cc6440fcffd800070613bc87c87f17f1b03f8d1",
+      "act_count": 2
+    },
+    {
+      "name": "partial_refund_superseded_1hop_not_recredited",
+      "stdout_jcs": "{\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"digest\":\"80bd5f6afe64e1467f42f7901c5048fa9bb356bb7dca80da93768ffe66e2d1ca\",\"file\":\"<tmp>/refund-1b.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $20.\",\"seq\":4,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "2966128b7adfe30662dd4cff22f0e55c73b8e7d2132560b56875e404ee12e253",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a\",\"committed_at\":\"2026-02-10T12:10:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"b5ab25dd194f9ef8e021495c5b8610386f2912e5f38d6c8acdfdd88621be618a\",\"type\":\"cites\"}],\"payload_commitments\":[\"80bd5f6afe64e1467f42f7901c5048fa9bb356bb7dca80da93768ffe66e2d1ca\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":4,\"subject_ref\":\"deal-e10c4cff8e2b3aec\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"reverses\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[],\"supersedes\":{\"digest\":\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"3ba847ebcb2466addf3311184bea1b82f7913d604552abcade5caee89cc188db\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:10:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"prev\":{\"digest\":\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"0cbaeae6729635a184d73c91e5a946098d17c759a946b2f4b9e4263a8feb8bbe\",\"seq\":4}},\"record\":{\"action_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a#4\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"ba541ce4fed0cdd761d9f431b6fca6f67e54d76c8d897e455d3565825b00503c\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"a37b6d37847541828c44baf4a1d2f8dc24a8a80b50268f0bec21c9330f8461e3\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"b5ab25dd194f9ef8e021495c5b8610386f2912e5f38d6c8acdfdd88621be618a\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:10:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"8492a2616a21549419ab91f17613c81dd14dfbc9521932b1f3f28e443bae97c8\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"27bce500b578d51494f7c437990322acaf1988da9fad6f3ec4f6c9a180d973e4\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a05820ba541ce4fed0cdd761d9f431b6fca6f67e54d76c8d897e455d3565825b00503c58406890f4b15b3174425c0b17b671852689a453f63d6a7a12522950f503d1d1b10d184ee4b8ce9a516537b4238d0cecedaa51cca5fbb128a90fa3966db4de3ed00f\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:10:00Z\"}}}",
+      "out_file_sha256": "b70efffdb8912d9869ed415701c144d2b43ab678979438c8e28e3f6496c6e807",
+      "act_count": 2
+    },
+    {
+      "name": "partial_refund_superseded_2hop_not_recredited",
+      "stdout_jcs": "{\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"digest\":\"055229daf49d8bd3fac1f85140b8bf2dc062ef697953ccd43947a05e0a1d9cda\",\"file\":\"<tmp>/refund-1c.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $20.\",\"seq\":5,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "0c3308244e4628de21c6d7eb0a51c5ce3d62b6aaffcbde48068fa98bfd37ae8e",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a\",\"committed_at\":\"2026-02-10T12:11:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"ba541ce4fed0cdd761d9f431b6fca6f67e54d76c8d897e455d3565825b00503c\",\"type\":\"cites\"}],\"payload_commitments\":[\"055229daf49d8bd3fac1f85140b8bf2dc062ef697953ccd43947a05e0a1d9cda\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":5,\"subject_ref\":\"deal-e10c4cff8e2b3aec\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"reverses\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[],\"supersedes\":{\"digest\":\"80bd5f6afe64e1467f42f7901c5048fa9bb356bb7dca80da93768ffe66e2d1ca\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"}},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"3ba847ebcb2466addf3311184bea1b82f7913d604552abcade5caee89cc188db\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:11:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"prev\":{\"digest\":\"80bd5f6afe64e1467f42f7901c5048fa9bb356bb7dca80da93768ffe66e2d1ca\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"0cbaeae6729635a184d73c91e5a946098d17c759a946b2f4b9e4263a8feb8bbe\",\"seq\":5}},\"record\":{\"action_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a#5\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"2ce60ece2b12b54e02547b6ad8c058637e8f34ca3c9d980464fcea03f5bb5dde\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"73af8644956e0aad2c1884f328bd33f51a35e5e00f4eec2eae975812597d1685\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"ba541ce4fed0cdd761d9f431b6fca6f67e54d76c8d897e455d3565825b00503c\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:11:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"8492a2616a21549419ab91f17613c81dd14dfbc9521932b1f3f28e443bae97c8\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"2000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"27bce500b578d51494f7c437990322acaf1988da9fad6f3ec4f6c9a180d973e4\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a058202ce60ece2b12b54e02547b6ad8c058637e8f34ca3c9d980464fcea03f5bb5dde58403e68a520abec3bbbcbf56625ae5806351088dda65cceb08daff20af940f84531ac0d7222b56dcb48b4e4571c0f113f02f4b9c811a8d2b33962346f5e6f6a5a04\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:11:00Z\"}}}",
+      "out_file_sha256": "c50be667b35b13c346e8d4bbf422265e47d37db0a358de622d181f253886a9a2",
+      "act_count": 2
+    },
+    {
+      "name": "second_refund_without_confirmation_refused",
+      "error_kind": "ErrInput",
+      "error": "This payment (leg 2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c) already has a refund on record. If this is the same refund seen again, name it with --supersedes. If it may be another refund, tell the person which refund is already recorded and ask: 'Is this another refund of the same payment?' Record it only if they say yes, with --second-refund-after 055229daf49d8bd3fac1f85140b8bf2dc062ef697953ccd43947a05e0a1d9cda. The refund on record: $20, observed 2026-02-10T12:11:00Z.",
+      "safe_error": "This payment (leg 2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c) already has a refund on record. If this is the same refund seen again, name it with --supersedes. If it may be another refund, tell the person which refund is already recorded and ask: 'Is this another refund of the same payment?' Record it only if they say yes, with --second-refund-after 055229daf49d8bd3fac1f85140b8bf2dc062ef697953ccd43947a05e0a1d9cda. The refund on record: $20, observed 2026-02-10T12:11:00Z."
+    },
+    {
+      "name": "second_refund_capped_at_remaining",
+      "stdout_jcs": "{\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"digest\":\"ae3a5b362caf7abd770f74b5d91be2fc6a8f5cac2b3b0c7b269a356d714cf108\",\"file\":\"<tmp>/refund-2.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $30.\",\"seq\":6,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "027eccb4ffa9eb3115040d229e3a7d7ec4305cfad8b7bd8ad804cba0c30d916f",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a\",\"committed_at\":\"2026-02-10T12:12:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"2ce60ece2b12b54e02547b6ad8c058637e8f34ca3c9d980464fcea03f5bb5dde\",\"type\":\"cites\"}],\"payload_commitments\":[\"ae3a5b362caf7abd770f74b5d91be2fc6a8f5cac2b3b0c7b269a356d714cf108\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":6,\"subject_ref\":\"deal-e10c4cff8e2b3aec\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"reverses\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"3ba847ebcb2466addf3311184bea1b82f7913d604552abcade5caee89cc188db\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:12:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"prev\":{\"digest\":\"055229daf49d8bd3fac1f85140b8bf2dc062ef697953ccd43947a05e0a1d9cda\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"0cbaeae6729635a184d73c91e5a946098d17c759a946b2f4b9e4263a8feb8bbe\",\"seq\":6}},\"record\":{\"action_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a#6\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"4ff26c723f7e68f0c98908c6c54f3202c2db5f2e071e17db9e8e6d3db82cf22a\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"ed5b803f49a0a352afeab58eab56b9aa91915ae5d4aeb82234017d953c767df4\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"2ce60ece2b12b54e02547b6ad8c058637e8f34ca3c9d980464fcea03f5bb5dde\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:12:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"5ff7b8a3e4d5bf9d0fbf15ed60c13ac981d258d261e5c9dd8d5ecd9212e65937\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"3000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"27bce500b578d51494f7c437990322acaf1988da9fad6f3ec4f6c9a180d973e4\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a058204ff26c723f7e68f0c98908c6c54f3202c2db5f2e071e17db9e8e6d3db82cf22a584079de5396be915cf08afefcfc88842f3cfa67fc794aab1193c22c7d2ef8894b748fc26b77e1093dd202c42fc9031b55c167a74e2196e9d3e2f9e4191924cec606\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:12:00Z\"}}}",
+      "out_file_sha256": "334a1050b36b7c85cf620f6cda1bdbf301f7fb4bc415a765e87538c8c959db48",
+      "out_file_raw_sha256": "0933a0e2f9710348c47a20d4e25bfc99e17e08b4a7325ea02c623ad5225a90ab",
+      "book_record_jcs": "{\"body\":{\"leg\":\"payee\",\"reverses\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"3ba847ebcb2466addf3311184bea1b82f7913d604552abcade5caee89cc188db\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:12:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"prev\":{\"digest\":\"055229daf49d8bd3fac1f85140b8bf2dc062ef697953ccd43947a05e0a1d9cda\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"0cbaeae6729635a184d73c91e5a946098d17c759a946b2f4b9e4263a8feb8bbe\",\"seq\":6}}",
+      "act_count": 3,
+      "act_n": 8,
+      "act_kind": "act",
+      "act_record_digest": "ae3a5b362caf7abd770f74b5d91be2fc6a8f5cac2b3b0c7b269a356d714cf108",
+      "act_at": "2026-02-10T12:12:00Z",
+      "act_local_jcs": "{\"act\":{\"action\":\"cancel\",\"amount_minor\":2500,\"currency\":\"USD\",\"direction\":\"in\",\"reverses\":\"e8e5c2d0e137a20067a8ed94b34d0fa6ddf215d9fcb60d7d6195894d95d8571e\",\"unchecked\":false},\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-02-10T12:12:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"journey\":\"2\",\"kind\":\"act\",\"n\":8,\"offer_class\":\"1\",\"prev\":\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\",\"producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"}",
+      "last_act_action": "cancel",
+      "last_act_direction": "in",
+      "last_act_amount": 2500
+    },
+    {
+      "name": "partial_refund_repeat_after_second_refund_differs_from_digest",
+      "stdout_jcs": "{\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"digest\":\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\",\"file\":\"<tmp>/refund-1.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $20.\",\"second_refund_after\":\"ae3a5b362caf7abd770f74b5d91be2fc6a8f5cac2b3b0c7b269a356d714cf108\",\"seq\":3,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "8a4e06303c4e95edbdaa30185a1f57d3e672a00546689e955a64f796a5df451c",
+      "act_count": 3
+    },
+    {
+      "name": "third_refund_when_nothing_left_to_return_not_credited",
+      "stdout_jcs": "{\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"digest\":\"730574c674606be6753631c627e9b9809d34261409ad5ebaef5c2569c7a03f8a\",\"file\":\"<tmp>/refund-3-exhausted.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $5.\",\"seq\":7,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "stdout_sha256": "b46241267f88df4755cb1479eeb92e8f0b0908affa7cfccfddec1ffc3cfa110a",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a\",\"committed_at\":\"2026-02-10T12:13:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"4ff26c723f7e68f0c98908c6c54f3202c2db5f2e071e17db9e8e6d3db82cf22a\",\"type\":\"cites\"}],\"payload_commitments\":[\"730574c674606be6753631c627e9b9809d34261409ad5ebaef5c2569c7a03f8a\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":7,\"subject_ref\":\"deal-e10c4cff8e2b3aec\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"reverses\":{\"digest\":\"2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"3ba847ebcb2466addf3311184bea1b82f7913d604552abcade5caee89cc188db\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:13:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"prev\":{\"digest\":\"ae3a5b362caf7abd770f74b5d91be2fc6a8f5cac2b3b0c7b269a356d714cf108\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"0cbaeae6729635a184d73c91e5a946098d17c759a946b2f4b9e4263a8feb8bbe\",\"seq\":7}},\"record\":{\"action_id\":\"deal/b6fbc3bad520789b22c353d3286fde9a#7\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"a86a1ca5fe86aed9fc38f18402034968606e0978837622f32a3e725f35ad81bf\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"08625051c475962894e44b2b43bda45a3b3cb4f86e7b539bc59223f277ee6718\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"4ff26c723f7e68f0c98908c6c54f3202c2db5f2e071e17db9e8e6d3db82cf22a\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:13:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"a26c78445b6f310e50c71a4cc4b0d0d8992f1fc854d8199d063d0a93449c7e04\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"500\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"27bce500b578d51494f7c437990322acaf1988da9fad6f3ec4f6c9a180d973e4\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a05820a86a1ca5fe86aed9fc38f18402034968606e0978837622f32a3e725f35ad81bf5840a61fc06dff72a55331ee38c60f10e38c2112b155bf9c33e117ddabc227e387f1c59915ebf97833b4ac1c614d878da94e38eb40b13821a4bbfa9de2794af6e302\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:13:00Z\"}}}",
+      "out_file_sha256": "28b0bc104db25f8d3776441c1f812fff48e77dc163671fb8b183ff6a7fa7fe4d",
+      "out_file_raw_sha256": "af55cc2f256827fa247bfc69862a4b429cd0a6f35fad23e97c246d0db9db2fca",
+      "act_count": 3
+    },
+    {
+      "name": "credit_refund_nothing_left_noop",
+      "credit_refund_wrote": false,
+      "act_count": 3
+    },
+    {
+      "name": "credit_refund_already_credited_noop",
+      "credit_refund_wrote": false,
+      "act_count": 3
+    },
+    {
+      "name": "reconcile_closes_open_send",
+      "send_leg": "2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c"
+    },
+    {
+      "name": "reconcile_credits_unrecorded_refund",
+      "act_count": 3,
+      "act_n": 8,
+      "act_kind": "act",
+      "act_record_digest": "ae3a5b362caf7abd770f74b5d91be2fc6a8f5cac2b3b0c7b269a356d714cf108",
+      "act_at": "2026-02-10T12:12:00Z",
+      "act_local_jcs": "{\"act\":{\"action\":\"cancel\",\"amount_minor\":2500,\"currency\":\"USD\",\"direction\":\"in\",\"reverses\":\"e8e5c2d0e137a20067a8ed94b34d0fa6ddf215d9fcb60d7d6195894d95d8571e\",\"unchecked\":false},\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-02-10T12:12:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-e10c4cff8e2b3aec\",\"journey\":\"2\",\"kind\":\"act\",\"n\":8,\"offer_class\":\"1\",\"prev\":\"09f34e0d35b0e9cb02bb59313c344b3c4944aa26b1f87666964b58f60eb98d41\",\"producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"}",
+      "last_act_action": "cancel",
+      "last_act_direction": "in",
+      "last_act_amount": 2500
+    },
+    {
+      "name": "reconcile_missing_send_conflict",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: deal deal-e10c4cff8e2b3aec's payer leg 2d4c5c8f993982e20eba66131a76d83b6625ddc79ac7de50cd92a0681c543f5c has no send recorded",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "pending_refund_not_credited",
+      "stdout_jcs": "{\"deal_id\":\"deal-c75d8effacc5ab70\",\"digest\":\"4a4a8e9e6b64b59a38d89d306586982c602b6d8ffa45f3772dbc90c79a9b3531\",\"file\":\"<tmp>/refund-pending.json\",\"leg\":\"payee\",\"record\":\"settle\",\"seq\":3,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"pending\",\"voice\":\"silent\"}",
+      "stdout_sha256": "f49e781b175eee029c165dae88b29cd5ecf4a1063422f9a88480982d4968a229",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/434f5c0342e5c57ee98503f9860670a8\",\"committed_at\":\"2026-02-10T12:09:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"2f8252a99feb0e41ed9a35d9f45f38673c25fb9aad79e090ab6cced7f7c1e1e4\",\"type\":\"cites\"}],\"payload_commitments\":[\"4a4a8e9e6b64b59a38d89d306586982c602b6d8ffa45f3772dbc90c79a9b3531\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"subject_ref\":\"deal-c75d8effacc5ab70\",\"v\":1},\"payload\":{\"body\":{\"leg\":\"payee\",\"reverses\":{\"digest\":\"83e51cb3beeacc64a34fc31cb18a47a48829cc54b508f2a29a8b92bfc5aaa900\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"220a86da3790723d4ebad188624c9649c9ca14789e7c0bf669f7037dc3b32111\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:09:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c75d8effacc5ab70\",\"prev\":{\"digest\":\"83e51cb3beeacc64a34fc31cb18a47a48829cc54b508f2a29a8b92bfc5aaa900\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"a47bdcfa4c6158cacabdade114c61e1c36a810c411f0f78f4ea58b3956cda874\",\"seq\":3}},\"record\":{\"action_id\":\"deal/434f5c0342e5c57ee98503f9860670a8#3\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"3c72b48b8ee0c1910b70bde2f1e525acb25d9c62c26e2a063ecc91e8e3570678\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a7\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"bf7b66d4aae6a05d89d43064ec9d4cab3cd5a9fe5874785d2f742b70bbeda945\"}},\"operator\":\"pg4-buyer\",\"references\":[{\"digest\":\"2f8252a99feb0e41ed9a35d9f45f38673c25fb9aad79e090ab6cced7f7c1e1e4\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:09:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"b50d367e579af06cde9b9b1f46a5b4ba459cf4c1d14f043d984ee9007b977da4\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"0\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"1500\"},\"sealer_role\":\"payee\",\"status\":\"pending\",\"terms_ref\":\"5257711b476e082ca8bde37f656408e38e07cb055952e1247d062f94d0a54b31\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820fd90d7aeac8d3ee5e4b90205a993e638c454bcd4516e4dd89237424f49d530a70127a058203c72b48b8ee0c1910b70bde2f1e525acb25d9c62c26e2a063ecc91e8e35706785840291952e24474b7aa342eea0879377ce0621ef4b0a67e98b42a33729638dc258831a450c07a29afcf0cdebadc09caf8ad2f563483df51026eed88ea84f5d3d603\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:09:00Z\"}}}",
+      "out_file_sha256": "000fa0552111d0ac1e13d51aa230bdefd688af08c41f227c6fcf3f3c1acb4af0",
+      "out_file_raw_sha256": "3470b7003b8666a673fbcbbab02ba8b98b283dca77f7f6e96c3dee7b9b3cbc16",
+      "act_count": 1
+    },
+    {
+      "name": "credit_refund_pending_noop",
+      "credit_refund_wrote": false,
+      "act_count": 1
+    },
+    {
+      "name": "seller_payer_refund_second_sent_without_flag_refused",
+      "error_kind": "ErrInput",
+      "error": "This payment (leg 277dcd897a19513089b55f052025aa25c4caa28bf7d1f6eca7554a20fc920369) already has a refund on record. If this is the same refund, it is already recorded: do not send it again. If it may be another refund, tell the person which refund is already recorded and ask: 'Is this another refund of the same payment?' Record it only if they say yes, with --second-refund-after ca18e4e9b5fd4d5eb242eabf431ef981b5608bec19c1561b0eea9c2536b88a58. The refund on record: $45, observed 2026-02-10T12:13:00Z.",
+      "safe_error": "This payment (leg 277dcd897a19513089b55f052025aa25c4caa28bf7d1f6eca7554a20fc920369) already has a refund on record. If this is the same refund, it is already recorded: do not send it again. If it may be another refund, tell the person which refund is already recorded and ask: 'Is this another refund of the same payment?' Record it only if they say yes, with --second-refund-after ca18e4e9b5fd4d5eb242eabf431ef981b5608bec19c1561b0eea9c2536b88a58. The refund on record: $45, observed 2026-02-10T12:13:00Z."
+    },
+    {
+      "name": "seller_payer_refund_second_sent_with_flag",
+      "stdout_jcs": "{\"amount_minor\":4500,\"check\":\"960482fa80f1c669ad03a05c7ef8e412a0d526048674126882130aa7d465944e\",\"currency\":\"USD\",\"deal_id\":\"deal-c75d8effacc5ab70\",\"next\":\"hand the payment to the rail; when it answers, run deal settle --deal deal-c75d8effacc5ab70 --check 960482fa80f1c669ad03a05c7ef8e412a0d526048674126882130aa7d465944e --reverses 277dcd897a19513089b55f052025aa25c4caa28bf7d1f6eca7554a20fc920369 --status settled|failed --out FILE\",\"person_signature\":\"missing\",\"person_signs\":[\"c9ddc9ee6cfbabe15f587368b962cc5ab15e4377c86f1201a1d128f646a6619d\",\"f368fbcab728713fb885d9c5e1f9a7cec0ed927766ad598326efbb29b6a5fb8e\"],\"sent\":\"c0b33c9daacc0f37f1b5696183b5dab9524a0ef954f48f4ac1cb77ceccb2e6a1\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "ab891df5cb1457dfc10bf2f122d3dcf7dd0b3ac8ba218fcd36b4099223d854e6",
+      "send_row_jcs": "{\"AmountMinor\":4500,\"Binding\":null,\"Check\":\"960482fa80f1c669ad03a05c7ef8e412a0d526048674126882130aa7d465944e\",\"Currency\":\"USD\",\"DealID\":\"deal-c75d8effacc5ab70\",\"Leg\":\"\",\"N\":10,\"Ref\":\"48ee27d45cc8b42306e77724cce0c406302795fb2ac5b30b0c9f0d2bbcd8d762\",\"RefJSON\":{\"type\":\"ln.payment_hash\",\"value\":\"48ee27d45cc8b42306e77724cce0c406302795fb2ac5b30b0c9f0d2bbcd8d762\"},\"RefType\":\"ln.payment_hash\",\"Reverses\":\"277dcd897a19513089b55f052025aa25c4caa28bf7d1f6eca7554a20fc920369\"}"
+    },
+    {
+      "name": "seller_payer_refund_second_settled",
+      "stdout_jcs": "{\"deal_id\":\"deal-c75d8effacc5ab70\",\"digest\":\"b69c621be7eb004442931f2320c21b90a5a5f475a068f2b6dcdc552991c5e0ec\",\"file\":\"<tmp>/seller-ref-2.json\",\"leg\":\"payer\",\"person_signature\":\"missing\",\"person_signs\":[\"c9ddc9ee6cfbabe15f587368b962cc5ab15e4377c86f1201a1d128f646a6619d\",\"f368fbcab728713fb885d9c5e1f9a7cec0ed927766ad598326efbb29b6a5fb8e\"],\"record\":\"settle\",\"seq\":4,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"silent\"}",
+      "stdout_sha256": "c074dc6f4267d17eb9d65b175eb98c901362d6913f6409b255028a3940d4958b",
+      "out_file_jcs": "{\"record\":{\"header\":{\"book_id\":\"deal/70037ba64cf41d8d6e7d705bab41653c\",\"committed_at\":\"2026-02-10T12:15:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[{\"target\":\"cae4dccc9ba0fa3d746964cf2656eb0ab02a098b6b74339a1da5cbeca265d5d8\",\"type\":\"cites\"}],\"payload_commitments\":[\"b69c621be7eb004442931f2320c21b90a5a5f475a068f2b6dcdc552991c5e0ec\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":4,\"subject_ref\":\"deal-c75d8effacc5ab70\",\"v\":1},\"payload\":{\"body\":{\"check\":{\"digest\":\"960482fa80f1c669ad03a05c7ef8e412a0d526048674126882130aa7d465944e\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"leg\":\"payer\",\"reverses\":{\"digest\":\"277dcd897a19513089b55f052025aa25c4caa28bf7d1f6eca7554a20fc920369\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"statements\":[]},\"x-deal-v1\":{\"agreement_ref\":{\"digest\":\"6ed6ac7d915b195b6c2ffd6ff9c156ddaf0699d85eb23b9e01951a693605a272\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"at\":\"2026-02-10T12:15:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-c75d8effacc5ab70\",\"prev\":{\"digest\":\"ca18e4e9b5fd4d5eb242eabf431ef981b5608bec19c1561b0eea9c2536b88a58\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"profile\":\"x-deal-v1\",\"record_type\":\"settle\",\"seen\":\"fe0d5976f2e4b6aa12cbb7d6db85d1e7781100f6a1cb833b8ab9a3d385f89d59\",\"seq\":4}},\"record\":{\"action_id\":\"deal/70037ba64cf41d8d6e7d705bab41653c#4\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"5ad25f033d52e707f92a2a234c737f13d48a13d118b136a6c12e4dca9418d588\",\"developer\":\"capsulectl-deal\",\"evidence_time_marker\":{\"rule\":1},\"format_version\":\"4\",\"key_id\":\"6df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"128b5dd5edc79d0b8382243e6df2aef991676ee4966ba0d4992e4d7d1fe85f11\"}},\"operator\":\"pg4-seller\",\"references\":[{\"digest\":\"cae4dccc9ba0fa3d746964cf2656eb0ab02a098b6b74339a1da5cbeca265d5d8\",\"digest_alg\":\"SHA-256\",\"type\":\"agent-action-capsule\"}],\"settlement\":{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"2026-02-10T12:15:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"48ee27d45cc8b42306e77724cce0c406302795fb2ac5b30b0c9f0d2bbcd8d762\"},\"sealer_role\":\"payer\",\"status\":\"settled\",\"terms_ref\":\"5257711b476e082ca8bde37f656408e38e07cb055952e1247d062f94d0a54b31\",\"version\":\"0\"},\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206df1726637c5741758edceb6e0dafe5f48658878d185df879be8f4af8083b8dc0127a058205ad25f033d52e707f92a2a234c737f13d48a13d118b136a6c12e4dca9418d5885840fbeb596b30ace1dce47bc1b8140c23ef7020a86f01a6b9bf6ffbf7318aac8026fbb4d7ce10086c9b7515f5f15dbcd1a1a9ecb9ca724781daeab8ea3434ef7100\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:15:00Z\"}}}",
+      "out_file_sha256": "acbf2d718c2c4f385abe68a20fa10f0f81e39db94ec1c2775fbc0f81a6e87f36",
+      "out_file_raw_sha256": "ef8b3dd7bf76dcea6fa773672800561e00c9d1d37701c143dd28cc2ea700364f"
+    }
+  ],
+  "stored_member_reads": [
+    {
+      "name": "own_settle_member_payer_seq2",
+      "member_jcs": "{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"2026-02-10T12:08:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"routing_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"15\"},\"sealer_role\":\"payer\",\"status\":\"settled\",\"terms_ref\":\"64a61d842c27ac9eaf3f9530a379e7bde4e16b08e49f168bb62c009182829ecd\",\"version\":\"0\"}",
+      "member_sha256": "2d6331639e147ff27ae33bd3459734caf4e5606a0f8d6a9c409768c4133d8663"
+    },
+    {
+      "name": "own_settle_member_missing_seq",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: the deal book has no record 99",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "leg_received_payee_seq3",
+      "received_value": "4470",
+      "asset_code": "USD",
+      "asset_scale": 2
+    }
+  ],
+  "cli_end_to_end": [
+    {
+      "name": "cli_buyer_sent",
+      "stdout_jcs": "{\"amount_minor\":4500,\"check\":\"abb0acb69ebd0e84899636d628963d6f2cb7f1dbd53d1735daf24817af23717f\",\"currency\":\"USD\",\"deal_id\":\"deal-750173096c7b2c97\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"next\":\"hand the payment to the rail; when it answers, run deal settle --deal deal-750173096c7b2c97 --check abb0acb69ebd0e84899636d628963d6f2cb7f1dbd53d1735daf24817af23717f --status settled|failed --out FILE\",\"person_signature\":\"missing\",\"person_signs\":[\"10281b89b3e3264951c42cc3d3073fb623d70e33a041d68d588680d127d8f543\",\"fa06e97d0cd34ad9141bbb92eb41d19d0eba511dc8caf5cd178202b1de34bd89\"],\"sent\":\"<wall-clock-digest>\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}"
+    },
+    {
+      "name": "cli_buyer_settled",
+      "stdout_jcs": "{\"deal_id\":\"deal-750173096c7b2c97\",\"digest\":\"<wall-clock-digest>\",\"file\":\"<tmp>/cli-payer.json\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"leg\":\"payer\",\"person_signature\":\"missing\",\"person_signs\":[\"10281b89b3e3264951c42cc3d3073fb623d70e33a041d68d588680d127d8f543\",\"fa06e97d0cd34ad9141bbb92eb41d19d0eba511dc8caf5cd178202b1de34bd89\"],\"record\":\"settle\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"silent\"}",
+      "settlement_summary_jcs": "{\"amount\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4500\"},\"leg\":\"payer_observed\",\"observed_at\":\"<wall-clock-rfc3339>\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"sealer_role\":\"payer\",\"status\":\"settled\",\"terms_ref\":\"c7606c1a48e4f40ace7d4a5c799bdfdba9d74d0fbdc580b81140f5874dfae6f2\",\"version\":\"0\"}"
+    },
+    {
+      "name": "cli_seller_payee_stdin_preimage",
+      "stdout_jcs": "{\"deal_id\":\"deal-750173096c7b2c97\",\"digest\":\"<wall-clock-digest>\",\"file\":\"<tmp>/cli-payee.json\",\"leg\":\"payee\",\"record\":\"settle\",\"say\":\"Payment received: $44.70.\",\"seq\":2,\"spec_version\":\"capsule-cli-result/v1\",\"status\":\"settled\",\"voice\":\"line\"}",
+      "settlement_summary_jcs": "{\"leg\":\"payee_observed\",\"observed_at\":\"<wall-clock-rfc3339>\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"30\"},\"received\":{\"assetCode\":\"USD\",\"assetScale\":2,\"value\":\"4470\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"c7606c1a48e4f40ace7d4a5c799bdfdba9d74d0fbdc580b81140f5874dfae6f2\",\"version\":\"0\"}",
+      "journal_proofs": 1
+    }
+  ]
+}

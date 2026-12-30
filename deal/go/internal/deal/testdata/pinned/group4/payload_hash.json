@@ -1,0 +1,262 @@
+{
+  "target": "deal/go/internal/deal/deal_payload_hash.go",
+  "short_id": [
+    {
+      "name": "hex_64_truncated_to_8",
+      "value": "e356805e"
+    },
+    {
+      "name": "short_id_unchanged",
+      "value": "rec-1"
+    },
+    {
+      "name": "empty_unchanged"
+    },
+    {
+      "name": "len_63_unchanged",
+      "value": "e356805e9849c46cbb02a48492419e873db3ac7816416cda32f82b247e8888b"
+    },
+    {
+      "name": "len_65_unchanged",
+      "value": "e356805e9849c46cbb02a48492419e873db3ac7816416cda32f82b247e8888bca"
+    }
+  ],
+  "listed_twice_entry": [
+    {
+      "name": "digest_key",
+      "entry_jcs": "{\"findings\":[\"the file lists contents under e356805e twice. Do not rely on this file: ask whoever sent it for the original.\"],\"kind\":\"evidencebook/payloads (the file)\",\"status\":\"fail\"}",
+      "claim_jcs": "{\"Findings\":[\"the file lists contents under e356805e twice. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}"
+    },
+    {
+      "name": "non_digest_extensions",
+      "entry_jcs": "{\"findings\":[\"the file has the name \\\"extensions\\\" twice. Do not rely on this file: ask whoever sent it for the original.\"],\"kind\":\"evidencebook/payloads (the file)\",\"status\":\"fail\"}",
+      "claim_jcs": "{\"Findings\":[\"the file has the name \\\"extensions\\\" twice. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}"
+    },
+    {
+      "name": "non_digest_deal_id",
+      "entry_jcs": "{\"findings\":[\"the file has the name \\\"deal-1\\\" twice. Do not rely on this file: ask whoever sent it for the original.\"],\"kind\":\"evidencebook/payloads (the file)\",\"status\":\"fail\"}",
+      "claim_jcs": "{\"Findings\":[\"the file has the name \\\"deal-1\\\" twice. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}"
+    },
+    {
+      "name": "empty_key",
+      "entry_jcs": "{\"findings\":[\"the file has the name \\\"\\\" twice. Do not rely on this file: ask whoever sent it for the original.\"],\"kind\":\"evidencebook/payloads (the file)\",\"status\":\"fail\"}",
+      "claim_jcs": "{\"Findings\":[\"the file has the name \\\"\\\" twice. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}"
+    },
+    {
+      "name": "uppercase_64_hex_not_digest_name",
+      "entry_jcs": "{\"findings\":[\"the file has the name \\\"E356805E9849C46CBB02A48492419E873DB3AC7816416CDA32F82B247E8888BC\\\" twice. Do not rely on this file: ask whoever sent it for the original.\"],\"kind\":\"evidencebook/payloads (the file)\",\"status\":\"fail\"}",
+      "claim_jcs": "{\"Findings\":[\"the file has the name \\\"E356805E9849C46CBB02A48492419E873DB3AC7816416CDA32F82B247E8888BC\\\" twice. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}"
+    }
+  ],
+  "key_twice": [
+    {
+      "name": "unique_nested",
+      "found": false,
+      "key": ""
+    },
+    {
+      "name": "duplicate_top_level",
+      "found": true,
+      "key": "extensions"
+    },
+    {
+      "name": "duplicate_nested_object",
+      "found": true,
+      "key": "x"
+    },
+    {
+      "name": "duplicate_in_array_object",
+      "found": true,
+      "key": "evidencebook/payloads"
+    },
+    {
+      "name": "duplicate_empty_key",
+      "found": true,
+      "key": ""
+    },
+    {
+      "name": "duplicate_digest_key",
+      "found": true,
+      "key": "e356805e9849c46cbb02a48492419e873db3ac7816416cda32f82b247e8888bc"
+    },
+    {
+      "name": "same_key_in_sibling_objects_ok",
+      "found": false,
+      "key": ""
+    },
+    {
+      "name": "invalid_json",
+      "found": false,
+      "key": ""
+    }
+  ],
+  "page_bundle": [
+    {
+      "name": "plain_json_script",
+      "nil": false,
+      "output": "{\"a\":1}"
+    },
+    {
+      "name": "uppercase_script_type",
+      "nil": false,
+      "output": "{\"a\":2}"
+    },
+    {
+      "name": "packed_deflate_script",
+      "nil": false,
+      "output": "{\"packed\":true,\"k\":1}"
+    },
+    {
+      "name": "packed_bad_base64_nil",
+      "nil": true
+    },
+    {
+      "name": "packed_bad_deflate_nil",
+      "nil": true
+    },
+    {
+      "name": "template_script_ignored",
+      "nil": false,
+      "output": "{\"real\":1}"
+    },
+    {
+      "name": "two_bundle_scripts_nil",
+      "nil": true
+    },
+    {
+      "name": "non_bundle_ld_json_ignored",
+      "nil": false,
+      "output": "{\"ok\":true}"
+    },
+    {
+      "name": "plain_script_without_type_ignored",
+      "nil": false,
+      "output": "{\"ok\":2}"
+    },
+    {
+      "name": "duplicate_type_attr_uses_first",
+      "nil": false,
+      "output": "{\"first\":1}"
+    },
+    {
+      "name": "empty_script_nil",
+      "nil": true
+    },
+    {
+      "name": "no_bundle_script_nil",
+      "nil": true
+    }
+  ],
+  "listed_twice": [
+    {
+      "name": "missing_file",
+      "found": false,
+      "key": ""
+    },
+    {
+      "name": "clean_json",
+      "found": false,
+      "key": ""
+    },
+    {
+      "name": "dup_digest_json",
+      "found": true,
+      "key": "e356805e9849c46cbb02a48492419e873db3ac7816416cda32f82b247e8888bc"
+    },
+    {
+      "name": "bom_html_plain_dup",
+      "found": true,
+      "key": "e356805e9849c46cbb02a48492419e873db3ac7816416cda32f82b247e8888bc"
+    },
+    {
+      "name": "html_packed_dup",
+      "found": true,
+      "key": "e356805e9849c46cbb02a48492419e873db3ac7816416cda32f82b247e8888bc"
+    },
+    {
+      "name": "html_clean_with_dup_in_ld_json",
+      "found": false,
+      "key": ""
+    }
+  ],
+  "payloads_entry": [
+    {
+      "name": "pass_committed_via_header",
+      "entry_jcs": "{\"status\":\"pass\"}",
+      "entry_sha256": "117367705c6e7ef5d779dd71de15a95ee62339e1ef635f08246f8e1ec99167e2",
+      "claims_jcs": "[{\"Findings\":null,\"Status\":\"pass\"}]"
+    },
+    {
+      "name": "pass_committed_via_disclosure",
+      "entry_jcs": "{\"status\":\"pass\"}",
+      "entry_sha256": "117367705c6e7ef5d779dd71de15a95ee62339e1ef635f08246f8e1ec99167e2",
+      "claims_jcs": "[{\"Findings\":null,\"Status\":\"pass\"}]"
+    },
+    {
+      "name": "pass_withheld_payload_missing_from_extension",
+      "entry_jcs": "{\"status\":\"pass\"}",
+      "entry_sha256": "117367705c6e7ef5d779dd71de15a95ee62339e1ef635f08246f8e1ec99167e2",
+      "claims_jcs": "[{\"Findings\":null,\"Status\":\"pass\"}]"
+    },
+    {
+      "name": "unclaimed_when_disclosure_orphan_record_not_held",
+      "entry_jcs": "{\"findings\":[\"no record in this file names the contents filed as 8565a568, so nothing here vouches for them\"],\"status\":\"pass\"}",
+      "entry_sha256": "9e47ae112da7ed17dbd7179002d41b2f9f8c30adc6e7521740476c2247e486d9",
+      "claims_jcs": "[{\"Findings\":[\"no record in this file names the contents filed as 8565a568, so nothing here vouches for them\"],\"Status\":\"pass\"}]"
+    },
+    {
+      "name": "fail_missing_payloads_extension",
+      "entry_jcs": "{\"findings\":[\"the file's carried contents are not readable. Ask whoever sent it for the file again.\"],\"status\":\"fail\"}",
+      "entry_sha256": "460d235c29e25a4e3245102326935c9deba622b3f88d6d62d340bacdf5fcf2d8",
+      "claims_jcs": "[{\"Findings\":[\"the file's carried contents are not readable. Ask whoever sent it for the file again.\"],\"Status\":\"fail\"}]"
+    },
+    {
+      "name": "fail_payloads_extension_not_map",
+      "entry_jcs": "{\"findings\":[\"the file's carried contents are not readable. Ask whoever sent it for the file again.\"],\"status\":\"fail\"}",
+      "entry_sha256": "460d235c29e25a4e3245102326935c9deba622b3f88d6d62d340bacdf5fcf2d8",
+      "claims_jcs": "[{\"Findings\":[\"the file's carried contents are not readable. Ask whoever sent it for the file again.\"],\"Status\":\"fail\"}]"
+    },
+    {
+      "name": "fail_committed_payload_tampered_bytes",
+      "entry_jcs": "{\"findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"status\":\"fail\"}",
+      "entry_sha256": "8640287d457da9d8f117261f9044e7ff183b3bf3d3546831031c51aa540060aa",
+      "claims_jcs": "[{\"Findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}]"
+    },
+    {
+      "name": "fail_committed_payload_padded_base64",
+      "entry_jcs": "{\"findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"status\":\"fail\"}",
+      "entry_sha256": "8640287d457da9d8f117261f9044e7ff183b3bf3d3546831031c51aa540060aa",
+      "claims_jcs": "[{\"Findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}]"
+    },
+    {
+      "name": "fail_committed_payload_nonstrict_base64",
+      "entry_jcs": "{\"findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"status\":\"fail\"}",
+      "entry_sha256": "8640287d457da9d8f117261f9044e7ff183b3bf3d3546831031c51aa540060aa",
+      "claims_jcs": "[{\"Findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}]"
+    },
+    {
+      "name": "fail_committed_payload_newline_in_base64",
+      "entry_jcs": "{\"findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"status\":\"fail\"}",
+      "entry_sha256": "8640287d457da9d8f117261f9044e7ff183b3bf3d3546831031c51aa540060aa",
+      "claims_jcs": "[{\"Findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}]"
+    },
+    {
+      "name": "fail_committed_payload_non_string",
+      "entry_jcs": "{\"findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"status\":\"fail\"}",
+      "entry_sha256": "8640287d457da9d8f117261f9044e7ff183b3bf3d3546831031c51aa540060aa",
+      "claims_jcs": "[{\"Findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}]"
+    },
+    {
+      "name": "fail_uncommitted_payload_bad_hash",
+      "entry_jcs": "{\"findings\":[\"the contents filed as 8565a568 do not match that fingerprint. Do not rely on this file: ask whoever sent it for the original.\"],\"status\":\"fail\"}",
+      "entry_sha256": "5b6c5c25d388d1283084b8185a4fbcdf02074b8df668a3e3c6d019b9cb206732",
+      "claims_jcs": "[{\"Findings\":[\"the contents filed as 8565a568 do not match that fingerprint. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}]"
+    },
+    {
+      "name": "fail_and_unclaimed_ordering",
+      "entry_jcs": "{\"findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\",\"no record in this file names the contents filed as 045b751f, so nothing here vouches for them\"],\"status\":\"fail\"}",
+      "entry_sha256": "e47edf00447a762398a13b16d5677e8b33467709c0981ab38c5e8596e645d460",
+      "claims_jcs": "[{\"Findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\",\"no record in this file names the contents filed as 045b751f, so nothing here vouches for them\"],\"Status\":\"fail\"}]"
+    }
+  ]
+}

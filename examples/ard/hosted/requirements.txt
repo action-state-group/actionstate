@@ -4,7 +4,7 @@ pyyaml
 rfc8785
 mcp==2.3.0
 # The seller signs each purchase's capsules (ucp/capsules.py).
-agent-action-capsule==0.27.0
-scitt-cose==0.8.0
+agent-action-capsule==0.30.0
+scitt-cose==0.8.3
 uvicorn
 google-cloud-storage

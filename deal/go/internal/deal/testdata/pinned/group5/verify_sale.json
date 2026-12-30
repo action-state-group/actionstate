@@ -1,0 +1,422 @@
+{
+  "target": "deal/go/internal/deal/deal_verify_sale.go",
+  "jcs": [
+    {
+      "name": "sorted_object_with_numbers",
+      "jcs": "{\"a\":\"hello<>&\",\"b\":2}",
+      "digest": "edfebda60d293dbf9b1454fd1e5d8541bd15c54298afbdb00d346db7064586ab"
+    },
+    {
+      "name": "nested_array",
+      "jcs": "[{\"a\":true,\"z\":1},null]",
+      "digest": "0983ad0636d0f4a09d96cc0a871f4b6471378dde1cc0d3c7a78e7785e7bcc009"
+    },
+    {
+      "name": "nan_error",
+      "error": "json: unsupported value: NaN"
+    }
+  ],
+  "record_seq": [
+    {
+      "name": "json_number",
+      "value": 7
+    },
+    {
+      "name": "float64",
+      "value": 3
+    },
+    {
+      "name": "missing",
+      "value": 0
+    },
+    {
+      "name": "string_returns_zero",
+      "value": 0
+    }
+  ],
+  "sale_opens_to": [
+    {
+      "name": "valid_opening",
+      "value": true
+    },
+    {
+      "name": "wrong_text",
+      "value": false
+    },
+    {
+      "name": "wrong_nonce",
+      "value": false
+    },
+    {
+      "name": "empty_text_false",
+      "value": false
+    },
+    {
+      "name": "wrong_commitment",
+      "value": false
+    },
+    {
+      "name": "missing_nonce",
+      "value": false
+    }
+  ],
+  "sealed_or_inline_report": [
+    {
+      "name": "no_extension",
+      "jcs": "null",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "inline_v0_section",
+      "jcs": "{\"audience\":\"keep\",\"deal_id\":\"deal-1111222233334444\"}",
+      "digest": "ec231ebad169c5fbf3fdeb20985f49b81f5cdae58d9bbafc532d59c5f467c6a5"
+    },
+    {
+      "name": "in_log_sealed_report_pointer",
+      "jcs": "{\"report_record\":\"e4f03252ce5d22541e7d5d65fc553fc0a2f931a15bcc48c5f4a55fb2419b13ee\"}",
+      "digest": "d0d2e028e366fefa377dbfd24629b1ea5aa903656c216588009c26311cb425a7"
+    },
+    {
+      "name": "standalone_report_pointer",
+      "jcs": "{\"report_record\":\"e4f03252ce5d22541e7d5d65fc553fc0a2f931a15bcc48c5f4a55fb2419b13ee\"}",
+      "digest": "d0d2e028e366fefa377dbfd24629b1ea5aa903656c216588009c26311cb425a7"
+    }
+  ],
+  "last_record_digest": [
+    {
+      "name": "highest_seq_out_of_order",
+      "value": "c3a21a12e4f562a7e75595e50397ee65c259f9c4842272bf78183dffee981d9e"
+    },
+    {
+      "name": "no_memberships",
+      "value": ""
+    },
+    {
+      "name": "last_capsule_missing_from_records",
+      "value": ""
+    }
+  ],
+  "thread_binding": [
+    {
+      "name": "valid_thread_a",
+      "why": "",
+      "authority": "caf782bedeb1ab7cf654a7911bf4cc1cca1162828625b292eb778873dfa768a5",
+      "last": "32e60e3df174221b4c038ec7a7c544b7030ec6f966170cb68a70875c48d8b258"
+    },
+    {
+      "name": "valid_thread_b",
+      "why": "",
+      "authority": "fdf04e81b70081178aa2b4f4632031fb9a41b23b15fc2d9512a1802c24a8692e",
+      "last": "32e60e3df174221b4c038ec7a7c544b7030ec6f966170cb68a70875c48d8b258"
+    },
+    {
+      "name": "valid_ignores_second_ta_without_sale_commitment",
+      "why": "",
+      "authority": "caf782bedeb1ab7cf654a7911bf4cc1cca1162828625b292eb778873dfa768a5",
+      "last": "32e60e3df174221b4c038ec7a7c544b7030ec6f966170cb68a70875c48d8b258"
+    },
+    {
+      "name": "no_task_authority",
+      "why": "thread_has_no_task_authority_of_this_thread",
+      "authority": "",
+      "last": ""
+    },
+    {
+      "name": "ta_without_sale_authority_commitment",
+      "why": "thread_has_no_task_authority_of_this_thread",
+      "authority": "",
+      "last": ""
+    },
+    {
+      "name": "wrong_chain_id",
+      "why": "thread_has_no_task_authority_of_this_thread",
+      "authority": "",
+      "last": ""
+    },
+    {
+      "name": "wrong_registration_digest",
+      "why": "thread_does_not_name_its_registration",
+      "authority": "",
+      "last": ""
+    },
+    {
+      "name": "wrong_ref_rel_same_digest",
+      "why": "thread_does_not_name_its_registration",
+      "authority": "",
+      "last": ""
+    },
+    {
+      "name": "bad_sale_authority_opening",
+      "why": "thread_is_not_under_this_sale",
+      "authority": "",
+      "last": ""
+    },
+    {
+      "name": "wrong_opening_record_digest",
+      "why": "thread_is_not_under_this_sale",
+      "authority": "",
+      "last": ""
+    },
+    {
+      "name": "wrong_sale_key",
+      "why": "thread_is_not_under_this_sale",
+      "authority": "",
+      "last": ""
+    }
+  ],
+  "sale_bundle_entry": [
+    {
+      "name": "valid_three_registrations_two_cuts",
+      "entry_jcs": "{\"findings\":[],\"kind\":\"x-deal-sale/v0\",\"status\":\"pass\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "8d994d48f6f1ef79aa9724b8a44d7b2a1d142f28c4de664861d104ee68d5ec38",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5"
+    },
+    {
+      "name": "valid_registrations_out_of_order_in_records_sorted_by_seq",
+      "entry_jcs": "{\"findings\":[],\"kind\":\"x-deal-sale/v0\",\"status\":\"pass\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "8d994d48f6f1ef79aa9724b8a44d7b2a1d142f28c4de664861d104ee68d5ec38",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5"
+    },
+    {
+      "name": "valid_tied_sale_cut_keeps_first",
+      "entry_jcs": "{\"findings\":[],\"kind\":\"x-deal-sale/v0\",\"status\":\"pass\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "8d994d48f6f1ef79aa9724b8a44d7b2a1d142f28c4de664861d104ee68d5ec38",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5"
+    },
+    {
+      "name": "valid_thread_cadence_trusted_dir",
+      "entry_jcs": "{\"findings\":[],\"kind\":\"x-deal-sale/v0\",\"status\":\"pass\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "8d994d48f6f1ef79aa9724b8a44d7b2a1d142f28c4de664861d104ee68d5ec38",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5"
+    },
+    {
+      "name": "valid_thread_cadence_nil_dir",
+      "entry_jcs": "{\"findings\":[],\"kind\":\"x-deal-sale/v0\",\"status\":\"pass\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "8d994d48f6f1ef79aa9724b8a44d7b2a1d142f28c4de664861d104ee68d5ec38",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5"
+    },
+    {
+      "name": "fail_thread_cadence_wrong_dir",
+      "entry_jcs": "{\"findings\":[\"thread_invalid:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "fe93d3f50f224fc6d61999049a02389b7f83d6b051323d11d3b7d67407035d7b",
+      "claim_jcs": "{\"Findings\":[\"thread_invalid:deal-1111222233334444\"],\"Status\":\"fail\"}",
+      "claim_sha256": "9eb81fd987adfbd4e9b62764e1ec15bdd793559b725ba0b26c31483c1d000e12"
+    },
+    {
+      "name": "valid_mldsa_thread_with_key",
+      "entry_jcs": "{\"findings\":[],\"kind\":\"x-deal-sale/v0\",\"status\":\"pass\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"}]}",
+      "entry_sha256": "9ae2592cb0076521fbe1bfe0b7494967e3335c3d33651e4a349726c6facc55bb",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5"
+    },
+    {
+      "name": "incomplete_mldsa_thread_without_key",
+      "entry_jcs": "{\"findings\":[\"thread_incomplete:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"}]}",
+      "entry_sha256": "abdae9526878e569655a72034f62f728609b9d79b83f2454f5bb4bcaa727fab6",
+      "claim_jcs": "{\"Findings\":[\"thread_incomplete:deal-1111222233334444\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "dfeb24cbab20bd60397adca2611e8283ed15508322a4a7ab6354079ce06d7ff1"
+    },
+    {
+      "name": "incomplete_unmatched_sale_cut_disclosure",
+      "entry_jcs": "{\"findings\":[\"never_opened_unprovable:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\",\"no_sale_cut\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "5ff04300a386857bce90e5f27375c1f8f80f2c66eff59f66ef7b77c51e80e94b",
+      "claim_jcs": "{\"Findings\":[\"never_opened_unprovable:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\",\"no_sale_cut\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "331fac64337a8db2a7797261aaced3b02336fe9e1f62b1c1ad54b12744edb82c"
+    },
+    {
+      "name": "fail_not_a_sale_bundle",
+      "entry_jcs": "{\"findings\":[\"not_a_sale_bundle\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\"}",
+      "entry_sha256": "b7fbde5096cc8ff0236f98189f794e5441af2edb93560ccb4986a7d405f76830",
+      "claim_jcs": "{\"Findings\":[\"not_a_sale_bundle\"],\"Status\":\"fail\"}",
+      "claim_sha256": "49f55ccc2cd441528aaff5ce2706d9abde79933e46ea46eee2ed32851643476e"
+    },
+    {
+      "name": "fail_sale_without_task_authority",
+      "entry_jcs": "{\"findings\":[\"not_a_sale_bundle\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\"}",
+      "entry_sha256": "b7fbde5096cc8ff0236f98189f794e5441af2edb93560ccb4986a7d405f76830",
+      "claim_jcs": "{\"Findings\":[\"not_a_sale_bundle\"],\"Status\":\"fail\"}",
+      "claim_sha256": "49f55ccc2cd441528aaff5ce2706d9abde79933e46ea46eee2ed32851643476e"
+    },
+    {
+      "name": "fail_task_authority_non_sale_chain_id",
+      "entry_jcs": "{\"findings\":[\"not_a_sale_bundle\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\"}",
+      "entry_sha256": "b7fbde5096cc8ff0236f98189f794e5441af2edb93560ccb4986a7d405f76830",
+      "claim_jcs": "{\"Findings\":[\"not_a_sale_bundle\"],\"Status\":\"fail\"}",
+      "claim_sha256": "49f55ccc2cd441528aaff5ce2706d9abde79933e46ea46eee2ed32851643476e"
+    },
+    {
+      "name": "incomplete_thread_opened_with_two_refs_ignored",
+      "entry_jcs": "{\"findings\":[\"opened_not_evidenced:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "4785ffa9f1bbcee64a17e066a6dfd621d022f903965ab818131d5c51ed00fb84",
+      "claim_jcs": "{\"Findings\":[\"opened_not_evidenced:deal-1111222233334444\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "a41c1455a7bf8d30c979987302dd3eedec1b07e736422652368f4fc9ed13a942"
+    },
+    {
+      "name": "incomplete_threads_predate_registration",
+      "entry_jcs": "{\"findings\":[\"threads_predate_registration\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "b21847b4910987966e9a0c7a54f70e709f94e849d30b7f1db23cfcc721663cb1",
+      "claim_jcs": "{\"Findings\":[\"threads_predate_registration\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "a0cc65319ce224012442089b6eb19365be03d2acd92f0733ae0a98cedfad5f89"
+    },
+    {
+      "name": "fail_no_sale_threads",
+      "entry_jcs": "{\"findings\":[\"sale_threads_do_not_match_the_registrations\",\"no_sale_threads\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":null}",
+      "entry_sha256": "d4f6f34b3f881965b7d9afa78f2163cf026c8f404e6ec9cc7a1118105e7cbb2d",
+      "claim_jcs": "{\"Findings\":[\"sale_threads_do_not_match_the_registrations\",\"no_sale_threads\"],\"Status\":\"fail\"}",
+      "claim_sha256": "06e0f96c35d399e5df65a8aba98e43699b187eec9c59d878fab5bced4f1aef7a"
+    },
+    {
+      "name": "fail_swapped_registration_order",
+      "entry_jcs": "{\"findings\":[\"sale_threads_do_not_match_the_registrations\",\"sale_threads_do_not_match_the_registrations\",\"carried_threads_are_not_the_present_ones\",\"carried_threads_are_not_the_present_ones\",\"carried_threads_are_not_the_present_ones\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "65e7d484e86e66d0646834a83b2337c3549ace03af6fe7ce2a989084169abc30",
+      "claim_jcs": "{\"Findings\":[\"sale_threads_do_not_match_the_registrations\",\"sale_threads_do_not_match_the_registrations\",\"carried_threads_are_not_the_present_ones\",\"carried_threads_are_not_the_present_ones\",\"carried_threads_are_not_the_present_ones\"],\"Status\":\"fail\"}",
+      "claim_sha256": "072d4bf0889658552b72c35e297231e1c8dc064c28d4c7f7b18d19805fb48455"
+    },
+    {
+      "name": "fail_sale_threads_longer_than_registrations",
+      "entry_jcs": "{\"findings\":[\"sale_threads_do_not_match_the_registrations\",\"sale_threads_do_not_match_the_registrations\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "7983885a7b7af33f113cffda3eb35b96f4e305ac86ddff80e75c0a5c0ef8b46d",
+      "claim_jcs": "{\"Findings\":[\"sale_threads_do_not_match_the_registrations\",\"sale_threads_do_not_match_the_registrations\"],\"Status\":\"fail\"}",
+      "claim_sha256": "dbc070b3f8cf40015283cd2544c6ab8a45fa881df27d1149ec7128e2a76d43be"
+    },
+    {
+      "name": "incomplete_thread_missing",
+      "entry_jcs": "{\"findings\":[\"thread_not_shown:2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"missing\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "f0c617b8195904276936e743dfdf37492c84c9d62fdeecc281b3be466e96c5d8",
+      "claim_jcs": "{\"Findings\":[\"thread_not_shown:2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "ca9d82b8e2ee15b3ca72815c5b246d52abd72a08f24fd9f7debd7f2678c27b70"
+    },
+    {
+      "name": "fail_registration_opening_mismatch",
+      "entry_jcs": "{\"findings\":[\"registration_opening_does_not_match:69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "9363b68b195c4b36041d01a8e27e28612e2fe345faf69c2acc3d51fad1e69bad",
+      "claim_jcs": "{\"Findings\":[\"registration_opening_does_not_match:69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"],\"Status\":\"fail\"}",
+      "claim_sha256": "0d8d8feae6446961147e8c26b9c44d52306d54400cb8947846bcebea71d29b36"
+    },
+    {
+      "name": "fail_registration_thread_id_bad_pattern",
+      "entry_jcs": "{\"findings\":[\"registration_opening_does_not_match:40b939d97453f382e3d16232f27e02b5f10550d882491329120c5b3599200f05\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"}]}",
+      "entry_sha256": "f11c421a352d2b4ea145e0072036efcf2fb6c862437009f2d4a61dedf9d71e54",
+      "claim_jcs": "{\"Findings\":[\"registration_opening_does_not_match:40b939d97453f382e3d16232f27e02b5f10550d882491329120c5b3599200f05\"],\"Status\":\"fail\"}",
+      "claim_sha256": "a0dc84058b8ebc1556efe742d5c64237e6e65861b4fe6c3c1d275519b0c89728"
+    },
+    {
+      "name": "fail_never_opened_but_opened",
+      "entry_jcs": "{\"findings\":[\"never_opened_but_opened:2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"never_opened\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "72dd26aefd3e16e1e420030eac18be5d7ede9c4e72ba566a78575b1c7408f813",
+      "claim_jcs": "{\"Findings\":[\"never_opened_but_opened:2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"],\"Status\":\"fail\"}",
+      "claim_sha256": "a9456ba81247ecc6beacd29603a407227a21556daa4cc8025f5cefaee13a5599"
+    },
+    {
+      "name": "fail_never_opened_but_in_the_cut",
+      "entry_jcs": "{\"findings\":[\"never_opened_but_in_the_cut:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "847e3972da3af2e8a5f2c7eeb6c57c5125e978e37f69d75c49f0a7272113ea7a",
+      "claim_jcs": "{\"Findings\":[\"never_opened_but_in_the_cut:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"],\"Status\":\"fail\"}",
+      "claim_sha256": "65070c5e81dc6e01695b6d5d846ee15b9e431206d27b8198edda0cea82ae3f03"
+    },
+    {
+      "name": "incomplete_never_opened_unprovable",
+      "entry_jcs": "{\"findings\":[\"never_opened_unprovable:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "528daa0ff9115b3734fe9195b07b96772160bdf4ee921f07677933052202cddb",
+      "claim_jcs": "{\"Findings\":[\"never_opened_unprovable:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "3ab8535a46e0b76b76eac33cde849fcb134472aa2b4388a9b375580022f4725b"
+    },
+    {
+      "name": "fail_unknown_thread_state",
+      "entry_jcs": "{\"findings\":[\"unknown_thread_state:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"bogus_state\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "e3999c9b5afaf88bb814610bb9ebd6d4f873da51c722546b0d674652ab3a1c71",
+      "claim_jcs": "{\"Findings\":[\"unknown_thread_state:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"],\"Status\":\"fail\"}",
+      "claim_sha256": "19091c56c551b69cace375ff836e5f3412ab0a412ab02b11f35cc6f9e077122e"
+    },
+    {
+      "name": "fail_carried_threads_extra",
+      "entry_jcs": "{\"findings\":[\"carried_threads_are_not_the_present_ones\",\"carried_threads_are_not_the_present_ones\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "fa72d62188c0d1371d93c1f6019ab9531c33f69c7963c9383342100d643e5c78",
+      "claim_jcs": "{\"Findings\":[\"carried_threads_are_not_the_present_ones\",\"carried_threads_are_not_the_present_ones\"],\"Status\":\"fail\"}",
+      "claim_sha256": "cbb8b05c90fa5952f3e1c6116ae8fd1a36c8ee9d5cb479f9d0dc4214bb6c2fc6"
+    },
+    {
+      "name": "fail_carried_threads_same_count_wrong_id",
+      "entry_jcs": "{\"findings\":[\"carried_threads_are_not_the_present_ones\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "b8fb29529383ce8dd7840947442e49277c58a62a6c7dd5885df234d1e812c265",
+      "claim_jcs": "{\"Findings\":[\"carried_threads_are_not_the_present_ones\"],\"Status\":\"fail\"}",
+      "claim_sha256": "bc348a5b66bc161f9c41de98e03f731eef7855e3a25dfc5ee066e31bed77c535"
+    },
+    {
+      "name": "fail_carried_threads_present_not_carried",
+      "entry_jcs": "{\"findings\":[\"carried_threads_are_not_the_present_ones\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "b8fb29529383ce8dd7840947442e49277c58a62a6c7dd5885df234d1e812c265",
+      "claim_jcs": "{\"Findings\":[\"carried_threads_are_not_the_present_ones\"],\"Status\":\"fail\"}",
+      "claim_sha256": "bc348a5b66bc161f9c41de98e03f731eef7855e3a25dfc5ee066e31bed77c535"
+    },
+    {
+      "name": "fail_thread_invalid",
+      "entry_jcs": "{\"findings\":[\"thread_invalid:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "fe93d3f50f224fc6d61999049a02389b7f83d6b051323d11d3b7d67407035d7b",
+      "claim_jcs": "{\"Findings\":[\"thread_invalid:deal-1111222233334444\"],\"Status\":\"fail\"}",
+      "claim_sha256": "9eb81fd987adfbd4e9b62764e1ec15bdd793559b725ba0b26c31483c1d000e12"
+    },
+    {
+      "name": "fail_thread_not_whole_at_the_cut",
+      "entry_jcs": "{\"findings\":[\"thread_not_whole_at_the_cut:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "2a220d4b09b119813da504d02cd4b9e890e7bcd9ab70d5654fb0e392ccbef993",
+      "claim_jcs": "{\"Findings\":[\"thread_not_whole_at_the_cut:deal-1111222233334444\"],\"Status\":\"fail\"}",
+      "claim_sha256": "9c4721fa2706217f8cc21454509d38ac1da299d7c2de54750aa7fcda9177588a"
+    },
+    {
+      "name": "fail_head_opening_nonce_mismatch",
+      "entry_jcs": "{\"findings\":[\"thread_not_whole_at_the_cut:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "2a220d4b09b119813da504d02cd4b9e890e7bcd9ab70d5654fb0e392ccbef993",
+      "claim_jcs": "{\"Findings\":[\"thread_not_whole_at_the_cut:deal-1111222233334444\"],\"Status\":\"fail\"}",
+      "claim_sha256": "9c4721fa2706217f8cc21454509d38ac1da299d7c2de54750aa7fcda9177588a"
+    },
+    {
+      "name": "fail_opening_does_not_match_thread",
+      "entry_jcs": "{\"findings\":[\"opening_does_not_match_the_thread:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "9dfeb77cff80eeef955d24769258548858179584245691990e324595a44e9a30",
+      "claim_jcs": "{\"Findings\":[\"opening_does_not_match_the_thread:deal-1111222233334444\"],\"Status\":\"fail\"}",
+      "claim_sha256": "c7112534a2cd4360407d17bba5e966e9de8feb3a0edeeba73adac94994d86ac5"
+    },
+    {
+      "name": "incomplete_opened_not_evidenced_and_not_in_cut",
+      "entry_jcs": "{\"findings\":[\"opened_not_evidenced:deal-5555666677778888\",\"thread_not_in_the_cut:deal-5555666677778888\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "43e32afd9c8ff09d068e3cd68dbcfbc071f4038f9a5f0aa3be93fe980708f5d4",
+      "claim_jcs": "{\"Findings\":[\"opened_not_evidenced:deal-5555666677778888\",\"thread_not_in_the_cut:deal-5555666677778888\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "01113804008d8fc58af34b891287f76f085c427ac4948a776fc4051b68055ad7"
+    },
+    {
+      "name": "incomplete_no_sale_cut",
+      "entry_jcs": "{\"findings\":[\"no_sale_cut\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "0404a6d8092570f62ae2111a6becb0d1117bb4fa072a5a6dcd040e208a7e03f4",
+      "claim_jcs": "{\"Findings\":[\"no_sale_cut\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "b060177c6a907aaea4afe0f08f1630cf943c3793f6df66ae89eb3d6cea17e70b"
+    },
+    {
+      "name": "incomplete_unread_record_after_cut_invalidates_cut",
+      "entry_jcs": "{\"findings\":[\"never_opened_unprovable:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\",\"no_sale_cut\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"incomplete\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "5ff04300a386857bce90e5f27375c1f8f80f2c66eff59f66ef7b77c51e80e94b",
+      "claim_jcs": "{\"Findings\":[\"never_opened_unprovable:964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\",\"no_sale_cut\"],\"Status\":\"not_shown\"}",
+      "claim_sha256": "331fac64337a8db2a7797261aaced3b02336fe9e1f62b1c1ad54b12744edb82c"
+    }
+  ],
+  "cli_verify": [
+    {
+      "name": "cli_verify_valid_sale",
+      "exit_code": 0,
+      "sale_entry_jcs": "{\"claims\":[{\"findings\":[],\"read_by\":\"capsulectl-deal\",\"status\":\"pass\"}],\"findings\":[],\"kind\":\"x-deal-sale/v0\",\"read_by\":\"capsulectl-deal\",\"status\":\"pass\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "sale_entry_sha256": "7beb9c35bef289c28a6a8c420905296227965e986283c14c02e8352e5fc69b9a"
+    },
+    {
+      "name": "cli_verify_cut_short_sale_fails",
+      "exit_code": 1,
+      "error_text": "evidence bundle verification failed",
+      "sale_entry_jcs": "{\"claims\":[{\"findings\":[\"thread_not_whole_at_the_cut:deal-1111222233334444\"],\"read_by\":\"capsulectl-deal\",\"status\":\"fail\"}],\"findings\":[\"thread_not_whole_at_the_cut:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"read_by\":\"capsulectl-deal\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "sale_entry_sha256": "2af6d4438494b2dbf86ceaf8eb070a84016b94be23ca0ca1c057b2b225354d96"
+    }
+  ]
+}

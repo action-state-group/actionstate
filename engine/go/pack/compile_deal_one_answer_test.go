@@ -15,8 +15,8 @@ func TestDisputeSidesWithAnswersGetOneRequiredRow(t *testing.T) {
 		}
 		return r
 	}
-	got := oneAnswerRequirements(newMap("rulebook_edition", "test edition",
-		"rows", []any{row("13.6", ""), row("13.1", "refunded"), row("13.1", "received"), row("13.1", "received")}))
+	got := oneAnswerRequirements(readDeal(newMap("rulebook_edition", "test edition",
+		"rows", []any{row("13.6", ""), row("13.1", "refunded"), row("13.1", "received"), row("13.1", "received")})))
 	if len(got) != 1 {
 		t.Fatalf("got %d requirements, want 1", len(got))
 	}

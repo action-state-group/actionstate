@@ -1,0 +1,519 @@
+{
+  "target": "deal/go/internal/deal/deal_cadence.go",
+  "pure_helpers": {
+    "random_hex": [
+      {
+        "name": "len_8",
+        "value": "ab1aa8cdae348129"
+      },
+      {
+        "name": "len_0"
+      }
+    ],
+    "local_only": [
+      {
+        "name": "clears_endpoint_keeps_key_and_log",
+        "endpoint_after": "",
+        "public_key_after": "abcd",
+        "log_id_after": "deal/cadence/p"
+      }
+    ],
+    "trim_endpoint": [
+      {
+        "name": "empty"
+      },
+      {
+        "name": "no_slash",
+        "value": "https://witness.example"
+      },
+      {
+        "name": "one_slash",
+        "value": "https://witness.example"
+      },
+      {
+        "name": "many_slashes",
+        "value": "https://witness.example"
+      },
+      {
+        "name": "only_slashes"
+      }
+    ],
+    "witness_unverified": {
+      "name": "witness_unverified",
+      "jcs": "{\"state\":\"unverified\"}",
+      "sha256": "579e3d53ba80de8ab72df84da9d36d61f5e65762011024c7a40132bfd19fc003"
+    },
+    "bundle_value": {
+      "name": "bundle_value_json_number",
+      "jcs": "{\"count\":7,\"label\":\"ok\",\"nested\":{\"size\":42}}",
+      "sha256": "fa9256a27178aac39f2ddbf50363e77af355dfcee304cd187e71e52b96f4f93c"
+    },
+    "about_duration": [
+      {
+        "name": "zero",
+        "value": "0m"
+      },
+      {
+        "name": "30s",
+        "value": "30s"
+      },
+      {
+        "name": "90s",
+        "value": "1m30s"
+      },
+      {
+        "name": "7m",
+        "value": "7m"
+      },
+      {
+        "name": "1h",
+        "value": "1h"
+      },
+      {
+        "name": "1h10m",
+        "value": "1h10m"
+      },
+      {
+        "name": "1h0m30s",
+        "value": "1h0m30s"
+      }
+    ],
+    "mmr_leaf_count": [
+      {
+        "size": 0,
+        "leaves": 0
+      },
+      {
+        "size": 1,
+        "leaves": 1
+      },
+      {
+        "size": 3,
+        "leaves": 2
+      },
+      {
+        "size": 4,
+        "leaves": 3
+      },
+      {
+        "size": 7,
+        "leaves": 4
+      },
+      {
+        "size": 8,
+        "leaves": 5
+      },
+      {
+        "size": 10,
+        "leaves": 6
+      },
+      {
+        "size": 15,
+        "leaves": 8
+      },
+      {
+        "size": 19,
+        "leaves": 11
+      },
+      {
+        "size": 100,
+        "leaves": 51
+      },
+      {
+        "size": 1023,
+        "leaves": 512
+      }
+    ],
+    "tick_staleness_line": [
+      {
+        "name": "zero_interval"
+      },
+      {
+        "name": "within_two_intervals"
+      },
+      {
+        "name": "exact_two_intervals_boundary"
+      },
+      {
+        "name": "clock_behind_last"
+      },
+      {
+        "name": "stale_without_witness",
+        "value": "Checkpoints stopped at 2026-02-10T12:00Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it. To keep the schedule running, see \"Keeping the poll running\" in the capsule-cli README."
+      },
+      {
+        "name": "stale_with_witness",
+        "value": "Checkpoints stopped at 2026-02-10T12:00Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it and sends it to your witness. To keep the schedule running, see \"Keeping the poll running\" in the capsule-cli README."
+      }
+    ]
+  },
+  "profile_and_words": [
+    {
+      "name": "existing_log_id_kept",
+      "log_id": "deal/cadence/pg4-cad-prof1",
+      "cadence_words": "every 5m, give or take 1m"
+    },
+    {
+      "name": "empty_log_id_assigned",
+      "log_id": "deal-cadence/dae000e3837bfe7f",
+      "cadence_words": "every 10m, give or take 3m"
+    },
+    {
+      "name": "custom_interval_zero_jitter",
+      "log_id": "deal/cadence/pg4-cad-prof3",
+      "cadence_words": "every 15m"
+    }
+  ],
+  "staleness": [
+    {
+      "name": "no_tick_yet",
+      "has_tick": true,
+      "line": "Checkpoints stopped at 2026-02-10T12:02Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it. To keep the schedule running, see \"Keeping the poll running\" in the capsule-cli README.",
+      "assurance_jcs": "{\"checkpoints_stopped\":\"Checkpoints stopped at 2026-02-10T12:02Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it. To keep the schedule running, see \\\"Keeping the poll running\\\" in the capsule-cli README.\",\"text\":\"Base assurance. Checkpoints stopped at 2026-02-10T12:02Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it. To keep the schedule running, see \\\"Keeping the poll running\\\" in the capsule-cli README.\"}"
+    },
+    {
+      "name": "stale_tick_no_witness",
+      "has_tick": true,
+      "tick_n": 3,
+      "line": "Checkpoints stopped at 2026-02-10T12:12Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it. To keep the schedule running, see \"Keeping the poll running\" in the capsule-cli README.",
+      "assurance_jcs": "{\"checkpoints_stopped\":\"Checkpoints stopped at 2026-02-10T12:12Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it. To keep the schedule running, see \\\"Keeping the poll running\\\" in the capsule-cli README.\",\"text\":\"Base assurance. Checkpoints stopped at 2026-02-10T12:12Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it. To keep the schedule running, see \\\"Keeping the poll running\\\" in the capsule-cli README.\"}"
+    },
+    {
+      "name": "future_tick_not_stale",
+      "has_tick": true,
+      "tick_n": 4,
+      "assurance_jcs": "{\"text\":\"Base assurance.\"}"
+    },
+    {
+      "name": "stale_tick_with_witness",
+      "has_tick": true,
+      "tick_n": 1,
+      "line": "Checkpoints stopped at 2026-02-10T12:10Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it and sends it to your witness. To keep the schedule running, see \"Keeping the poll running\" in the capsule-cli README.",
+      "assurance_jcs": "{\"checkpoints_stopped\":\"Checkpoints stopped at 2026-02-10T12:10Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it and sends it to your witness. To keep the schedule running, see \\\"Keeping the poll running\\\" in the capsule-cli README.\",\"text\":\"Base assurance. Checkpoints stopped at 2026-02-10T12:10Z: the newest checkpoint tick is more than two cadence intervals old (every 5m), so nothing may be running the schedule here. A receipt made since then is not yet covered by a checkpoint; the next tick, once the schedule runs again, covers it and sends it to your witness. To keep the schedule running, see \\\"Keeping the poll running\\\" in the capsule-cli README.\"}"
+    }
+  ],
+  "ticks_at_sizes": [
+    {
+      "name": "empty",
+      "jcs": "{}"
+    },
+    {
+      "name": "both_ticks_and_missing",
+      "jcs": "{\"1\":1,\"3\":2}"
+    },
+    {
+      "name": "newest_only",
+      "jcs": "{\"3\":2}"
+    }
+  ],
+  "witness_states": [
+    {
+      "name": "not_configured",
+      "state_jcs": "{\"state\":\"not_configured\"}",
+      "state_sha256": "085337da1b3ee8e779f567ff833af22e061362a5efe59c28c68bb2d4c14019db",
+      "checkpoint_cut": {
+        "log_id": "deal/501d5e88877f8081a3c988140e4e4fd2",
+        "mmr_size": 1,
+        "root": "f1717299f12f4726e40067664503ec5520c9244b4ed3c5b8935c9a8b47be5355",
+        "key_id": "30ae71ef2ddab41c8b4e25b0628735918c4a045f8a7f76bb3ec89bdb089b7230",
+        "timestamp": "2026-02-10T12:02:00Z",
+        "sha256": "7b47fa6326ca959bf0c3fc376febee7c6416ee6244efba469af38af17d4cb7cb"
+      }
+    },
+    {
+      "name": "scheduled_before_tick",
+      "state_jcs": "{\"cadence\":\"every 5m\",\"state\":\"scheduled\"}",
+      "state_sha256": "ea94464674437d5a894f54d38ca1b875bfd5bf170c726c6483b1986b34b4fb4c"
+    },
+    {
+      "name": "pending_after_tick",
+      "state_jcs": "{\"cadence\":\"every 5m\",\"reason\":\"not_attempted\",\"state\":\"pending\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":1}",
+      "state_sha256": "ba8c33734cac2b493769007a1ffc785929964edb157a2c994bb306778f711cfc"
+    },
+    {
+      "name": "file_witness_missing_cp_not_carried",
+      "state_jcs": "{\"state\":\"not_carried\"}",
+      "state_sha256": "1b9c0b230e8698d85c29af0f344c16c4ca1c9c78a3f1169412b5f183ded4d6f6"
+    },
+    {
+      "name": "file_witness_pending_not_carried",
+      "state_jcs": "{\"state\":\"not_carried\"}",
+      "state_sha256": "1b9c0b230e8698d85c29af0f344c16c4ca1c9c78a3f1169412b5f183ded4d6f6"
+    },
+    {
+      "name": "witnessed_extent_all",
+      "state_jcs": "{\"cadence\":{\"checkpoint\":{\"cose\":\"0oRYgKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCfz1KYC3qyIRuQP1I49ADyL6M8MR0sooc5PYGtxcRbRg-iAXgYZGVhbC9jYWRlbmNlL3BnNC1jYWQtd2l0AngYZGVhbC9jYWRlbmNlL3BnNC1jYWQtd2l0oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0wMi0xMFQxMjoxMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCBP9kLuqcOA9KmHhvEaVAw5n1hjwroXwAV_xso-ff9iQW9wcmV2X2NvbW1pdG1lbnRAWEATj39OxV00JqS0dQsdSLeFeYzIDliNvsXUJYm3JKxiGqxAlGlcLmqUYCz5DkjF_aLnf9mFdGPyvVR9WghdmCYO\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg4-cad-wit\",\"witnesses\":[{\"entry_hash\":\"5efb17057c462d476e2a13e5d6b2267a0d0526a11df97ced67d548f144445322\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhppiyAYGQGLAToAAQABggFYICirlfI4gR6SY1PGLV4hmYClrGCg1b6W7Gysf/eiCetnoRkBjKEggUSDAQCA9lhADdWpGpBzM2dvc9/0GHKOxNyG3eJS+jAbLHHE4oe9V2681GkKtvluijzylOK7B9oT8tJE+uD1nkXKc3KMGUTjDA==\",\"tree_size\":1,\"ts_url\":\"https://witness.example\"}]},\"checkpoint_at\":\"2026-02-10T12:10:00Z\",\"extent\":\"all\",\"index\":39248,\"log_id\":\"deal/deal-1122334455667788\",\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"2ce4ee3630829a1a1bb4c05f98ae67950c7ee803943b591fb867c6de70be105e\"],\"salt\":\"4116ebd13138da24f45300d3768464e77f2733979291d78e2218232d7566e81c\",\"size\":1,\"state\":\"witnessed\"}",
+      "state_sha256": "9d914db35c6d75e6ace2b3210e6018d13a84a415bab72f5906ae0d071dbbe6a3",
+      "chain_verifies": true
+    },
+    {
+      "name": "file_witness_witnessed",
+      "state_jcs": "{\"cadence\":{\"checkpoint\":{\"cose\":\"0oRYgKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCfz1KYC3qyIRuQP1I49ADyL6M8MR0sooc5PYGtxcRbRg-iAXgYZGVhbC9jYWRlbmNlL3BnNC1jYWQtd2l0AngYZGVhbC9jYWRlbmNlL3BnNC1jYWQtd2l0oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0wMi0xMFQxMjoxMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCBP9kLuqcOA9KmHhvEaVAw5n1hjwroXwAV_xso-ff9iQW9wcmV2X2NvbW1pdG1lbnRAWEATj39OxV00JqS0dQsdSLeFeYzIDliNvsXUJYm3JKxiGqxAlGlcLmqUYCz5DkjF_aLnf9mFdGPyvVR9WghdmCYO\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg4-cad-wit\",\"witnesses\":[{\"entry_hash\":\"5efb17057c462d476e2a13e5d6b2267a0d0526a11df97ced67d548f144445322\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhppiyAYGQGLAToAAQABggFYICirlfI4gR6SY1PGLV4hmYClrGCg1b6W7Gysf/eiCetnoRkBjKEggUSDAQCA9lhADdWpGpBzM2dvc9/0GHKOxNyG3eJS+jAbLHHE4oe9V2681GkKtvluijzylOK7B9oT8tJE+uD1nkXKc3KMGUTjDA==\",\"tree_size\":1,\"ts_url\":\"https://witness.example\"}]},\"checkpoint_at\":\"2026-02-10T12:10:00Z\",\"extent\":\"all\",\"index\":39248,\"log_id\":\"deal/deal-1122334455667788\",\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"2ce4ee3630829a1a1bb4c05f98ae67950c7ee803943b591fb867c6de70be105e\"],\"salt\":\"4116ebd13138da24f45300d3768464e77f2733979291d78e2218232d7566e81c\",\"size\":1,\"state\":\"witnessed\"}",
+      "state_sha256": "9d914db35c6d75e6ace2b3210e6018d13a84a415bab72f5906ae0d071dbbe6a3"
+    },
+    {
+      "name": "witnessed_extent_part",
+      "state_jcs": "{\"cadence\":{\"checkpoint\":{\"cose\":\"0oRYgKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCfz1KYC3qyIRuQP1I49ADyL6M8MR0sooc5PYGtxcRbRg-iAXgYZGVhbC9jYWRlbmNlL3BnNC1jYWQtd2l0AngYZGVhbC9jYWRlbmNlL3BnNC1jYWQtd2l0oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0wMi0xMFQxMjoxMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCBP9kLuqcOA9KmHhvEaVAw5n1hjwroXwAV_xso-ff9iQW9wcmV2X2NvbW1pdG1lbnRAWEATj39OxV00JqS0dQsdSLeFeYzIDliNvsXUJYm3JKxiGqxAlGlcLmqUYCz5DkjF_aLnf9mFdGPyvVR9WghdmCYO\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg4-cad-wit\",\"witnesses\":[{\"entry_hash\":\"5efb17057c462d476e2a13e5d6b2267a0d0526a11df97ced67d548f144445322\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhppiyAYGQGLAToAAQABggFYICirlfI4gR6SY1PGLV4hmYClrGCg1b6W7Gysf/eiCetnoRkBjKEggUSDAQCA9lhADdWpGpBzM2dvc9/0GHKOxNyG3eJS+jAbLHHE4oe9V2681GkKtvluijzylOK7B9oT8tJE+uD1nkXKc3KMGUTjDA==\",\"tree_size\":1,\"ts_url\":\"https://witness.example\"}]},\"checkpoint_at\":\"2026-02-10T12:10:00Z\",\"earlier\":{\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCfz1KYC3qyIRuQP1I49ADyL6M8MR0sooc5PYGtxcRbRg-iAXgaZGVhbC9kZWFsLTExMjIzMzQ0NTU2Njc3ODgCeBpkZWFsL2RlYWwtMTEyMjMzNDQ1NTY2Nzc4OKBYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMDItMTBUMTI6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggA8JTgX5lOcPs1mt5F2np_-mZxVhJxdFgjfOGe7YZq7pvcHJldl9jb21taXRtZW50QFhAqy2gOQ0BuqJF0kqYArECh4KteMg0aA9Sl8o9Lsit5FO_GRWkuumICgo82K1aBtAXz5lM908wRRlt_efMoEW2CA\"},\"consistency_proof\":{\"kind\":\"consistency\",\"new_peaks\":[\"804b147ebe0188ea987d7a288bed3bf07b5e929ab419ff09a23fc221a472bf36\"],\"new_size\":3,\"old_peaks\":[\"03c253817e6539c3ecd66b791769e9ffe999c55849c5d1608df3867bb619abba\"],\"old_size\":1,\"v\":1,\"witness\":[[\"dfc5557249dae94a95fe38a497fb9e037d407936cf9d6384022ae69b1118e860\"]]}},\"extent\":\"part\",\"index\":39248,\"log_id\":\"deal/deal-1122334455667788\",\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"2ce4ee3630829a1a1bb4c05f98ae67950c7ee803943b591fb867c6de70be105e\"],\"rest\":{\"cadence\":\"every 5m\",\"due\":\"2026-02-10T12:15:00Z\",\"state\":\"scheduled\"},\"salt\":\"4116ebd13138da24f45300d3768464e77f2733979291d78e2218232d7566e81c\",\"size\":1,\"state\":\"witnessed\",\"steps\":2,\"steps_witnessed\":1}",
+      "state_sha256": "e623ed669561fd4a03fc541f7016d72e827a6461edce335a47372433707da819"
+    },
+    {
+      "name": "unverified_after_key_rotation",
+      "state_jcs": "{\"state\":\"unverified\"}",
+      "state_sha256": "579e3d53ba80de8ab72df84da9d36d61f5e65762011024c7a40132bfd19fc003",
+      "chain_verifies": false
+    },
+    {
+      "name": "unverified_after_endpoint_change",
+      "state_jcs": "{\"state\":\"unverified\"}",
+      "state_sha256": "579e3d53ba80de8ab72df84da9d36d61f5e65762011024c7a40132bfd19fc003",
+      "chain_verifies": false
+    },
+    {
+      "name": "unverified_after_tampered_receipt",
+      "state_jcs": "{\"state\":\"unverified\"}",
+      "state_sha256": "579e3d53ba80de8ab72df84da9d36d61f5e65762011024c7a40132bfd19fc003",
+      "chain_verifies": false
+    }
+  ],
+  "with_reanchor_due": [
+    {
+      "name": "no_permanent_rows",
+      "rows": [
+        {
+          "witness_id": "service-636974c4855e8a3e4279449a71dcca1e9055170ba53ee7c7df5029b859f362d0",
+          "checkpoint_size": 103,
+          "attempts": 0,
+          "permanent": false,
+          "http_status": 0,
+          "has_receipt": false
+        }
+      ]
+    },
+    {
+      "name": "adds_reanchor_sorted",
+      "rows": [
+        {
+          "witness_id": "service-636974c4855e8a3e4279449a71dcca1e9055170ba53ee7c7df5029b859f362d0",
+          "checkpoint_size": 3,
+          "attempts": 1,
+          "permanent": true,
+          "http_status": 409,
+          "last_error": "witness returned HTTP 400: checkpoint submission failed (answered HTTP 409); response details suppressed",
+          "has_receipt": false
+        },
+        {
+          "witness_id": "service-636974c4855e8a3e4279449a71dcca1e9055170ba53ee7c7df5029b859f362d0",
+          "checkpoint_size": 103,
+          "attempts": 0,
+          "permanent": false,
+          "http_status": 0,
+          "has_receipt": false
+        }
+      ]
+    },
+    {
+      "name": "excludes_permanent_not_retried",
+      "rows": [
+        {
+          "witness_id": "service-636974c4855e8a3e4279449a71dcca1e9055170ba53ee7c7df5029b859f362d0",
+          "checkpoint_size": 103,
+          "attempts": 0,
+          "permanent": false,
+          "http_status": 0,
+          "has_receipt": false
+        }
+      ]
+    }
+  ],
+  "deliver_cadence": [
+    {
+      "name": "empty_queue",
+      "delivered": [],
+      "delivered_ticks_jcs": "[]",
+      "pending_jcs": "[]"
+    },
+    {
+      "name": "budget_below_floor_not_tried",
+      "delivered": [],
+      "delivered_ticks_jcs": "[]",
+      "pending_jcs": "[{\"checkpoint\":1,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":1}]"
+    },
+    {
+      "name": "deliver_success_single",
+      "delivered": [
+        1
+      ],
+      "delivered_ticks_jcs": "[{\"checkpoint\":1,\"tick\":1}]",
+      "pending_jcs": "[]",
+      "tick_witnessed": [
+        true
+      ],
+      "witness_calls": 1
+    },
+    {
+      "name": "deliver_permanent_400_allows_second_tick",
+      "delivered": [
+        3
+      ],
+      "delivered_ticks_jcs": "[{\"checkpoint\":3,\"tick\":2}]",
+      "pending_jcs": "[{\"checkpoint\":1,\"http_status\":400,\"permanent\":true,\"reason\":\"witness_error\",\"text\":\"not delivered: the witness answered with an error (HTTP 400); this delivery is not retried.\",\"tick\":1}]",
+      "tick_witnessed": [
+        false,
+        true
+      ],
+      "witness_calls": 2
+    },
+    {
+      "name": "deliver_transient_503_stops_later_row",
+      "delivered": [],
+      "delivered_ticks_jcs": "[]",
+      "pending_jcs": "[{\"checkpoint\":1,\"http_status\":503,\"permanent\":false,\"reason\":\"witness_error\",\"text\":\"pending: the witness answered with an error (HTTP 503); it is tried again on a later capsulectl run, after a wait that grows up to an hour.\",\"tick\":1},{\"checkpoint\":3,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":2}]",
+      "witness_calls": 1
+    },
+    {
+      "name": "deliver_transient_503_holds_later_reanchor_row",
+      "delivered": [],
+      "delivered_ticks_jcs": "[]",
+      "pending_jcs": "[{\"checkpoint\":1,\"http_status\":503,\"permanent\":false,\"reason\":\"witness_error\",\"text\":\"pending: the witness answered with an error (HTTP 503); it is tried again on a later capsulectl run, after a wait that grows up to an hour.\",\"tick\":1},{\"checkpoint\":3,\"http_status\":409,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"witness_error\",\"text\":\"pending: the witness refused it again after a retry, as not continuing the checkpoint it last accepted (HTTP 409); capsulectl proves it again from that checkpoint at a later capsulectl run, and later checkpoints wait for it.\",\"tick\":2}]",
+      "witness_calls": 1,
+      "second_row_permanent": true,
+      "second_row_mark_names": [
+        "rearmed"
+      ]
+    },
+    {
+      "name": "deliver_witnessed_not_checked",
+      "delivered": [],
+      "delivered_ticks_jcs": "[]",
+      "pending_jcs": "[{\"checkpoint\":1,\"http_status\":0,\"permanent\":false,\"reason\":\"not_checked\",\"text\":\"witness_unverified:https://127.0.0.1:<port>/notchecked: not checked: no directory row for this witness\",\"tick\":1}]",
+      "tick_witnessed": [
+        false
+      ],
+      "witness_calls": 1
+    }
+  ],
+  "tick_no_witness": [
+    {
+      "name": "scheduled_tick_delivers_and_records_scheduled_send",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-sched\",\"checkpoint\":4,\"delivered\":[3,4],\"delivered_ticks\":[{\"checkpoint\":3,\"tick\":1},{\"checkpoint\":4,\"tick\":2}],\"due\":\"<wall-clock-rfc3339>\",\"pending\":[],\"state\":\"ticked\",\"tick\":2}",
+      "output_sha256": "778a99b4063f46ea7bcb21bf541eed089066400164c9597567ef9658b1388aaf",
+      "schedule_running": true,
+      "sched_calls_before_quiet": 2,
+      "sched_calls_after_quiet": 2
+    },
+    {
+      "name": "on_demand_tick_delivers_without_recording_scheduled_send",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-ondem\",\"checkpoint\":4,\"delivered\":[3,4],\"delivered_ticks\":[{\"checkpoint\":3,\"tick\":1},{\"checkpoint\":4,\"tick\":2}],\"due\":\"<wall-clock-rfc3339>\",\"pending\":[],\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":2}",
+      "output_sha256": "56471d9b891d68ce5792210e84e6461a82dda5b38acaf4ced46ad5b87cfb6407",
+      "schedule_running": false
+    },
+    {
+      "name": "tick_with_witness_settles_ended_book_deal",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-ended\",\"checkpoint\":3,\"delivered\":[1,3],\"delivered_ticks\":[{\"checkpoint\":1,\"tick\":1},{\"checkpoint\":3,\"tick\":2}],\"due\":\"<wall-clock-rfc3339>\",\"pending\":[],\"state\":\"ticked\",\"tick\":2}",
+      "output_sha256": "66a7f5009e11d24e69e311a6a33a41bf817eec64ee01042b219d249a8f03e04b",
+      "live_before": [
+        "deal/deal-1122334455667788"
+      ]
+    },
+    {
+      "name": "migrated_first_tick",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-nowit\",\"checkpoint\":4,\"due\":\"<wall-clock-rfc3339>\",\"state\":\"ticked\",\"tick\":2,\"witness\":\"not_configured\"}",
+      "output_sha256": "523b03a5426a88d6c41632d7d9e2fd732030cfccf2c98640c1ab7b02b7db58bd",
+      "cut_tick_n": 2
+    },
+    {
+      "name": "migrated_immediate_not_due",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-nowit\",\"due\":\"<wall-clock-rfc3339>\",\"state\":\"not_due\",\"witness\":\"not_configured\"}",
+      "output_sha256": "f35c92823d5e4eaea86fd7828cce05bc55e66b5d534169a23af794b1b681594a"
+    },
+    {
+      "name": "migrated_stamp_now",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-nowit\",\"checkpoint\":7,\"due\":\"<wall-clock-rfc3339>\",\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":3,\"witness\":\"not_configured\"}",
+      "output_sha256": "6f9d5b6c7c039140180c4b7e8cc96ccf177c460abf364d3b01e460e66a9a6700",
+      "cut_tick_n": 3
+    },
+    {
+      "name": "migrated_tick_books_with_stale_status",
+      "output_jcs": "{\"books_with_stale_status\":2,\"cadence_log\":\"deal/cadence/pg4-tick-stale\",\"checkpoint\":10,\"due\":\"<wall-clock-rfc3339>\",\"state\":\"ticked\",\"tick\":3,\"witness\":\"not_configured\"}",
+      "output_sha256": "32ab9fd947f791d42410a2cccd646aad2591f173bf2a04a0b7003d4a71eb2160",
+      "cut_tick_n": 3,
+      "unstated_books": [
+        "deal/pg4stale01",
+        "deal/pg4stale02"
+      ]
+    },
+    {
+      "name": "unmigrated_stamp_now_falls_back",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-unmig\",\"checkpoint\":1,\"due\":\"<wall-clock-rfc3339>\",\"stamped_on_demand\":false,\"state\":\"ticked\",\"tick\":1,\"witness\":\"not_configured\"}",
+      "output_sha256": "1909c6d9dbffe27d52a744297bc24b226599dc2fb2d9c7ce704fef9340026b5e"
+    },
+    {
+      "name": "cover_live_steps_cuts_at_step_time",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-cover\",\"checkpoint\":3,\"due\":\"<wall-clock-rfc3339>\",\"state\":\"ticked\",\"tick\":2,\"witness\":\"not_configured\"}",
+      "output_sha256": "6544503859493267047e4c3926c5e3cea22624af9b7f24116315156a25c88cf7",
+      "covered_step_checkpoint_time": "2026-02-10T12:05:00Z"
+    }
+  ],
+  "cli_tick": [
+    {
+      "name": "cli_tick_unless_scheduled_quiet_when_running",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-sched\",\"due\":\"<wall-clock-rfc3339>\",\"published_this_run\":0,\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"scheduled\",\"voice\":\"silent\",\"witnessed\":false}",
+      "output_sha256": "11f55ffd0c2f96a6356988290d65c2c6451404bf1432773a55f4dcf4f3c9bcb4"
+    },
+    {
+      "name": "refuse_negative_wait_up_to",
+      "error_kind": "ErrInput",
+      "error": "--wait-up-to must not be negative",
+      "safe_error": "--wait-up-to must not be negative"
+    },
+    {
+      "name": "refuse_unless_scheduled_with_now",
+      "error_kind": "ErrInput",
+      "error": "--unless-scheduled decides by itself whether to stamp now: drop --now and --wait-up-to",
+      "safe_error": "--unless-scheduled decides by itself whether to stamp now: drop --now and --wait-up-to"
+    },
+    {
+      "name": "refuse_unless_scheduled_with_wait",
+      "error_kind": "ErrInput",
+      "error": "--unless-scheduled decides by itself whether to stamp now: drop --now and --wait-up-to",
+      "safe_error": "--unless-scheduled decides by itself whether to stamp now: drop --now and --wait-up-to"
+    },
+    {
+      "name": "refuse_now_with_wait",
+      "error_kind": "ErrInput",
+      "error": "--now takes one stamp at once; it does not wait (drop --wait-up-to)",
+      "safe_error": "--now takes one stamp at once; it does not wait (drop --wait-up-to)"
+    },
+    {
+      "name": "refuse_negative_deliver_for",
+      "error_kind": "ErrInput",
+      "error": "--deliver-for must not be negative",
+      "safe_error": "--deliver-for must not be negative"
+    },
+    {
+      "name": "cli_tick_no_witness",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cli-tick\",\"checkpoint\":4,\"due\":\"<wall-clock-rfc3339>\",\"published_this_run\":1,\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"ticked\",\"tick\":2,\"voice\":\"silent\",\"witness\":\"not_configured\"}",
+      "output_sha256": "8def50ea618940a48108d4619a226aed5acf8c7d55ccc56d368b8ea74f9e0397"
+    },
+    {
+      "name": "cli_tick_now_no_witness",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cli-tick\",\"checkpoint\":7,\"due\":\"<wall-clock-rfc3339>\",\"published_this_run\":1,\"spec_version\":\"capsule-cli-result/v1\",\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":3,\"voice\":\"silent\",\"witness\":\"not_configured\"}",
+      "output_sha256": "a7bf4d7c0b35b861bd527264dc0135b79d912f5c372037b6e46b54aaa181249d"
+    },
+    {
+      "name": "cli_tick_unless_scheduled_stamps_now",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cli-tick\",\"checkpoint\":8,\"due\":\"<wall-clock-rfc3339>\",\"published_this_run\":1,\"spec_version\":\"capsule-cli-result/v1\",\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":4,\"voice\":\"silent\",\"witness\":\"not_configured\"}",
+      "output_sha256": "d001bb9e1e37f4c560f68c8f2c6ed3fe77f24e19ec2e29a99327f64b81623a56"
+    },
+    {
+      "name": "cli_tick_wait_up_to_not_due",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cli-tick\",\"due\":\"<wall-clock-rfc3339>\",\"published_this_run\":0,\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"not_due\",\"voice\":\"silent\",\"witness\":\"not_configured\"}",
+      "output_sha256": "b182714dbe5371524d6f99b098f65c5f51be20c1afea89584a0278363a137b1c"
+    },
+    {
+      "name": "cli_tick_with_deferred_merchant_emails",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cli-tick\",\"checkpoint\":10,\"due\":\"<wall-clock-rfc3339>\",\"merchant_emails\":{\"refused\":[{\"deal_id\":\"deal-1122334455667788\",\"message_digest\":\"dd327518ed3fe1cfdaaaa0fd85f6ea7a8b98b4da657dcacf4b642da703e850cd\",\"queued_at\":\"2026-02-10T12:00:00Z\",\"reason\":\"deal refused deferred email\"}],\"refused_note\":\"not sealed, and no tick will seal them: the deal would not take these emails (reason given). They are kept on this device; tell the user the email could not be added to the deal, and why\",\"sealed\":[],\"waiting\":[]},\"published_this_run\":1,\"spec_version\":\"capsule-cli-result/v1\",\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":5,\"voice\":\"silent\",\"witness\":\"not_configured\"}",
+      "output_sha256": "00e5d9554c0f619c553a82a5ed63dc42e2537a9df45795a7002523545fc6045e"
+    }
+  ]
+}

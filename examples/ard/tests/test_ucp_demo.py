@@ -4,6 +4,7 @@ endpoints on 127.0.0.1: find, approve, buy, check the order; no yes, no mandate 
 from __future__ import annotations
 
 import hashlib
+import json
 
 import pytest
 
@@ -11,7 +12,7 @@ import feeds
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import seller_mcp
-from ucp import demo
+from ucp import checkout, demo, signed
 
 BUYER = Ed25519PrivateKey.from_private_bytes(bytes([5]) * 32)
 CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
@@ -252,3 +253,15 @@ def test_a_change_to_the_amount_the_commitment_or_the_approval_stops_the_payment
     with pytest.raises(demo.Refused):
         d3.buy(f, 2)
     assert not eps["kestrel"].checkout._orders
+
+
+def test_the_seller_keeps_the_signatures_of_the_requests_that_placed_the_order(world, tmp_path):
+    eps, asked = world
+    d = _demo(eps, asked)
+    f = d.find("badges")[0]
+    got = d.buy(f, 1)
+    kept = checkout.signatures_path(tmp_path, f.offer.seller) / f"{got.purchase.order_id}.json"
+    requests = json.loads(kept.read_text())["requests"]
+    assert [r["tool"] for r in requests] == ["create_checkout", "complete_checkout"]
+    assert [signed.check(r) for r in requests] == ["good", "good"]
+    assert "body" in requests[0] and "body" not in requests[1]

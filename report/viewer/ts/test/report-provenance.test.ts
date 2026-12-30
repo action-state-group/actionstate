@@ -20,6 +20,7 @@ import {
   type JudgeTally,
 } from "../src/report-provenance.js";
 import { VIEWER_BUILD } from "../src/viewer-build.js";
+import { mmrLeafCount } from "../src/evidence-graph-view.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
 type Obj = Record<string, unknown>;
@@ -347,7 +348,9 @@ for (const { card, file, page } of CARDS) {
     expect(witness.dataset.state).toBe("not-stated");
     expect(witness.textContent).toMatch(/^None\. /u);
     const size = (bundle.checkpoint as Obj).mmr_size as number;
-    expect(witness.textContent).toContain(`size ${size.toLocaleString()}`);
+    expect(witness.textContent).toContain(
+      `at this checkpoint the log held ${mmrLeafCount(size)!.toLocaleString()} record`,
+    );
   });
 
   it(`${card} card: witness present: each receipt as the bundle states it, as text, and said to be unchecked`, async () => {
@@ -930,4 +933,44 @@ it("says whether a person's yes is on record, the worst any claim states (#3944)
   expect(judgeLine(await tallyJudges(new Map(), [])).text).not.toContain(
     "approv",
   );
+});
+
+it("the checkpoint fact says what the log held and what the file carries (#3439)", () => {
+  const of = (
+    mmrSize: number,
+    carried: number,
+    certificate?: { first_seq: number; last_seq: number },
+  ): string => {
+    const ok = { status: "pass", findings: [] };
+    return witnessLine(
+      {
+        checkpoint: { log_id: "log", mmr_size: mmrSize, root: "ab".repeat(32) },
+        records: Array.from({ length: carried }, () => ({})),
+        ...(certificate && { completeness_certificate: certificate }),
+      },
+      {
+        graphClosure: ok,
+        intervalCoverage: ok,
+        perRecordMembership: ok,
+        disclosures: [],
+        extensions: [],
+        countersignatures: [],
+        capsuleResults: {},
+      } as never,
+    ).text;
+  };
+  // A tree of 25 nodes holds 14 entries.
+  expect(of(25, 11, { first_seq: 4, last_seq: 14 })).toContain(
+    "at this checkpoint the log held 14 records; this file carries 11 of them, records 4 to 14;",
+  );
+  // No range that holds exactly what is carried: stop after "of them".
+  for (const certificate of [
+    undefined,
+    { first_seq: 3, last_seq: 14 },
+    { first_seq: 5, last_seq: 15 },
+  ])
+    expect(of(25, 11, certificate)).toContain("carries 11 of them;");
+  expect(of(1, 1)).toContain("the log held 1 record;");
+  // A size no tree has.
+  expect(of(5, 1)).toContain("tree size 5, which is not a count of records");
 });

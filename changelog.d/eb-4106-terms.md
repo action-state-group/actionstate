@@ -1,0 +1,1 @@
+- Receipt page: a file of plain records no longer says it has no evaluation summary, offers no empty Review view, and its view captions no longer promise rules or conversations (#4106).
