@@ -197,6 +197,8 @@
     "card.question.pay": "Pay {amount} to {payee}{where}: {item}?",
     "card.question.pay.no_amount": "Pay {payee}{where}?",
     "card.question.pay.no_item": "Pay {amount} to {payee}{where}?",
+    "card.question.pay.telling": "Pay {amount} to {payee}{where} and give them your {what}: {item}?",
+    "card.question.pay.telling.no_item": "Pay {amount} to {payee}{where} and give them your {what}?",
     "card.question.post": "Post this listing on {platform}: \"{text}\"?",
     "card.question.represent": "Tell {buyer} about the {class}: \"{text}\"?",
     "card.question.represent.attributed": "Tell {buyer}, as your own claim: \"{text}\"?",

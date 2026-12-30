@@ -1,0 +1,252 @@
+package deal
+
+import (
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// Giving the seller the address and placing the order are one question: the
+// pay check names both, its one yes covers the telling and the payment, and
+// each only once (actionstate#4312).
+func TestOneQuestionForTheAddressAndTheOrder(t *testing.T) {
+	dealFixture(t)
+	open := `{"type":"purchase","channel":"marketplace",
+		"intent":{"verbatim":"buy the bike for $120","allowed":["pay"]},
+		"who":{"name":"` + sellerName + `","phone":"` + sellerPhone + `"},
+		"terms":{"item":"bike","price_minor":12000,"currency":"USD"},
+		"recourse":{"rail":"cash","refundable":false}}`
+	dealID := dealRun(t, "open", "--input", writeJSON(t, open))["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":12000,"disclosing_to":"counterparty","disclosing":["phone"],"terms":{"item":"bike","price_minor":12000,"currency":"USD"}}`))
+	require.Equal(t, "pause", check["verdict"], "%v", check)
+	assert.Contains(t, check["card"], "Pay $120 to "+sellerName+" and give them your phone: bike?")
+	approval := dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	tell := func() map[string]any {
+		return dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t,
+			`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
+	}
+	first := tell()
+	// Each act has its own record of the one answer.
+	assert.NotEmpty(t, first["authorized_by"], "%v", first)
+	assert.NotEqual(t, approval["capsule_id"], first["authorized_by"], "%v", first)
+	pay := func(amount int) map[string]any {
+		return dealRun(t, "note", "--deal", dealID, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","amount_minor":`+strconv.Itoa(amount)+`}`))
+	}
+	paid := pay(12000)
+	assert.Equal(t, approval["capsule_id"], paid["authorized_by"], "the pay check's record covers the payment: %v", paid)
+	assert.Equal(t, "that approval already covered an earlier step", tell()["reason"])
+	assert.Equal(t, "that approval already covered an earlier step", pay(12000)["reason"])
+}
+
+// Only the order's seller is told by a pay check: anyone else is checked on
+// their own.
+func TestAPayCheckTellsOnlyTheSeller(t *testing.T) {
+	dealFixture(t)
+	dealID := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","channel":"marketplace",
+		"intent":{"verbatim":"buy the bike for $120","allowed":["pay"]},
+		"who":{"name":"`+sellerName+`","phone":"`+sellerPhone+`"},
+		"terms":{"item":"bike","price_minor":12000,"currency":"USD"},
+		"recourse":{"rail":"cash","refundable":false}}`))["deal_id"].(string)
+	for _, in := range []string{
+		`{"action":"pay","amount_minor":12000,"disclosing":["phone"]}`,
+		`{"action":"pay","amount_minor":12000,"disclosing_to":"other","recipient":{"name":"Courier","phone":"+1 555 010 9999"},"disclosing":["phone"]}`,
+		`{"action":"pay","amount_minor":12000,"disclosing_to":"counterparty","disclosing":["credential"]}`,
+	} {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, in))
+		require.Error(t, err, "%s: %s", in, out)
+	}
+}
+
+// The same through a business order's typed records: one yes, then the
+// address goes to the seller and the payment is sent.
+func TestOneQuestionOnABusinessOrder(t *testing.T) {
+	newV1Side(t)
+	keys := pinAdapter(t, checkerPrints("allow", ""), checkerPrints("allow", ""), nil)
+	approve := func(more ...string) (string, error) {
+		return invoke(t, "", append([]string{"--profile", "deal", "deal", "pack", "approve", "--pack", businessPackPath(t)}, more...)...)
+	}
+	out, err := approve()
+	require.ErrorIs(t, err, evidencecli.ErrPaused, out)
+	caps := checkLogCapsules(t)
+	answer := caps[len(caps)-1]
+	out, err = approve("--approval", humanAnswer(t, keys.person, answer.Payload, answer.ID, "allow"))
+	require.NoError(t, err, out)
+
+	terms := `"terms": {"item": "laptop", "quantity": 1, "price_minor": 120000, "currency": "USD", "conditions": {"payment_term": "30 days"}}`
+	offer := strings.Replace(v1OfferInput, `"terms": {"item": "lamp", "currency": "USD"}`, terms, 1)
+	offer = strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 120000`, 1)
+	dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+	opening := strings.Replace(strings.Replace(v1Opening, `"rail": "card"`, `"rail": "invoice"`, 1), `"refundable": true`, `"refundable": false`, 1)
+	said := `{"verbatim":"order 1 laptop on invoice, payment term 30 days, at most 1300 dollars","max_total_minor":130000,"asked":{"item":"laptop","quantity":1,"conditions":{"payment_term":"30 days"}}}`
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, said), "--opening", writeJSON(t, opening))
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", businessPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+
+	in := `{"action":"pay","amount_minor":120000,"authorized_max_minor":120000,"disclosing_to":"counterparty","disclosing":["name","address"],` + terms +
+		`,"recourse":{"rail":"invoice","refundable":false},"payment_ref_after_payment":true,"who":` + kettleWho + `}`
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+	require.Equal(t, "pause", check["verdict"], "%v", check)
+	assert.Contains(t, check["card"], "and give them your", "%v", check["card"])
+	approval := dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+	require.Equal(t, true, approval["proceed"], "%v", approval)
+	told := dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t,
+		`{"channel":"web","fields":[{"class":"name","value":"Ada"},{"class":"address","value":"1 Elm St"}]}`))
+	assert.Equal(t, true, told["approved"], "%v", told)
+	sent := dealRun(t, "settle", "--deal", dealID, "--sent", "--check", check["check_id"].(string), "--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
+	assert.NotEmpty(t, sent["sent"], "the same yes covers the payment: %v", sent)
+}
+
+// The one answer is two records. With either missing, neither act happens.
+func TestNeitherActWithoutBothRecords(t *testing.T) {
+	events := []sealedEvent{
+		{CapsuleID: "open", Event: dealEvent{Kind: "open", Open: &dealOpen{Type: "purchase", Intent: dealIntent{Allowed: []string{"pay"}}}}},
+		{CapsuleID: "ps", Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "pay", Disclosing: []string{"phone"}}}},
+		{CapsuleID: "pay", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "pay", Verdict: "pause", Snapshot: "ps", Card: "both?"}}},
+		{CapsuleID: "ss", Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "share_contact", Disclosing: []string{"phone"}}}},
+		{CapsuleID: "tell", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: "pause", Snapshot: "ss", Card: "both?"}}},
+	}
+	yes := func(check string) sealedEvent {
+		return sealedEvent{CapsuleID: "yes-" + check, Event: dealEvent{Kind: "approval", Approval: &dealApproval{Check: check, Choice: "proceed", Approver: "user", Proceed: true}}}
+	}
+	for _, only := range []string{"pay", "tell"} {
+		half := append(slices.Clone(events), yes(only))
+		for _, action := range []string{"pay", "share_contact"} {
+			by, _, _ := authorizeAct(half, dealAct{Action: action}, time.Time{})
+			assert.Empty(t, by, "only %s was recorded, yet %s was authorized", only, action)
+		}
+	}
+	both := append(slices.Clone(events), yes("pay"), yes("tell"))
+	for action, want := range map[string]string{"pay": "yes-pay", "share_contact": "yes-tell"} {
+		by, reason, _ := authorizeAct(both, dealAct{Action: action}, time.Time{})
+		assert.Equal(t, want, by, reason)
+	}
+}
+
+// The order's yes holds only for the order on the card: a new price after the
+// address was given asks again. A no is recorded against both, and neither act
+// happens.
+func TestTheOneAnswerHoldsForThatOrderOnly(t *testing.T) {
+	dealFixture(t)
+	open := `{"type":"purchase","channel":"marketplace",
+		"intent":{"verbatim":"buy the bike for $120","allowed":["pay"]},
+		"who":{"name":"` + sellerName + `","phone":"` + sellerPhone + `"},
+		"terms":{"item":"bike","price_minor":12000,"currency":"USD"},
+		"recourse":{"rail":"cash","refundable":false}}`
+	in := `{"action":"pay","amount_minor":12000,"disclosing_to":"counterparty","disclosing":["phone"]}`
+	tell := func(dealID string) map[string]any {
+		return dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t,
+			`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
+	}
+	pay := func(dealID string) map[string]any {
+		return dealRun(t, "note", "--deal", dealID, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","amount_minor":12000}`))
+	}
+	asked := func(choice string) string {
+		dealID := dealRun(t, "open", "--input", writeJSON(t, open))["deal_id"].(string)
+		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", choice, "--said", "that")
+		return dealID
+	}
+
+	held := asked("hold")
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", held, "--kind", "disclosure", "--input", writeJSON(t,
+		`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
+	require.Error(t, err, "a no to the card gives nothing: %s", out)
+	assert.Equal(t, true, pay(held)["unchecked"])
+
+	// A yes taken back takes back both.
+	first := dealRun(t, "open", "--input", writeJSON(t, open))["deal_id"].(string)
+	id := dealRun(t, "check", "--deal", first, "--input", writeJSON(t, in))["check_id"].(string)
+	for _, choice := range []string{"proceed", "hold"} {
+		dealRun(t, "note", "--deal", first, "--kind", "approval", "--check", id, "--choice", choice, "--said", choice)
+	}
+	out, err = invoke(t, "", "--profile", "deal", "deal", "note", "--deal", first, "--kind", "disclosure", "--input", writeJSON(t,
+		`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
+	require.Error(t, err, "a yes taken back gives nothing: %s", out)
+	assert.Equal(t, true, pay(first)["unchecked"])
+
+	yes := asked("proceed")
+	assert.NotEmpty(t, tell(yes)["authorized_by"])
+	dealRun(t, "note", "--deal", yes, "--kind", "change", "--input", writeJSON(t, `{"source":"seller_message","terms":{"item":"bike","price_minor":14000,"currency":"USD"}}`))
+	changed := pay(yes)
+	assert.Equal(t, true, changed["unchecked"], "%v", changed)
+	assert.Equal(t, "details changed after the last check", changed["reason"])
+
+	// A yes taken back takes back both.
+}
+
+// A combined card is refused, before anything is sealed, when it cannot ask
+// both: the seller already has the detail; paying was never asked for; and a
+// total the card did not say is not covered, even under the signed maximum.
+func TestWhatOneQuestionMayNotCover(t *testing.T) {
+	dealFixture(t)
+	open := func(allowed string) string {
+		return dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","channel":"marketplace",
+			"intent":{"verbatim":"buy the bike for $120","allowed":[`+allowed+`]},
+			"who":{"name":"`+sellerName+`","phone":"`+sellerPhone+`"},
+			"terms":{"item":"bike","price_minor":12000,"currency":"USD"},
+			"recourse":{"rail":"cash","refundable":false}}`))["deal_id"].(string)
+	}
+	in := `{"action":"pay","amount_minor":11000,"authorized_max_minor":12000,"disclosing_to":"counterparty","disclosing":["phone"]}`
+	noPay := open(`"share_contact"`)
+	check := dealRun(t, "check", "--deal", noPay, "--input", writeJSON(t, in))
+	assert.True(t, slices.ContainsFunc(check["differences"].([]any), func(x any) bool {
+		m := x.(map[string]any)
+		return m["rule"] == "not_asked" && m["field"] == "action"
+	}), "paying was not asked for: %v", check["differences"])
+
+	dealID := open(`"pay"`)
+	for _, bad := range []string{
+		`{"action":"pay","disclosing_to":"counterparty","disclosing":["phone"]}`,
+		`{"action":"pay","amount_minor":11000,"disclosing_to":"counterparty","disclosing":["phone"],"who":{"name":"Bob","payee":"Bob"}}`,
+		`{"action":"pay","amount_minor":11000,"disclosing_to":"counterparty","disclosing":["phone"],"who":{"phone":"+1 555 010 0199"}}`,
+	} {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, bad))
+		require.Error(t, err, "%s: %s", bad, out)
+	}
+	check = dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	more := dealRun(t, "note", "--deal", dealID, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","amount_minor":11500}`))
+	assert.Equal(t, true, more["unchecked"], "%v", more)
+	dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t,
+		`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
+	out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, in))
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "they already have your phone")
+}
+
+// A card refused after both checks were sealed (an answer the telling cannot
+// take) takes no yes on either; a no is still taken.
+func TestARefusedCardTakesNoYes(t *testing.T) {
+	yes, hold, verify := dealOption{ID: "proceed"}, dealOption{ID: "hold"}, dealOption{ID: "verify_contact"}
+	events := []sealedEvent{
+		{CapsuleID: "ps", Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "pay", Disclosing: []string{"phone"}}}},
+		{CapsuleID: "pay", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "pay", Verdict: "pause", Snapshot: "ps", Card: "both?", Options: []dealOption{yes, hold, verify}}}},
+		{CapsuleID: "ss", Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "share_contact", Disclosing: []string{"phone"}}}},
+		{CapsuleID: "tell", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: "pause", Snapshot: "ss", Card: "both?", Options: []dealOption{yes, hold}}}},
+	}
+	for _, check := range []string{"pay", "tell"} {
+		twin, err := otherAnswer(events, dealApproval{Check: check, Choice: "proceed", Approver: "user"})
+		assert.Nil(t, twin, check)
+		require.ErrorContains(t, err, "takes no yes", check)
+	}
+}
+
+// record of the yes is missing (the send has its own recheck).
+func TestNoSendOnHalfAnAnswer(t *testing.T) {
+	events := []sealedEvent{
+		{CapsuleID: "ps", Digest: "pay-check", Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "pay", Disclosing: []string{"phone"}}}},
+		{CapsuleID: "pay", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "pay", Verdict: "pause", Snapshot: "ps", Card: "both?"}}},
+		{CapsuleID: "ss", Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "share_contact", Disclosing: []string{"phone"}}}},
+		{CapsuleID: "tell", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: "pause", Snapshot: "ss", Card: "both?"}}},
+		{CapsuleID: "yes", Event: dealEvent{Kind: "approval", Approval: &dealApproval{Check: "pay", Choice: "proceed", Approver: "user", Proceed: true}}},
+	}
+	err := (&dealSession{}).recheckAtSend(t.Context(), "deal", events, "pay-check", nil)
+	require.ErrorContains(t, err, "the yes to both is not recorded")
+}

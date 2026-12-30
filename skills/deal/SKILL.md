@@ -406,7 +406,7 @@ capsulectl. Follow them; never make up your own narration of a step.
 - **Note every telling, mechanically.** Whenever a page you fill or a
   message you send carries the user's name, email, phone, address, a pickup
   spot or area, a payment detail, a login or a code, check it first (`deal check`
-  with `share_contact` or `share_credentials` and `"disclosing"`), and note
+  with `share_contact` or `share_credentials` and `"disclosing"`, or on the order's own pay check), and note
   it with `deal note --kind disclosure` once the form is filled and before
   it is sent: a first telling no approved check named is held there. The one exception is the city or region a seller needs for a quote ([Disclosure](references/disclosure.md)). This is not a judgement
   about whether the field is part of the task: a checkout's delivery form, a

@@ -2253,9 +2253,23 @@ func dealNoteCommand() *cobra.Command {
 				s.htmlDeferred = htmlPath != ""
 				return s.deferEmail(ctx, c, dealID, *ev.Evidence, deferred)
 			}
+			// One answer to a card that asked for two acts is recorded against
+			// each of its checks; neither is sealed unless both can be
+			// (actionstate#4312).
+			var twin *dealApproval
+			if ev.Approval != nil {
+				if twin, err = otherAnswer(events, *ev.Approval); err != nil {
+					return err
+				}
+			}
 			se, err := s.seal(ctx, dealID, events, ev)
 			if err != nil {
 				return err
+			}
+			if twin != nil {
+				if _, err := s.seal(ctx, dealID, append(slices.Clone(events), se), dealEvent{Kind: "approval", Approval: twin}); err != nil {
+					return fmt.Errorf("only half of this answer was recorded, so neither act on the card can be done: %w", err)
+				}
 			}
 			// An agent claim's verdict is its own step, sealed right after it
 			// (a crash between the two is finished by the next command that
@@ -2484,8 +2498,12 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 			return err
 		}
 		var answered, changed bool
+		// The telling's own snapshot and check follow their pay check on the
+		// same card: they change nothing that was shown.
+		sameQuestion := sameQuestionRecords(events, i)
 		for _, later := range events[i+1:] {
 			switch k := later.Event.Kind; {
+			case sameQuestion[later.CapsuleID]:
 			case k == "approval" && later.Event.Approval.Check == a.Check:
 				answered = true
 			case changesDetails(later.Event), k == "snapshot", k == "check", k == "intent":
@@ -2672,6 +2690,13 @@ func dealCheckCommand() *cobra.Command {
 			if undecoded != "" {
 				return cli.InputError(undecoded)
 			}
+			// check seals one snapshot and its check. sameCard is set for the
+			// telling a pay check asked about in one question: it carries that
+			// card and prints nothing (actionstate#4312).
+			var check func(events []sealedEvent, snap dealSnapshot, sameCard string) error
+			tellingRefused := false
+			var cardOptions []dealOption
+			check = func(events []sealedEvent, snap dealSnapshot, sameCard string) error {
 			if s.v1 {
 				if err := v1CheckInput(&snap); err != nil {
 					return err
@@ -2797,6 +2822,11 @@ func dealCheckCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+				if paysAndTells(snap, "share_contact") {
+					if err := oneQuestionAllowed(events, snap, givenWho(raw), legState, memory, legWho(events), open.Channel); err != nil {
+						return err
+					}
+				}
 			snap.Telling = nil
 			if strings.HasPrefix(snap.Action, "share_") {
 				who := legState.who
@@ -3004,6 +3034,9 @@ func dealCheckCommand() *cobra.Command {
 			// Said on the card itself, so the person sees why it asks.
 			card.Why = append(unplaced, card.Why...)
 			approvalText := cli.AskText(words, card)
+				if sameCard != "" {
+					approvalText = sameCard
+				}
 			if result.Verdict != "pass" {
 				result.Card = approvalText
 			}
@@ -3043,6 +3076,25 @@ func dealCheckCommand() *cobra.Command {
 				}
 				out["approval_id"] = approved.CapsuleID
 			}
+				if sameCard != "" {
+					tellingRefused = result.Verdict != "pass" && !recordable(cardOptions, result.Options)
+					return nil
+				}
+				if paysAndTells(snap, "share_contact") && result.Verdict != "pass" {
+					// The telling gets its own check, under the same card, so the
+					// one answer is recorded once for each act.
+					tell, err := tellingSnapshot(raw)
+					if err != nil {
+						return err
+					}
+					cardOptions = result.Options
+					if err := check(events, tell, approvalText); err != nil {
+						return fmt.Errorf("the telling on this card was not recorded, so nothing on it can be done: %w", err)
+					}
+					if tellingRefused {
+						return cli.InputError("not every answer on this card can be recorded for the telling, so it asks nothing: leave disclosing out of the pay check and check the telling on its own")
+					}
+				}
 			out["check_id"] = checked.CapsuleID
 			out["snapshot_id"] = snapped.CapsuleID
 			out["verdict"] = result.Verdict
@@ -3149,6 +3201,8 @@ func dealCheckCommand() *cobra.Command {
 				}
 			}
 			return cli.Output(c, out)
+			}
+			return check(events, snap, "")
 		})
 	}}
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")

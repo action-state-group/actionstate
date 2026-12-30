@@ -1205,6 +1205,15 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if snap.Action == "cancel" && state.saleThread() && state.buyerAccepted && !state.calledOff {
 		ask.Question = w.Line("card.question.cancel.acceptance", vals)
 	}
+	// The order's pay check that also tells the seller something asks both in
+	// one question (actionstate#4312).
+	if paysAndTells(snap, "share_contact") && vals["amount"] != "" {
+		key := "card.question.pay.telling"
+		if item == "" {
+			key += ".no_item"
+		}
+		ask.Question = w.Line(key, vals)
+	}
 	// A class that went to them before without the user's OK is said as
 	// that, never as a first time.
 	if q := unapprovedQuestion(w, r, snap, payee, where); q != "" {
@@ -2174,7 +2183,7 @@ func promisedAfter(events []sealedEvent, after int) bool {
 	// with nothing paid yet, in a deal that then allowed paying.
 	for i, se := range events {
 		c := se.Event.Check
-		if i <= after || se.Event.Kind != "check" || c == nil || !isShare(c.Action) || c.Verdict != "pause" || paid(events[:i]) {
+		if i <= after || se.Event.Kind != "check" || c == nil || !isShare(c.Action) || c.Verdict != "pause" || paid(events[:i]) || payHalf(events, i) >= 0 {
 			continue
 		}
 		if then, err := foldDeal(events[:i+1]); err == nil && slices.Contains(then.intent.Allowed, "pay") {

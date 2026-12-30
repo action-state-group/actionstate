@@ -1,0 +1,1 @@
+- `deal check` for a payment may name the contact details the order's seller is given (`disclosing_to` "counterparty"): one card asks for both, one answer is recorded against the payment and against the telling, and neither happens unless both records hold a yes (#4312).
