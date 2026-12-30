@@ -613,20 +613,20 @@ func dkimTag(sig, tag string) string {
 
 // --- parsing: merchant-agnostic heuristics, labelled "parsed" everywhere ---
 
-// emailPart is one text part of a message, decoded, markup stripped from HTML.
-type emailPart struct {
+// emailTextPart is one text part of a message, decoded, markup stripped from HTML.
+type emailTextPart struct {
 	html     bool
 	attached bool
 	text     string
 }
 
 // emailTextParts returns a message's text/plain and text/html parts in order.
-func emailTextParts(raw []byte) (*mail.Message, []emailPart) {
+func emailTextParts(raw []byte) (*mail.Message, []emailTextPart) {
 	msg, err := mail.ReadMessage(bytes.NewReader(raw))
 	if err != nil {
 		return nil, nil
 	}
-	var parts []emailPart
+	var parts []emailTextPart
 	var walk func(header map[string][]string, body io.Reader, depth int, attached bool)
 	walk = func(header map[string][]string, body io.Reader, depth int, attached bool) {
 		get := func(k string) string {
@@ -658,9 +658,9 @@ func emailTextParts(raw []byte) (*mail.Message, []emailPart) {
 		b := partBytes(get("Content-Transfer-Encoding"), body)
 		switch ctype {
 		case "text/plain":
-			parts = append(parts, emailPart{attached: attached, text: string(b)})
+			parts = append(parts, emailTextPart{attached: attached, text: string(b)})
 		case "text/html":
-			parts = append(parts, emailPart{html: true, attached: attached, text: stripHTML(string(b))})
+			parts = append(parts, emailTextPart{html: true, attached: attached, text: stripHTML(string(b))})
 		}
 	}
 	walk(msg.Header, msg.Body, 0, false)
@@ -668,7 +668,7 @@ func emailTextParts(raw []byte) (*mail.Message, []emailPart) {
 }
 
 // joinParts joins the parts of one kind, text/html or text/plain.
-func joinParts(parts []emailPart, html bool) string {
+func joinParts(parts []emailTextPart, html bool) string {
 	var texts []string
 	for _, p := range parts {
 		if p.html == html {
@@ -683,7 +683,7 @@ func joinParts(parts []emailPart, html bool) string {
 // It is every such part, attached ones too: what the privacy checks search.
 func emailText(raw []byte) (*mail.Message, string) {
 	msg, parts := emailTextParts(raw)
-	html := !slices.ContainsFunc(parts, func(p emailPart) bool { return !p.html })
+	html := !slices.ContainsFunc(parts, func(p emailTextPart) bool { return !p.html })
 	return msg, joinParts(parts, html)
 }
 
@@ -696,7 +696,7 @@ const maxItemLines = 20
 // and the quantities are not to be added up, when two parts with items list
 // different lines (an attached one too), when only an attached part has any,
 // or when a part lists a line twice or more lines than are read.
-func emailItems(parts []emailPart) (items []merchantEmailItem, unclear bool) {
+func emailItems(parts []emailTextPart) (items []merchantEmailItem, unclear bool) {
 	var first map[string]bool
 	// The body parts first: an attached one is only compared with them.
 	for _, attached := range []bool{false, true} {
