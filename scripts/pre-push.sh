@@ -62,6 +62,8 @@
 #     agent-action-capsule checkout) and
 #     the moved sets' Python tests;
 #   - CI scripts and workflows: .github/scripts/ci-scripts_test.sh;
+#   - a Go or module file, or antislop's script, baseline or settings: scripts/antislop.py check against the merge
+#     base with origin/main, as antislop.yml runs it (actionstate#4279);
 #   - changelog.d/: the fragment check.
 # A path with no step here (docs, testdata none of the steps above reads) is checked by
 # the pull request. scripts/ci-local.sh still reproduces a pull request's CI
@@ -429,6 +431,11 @@ fi
 
 if touches '^(\.github/(scripts|workflows|act)/|scripts/|plugin/go/scripts/[^/]*\.sh$)'; then
   step "CI scripts tests" "bash .github/scripts/ci-scripts_test.sh"
+fi
+# The antislop floor, as antislop.yml runs it (actionstate#4279), when the change touches a file it reads. The base is the
+# merge base: against a main that has moved, main's own findings would show as new. Its first run builds the linter.
+if touches '\.go$|(^|/)go\.(mod|sum)$|^scripts/antislop(\.py|-baseline\.json)$|^\.(golangci-antislop|custom-gcl)\.yml$'; then
+  step "antislop" "base=\$(git merge-base HEAD origin/main) && python3 scripts/antislop.py check --base \"\$base\""
 fi
 touches '^changelog\.d/' && step "changelog fragments" "python3 .github/changelog_fragments.py check"
 
