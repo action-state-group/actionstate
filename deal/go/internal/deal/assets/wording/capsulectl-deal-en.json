@@ -501,6 +501,7 @@
     "say.approval.confirm_limits.permission": "Got it: I can now also {action} on this errand.",
     "say.approval.hold": "OK, I've held off. Nothing was paid or shared.",
     "say.approval.hold.pay": "Not paid. The order is on hold.",
+    "say.approval.hold.paid_before": "OK, I've held off.",
     "say.closing.pay": "Should I pay {amount}? Answer yes to pay, or no and I'll hold the order. I won't pay while it's on hold.",
     "say.closing.pay.call": "Should I pay {amount}? Answer yes to pay, call if you want to phone {phone} yourself first, or no and I'll hold the order.",
     "say.closing.pay.said": "Should I pay {what}? Answer yes to pay, or no and I'll hold the order. I won't pay while it's on hold.",

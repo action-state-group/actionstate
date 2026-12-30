@@ -134,7 +134,11 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 	case "verify_contact":
 		return line(w.Line("say.approval.verify_contact", nil))
 	default:
-		if check, _, ok := checkedCard(events, a.Check); ok && check.Event.Check.Action == "pay" && check.Event.Check.Verdict == "pause" && !paid(events) {
+		// After a payment on the record, neither line may say nothing was paid.
+		if paid(events) {
+			return line(w.Line("say.approval.hold.paid_before", nil))
+		}
+		if check, _, ok := checkedCard(events, a.Check); ok && check.Event.Check.Action == "pay" && check.Event.Check.Verdict == "pause" {
 			return line(w.Line("say.approval.hold.pay", nil))
 		}
 		return line(w.Line("say.approval.hold", nil))

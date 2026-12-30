@@ -74,3 +74,10 @@ func TestTheClosingQuestionKeepsTheCardsAccount(t *testing.T) {
 		"--choice", "hold", "--said", "no", "--shown-card", writeJSON(t, noAmount["card"].(string)))
 	assert.Equal(t, "Not paid. The order is on hold.", held["say"])
 }
+
+// After a payment is on the record, a no never says nothing was paid.
+func TestAHoldAfterAPaymentClaimsNothingUnpaid(t *testing.T) {
+	events := []sealedEvent{{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay"}}}}
+	said := approvalNarration(cli.BuiltinWording(), dealApproval{Choice: "hold", Check: "a-later-check"}, events, dealState{})
+	assert.Equal(t, "OK, I've held off.", said.Say)
+}
