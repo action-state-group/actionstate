@@ -211,7 +211,14 @@
       "name": "not_configured",
       "state_jcs": "{\"state\":\"not_configured\"}",
       "state_sha256": "085337da1b3ee8e779f567ff833af22e061362a5efe59c28c68bb2d4c14019db",
-      "checkpoint_cut_size": 1
+      "checkpoint_cut": {
+        "log_id": "deal/501d5e88877f8081a3c988140e4e4fd2",
+        "mmr_size": 1,
+        "root": "f1717299f12f4726e40067664503ec5520c9244b4ed3c5b8935c9a8b47be5355",
+        "key_id": "30ae71ef2ddab41c8b4e25b0628735918c4a045f8a7f76bb3ec89bdb089b7230",
+        "timestamp": "2026-02-10T12:02:00Z",
+        "sha256": "7b47fa6326ca959bf0c3fc376febee7c6416ee6244efba469af38af17d4cb7cb"
+      }
     },
     {
       "name": "scheduled_before_tick",
@@ -271,21 +278,50 @@
   "with_reanchor_due": [
     {
       "name": "no_permanent_rows",
-      "sizes": [
-        103
+      "rows": [
+        {
+          "witness_id": "service-636974c4855e8a3e4279449a71dcca1e9055170ba53ee7c7df5029b859f362d0",
+          "checkpoint_size": 103,
+          "attempts": 0,
+          "permanent": false,
+          "http_status": 0,
+          "has_receipt": false
+        }
       ]
     },
     {
       "name": "adds_reanchor_sorted",
-      "sizes": [
-        3,
-        103
+      "rows": [
+        {
+          "witness_id": "service-636974c4855e8a3e4279449a71dcca1e9055170ba53ee7c7df5029b859f362d0",
+          "checkpoint_size": 3,
+          "attempts": 1,
+          "permanent": true,
+          "http_status": 409,
+          "last_error": "witness returned HTTP 400: checkpoint submission failed (answered HTTP 409); response details suppressed",
+          "has_receipt": false
+        },
+        {
+          "witness_id": "service-636974c4855e8a3e4279449a71dcca1e9055170ba53ee7c7df5029b859f362d0",
+          "checkpoint_size": 103,
+          "attempts": 0,
+          "permanent": false,
+          "http_status": 0,
+          "has_receipt": false
+        }
       ]
     },
     {
       "name": "excludes_permanent_not_retried",
-      "sizes": [
-        103
+      "rows": [
+        {
+          "witness_id": "service-636974c4855e8a3e4279449a71dcca1e9055170ba53ee7c7df5029b859f362d0",
+          "checkpoint_size": 103,
+          "attempts": 0,
+          "permanent": false,
+          "http_status": 0,
+          "has_receipt": false
+        }
       ]
     }
   ],
@@ -301,13 +337,72 @@
       "delivered": [],
       "delivered_ticks_jcs": "[]",
       "pending_jcs": "[{\"checkpoint\":1,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":1}]"
+    },
+    {
+      "name": "deliver_success_single",
+      "delivered": [
+        1
+      ],
+      "delivered_ticks_jcs": "[{\"checkpoint\":1,\"tick\":1}]",
+      "pending_jcs": "[]",
+      "tick_witnessed": [
+        true
+      ],
+      "witness_calls": 1
+    },
+    {
+      "name": "deliver_permanent_400_allows_second_tick",
+      "delivered": [
+        3
+      ],
+      "delivered_ticks_jcs": "[{\"checkpoint\":3,\"tick\":2}]",
+      "pending_jcs": "[{\"checkpoint\":1,\"http_status\":400,\"permanent\":true,\"reason\":\"witness_error\",\"text\":\"not delivered: the witness answered with an error (HTTP 400); this delivery is not retried.\",\"tick\":1}]",
+      "tick_witnessed": [
+        false,
+        true
+      ],
+      "witness_calls": 2
+    },
+    {
+      "name": "deliver_transient_503_stops_later_row",
+      "delivered": [],
+      "delivered_ticks_jcs": "[]",
+      "pending_jcs": "[{\"checkpoint\":1,\"http_status\":503,\"permanent\":false,\"reason\":\"witness_error\",\"text\":\"pending: the witness answered with an error (HTTP 503); it is tried again on a later capsulectl run, after a wait that grows up to an hour.\",\"tick\":1},{\"checkpoint\":3,\"http_status\":0,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"not_attempted\",\"text\":\"pending: not sent yet; it goes at the next tick.\",\"tick\":2}]",
+      "witness_calls": 1
+    },
+    {
+      "name": "deliver_transient_503_holds_later_reanchor_row",
+      "delivered": [],
+      "delivered_ticks_jcs": "[]",
+      "pending_jcs": "[{\"checkpoint\":1,\"http_status\":503,\"permanent\":false,\"reason\":\"witness_error\",\"text\":\"pending: the witness answered with an error (HTTP 503); it is tried again on a later capsulectl run, after a wait that grows up to an hour.\",\"tick\":1},{\"checkpoint\":3,\"http_status\":409,\"not_tried_this_run\":true,\"permanent\":false,\"reason\":\"witness_error\",\"text\":\"pending: the witness refused it again after a retry, as not continuing the checkpoint it last accepted (HTTP 409); capsulectl proves it again from that checkpoint at a later capsulectl run, and later checkpoints wait for it.\",\"tick\":2}]",
+      "witness_calls": 1,
+      "second_row_permanent": true,
+      "second_row_mark_names": [
+        "rearmed"
+      ]
     }
   ],
   "tick_no_witness": [
     {
+      "name": "scheduled_tick_delivers_and_records_scheduled_send",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-sched\",\"checkpoint\":4,\"delivered\":[3,4],\"delivered_ticks\":[{\"checkpoint\":3,\"tick\":1},{\"checkpoint\":4,\"tick\":2}],\"due\":\"<wall-clock-rfc3339>\",\"pending\":[],\"state\":\"ticked\",\"tick\":2}",
+      "output_sha256": "778a99b4063f46ea7bcb21bf541eed089066400164c9597567ef9658b1388aaf",
+      "scheduled_send_recorded": true,
+      "schedule_running": true
+    },
+    {
+      "name": "on_demand_tick_delivers_without_recording_scheduled_send",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-ondem\",\"checkpoint\":4,\"delivered\":[3,4],\"delivered_ticks\":[{\"checkpoint\":3,\"tick\":1},{\"checkpoint\":4,\"tick\":2}],\"due\":\"<wall-clock-rfc3339>\",\"pending\":[],\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":2}",
+      "output_sha256": "56471d9b891d68ce5792210e84e6461a82dda5b38acaf4ced46ad5b87cfb6407",
+      "scheduled_send_recorded": false,
+      "schedule_running": false
+    },
+    {
       "name": "migrated_first_tick",
       "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-nowit\",\"checkpoint\":4,\"due\":\"<wall-clock-rfc3339>\",\"state\":\"ticked\",\"tick\":2,\"witness\":\"not_configured\"}",
-      "output_sha256": "523b03a5426a88d6c41632d7d9e2fd732030cfccf2c98640c1ab7b02b7db58bd"
+      "output_sha256": "523b03a5426a88d6c41632d7d9e2fd732030cfccf2c98640c1ab7b02b7db58bd",
+      "cut_tick_recorded": true,
+      "cut_tick_n": 2
     },
     {
       "name": "migrated_immediate_not_due",
@@ -317,15 +412,28 @@
     {
       "name": "migrated_stamp_now",
       "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-nowit\",\"checkpoint\":7,\"due\":\"<wall-clock-rfc3339>\",\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":3,\"witness\":\"not_configured\"}",
-      "output_sha256": "6f9d5b6c7c039140180c4b7e8cc96ccf177c460abf364d3b01e460e66a9a6700"
+      "output_sha256": "6f9d5b6c7c039140180c4b7e8cc96ccf177c460abf364d3b01e460e66a9a6700",
+      "cut_tick_recorded": true,
+      "cut_tick_n": 3
     },
     {
       "name": "unmigrated_stamp_now_falls_back",
       "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-unmig\",\"checkpoint\":1,\"due\":\"<wall-clock-rfc3339>\",\"stamped_on_demand\":false,\"state\":\"ticked\",\"tick\":1,\"witness\":\"not_configured\"}",
       "output_sha256": "1909c6d9dbffe27d52a744297bc24b226599dc2fb2d9c7ce704fef9340026b5e"
+    },
+    {
+      "name": "cover_live_steps_cuts_at_step_time",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-cover\",\"checkpoint\":3,\"due\":\"<wall-clock-rfc3339>\",\"state\":\"ticked\",\"tick\":2,\"witness\":\"not_configured\"}",
+      "output_sha256": "6544503859493267047e4c3926c5e3cea22624af9b7f24116315156a25c88cf7",
+      "covered_step_checkpoint_time": "2026-02-10T12:05:00Z"
     }
   ],
   "cli_tick": [
+    {
+      "name": "cli_tick_unless_scheduled_quiet_when_running",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-tick-sched\",\"due\":\"<wall-clock-rfc3339>\",\"published_this_run\":0,\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"scheduled\",\"voice\":\"silent\",\"witnessed\":false}",
+      "output_sha256": "11f55ffd0c2f96a6356988290d65c2c6451404bf1432773a55f4dcf4f3c9bcb4"
+    },
     {
       "name": "refuse_negative_wait_up_to",
       "error_kind": "ErrInput",
@@ -375,6 +483,11 @@
       "name": "cli_tick_wait_up_to_not_due",
       "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cli-tick\",\"due\":\"<wall-clock-rfc3339>\",\"published_this_run\":0,\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"not_due\",\"voice\":\"silent\",\"witness\":\"not_configured\"}",
       "output_sha256": "b182714dbe5371524d6f99b098f65c5f51be20c1afea89584a0278363a137b1c"
+    },
+    {
+      "name": "cli_tick_with_deferred_merchant_emails",
+      "output_jcs": "{\"cadence_log\":\"deal/cadence/pg4-cli-tick\",\"checkpoint\":10,\"due\":\"<wall-clock-rfc3339>\",\"merchant_emails\":{\"refused\":[{\"deal_id\":\"deal-1122334455667788\",\"message_digest\":\"dd327518ed3fe1cfdaaaa0fd85f6ea7a8b98b4da657dcacf4b642da703e850cd\",\"queued_at\":\"2026-02-10T12:00:00Z\",\"reason\":\"deal refused deferred email\"}],\"refused_note\":\"not sealed, and no tick will seal them: the deal would not take these emails (reason given). They are kept on this device; tell the user the email could not be added to the deal, and why\",\"sealed\":[],\"waiting\":[]},\"published_this_run\":1,\"spec_version\":\"capsule-cli-result/v1\",\"stamped_on_demand\":true,\"state\":\"ticked\",\"tick\":5,\"voice\":\"silent\",\"witness\":\"not_configured\"}",
+      "output_sha256": "00e5d9554c0f619c553a82a5ed63dc42e2537a9df45795a7002523545fc6045e"
     }
   ]
 }

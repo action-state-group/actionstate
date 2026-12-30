@@ -4,7 +4,6 @@ package deal
 
 import (
 	"encoding/json"
-	"math/big"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -54,6 +53,7 @@ func TestPinnedSettlementAmount(t *testing.T) {
 		{"thirty_max", json.Number("30")},
 		{"negative_refused", json.Number("-1")},
 		{"thirty_one_refused", json.Number("31")},
+		{"overflow_refused", json.Number("99999999999999999999999")},
 		{"decimal_refused", json.Number("1.5")},
 		{"non_numeric_refused", json.Number("abc")},
 		{"empty_refused", json.Number("")},
@@ -86,6 +86,8 @@ func TestPinnedSettlementAmount(t *testing.T) {
 		{"positive_usdc", "1500000"},
 		{"negative", "-500"},
 		{"huge_int", "123456789012345678901234567890"},
+		{"leading_plus", "+100"},
+		{"leading_space_invalid", " 100"},
 		{"decimal_invalid", "12.34"},
 		{"empty_invalid", ""},
 	} {
@@ -114,14 +116,21 @@ func TestPinnedSettlementAmount(t *testing.T) {
 		{"usdc_rounding_123456789", settlementAmount{AssetCode: pg4X402USDC, AssetScale: json.Number("6")}, "123456789"},
 		{"usdc_scale_0", settlementAmount{AssetCode: pg4X402USDC, AssetScale: json.Number("0")}, "42"},
 		{"usdc_scale_1", settlementAmount{AssetCode: pg4X402USDC, AssetScale: json.Number("1")}, "45"},
+		{"usdc_scale_2_boundary", settlementAmount{AssetCode: pg4X402USDC, AssetScale: json.Number("2")}, "4500"},
+		{"usdc_scale_3_capped_to_2", settlementAmount{AssetCode: pg4X402USDC, AssetScale: json.Number("3")}, "12345"},
+		{"usdc_scale_30_max", settlementAmount{AssetCode: pg4X402USDC, AssetScale: json.Number("30")}, "1500000000000000000000000000000"},
+		{"lightning_wrong_scale_8", settlementAmount{AssetCode: lightningBTC, AssetScale: json.Number("8")}, "100000000"},
 		{"unknown_asset_rejected", settlementAmount{AssetCode: "unknown:asset", AssetScale: json.Number("2")}, "100"},
 		{"bad_scale_rejected", settlementAmount{AssetCode: pg4X402USDC, AssetScale: json.Number("-1")}, "100"},
 	} {
-		v, ok := new(big.Int).SetString(tc.v, 10)
+		amt := tc.amt
+		amt.Value = tc.v
+		v, ok := amt.units()
 		require.True(t, ok)
-		txt, tok := tc.amt.text(v)
+		require.Equal(t, tc.v, v.String())
+		txt, tok := amt.text(v)
 		fix.Text = append(fix.Text, pg4AmountRenderCase{Name: tc.name, Value: txt, OK: tok})
-		spk, sok := tc.amt.spoken(v)
+		spk, sok := amt.spoken(v)
 		fix.Spoken = append(fix.Spoken, pg4AmountRenderCase{Name: tc.name, Value: spk, OK: sok})
 	}
 

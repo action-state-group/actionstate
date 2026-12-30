@@ -64,7 +64,7 @@ func TestPinnedSettlementLightning(t *testing.T) {
 	// 2. payeeObservedLightning.
 	termsRef := pg4Hex32("ln-terms-ref")
 	obsAt := "2026-02-10T12:00:00Z"
-	// 2026-02-10T11:59:59Z in ms = 1770724799000; 12:00:01Z = 1770724801000.
+	// 2026-02-10T11:59:59Z in ms = 1770724799000; 12:00:00.999Z = 1770724800999; 12:00:01Z = 1770724801000.
 	baseInv := `{"bolt11":"lnbc5u1synthetic","payment_hash":"` + pg4SynthPayHash + `","payee":"` + pg4SynthNodeID + `","amount_msat":500000}`
 	baseTx := `{"id":"tx-1","payment_hash":"` + pg4SynthPayHash + `","inbound":true,"amount_msat":495000,"fee_msat":5000,"status":"succeeded","settled_at_ms":1770724799000,"preimage":"` + pg4SynthPreimage + `"}`
 
@@ -74,6 +74,7 @@ func TestPinnedSettlementLightning(t *testing.T) {
 		terms, obs string
 	}{
 		{"settled_with_preimage", baseInv, baseTx, termsRef, obsAt},
+		{"settled_same_second_999ms_allowed", baseInv, strings.Replace(baseTx, `"settled_at_ms":1770724799000`, `"settled_at_ms":1770724800999`, 1), termsRef, obsAt},
 		{"settled_without_preimage_zero_fee", baseInv, `{"payment_hash":"` + pg4SynthPayHash + `","inbound":true,"amount_msat":500000,"fee_msat":0,"status":"succeeded","settled_at_ms":1770724799000}`, termsRef, obsAt},
 		{"failed_without_preimage", baseInv, `{"payment_hash":"` + pg4SynthPayHash + `","inbound":true,"amount_msat":0,"fee_msat":0,"status":"failed","settled_at_ms":null}`, termsRef, obsAt},
 		{"refuse_bad_invoice_json", `{bad`, baseTx, termsRef, obsAt},
@@ -97,7 +98,8 @@ func TestPinnedSettlementLightning(t *testing.T) {
 		{"refuse_preimage_on_failed", baseInv, strings.Replace(baseTx, `"status":"succeeded"`, `"status":"failed"`, 1), termsRef, obsAt},
 		{"refuse_wrong_preimage", baseInv, strings.Replace(baseTx, pg4SynthPreimage, pg4Hex32("wrong-preimage"), 1), termsRef, obsAt},
 		{"refuse_sum_mismatch", baseInv, strings.Replace(baseTx, `"fee_msat":5000`, `"fee_msat":4000`, 1), termsRef, obsAt},
-		{"refuse_sum_overflow", baseInv, `{"payment_hash":"` + pg4SynthPayHash + `","inbound":true,"amount_msat":18446744073709551615,"fee_msat":1,"status":"succeeded"}`, termsRef, obsAt},
+		// uint64(MaxUint64) + 500001 wraps to 500000 == *inv.AmountMsat, so ONLY the overflow check refuses this.
+		{"refuse_sum_overflow_wraps_to_invoice", baseInv, `{"payment_hash":"` + pg4SynthPayHash + `","inbound":true,"amount_msat":18446744073709551615,"fee_msat":500001,"status":"succeeded"}`, termsRef, obsAt},
 		{"refuse_observed_before_settled", baseInv, strings.Replace(baseTx, `"settled_at_ms":1770724799000`, `"settled_at_ms":1770724801000`, 1), termsRef, obsAt},
 		{"refuse_structure_bad_terms_ref", baseInv, baseTx, "not-a-hex-digest", obsAt},
 	} {

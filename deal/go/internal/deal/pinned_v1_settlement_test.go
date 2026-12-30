@@ -39,15 +39,17 @@ func TestPinnedV1Settlement(t *testing.T) {
 	}
 
 	// Helper to run `deal settlement --deal <id> [extra...]` via CLI and mask
-	// wall-clock `as_of` after validating exact UTC RFC3339 format.
+	// wall-clock `as_of` after validating it lies within [before, after].
 	runSettlementCLI := func(p *pg4Party, dealID string, extra ...string) pg4V1SettlementCase {
 		args := append([]string{"settlement", "--deal", dealID}, extra...)
+		before := time.Now().UTC().Truncate(time.Second)
 		out, _, err := pg4RunCLI(t, p, "", args...)
+		after := time.Now().UTC().Truncate(time.Second)
 		if err != nil {
 			k, txt, safe := pg4ErrInfo(err)
 			return pg4V1SettlementCase{ErrorKind: k, Error: pg4NormPath(txt, p.dir), SafeError: pg4NormPath(safe, p.dir)}
 		}
-		jcs, sum := pg4MaskTopWallClock(t, []byte(out), "as_of")
+		jcs, sum, _ := pg4MaskTopWallClockWindow(t, []byte(out), before, after, "as_of")
 		return pg4V1SettlementCase{StdoutJCS: jcs, StdoutSHA256: sum}
 	}
 
@@ -84,15 +86,14 @@ func TestPinnedV1Settlement(t *testing.T) {
 		t.Setenv("CAPSULECTL_JSON", "1")
 		require.NoError(t, cli.SaveProfile(h.seller.session.p, false))
 		h.seller.close()
-		root := cli.NewCommandWith(dealCommands())
-		root.SetArgs([]string{"--profile", h.seller.session.p.Name, "deal", "settlement", "--deal", pg4OtherDealID})
-		cmd, _, findErr := root.Find([]string{"deal", "settlement"})
-		require.NoError(t, findErr)
-		require.NoError(t, root.PersistentFlags().Set("profile", h.seller.session.p.Name))
+		cmd := dealSettlementCommand()
+		cmd.Flags().String("profile", h.seller.session.p.Name, "")
+		require.NoError(t, cmd.Flags().Set("profile", h.seller.session.p.Name))
 		require.NoError(t, cmd.Flags().Set("deal", pg4OtherDealID))
 		cmd.SetContext(ctx)
 		unkErr := runV1Settlement(cmd)
 		require.Error(t, unkErr)
+		require.Contains(t, unkErr.Error(), "unknown deal: "+pg4OtherDealID)
 		k, txt, safe := pg4ErrInfo(unkErr)
 		fix.Refusals = append(fix.Refusals, pg4ErrCase{
 			Name:      "unknown_deal_direct",
@@ -254,12 +255,53 @@ func TestPinnedV1Settlement(t *testing.T) {
 		fix.Cases = append(fix.Cases, c)
 	}
 
-	// 8. No-layer deal (agreement names no counterparty key) -> not_run: "no_acceptor_key", not_run_note, and notes: [noteOneSided].
+	// 8. No-layer deal (agreement names no counterparty key):
+	//    (a) before first act -> rows_state == "not_started";
+	//    (b) after first payer act (merchant order after payment) + cadence tick ->
+	//        rows_state == "listed", not_run == "no_acceptor_key", not_run_note, and notes: [noteOneSided, noteRefAfterPayment].
 	{
+		hBefore := pg4SetupV1Deal(t, "v1s-no-layer-before", 6000, "USD", true, true, false, nil, nil)
+		cBefore := runSettlementCLI(hBefore.buyer, hBefore.dealID)
+		cBefore.Name = "no_layer_before_first_act_not_started"
+		require.Empty(t, cBefore.Error)
+		fix.Cases = append(fix.Cases, cBefore)
+
 		h := pg4SetupV1Deal(t, "v1s-no-layer", 6000, "USD", true, true, false, nil, nil)
+		chkDigest, _ := pg4AddBuyerCheck(t, h, "pay", 6000, "USD", "", true, "")
+		runDirect := func(p *pg4Party, in settleIn) {
+			cmd := dealSettleCommand()
+			t.Setenv("CAPSULECTL_JSON", "1")
+			var outBuf, errBuf bytes.Buffer
+			cmd.SetOut(&outBuf)
+			cmd.SetErr(&errBuf)
+			cmd.SetContext(ctx)
+			require.NoError(t, p.session.settle(ctx, cmd, in))
+		}
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		runDirect(h.buyer, settleIn{
+			dealID: h.dealID,
+			check:  chkDigest,
+			sent:   true,
+			ref:    paymentRefFlags{Type: merchantOrderType, Origin: "https://shop.example"},
+		})
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		runDirect(h.buyer, settleIn{
+			dealID: h.dealID,
+			check:  chkDigest,
+			status: legSettled,
+			ref:    paymentRefFlags{Value: "NL-ORD-1"},
+			out:    filepath.Join(h.buyer.dir, "nl-payer.json"),
+		})
+		h.buyer.now = h.buyer.now.Add(72 * time.Hour)
+		_, tErr := h.buyer.session.cadence.Tick(ctx, h.buyer.now)
+		require.NoError(t, tErr)
+
 		c := runSettlementCLI(h.buyer, h.dealID)
 		c.Name = "no_layer_no_acceptor_key"
 		require.Empty(t, c.Error)
+		require.Contains(t, c.StdoutJCS, xdealv1.NotRunNoAcceptorKey)
+		require.Contains(t, c.StdoutJCS, noteOneSided)
+		require.Contains(t, c.StdoutJCS, noteRefAfterPayment)
 		fix.Cases = append(fix.Cases, c)
 	}
 

@@ -229,6 +229,12 @@
       "claims_jcs": "[{\"Findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}]"
     },
     {
+      "name": "fail_committed_payload_nonstrict_base64",
+      "entry_jcs": "{\"findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"status\":\"fail\"}",
+      "entry_sha256": "8640287d457da9d8f117261f9044e7ff183b3bf3d3546831031c51aa540060aa",
+      "claims_jcs": "[{\"Findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"Status\":\"fail\"}]"
+    },
+    {
       "name": "fail_committed_payload_newline_in_base64",
       "entry_jcs": "{\"findings\":[\"the contents this file carries for record d39d8788 are not what the record sealed. Do not rely on this file: ask whoever sent it for the original.\"],\"status\":\"fail\"}",
       "entry_sha256": "8640287d457da9d8f117261f9044e7ff183b3bf3d3546831031c51aa540060aa",

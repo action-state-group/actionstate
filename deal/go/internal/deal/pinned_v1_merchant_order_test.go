@@ -104,10 +104,12 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 		{"empty", ""},
 	} {
 		fix.CardLike = append(fix.CardLike, pg4BoolCase{Name: tc.name, Value: cardLike(tc.ref)})
-		if tc.name == "visa_dashed" || tc.name == "order_id" || tc.name == "empty" {
-			k, txt, safe := pg4ErrInfo(refuseCardData("--payment-ref", tc.ref))
-			fix.RefuseCardData = append(fix.RefuseCardData, pg4ErrCase{Name: tc.name, ErrorKind: k, Error: txt, SafeError: safe})
-		}
+		k, txt, safe := pg4ErrInfo(refuseCardData("--payment-ref", tc.ref))
+		fix.RefuseCardData = append(fix.RefuseCardData, pg4ErrCase{Name: tc.name, ErrorKind: k, Error: txt, SafeError: safe})
+	}
+	{
+		k, txt, safe := pg4ErrInfo(refuseCardData("--other-flag", "4111-1111-1111-1111"))
+		fix.RefuseCardData = append(fix.RefuseCardData, pg4ErrCase{Name: "custom_flag_name_visa_dashed", ErrorKind: k, Error: txt, SafeError: safe})
 	}
 
 	// 4. holdsCardData.
@@ -126,10 +128,11 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 		{"not_json", "not json"},
 		{"no_payment_ref_preserves_big_int_and_html", `{"amount": 12345678901234567890, "note": "<b>"}`},
 		{"normal_merchant_order", `{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"ORD-12","origin":"https://kettle.example"}}`},
+		{"changed_preserves_big_int_and_html_unescaped", `{"amount":12345678901234567890,"note":"<b>&</b>","payment_ref":{"type":"x-deal-v1.merchant_order","value":"ORD-12","origin":"https://kettle.example"}}`},
 		{"card_value_kept_origin_blanked", `{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"4111 1111 1111 1111","origin":"https://kettle.example"}}`},
 		{"labelled_card_value_kept", `{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"visa-4111-1111-1111-1111","origin":"https://kettle.example"}}`},
 		{"card_in_origin_extracted", `{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"ORD-12","origin":"https://4111111111111111.example"}}`},
-		{"nested_array_payment_refs", `{"items":[{"payment_ref":{"type":"acp.order_id","value":"ACP-1"}},{"other":"keep"}]}`},
+		{"nested_array_payment_refs", `{"items":[{"payment_ref":{"type":"acp.order_id","value":"ACP-1"}},{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"ORD-2","origin":"https://5555555555554444.example"}},{"other":"keep"}]}`},
 	} {
 		vals := paymentRefValues([]byte(tc.raw))
 		fix.PaymentRefValues = append(fix.PaymentRefValues, pg4StringListCase{Name: tc.name, Values: vals})
@@ -187,10 +190,10 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 		cmd.SetContext(ctx)
 		require.NoError(t, p.session.settle(ctx, cmd, in))
 	}
-	captureNotes := func(name string, p *pg4Party, dealID string, payments map[string]xdealv1.PaymentResult) {
+	captureNotes := func(name string, p *pg4Party, dealID string, rows []string, payments map[string]xdealv1.PaymentResult) {
 		d, err := p.session.v1DealOf(ctx, dealID)
 		require.NoError(t, err)
-		got, nErr := p.session.v1PaymentRowNotes(ctx, d, []string{"paid_as_agreed"}, payments)
+		got, nErr := p.session.v1PaymentRowNotes(ctx, d, rows, payments)
 		row := pg4RowNotesCase{Name: name}
 		if nErr != nil {
 			row.ErrorKind, row.Error, row.SafeError = pg4ErrInfo(nErr)
@@ -203,10 +206,10 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 	// a) Two-sided non-merchant deal -> empty notes.
 	{
 		h := pg4SetupV1Deal(t, "mo-two-sided-clean", 4500, "USD", true, false, false, nil, nil)
-		captureNotes("two_sided_no_merchant_empty", h.buyer, h.dealID, nil)
+		captureNotes("two_sided_no_merchant_empty", h.buyer, h.dealID, []string{"paid_as_agreed"}, nil)
 	}
 
-	// b) No-layer deal with merchant order bound before payment -> noteOneSided (+ notePrivateType when unjoined).
+	// b) No-layer deal with merchant order bound before payment -> noteOneSided (+ notePrivateType only on unjoined row).
 	{
 		h := pg4SetupV1Deal(t, "mo-bound-before", 4500, "USD", true, true, false, nil, nil)
 		chk, _ := pg4AddBuyerCheck(t, h, "pay", 4500, "USD", "A-1234", false, "")
@@ -214,8 +217,11 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, sent: true, ref: paymentRefFlags{Type: merchantOrderType, Origin: "https://shop.example"}})
 		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, status: legSettled, out: filepath.Join(h.buyer.dir, "paid.json")})
-		captureNotes("no_layer_bound_before_paying", h.buyer, h.dealID, nil)
-		captureNotes("no_layer_bound_before_unjoined", h.buyer, h.dealID, map[string]xdealv1.PaymentResult{"paid_as_agreed": {Reason: xdealv1.ReasonUnjoined}})
+		captureNotes("no_layer_bound_before_paying", h.buyer, h.dealID, []string{"paid_as_agreed"}, nil)
+		captureNotes("no_layer_bound_before_unjoined", h.buyer, h.dealID, []string{"paid_as_agreed", "deposit"}, map[string]xdealv1.PaymentResult{
+			"paid_as_agreed": {Reason: xdealv1.ReasonUnjoined},
+			"deposit":        {Reason: "not_agreed"},
+		})
 	}
 
 	// c) No-layer deal with merchant order recorded after payment -> noteOneSided + noteRefAfterPayment (+ notePrivateType).
@@ -226,7 +232,7 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, sent: true, ref: paymentRefFlags{Type: merchantOrderType, Origin: "https://shop.example"}})
 		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, status: legSettled, ref: paymentRefFlags{Value: "A-1"}, out: filepath.Join(h.buyer.dir, "paid.json")})
-		captureNotes("no_layer_after_payment_unjoined", h.buyer, h.dealID, map[string]xdealv1.PaymentResult{"paid_as_agreed": {Reason: xdealv1.ReasonUnjoined}})
+		captureNotes("no_layer_after_payment_unjoined", h.buyer, h.dealID, []string{"paid_as_agreed"}, map[string]xdealv1.PaymentResult{"paid_as_agreed": {Reason: xdealv1.ReasonUnjoined}})
 	}
 
 	// d) No-layer deal settled with --no-payment-ref -> noteNoRef takes precedence over noteRefAfterPayment.
@@ -237,7 +243,7 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, sent: true, ref: paymentRefFlags{Type: merchantOrderType, Origin: "https://shop.example"}})
 		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, status: legSettled, noRef: true, out: filepath.Join(h.buyer.dir, "paid.json")})
-		captureNotes("no_layer_no_payment_ref", h.buyer, h.dealID, nil)
+		captureNotes("no_layer_no_payment_ref", h.buyer, h.dealID, []string{"paid_as_agreed"}, nil)
 	}
 
 	// e) Failed after-payment checkout -> AmountMinor cleared, so noteRefAfterPayment is NOT emitted.
@@ -248,7 +254,7 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, sent: true, ref: paymentRefFlags{Type: merchantOrderType, Origin: "https://shop.example"}})
 		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, status: legFailed, out: filepath.Join(h.buyer.dir, "failed.json")})
-		captureNotes("no_layer_failed_checkout_no_after_note", h.buyer, h.dealID, nil)
+		captureNotes("no_layer_failed_checkout_no_after_note", h.buyer, h.dealID, []string{"paid_as_agreed"}, nil)
 	}
 
 	// f) Seller payee leg under merchantOrderType (no send row) -> sets merchant=true -> notePrivateType when unjoined.
@@ -265,7 +271,7 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 			ref:           paymentRefFlags{Type: merchantOrderType, Value: "ORD-77", Origin: "https://shop.example"},
 			out:           filepath.Join(h.seller.dir, "payee.json"),
 		})
-		captureNotes("seller_payee_leg_merchant_unjoined", h.seller, h.dealID, map[string]xdealv1.PaymentResult{"paid_as_agreed": {Reason: xdealv1.ReasonUnjoined}})
+		captureNotes("seller_payee_leg_merchant_unjoined", h.seller, h.dealID, []string{"paid_as_agreed"}, map[string]xdealv1.PaymentResult{"paid_as_agreed": {Reason: xdealv1.ReasonUnjoined}})
 	}
 
 	// g) Corrupt deal_v1_events.local JSON -> ErrCorrupt; and missing deal_v1_sends table -> degrades cleanly.
@@ -278,11 +284,11 @@ func TestPinnedV1MerchantOrder(t *testing.T) {
 		runDirectSettle(h.buyer, settleIn{dealID: h.dealID, check: chk, status: legSettled, ref: paymentRefFlags{Value: "A-1"}, out: filepath.Join(h.buyer.dir, "paid.json")})
 		_, err := h.buyer.session.db.ExecContext(ctx, `UPDATE deal_v1_events SET local='{corrupt' WHERE deal_id=? AND kind='act'`, h.dealID)
 		require.NoError(t, err)
-		captureNotes("corrupt_send_event_json", h.buyer, h.dealID, nil)
+		captureNotes("corrupt_send_event_json", h.buyer, h.dealID, []string{"paid_as_agreed"}, nil)
 
 		_, err = h.buyer.session.db.ExecContext(ctx, `DROP TABLE deal_v1_sends`)
 		require.NoError(t, err)
-		captureNotes("missing_sends_table_degrades_cleanly", h.buyer, h.dealID, nil)
+		captureNotes("missing_sends_table_degrades_cleanly", h.buyer, h.dealID, []string{"paid_as_agreed"}, nil)
 	}
 
 	pg4Compare(t, "v1_merchant_order.json", pg4Marshal(t, fix))

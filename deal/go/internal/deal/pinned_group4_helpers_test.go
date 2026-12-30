@@ -6,16 +6,21 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"testing/cryptotest"
 	"time"
@@ -301,10 +306,23 @@ func pg4CheckRFC3339UTC(t *testing.T, s string) string {
 	return pg4WallPlaceholder
 }
 
-// pg4MaskTopWallClock validates each named top-level string member of a JSON
-// object as UTC RFC3339, replaces it with pg4WallPlaceholder, and returns
-// canonical JCS and its SHA-256.
-func pg4MaskTopWallClock(t *testing.T, raw []byte, keys ...string) (string, string) {
+// pg4CheckRFC3339InWindow validates that s is a canonical UTC RFC3339 timestamp
+// lying within [lo, hi] (inclusive) and returns the parsed time and placeholder.
+func pg4CheckRFC3339InWindow(t *testing.T, s string, lo, hi time.Time) (time.Time, string) {
+	t.Helper()
+	ts, err := time.Parse(time.RFC3339, s)
+	require.NoError(t, err, "expected RFC3339 wall-clock timestamp, got %q", s)
+	require.Equal(t, ts.UTC().Format(time.RFC3339), s, "expected UTC RFC3339 timestamp, got %q", s)
+	require.False(t, ts.Before(lo), "wall-clock timestamp %s is before window start %s", s, lo.UTC().Format(time.RFC3339))
+	require.False(t, ts.After(hi), "wall-clock timestamp %s is after window end %s", s, hi.UTC().Format(time.RFC3339))
+	return ts, pg4WallPlaceholder
+}
+
+// pg4MaskTopWallClockWindow validates each named top-level string member of a
+// JSON object as UTC RFC3339 within [lo, hi], replaces it with
+// pg4WallPlaceholder, and returns canonical JCS, its SHA-256, and the parsed
+// timestamps by key.
+func pg4MaskTopWallClockWindow(t *testing.T, raw []byte, lo, hi time.Time, keys ...string) (string, string, map[string]time.Time) {
 	t.Helper()
 	pg4RequireUniqueJSONKeys(t, raw)
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -313,6 +331,7 @@ func pg4MaskTopWallClock(t *testing.T, raw []byte, keys ...string) (string, stri
 	require.NoError(t, dec.Decode(&generic))
 	obj, ok := generic.(map[string]any)
 	require.True(t, ok, "expected top-level JSON object")
+	parsed := make(map[string]time.Time, len(keys))
 	for _, k := range keys {
 		val, present := obj[k]
 		if !present {
@@ -320,11 +339,100 @@ func pg4MaskTopWallClock(t *testing.T, raw []byte, keys ...string) (string, stri
 		}
 		str, isStr := val.(string)
 		require.True(t, isStr, "expected string for wall-clock key %q", k)
-		obj[k] = pg4CheckRFC3339UTC(t, str)
+		ts, ph := pg4CheckRFC3339InWindow(t, str, lo, hi)
+		parsed[k] = ts
+		obj[k] = ph
 	}
 	jcs, err := canonical.JCS(obj)
 	require.NoError(t, err)
-	return string(jcs), cli.BytesDigest(jcs)
+	return string(jcs), cli.BytesDigest(jcs), parsed
+}
+
+// pg4NormURL replaces a local httptest.Server URL with a deterministic
+// placeholder so loopback port numbers never leak into expected bytes.
+func pg4NormURL(s, srvURL string) string {
+	if srvURL == "" {
+		return s
+	}
+	return strings.ReplaceAll(s, srvURL, "https://127.0.0.1:<port>")
+}
+
+// pg4StartMockWitnessRouter starts an in-process loopback HTTPS server speaking
+// the witness.Client.Submit JSON protocol across named route prefixes
+// (/<route>/checkpoints) and writes its leaf certificate to a temporary PEM
+// file suitable for SSL_CERT_FILE in a child test process. Zero external
+// network and zero package-variable patching (nomonkeypatch clean).
+func pg4StartMockWitnessRouter(t *testing.T, witnessKey ed25519.PrivateKey, iat time.Time, handlers map[string]func(call int, stmt []byte) (int, string)) (srvURL, certPEMPath string, callsOf func(route string) int64) {
+	t.Helper()
+	var mu sync.Mutex
+	counts := map[string]int64{}
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "/checkpoints") {
+			http.Error(w, "unexpected route", http.StatusNotFound)
+			return
+		}
+		route := strings.TrimPrefix(strings.TrimSuffix(r.URL.Path, "/checkpoints"), "/")
+		mu.Lock()
+		counts[route]++
+		n := int(counts[route])
+		mu.Unlock()
+
+		stmt, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		status, errBody := http.StatusOK, ""
+		if h := handlers[route]; h != nil {
+			status, errBody = h(n, stmt)
+		}
+		if status != http.StatusOK {
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(errBody))
+			return
+		}
+		rec, err := checkpoint.ParseRecord(stmt)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		entry, err := rec.EntryHash()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		receiptBytes := pg4MintReceiptAt(t, entry, witnessKey, iat, stmt)
+		resp, err := json.Marshal(struct {
+			ReceiptB64      string `json:"receipt_b64"`
+			EntryHash       string `json:"entry_hash"`
+			EntryHashScheme string `json:"entry_hash_scheme"`
+			LeafIndex       int64  `json:"leaf_index"`
+			TreeSize        int64  `json:"tree_size"`
+		}{
+			ReceiptB64:      base64.StdEncoding.EncodeToString(receiptBytes),
+			EntryHash:       hex.EncodeToString(entry),
+			EntryHashScheme: witness.EntryHashSchemeCheckpointDigest,
+			LeafIndex:       0,
+			TreeSize:        1,
+		})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(resp)
+	}))
+	t.Cleanup(srv.Close)
+
+	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw})
+	certPEMPath = pg4WriteTempFile(t, t.TempDir(), "mock-witness-ca.pem", pemBytes)
+	callsOf = func(route string) int64 {
+		mu.Lock()
+		defer mu.Unlock()
+		return counts[route]
+	}
+	return srv.URL, certPEMPath, callsOf
 }
 
 func pg4WriteTempFile(t *testing.T, dir, name string, data []byte) string {

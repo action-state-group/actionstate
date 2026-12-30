@@ -34,8 +34,8 @@
     {
       "name": "unknown_deal_direct",
       "error_kind": "ErrInput",
-      "error": "deal settlement needs --profile NAME (see `capsulectl profile list`)",
-      "safe_error": "deal settlement needs --profile NAME (see `capsulectl profile list`)"
+      "error": "unknown deal: deal-8877665544332211",
+      "safe_error": "unknown deal: deal-8877665544332211"
     }
   ],
   "cases": [
@@ -70,9 +70,14 @@
       "stdout_sha256": "308c7c284da63c49e4d1a6458835eb939e0258a370b4dad5672420cf02807594"
     },
     {
+      "name": "no_layer_before_first_act_not_started",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-756b2e4c9facbe31\",\"rows\":[],\"rows_note\":\"the deal has not started (not_started), so its rows are not listed yet\",\"rows_state\":\"not_started\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "d0b6c19509b44baac1592bcf098fa8b44792770654901653c46d7215a2361782"
+    },
+    {
       "name": "no_layer_no_acceptor_key",
-      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-1cecf5aa801ba133\",\"rows\":[],\"rows_note\":\"the deal has not started (not_started), so its rows are not listed yet\",\"rows_state\":\"not_started\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
-      "stdout_sha256": "481b863839b827d0d5d309ac19718f819e06e074d70afcc3ed4ab7b6795cf397"
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-1cecf5aa801ba133\",\"rows\":[{\"id\":\"paid_as_agreed\",\"not_run\":\"no_acceptor_key\",\"not_run_note\":\"your agreement names no key for the other side: it keeps no signed records of its own, so this record is one-sided and the payment check, which matches both sides' legs, cannot run on this deal\",\"notes\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\",\"payment reference recorded after payment: the checkout showed no reference before paying, so the merchant's order number was recorded once paid, and the payment was not bound to it beforehand\"],\"payment\":null,\"report_check\":\"not_run\"}],\"rows_state\":\"listed\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "816d5f2f0992f70310d169021613994e9884c23016a6ec6ed9cbf9200952ad27"
     },
     {
       "name": "merchant_order_unjoined_with_private_note",

@@ -165,6 +165,11 @@ func TestPinnedPayloadHash(t *testing.T) {
 	dExtra := cli.BytesDigest(pExtra)
 	bExtra := base64.RawURLEncoding.EncodeToString(pExtra)
 
+	// Two-byte payload "{}" encodes as "e30" (raw), "e30=" (padded), and "e31"
+	// (non-zero trailing pad bit that non-strict RawURLEncoding decodes to "{}").
+	pPad := []byte(`{}`)
+	dPad := cli.BytesDigest(pPad)
+
 	recID1 := pg4Hex32("rec-1")
 	recID2 := pg4Hex32("rec-2")
 	orphanRecID := pg4Hex32("rec-orphan")
@@ -227,8 +232,15 @@ func TestPinnedPayloadHash(t *testing.T) {
 		{
 			"fail_committed_payload_padded_base64",
 			map[string]any{
-				"records":    []any{map[string]any{"capsule_id": recID1, "evidence_record_header": map[string]any{"payload_commitments": []any{d1}}}},
-				"extensions": map[string]any{evidencebook.ExtensionPayloads: map[string]any{d1: "e30="}},
+				"records":    []any{map[string]any{"capsule_id": recID1, "evidence_record_header": map[string]any{"payload_commitments": []any{dPad}}}},
+				"extensions": map[string]any{evidencebook.ExtensionPayloads: map[string]any{dPad: "e30="}},
+			},
+		},
+		{
+			"fail_committed_payload_nonstrict_base64",
+			map[string]any{
+				"records":    []any{map[string]any{"capsule_id": recID1, "evidence_record_header": map[string]any{"payload_commitments": []any{dPad}}}},
+				"extensions": map[string]any{evidencebook.ExtensionPayloads: map[string]any{dPad: "e31"}},
 			},
 		},
 		{

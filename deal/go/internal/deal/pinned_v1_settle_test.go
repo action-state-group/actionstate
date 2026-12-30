@@ -42,13 +42,14 @@ type pg4V1SettleFixture struct {
 }
 
 type pg4SettleCLICase struct {
-	Name          string `json:"name"`
-	StdoutJCS     string `json:"stdout_jcs,omitempty"`
-	OutHasPre     bool   `json:"out_has_preimage,omitempty"`
-	JournalProofs int    `json:"journal_proofs,omitempty"`
-	ErrorKind     string `json:"error_kind,omitempty"`
-	Error         string `json:"error,omitempty"`
-	SafeError     string `json:"safe_error,omitempty"`
+	Name                    string `json:"name"`
+	StdoutJCS               string `json:"stdout_jcs,omitempty"`
+	BookRecordMatchesDigest bool   `json:"book_record_matches_digest,omitempty"`
+	SettlementSummaryJCS    string `json:"settlement_summary_jcs,omitempty"`
+	JournalProofs           int    `json:"journal_proofs,omitempty"`
+	ErrorKind               string `json:"error_kind,omitempty"`
+	Error                   string `json:"error,omitempty"`
+	SafeError               string `json:"safe_error,omitempty"`
 }
 
 type pg4ErrCase struct {
@@ -91,15 +92,17 @@ type pg4SettleOfCase struct {
 }
 
 type pg4SendRefCase struct {
-	Name       string `json:"name"`
-	Type       string `json:"type,omitempty"`
-	Value      string `json:"value,omitempty"`
-	Network    string `json:"network,omitempty"`
-	Origin     string `json:"origin,omitempty"`
-	EmptyValue bool   `json:"empty_value,omitempty"`
-	ErrorKind  string `json:"error_kind,omitempty"`
-	Error      string `json:"error,omitempty"`
-	SafeError  string `json:"safe_error,omitempty"`
+	Name        string `json:"name"`
+	Type        string `json:"type,omitempty"`
+	Value       string `json:"value,omitempty"`
+	Network     string `json:"network,omitempty"`
+	Method      string `json:"method,omitempty"`
+	DebtorAgent string `json:"debtor_agent,omitempty"`
+	Origin      string `json:"origin,omitempty"`
+	EmptyValue  bool   `json:"empty_value,omitempty"`
+	ErrorKind   string `json:"error_kind,omitempty"`
+	Error       string `json:"error,omitempty"`
+	SafeError   string `json:"safe_error,omitempty"`
 }
 
 type pg4LegAmountCase struct {
@@ -134,7 +137,6 @@ type pg4SettleFlowCase struct {
 	ActAmountMinor   int64  `json:"act_amount_minor,omitempty"`
 	ActDirection     string `json:"act_direction,omitempty"`
 	JournalHasProof  bool   `json:"journal_has_proof,omitempty"`
-	OutHasPreimage   bool   `json:"out_has_preimage,omitempty"`
 	ErrorKind        string `json:"error_kind,omitempty"`
 	Error            string `json:"error,omitempty"`
 	SafeError        string `json:"safe_error,omitempty"`
@@ -146,6 +148,7 @@ type pg4CashFlowCase struct {
 	StdoutSHA256  string `json:"stdout_sha256,omitempty"`
 	OutFileJCS    string `json:"out_file_jcs,omitempty"`
 	OutFileSHA256 string `json:"out_file_sha256,omitempty"`
+	BookRecordJCS string `json:"book_record_jcs,omitempty"`
 	ErrorKind     string `json:"error_kind,omitempty"`
 	Error         string `json:"error,omitempty"`
 	SafeError     string `json:"safe_error,omitempty"`
@@ -154,7 +157,18 @@ type pg4CashFlowCase struct {
 type pg4RefundReconcileCase struct {
 	Name             string `json:"name"`
 	Wrote            bool   `json:"wrote,omitempty"`
+	StdoutJCS        string `json:"stdout_jcs,omitempty"`
+	StdoutSHA256     string `json:"stdout_sha256,omitempty"`
+	OutFileJCS       string `json:"out_file_jcs,omitempty"`
+	OutFileSHA256    string `json:"out_file_sha256,omitempty"`
+	BookRecordJCS    string `json:"book_record_jcs,omitempty"`
 	ActCount         int    `json:"act_count,omitempty"`
+	ActN             int64  `json:"act_n,omitempty"`
+	ActKind          string `json:"act_kind,omitempty"`
+	ActRecordType    string `json:"act_record_type,omitempty"`
+	ActRecordDigest  string `json:"act_record_digest,omitempty"`
+	ActAt            string `json:"act_at,omitempty"`
+	ActLocalJCS      string `json:"act_local_jcs,omitempty"`
 	LastActAction    string `json:"last_act_action,omitempty"`
 	LastActDirection string `json:"last_act_direction,omitempty"`
 	LastActAmount    int64  `json:"last_act_amount,omitempty"`
@@ -251,6 +265,16 @@ func TestPinnedV1Settle(t *testing.T) {
 			&xdealv1.CheckBody{Action: "cancel"},
 		},
 		{
+			"cancel_check_preserves_mpp_method",
+			settleIn{check: pg4Hex32("chk1m"), ref: paymentRefFlags{Type: "mpp.reference", Value: "mpp-refund", Method: "card"}},
+			&xdealv1.CheckBody{Action: "cancel"},
+		},
+		{
+			"cancel_check_preserves_iso20022_debtor_agent",
+			settleIn{check: pg4Hex32("chk1i"), ref: paymentRefFlags{Type: "iso20022.end_to_end_id", Value: "e2e-refund", DebtorAgent: "BANKEX2L"}},
+			&xdealv1.CheckBody{Action: "cancel"},
+		},
+		{
 			"pay_after_payment_wrong_type_refused",
 			settleIn{check: pg4Hex32("chk2"), ref: paymentRefFlags{Type: "ln.payment_hash"}},
 			&xdealv1.CheckBody{Action: "pay", PaymentRef: ""},
@@ -296,7 +320,8 @@ func TestPinnedV1Settle(t *testing.T) {
 		if err != nil {
 			row.ErrorKind, row.Error, row.SafeError = pg4ErrInfo(err)
 		} else {
-			row.Type, row.Value, row.Network, row.Origin, row.EmptyValue = got.Type, got.Value, got.Network, got.Origin, got.emptyValue
+			row.Type, row.Value, row.Network, row.Method, row.DebtorAgent, row.Origin, row.EmptyValue =
+				got.Type, got.Value, got.Network, got.Method, got.DebtorAgent, got.Origin, got.emptyValue
 		}
 		fix.SendRef = append(fix.SendRef, row)
 	}
@@ -587,41 +612,48 @@ func TestPinnedV1Settle(t *testing.T) {
 	flagDir := t.TempDir()
 	dummyProf.Connection.Database = filepath.Join(flagDir, "unused.db")
 	validHex := pg4Hex32("flag-hex")
+	validStaple := historyStaple(t)
+	validStapleDir := filepath.Dir(validStaple.path)
 	for _, tc := range []struct {
-		name string
-		args []string
+		name         string
+		args         []string
+		wantContains string
 	}{
-		{"bad_rail", []string{"settle", "--deal", pg4DealID, "--rail", "UPPER_RAIL"}},
-		{"bad_deal_id", []string{"settle", "--deal", "not-a-deal"}},
-		{"bad_check_hex", []string{"settle", "--deal", pg4DealID, "--check", "short"}},
-		{"bad_reverses_hex", []string{"settle", "--deal", pg4DealID, "--reverses", "short"}},
-		{"bad_supersedes_hex", []string{"settle", "--deal", pg4DealID, "--supersedes", "short"}},
-		{"bad_second_refund_after_hex", []string{"settle", "--deal", pg4DealID, "--second-refund-after", "short"}},
-		{"finish_check_record_without_check", []string{"settle", "--deal", pg4DealID, "--finish-check-record"}},
-		{"check_record_request_without_finish", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--check-record-request", "req.json"}},
-		{"sent_without_check", []string{"settle", "--deal", pg4DealID, "--sent"}},
-		{"cash_with_check", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--payment-ref-type", xdealv1.CashType}},
-		{"no_payment_ref_on_sent", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--no-payment-ref"}},
-		{"approval_without_sent", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "settled", "--approval", "a.json", "--out", "o.json"}},
-		{"sent_with_rail", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--rail", "lightning"}},
-		{"sent_with_out", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--out", "o.json"}},
-		{"payer_pending_status", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "pending", "--out", "o.json"}},
-		{"payer_status_with_second_refund_after", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "settled", "--second-refund-after", validHex, "--out", "o.json"}},
-		{"payer_with_received_flag", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--received", "100"}},
-		{"payee_with_routing_fee", []string{"settle", "--deal", pg4DealID, "--status", "settled", "--received", "100", "--receive-fee", "0", "--routing-fee", "5", "--out", "o.json"}},
-		{"payee_bad_status", []string{"settle", "--deal", pg4DealID, "--status", "reversed", "--received", "100", "--receive-fee", "0", "--out", "o.json"}},
-		{"payee_missing_receive_fee", []string{"settle", "--deal", pg4DealID, "--status", "settled", "--received", "100", "--out", "o.json"}},
-		{"missing_out", []string{"settle", "--deal", pg4DealID, "--status", "settled", "--received", "100", "--receive-fee", "0"}},
-		{"history_without_sent", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "settled", "--history", "missing.json", "--out", "o.json"}},
+		{"bad_rail", []string{"settle", "--deal", pg4DealID, "--rail", "UPPER_RAIL"}, ""},
+		{"bad_deal_id", []string{"settle", "--deal", "not-a-deal"}, ""},
+		{"bad_check_hex", []string{"settle", "--deal", pg4DealID, "--check", "short"}, ""},
+		{"bad_reverses_hex", []string{"settle", "--deal", pg4DealID, "--reverses", "short"}, ""},
+		{"bad_supersedes_hex", []string{"settle", "--deal", pg4DealID, "--supersedes", "short"}, ""},
+		{"bad_second_refund_after_hex", []string{"settle", "--deal", pg4DealID, "--second-refund-after", "short"}, ""},
+		{"finish_check_record_without_check", []string{"settle", "--deal", pg4DealID, "--finish-check-record"}, ""},
+		{"check_record_request_without_finish", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--check-record-request", "req.json"}, ""},
+		{"sent_without_check", []string{"settle", "--deal", pg4DealID, "--sent"}, ""},
+		{"cash_with_check", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--payment-ref-type", xdealv1.CashType}, ""},
+		{"no_payment_ref_on_sent", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--no-payment-ref"}, ""},
+		{"approval_without_sent", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "settled", "--approval", "a.json", "--out", "o.json"}, ""},
+		{"sent_with_rail", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--rail", "lightning"}, ""},
+		{"sent_with_out", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--out", "o.json"}, ""},
+		{"payer_pending_status", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "pending", "--out", "o.json"}, ""},
+		{"payer_status_with_second_refund_after", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "settled", "--second-refund-after", validHex, "--out", "o.json"}, ""},
+		{"payer_with_received_flag", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--sent", "--received", "100"}, ""},
+		{"payee_with_routing_fee", []string{"settle", "--deal", pg4DealID, "--status", "settled", "--received", "100", "--receive-fee", "0", "--routing-fee", "5", "--out", "o.json"}, ""},
+		{"payee_bad_status", []string{"settle", "--deal", pg4DealID, "--status", "reversed", "--received", "100", "--receive-fee", "0", "--out", "o.json"}, ""},
+		{"payee_missing_receive_fee", []string{"settle", "--deal", pg4DealID, "--status", "settled", "--received", "100", "--out", "o.json"}, ""},
+		{"missing_out", []string{"settle", "--deal", pg4DealID, "--status", "settled", "--received", "100", "--receive-fee", "0"}, ""},
+		{"history_unreadable_without_sent", []string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "settled", "--history", "missing.json", "--out", "o.json"}, ""},
+		{"history_goes_with_sent", append([]string{"settle", "--deal", pg4DealID, "--check", validHex, "--status", "settled", "--out", "o.json"}, validStaple.args()...), "--history goes with --sent"},
 	} {
 		_, _, cErr := pg4RunCLIProfile(t, dummyProf, "", tc.args...)
 		require.Error(t, cErr, tc.name)
 		k, txt, safe := pg4ErrInfo(cErr)
+		if tc.wantContains != "" {
+			require.Contains(t, txt, tc.wantContains, tc.name)
+		}
 		fix.CLIFlagRefusals = append(fix.CLIFlagRefusals, pg4ErrCase{
 			Name:      tc.name,
 			ErrorKind: k,
-			Error:     pg4NormPath(txt, flagDir),
-			SafeError: pg4NormPath(safe, flagDir),
+			Error:     pg4NormPath(txt, flagDir, validStapleDir),
+			SafeError: pg4NormPath(safe, flagDir, validStapleDir),
 		})
 	}
 
@@ -799,8 +831,7 @@ func TestPinnedV1Settle(t *testing.T) {
 			ActCount:      len(pg4ActEvents(t, h.buyer.session, h.dealID)),
 		})
 
-		// e) re-run settle --status settled -> idempotent rewrite (Again=true).
-		legFileAgain := filepath.Join(h.buyer.dir, "payer-ln-settled-again.json")
+		// e) re-run settle --status settled -> idempotent rewrite to the SAME file (Again=true; exercises writePush accepting identical existing file).
 		out, serr, sErr = runSettleDirect(h.buyer, settleIn{
 			dealID:        h.dealID,
 			check:         chkDigest,
@@ -809,11 +840,11 @@ func TestPinnedV1Settle(t *testing.T) {
 			hasRoutingFee: true,
 			rail:          "lightning",
 			statements:    []string{"paid_as_agreed=met"},
-			out:           legFileAgain,
-		}, map[string]string{"deal": h.dealID, "check": chkDigest, "status": legSettled, "out": legFileAgain})
+			out:           legFile,
+		}, map[string]string{"deal": h.dealID, "check": chkDigest, "status": legSettled, "out": legFile})
 		require.NoError(t, sErr)
 		jcs, sum = pg4RawJCS(t, []byte(pg4NormPath(out, h.buyer.dir)))
-		fileRawAgain, fErr := os.ReadFile(legFileAgain)
+		fileRawAgain, fErr := os.ReadFile(legFile)
 		require.NoError(t, fErr)
 		fJCS, fSum = pg4RawJCS(t, fileRawAgain)
 		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
@@ -823,6 +854,30 @@ func TestPinnedV1Settle(t *testing.T) {
 			Stderr:        serr,
 			OutFileJCS:    fJCS,
 			OutFileSHA256: fSum,
+		})
+
+		// e2) re-run settle --status settled (Again=true, Before skipped) against an existing file with OTHER content -> writePush refuses and leaves file untouched.
+		occRerun := pg4WriteTempFile(t, h.buyer.dir, "occupied-rerun.json", []byte("do-not-overwrite-on-rerun"))
+		_, _, occRErr := runSettleDirect(h.buyer, settleIn{
+			dealID:        h.dealID,
+			check:         chkDigest,
+			status:        legSettled,
+			routingFee:    15,
+			hasRoutingFee: true,
+			rail:          "lightning",
+			statements:    []string{"paid_as_agreed=met"},
+			out:           occRerun,
+		}, map[string]string{"deal": h.dealID, "check": chkDigest, "status": legSettled, "out": occRerun})
+		require.Error(t, occRErr)
+		gotOccR, oRErr := os.ReadFile(occRerun)
+		require.NoError(t, oRErr)
+		require.Equal(t, "do-not-overwrite-on-rerun", string(gotOccR))
+		rk, rtxt, rsafe := pg4ErrInfo(occRErr)
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+			Name:      "ln_settled_rerun_existing_other_out_refused",
+			ErrorKind: rk,
+			Error:     pg4NormPath(rtxt, h.buyer.dir),
+			SafeError: pg4NormPath(rsafe, h.buyer.dir),
 		})
 
 		// Also capture StoredMemberReads (ownSettleMember + legReceived + missing seq).
@@ -1026,6 +1081,35 @@ func TestPinnedV1Settle(t *testing.T) {
 		chkDigest, _ := pg4AddBuyerCheck(t, h, "pay", 4500, "USD", "DEP-ORD-1", false, "")
 
 		// Omitting --row on a 2-payment-row offer fails; passing --row deposit + --mark + --remedy-row succeeds and pins all three in the book record.
+		// Also verify --sent refuses invalid --statement, invalid --mark, and invalid --remedy-row (so dropping Statements/Marks/RemedyRow in settleSent fails).
+		for _, badTC := range []struct {
+			name string
+			in   settleIn
+		}{
+			{
+				"settle_sent_invalid_statement_refused",
+				settleIn{dealID: h.dealID, check: chkDigest, row: "deposit", sent: true, statements: []string{"no_such_row=met"}, ref: paymentRefFlags{Type: "acp.order_id", Value: "DEP-ORD-1"}},
+			},
+			{
+				"settle_sent_invalid_mark_refused",
+				settleIn{dealID: h.dealID, check: chkDigest, row: "deposit", sent: true, marks: []string{"no_such_mark"}, ref: paymentRefFlags{Type: "acp.order_id", Value: "DEP-ORD-1"}},
+			},
+			{
+				"settle_sent_invalid_remedy_row_refused",
+				settleIn{dealID: h.dealID, check: chkDigest, row: "deposit", sent: true, remedyRow: "no_such_row", ref: paymentRefFlags{Type: "acp.order_id", Value: "DEP-ORD-1"}},
+			},
+		} {
+			_, _, bErr := runSettleDirect(h.buyer, badTC.in, map[string]string{"deal": h.dealID, "check": chkDigest, "row": "deposit", "sent": "true"})
+			require.Error(t, bErr, badTC.name)
+			bk, btxt, bsafe := pg4ErrInfo(bErr)
+			fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+				Name:      badTC.name,
+				ErrorKind: bk,
+				Error:     btxt,
+				SafeError: bsafe,
+			})
+		}
+
 		_, _, noRowErr := runSettleDirect(h.buyer, settleIn{
 			dealID: h.dealID,
 			check:  chkDigest,
@@ -1162,15 +1246,158 @@ func TestPinnedV1Settle(t *testing.T) {
 			Error:     txt,
 			SafeError: safe,
 		})
+
+		// historyErr passed to settleSent -> returned after check-record recovery.
+		_, _, hErr := runSettleDirect(h.buyer, settleIn{
+			dealID:     h.dealID,
+			check:      chk2,
+			sent:       true,
+			historyErr: cli.InputError("cannot read --history missing.json"),
+			ref:        paymentRefFlags{Type: "acp.order_id", Value: "ORD-CAP-2"},
+		}, map[string]string{"deal": h.dealID, "check": chk2, "sent": "true"})
+		require.Error(t, hErr)
+		k, txt, safe = pg4ErrInfo(hErr)
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+			Name:      "settle_sent_history_err_refused",
+			ErrorKind: k,
+			Error:     txt,
+			SafeError: safe,
+		})
+
+		// Take back the yes on a paused check answered by the user (yes, then hold/no) ->
+		// SendPayment returns ErrAnsweredNo and settleSent appends ". This send was not recorded..."
+		const pauseCard = "Approve $45 payment to Kettle Shop"
+		evsForNo, err := h.buyer.session.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		noSnap := dealSnapshot{
+			Action:             "pay",
+			AmountMinor:        pg4Int64Ptr(4500),
+			AuthorizedMaxMinor: pg4Int64Ptr(4500),
+			Terms:              &dealTerms{Item: "lamp", PriceMinor: pg4Int64Ptr(4500), Currency: "USD"},
+			Recourse:           &dealRecourse{Rail: "lightning", Refundable: pg4BoolPtr(false)},
+			PaymentRef:         "ORD-TAKEBACK-1",
+		}
+		require.NoError(t, v1CheckInput(&noSnap))
+		noState, err := foldDeal(evsForNo)
+		require.NoError(t, err)
+		noEval := evaluateDeal(noState, noSnap)
+		require.Equal(t, "pause", noEval.Verdict)
+		sealedNoSnap, err := h.buyer.session.sealV1(ctx, h.dealID, evsForNo, dealEvent{Kind: "snapshot", Snapshot: &noSnap}, false)
+		require.NoError(t, err)
+		chkTakeBack := sealedNoSnap.Digest
+		evsForNo, err = h.buyer.session.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		sealedNoChk, err := h.buyer.session.sealV1(ctx, h.dealID, evsForNo, dealEvent{
+			Kind: "check",
+			Check: &dealCheckResult{
+				Snapshot:    sealedNoSnap.CapsuleID,
+				Verdict:     noEval.Verdict,
+				Differences: noEval.Differences,
+				Options:     noEval.Options,
+				Card:        pauseCard,
+			},
+		}, false)
+		require.NoError(t, err)
+		evsForNo, err = h.buyer.session.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		_, err = h.buyer.session.sealV1(ctx, h.dealID, evsForNo, dealEvent{
+			Kind: "approval",
+			Approval: &dealApproval{
+				Check:     sealedNoChk.CapsuleID,
+				Choice:    "proceed",
+				Approver:  "user",
+				Proceed:   true,
+				Said:      "yes, pay it",
+				ShownCard: pauseCard,
+			},
+		}, false)
+		require.NoError(t, err)
+		evsForNo, err = h.buyer.session.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		_, err = h.buyer.session.sealV1(ctx, h.dealID, evsForNo, dealEvent{
+			Kind: "approval",
+			Approval: &dealApproval{
+				Check:     sealedNoChk.CapsuleID,
+				Choice:    "hold",
+				Approver:  "user",
+				Proceed:   false,
+				Said:      "no, do not pay",
+				ShownCard: pauseCard,
+			},
+		}, false)
+		require.NoError(t, err)
+		evsBeforeNo := len(pg4AllV1Events(t, h.buyer.session, h.dealID))
+		_, _, ansNoErr := runSettleDirect(h.buyer, settleIn{
+			dealID: h.dealID,
+			check:  chkTakeBack,
+			sent:   true,
+			ref:    paymentRefFlags{Type: "acp.order_id", Value: "ORD-TAKEBACK-1"},
+		}, map[string]string{"deal": h.dealID, "check": chkTakeBack, "sent": "true"})
+		require.Error(t, ansNoErr)
+		require.Contains(t, ansNoErr.Error(), "This send was not recorded")
+		require.Equal(t, evsBeforeNo, len(pg4AllV1Events(t, h.buyer.session, h.dealID)), "ErrAnsweredNo must store nothing")
+		k, txt, safe = pg4ErrInfo(ansNoErr)
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+			Name:      "settle_sent_answered_no_not_recorded_refused",
+			ErrorKind: k,
+			Error:     txt,
+			SafeError: safe,
+		})
 	}
 
-	// settle refuses a flag carrying the deal's recorded bank account (accounts.check).
+	// settleSent retailAtSend refusal: a pay check made BEFORE a retail admission event is refused by retailAtSend.
+	{
+		h := pg4SetupV1Deal(t, "payer-retail-at-send", 4500, "USD", true, false, false, nil, nil)
+		chkDigest, _ := pg4AddBuyerCheck(t, h, "pay", 4500, "USD", "ORD-RET-1", false, "")
+		evsRet, err := h.buyer.session.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		admitDig := pg4Hex32("retail-admit-digest")
+		_, err = h.buyer.session.storeV1(ctx, h.dealID, h.buyer.session.v1LocalStep(h.dealID, evsRet, dealEvent{
+			Kind: "admission",
+			Admission: &dealAdmission{
+				PackID:      "asg/admission_retail/1.0.0",
+				PackDigest:  retailPacks["asg/admission_retail/1.0.0"],
+				AdmitDigest: admitDig,
+				Inputs:      json.RawMessage(`{}`),
+				Output:      json.RawMessage(`{}`),
+				Pack:        json.RawMessage(`{}`),
+				Shop:        []string{"kettle.example"},
+			},
+		}, h.buyer.now.UTC().Format(time.RFC3339), admitDig))
+		require.NoError(t, err)
+		_, _, retErr := runSettleDirect(h.buyer, settleIn{
+			dealID: h.dealID,
+			check:  chkDigest,
+			sent:   true,
+			ref:    paymentRefFlags{Type: merchantOrderType, Origin: "https://kettle.example", Value: "ORD-RET-1"},
+		}, map[string]string{"deal": h.dealID, "check": chkDigest, "sent": "true"})
+		require.Error(t, retErr)
+		require.Contains(t, retErr.Error(), "before this deal was admitted under the retail rules")
+		k, txt, safe := pg4ErrInfo(retErr)
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+			Name:      "settle_sent_retail_check_before_admission_refused",
+			ErrorKind: k,
+			Error:     txt,
+			SafeError: safe,
+		})
+	}
+
+	// settle / settleSent / settleAnswered account checks:
+	// (1) typed flag carries bank account (settle top-level check);
+	// (2) --sent omits --payment-ref and inherits bank account from check's PaymentRef (RefFor check);
+	// (3) --status omits --payment-ref and inherits bank account from bound send.RefJSON (LegRef check, before sealing).
 	{
 		h := pg4SetupV1Deal(t, "payer-account-gate", 4500, "USD", true, false, false, nil, nil)
 		const iban = "GB29NWBK60161331926819"
+		const acctRef = "BANK29NWBK6016"
 		// openV1 calls notedAccounts on intent.Asked.Conditions["bank_account"], creating deal_account_keys automatically.
-		openingRaw := []byte(`{"type":"purchase","who":{"name":"Kettle Shop","domain":"kettle.example","payee":"Kettle Shop"},"recourse":{"rail":"bank_transfer","refundable":true}}`)
-		intentRaw := []byte(`{"verbatim":"buy lamp","asked":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{"bank_account":"` + iban + `"}}}`)
+		openingRaw := []byte(`{"type":"purchase","who":{"name":"Kettle Shop","domain":"kettle.example","payee":"Kettle Shop"},"recourse":{"rail":"card","refundable":true}}`)
+		intentRaw := []byte(`{"verbatim":"buy lamp","party_role":"buyer","max_total_minor":9000,"asked":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{"bank_account":"` + iban + `"}}}`)
 		_, oErr := h.buyer.session.openV1(ctx, h.dealID, intentRaw, openingRaw)
 		require.NoError(t, oErr)
 		_, _, accErr := runSettleDirect(h.buyer, settleIn{
@@ -1190,6 +1417,207 @@ func TestPinnedV1Settle(t *testing.T) {
 			ErrorKind: k,
 			Error:     txt,
 			SafeError: safe,
+		})
+
+		// Check records acctRef as PaymentRef; --sent omits --payment-ref (so top-level visited-flag check passes),
+		// sendRef inherits p.Value = acctRef, and RefFor's in.accounts.check([]byte(p.Value)) refuses!
+		hRef := pg4SetupV1Deal(t, "payer-ref-account-gate", 4500, "USD", true, false, false, nil, nil)
+		_, oRefErr := hRef.buyer.session.openV1(ctx, hRef.dealID,
+			[]byte(`{"verbatim":"buy lamp","party_role":"buyer","max_total_minor":9000,"asked":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{"bank_account":"`+acctRef+`"}}}`),
+			openingRaw,
+		)
+		require.NoError(t, oRefErr)
+		chkAcct, _ := pg4AddBuyerCheck(t, hRef, "pay", 4500, "USD", acctRef, false, "")
+		evsBeforeRef := len(pg4AllV1Events(t, hRef.buyer.session, hRef.dealID))
+		_, _, refAccErr := runSettleDirect(hRef.buyer, settleIn{
+			dealID: hRef.dealID,
+			check:  chkAcct,
+			sent:   true,
+			ref:    paymentRefFlags{Type: "acp.order_id"},
+		}, map[string]string{"deal": hRef.dealID, "check": chkAcct, "sent": "true", "payment-ref-type": "acp.order_id"})
+		require.Error(t, refAccErr)
+		require.Contains(t, refAccErr.Error(), "bank account number")
+		require.Equal(t, evsBeforeRef, len(pg4AllV1Events(t, hRef.buyer.session, hRef.dealID)), "RefFor account refusal must store nothing")
+		k, txt, safe = pg4ErrInfo(refAccErr)
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+			Name:      "settle_sent_account_in_inherited_check_ref_refused",
+			ErrorKind: k,
+			Error:     txt,
+			SafeError: safe,
+		})
+
+		// Answered leg: deal records acctRef as its bank account; an in-flight send (e.g., opened before
+		// the account gate) holds acctRef in send.RefJSON; settleAnswered omits --payment-ref in visited flags
+		// -> top-level visited-flag check passes, and LegRef's in.accounts.check(raw) refuses BEFORE sealing.
+		hAns := pg4SetupV1Deal(t, "payer-answered-account-gate", 4500, "USD", true, false, false, nil, nil)
+		_, oAnsErr := hAns.buyer.session.openV1(ctx, hAns.dealID,
+			[]byte(`{"verbatim":"buy lamp","party_role":"buyer","max_total_minor":9000,"asked":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{"bank_account":"`+acctRef+`"}}}`),
+			openingRaw,
+		)
+		require.NoError(t, oAnsErr)
+		chkAns, _ := pg4AddBuyerCheck(t, hAns, "pay", 4500, "USD", "ORD-CLEAN-1", false, "")
+		hAns.buyer.now = hAns.buyer.now.Add(1 * time.Minute)
+		_, _, openSendErr := runSettleDirect(hAns.buyer, settleIn{
+			dealID: hAns.dealID,
+			check:  chkAns,
+			sent:   true,
+			ref:    paymentRefFlags{Type: "acp.order_id"},
+		}, map[string]string{"deal": hAns.dealID, "check": chkAns, "sent": "true", "payment-ref-type": "acp.order_id"})
+		require.NoError(t, openSendErr)
+		_, err := hAns.buyer.session.db.ExecContext(ctx,
+			`UPDATE deal_v1_sends SET ref_value=?, ref_json=? WHERE deal_id=? AND check_digest=?`,
+			acctRef, `{"type":"acp.order_id","value":"`+acctRef+`"}`, hAns.dealID, chkAns,
+		)
+		require.NoError(t, err)
+
+		dAns, err := hAns.buyer.session.v1DealOf(ctx, hAns.dealID)
+		require.NoError(t, err)
+		bookBeforeAns, err := hAns.buyer.session.ownBookV1(ctx, dAns)
+		require.NoError(t, err)
+		ansOutFile := filepath.Join(hAns.buyer.dir, "ans-iban.json")
+		_, _, legAccErr := runSettleDirect(hAns.buyer, settleIn{
+			dealID: hAns.dealID,
+			check:  chkAns,
+			status: legSettled,
+			out:    ansOutFile,
+		}, map[string]string{"deal": hAns.dealID, "check": chkAns, "status": legSettled, "out": ansOutFile})
+		require.Error(t, legAccErr)
+		require.Contains(t, legAccErr.Error(), "bank account number")
+		bookAfterAns, err := hAns.buyer.session.ownBookV1(ctx, dAns)
+		require.NoError(t, err)
+		require.Len(t, bookAfterAns, len(bookBeforeAns), "LegRef account refusal must stop before sealing a book record")
+		sendStillAns, err := hAns.buyer.session.store.SendOf(ctx, hAns.dealID, chkAns)
+		require.NoError(t, err)
+		require.Empty(t, sendStillAns.Leg, "LegRef account refusal must leave send open")
+		k, txt, safe = pg4ErrInfo(legAccErr)
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+			Name:      "settle_answered_account_in_bound_send_ref_refused",
+			ErrorKind: k,
+			Error:     txt,
+			SafeError: safe,
+		})
+	}
+
+	// Seller refund on a cancel check with a cancellation fee (evidencebook#743):
+	// (1) --sent refuses (fee bearer unspecified);
+	// (2) a pre-#743 open send row completes via settleAnswered and prints the exact AmountNotChecked note to stderr.
+	{
+		h := pg4SetupV1Deal(t, "seller-cancel-fee-note", 4500, "USD", true, false, false, nil, nil)
+		// Seller seals received payee leg first.
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+		recFile := filepath.Join(h.seller.dir, "seller-received.json")
+		recOut, _, rErr := runSettleDirect(h.seller, settleIn{
+			dealID:        h.dealID,
+			status:        legSettled,
+			received:      4500,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			ref:           paymentRefFlags{Type: "ln.payment_hash", Value: pg4SynthPayHash},
+			out:           recFile,
+		}, map[string]string{"deal": h.dealID, "status": legSettled, "out": recFile})
+		require.NoError(t, rErr)
+		var recRes struct {
+			Digest string `json:"digest"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(recOut), &recRes))
+
+		// Seller opens intent and seals passing cancel check with fee_minor=500.
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+		_, err := h.seller.session.openV1(ctx, h.dealID,
+			[]byte(`{"verbatim":"sell lamp","party_role":"seller","asked":{"item":"lamp","price_minor":4500,"currency":"USD"}}`),
+			[]byte(`{"type":"purchase","who":{"name":"Example Buyer","domain":"buyer.example"},"recourse":{"rail":"lightning","refundable":true}}`),
+		)
+		require.NoError(t, err)
+		sEvs, err := h.seller.session.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		cancelSnap := dealSnapshot{
+			Action:      "cancel",
+			AmountMinor: pg4Int64Ptr(4500),
+			FeeMinor:    pg4Int64Ptr(500),
+			Terms:       &dealTerms{Item: "lamp", PriceMinor: pg4Int64Ptr(4500), Currency: "USD"},
+		}
+		require.NoError(t, v1CheckInput(&cancelSnap))
+		sState, err := foldDeal(sEvs)
+		require.NoError(t, err)
+		sEval := evaluateDeal(sState, cancelSnap)
+		require.Equal(t, "pass", sEval.Verdict)
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+		sealedCancelSnap, err := h.seller.session.sealV1(ctx, h.dealID, sEvs, dealEvent{Kind: "snapshot", Snapshot: &cancelSnap}, false)
+		require.NoError(t, err)
+		cancelDigest := sealedCancelSnap.Digest
+		sEvs, err = h.seller.session.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+		sealedCancelChk, err := h.seller.session.sealV1(ctx, h.dealID, sEvs, dealEvent{
+			Kind:  "check",
+			Check: &dealCheckResult{Snapshot: sealedCancelSnap.CapsuleID, Verdict: sEval.Verdict, Differences: sEval.Differences},
+		}, false)
+		require.NoError(t, err)
+		sEvs, err = h.seller.session.v1Events(ctx, h.dealID)
+		require.NoError(t, err)
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+		_, err = h.seller.session.sealV1(ctx, h.dealID, sEvs, dealEvent{
+			Kind:     "approval",
+			Approval: &dealApproval{Check: sealedCancelChk.CapsuleID, Choice: "proceed", Approver: "standing_intent", Proceed: true},
+		}, false)
+		require.NoError(t, err)
+
+		// (a) Refund --sent on cancel check with cancellation fee -> refused (evidencebook#743).
+		refHash := pg4Hex32("seller-cancel-fee-ref")
+		_, _, feeSentErr := runSettleDirect(h.seller, settleIn{
+			dealID:   h.dealID,
+			check:    cancelDigest,
+			reverses: recRes.Digest,
+			sent:     true,
+			ref:      paymentRefFlags{Type: "ln.payment_hash", Value: refHash},
+		}, map[string]string{"deal": h.dealID, "check": cancelDigest, "reverses": recRes.Digest, "sent": "true"})
+		require.Error(t, feeSentErr)
+		require.Contains(t, feeSentErr.Error(), "evidencebook#743")
+		k, txt, safe := pg4ErrInfo(feeSentErr)
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+			Name:      "seller_refund_cancel_fee_sent_refused",
+			ErrorKind: k,
+			Error:     txt,
+			SafeError: safe,
+		})
+
+		// (b) Pre-#743 open send row on the fee-bearing cancel check -> settleAnswered succeeds and writes exact AmountNotChecked note to stderr.
+		var maxN int64
+		require.NoError(t, h.seller.session.db.QueryRowContext(ctx, `SELECT max(n) FROM deal_v1_events WHERE deal_id=?`, h.dealID).Scan(&maxN))
+		_, err = h.seller.session.db.ExecContext(ctx,
+			`INSERT INTO deal_v1_sends (deal_id, check_digest, event_n, amount_minor, currency, ref_type, ref_value, ref_json, reverses) VALUES (?, ?, ?, 4500, 'USD', 'ln.payment_hash', ?, ?, ?)`,
+			h.dealID, cancelDigest, maxN, refHash, `{"type":"ln.payment_hash","value":"`+refHash+`"}`, recRes.Digest,
+		)
+		require.NoError(t, err)
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+		feeRefFile := filepath.Join(h.seller.dir, "seller-refund-fee.json")
+		outFee, errFee, feeAnsErr := runSettleDirect(h.seller, settleIn{
+			dealID:   h.dealID,
+			check:    cancelDigest,
+			reverses: recRes.Digest,
+			status:   legSettled,
+			out:      feeRefFile,
+		}, map[string]string{"deal": h.dealID, "check": cancelDigest, "reverses": recRes.Digest, "status": legSettled, "out": feeRefFile})
+		require.NoError(t, feeAnsErr)
+		require.Contains(t, errFee, "is not checked (evidencebook#743)")
+		jcsFee, sumFee := pg4RawJCS(t, []byte(pg4NormPath(outFee, h.seller.dir)))
+		rawFeeF, fErr := os.ReadFile(feeRefFile)
+		require.NoError(t, fErr)
+		fFeeJCS, fFeeSum := pg4RawJCS(t, rawFeeF)
+		dSelFee, err := h.seller.session.v1DealOf(ctx, h.dealID)
+		require.NoError(t, err)
+		bookSelFee, err := h.seller.session.ownBookV1(ctx, dSelFee)
+		require.NoError(t, err)
+		bFeeJCS, _ := pg4JCS(t, bookSelFee[len(bookSelFee)-1])
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
+			Name:          "seller_refund_cancel_fee_answered_amount_not_checked_note",
+			StdoutJCS:     jcsFee,
+			StdoutSHA256:  sumFee,
+			Stderr:        errFee,
+			OutFileJCS:    fFeeJCS,
+			OutFileSHA256: fFeeSum,
+			BookRecordJCS: bFeeJCS,
 		})
 	}
 
@@ -1341,7 +1769,6 @@ func TestPinnedV1Settle(t *testing.T) {
 			OutFileJCS:      fJCS,
 			OutFileSHA256:   fSum,
 			JournalHasProof: hasProof,
-			OutHasPreimage:  strings.Contains(string(setRaw), pg4SynthPreimage),
 		})
 
 		// legReceived read on seller's book (seq 3 = settled payee leg).
@@ -1386,10 +1813,81 @@ func TestPinnedV1Settle(t *testing.T) {
 		})
 	}
 
-	// 15. Cash flows: initial settled cash, repeated cash (cashNotRecorded), new statement refusal (CodeCashStatement), new mark refusal (CodeCashMark), superseded cash + repeat refusal (CodeCashCorrected).
+	// Payee rerun where the previously sealed pair contains the deal's later-recorded bank account
+	// (visited flags omit payment-ref) -> writePush's refuseAccounts blocks writing the file.
 	{
+		h := pg4SetupV1Deal(t, "payee-writepush-account-gate", 4500, "USD", true, false, false, nil, nil)
+		const acctRef = "BANK29NWBK6016"
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+		firstOut := filepath.Join(h.seller.dir, "payee-iban-first.json")
+		_, _, fErr := runSettleDirect(h.seller, settleIn{
+			dealID:        h.dealID,
+			status:        legSettled,
+			received:      4500,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			ref:           paymentRefFlags{Type: "acp.order_id", Value: acctRef},
+			out:           firstOut,
+		}, map[string]string{"deal": h.dealID, "status": legSettled, "out": firstOut})
+		require.NoError(t, fErr)
+
+		// Record acctRef as the deal's bank account AFTER sealing the leg.
+		h.seller.now = h.seller.now.Add(1 * time.Minute)
+		_, oErr := h.seller.session.openV1(ctx, h.dealID,
+			[]byte(`{"verbatim":"sell lamp","party_role":"seller","asked":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{"bank_account":"`+acctRef+`"}}}`),
+			[]byte(`{"type":"purchase","who":{"name":"Example Buyer","domain":"buyer.example"},"recourse":{"rail":"card","refundable":true}}`),
+		)
+		require.NoError(t, oErr)
+
+		// Rerun without acctRef in visited flags -> writePush's s.refuseAccounts must refuse and write no file.
+		secondOut := filepath.Join(h.seller.dir, "payee-iban-rerun.json")
+		_, _, wpAccErr := runSettleDirect(h.seller, settleIn{
+			dealID:        h.dealID,
+			status:        legSettled,
+			received:      4500,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			ref:           paymentRefFlags{Type: "acp.order_id", Value: acctRef},
+			out:           secondOut,
+		}, map[string]string{"deal": h.dealID, "status": legSettled, "out": secondOut})
+		require.Error(t, wpAccErr)
+		require.Contains(t, wpAccErr.Error(), "bank account number")
+		_, stErr := os.Stat(secondOut)
+		require.True(t, os.IsNotExist(stErr), "writePush account refusal must write no file")
+		k, txt, safe := pg4ErrInfo(wpAccErr)
+		fix.PayeeFlows = append(fix.PayeeFlows, pg4SettleFlowCase{
+			Name:      "payee_rerun_account_refused_by_write_push",
+			ErrorKind: k,
+			Error:     txt,
+			SafeError: safe,
+		})
+	}
+
+	// 15. Cash flows: initial settled cash, repeated cash (count 1, count 2 = twice, count 3 = many via --second-payment-after),
+	//     correction file superseding cash2, writePush conflict on cashNotRecorded, new statement refusal (CodeCashStatement),
+	//     new mark refusal (CodeCashMark both no-mark and held-mark), and repeat after correction refusal (CodeCashCorrected).
+	{
+		// Independent expected cash-when text for a past date (never calls cashWhen, the function under test).
+		expectedPastCashWhen := func(at time.Time) string {
+			localAt := at.In(time.Local)
+			require.NotEqual(t, time.Now().In(time.Local).Format(time.DateOnly), localAt.Format(time.DateOnly), "test timestamp must be on a past date")
+			return "on " + localAt.Format("Jan 2, 2006") + " at " + localAt.Format("15:04")
+		}
+		lastBookRecJCS := func(p *pg4Party, dealID string) string {
+			d, err := p.session.v1DealOf(ctx, dealID)
+			require.NoError(t, err)
+			bk, err := p.session.ownBookV1(ctx, d)
+			require.NoError(t, err)
+			require.NotEmpty(t, bk)
+			bJCS, _ := pg4JCS(t, bk[len(bk)-1])
+			return bJCS
+		}
+
 		named := map[string]xdealv1.Named{
 			"deposit_paid": {Side: xdealv1.RoleSeller, Latest: "2026-02-15T23:59:59Z"},
+			"balance_paid": {Side: xdealv1.RoleSeller, Latest: "2026-02-15T23:59:59Z"},
 		}
 		h := pg4SetupV1Deal(t, "payee-cash-flow", 2000, "USD", true, false, false, nil, named)
 		h.seller.now = h.seller.now.Add(1 * time.Minute)
@@ -1420,12 +1918,12 @@ func TestPinnedV1Settle(t *testing.T) {
 			StdoutSHA256:  sum,
 			OutFileJCS:    fJCS,
 			OutFileSHA256: fSum,
+			BookRecordJCS: lastBookRecJCS(h.seller, h.dealID),
 		})
 
-		// Repeated cash -> cashNotRecorded (count=1). Note: cashNotRecorded formats
-		// `when` using `cashWhen(w, at, cli.Clock())` which depends on time.Local;
-		// we validate the exact local `when` text dynamically and normalize it to
-		// "<local-cash-when>" so the test is identical across UTC and non-UTC zones.
+		// Repeated cash -> cashNotRecorded (count=1). Independently checks the local-date
+		// phrase ("on <Mon D, YYYY> at <HH:MM>") without calling cashWhen, then normalizes
+		// it to "<local-cash-when>" so runs match across UTC and non-UTC zones.
 		cashRepeat := filepath.Join(h.seller.dir, "cash-repeat.json")
 		outRep, _, repErr := runSettleDirect(h.seller, settleIn{
 			dealID:        h.dealID,
@@ -1439,8 +1937,8 @@ func TestPinnedV1Settle(t *testing.T) {
 			out:           cashRepeat,
 		}, map[string]string{"deal": h.dealID, "status": legSettled, "payment-ref-type": xdealv1.CashType, "out": cashRepeat})
 		require.NoError(t, repErr)
-		expectedWhen := cashWhen(wording, h.seller.now, cli.Clock())
-		require.Contains(t, outRep, expectedWhen, "cashNotRecorded must include cashWhen output")
+		expectedWhen := expectedPastCashWhen(h.seller.now)
+		require.Contains(t, outRep, expectedWhen, "cashNotRecorded must include independently expected local date/time")
 		normRep := strings.ReplaceAll(pg4NormPath(outRep, h.seller.dir), expectedWhen, "<local-cash-when>")
 		jcs, sum = pg4RawJCS(t, []byte(normRep))
 		rawRep, fErr := os.ReadFile(cashRepeat)
@@ -1452,6 +1950,31 @@ func TestPinnedV1Settle(t *testing.T) {
 			StdoutSHA256:  sum,
 			OutFileJCS:    fJCS,
 			OutFileSHA256: fSum,
+		})
+
+		// cashNotRecorded writing to an existing file with OTHER content -> writePush refuses and leaves file unchanged.
+		occCash := pg4WriteTempFile(t, h.seller.dir, "occupied-cash.json", []byte("do-not-overwrite-cash"))
+		_, _, occCashErr := runSettleDirect(h.seller, settleIn{
+			dealID:        h.dealID,
+			row:           "paid_as_agreed",
+			status:        legSettled,
+			received:      2000,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			ref:           paymentRefFlags{Type: xdealv1.CashType},
+			out:           occCash,
+		}, map[string]string{"deal": h.dealID, "status": legSettled, "payment-ref-type": xdealv1.CashType, "out": occCash})
+		require.Error(t, occCashErr)
+		gotOccCash, oCErr := os.ReadFile(occCash)
+		require.NoError(t, oCErr)
+		require.Equal(t, "do-not-overwrite-cash", string(gotOccCash))
+		ck, ctxt, csafe := pg4ErrInfo(occCashErr)
+		fix.CashFlows = append(fix.CashFlows, pg4CashFlowCase{
+			Name:      "cash_repeat_existing_other_out_refused",
+			ErrorKind: ck,
+			Error:     pg4NormPath(ctxt, h.seller.dir),
+			SafeError: pg4NormPath(csafe, h.seller.dir),
 		})
 
 		// Repeated cash carrying a new statement -> CodeCashStatement via cashRefused.
@@ -1480,7 +2003,7 @@ func TestPinnedV1Settle(t *testing.T) {
 			SafeError:    safe,
 		})
 
-		// Repeated cash carrying a new mark -> CodeCashMark via cashRefused.
+		// Repeated cash carrying a new mark (when recorded cash has no mark) -> CodeCashMark via cashRefused.
 		cashMark := filepath.Join(h.seller.dir, "cash-mark.json")
 		outMark, _, markErr := runSettleDirect(h.seller, settleIn{
 			dealID:        h.dealID,
@@ -1506,8 +2029,7 @@ func TestPinnedV1Settle(t *testing.T) {
 			SafeError:    safe,
 		})
 
-		// 15. Cash flows: initial settled cash, repeated cash (count 1, count 2 = twice, count 3 = many via --second-payment-after), new statement refusal (CodeCashStatement), new mark refusal (CodeCashMark both no-mark and held-mark), and repeated confirmed call after correction (CodeCashCorrected).
-		// Second cash payment confirmed with --second-payment-after cash1Out.Digest -> seals a second 2000 payment.
+		// Second cash payment confirmed with --second-payment-after cash1Out.Digest -> seals a second 2000 payment (full output + file + book record).
 		h.seller.now = h.seller.now.Add(1 * time.Minute)
 		cash2 := filepath.Join(h.seller.dir, "cash-2.json")
 		out2, _, s2Err := runSettleDirect(h.seller, settleIn{
@@ -1528,13 +2050,19 @@ func TestPinnedV1Settle(t *testing.T) {
 		}
 		require.NoError(t, json.Unmarshal([]byte(out2), &cash2Out))
 		jcs, sum = pg4RawJCS(t, []byte(pg4NormPath(out2, h.seller.dir)))
+		raw2, fErr := os.ReadFile(cash2)
+		require.NoError(t, fErr)
+		fJCS, fSum = pg4RawJCS(t, raw2)
 		fix.CashFlows = append(fix.CashFlows, pg4CashFlowCase{
-			Name:         "cash_second_payment_with_second_after",
-			StdoutJCS:    jcs,
-			StdoutSHA256: sum,
+			Name:          "cash_second_payment_with_second_after",
+			StdoutJCS:     jcs,
+			StdoutSHA256:  sum,
+			OutFileJCS:    fJCS,
+			OutFileSHA256: fSum,
+			BookRecordJCS: lastBookRecJCS(h.seller, h.dealID),
 		})
 
-		// Repeat cash with 2 recorded -> cashNotRecorded count=2 ("twice").
+		// Repeat cash with 2 recorded -> cashNotRecorded count=2 ("twice"), pinning full output + file.
 		cashRep2 := filepath.Join(h.seller.dir, "cash-rep-2.json")
 		outRep2, _, rep2Err := runSettleDirect(h.seller, settleIn{
 			dealID:        h.dealID,
@@ -1548,20 +2076,25 @@ func TestPinnedV1Settle(t *testing.T) {
 			out:           cashRep2,
 		}, map[string]string{"deal": h.dealID, "status": legSettled, "payment-ref-type": xdealv1.CashType, "out": cashRep2})
 		require.NoError(t, rep2Err)
-		expectedWhen2 := cashWhen(wording, h.seller.now, cli.Clock())
+		expectedWhen2 := expectedPastCashWhen(h.seller.now)
 		require.Contains(t, outRep2, expectedWhen2)
 		normRep2 := strings.ReplaceAll(pg4NormPath(outRep2, h.seller.dir), expectedWhen2, "<local-cash-when>")
 		jcs, sum = pg4RawJCS(t, []byte(normRep2))
+		rawRep2, fErr := os.ReadFile(cashRep2)
+		require.NoError(t, fErr)
+		fJCS, fSum = pg4RawJCS(t, rawRep2)
 		fix.CashFlows = append(fix.CashFlows, pg4CashFlowCase{
-			Name:         "cash_repeat_not_recorded_count2_twice",
-			StdoutJCS:    jcs,
-			StdoutSHA256: sum,
+			Name:          "cash_repeat_not_recorded_count2_twice",
+			StdoutJCS:     jcs,
+			StdoutSHA256:  sum,
+			OutFileJCS:    fJCS,
+			OutFileSHA256: fSum,
 		})
 
-		// Third cash payment -> repeat triggers cashNotRecorded count=3 ("3 times").
+		// Third cash payment -> pinned full output + file + book record; then repeat triggers cashNotRecorded count=3 ("3 times").
 		h.seller.now = h.seller.now.Add(1 * time.Minute)
 		cash3 := filepath.Join(h.seller.dir, "cash-3.json")
-		_, _, s3Err := runSettleDirect(h.seller, settleIn{
+		out3, _, s3Err := runSettleDirect(h.seller, settleIn{
 			dealID:        h.dealID,
 			row:           "paid_as_agreed",
 			status:        legSettled,
@@ -1574,6 +2107,18 @@ func TestPinnedV1Settle(t *testing.T) {
 			out:           cash3,
 		}, map[string]string{"deal": h.dealID, "status": legSettled, "payment-ref-type": xdealv1.CashType, "out": cash3})
 		require.NoError(t, s3Err)
+		jcs, sum = pg4RawJCS(t, []byte(pg4NormPath(out3, h.seller.dir)))
+		raw3, fErr := os.ReadFile(cash3)
+		require.NoError(t, fErr)
+		fJCS, fSum = pg4RawJCS(t, raw3)
+		fix.CashFlows = append(fix.CashFlows, pg4CashFlowCase{
+			Name:          "cash_third_payment_with_second_after",
+			StdoutJCS:     jcs,
+			StdoutSHA256:  sum,
+			OutFileJCS:    fJCS,
+			OutFileSHA256: fSum,
+			BookRecordJCS: lastBookRecJCS(h.seller, h.dealID),
+		})
 
 		cashRep3 := filepath.Join(h.seller.dir, "cash-rep-3.json")
 		outRep3, _, rep3Err := runSettleDirect(h.seller, settleIn{
@@ -1588,22 +2133,26 @@ func TestPinnedV1Settle(t *testing.T) {
 			out:           cashRep3,
 		}, map[string]string{"deal": h.dealID, "status": legSettled, "payment-ref-type": xdealv1.CashType, "out": cashRep3})
 		require.NoError(t, rep3Err)
-		expectedWhen3 := cashWhen(wording, h.seller.now, cli.Clock())
+		expectedWhen3 := expectedPastCashWhen(h.seller.now)
 		require.Contains(t, outRep3, expectedWhen3)
 		normRep3 := strings.ReplaceAll(pg4NormPath(outRep3, h.seller.dir), expectedWhen3, "<local-cash-when>")
 		jcs, sum = pg4RawJCS(t, []byte(normRep3))
+		rawRep3, fErr := os.ReadFile(cashRep3)
+		require.NoError(t, fErr)
+		fJCS, fSum = pg4RawJCS(t, rawRep3)
 		fix.CashFlows = append(fix.CashFlows, pg4CashFlowCase{
-			Name:         "cash_repeat_not_recorded_count3_many",
-			StdoutJCS:    jcs,
-			StdoutSHA256: sum,
+			Name:          "cash_repeat_not_recorded_count3_many",
+			StdoutJCS:     jcs,
+			StdoutSHA256:  sum,
+			OutFileJCS:    fJCS,
+			OutFileSHA256: fSum,
 		})
 
-		// Correct cash2 by superseding it with 1800, then repeat the confirmed
-		// second-payment call (`secondAfter: cash1Out.Digest`, `received: 2000`)
-		// -> CodeCashCorrected via cashRefused!
+		// Correct cash2 by superseding it with 1800 -> pin full correction output + file + book record,
+		// then repeat the confirmed second-payment call (`secondAfter: cash1Out.Digest`, `received: 2000`) -> CodeCashCorrected via cashRefused!
 		h.seller.now = h.seller.now.Add(1 * time.Minute)
 		cashCorr := filepath.Join(h.seller.dir, "cash-corrected.json")
-		_, _, corrErr := runSettleDirect(h.seller, settleIn{
+		outCorr, _, corrErr := runSettleDirect(h.seller, settleIn{
 			dealID:        h.dealID,
 			row:           "paid_as_agreed",
 			status:        legSettled,
@@ -1616,6 +2165,18 @@ func TestPinnedV1Settle(t *testing.T) {
 			out:           cashCorr,
 		}, map[string]string{"deal": h.dealID, "status": legSettled, "payment-ref-type": xdealv1.CashType, "out": cashCorr})
 		require.NoError(t, corrErr)
+		jcs, sum = pg4RawJCS(t, []byte(pg4NormPath(outCorr, h.seller.dir)))
+		rawCorr, fErr := os.ReadFile(cashCorr)
+		require.NoError(t, fErr)
+		fJCS, fSum = pg4RawJCS(t, rawCorr)
+		fix.CashFlows = append(fix.CashFlows, pg4CashFlowCase{
+			Name:          "cash_corrected_supersedes_cash2",
+			StdoutJCS:     jcs,
+			StdoutSHA256:  sum,
+			OutFileJCS:    fJCS,
+			OutFileSHA256: fSum,
+			BookRecordJCS: lastBookRecJCS(h.seller, h.dealID),
+		})
 
 		cashAfterCorr := filepath.Join(h.seller.dir, "cash-after-corr.json")
 		outAfterCorr, _, acErr := runSettleDirect(h.seller, settleIn{
@@ -1641,10 +2202,73 @@ func TestPinnedV1Settle(t *testing.T) {
 			Error:        txt,
 			SafeError:    safe,
 		})
+
+		// Separate deal where cash already carries mark "deposit_paid", and a repeated call asks for "balance_paid"
+		// -> exercises the held != "" branch of CodeCashMark in settlePayee.
+		hMark := pg4SetupV1Deal(t, "payee-cash-held-mark", 2000, "USD", true, false, false, nil, named)
+		hMark.seller.now = hMark.seller.now.Add(1 * time.Minute)
+		mFile1 := filepath.Join(hMark.seller.dir, "cash-marked.json")
+		_, _, m1Err := runSettleDirect(hMark.seller, settleIn{
+			dealID:        hMark.dealID,
+			row:           "paid_as_agreed",
+			status:        legSettled,
+			received:      2000,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			marks:         []string{"deposit_paid"},
+			ref:           paymentRefFlags{Type: xdealv1.CashType},
+			out:           mFile1,
+		}, map[string]string{"deal": hMark.dealID, "status": legSettled, "payment-ref-type": xdealv1.CashType, "out": mFile1})
+		require.NoError(t, m1Err)
+		mFile2 := filepath.Join(hMark.seller.dir, "cash-marked-2.json")
+		outHeldMark, _, hmErr := runSettleDirect(hMark.seller, settleIn{
+			dealID:        hMark.dealID,
+			row:           "paid_as_agreed",
+			status:        legSettled,
+			received:      2000,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			marks:         []string{"balance_paid"},
+			ref:           paymentRefFlags{Type: xdealv1.CashType},
+			out:           mFile2,
+		}, map[string]string{"deal": hMark.dealID, "status": legSettled, "payment-ref-type": xdealv1.CashType, "out": mFile2})
+		require.Error(t, hmErr)
+		k, txt, safe = pg4ErrInfo(hmErr)
+		jcs, sum = pg4RawJCS(t, []byte(outHeldMark))
+		fix.CashFlows = append(fix.CashFlows, pg4CashFlowCase{
+			Name:         "cash_repeat_mark_on_held_mark_refused",
+			StdoutJCS:    jcs,
+			StdoutSHA256: sum,
+			ErrorKind:    k,
+			Error:        txt,
+			SafeError:    safe,
+		})
 	}
 
-	// 16. Refund creditRefund + reconcileV1Settle.
+	// 16. Refund creditRefund + second_refund_after + superseded chains + full DB credit act rows + reconcileV1Settle.
 	{
+		fillActRow := func(dst *pg4RefundReconcileCase, p *pg4Party, dealID string, se sealedEvent) {
+			var kind, localStr, recDigest, recType string
+			require.NoError(t, p.session.db.QueryRowContext(ctx,
+				`SELECT kind, local, record_digest, record_type FROM deal_v1_events WHERE deal_id=? AND n=?`,
+				dealID, se.Event.N,
+			).Scan(&kind, &localStr, &recDigest, &recType))
+			localJCS, _ := pg4RawJCS(t, []byte(localStr))
+			dst.ActN = se.Event.N
+			dst.ActKind = kind
+			dst.ActRecordType = recType
+			dst.ActRecordDigest = recDigest
+			dst.ActAt = se.Event.At
+			dst.ActLocalJCS = localJCS
+			dst.LastActAction = se.Event.Act.Action
+			dst.LastActDirection = se.Event.Act.Direction
+			if se.Event.Act.AmountMinor != nil {
+				dst.LastActAmount = *se.Event.Act.AmountMinor
+			}
+		}
+
 		h := pg4SetupV1Deal(t, "refund-reconcile", 4500, "USD", true, false, false, nil, nil)
 		chkDigest, _ := pg4AddBuyerCheck(t, h, "pay", 4500, "USD", pg4SynthPayHash, false, "")
 		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
@@ -1670,7 +2294,7 @@ func TestPinnedV1Settle(t *testing.T) {
 		}
 		require.NoError(t, json.Unmarshal([]byte(outPaid), &paidOut))
 
-		// Buyer receives a partial refund (2000 of 4500) as a settled payee leg reversing paidOut.Digest.
+		// (a) Buyer receives a partial refund (2000 of 4500) -> full stdout, out file, book record, and full credit act DB row.
 		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
 		refFile1 := filepath.Join(h.buyer.dir, "refund-1.json")
 		outRef1, _, rErr := runSettleDirect(h.buyer, settleIn{
@@ -1689,25 +2313,152 @@ func TestPinnedV1Settle(t *testing.T) {
 			Digest string `json:"digest"`
 		}
 		require.NoError(t, json.Unmarshal([]byte(outRef1), &ref1Out))
+		jcs1, sum1 := pg4RawJCS(t, []byte(pg4NormPath(outRef1, h.buyer.dir)))
+		rawRef1, fErr := os.ReadFile(refFile1)
+		require.NoError(t, fErr)
+		fJCS1, fSum1 := pg4RawJCS(t, rawRef1)
+		dNow, err := h.buyer.session.v1DealOf(ctx, h.dealID)
+		require.NoError(t, err)
+		bookNow, err := h.buyer.session.ownBookV1(ctx, dNow)
+		require.NoError(t, err)
+		bJCS1, _ := pg4JCS(t, bookNow[len(bookNow)-1])
 		acts := pg4ActEvents(t, h.buyer.session, h.dealID)
 		require.Len(t, acts, 2)
+		rowRef1 := pg4RefundReconcileCase{
+			Name:          "partial_refund_credited",
+			Wrote:         true,
+			StdoutJCS:     jcs1,
+			StdoutSHA256:  sum1,
+			OutFileJCS:    fJCS1,
+			OutFileSHA256: fSum1,
+			BookRecordJCS: bJCS1,
+			ActCount:      len(acts),
+		}
+		fillActRow(&rowRef1, h.buyer, h.dealID, acts[1])
+		fix.RefundAndReconcile = append(fix.RefundAndReconcile, rowRef1)
+
+		// (b) Repeat exact same partial refund call -> settles nothing new and emits `"second_refund_after"` in stdout!
+		outRef1Rep, _, repErr := runSettleDirect(h.buyer, settleIn{
+			dealID:        h.dealID,
+			status:        legSettled,
+			reverses:      paidOut.Digest,
+			received:      2000,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			ref:           paymentRefFlags{Type: "ln.payment_hash", Value: pg4Hex32("refund-hash-1")},
+			out:           refFile1,
+		}, map[string]string{"deal": h.dealID, "status": legSettled, "reverses": paidOut.Digest, "out": refFile1})
+		require.NoError(t, repErr)
+		require.Contains(t, outRef1Rep, `"second_refund_after":"`+ref1Out.Digest+`"`)
+		jcs1R, sum1R := pg4RawJCS(t, []byte(pg4NormPath(outRef1Rep, h.buyer.dir)))
 		fix.RefundAndReconcile = append(fix.RefundAndReconcile, pg4RefundReconcileCase{
-			Name:             "partial_refund_credited",
-			Wrote:            true,
-			ActCount:         len(acts),
-			LastActAction:    acts[1].Event.Act.Action,
-			LastActDirection: acts[1].Event.Act.Direction,
-			LastActAmount:    *acts[1].Event.Act.AmountMinor,
+			Name:         "partial_refund_repeat_emits_second_refund_after",
+			Wrote:        false,
+			StdoutJCS:    jcs1R,
+			StdoutSHA256: sum1R,
+			ActCount:     len(pg4ActEvents(t, h.buyer.session, h.dealID)),
 		})
 
-		// Simulate a second refund exceeding the remaining paid amount (3000 > remaining 2500) -> capped at 2500 via creditRefund!
+		// (c) Supersede ref1 with ref1b (1-hop) and ref1b with ref1c (2-hop) -> creditRefund must follow the
+		// superseded chain (both b.Supersedes and the book map) and NOT double-credit!
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		refFile1b := filepath.Join(h.buyer.dir, "refund-1b.json")
+		outRef1b, _, r1bErr := runSettleDirect(h.buyer, settleIn{
+			dealID:        h.dealID,
+			status:        legSettled,
+			reverses:      paidOut.Digest,
+			supersedes:    ref1Out.Digest,
+			received:      2000,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			ref:           paymentRefFlags{Type: "ln.payment_hash", Value: pg4Hex32("refund-hash-1")},
+			out:           refFile1b,
+		}, map[string]string{"deal": h.dealID, "status": legSettled, "reverses": paidOut.Digest, "supersedes": ref1Out.Digest, "out": refFile1b})
+		require.NoError(t, r1bErr)
+		var ref1bOut struct {
+			Digest string `json:"digest"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(outRef1b), &ref1bOut))
+		jcs1b, sum1b := pg4RawJCS(t, []byte(pg4NormPath(outRef1b, h.buyer.dir)))
+		raw1b, fErr := os.ReadFile(refFile1b)
+		require.NoError(t, fErr)
+		fJCS1b, fSum1b := pg4RawJCS(t, raw1b)
+		require.Len(t, pg4ActEvents(t, h.buyer.session, h.dealID), 2, "1-hop superseded refund must not be double-credited")
+		fix.RefundAndReconcile = append(fix.RefundAndReconcile, pg4RefundReconcileCase{
+			Name:          "partial_refund_superseded_1hop_not_recredited",
+			Wrote:         false,
+			StdoutJCS:     jcs1b,
+			StdoutSHA256:  sum1b,
+			OutFileJCS:    fJCS1b,
+			OutFileSHA256: fSum1b,
+			ActCount:      len(pg4ActEvents(t, h.buyer.session, h.dealID)),
+		})
+
+		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
+		refFile1c := filepath.Join(h.buyer.dir, "refund-1c.json")
+		outRef1c, _, r1cErr := runSettleDirect(h.buyer, settleIn{
+			dealID:        h.dealID,
+			status:        legSettled,
+			reverses:      paidOut.Digest,
+			supersedes:    ref1bOut.Digest,
+			received:      2000,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			ref:           paymentRefFlags{Type: "ln.payment_hash", Value: pg4Hex32("refund-hash-1")},
+			out:           refFile1c,
+		}, map[string]string{"deal": h.dealID, "status": legSettled, "reverses": paidOut.Digest, "supersedes": ref1bOut.Digest, "out": refFile1c})
+		require.NoError(t, r1cErr)
+		var ref1cOut struct {
+			Digest string `json:"digest"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(outRef1c), &ref1cOut))
+		jcs1c, sum1c := pg4RawJCS(t, []byte(pg4NormPath(outRef1c, h.buyer.dir)))
+		raw1c, fErr := os.ReadFile(refFile1c)
+		require.NoError(t, fErr)
+		fJCS1c, fSum1c := pg4RawJCS(t, raw1c)
+		require.Len(t, pg4ActEvents(t, h.buyer.session, h.dealID), 2, "2-hop superseded refund must not be double-credited")
+		fix.RefundAndReconcile = append(fix.RefundAndReconcile, pg4RefundReconcileCase{
+			Name:          "partial_refund_superseded_2hop_not_recredited",
+			Wrote:         false,
+			StdoutJCS:     jcs1c,
+			StdoutSHA256:  sum1c,
+			OutFileJCS:    fJCS1c,
+			OutFileSHA256: fSum1c,
+			ActCount:      len(pg4ActEvents(t, h.buyer.session, h.dealID)),
+		})
+
+		// (d) New refund without --second-refund-after -> refused naming latest observation ref1cOut.Digest.
+		_, _, unconfErr := runSettleDirect(h.buyer, settleIn{
+			dealID:        h.dealID,
+			status:        legSettled,
+			reverses:      paidOut.Digest,
+			received:      3000,
+			receiveFee:    0,
+			hasReceived:   true,
+			hasReceiveFee: true,
+			ref:           paymentRefFlags{Type: "ln.payment_hash", Value: pg4Hex32("refund-hash-2")},
+			out:           filepath.Join(h.buyer.dir, "refund-unconfirmed.json"),
+		}, map[string]string{"deal": h.dealID, "status": legSettled, "reverses": paidOut.Digest})
+		require.Error(t, unconfErr)
+		uk, utxt, usafe := pg4ErrInfo(unconfErr)
+		fix.RefundAndReconcile = append(fix.RefundAndReconcile, pg4RefundReconcileCase{
+			Name:      "second_refund_without_confirmation_refused",
+			ErrorKind: uk,
+			Error:     utxt,
+			SafeError: usafe,
+		})
+
+		// (e) Second refund exceeding remaining paid amount (3000 > remaining 2500) -> capped at 2500, full outputs + full credit act DB row.
 		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
 		refFile2 := filepath.Join(h.buyer.dir, "refund-2.json")
 		outRef2, _, rErr := runSettleDirect(h.buyer, settleIn{
 			dealID:            h.dealID,
 			status:            legSettled,
 			reverses:          paidOut.Digest,
-			secondRefundAfter: ref1Out.Digest,
+			secondRefundAfter: ref1cOut.Digest,
 			received:          3000,
 			receiveFee:        0,
 			hasReceived:       true,
@@ -1720,18 +2471,29 @@ func TestPinnedV1Settle(t *testing.T) {
 			Digest string `json:"digest"`
 		}
 		require.NoError(t, json.Unmarshal([]byte(outRef2), &ref2Out))
+		jcs2, sum2 := pg4RawJCS(t, []byte(pg4NormPath(outRef2, h.buyer.dir)))
+		rawRef2, fErr := os.ReadFile(refFile2)
+		require.NoError(t, fErr)
+		fJCS2, fSum2 := pg4RawJCS(t, rawRef2)
+		bookNow, err = h.buyer.session.ownBookV1(ctx, dNow)
+		require.NoError(t, err)
+		bJCS2, _ := pg4JCS(t, bookNow[len(bookNow)-1])
 		acts = pg4ActEvents(t, h.buyer.session, h.dealID)
 		require.Len(t, acts, 3)
-		fix.RefundAndReconcile = append(fix.RefundAndReconcile, pg4RefundReconcileCase{
-			Name:             "second_refund_capped_at_remaining",
-			Wrote:            true,
-			ActCount:         len(acts),
-			LastActAction:    acts[2].Event.Act.Action,
-			LastActDirection: acts[2].Event.Act.Direction,
-			LastActAmount:    *acts[2].Event.Act.AmountMinor,
-		})
+		rowRef2 := pg4RefundReconcileCase{
+			Name:          "second_refund_capped_at_remaining",
+			Wrote:         true,
+			StdoutJCS:     jcs2,
+			StdoutSHA256:  sum2,
+			OutFileJCS:    fJCS2,
+			OutFileSHA256: fSum2,
+			BookRecordJCS: bJCS2,
+			ActCount:      len(acts),
+		}
+		fillActRow(&rowRef2, h.buyer, h.dealID, acts[2])
+		fix.RefundAndReconcile = append(fix.RefundAndReconcile, rowRef2)
 
-		// Calling creditRefund again for ref1Out.Digest is a no-op (already credited).
+		// (f) Calling creditRefund directly for ref1Out.Digest is a no-op (already credited).
 		d, err := h.buyer.session.v1DealOf(ctx, h.dealID)
 		require.NoError(t, err)
 		book, err := h.buyer.session.ownBookV1(ctx, d)
@@ -1746,7 +2508,7 @@ func TestPinnedV1Settle(t *testing.T) {
 			ActCount: len(pg4ActEvents(t, h.buyer.session, h.dealID)),
 		})
 
-		// Simulate a stopped run where the payer leg was sealed on the book before CloseSend ran -> reconcileV1Settle closes the send!
+		// (g) Stopped run where payer leg was sealed on the book before CloseSend ran -> reconcileV1Settle closes the send.
 		_, err = h.buyer.session.db.ExecContext(ctx, `UPDATE deal_v1_sends SET leg_digest='' WHERE deal_id=? AND check_digest=?`, h.dealID, chkDigest)
 		require.NoError(t, err)
 		payerBody, ok := settleOf(book[1])
@@ -1760,14 +2522,15 @@ func TestPinnedV1Settle(t *testing.T) {
 			SendLeg: sendAfter.Leg,
 		})
 
-		// Simulate a stopped run where a settled refund leg was sealed on the book before its local credit act was stored -> reconcileV1Settle credits it!
+		// (h) Stopped run where ref2 was sealed on the book before its local credit act was stored -> reconcileV1Settle credits it with full DB row pinned.
 		_, err = h.buyer.session.db.ExecContext(ctx, `DELETE FROM deal_v1_events WHERE deal_id=? AND record_digest=?`, h.dealID, ref2Out.Digest)
 		require.NoError(t, err)
 		evsBefore, err := h.buyer.session.v1Events(ctx, h.dealID)
 		require.NoError(t, err)
-		ref2Body, ok := settleOf(book[3])
+		ref2Rec := book[len(book)-1]
+		ref2Body, ok := settleOf(ref2Rec)
 		require.True(t, ok)
-		evsAfter, recErr := h.buyer.session.reconcileV1Settle(ctx, h.dealID, book, evsBefore, book[3], ref2Body, ref2Out.Digest)
+		evsAfter, recErr := h.buyer.session.reconcileV1Settle(ctx, h.dealID, book, evsBefore, ref2Rec, ref2Body, ref2Out.Digest)
 		require.NoError(t, recErr)
 		var actsAfter []sealedEvent
 		for _, se := range evsAfter {
@@ -1776,16 +2539,15 @@ func TestPinnedV1Settle(t *testing.T) {
 			}
 		}
 		require.Len(t, actsAfter, 3)
-		fix.RefundAndReconcile = append(fix.RefundAndReconcile, pg4RefundReconcileCase{
-			Name:             "reconcile_credits_unrecorded_refund",
-			Wrote:            true,
-			ActCount:         len(actsAfter),
-			LastActAction:    actsAfter[2].Event.Act.Action,
-			LastActDirection: actsAfter[2].Event.Act.Direction,
-			LastActAmount:    *actsAfter[2].Event.Act.AmountMinor,
-		})
+		rowRecRef := pg4RefundReconcileCase{
+			Name:     "reconcile_credits_unrecorded_refund",
+			Wrote:    true,
+			ActCount: len(actsAfter),
+		}
+		fillActRow(&rowRecRef, h.buyer, h.dealID, actsAfter[2])
+		fix.RefundAndReconcile = append(fix.RefundAndReconcile, rowRecRef)
 
-		// reconcileV1Settle on a payer leg whose send row is missing -> ErrConflict.
+		// (i) reconcileV1Settle on a payer leg whose send row is missing -> ErrConflict.
 		_, err = h.buyer.session.db.ExecContext(ctx, `DELETE FROM deal_v1_sends WHERE deal_id=? AND check_digest=?`, h.dealID, chkDigest)
 		require.NoError(t, err)
 		_, missSendErr := h.buyer.session.reconcileV1Settle(ctx, h.dealID, book, evsAfter, book[1], payerBody, paidOut.Digest)
@@ -1800,9 +2562,30 @@ func TestPinnedV1Settle(t *testing.T) {
 	}
 
 	// 17. Real CLI `deal settle` end-to-end through `pg4RunCLI` (XDG_CONFIG_HOME) for both buyer (payer) and seller (payee with --preimage-file - on stdin).
-	// Note: CLI `runDeal` opens a fresh store whose `Now` reads `cli.Clock()` (wall clock), so sealed timestamps and record digests vary per run;
-	// we verify their format (Hex64 / RFC3339), normalize them, and pin all deterministic fields and stored DB/file invariants.
+	// Each wall-clock digest is cross-checked against the exact record stored in SQLite and/or carried in the written --out file before normalizing.
 	{
+		extractSettlementSummary := func(pushRaw []byte, lo, hi time.Time) (string, string) {
+			pg4RequireUniqueJSONKeys(t, pushRaw)
+			var push v1Push
+			require.NoError(t, json.Unmarshal(pushRaw, &push))
+			verified, vErr := xdealv1.VerifyBook(push.Record)
+			require.NoError(t, vErr)
+			dig, dErr := xdealv1.Digest(verified.Record)
+			require.NoError(t, dErr)
+			var pair struct {
+				Record map[string]json.RawMessage `json:"record"`
+			}
+			require.NoError(t, json.Unmarshal(push.Record, &pair))
+			var sm map[string]any
+			require.NoError(t, json.Unmarshal(pair.Record["settlement"], &sm))
+			obsStr, ok := sm["observed_at"].(string)
+			require.True(t, ok)
+			_, sm["observed_at"] = pg4CheckRFC3339InWindow(t, obsStr, lo, hi)
+			// terms_ref is a deterministic offer digest for this handshake.
+			smJCS, _ := pg4JCS(t, sm)
+			return dig, smJCS
+		}
+
 		h := pg4SetupV1Deal(t, "cli-e2e-settle", 4500, "USD", true, false, false, nil, nil)
 		chkDigest, chkID := pg4AddBuyerCheck(t, h, "pay", 4500, "USD", pg4SynthPayHash, false, "")
 		// Open seller intent so seller can seal Lightning preimage via CLI stdin.
@@ -1813,7 +2596,7 @@ func TestPinnedV1Settle(t *testing.T) {
 		)
 		require.NoError(t, sOpenErr)
 
-		// Buyer CLI --sent using checkID.
+		// Buyer CLI --sent using checkID -> verify printed `sent` digest equals stored DB act record_digest and send row!
 		sentOut, _, sentErr := pg4RunCLI(t, h.buyer, "", "settle", "--deal", h.dealID, "--check", chkID, "--sent", "--payment-ref-type", "ln.payment_hash")
 		require.NoError(t, sentErr)
 		var sentObj map[string]any
@@ -1821,35 +2604,60 @@ func TestPinnedV1Settle(t *testing.T) {
 		sentDig, ok := sentObj["sent"].(string)
 		require.True(t, ok)
 		require.True(t, cli.Hex64.MatchString(sentDig), "expected 64-hex sent digest")
+		dbBuyer, _, dErr := cli.SqliteConnection(h.buyer.session.p)
+		require.NoError(t, dErr)
+		var dbSentDig, dbSendRef string
+		var dbSendAmt int64
+		require.NoError(t, dbBuyer.QueryRowContext(ctx,
+			`SELECT e.record_digest, s.ref_value, s.amount_minor FROM deal_v1_sends s JOIN deal_v1_events e ON e.deal_id=s.deal_id AND e.n=s.event_n WHERE s.deal_id=? AND s.check_digest=?`,
+			h.dealID, chkDigest,
+		).Scan(&dbSentDig, &dbSendRef, &dbSendAmt))
+		require.NoError(t, dbBuyer.Close())
+		require.Equal(t, dbSentDig, sentDig, "printed sent digest must match stored act record_digest")
+		require.Equal(t, pg4SynthPayHash, dbSendRef)
+		require.Equal(t, int64(4500), dbSendAmt)
 		sentObj["sent"] = "<wall-clock-digest>"
 		sentJCS, _ := pg4JCS(t, sentObj)
 		fix.CLIEndToEnd = append(fix.CLIEndToEnd, pg4SettleCLICase{
-			Name:      "cli_buyer_sent",
-			StdoutJCS: sentJCS,
+			Name:                    "cli_buyer_sent",
+			StdoutJCS:               sentJCS,
+			BookRecordMatchesDigest: sentDig == dbSentDig,
 		})
 
-		// Buyer CLI --status settled.
+		// Buyer CLI --status settled -> verify printed `digest` equals BOTH pushed record digest AND deal_v1_sends.leg_digest!
 		cliOutFile := filepath.Join(h.buyer.dir, "cli-payer.json")
+		beforeAns := time.Now().UTC().Truncate(time.Second)
 		ansOut, _, ansErr := pg4RunCLIProfile(t, h.buyer.session.p, "", "settle", "--deal", h.dealID, "--check", chkDigest, "--status", "settled", "--out", cliOutFile)
+		afterAns := time.Now().UTC().Truncate(time.Second)
 		require.NoError(t, ansErr)
 		var ansObj map[string]any
 		require.NoError(t, json.Unmarshal([]byte(pg4NormPath(ansOut, h.buyer.dir)), &ansObj))
 		ansDig, ok := ansObj["digest"].(string)
 		require.True(t, ok)
 		require.True(t, cli.Hex64.MatchString(ansDig), "expected 64-hex settled digest")
-		ansObj["digest"] = "<wall-clock-digest>"
-		ansJCS, _ := pg4JCS(t, ansObj)
-		// Verify pushed file parses cleanly with valid unique JSON keys and expected leg fields.
 		pushedRaw, pErr := os.ReadFile(cliOutFile)
 		require.NoError(t, pErr)
-		pg4RequireUniqueJSONKeys(t, pushedRaw)
+		pushedDig, pushedSM := extractSettlementSummary(pushedRaw, beforeAns, afterAns)
+		require.Equal(t, pushedDig, ansDig, "printed digest must match written book record digest")
+		dbBuyer2, _, dErr := cli.SqliteConnection(h.buyer.session.p)
+		require.NoError(t, dErr)
+		var dbLegDig string
+		require.NoError(t, dbBuyer2.QueryRowContext(ctx, `SELECT leg_digest FROM deal_v1_sends WHERE deal_id=? AND check_digest=?`, h.dealID, chkDigest).Scan(&dbLegDig))
+		require.NoError(t, dbBuyer2.Close())
+		require.Equal(t, dbLegDig, ansDig, "printed digest must match closed send leg_digest")
+		ansObj["digest"] = "<wall-clock-digest>"
+		ansJCS, _ := pg4JCS(t, ansObj)
 		fix.CLIEndToEnd = append(fix.CLIEndToEnd, pg4SettleCLICase{
-			Name:      "cli_buyer_settled",
-			StdoutJCS: ansJCS,
+			Name:                    "cli_buyer_settled",
+			StdoutJCS:               ansJCS,
+			BookRecordMatchesDigest: ansDig == pushedDig && ansDig == dbLegDig,
+			SettlementSummaryJCS:    pushedSM,
 		})
 
-		// Seller CLI payee settled reading synthetic preimage from stdin (`--preimage-file -`).
+		// Seller CLI payee settled reading synthetic preimage from stdin (`--preimage-file -`) ->
+		// verify printed `digest` equals written book record digest and preimage is only in seller's journal!
 		cliPayeeOut := filepath.Join(h.seller.dir, "cli-payee.json")
+		beforePay := time.Now().UTC().Truncate(time.Second)
 		payOut, _, payErr := pg4RunCLI(t, h.seller, pg4SynthPreimage+"\n",
 			"settle", "--deal", h.dealID,
 			"--payment-ref-type", "ln.payment_hash", "--payment-ref", pg4SynthPayHash,
@@ -1857,6 +2665,7 @@ func TestPinnedV1Settle(t *testing.T) {
 			"--preimage-file", "-", "--received-to", pg4SynthNodeID,
 			"--out", cliPayeeOut,
 		)
+		afterPay := time.Now().UTC().Truncate(time.Second)
 		require.NoError(t, payErr)
 		require.NotContains(t, payOut, pg4SynthPreimage, "CLI stdout must never print preimage")
 		var payObj map[string]any
@@ -1864,12 +2673,13 @@ func TestPinnedV1Settle(t *testing.T) {
 		payDig, ok := payObj["digest"].(string)
 		require.True(t, ok)
 		require.True(t, cli.Hex64.MatchString(payDig))
-		payObj["digest"] = "<wall-clock-digest>"
-		payJCS, _ := pg4JCS(t, payObj)
 		payeePushRaw, pErr := os.ReadFile(cliPayeeOut)
 		require.NoError(t, pErr)
-		pg4RequireUniqueJSONKeys(t, payeePushRaw)
 		require.NotContains(t, string(payeePushRaw), pg4SynthPreimage, "CLI --out file must never carry preimage")
+		payeePushDig, payeeSM := extractSettlementSummary(payeePushRaw, beforePay, afterPay)
+		require.Equal(t, payeePushDig, payDig, "printed payee digest must match written book record digest")
+		payObj["digest"] = "<wall-clock-digest>"
+		payJCS, _ := pg4JCS(t, payObj)
 
 		// Verify proof landed in seller's DB journal.
 		dbChk, _, dErr := cli.SqliteConnection(h.seller.session.p)
@@ -1879,10 +2689,11 @@ func TestPinnedV1Settle(t *testing.T) {
 		require.NoError(t, dbChk.Close())
 		require.Equal(t, 1, proofCount)
 		fix.CLIEndToEnd = append(fix.CLIEndToEnd, pg4SettleCLICase{
-			Name:          "cli_seller_payee_stdin_preimage",
-			StdoutJCS:     payJCS,
-			OutHasPre:     strings.Contains(string(payeePushRaw), pg4SynthPreimage),
-			JournalProofs: proofCount,
+			Name:                    "cli_seller_payee_stdin_preimage",
+			StdoutJCS:               payJCS,
+			BookRecordMatchesDigest: payDig == payeePushDig,
+			SettlementSummaryJCS:    payeeSM,
+			JournalProofs:           proofCount,
 		})
 	}
 

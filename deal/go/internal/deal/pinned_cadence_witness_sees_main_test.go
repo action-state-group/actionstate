@@ -43,20 +43,24 @@ func TestPinnedCadenceWitnessSeesMain(t *testing.T) {
 
 	// Scheduled tick with budget = 1ms (< deliverFloor = 2s) -> zero network,
 	// exercises dealWitnessSees.
+	before1 := time.Now().UTC().Truncate(time.Second)
 	out1, err := p.session.tick(ctx, false, false, time.Millisecond)
+	after1 := time.Now().UTC().Truncate(time.Second)
 	require.NoError(t, err)
 	raw1, err := json.Marshal(out1)
 	require.NoError(t, err)
-	jcs1, sum1 := pg4MaskTopWallClock(t, raw1, "due")
+	jcs1, sum1, _ := pg4MaskTopWallClockWindow(t, raw1, before1.Add(5*time.Minute), after1.Add(5*time.Minute), "due")
 	fix.Cases = append(fix.Cases, pg4TickCase{Name: "scheduled_tick_witness_sees", OutputJCS: jcs1, OutputSHA256: sum1})
 
 	// On-demand stamp with budget = 1ms (< deliverFloor = 2s) -> zero network,
 	// exercises dealWitnessSeesNow.
+	before2 := time.Now().UTC().Truncate(time.Second)
 	out2, err := p.session.tick(ctx, true, true, time.Millisecond)
+	after2 := time.Now().UTC().Truncate(time.Second)
 	require.NoError(t, err)
 	raw2, err := json.Marshal(out2)
 	require.NoError(t, err)
-	jcs2, sum2 := pg4MaskTopWallClock(t, raw2, "due")
+	jcs2, sum2, _ := pg4MaskTopWallClockWindow(t, raw2, before2.Add(5*time.Minute), after2.Add(5*time.Minute), "due")
 	fix.Cases = append(fix.Cases, pg4TickCase{Name: "on_demand_tick_witness_sees_now", OutputJCS: jcs2, OutputSHA256: sum2})
 
 	pg4CompareMain(t, "cadence_witness_sees_main.json", pg4Marshal(t, fix))

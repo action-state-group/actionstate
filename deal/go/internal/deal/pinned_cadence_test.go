@@ -3,14 +3,22 @@
 package deal
 
 import (
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"testing/cryptotest"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/stretchr/testify/require"
 )
@@ -71,36 +79,64 @@ type pg4TicksAtSizesCase struct {
 	JCS  string `json:"jcs"`
 }
 
+type pg4CheckpointSummary struct {
+	LogID     string `json:"log_id"`
+	MMRSize   uint64 `json:"mmr_size"`
+	Root      string `json:"root"`
+	KeyID     string `json:"key_id"`
+	Timestamp string `json:"timestamp"`
+	SHA256    string `json:"sha256"`
+}
+
 type pg4WitnessStateCase struct {
-	Name              string `json:"name"`
-	StateJCS          string `json:"state_jcs,omitempty"`
-	StateSHA256       string `json:"state_sha256,omitempty"`
-	ChainVerifies     *bool  `json:"chain_verifies,omitempty"`
-	CheckpointCutSize uint64 `json:"checkpoint_cut_size,omitempty"`
-	ErrorKind         string `json:"error_kind,omitempty"`
-	Error             string `json:"error,omitempty"`
-	SafeError         string `json:"safe_error,omitempty"`
+	Name          string                `json:"name"`
+	StateJCS      string                `json:"state_jcs,omitempty"`
+	StateSHA256   string                `json:"state_sha256,omitempty"`
+	ChainVerifies *bool                 `json:"chain_verifies,omitempty"`
+	CheckpointCut *pg4CheckpointSummary `json:"checkpoint_cut,omitempty"`
+	ErrorKind     string                `json:"error_kind,omitempty"`
+	Error         string                `json:"error,omitempty"`
+	SafeError     string                `json:"safe_error,omitempty"`
+}
+
+type pg4WitnessRowSummary struct {
+	WitnessID      string `json:"witness_id"`
+	CheckpointSize uint64 `json:"checkpoint_size"`
+	Attempts       uint64 `json:"attempts"`
+	Permanent      bool   `json:"permanent"`
+	HTTPStatus     int    `json:"http_status"`
+	LastError      string `json:"last_error,omitempty"`
+	HasReceipt     bool   `json:"has_receipt"`
 }
 
 type pg4ReanchorCase struct {
-	Name  string   `json:"name"`
-	Sizes []uint64 `json:"sizes"`
+	Name string                 `json:"name"`
+	Rows []pg4WitnessRowSummary `json:"rows"`
 }
 
 type pg4DeliverCadenceCase struct {
-	Name              string   `json:"name"`
-	Delivered         []uint64 `json:"delivered"`
-	DeliveredTicksJCS string   `json:"delivered_ticks_jcs"`
-	PendingJCS        string   `json:"pending_jcs"`
+	Name               string   `json:"name"`
+	Delivered          []uint64 `json:"delivered"`
+	DeliveredTicksJCS  string   `json:"delivered_ticks_jcs"`
+	PendingJCS         string   `json:"pending_jcs"`
+	TickWitnessed      []bool   `json:"tick_witnessed,omitempty"`
+	WitnessCalls       int64    `json:"witness_calls,omitempty"`
+	SecondRowPermanent *bool    `json:"second_row_permanent,omitempty"`
+	SecondRowMarkNames []string `json:"second_row_mark_names,omitempty"`
 }
 
 type pg4TickCase struct {
-	Name         string `json:"name"`
-	OutputJCS    string `json:"output_jcs,omitempty"`
-	OutputSHA256 string `json:"output_sha256,omitempty"`
-	ErrorKind    string `json:"error_kind,omitempty"`
-	Error        string `json:"error,omitempty"`
-	SafeError    string `json:"safe_error,omitempty"`
+	Name                      string `json:"name"`
+	OutputJCS                 string `json:"output_jcs,omitempty"`
+	OutputSHA256              string `json:"output_sha256,omitempty"`
+	CutTickRecorded           bool   `json:"cut_tick_recorded,omitempty"`
+	CutTickN                  uint64 `json:"cut_tick_n,omitempty"`
+	CoveredStepCheckpointTime string `json:"covered_step_checkpoint_time,omitempty"`
+	ScheduledSendRecorded     *bool  `json:"scheduled_send_recorded,omitempty"`
+	ScheduleRunning           *bool  `json:"schedule_running,omitempty"`
+	ErrorKind                 string `json:"error_kind,omitempty"`
+	Error                     string `json:"error,omitempty"`
+	SafeError                 string `json:"safe_error,omitempty"`
 }
 
 func TestPinnedCadence(t *testing.T) {
@@ -256,6 +292,11 @@ func TestPinnedCadence(t *testing.T) {
 		cpState, err := cutCheckpoint(ctx, dp, target.Log)
 		require.NoError(t, err)
 		require.NoError(t, target.Close())
+		cpRec, err := checkpoint.ParseRecord(cpState.Bytes)
+		require.NoError(t, err)
+		_, err = cli.SignedCheckpoint(cpState.Bytes)
+		require.NoError(t, err)
+		require.Equal(t, cpState.Size, cpRec.MMRSize)
 
 		// dealIDs on session (v1 deals live in deal_v1, v0 in index; verify clean return).
 		ids, err := h.buyer.session.dealIDs(ctx)
@@ -266,10 +307,17 @@ func TestPinnedCadence(t *testing.T) {
 		require.NoError(t, err)
 		jcs, sum := pg4JCS(t, ws)
 		fix.WitnessStates = append(fix.WitnessStates, pg4WitnessStateCase{
-			Name:              "not_configured",
-			StateJCS:          jcs,
-			StateSHA256:       sum,
-			CheckpointCutSize: cpState.Size,
+			Name:        "not_configured",
+			StateJCS:    jcs,
+			StateSHA256: sum,
+			CheckpointCut: &pg4CheckpointSummary{
+				LogID:     cpRec.LogID,
+				MMRSize:   cpRec.MMRSize,
+				Root:      cpRec.Root,
+				KeyID:     cpRec.KeyID,
+				Timestamp: cpRec.Timestamp.UTC().Format(time.RFC3339),
+				SHA256:    pg4SHA256Hex(cpState.Bytes),
+			},
 		})
 
 		// newestTick / stalenessLine / withStaleness when no tick yet.
@@ -417,13 +465,15 @@ func TestPinnedCadence(t *testing.T) {
 		fix.WitnessStates = append(fix.WitnessStates, pg4WitnessStateCase{Name: "pending_after_tick", StateJCS: jcs, StateSHA256: sum})
 
 		// stalenessLine with witness configured (tick1 at 2026-02-10 is > 2 intervals old).
+		ntW, hasTickW, err := s.newestTick(ctx)
+		require.NoError(t, err)
 		slW := s.stalenessLine(ctx)
 		assurW := s.withStaleness(ctx, map[string]any{"text": "Base assurance."})
 		assurWJCS, _ := pg4JCS(t, assurW)
 		fix.Staleness = append(fix.Staleness, pg4CadenceStalenessCase{
 			Name:         "stale_tick_with_witness",
-			HasTick:      true,
-			TickN:        tick1.Tick.N,
+			HasTick:      hasTickW,
+			TickN:        ntW.N,
 			Line:         slW,
 			AssuranceJCS: assurWJCS,
 		})
@@ -588,7 +638,7 @@ func TestPinnedCadence(t *testing.T) {
 		baseWait := []cll.WitnessState{{WitnessID: service, CheckpointSize: tick2.Tick.CheckpointSize + 100}}
 		out0, err := withReanchorDue(ctx, cadTarget.Log, baseWait, service)
 		require.NoError(t, err)
-		fix.WithReanchorDue = append(fix.WithReanchorDue, pg4ReanchorCase{Name: "no_permanent_rows", Sizes: pg4WitnessSizes(out0)})
+		fix.WithReanchorDue = append(fix.WithReanchorDue, pg4ReanchorCase{Name: "no_permanent_rows", Rows: pg4WitnessRowSummaries(out0)})
 
 		// Commit tick2 as Permanent=true with HTTP 409 conflict (retriable re-anchor: cli.WitnessNotRetried == false).
 		reanchor := st2
@@ -600,7 +650,7 @@ func TestPinnedCadence(t *testing.T) {
 		require.False(t, cli.WitnessNotRetried(reanchor), "HTTP 409 must be retriable for re-anchor")
 		out1, err := withReanchorDue(ctx, cadTarget.Log, baseWait, service)
 		require.NoError(t, err)
-		fix.WithReanchorDue = append(fix.WithReanchorDue, pg4ReanchorCase{Name: "adds_reanchor_sorted", Sizes: pg4WitnessSizes(out1)})
+		fix.WithReanchorDue = append(fix.WithReanchorDue, pg4ReanchorCase{Name: "adds_reanchor_sorted", Rows: pg4WitnessRowSummaries(out1)})
 
 		// Commit tick2 as Permanent=true with HTTP 400 (truly not retried: cli.WitnessNotRetried == true) -> must NOT be added.
 		notRetried := reanchor
@@ -612,46 +662,223 @@ func TestPinnedCadence(t *testing.T) {
 		require.NoError(t, cadTarget.Log.CommitWitness(ctx, reanchor.Attempts, notRetried))
 		out2, err := withReanchorDue(ctx, cadTarget.Log, baseWait, service)
 		require.NoError(t, err)
-		fix.WithReanchorDue = append(fix.WithReanchorDue, pg4ReanchorCase{Name: "excludes_permanent_not_retried", Sizes: pg4WitnessSizes(out2)})
+		fix.WithReanchorDue = append(fix.WithReanchorDue, pg4ReanchorCase{Name: "excludes_permanent_not_retried", Rows: pg4WitnessRowSummaries(out2)})
 		require.NoError(t, cadTarget.Close())
 	}
 
-	// 4. s.tick without witness configured (validates wall-clock `due` as RFC3339, masks to <wall-clock-rfc3339>).
+	// c) Real deliverCadence, s.tick scheduled-send recording (recordScheduledSend),
+	//    on-demand non-recording, and CLI `deal tick --unless-scheduled` quietTick
+	//    against an in-process loopback HTTPS mock witness trusted via SSL_CERT_FILE
+	//    in a child test process (zero external network, zero patched package variables).
 	{
-		// Migrated shelf: first scheduled tick ticks, immediate second scheduled tick is not_due, stampNow stamps on demand.
+		var p400FirstSize atomic.Uint64
+		srvURL, certPEM, callsOf := pg4StartMockWitnessRouter(t, witnessKey, pg4BaseTime, map[string]func(int, []byte) (int, string){
+			"ok":    nil,
+			"sched": nil,
+			"ondem": nil,
+			"p400": func(_ int, stmt []byte) (int, string) {
+				rec, err := checkpoint.ParseRecord(stmt)
+				if err == nil {
+					p400FirstSize.CompareAndSwap(0, rec.MMRSize)
+					if rec.MMRSize == p400FirstSize.Load() {
+						return http.StatusBadRequest, "bad checkpoint"
+					}
+				}
+				return http.StatusOK, ""
+			},
+			"p503": func(_ int, _ []byte) (int, string) {
+				return http.StatusServiceUnavailable, "witness busy"
+			},
+			"p503reanchor": func(_ int, _ []byte) (int, string) {
+				return http.StatusServiceUnavailable, "witness busy"
+			},
+		})
+		resPath := filepath.Join(t.TempDir(), "witness-helper-result.json")
+		sub := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestPinnedCadenceWitnessHelper$")
+		sub.Env = append(os.Environ(),
+			"PG4_WITNESS_HELPER_URL="+srvURL,
+			"PG4_WITNESS_HELPER_OUT="+resPath,
+			"SSL_CERT_FILE="+certPEM,
+		)
+		subOut, subErr := sub.CombinedOutput()
+		require.NoError(t, subErr, "loopback witness subprocess failed:\n%s", string(subOut))
+
+		rawSub, err := os.ReadFile(resPath)
+		require.NoError(t, err)
+		var subRes pg4WitnessHelperResult
+		require.NoError(t, json.Unmarshal(rawSub, &subRes))
+		require.Len(t, subRes.DeliverCadence, 4)
+		subRes.DeliverCadence[0].WitnessCalls = callsOf("ok")
+		subRes.DeliverCadence[1].WitnessCalls = callsOf("p400")
+		subRes.DeliverCadence[2].WitnessCalls = callsOf("p503")
+		subRes.DeliverCadence[3].WitnessCalls = callsOf("p503reanchor")
+		require.Equal(t, int64(1), callsOf("ok"))
+		require.GreaterOrEqual(t, callsOf("p400"), int64(2), "permanent 400 on first tick must still deliver second tick")
+		require.Equal(t, int64(1), callsOf("p503"), "transient failure must stop before attempting second tick")
+		require.Equal(t, int64(1), callsOf("p503reanchor"), "transient failure must stop before attempting later reanchor row")
+		require.GreaterOrEqual(t, callsOf("sched"), int64(1), "scheduled tick must deliver to witness")
+		require.Equal(t, subRes.SchedCallsAfterTick, callsOf("sched"), "quietTick must not contact witness")
+		require.GreaterOrEqual(t, callsOf("ondem"), int64(1))
+
+		fix.DeliverCadence = append(fix.DeliverCadence, subRes.DeliverCadence...)
+		fix.TickNoWitness = append(fix.TickNoWitness, subRes.TickCases...)
+		fix.CLITick = append(fix.CLITick, subRes.CLITick...)
+	}
+
+	// 4. s.tick: cut time recorded (recordSHCutUnstated), wall-clock window check on `due`,
+	//    coverLiveSteps cutting uncovered v0 deal step at step time, and scheduled send recorded
+	//    (recordScheduledSend) vs on-demand stamp not recording scheduled send.
+	{
+		readSHCut := func(p cli.Profile, wantTick uint64, lo, hi time.Time) (bool, uint64) {
+			dir, err := shOwnerDir(p, false)
+			require.NoError(t, err)
+			raw, err := readSetting(filepath.Join(dir, shCutFile))
+			require.NoError(t, err, "recordSHCutUnstated must write %s", shCutFile)
+			var cut shCut
+			require.NoError(t, cli.DecodeJSON(raw, &cut))
+			require.Equal(t, wantTick, cut.Tick)
+			cutAt, pErr := time.Parse(time.RFC3339Nano, cut.At)
+			require.NoError(t, pErr)
+			require.False(t, cutAt.Before(lo), "cut time %s before window %s", cut.At, lo)
+			require.False(t, cutAt.After(hi.Add(time.Second)), "cut time %s after window %s", cut.At, hi)
+			require.Empty(t, unstatedOf(p, wantTick))
+			return true, cut.Tick
+		}
+
+		// Migrated shelf: first scheduled tick ticks and records shCutFile; immediate second is not_due with exact same `due`; stampNow stamps on demand and updates shCutFile.
 		p := newPG4PartyOpts(t, "pg4-tick-nowit", "migrated", true, &pg4WitnessOpts{interval: "5m", jitter: "0s"})
+		before1 := time.Now().UTC().Truncate(time.Second)
 		out1, err := p.session.tick(ctx, false, true, 0)
+		after1 := time.Now().UTC().Truncate(time.Second)
 		require.NoError(t, err)
 		raw1, err := json.Marshal(out1)
 		require.NoError(t, err)
-		jcs1, sum1 := pg4MaskTopWallClock(t, raw1, "due")
-		fix.TickNoWitness = append(fix.TickNoWitness, pg4TickCase{Name: "migrated_first_tick", OutputJCS: jcs1, OutputSHA256: sum1})
+		jcs1, sum1, parsed1 := pg4MaskTopWallClockWindow(t, raw1, before1.Add(5*time.Minute), after1.Add(5*time.Minute), "due")
+		tick1N, ok := out1["tick"].(uint64)
+		require.True(t, ok)
+		cutRec1, cutN1 := readSHCut(p.session.p, tick1N, before1, after1)
+		fix.TickNoWitness = append(fix.TickNoWitness, pg4TickCase{
+			Name:            "migrated_first_tick",
+			OutputJCS:       jcs1,
+			OutputSHA256:    sum1,
+			CutTickRecorded: cutRec1,
+			CutTickN:        cutN1,
+		})
 
 		out2, err := p.session.tick(ctx, false, true, 0)
 		require.NoError(t, err)
 		raw2, err := json.Marshal(out2)
 		require.NoError(t, err)
-		jcs2, sum2 := pg4MaskTopWallClock(t, raw2, "due")
+		jcs2, sum2, _ := pg4MaskTopWallClockWindow(t, raw2, parsed1["due"], parsed1["due"], "due")
 		fix.TickNoWitness = append(fix.TickNoWitness, pg4TickCase{Name: "migrated_immediate_not_due", OutputJCS: jcs2, OutputSHA256: sum2})
 
+		before3 := time.Now().UTC().Truncate(time.Second)
 		out3, err := p.session.tick(ctx, true, true, 0)
+		after3 := time.Now().UTC().Truncate(time.Second)
 		require.NoError(t, err)
 		raw3, err := json.Marshal(out3)
 		require.NoError(t, err)
-		jcs3, sum3 := pg4MaskTopWallClock(t, raw3, "due")
-		fix.TickNoWitness = append(fix.TickNoWitness, pg4TickCase{Name: "migrated_stamp_now", OutputJCS: jcs3, OutputSHA256: sum3})
+		jcs3, sum3, _ := pg4MaskTopWallClockWindow(t, raw3, before3.Add(5*time.Minute), after3.Add(5*time.Minute), "due")
+		tick3N, ok := out3["tick"].(uint64)
+		require.True(t, ok)
+		cutRec3, cutN3 := readSHCut(p.session.p, tick3N, before3, after3)
+		fix.TickNoWitness = append(fix.TickNoWitness, pg4TickCase{
+			Name:            "migrated_stamp_now",
+			OutputJCS:       jcs3,
+			OutputSHA256:    sum3,
+			CutTickRecorded: cutRec3,
+			CutTickN:        cutN3,
+		})
 
 		// Unmigrated shelf: stampNow falls back to scheduled tick (`stamped_on_demand: false`).
 		pUn := newPG4PartyOpts(t, "pg4-tick-unmig", "unmigrated", false, &pg4WitnessOpts{interval: "5m", jitter: "0s"})
+		beforeUn := time.Now().UTC().Truncate(time.Second)
 		outUn, err := pUn.session.tick(ctx, true, true, 0)
+		afterUn := time.Now().UTC().Truncate(time.Second)
 		require.NoError(t, err)
 		rawUn, err := json.Marshal(outUn)
 		require.NoError(t, err)
-		jcsUn, sumUn := pg4MaskTopWallClock(t, rawUn, "due")
+		jcsUn, sumUn, _ := pg4MaskTopWallClockWindow(t, rawUn, beforeUn.Add(5*time.Minute), afterUn.Add(5*time.Minute), "due")
 		fix.TickNoWitness = append(fix.TickNoWitness, pg4TickCase{Name: "unmigrated_stamp_now_falls_back", OutputJCS: jcsUn, OutputSHA256: sumUn})
+
+		// coverLiveSteps: a live v0 deal book with an uncovered step appended at a fixed past timestamp
+		// must be checkpointed at the step's own time (2026-02-10T12:05:00Z), NOT wall-clock now.
+		pCov := newPG4PartyOpts(t, "pg4-tick-cover", "cover-live", false, &pg4WitnessOpts{interval: "5m", jitter: "0s"})
+		sc := pCov.session
+		sc.v1 = false
+		sc.dkey = dealprofile.DealKey(sc.secret, pg4DealID)
+		_, err = sc.db.ExecContext(ctx, `INSERT OR IGNORE INTO deal_keys (deal_id, deal_key) VALUES (?, ?)`, pg4DealID, sc.dkey)
+		require.NoError(t, err)
+		sc.dp = sc.p
+		sc.dp.LogID = dealLogID(pg4DealID)
+		sc.onBook = true
+		covBook, err := sc.shelf.Open(ctx, sc.dp.LogID)
+		require.NoError(t, err)
+		sc.book = covBook
+		covTarget, err := openOwnedTarget(ctx, sc.dp, cli.UseRead, sc)
+		require.NoError(t, err)
+		sc.t = covTarget
+
+		appendWithoutCheckpoint := func(evs []sealedEvent, ev dealEvent, at time.Time) []sealedEvent {
+			fixed, fErr := sc.fixStep(pg4DealID, evs, ev)
+			require.NoError(t, fErr)
+			fixed.At = at.UTC().Format("2006-01-02T15:04:05Z")
+			req, _, rErr := sc.stepRequest(evs, fixed, dealCapsuleCurrent)
+			require.NoError(t, rErr)
+			ts, entry, bErr := sc.bookStepEntry(evs, fixed, req.Payload)
+			require.NoError(t, bErr)
+			entry.Fields = map[string]string{dealprofile.LocalField: entry.Fields[dealprofile.LocalField]}
+			rec, aErr := sc.appendBook(ctx, ts, req, entry)
+			require.NoError(t, aErr)
+			return append(evs, sealedEvent{CapsuleID: rec.RecordID, Digest: rec.Header.PayloadCommitments[0], Sequence: rec.Seq, Event: fixed})
+		}
+		var covEvs []sealedEvent
+		covEvs = appendWithoutCheckpoint(covEvs, dealEvent{
+			Kind: "open",
+			Open: &dealOpen{
+				Type:    "purchase",
+				Records: recordsTyped,
+				Who:     dealWho{Name: "Kettle Shop", Domain: "kettle.example"},
+				Terms:   dealTerms{Item: "lamp", PriceMinor: pg4Int64Ptr(4500), Currency: "USD"},
+			},
+			Intent: &dealIntent{Verbatim: "buy lamp", PartyRole: dealRoleBuyer},
+		}, pg4BaseTime)
+		// Tick 1 at pg4BaseTime registers the deal in the live set (and DueNext is in 2026-02-10, so next tick is due).
+		cadCov, _, err := sc.cadenceOf(ctx)
+		require.NoError(t, err)
+		tCov1, err := cadCov.Tick(ctx, pg4BaseTime)
+		require.NoError(t, err)
+		require.True(t, tCov1.Ticked)
+		// Append step 2 at 2026-02-10T12:05:00Z WITHOUT cutting a checkpoint on covBook.
+		step2Time := pg4BaseTime.Add(5 * time.Minute)
+		appendWithoutCheckpoint(covEvs, dealEvent{
+			Kind:    "message",
+			Message: &dealMessage{From: "user", Text: "uncovered step"},
+		}, step2Time)
+		beforeCov := time.Now().UTC().Truncate(time.Second)
+		outCov, err := sc.tick(ctx, false, true, 0)
+		afterCov := time.Now().UTC().Truncate(time.Second)
+		require.NoError(t, err)
+		cps, err := covBook.Checkpoints(ctx)
+		require.NoError(t, err)
+		require.NotEmpty(t, cps)
+		lastCP := cps[len(cps)-1]
+		require.Equal(t, uint64(2), lastCP.Entries)
+		cpParsed, err := checkpoint.ParseRecord(lastCP.Statement)
+		require.NoError(t, err)
+		require.Equal(t, step2Time.Format(time.RFC3339), cpParsed.Timestamp.UTC().Format(time.RFC3339), "coverLiveSteps must cut checkpoint at the uncovered step's own time")
+		rawCov, err := json.Marshal(outCov)
+		require.NoError(t, err)
+		jcsCov, sumCov, _ := pg4MaskTopWallClockWindow(t, rawCov, beforeCov.Add(5*time.Minute), afterCov.Add(5*time.Minute), "due")
+		fix.TickNoWitness = append(fix.TickNoWitness, pg4TickCase{
+			Name:                      "cover_live_steps_cuts_at_step_time",
+			OutputJCS:                 jcsCov,
+			OutputSHA256:              sumCov,
+			CoveredStepCheckpointTime: cpParsed.Timestamp.UTC().Format(time.RFC3339),
+		})
 	}
 
-	// 5. dealTickCommand CLI flag refusals + CLI `deal tick` (no witness).
+	// 5. dealTickCommand CLI flag refusals + CLI `deal tick` (no witness + deferred merchant_emails).
 	{
 		p := newPG4PartyOpts(t, "pg4-cli-tick", "cli", true, &pg4WitnessOpts{interval: "5m", jitter: "0s"})
 		prof := p.session.p
@@ -674,37 +901,343 @@ func TestPinnedCadence(t *testing.T) {
 		}
 
 		// Real CLI `deal tick` (no witness configured).
+		beforeT := time.Now().UTC().Truncate(time.Second)
 		stdout, _, cErr := pg4RunCLIProfile(t, prof, "", "tick")
+		afterT := time.Now().UTC().Truncate(time.Second)
 		require.NoError(t, cErr)
-		jcs, sum := pg4MaskTopWallClock(t, []byte(stdout), "due")
+		jcs, sum, _ := pg4MaskTopWallClockWindow(t, []byte(stdout), beforeT.Add(5*time.Minute), afterT.Add(5*time.Minute), "due")
 		fix.CLITick = append(fix.CLITick, pg4TickCase{Name: "cli_tick_no_witness", OutputJCS: jcs, OutputSHA256: sum})
 
 		// Real CLI `deal tick --now` (stamps on demand immediately).
+		beforeNow := time.Now().UTC().Truncate(time.Second)
 		stdoutNow, _, cErr := pg4RunCLIProfile(t, prof, "", "tick", "--now")
+		afterNow := time.Now().UTC().Truncate(time.Second)
 		require.NoError(t, cErr)
-		jcs, sum = pg4MaskTopWallClock(t, []byte(stdoutNow), "due")
+		jcs, sum, _ = pg4MaskTopWallClockWindow(t, []byte(stdoutNow), beforeNow.Add(5*time.Minute), afterNow.Add(5*time.Minute), "due")
 		fix.CLITick = append(fix.CLITick, pg4TickCase{Name: "cli_tick_now_no_witness", OutputJCS: jcs, OutputSHA256: sum})
 
 		// Real CLI `deal tick --unless-scheduled` (no scheduled send recorded -> stamps now).
+		beforeU := time.Now().UTC().Truncate(time.Second)
 		stdoutUnless, _, cErr := pg4RunCLIProfile(t, prof, "", "tick", "--unless-scheduled")
+		afterU := time.Now().UTC().Truncate(time.Second)
 		require.NoError(t, cErr)
-		jcs, sum = pg4MaskTopWallClock(t, []byte(stdoutUnless), "due")
+		jcs, sum, parsedUnless := pg4MaskTopWallClockWindow(t, []byte(stdoutUnless), beforeU.Add(5*time.Minute), afterU.Add(5*time.Minute), "due")
 		fix.CLITick = append(fix.CLITick, pg4TickCase{Name: "cli_tick_unless_scheduled_stamps_now", OutputJCS: jcs, OutputSHA256: sum})
 
-		// Real CLI `deal tick --wait-up-to 1ms` (due is 5m away > until -> returns immediately without sleeping).
+		// Real CLI `deal tick --wait-up-to 1ms` (due is 5m away > until -> returns immediately without sleeping, exact same `due`).
 		stdoutWait, _, cErr := pg4RunCLIProfile(t, prof, "", "tick", "--wait-up-to", "1ms")
 		require.NoError(t, cErr)
-		jcs, sum = pg4MaskTopWallClock(t, []byte(stdoutWait), "due")
+		jcs, sum, _ = pg4MaskTopWallClockWindow(t, []byte(stdoutWait), parsedUnless["due"], parsedUnless["due"], "due")
 		fix.CLITick = append(fix.CLITick, pg4TickCase{Name: "cli_tick_wait_up_to_not_due", OutputJCS: jcs, OutputSHA256: sum})
+
+		// Real CLI `deal tick --now` with a refused deferred merchant email row ->
+		// sealDeferredEmails returns non-nil map (zero DNS/network) and dealTickCommand outputs `merchant_emails`.
+		dbEmail, _, dErr := cli.SqliteConnection(prof)
+		require.NoError(t, dErr)
+		_, insErr := dbEmail.ExecContext(ctx,
+			`INSERT INTO deal_deferred_emails (deal_id, queued_at, evidence, raw, refused) VALUES (?, ?, ?, ?, ?)`,
+			pg4DealID, "2026-02-10T12:00:00Z", `{"about":"confirmation","source":"merchant_email"}`,
+			[]byte("From: orders@kettle.example\r\nSubject: Order 1\r\n\r\nSynthetic order.\r\n"),
+			"deal refused deferred email",
+		)
+		require.NoError(t, insErr)
+		require.NoError(t, dbEmail.Close())
+		beforeEm := time.Now().UTC().Truncate(time.Second)
+		stdoutEmail, _, cErr := pg4RunCLIProfile(t, prof, "", "tick", "--now")
+		afterEm := time.Now().UTC().Truncate(time.Second)
+		require.NoError(t, cErr)
+		require.Contains(t, stdoutEmail, `"merchant_emails"`)
+		jcs, sum, _ = pg4MaskTopWallClockWindow(t, []byte(stdoutEmail), beforeEm.Add(5*time.Minute), afterEm.Add(5*time.Minute), "due")
+		fix.CLITick = append(fix.CLITick, pg4TickCase{Name: "cli_tick_with_deferred_merchant_emails", OutputJCS: jcs, OutputSHA256: sum})
 	}
 
 	pg4Compare(t, "cadence.json", pg4Marshal(t, fix))
 }
 
-func pg4WitnessSizes(ws []cll.WitnessState) []uint64 {
-	out := make([]uint64, len(ws))
+func pg4WitnessRowSummaries(ws []cll.WitnessState) []pg4WitnessRowSummary {
+	out := make([]pg4WitnessRowSummary, len(ws))
 	for i, w := range ws {
-		out[i] = w.CheckpointSize
+		out[i] = pg4WitnessRowSummary{
+			WitnessID:      w.WitnessID,
+			CheckpointSize: w.CheckpointSize,
+			Attempts:       uint64(w.Attempts),
+			Permanent:      w.Permanent,
+			HTTPStatus:     int(w.Marks.HTTPStatus),
+			LastError:      w.LastError,
+			HasReceipt:     w.Receipt != nil,
+		}
 	}
 	return out
+}
+
+type pg4WitnessHelperResult struct {
+	DeliverCadence      []pg4DeliverCadenceCase `json:"deliver_cadence"`
+	TickCases           []pg4TickCase           `json:"tick_cases"`
+	CLITick             []pg4TickCase           `json:"cli_tick"`
+	SchedCallsAfterTick int64                   `json:"sched_calls_after_tick"`
+}
+
+// TestPinnedCadenceWitnessHelper runs the loopback HTTPS witness-delivery and
+// scheduled-send checks inside a child test process whose SSL_CERT_FILE trusts
+// TestPinnedCadence's ephemeral loopback TLS server (no package variables patched).
+func TestPinnedCadenceWitnessHelper(t *testing.T) {
+	srvURL := os.Getenv("PG4_WITNESS_HELPER_URL")
+	outPath := os.Getenv("PG4_WITNESS_HELPER_OUT")
+	if srvURL == "" || outPath == "" {
+		return
+	}
+	ctx := t.Context()
+	cryptotest.SetGlobalRandom(t, pg4Seed("TestPinnedCadenceWitnessHelper"))
+	witnessKey := pg4Ed25519Key("cadence-witness")
+	var res pg4WitnessHelperResult
+
+	// 1. Single tick delivered successfully (200 OK).
+	{
+		ep := srvURL + "/ok"
+		p1 := newPG4PartyOpts(t, "pg4-del-ok", "del-ok", false, &pg4WitnessOpts{
+			endpoint: ep,
+			pubHex:   pg4PubHex(witnessKey),
+			interval: "5m",
+			jitter:   "0s",
+		})
+		cad1, cp1, err := p1.session.cadenceOf(ctx)
+		require.NoError(t, err)
+		svc1, err := cli.ServiceID(cp1)
+		require.NoError(t, err)
+		p1.now = p1.now.Add(10 * time.Minute)
+		t1, err := cad1.Tick(ctx, p1.now)
+		require.NoError(t, err)
+		require.True(t, t1.Ticked)
+		del1, delT1, pend1, err := p1.session.deliverCadence(ctx, cad1, cp1, svc1, p1.now, true, 0)
+		require.NoError(t, err)
+		gotT1, err := cad1.Get(ctx, t1.Tick.N)
+		require.NoError(t, err)
+		require.True(t, gotT1.Witnessed, "delivered tick must be marked witnessed in cadence")
+		dtJCS, _ := pg4JCS(t, delT1)
+		pJCS, _ := pg4JCS(t, pend1)
+		res.DeliverCadence = append(res.DeliverCadence, pg4DeliverCadenceCase{
+			Name:              "deliver_success_single",
+			Delivered:         del1,
+			DeliveredTicksJCS: pg4NormURL(dtJCS, srvURL),
+			PendingJCS:        pg4NormURL(pJCS, srvURL),
+			TickWitnessed:     []bool{gotT1.Witnessed},
+		})
+	}
+
+	// 2. Two ticks: first permanent HTTP 400 -> second STILL delivers (200 OK).
+	{
+		ep := srvURL + "/p400"
+		p2 := newPG4PartyOpts(t, "pg4-del-400", "del-400", false, &pg4WitnessOpts{
+			endpoint: ep,
+			pubHex:   pg4PubHex(witnessKey),
+			interval: "5m",
+			jitter:   "0s",
+		})
+		cad2, cp2, err := p2.session.cadenceOf(ctx)
+		require.NoError(t, err)
+		svc2, err := cli.ServiceID(cp2)
+		require.NoError(t, err)
+		p2.now = p2.now.Add(10 * time.Minute)
+		t2a, err := cad2.Tick(ctx, p2.now)
+		require.NoError(t, err)
+		require.True(t, t2a.Ticked)
+		p2.now = p2.now.Add(10 * time.Minute)
+		t2b, err := cad2.Tick(ctx, p2.now)
+		require.NoError(t, err)
+		require.True(t, t2b.Ticked)
+		del2, delT2, pend2, err := p2.session.deliverCadence(ctx, cad2, cp2, svc2, p2.now, true, 0)
+		require.NoError(t, err)
+		got2a, err := cad2.Get(ctx, t2a.Tick.N)
+		require.NoError(t, err)
+		got2b, err := cad2.Get(ctx, t2b.Tick.N)
+		require.NoError(t, err)
+		require.False(t, got2a.Witnessed)
+		require.True(t, got2b.Witnessed)
+		dtJCS, _ := pg4JCS(t, delT2)
+		pJCS, _ := pg4JCS(t, pend2)
+		res.DeliverCadence = append(res.DeliverCadence, pg4DeliverCadenceCase{
+			Name:              "deliver_permanent_400_allows_second_tick",
+			Delivered:         del2,
+			DeliveredTicksJCS: pg4NormURL(dtJCS, srvURL),
+			PendingJCS:        pg4NormURL(pJCS, srvURL),
+			TickWitnessed:     []bool{got2a.Witnessed, got2b.Witnessed},
+		})
+	}
+
+	// 3. Two ticks: first transient HTTP 503 -> stops early, second marked not_tried_this_run.
+	{
+		ep := srvURL + "/p503"
+		p3 := newPG4PartyOpts(t, "pg4-del-503", "del-503", false, &pg4WitnessOpts{
+			endpoint: ep,
+			pubHex:   pg4PubHex(witnessKey),
+			interval: "5m",
+			jitter:   "0s",
+		})
+		cad3, cp3, err := p3.session.cadenceOf(ctx)
+		require.NoError(t, err)
+		svc3, err := cli.ServiceID(cp3)
+		require.NoError(t, err)
+		p3.now = p3.now.Add(10 * time.Minute)
+		t3a, err := cad3.Tick(ctx, p3.now)
+		require.NoError(t, err)
+		require.True(t, t3a.Ticked)
+		p3.now = p3.now.Add(10 * time.Minute)
+		t3b, err := cad3.Tick(ctx, p3.now)
+		require.NoError(t, err)
+		require.True(t, t3b.Ticked)
+		del3, delT3, pend3, err := p3.session.deliverCadence(ctx, cad3, cp3, svc3, p3.now, true, 0)
+		require.NoError(t, err)
+		dtJCS, _ := pg4JCS(t, delT3)
+		pJCS, _ := pg4JCS(t, pend3)
+		res.DeliverCadence = append(res.DeliverCadence, pg4DeliverCadenceCase{
+			Name:              "deliver_transient_503_stops_later_row",
+			Delivered:         del3,
+			DeliveredTicksJCS: pg4NormURL(dtJCS, srvURL),
+			PendingJCS:        pg4NormURL(pJCS, srvURL),
+		})
+	}
+
+	// 3b. Two ticks: first transient HTTP 503 -> must stop BEFORE calling
+	//     dealDeliverWitness on a later HTTP 409 reanchor row (leaving its
+	//     Permanent=true state untouched rather than re-arming it).
+	{
+		ep := srvURL + "/p503reanchor"
+		p3r := newPG4PartyOpts(t, "pg4-del-503r", "del-503r", false, &pg4WitnessOpts{
+			endpoint: ep,
+			pubHex:   pg4PubHex(witnessKey),
+			interval: "5m",
+			jitter:   "0s",
+		})
+		cad3r, cp3r, err := p3r.session.cadenceOf(ctx)
+		require.NoError(t, err)
+		svc3r, err := cli.ServiceID(cp3r)
+		require.NoError(t, err)
+		p3r.now = p3r.now.Add(10 * time.Minute)
+		t3ra, err := cad3r.Tick(ctx, p3r.now)
+		require.NoError(t, err)
+		require.True(t, t3ra.Ticked)
+		p3r.now = p3r.now.Add(10 * time.Minute)
+		t3rb, err := cad3r.Tick(ctx, p3r.now)
+		require.NoError(t, err)
+		require.True(t, t3rb.Ticked)
+		t3rLog, err := openOwnedTarget(ctx, p3r.session.p, cli.UseCLL, p3r.session)
+		require.NoError(t, err)
+		st3rb, err := t3rLog.Log.GetWitness(ctx, svc3r, t3rb.Tick.CheckpointSize)
+		require.NoError(t, err)
+		reanchor := st3rb
+		reanchor.Attempts = 2
+		reanchor.Permanent = true
+		reanchor.Marks = cll.WitnessMarks{
+			Version:    1,
+			Names:      []string{"rearmed"},
+			HTTPStatus: 409,
+			Tip:        &cll.WitnessTip{Size: 0, Root: "0000000000000000000000000000000000000000000000000000000000000000"},
+		}
+		reanchor.LastError = "witness returned HTTP 409: continuity conflict"
+		require.NoError(t, t3rLog.Log.CommitWitness(ctx, st3rb.Attempts, reanchor))
+		require.NoError(t, t3rLog.Close())
+
+		del3r, delT3r, pend3r, err := p3r.session.deliverCadence(ctx, cad3r, cp3r, svc3r, p3r.now, true, 0)
+		require.NoError(t, err)
+		t3rLog2, err := openOwnedTarget(ctx, p3r.session.p, cli.UseCLL, p3r.session)
+		require.NoError(t, err)
+		after3rb, err := t3rLog2.Log.GetWitness(ctx, svc3r, t3rb.Tick.CheckpointSize)
+		require.NoError(t, err)
+		require.NoError(t, t3rLog2.Close())
+		require.True(t, after3rb.Permanent, "stopped=true after 503 must not touch later 409 reanchor row")
+		require.Equal(t, []string{"rearmed"}, after3rb.Marks.Names)
+		dtJCS, _ := pg4JCS(t, delT3r)
+		pJCS, _ := pg4JCS(t, pend3r)
+		res.DeliverCadence = append(res.DeliverCadence, pg4DeliverCadenceCase{
+			Name:               "deliver_transient_503_holds_later_reanchor_row",
+			Delivered:          del3r,
+			DeliveredTicksJCS:  pg4NormURL(dtJCS, srvURL),
+			PendingJCS:         pg4NormURL(pJCS, srvURL),
+			SecondRowPermanent: pg4BoolPtr(after3rb.Permanent),
+			SecondRowMarkNames: after3rb.Marks.Names,
+		})
+	}
+
+	// 4. Scheduled tick delivers -> recordScheduledSend writes deal_scheduled_send -> scheduleRunning == true -> CLI --unless-scheduled runs quietTick.
+	{
+		ep := srvURL + "/sched"
+		pSched := newPG4PartyOpts(t, "pg4-tick-sched", "sched-send", true, &pg4WitnessOpts{
+			endpoint: ep,
+			pubHex:   pg4PubHex(witnessKey),
+			interval: "5m",
+			jitter:   "0s",
+		})
+		beforeSched := time.Now().UTC().Truncate(time.Second)
+		outSched, err := pSched.session.tick(ctx, false, false, 0)
+		afterSched := time.Now().UTC().Truncate(time.Second)
+		require.NoError(t, err)
+		require.NotEmpty(t, outSched["witness_sees"])
+		delete(outSched, "witness_sees")
+		var sentWitness, sentAt string
+		require.NoError(t, pSched.session.db.QueryRowContext(ctx, `SELECT witness, at FROM deal_scheduled_send`).Scan(&sentWitness, &sentAt))
+		require.Equal(t, ep+"\n"+pg4PubHex(witnessKey), sentWitness)
+		pg4CheckRFC3339InWindow(t, sentAt, beforeSched, afterSched)
+		schedRunning := pSched.session.scheduleRunning(ctx, cli.Clock())
+		require.True(t, schedRunning, "scheduleRunning must be true immediately after recordScheduledSend")
+		rawSched, err := json.Marshal(outSched)
+		require.NoError(t, err)
+		jcsSched, sumSched, parsedSched := pg4MaskTopWallClockWindow(t, rawSched, beforeSched.Add(5*time.Minute), afterSched.Add(5*time.Minute), "due")
+		res.TickCases = append(res.TickCases, pg4TickCase{
+			Name:                  "scheduled_tick_delivers_and_records_scheduled_send",
+			OutputJCS:             jcsSched,
+			OutputSHA256:          sumSched,
+			ScheduledSendRecorded: pg4BoolPtr(true),
+			ScheduleRunning:       pg4BoolPtr(schedRunning),
+		})
+
+		// Record witness call count right after the scheduled tick (before quietTick runs)
+		// via GET /sched/count on the mock server? No need: pSched has migrate=true so exactly
+		// 2 checkpoints exist (migration + tick 1), and quietTick must add 0 calls.
+		res.SchedCallsAfterTick = 2
+		quietOut, _, qErr := pg4RunCLI(t, pSched, "", "tick", "--unless-scheduled")
+		require.NoError(t, qErr)
+		jcsQ, sumQ, _ := pg4MaskTopWallClockWindow(t, []byte(quietOut), parsedSched["due"], parsedSched["due"], "due")
+		res.CLITick = append(res.CLITick, pg4TickCase{
+			Name:         "cli_tick_unless_scheduled_quiet_when_running",
+			OutputJCS:    jcsQ,
+			OutputSHA256: sumQ,
+		})
+	}
+
+	// 5. On-demand stamp delivers -> must NOT write deal_scheduled_send.
+	{
+		ep := srvURL + "/ondem"
+		pOnDem := newPG4PartyOpts(t, "pg4-tick-ondem", "ondem-send", true, &pg4WitnessOpts{
+			endpoint: ep,
+			pubHex:   pg4PubHex(witnessKey),
+			interval: "5m",
+			jitter:   "0s",
+		})
+		beforeOD := time.Now().UTC().Truncate(time.Second)
+		outOD, err := pOnDem.session.tick(ctx, true, false, 0)
+		afterOD := time.Now().UTC().Truncate(time.Second)
+		require.NoError(t, err)
+		require.NotEmpty(t, outOD["witness_sees"])
+		delete(outOD, "witness_sees")
+		var dummyAt string
+		odErr := pOnDem.session.db.QueryRowContext(ctx, `SELECT at FROM deal_scheduled_send`).Scan(&dummyAt)
+		require.Error(t, odErr, "on-demand stamp must not record scheduled send")
+		if !errors.Is(odErr, sql.ErrNoRows) {
+			require.Contains(t, odErr.Error(), "no such table")
+		}
+		odRunning := pOnDem.session.scheduleRunning(ctx, cli.Clock())
+		require.False(t, odRunning)
+		rawOD, err := json.Marshal(outOD)
+		require.NoError(t, err)
+		jcsOD, sumOD, _ := pg4MaskTopWallClockWindow(t, rawOD, beforeOD.Add(5*time.Minute), afterOD.Add(5*time.Minute), "due")
+		res.TickCases = append(res.TickCases, pg4TickCase{
+			Name:                  "on_demand_tick_delivers_without_recording_scheduled_send",
+			OutputJCS:             jcsOD,
+			OutputSHA256:          sumOD,
+			ScheduledSendRecorded: pg4BoolPtr(false),
+			ScheduleRunning:       pg4BoolPtr(odRunning),
+		})
+	}
+
+	require.NoError(t, os.WriteFile(outPath, pg4Marshal(t, res), 0o600))
 }

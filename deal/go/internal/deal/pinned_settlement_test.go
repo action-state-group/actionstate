@@ -44,15 +44,24 @@ type pg4SettlementNoteCase struct {
 	SafeError     string   `json:"safe_error,omitempty"`
 }
 
+type pg4PinnedSettlementLeg struct {
+	Label          string `json:"label"`
+	CapsuleJCS     string `json:"capsule_jcs"`
+	CapsuleSHA256  string `json:"capsule_sha256"`
+	EnvelopeSHA256 string `json:"envelope_sha256"`
+}
+
 type pg4V0SettlementCmdCase struct {
-	Name         string `json:"name"`
-	LegCount     int    `json:"leg_count,omitempty"`
-	ObjectCount  int    `json:"object_count,omitempty"`
-	StdoutJCS    string `json:"stdout_jcs,omitempty"`
-	StdoutSHA256 string `json:"stdout_sha256,omitempty"`
-	ErrorKind    string `json:"error_kind,omitempty"`
-	Error        string `json:"error,omitempty"`
-	SafeError    string `json:"safe_error,omitempty"`
+	Name         string                   `json:"name"`
+	LegCount     int                      `json:"leg_count,omitempty"`
+	ObjectCount  int                      `json:"object_count,omitempty"`
+	Legs         []pg4PinnedSettlementLeg `json:"legs,omitempty"`
+	Objects      map[string]string        `json:"objects,omitempty"`
+	StdoutJCS    string                   `json:"stdout_jcs,omitempty"`
+	StdoutSHA256 string                   `json:"stdout_sha256,omitempty"`
+	ErrorKind    string                   `json:"error_kind,omitempty"`
+	Error        string                   `json:"error,omitempty"`
+	SafeError    string                   `json:"safe_error,omitempty"`
 }
 
 func TestPinnedSettlement(t *testing.T) {
@@ -88,6 +97,8 @@ func TestPinnedSettlement(t *testing.T) {
 	deliveredDigest := pg4SHA256Hex(deliveredBytes)
 
 	x402Req := []byte(`{"scheme":"exact","network":"` + pg4X402Network + `","amount":"1500000","asset":"` + pg4X402Asset + `","payTo":"` + pg4X402PayTo + `","maxTimeoutSeconds":60,"extra":{"name":"USD Coin","version":"2"}}`)
+	x402UnknownAsset := "0x0000000000000000000000000000000000001234"
+	x402ReqUnknown := []byte(`{"scheme":"exact","network":"` + pg4X402Network + `","amount":"1500000","asset":"` + x402UnknownAsset + `","payTo":"` + pg4X402PayTo + `","maxTimeoutSeconds":60}`)
 	x402SettleOK := []byte(`{"success":true,"transaction":"` + pg4X402Tx + `","network":"` + pg4X402Network + `","payer":"` + pg4X402Payer + `"}`)
 	x402SettleFail := []byte(`{"success":false,"transaction":"` + pg4X402Tx + `","network":"` + pg4X402Network + `","payer":"` + pg4X402Payer + `"}`)
 	x402ReceiptBytes := []byte(`{"receipt_id":"rcpt-001","status":"issued"}`)
@@ -243,20 +254,25 @@ func TestPinnedSettlement(t *testing.T) {
 
 	// 3. settlementNoteEvent (both payment_received and delivered, x402 and Lightning, plus omitted --observed-at).
 	reqFile := pg4WriteTempFile(t, legDir, "x402-req.json", x402Req)
+	reqUnknownFile := pg4WriteTempFile(t, legDir, "x402-req-unknown.json", x402ReqUnknown)
 	settleOKFile := pg4WriteTempFile(t, legDir, "x402-settle-ok.json", x402SettleOK)
 	settleFailFile := pg4WriteTempFile(t, legDir, "x402-settle-fail.json", x402SettleFail)
 	receiptFile := pg4WriteTempFile(t, legDir, "x402-receipt.json", x402ReceiptBytes)
 	payloadFile := pg4WriteTempFile(t, legDir, "x402-payload.json", x402PayloadBytes)
 	lnInvFile := pg4WriteTempFile(t, legDir, "ln-inv.json", []byte(`{"bolt11":"lnbc5u1synthetic","payment_hash":"`+pg4SynthPayHash+`","payee":"`+pg4SynthNodeID+`","amount_msat":500000}`))
+	lnInvBadFile := pg4WriteTempFile(t, legDir, "ln-inv-bad.json", []byte(`{bad-json`))
 	lnTxOKFile := pg4WriteTempFile(t, legDir, "ln-tx-ok.json", []byte(`{"id":"tx-1","payment_hash":"`+pg4SynthPayHash+`","inbound":true,"amount_msat":495000,"fee_msat":5000,"status":"succeeded","settled_at_ms":1770724799000,"preimage":"`+pg4SynthPreimage+`"}`))
 	lnTxFailFile := pg4WriteTempFile(t, legDir, "ln-tx-fail.json", []byte(`{"id":"tx-2","payment_hash":"`+pg4SynthPayHash+`","inbound":true,"amount_msat":0,"fee_msat":0,"status":"failed","settled_at_ms":null}`))
+	lnTxPendingFile := pg4WriteTempFile(t, legDir, "ln-tx-pending.json", []byte(`{"id":"tx-3","payment_hash":"`+pg4SynthPayHash+`","inbound":true,"amount_msat":500000,"fee_msat":0,"status":"pending","settled_at_ms":null}`))
 	contentFile := pg4WriteTempFile(t, legDir, "delivered.txt", deliveredBytes)
 	proofFile := pg4WriteTempFile(t, legDir, "pod.txt", []byte("signed carrier proof of delivery"))
 
 	obsAt := "2026-02-10T12:00:00Z"
 	recordNote := func(name, kind string, flags map[string]string, maskObservedAt bool, candidateKeys ...string) {
 		cmd := newNoteCmd(flags, candidateKeys...)
+		before := time.Now().UTC().Truncate(time.Second)
 		ev, nErr := settlementNoteEvent(cmd, kind)
+		after := time.Now().UTC().Truncate(time.Second)
 		row := pg4SettlementNoteCase{Name: name}
 		if nErr != nil {
 			k, txt, safe := pg4ErrInfo(nErr)
@@ -269,7 +285,7 @@ func TestPinnedSettlement(t *testing.T) {
 				require.NoError(t, json.Unmarshal(ev.Evidence.Settlement, &sm))
 				obsStr, ok := sm["observed_at"].(string)
 				require.True(t, ok)
-				sm["observed_at"] = pg4CheckRFC3339UTC(t, obsStr)
+				_, sm["observed_at"] = pg4CheckRFC3339InWindow(t, obsStr, before, after)
 				masked, mErr := json.Marshal(sm)
 				require.NoError(t, mErr)
 				ev.Evidence.Settlement = masked
@@ -297,6 +313,9 @@ func TestPinnedSettlement(t *testing.T) {
 	recordNote("x402_unreadable_receipt", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "settle-response": settleOKFile, "requirements": reqFile, "receipt": filepath.Join(legDir, "missing.json")}, false)
 	recordNote("x402_valid_settled", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "settle-response": settleOKFile, "requirements": reqFile}, false)
 	recordNote("x402_valid_with_receipt_and_scale", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "settle-response": settleOKFile, "requirements": reqFile, "receipt": receiptFile, "asset-scale": "6"}, false)
+	recordNote("x402_unknown_asset_without_scale_refused", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "settle-response": settleOKFile, "requirements": reqUnknownFile}, false)
+	recordNote("x402_unknown_asset_with_scale_8_valid", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "settle-response": settleOKFile, "requirements": reqUnknownFile, "asset-scale": "8"}, false)
+	recordNote("x402_known_usdc_conflicting_scale_refused", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "settle-response": settleOKFile, "requirements": reqFile, "asset-scale": "8"}, false)
 	recordNote("x402_valid_failed", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "settle-response": settleFailFile, "requirements": reqFile}, false)
 	recordNote("x402_exact_scheme_receive_fee_refused", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "settle-response": settleOKFile, "requirements": reqFile, "receive-fee": "10"}, false)
 	recordNote("x402_omitted_observed_at_wall_clock", noteKindPaymentReceived, map[string]string{"terms": x402TermsPath, "settle-response": settleOKFile, "requirements": reqFile}, true)
@@ -309,6 +328,8 @@ func TestPinnedSettlement(t *testing.T) {
 	recordNote("ln_unreadable_transaction_refused", noteKindPaymentReceived, map[string]string{"terms": lnTermsPath, "observed-at": obsAt, "ln-invoice": lnInvFile, "ln-transaction": filepath.Join(legDir, "missing.json")}, false)
 	recordNote("ln_valid_settled", noteKindPaymentReceived, map[string]string{"terms": lnTermsPath, "observed-at": obsAt, "ln-invoice": lnInvFile, "ln-transaction": lnTxOKFile}, false)
 	recordNote("ln_valid_failed", noteKindPaymentReceived, map[string]string{"terms": lnTermsPath, "observed-at": obsAt, "ln-invoice": lnInvFile, "ln-transaction": lnTxFailFile}, false)
+	recordNote("ln_bad_tx_pending_refused", noteKindPaymentReceived, map[string]string{"terms": lnTermsPath, "observed-at": obsAt, "ln-invoice": lnInvFile, "ln-transaction": lnTxPendingFile}, false)
+	recordNote("ln_bad_invoice_json_refused", noteKindPaymentReceived, map[string]string{"terms": lnTermsPath, "observed-at": obsAt, "ln-invoice": lnInvBadFile, "ln-transaction": lnTxOKFile}, false)
 	recordNote("delivered_both_content_and_digest_refused", noteKindDelivered, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "content": contentFile, "content-digest": deliveredDigest}, false)
 	recordNote("delivered_missing_handoff_refused", noteKindDelivered, map[string]string{"terms": x402TermsPath, "observed-at": obsAt}, false)
 	recordNote("delivered_unreadable_content_refused", noteKindDelivered, map[string]string{"terms": x402TermsPath, "observed-at": obsAt, "content": filepath.Join(legDir, "missing.txt")}, false)
@@ -493,13 +514,14 @@ func TestPinnedSettlement(t *testing.T) {
 		return p, evs
 	}
 
-	// a) x402 payment_received + delivered on v0 deal -> dealSettlementLegs + CLI `deal settlement` agreed verdict.
+	// a) x402 payment_received (with receipt object) + delivered on v0 deal -> dealSettlementLegs + CLI `deal settlement` agreed verdict.
 	{
 		payEv, err := settlementNoteEvent(newNoteCmd(map[string]string{
 			"terms":           x402TermsPath,
 			"observed-at":     obsAt,
 			"settle-response": settleOKFile,
 			"requirements":    reqFile,
+			"receipt":         receiptFile,
 		}), noteKindPaymentReceived)
 		require.NoError(t, err)
 		delEv, err := settlementNoteEvent(newNoteCmd(map[string]string{
@@ -512,10 +534,28 @@ func TestPinnedSettlement(t *testing.T) {
 		p, evs := buildV0SellerDeal("v0-x402", pg4DealID, payEv, delEv)
 		ownLegs, ownObjs, lErr := p.session.dealSettlementLegs(ctx, evs)
 		require.NoError(t, lErr)
+		pinnedLegs := make([]pg4PinnedSettlementLeg, 0, len(ownLegs))
+		for _, leg := range ownLegs {
+			cJCS, cSum := pg4JCS(t, leg.Capsule)
+			pinnedLegs = append(pinnedLegs, pg4PinnedSettlementLeg{
+				Label:          leg.Label,
+				CapsuleJCS:     cJCS,
+				CapsuleSHA256:  cSum,
+				EnvelopeSHA256: pg4SHA256Hex(leg.Envelope),
+			})
+		}
+		pinnedObjs := make(map[string]string, len(ownObjs))
+		for d, oct := range ownObjs {
+			gotHash := pg4SHA256Hex(oct)
+			require.Equal(t, d, gotHash, "wrapped object digest must match its octets")
+			pinnedObjs[d] = gotHash
+		}
 		fix.V0LegsAndCommand = append(fix.V0LegsAndCommand, pg4V0SettlementCmdCase{
 			Name:        "deal_settlement_legs_x402",
 			LegCount:    len(ownLegs),
 			ObjectCount: len(ownObjs),
+			Legs:        pinnedLegs,
+			Objects:     pinnedObjs,
 		})
 
 		stdout, _, cErr := pg4RunCLI(t, p, "",

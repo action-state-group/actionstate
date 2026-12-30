@@ -31,7 +31,7 @@ Two intentional behavior/copy changes landed on `main` after `deal/go/v0.51.0` (
 
 ## Regenerating expected files
 
-Tests only read expected files during `go test`. Writing expected files is a separate command.
+During normal `go test` runs (with `PINNED_GROUP4_OUT` and `PINNED_GROUP4_MAIN_OUT` unset), the tests only read the committed expected files under `testdata/pinned/group4/` and never write them. Regenerating expected files is a separate command that sets `PINNED_GROUP4_OUT` (or `PINNED_GROUP4_MAIN_OUT`) to a separate output directory (refusing `testdata/pinned/group4/` itself), after which the generated files are copied into place explicitly.
 
 To regenerate the eight `deal/go/v0.51.0` expected files from the tag archive:
 
@@ -65,14 +65,14 @@ cp /tmp/pg4-main-out/*.json deal/go/internal/deal/testdata/pinned/group4/
 ## Synthetic data, randomness, and wall-clock notes
 
 - All keys, node IDs, payment hashes, and Lightning preimages are synthetic test values derived deterministically via `testing/cryptotest.SetGlobalRandom` and fixed SHA-256 seeds. No real key or real settlement preimage appears anywhere.
-- No package function variable is patched (`nomonkeypatch` clean) and no network request is made.
-- Values that read the wall clock (`cli.Clock()` / `dealDeliverNow()`) without an injectable parameter are checked for exact format and normalized in the expected JSON so runs are deterministic across time and timezones:
-  1. `deal_v1_settlement.go` (`runV1Settlement`): `as_of` — checked as UTC RFC3339 (`2006-01-02T15:04:05Z`), normalized to `<wall-clock-rfc3339>`.
-  2. `deal_settlement.go` (`settlementNoteEvent` when `--observed-at` is omitted): `observed_at` — checked as UTC RFC3339, normalized to `<wall-clock-rfc3339>` (explicit `--observed-at` cases are exact fixed bytes).
-  3. `deal_v1_settle.go` (`cashNotRecorded`): local time phrase via `cashWhen(w, at, cli.Clock())` — verified to contain the exact `cashWhen` value and normalized to `<local-cash-when>`.
-  4. `deal_v1_settle.go` via CLI (`dealSettleCommand` -> `runDeal` -> `dealStore` -> `Now: cli.Clock()`): `sent` and `digest` fields in `cli_end_to_end` depend on wall-clock `at` — verified as 64 lowercase hex (`cli.Hex64`) and normalized to `<wall-clock-digest>` (all direct `dealSession.settle` cases inject fixed `Now` via `dealapi.Config` and pin exact bytes and digests).
-  5. `deal_cadence.go` (`s.tick`, `deliverCadence`, `dealTickCommand`, `stalenessLine`): `due` timestamp from `cli.Clock()` — checked as UTC RFC3339 and normalized to `<wall-clock-rfc3339>`. Online witness-delivery branches inside `deliverCadence` (`dealDeliverWitness` HTTP requests) and the multi-tick sleep loop inside `dealTickCommand` (`dealSleep`) are not exercised offline without network or patching package variables.
+- No package function or package variable is patched (`nomonkeypatch` clean) and no external network request is made. Witness-delivery and scheduled-send tests in `TestPinnedCadence` run against an in-process loopback `httptest.NewTLSServer` trusted via `SSL_CERT_FILE` in a child test process (`TestPinnedCadenceWitnessHelper`), returning deterministic offline COSE_Sign1 receipts with the loopback origin normalized to `https://127.0.0.1:<port>`.
+- Values that read the wall clock (`cli.Clock()` / `dealDeliverNow()`) without an injectable parameter are checked for exact UTC RFC3339 format AND tight call-time window bounds (`[before, after]` or `[before+interval, after+interval]`, or exact equality with the prior tick's `due` on `not_due`) before normalizing in the expected JSON so runs are deterministic across time and timezones:
+  1. `deal_v1_settlement.go` (`runV1Settlement`): `as_of` — validated as UTC RFC3339 within `[before, after]`, normalized to `<wall-clock-rfc3339>`.
+  2. `deal_settlement.go` (`settlementNoteEvent` when `--observed-at` is omitted): `observed_at` — validated as UTC RFC3339 within `[before, after]`, normalized to `<wall-clock-rfc3339>` (explicit `--observed-at` cases are exact fixed bytes).
+  3. `deal_v1_settle.go` (`cashNotRecorded`): local past-date phrase — validated against an independent `"on " + local.Format("Jan 2, 2006") + " at " + local.Format("15:04")` computation (never calling `cashWhen`), then normalized to `<local-cash-when>`.
+  4. `deal_v1_settle.go` via CLI (`dealSettleCommand` -> `runDeal` -> `dealStore` -> `Now: cli.Clock()`): `sent` and `digest` in `cli_end_to_end` are cross-checked against the exact SQLite `deal_v1_events.record_digest`, `deal_v1_sends.leg_digest`, and `xdealv1.VerifyBook` record digest of the written `--out` file (with `observed_at` validated within `[before, after]`) before normalizing to `<wall-clock-digest>` (all direct `dealSession.settle` cases inject fixed `Now` via `dealapi.Config` and pin exact bytes and digests).
+  5. `deal_cadence.go` (`s.tick`, `deliverCadence`, `dealTickCommand`, `stalenessLine`): `due`, `shCutFile.At`, and `deal_scheduled_send.at` are validated within their call-time windows (and `not_due` / `quietTick` `due` for exact equality with the prior tick's `due`) before normalizing `due` to `<wall-clock-rfc3339>`. The multi-tick sleep loop inside `dealTickCommand` (`dealSleep`) is not exercised without waiting wall-clock minutes or patching package variables.
 
 ## Findings observed on `deal/go/v0.51.0` (and `main`, pinned as-is)
 
-- In `deal_v1_settle.go` (`settlePayee`), sealing a Lightning preimage proof (`--preimage-file`) calls `s.v1Step(in.dealID, events, ev, false)` -> `buildDealRecord` (`deal_profile.go:1001`), which indexes `events[0].Digest` and panics (`index out of range [0] with length 0`) if the seller has not sealed an opening/intent step in its journal first.
+- In `deal_v1_settle.go` (`settlePayee`), sealing a Lightning preimage proof (`--preimage-file`) calls `s.v1Step(in.dealID, events, ev, false)` -> `buildDealRecord` (`deal_profile.go:1001`), which indexes `events[0].Digest` and panics (`index out of range [0] with length 0`) if the seller has not sealed an opening/intent step in its journal first (tracked in actionstate#4258).
