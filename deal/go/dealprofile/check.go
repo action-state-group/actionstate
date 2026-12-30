@@ -358,6 +358,16 @@ func isIdentifierAt(path, s string) bool {
 		!scanTelephone.MatchString(s)
 }
 
+// A shop's refund and return sentences, copied into the offer
+// (actionstate#4323): in that one member a phone number, an email address and
+// any word are the shop's own and pass, within maxShopTerms characters. The
+// person's own known values are refused there as anywhere. Someone else's
+// number or address passes too: the reader cannot tell whose it is.
+const (
+	shopTermsMember = ".terms.conditions.refund_terms"
+	maxShopTerms    = 2000
+)
+
 // stagePersonalData refuses a raw phone number, email address or local-store
 // value anywhere in the record, a member name included.
 func stagePersonalData(doc any, localValues []string) error {
@@ -365,12 +375,16 @@ func stagePersonalData(doc any, localValues []string) error {
 	recordStrings(doc, "$", &strs)
 	for _, rs := range strs {
 		s := rs.s
+		shop := strings.HasSuffix(rs.path, shopTermsMember)
+		if shop && utf8.RuneCountInString(s) > maxShopTerms {
+			return stageErr(StagePersonalData, "refund terms longer than %d characters at %s", maxShopTerms, rs.path)
+		}
 		if scanExempt.MatchString(s) {
 			continue
 		}
 		hidden, refs := hideDigests(s), refCursor{spans: modelRefSpans(s)}
 		var phones [][]int
-		if !isIdentifierAt(rs.path, s) {
+		if !shop && !isIdentifierAt(rs.path, s) {
 			phones = scanPhone.FindAllStringIndex(hidden, -1)
 		}
 		for _, loc := range phones {
@@ -385,7 +399,7 @@ func stagePersonalData(doc any, localValues []string) error {
 				return stageErr(StagePersonalData, "raw phone number at %s", rs.path)
 			}
 		}
-		if scanEmail.MatchString(hideModelRefs(s)) {
+		if !shop && scanEmail.MatchString(hideModelRefs(s)) {
 			return stageErr(StagePersonalData, "raw email address at %s", rs.path)
 		}
 		low := foldCase.String(s)
@@ -484,6 +498,9 @@ func stageWording(doc any) error {
 	var strs []recordString
 	recordStrings(doc, "$", &strs)
 	for _, rs := range strs {
+		if strings.HasSuffix(rs.path, shopTermsMember) {
+			continue
+		}
 		for _, tok := range scanWords.Split(strings.ToLower(rs.s), -1) {
 			if bannedWords[tok] {
 				return stageErr(StageWording, "prohibited word %q at %s", tok, rs.path)

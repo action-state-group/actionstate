@@ -1,0 +1,1 @@
+- The record readers accept a shop's own refund sentences in `terms.conditions.refund_terms`, a phone number, an e-mail address or a word such as "fraudulent" included, up to 2000 characters (actionstate#4323). The person's own known values are still refused there, and every other condition is read as before. Known limit: someone else's number or address passes in this member.

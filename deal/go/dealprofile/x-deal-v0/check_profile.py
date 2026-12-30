@@ -610,8 +610,18 @@ def _is_identifier_at(path, s):
             and re.search(r"[0-9]", s) is not None and _TELEPHONE.match(s) is None)
 
 
+# A shop's refund and return sentences (actionstate#4323): in this one member
+# a phone number, an email address and any word pass, within the limit; the
+# person's own known values are refused there as anywhere.
+_SHOP_TERMS = ".terms.conditions.refund_terms"
+_MAX_SHOP_TERMS = 2000
+
+
 def stage_personal_data(rec, local_store_values=()):
     for path, s in _strings(rec):
+        shop = path.endswith(_SHOP_TERMS)
+        if shop and len(s) > _MAX_SHOP_TERMS:
+            raise StageError("personal_data", f"refund terms longer than {_MAX_SHOP_TERMS} characters at {path}")
         if _EXEMPT.match(s):
             continue
         # Digits inside a sha256 digest are not a phone number: each one becomes "_".
@@ -621,7 +631,7 @@ def stage_personal_data(rec, local_store_values=()):
         # or file name (PROFILE.md section 8); one that starts before the "@" or runs past it is not.
         refs = [m.span() for m in _AT_TOKEN.finditer(s) if _is_model_ref(m.group())]
         nxt = 0
-        phones = () if _is_identifier_at(path, s) else _PHONE.finditer(unhashed)
+        phones = () if shop or _is_identifier_at(path, s) else _PHONE.finditer(unhashed)
         for m in phones:
             while nxt < len(refs) and refs[nxt][1] < m.end():
                 nxt += 1
@@ -633,7 +643,7 @@ def stage_personal_data(rec, local_store_values=()):
                 continue
             if len(re.sub(r"\D", "", m.group())) >= 7:
                 raise StageError("personal_data", f"raw phone number at {path}")
-        if _EMAIL.search(_hide_model_refs(s)):
+        if not shop and _EMAIL.search(_hide_model_refs(s)):
             raise StageError("personal_data", f"raw email address at {path}")
         low = s.casefold()
         for raw in local_store_values:
@@ -649,6 +659,8 @@ _BANNED = {"scam", "scams", "scammer", "scammers", "scammy", "fraud", "frauds", 
 
 def stage_wording(rec):
     for path, s in _strings(rec):
+        if path.endswith(_SHOP_TERMS):
+            continue
         for tok in re.split(r"[^a-z]+", s.lower()):
             if tok in _BANNED:
                 raise StageError("wording", f"prohibited word {tok!r} at {path}")
