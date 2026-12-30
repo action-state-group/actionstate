@@ -169,7 +169,7 @@ func shopNumberLikeCard(payload []byte) error {
 	return nil
 }
 
-// shopNumberRefusal is refused, with the way out added for a shop's number
+// shopNumberRefusal is refused, with what is missing added for a shop's number
 // that reads as a phone number while the deal holds no cart.
 func shopNumberRefusal(refused error, se *dealprofile.StageError, events []sealedEvent) error {
 	if se == nil || !strings.HasPrefix(se.Detail, "raw phone number") {
@@ -180,7 +180,7 @@ func shopNumberRefusal(refused error, se *dealprofile.StageError, events []seale
 		e := se.Event.Evidence
 		return e != nil && e.Wrapped != nil && e.Wrapped.Type == shopTypeCart
 	}) {
-		return cli.InputError(refused.Error() + ". If it is from this shop's cart, run `deal shop seal` first")
+		return cli.InputError(refused.Error() + ". The deal holds no cart of the shop that shows it is its article number (deal shop seal ties the shop's kept answers to the deal)")
 	}
 	return refused
 }
