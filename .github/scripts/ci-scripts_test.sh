@@ -325,7 +325,7 @@ cp "$wc/terms.json" "$wc/repo/terms.json" && wc_git add . && wc_git commit -qm c
 wc_case "pre-push word check: a list file inside the repository is refused" 1 'outside the repository' \
   LEAK_LINT_TERMS_FILE="$wc/repo/terms.json"
 rm -rf "$wc"
-check_plan "pre-push: a Go file runs antislop (actionstate#4279)" 'antislop: base=$(git merge-base HEAD origin/main) && python3 scripts/antislop.py check --base "$base"' judge/go/x.go
+check_plan "pre-push: a Go file runs antislop (actionstate#4279)" 'antislop: base=$(git merge-base HEAD origin/main) && python3 scripts/antislop.py check --base "$base" && bash scripts/check-moved-paths.sh && bash scripts/check-module-paths.sh' judge/go/x.go
 check_plan "pre-push: antislop's baseline alone runs antislop" 'antislop: ' scripts/antislop-baseline.json
 prepush_plan "pre-push: the judge module's own checks run before what its change only reaches" \
   'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check|antislop' judge/go/x.go
@@ -549,6 +549,8 @@ pp=$(mktemp -d)
   cp "$here/../../scripts/find-chrome.sh" "$r/scripts/"
   # The antislop step runs on any Go change; the real floor is antislop.yml's and scripts/test_antislop.py's to test.
   printf 'print("antislop: stub")\n' > "$r/scripts/antislop.py"
+  printf 'true\n' > "$r/scripts/check-moved-paths.sh"
+  printf 'true\n' > "$r/scripts/check-module-paths.sh"
   cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$here/helper-tests-changed.sh" "$r/.github/scripts/"
   cp "$here/../../plugin/go/scripts/test.sh" "$r/plugin/go/scripts/"
   gov=$(awk '$1 == "go" { print $2 }' "$here/../../test/interop/go.mod")
