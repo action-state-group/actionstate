@@ -1426,7 +1426,7 @@
     "name": "limits",
     "type": {
      "ptr": {
-      "struct": "dealprofile.ApprovalBodyLimits"
+      "struct": "dealprofile/xdealv1.ApprovalLimits"
      }
     },
     "omitzero": true
@@ -1434,6 +1434,20 @@
    {
     "name": "nonce",
     "type": "string"
+   }
+  ],
+  "dealprofile/xdealv1.ApprovalLimits": [
+   {
+    "name": "previous",
+    "type": {
+     "struct": "dealprofile/xdealv1.LimitSet"
+    }
+   },
+   {
+    "name": "new",
+    "type": {
+     "struct": "dealprofile/xdealv1.LimitSet"
+    }
    }
   ],
   "dealprofile/xdealv1.AskAddress": [
@@ -2031,12 +2045,65 @@
      }
     },
     "omitzero": true
+   },
+   {
+    "name": "sharing",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.SharingLimit"
+     }
+    },
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.JournalPin": [
    {
     "name": "root",
     "type": "string"
+   }
+  ],
+  "dealprofile/xdealv1.LimitSet": [
+   {
+    "name": "max_total_minor",
+    "type": {
+     "ptr": "int64"
+    },
+    "omitzero": true
+   },
+   {
+    "name": "bounds_commitment",
+    "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "allowed",
+    "type": {
+     "slice": "string"
+    },
+    "omitzero": true
+   },
+   {
+    "name": "ordered_representations",
+    "type": {
+     "slice": "string"
+    },
+    "omitzero": true
+   },
+   {
+    "name": "delegated",
+    "type": {
+     "slice": "string"
+    },
+    "omitzero": true
+   },
+   {
+    "name": "sharing",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.SharingLimit"
+     }
+    },
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.Messages": [
@@ -3159,6 +3226,24 @@
     "type": {
      "struct": "dealprofile/xdealv1.Date"
     }
+   }
+  ],
+  "dealprofile/xdealv1.SharingLimit": [
+   {
+    "name": "who",
+    "type": {
+     "struct": "dealprofile/xdealv1.Party"
+    }
+   },
+   {
+    "name": "what",
+    "type": {
+     "slice": "string"
+    }
+   },
+   {
+    "name": "latest",
+    "type": "string"
    }
   ],
   "dealprofile/xdealv1.StartResult": [

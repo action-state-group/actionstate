@@ -1,0 +1,2 @@
+- x-deal-v1: the sharing limit (`sharing` on an intent and on the limit sets of a `confirm_limits`) is read and checked in Go, Rust and Python. Nothing writes it yet (#3416).
+- Go: `xdealv1.ApprovalBody` has its own `Limits` (`*xdealv1.ApprovalLimits`) over v0's; a caller that set the embedded `dealprofile.ApprovalBody.Limits` sets this one instead.

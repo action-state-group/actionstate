@@ -236,6 +236,72 @@ fn intent_of(r: &Record) -> Option<&IntentBody> {
     }
 }
 
+fn sharing_of(r: &Record) -> Option<&[SharingLimit]> {
+    match &r.body {
+        Body::Intent(b) => b.sharing.as_deref(),
+        _ => None,
+    }
+}
+
+/// Whether the instant `a` is later than `b`; an unreadable one is.
+fn after(a: &str, b: &str) -> bool {
+    match (super::gotime::parse(a), super::gotime::parse(b)) {
+        (Ok(a), Ok(b)) => a > b,
+        _ => true,
+    }
+}
+
+/// A list as a person confirmed or first set it; one with nothing in it is
+/// `None` (Go `statedSharing`).
+fn stated_sharing(list: Option<&[SharingLimit]>) -> Option<Vec<SharingLimit>> {
+    list.filter(|l| !l.is_empty()).map(<[_]>::to_vec)
+}
+
+/// The part of `asked` inside `limits` (Go `sharingWithin`); `None` is
+/// nothing.
+fn sharing_within(
+    limits: Option<&[SharingLimit]>,
+    asked: Option<&[SharingLimit]>,
+) -> Option<Vec<SharingLimit>> {
+    let mut out: Vec<SharingLimit> = Vec::new();
+    for a in asked.unwrap_or_default() {
+        for l in limits.unwrap_or_default() {
+            let what: Vec<String> = a
+                .what
+                .iter()
+                .filter(|w| l.what.contains(w))
+                .cloned()
+                .collect();
+            if a.who != l.who || what.is_empty() {
+                continue;
+            }
+            let latest = if after(&a.latest, &l.latest) {
+                &l.latest
+            } else {
+                &a.latest
+            };
+            let one = SharingLimit {
+                who: a.who.clone(),
+                what,
+                latest: latest.clone(),
+            };
+            if !out.contains(&one) {
+                out.push(one);
+            }
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// Whether one item of `limits` covers `entry`.
+fn inside_sharing(entry: &SharingLimit, limits: Option<&[SharingLimit]>) -> bool {
+    limits.unwrap_or_default().iter().any(|l| {
+        l.who == entry.who
+            && !after(&entry.latest, &l.latest)
+            && entry.what.iter().all(|w| l.what.contains(w))
+    })
+}
+
 fn walk_journal(journal: &[Record]) -> Result<JournalWalk, Error> {
     let mut w = JournalWalk {
         digests: Vec::new(),
@@ -324,7 +390,7 @@ fn walk_journal(journal: &[Record]) -> Result<JournalWalk, Error> {
                         }
                     }
                 }
-                lim.narrow(intent_of(r));
+                lim.narrow(intent_of(r), sharing_of(r));
                 if first_intent.is_none() {
                     first_intent = Some(i);
                 }
@@ -360,7 +426,8 @@ fn walk_journal(journal: &[Record]) -> Result<JournalWalk, Error> {
                         .iter()
                         .any(|k| k.block.record_type == TYPE_INTENT);
                     let late = confirmed.get(&j).copied().unwrap_or(false) || replaced;
-                    lim.confirm(&b, prop, late).map_err(bad)?;
+                    lim.confirm(v1, prop, sharing_of(&journal[j]), late)
+                        .map_err(bad)?;
                     if b.proceed && !late {
                         confirmed.insert(j, true);
                         confirmations.push(i);
@@ -445,10 +512,12 @@ struct Limits {
     delegated: Vec<String>,
     bounds: String,
     bounds_known: bool,
+    /// What the agent may promise to share; `None` is nothing.
+    sharing: Option<Vec<SharingLimit>>,
 }
 
 impl Limits {
-    fn narrow(&mut self, b: Option<&IntentBody>) {
+    fn narrow(&mut self, b: Option<&IntentBody>, sharing: Option<&[SharingLimit]>) {
         let Some(b) = b else { return };
         if !self.seen {
             self.seen = true;
@@ -458,7 +527,13 @@ impl Limits {
             self.max_total = b.max_total_minor;
             self.delegated = b.delegated.clone().unwrap_or_default();
             self.bounds = b.bounds_commitment.clone().unwrap_or_default();
+            self.sharing = stated_sharing(sharing);
             return;
+        }
+        // A later intent with no sharing member keeps the limit; one with it
+        // only narrows.
+        if sharing.is_some() {
+            self.sharing = sharing_within(self.sharing.as_deref(), sharing);
         }
         if let Some(m) = b.max_total_minor {
             if self.max_total.is_none_or(|cur| m < cur) {
@@ -512,10 +587,12 @@ impl Limits {
 
     fn confirm(
         &mut self,
-        b: &V0ApprovalBody,
+        v1: &ApprovalBody,
         prop: Option<&IntentBody>,
+        asked_sharing: Option<&[SharingLimit]>,
         late: bool,
     ) -> Result<(), String> {
+        let b = &v1.v0;
         if late {
             if b.proceed {
                 return Err("a proposal replaced by a later intent, or already confirmed, cannot be confirmed (proceed must be false)".into());
@@ -531,7 +608,8 @@ impl Limits {
         if !same_json(
             &self.without_unknown_bounds(limits.previous.clone()),
             &self.in_force(),
-        ) {
+        ) || v1.previous_sharing != self.sharing
+        {
             return Err("limits.previous is not the limits in force".into());
         }
         let mut next = self.in_force();
@@ -562,7 +640,11 @@ impl Limits {
         if prop_bounds.is_empty() {
             got = self.without_unknown_bounds(got);
         }
-        if !same_json(&got, &next) {
+        let next_sharing = match asked_sharing {
+            Some(asked) => stated_sharing(Some(asked)),
+            None => self.sharing.clone(),
+        };
+        if !same_json(&got, &next) || v1.new_sharing != next_sharing {
             return Err("limits.new is not what the intent proposed".into());
         }
         let more = (prop.max_total_minor.is_some()
@@ -577,7 +659,11 @@ impl Limits {
                     .iter()
                     .all(|a| self.allowed.contains(a)))
             || (!prop_bounds.is_empty() && prop_bounds != self.bounds)
-            || !added.is_empty();
+            || !added.is_empty()
+            || asked_sharing
+                .unwrap_or_default()
+                .iter()
+                .any(|a| !inside_sharing(a, self.sharing.as_deref()));
         if !more {
             return Err(
                 "the intent asks for no higher limit and no new action: nothing to confirm".into(),
@@ -588,6 +674,7 @@ impl Limits {
         self.set = next.allowed.is_some();
         self.delegated = next.delegated.clone().unwrap_or_default();
         self.bounds = limits.new.bounds_commitment.clone().unwrap_or_default();
+        self.sharing = next_sharing;
         self.bounds_known = true;
         Ok(())
     }

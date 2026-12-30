@@ -147,10 +147,17 @@ func typeRef(t reflect.Type) any {
 }
 
 // fields are a struct's JSON members in field order, an embedded struct's
-// in its place (Go promotes them). A name given twice is refused: Go's
-// dominance rules are not reproduced.
+// in its place (Go promotes them). A member the struct names itself hides
+// the embedded one, as in Go; any other name given twice is refused.
 func typeFields(t reflect.Type) []typeField {
 	out := []typeField{}
+	own := map[string]bool{}
+	for i := range t.NumField() {
+		if f := t.Field(i); !f.Anonymous && f.IsExported() {
+			name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+			own[name] = true
+		}
+	}
 	for i := range t.NumField() {
 		f := t.Field(i)
 		tag := f.Tag.Get("json")
@@ -159,7 +166,11 @@ func typeFields(t reflect.Type) []typeField {
 		}
 		name, opts, _ := strings.Cut(tag, ",")
 		if f.Anonymous && name == "" {
-			out = append(out, typeFields(f.Type)...)
+			for _, e := range typeFields(f.Type) {
+				if !own[e.Name] {
+					out = append(out, e)
+				}
+			}
 			continue
 		}
 		if name == "" {

@@ -301,6 +301,8 @@ type journalWalk struct {
 	// intentAt is, for each standing-intent approval, the first intent of
 	// the journal before it.
 	intentAt map[int]int
+	// sharing is the sharing limit in force at the end.
+	sharing []SharingLimit
 }
 
 func walkJournal(journal []Record) (*journalWalk, error) {
@@ -378,7 +380,7 @@ func walkJournal(journal []Record) (*journalWalk, error) {
 					return nil, bad("asked_option names no option of the latest options step")
 				}
 			}
-			lim.narrow(intentV0(r.Body))
+			lim.narrow(intentV0(r.Body), intentSharing(r.Body))
 			if firstIntent < 0 {
 				firstIntent = i
 			}
@@ -413,7 +415,7 @@ func walkJournal(journal []Record) (*journalWalk, error) {
 					return nil, err
 				}
 				prop := intentV0(journal[j].Body)
-				if err := lim.confirm(b, prop, confirmed[j] || intentBetween(journal, j, i)); err != nil {
+				if err := lim.confirm(v1, prop, intentSharing(journal[j].Body), confirmed[j] || intentBetween(journal, j, i)); err != nil {
 					return nil, bad("%v", err)
 				}
 				if b.Proceed && !confirmed[j] && !intentBetween(journal, j, i) {
@@ -465,6 +467,7 @@ func walkJournal(journal []Record) (*journalWalk, error) {
 			}
 		}
 	}
+	w.sharing = lim.sharing
 	return w, nil
 }
 
@@ -531,9 +534,11 @@ type limits struct {
 	delegated   []string
 	bounds      string
 	boundsKnown bool
+	// sharing is what the agent may promise to share; none is nothing.
+	sharing []SharingLimit
 }
 
-func (l *limits) narrow(b *dealprofile.IntentBody) {
+func (l *limits) narrow(b *dealprofile.IntentBody, sharing []SharingLimit) {
 	if b == nil {
 		return
 	}
@@ -541,7 +546,13 @@ func (l *limits) narrow(b *dealprofile.IntentBody) {
 		l.seen, l.boundsKnown = true, true
 		l.allowed, l.set, l.maxTotal = slices.Clone(b.Allowed), b.Allowed != nil, b.MaxTotalMinor
 		l.delegated, l.bounds = slices.Clone(b.Delegated), b.BoundsCommitment
+		l.sharing = statedSharing(sharing)
 		return
+	}
+	// A later intent with no sharing member keeps the limit; one with it
+	// only narrows.
+	if sharing != nil {
+		l.sharing = sharingWithin(l.sharing, sharing)
 	}
 	if b.MaxTotalMinor != nil && (l.maxTotal == nil || *b.MaxTotalMinor < *l.maxTotal) {
 		l.maxTotal = b.MaxTotalMinor
@@ -569,8 +580,8 @@ func (l *limits) allows(action string) bool { return !l.set || slices.Contains(l
 
 // inForce is the limits in force as a confirmation's limits.previous states
 // them.
-func (l *limits) inForce() dealprofile.LimitSet {
-	out := dealprofile.LimitSet{MaxTotalMinor: l.maxTotal, Allowed: l.allowedOrNil()}
+func (l *limits) inForce() LimitSet {
+	out := LimitSet{LimitSet: dealprofile.LimitSet{MaxTotalMinor: l.maxTotal, Allowed: l.allowedOrNil()}, Sharing: l.sharing}
 	if len(l.delegated) > 0 {
 		out.Delegated = l.delegated
 	}
@@ -594,7 +605,7 @@ func (l *limits) withoutUnknownBounds(set dealprofile.LimitSet) dealprofile.Limi
 // already confirmed) does not proceed and changes nothing; otherwise it
 // proceeds, its limits.previous are the limits in force, its limits.new
 // are what the proposal asked, and the proposal asks for more.
-func (l *limits) confirm(b *dealprofile.ApprovalBody, prop *dealprofile.IntentBody, late bool) error {
+func (l *limits) confirm(b *ApprovalBody, prop *dealprofile.IntentBody, asked []SharingLimit, late bool) error {
 	if late {
 		if b.Proceed {
 			return fmt.Errorf("a proposal replaced by a later intent, or already confirmed, cannot be confirmed (proceed must be false)")
@@ -607,7 +618,9 @@ func (l *limits) confirm(b *dealprofile.ApprovalBody, prop *dealprofile.IntentBo
 	if b.Limits == nil || prop == nil {
 		return fmt.Errorf("a confirmation states the limits it replaces and puts in force")
 	}
-	if !sameJSON(l.withoutUnknownBounds(b.Limits.Previous), l.inForce()) {
+	previous := b.Limits.Previous
+	previous.LimitSet = l.withoutUnknownBounds(previous.LimitSet)
+	if !sameJSON(previous, l.inForce()) {
 		return fmt.Errorf("limits.previous is not the limits in force")
 	}
 	next := l.inForce()
@@ -629,9 +642,12 @@ func (l *limits) confirm(b *dealprofile.ApprovalBody, prop *dealprofile.IntentBo
 	if len(added) > 0 {
 		next.Delegated = append(slices.Clone(l.delegated), added...)
 	}
+	if asked != nil {
+		next.Sharing = statedSharing(asked)
+	}
 	got := b.Limits.New
 	if prop.BoundsCommitment == "" {
-		got = l.withoutUnknownBounds(got)
+		got.LimitSet = l.withoutUnknownBounds(got.LimitSet)
 	}
 	if !sameJSON(got, next) {
 		return fmt.Errorf("limits.new is not what the intent proposed")
@@ -639,12 +655,14 @@ func (l *limits) confirm(b *dealprofile.ApprovalBody, prop *dealprofile.IntentBo
 	more := (prop.MaxTotalMinor != nil && l.maxTotal != nil && *prop.MaxTotalMinor > *l.maxTotal) ||
 		(prop.Allowed != nil && l.set && !subset(prop.Allowed, l.allowed)) ||
 		(prop.BoundsCommitment != "" && prop.BoundsCommitment != l.bounds) ||
-		len(added) > 0
+		len(added) > 0 ||
+		slices.ContainsFunc(asked, func(a SharingLimit) bool { return !insideSharing(a.Who, a.What, a.Latest, l.sharing) })
 	if !more {
 		return fmt.Errorf("the intent asks for no higher limit and no new action: nothing to confirm")
 	}
 	l.maxTotal, l.allowed, l.set = next.MaxTotalMinor, slices.Clone(next.Allowed), next.Allowed != nil
 	l.delegated = slices.Clone(next.Delegated)
+	l.sharing = next.Sharing
 	l.bounds, l.boundsKnown = b.Limits.New.BoundsCommitment, true
 	return nil
 }
@@ -905,4 +923,12 @@ func ApprovalAnswer(r Record) (proceed, limits bool, err error) {
 		return false, false, stageErr(StageAuthorization, "an approval's body is not an approval")
 	}
 	return b.Proceed, b.Choice == ChoiceConfirm, nil
+}
+
+// intentSharing is an intent record's sharing limit; nil for any other body.
+func intentSharing(b Body) []SharingLimit {
+	if v1, ok := bodyOf[IntentBody](b); ok {
+		return v1.Sharing
+	}
+	return nil
 }

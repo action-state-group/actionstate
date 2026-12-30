@@ -556,6 +556,29 @@ type ReceivedHistoryDigests struct {
 type IntentBody struct {
 	dealprofile.IntentBody
 	Seller *Seller `json:"seller,omitzero"`
+	// Sharing is the most the person lets their agent promise to share
+	// (actionstate#3416), v1's own member beside v0's closed body_intent.
+	Sharing []SharingLimit `json:"sharing,omitzero"`
+}
+
+// SharingLimit is one thing the person lets their agent promise to share: to
+// whom, what of it, and until when at the latest.
+type SharingLimit struct {
+	Who    Party    `json:"who"`
+	What   []string `json:"what"`
+	Latest string   `json:"latest"`
+}
+
+// LimitSet is v0's limit_set and the sharing limit beside it.
+type LimitSet struct {
+	dealprofile.LimitSet
+	Sharing []SharingLimit `json:"sharing,omitzero"`
+}
+
+// ApprovalLimits is the limits member of a v1 ApprovalBody.
+type ApprovalLimits struct {
+	Previous LimitSet `json:"previous"`
+	New      LimitSet `json:"new"`
 }
 
 // Seller is the seller a buyer's book names, by commitment only (PROFILE
@@ -575,7 +598,9 @@ type Seller struct {
 // for the reason VerdictBody carries one.
 type ApprovalBody struct {
 	dealprofile.ApprovalBody
-	Nonce string `json:"nonce"`
+	// Limits shadows v0's: its two sets carry the sharing limit too.
+	Limits *ApprovalLimits `json:"limits,omitzero"`
+	Nonce  string          `json:"nonce"`
 }
 
 // CheckBody is the journal overlay's check: v0's body and payment_ref, the

@@ -27,7 +27,7 @@ __all__ = ["STAGE_AUTHORIZATION", "ActAuthorization", "check_authorizations", "r
 
 STAGE_AUTHORIZATION = "authorization"
 
-_LIMIT_SET = {"struct": "dealprofile.LimitSet"}
+_LIMIT_SET = {"struct": "dealprofile/xdealv1.LimitSet"}
 
 
 @dataclass
@@ -364,6 +364,8 @@ class _Limits:
         self.delegated: list[str] | None = None
         self.bounds = ""
         self.bounds_known = False
+        # What the agent may promise to share; None is nothing.
+        self.sharing: list[dict] | None = None
 
     def narrow(self, b: dict) -> None:
         if not self.seen:
@@ -373,7 +375,12 @@ class _Limits:
             self.max_total = b["max_total_minor"]
             self.delegated = None if b["delegated"] is None else list(b["delegated"])
             self.bounds = b["bounds_commitment"]
+            self.sharing = list(b.get("sharing") or ()) or None
             return
+        # A later intent with no sharing member keeps the limit; one with it
+        # only narrows.
+        if b.get("sharing") is not None:
+            self.sharing = _sharing_within(self.sharing, b["sharing"])
         if b["max_total_minor"] is not None and (self.max_total is None or b["max_total_minor"] < self.max_total):
             self.max_total = b["max_total_minor"]
         if b["bounds_commitment"] != "" and b["bounds_commitment"] != self.bounds:
@@ -403,6 +410,8 @@ class _Limits:
             out["delegated"] = self.delegated
         if self.bounds_known:
             out["bounds_commitment"] = self.bounds
+        if self.sharing is not None:
+            out["sharing"] = self.sharing
         return out
 
     def _without_unknown_bounds(self, s: dict) -> dict:
@@ -434,6 +443,13 @@ class _Limits:
         added = [d for d in (prop["delegated"] or ()) if d not in (self.delegated or ())]
         if added:
             nxt["delegated"] = list(self.delegated or []) + added
+        asked_sharing = prop.get("sharing")
+        if asked_sharing is not None:
+            within = list(asked_sharing) or None
+            if within is None:
+                nxt.pop("sharing", None)
+            else:
+                nxt["sharing"] = within
         got = b["limits"]["new"]
         if prop["bounds_commitment"] == "":
             got = self._without_unknown_bounds(got)
@@ -443,7 +459,8 @@ class _Limits:
                 and prop["max_total_minor"] > self.max_total) \
             or (prop["allowed"] is not None and self.set and not all(a in (self.allowed or ()) for a in prop["allowed"])) \
             or (prop["bounds_commitment"] != "" and prop["bounds_commitment"] != self.bounds) \
-            or bool(added)
+            or bool(added) \
+            or any(not _inside_sharing(a, self.sharing) for a in asked_sharing or ())
         if not more:
             raise ValueError("the intent asks for no higher limit and no new action: nothing to confirm")
         self.max_total = nxt["max_total_minor"]
@@ -451,6 +468,40 @@ class _Limits:
         self.set = nxt["allowed"] is not None
         self.delegated = None if nxt["delegated"] is None else list(nxt["delegated"])
         self.bounds, self.bounds_known = b["limits"]["new"]["bounds_commitment"], True
+        self.sharing = nxt.get("sharing")
+
+
+def _who(entry: dict) -> tuple:
+    return (entry["who"].get("role") or "", entry["who"].get("key_id") or "")
+
+
+def _sharing_within(limits: list | None, asked: list | None) -> list[dict] | None:
+    """Go ``sharingWithin``: the part of ``asked`` inside ``limits``."""
+    out: list[dict] = []
+    for a in asked or ():
+        for lim in limits or ():
+            if _who(a) != _who(lim):
+                continue
+            what = [w for w in a["what"] if w in lim["what"]]
+            if not what:
+                continue
+            latest = lim["latest"] if _after(a["latest"], lim["latest"]) else a["latest"]
+            one = dict(a, what=what, latest=latest)
+            if one not in out:
+                out.append(one)
+    return out or None
+
+
+def _after(a: str, b: str) -> bool:
+    try:
+        return gotime.parse(a)[0] > gotime.parse(b)[0]
+    except ValueError:
+        return True
+
+
+def _inside_sharing(entry: dict, limits: list | None) -> bool:
+    return any(_who(lim) == _who(entry) and not _after(entry["latest"], lim["latest"])
+               and all(w in lim["what"] for w in entry["what"]) for lim in limits or ())
 
 
 def _same(a: dict, b: dict) -> bool:

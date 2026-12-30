@@ -77,7 +77,7 @@ func acceptorAgreement(offer Record) Record {
 func approval(choice string) *ApprovalBody {
 	a := &ApprovalBody{ApprovalBody: dealprofile.ApprovalBody{Choice: choice, Proceed: choice != "hold", Approver: "user", SaidCommitment: hx('f')}, Nonce: hx('6')}
 	if choice == ChoiceConfirm {
-		a.Limits = &dealprofile.ApprovalBodyLimits{}
+		a.Limits = &ApprovalLimits{}
 	}
 	return a
 }

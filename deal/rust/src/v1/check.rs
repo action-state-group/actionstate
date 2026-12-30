@@ -522,12 +522,40 @@ fn check_body(r: &Record) -> Result<(), Error> {
             }
             Ok(())
         }
-        Body::Intent(body) => check_v0_body(&serde_json::to_value(&body.v0)?, "body_intent"),
+        Body::Intent(body) => {
+            check_v0_body(&serde_json::to_value(&body.v0)?, "body_intent")?;
+            check_sharing_limits(body.sharing.as_deref())
+        }
         Body::Check(body) => check_v0_body(&serde_json::to_value(&body.v0)?, "body_check"),
         Body::Verdict(body) => check_v0_body(&serde_json::to_value(&body.v0)?, "body_verdict"),
-        Body::Approval(body) => check_v0_body(&serde_json::to_value(&body.v0)?, "body_approval"),
+        Body::Approval(body) => {
+            check_v0_body(&serde_json::to_value(&body.v0)?, "body_approval")?;
+            check_sharing_limits(body.previous_sharing.as_deref())?;
+            check_sharing_limits(body.new_sharing.as_deref())
+        }
         _ => Ok(()),
     }
+}
+
+/// Go `checkSharingLimits`.
+fn check_sharing_limits(limits: Option<&[super::types::SharingLimit]>) -> Result<(), Error> {
+    for l in limits.unwrap_or_default() {
+        if l.who.role.is_empty() == l.who.key_id.is_empty() {
+            return Err(bad(
+                "a sharing limit names a role or a key, one of them".into()
+            ));
+        }
+        if l.what.is_empty() {
+            return Err(bad("a sharing limit says what may be shared".into()));
+        }
+        if l.latest.starts_with("0000") || crate::row_status::parse_time(&l.latest).is_err() {
+            return Err(bad(format!(
+                "a sharing limit's latest is not an instant: {}",
+                super::super::check::go_q(&l.latest)
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Refuses a time the schema admits that names no instant (Go's

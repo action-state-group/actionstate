@@ -700,6 +700,35 @@ pub struct IntentBody {
     pub v0: V0IntentBody,
     /// `None` when absent.
     pub seller: Option<Seller>,
+    /// The most the person lets their agent promise to share
+    /// (actionstate#3416); `None` when absent.
+    pub sharing: Option<Vec<SharingLimit>>,
+}
+
+/// One thing the person lets their agent promise to share: to whom, what of
+/// it, and until when at the latest.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SharingLimit {
+    pub who: Party,
+    pub what: Vec<String>,
+    pub latest: String,
+}
+
+/// `limits.previous.sharing` or `limits.new.sharing` taken out of a body, so
+/// v0's closed limit sets are read beside it.
+fn take_sharing<E: serde::de::Error>(
+    m: &mut Map<String, Value>,
+    side: &str,
+) -> Result<Option<Vec<SharingLimit>>, E> {
+    let set = m
+        .get_mut("limits")
+        .and_then(|l| l.get_mut(side))
+        .and_then(Value::as_object_mut);
+    match set.and_then(|s| s.remove("sharing")) {
+        Some(v) => serde_json::from_value(v).map_err(E::custom),
+        None => Ok(None),
+    }
 }
 
 /// The seller a buyer's book names, by commitment only (Go
@@ -723,18 +752,30 @@ impl Serialize for IntentBody {
             Some(v) => Some(serde_json::to_value(v).map_err(S::Error::custom)?),
             None => None,
         };
-        join_v0(s, &self.v0, vec![("seller", seller)])
+        let sharing = match &self.sharing {
+            Some(v) => Some(serde_json::to_value(v).map_err(S::Error::custom)?),
+            None => None,
+        };
+        join_v0(s, &self.v0, vec![("seller", seller), ("sharing", sharing)])
     }
 }
 
 impl<'de> Deserialize<'de> for IntentBody {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<IntentBody, D::Error> {
-        let (v0, mut m) = split_v0::<D, V0IntentBody>(d, &["seller"])?;
+        let (v0, mut m) = split_v0::<D, V0IntentBody>(d, &["seller", "sharing"])?;
         let seller = match m.remove("seller") {
             Some(v) => Some(serde_json::from_value(v).map_err(D::Error::custom)?),
             None => None,
         };
-        Ok(IntentBody { v0, seller })
+        let sharing = match m.remove("sharing") {
+            Some(v) => serde_json::from_value(v).map_err(D::Error::custom)?,
+            None => None,
+        };
+        Ok(IntentBody {
+            v0,
+            seller,
+            sharing,
+        })
     }
 }
 
@@ -806,18 +847,37 @@ impl<'de> Deserialize<'de> for VerdictBody {
     }
 }
 
-/// The journal overlay's approval: v0's body and a nonce (u528).
+/// The journal overlay's approval: v0's body and a nonce (u528), and the
+/// sharing limit of each of its two limit sets (actionstate#3416).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ApprovalBody {
     pub v0: V0ApprovalBody,
+    /// `limits.previous.sharing`; `None` when absent.
+    pub previous_sharing: Option<Vec<SharingLimit>>,
+    /// `limits.new.sharing`; `None` when absent.
+    pub new_sharing: Option<Vec<SharingLimit>>,
     pub nonce: String,
 }
 
 impl Serialize for ApprovalBody {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut body = serde_json::to_value(&self.v0).map_err(S::Error::custom)?;
+        for (side, sharing) in [
+            ("previous", &self.previous_sharing),
+            ("new", &self.new_sharing),
+        ] {
+            let set = body
+                .get_mut("limits")
+                .and_then(|l| l.get_mut(side))
+                .and_then(Value::as_object_mut);
+            if let (Some(set), Some(sharing)) = (set, sharing) {
+                let v = serde_json::to_value(sharing).map_err(S::Error::custom)?;
+                set.insert("sharing".to_string(), v);
+            }
+        }
         join_v0(
             s,
-            &self.v0,
+            &body,
             vec![("nonce", Some(Value::String(self.nonce.clone())))],
         )
     }
@@ -825,9 +885,15 @@ impl Serialize for ApprovalBody {
 
 impl<'de> Deserialize<'de> for ApprovalBody {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<ApprovalBody, D::Error> {
-        let (v0, mut m) = split_v0::<D, V0ApprovalBody>(d, &["nonce"])?;
+        let mut m = Map::<String, Value>::deserialize(d)?;
+        let previous_sharing = take_sharing::<D::Error>(&mut m, "previous")?;
+        let new_sharing = take_sharing::<D::Error>(&mut m, "new")?;
+        let (v0, mut m) = split_v0::<_, V0ApprovalBody>(Value::Object(m), &["nonce"])
+            .map_err(D::Error::custom)?;
         Ok(ApprovalBody {
             v0,
+            previous_sharing,
+            new_sharing,
             nonce: string_member::<D::Error>(&mut m, "nonce", true)?,
         })
     }

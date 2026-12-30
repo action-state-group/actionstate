@@ -122,15 +122,13 @@ func (f *authFlow) approve(verdict Ref, approver string, proceed bool) Ref {
 // confirm seals the person's confirm_limits approval of the proposal at
 // intent, from allowed previous to allowed next.
 func (f *authFlow) confirm(intent Ref, previous, next []string) Ref {
-	a := &ApprovalBody{ApprovalBody: dealprofile.ApprovalBody{Choice: ChoiceConfirm, Proceed: true, Approver: "user", SaidCommitment: hx('f'),
-		Limits: &dealprofile.ApprovalBodyLimits{Previous: dealprofile.LimitSet{Allowed: previous}, New: dealprofile.LimitSet{Allowed: next}}}, Nonce: label(fmt.Sprint("ApprovalBody nonce ", len(f.journal), " 1"))}
+	a := &ApprovalBody{ApprovalBody: dealprofile.ApprovalBody{Choice: ChoiceConfirm, Proceed: true, Approver: "user", SaidCommitment: hx('f')}, Limits: &ApprovalLimits{Previous: LimitSet{LimitSet: dealprofile.LimitSet{Allowed: previous}}, New: LimitSet{LimitSet: dealprofile.LimitSet{Allowed: next}}}, Nonce: label(fmt.Sprint("ApprovalBody nonce ", len(f.journal), " 1"))}
 	return f.seal(TypeApproval, false, a, rel("approves", intent))
 }
 
 // confirmSets is confirm with whole limit sets.
 func (f *authFlow) confirmSets(intent Ref, previous, next dealprofile.LimitSet) Ref {
-	a := &ApprovalBody{ApprovalBody: dealprofile.ApprovalBody{Choice: ChoiceConfirm, Proceed: true, Approver: "user", SaidCommitment: hx('f'),
-		Limits: &dealprofile.ApprovalBodyLimits{Previous: previous, New: next}}, Nonce: label(fmt.Sprint("ApprovalBody nonce ", len(f.journal), " 2"))}
+	a := &ApprovalBody{ApprovalBody: dealprofile.ApprovalBody{Choice: ChoiceConfirm, Proceed: true, Approver: "user", SaidCommitment: hx('f')}, Limits: &ApprovalLimits{Previous: LimitSet{LimitSet: previous}, New: LimitSet{LimitSet: next}}, Nonce: label(fmt.Sprint("ApprovalBody nonce ", len(f.journal), " 2"))}
 	return f.seal(TypeApproval, false, a, rel("approves", intent))
 }
 

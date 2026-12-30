@@ -8,10 +8,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -277,6 +280,18 @@ func sharingCases(t *testing.T) sharingFile {
 		require.NoError(t, err)
 		return sharingRecord{Name: name, Record: raw, Valid: stage == "", Stage: stage}
 	}
+	limitRecord := func(name, stage string, who map[string]any, latest string) sharingRecord {
+		block := map[string]any{}
+		for k, v := range base["x-deal-v1"].(map[string]any) {
+			block[k] = v
+		}
+		block["record_type"] = TypeIntent
+		delete(block, "deal_id") // an intent carries none
+		raw, err := json.Marshal(map[string]any{"x-deal-v1": block, "body": map[string]any{"verbatim_commitment": strings.Repeat("a", 64),
+			"sharing": []any{map[string]any{"who": who, "what": what, "latest": latest}}}})
+		require.NoError(t, err)
+		return sharingRecord{Name: name, Record: raw, Valid: stage == "", Stage: stage}
+	}
 	f.Records = []sharingRecord{
 		withSharing("an offer with a sharing term", "", true, entry("share_book", who, what, until)),
 		withSharing("a sharing row with no entry", StageRecord, true),
@@ -291,6 +306,15 @@ func sharingCases(t *testing.T) sharingFile {
 		askRecord("an ask received with no asker", StageRecord, map[string]any{"to": AskToHolder}),
 		askRecord("an ask sent with an asker", StageRecord, map[string]any{"to": "counterparty", "asker": who}),
 		askRecord("a signature with no key", StageRecord, map[string]any{"to": AskToHolder, "asker": who, "signature": strings.Repeat("a", 128)}),
+		limitRecord("an intent with a sharing limit", "", who, "2027-01-01T00:00:00Z"),
+		limitRecord("a sharing limit whose latest names no instant", StageRecord, who, "2027-02-30T00:00:00Z"),
+		func() sharingRecord {
+			// Wrong in a v0 member too: v0's refusal comes first in every reader.
+			r := limitRecord("a bad party_role before a bad limit", StageSchema, who, "2027-02-30T00:00:00Z")
+			r.Record = json.RawMessage(strings.Replace(string(r.Record), `"verbatim_commitment"`, `"party_role":"invalid","verbatim_commitment"`, 1))
+			return r
+		}(),
+		limitRecord("a sharing limit naming a role and a key", StageRecord, map[string]any{"role": "carrier", "key_id": pub(carrier)}, "2027-01-01T00:00:00Z"),
 	}
 	return f
 }
@@ -348,4 +372,120 @@ func TestSharingVectors(t *testing.T) {
 			assert.Equal(t, c.Stage, se.Stage, "%v", err)
 		})
 	}
+}
+
+func TestSharingLimitNarrowsAndCovers(t *testing.T) {
+	judge := Party{Role: "adjudicator"}
+	limit := []SharingLimit{{Who: judge, What: []string{"deal_book", "signed_messages"}, Latest: "2027-03-27T00:00:00Z"}}
+
+	// A later list only narrows: what both name, the earlier latest.
+	assert.Equal(t, []SharingLimit{{Who: judge, What: []string{"deal_book"}, Latest: "2027-01-01T00:00:00Z"}},
+		sharingWithin(limit, []SharingLimit{{Who: judge, What: []string{"deal_book", "signed_inputs"}, Latest: "2027-01-01T00:00:00Z"}}))
+	assert.Nil(t, sharingWithin(limit, []SharingLimit{{Who: Party{Role: "carrier"}, What: []string{"deal_book"}, Latest: "2027-01-01T00:00:00Z"}}))
+	assert.Nil(t, sharingWithin(nil, limit), "no limit is nothing to narrow")
+
+	tr := TermsRows{
+		Rows:  []Row{{ID: "s1", Kind: RowKindSharing, OwedBy: RoleSeller}},
+		Named: map[string]Named{"delivered": {Latest: "2027-02-01T00:00:00Z"}, "seen": {}},
+	}
+	seconds := int64(2592000)
+	entry := func(who Party, until Date) []SharingEntry {
+		return []SharingEntry{{Row: "s1", Who: who, What: []string{"deal_book"}, Until: until}}
+	}
+	assert.Empty(t, SharingOutside(entry(judge, Date{After: "delivered", Seconds: &seconds}), tr, RoleSeller, limit))
+	assert.Len(t, SharingOutside(entry(Party{Role: "carrier"}, Date{At: "2027-01-01T00:00:00Z"}), tr, RoleSeller, limit), 1)
+	assert.Len(t, SharingOutside(entry(judge, Date{At: "2027-04-01T00:00:00Z"}), tr, RoleSeller, limit), 1, "later than the limit")
+	assert.Len(t, SharingOutside(entry(judge, Date{After: "seen"}), tr, RoleSeller, limit), 1, "no latest date stated")
+	assert.Len(t, SharingOutside(entry(judge, Date{At: "2027-01-01T00:00:00Z"}), tr, RoleSeller, nil), 1, "no limit promises nothing")
+	assert.Empty(t, SharingOutside(entry(judge, Date{At: "2099-01-01T00:00:00Z"}), tr, RoleBuyer, nil), "the other side's promises need none")
+}
+
+// testdata/deal-v1/authorization/sharing-limit.json: the sharing limit in the
+// journal walk, the same in Go, Rust and Python (EB_WRITE_DEAL_V1_VECTORS=1).
+func TestSharingLimitVectors(t *testing.T) {
+	type vcase struct {
+		Name    string   `json:"name"`
+		Journal []Record `json:"journal"`
+		Valid   bool     `json:"valid"`
+		Error   string   `json:"error,omitempty"`
+	}
+	judge := Party{Role: "adjudicator"}
+	limit := func(latest string, what ...string) []SharingLimit {
+		return []SharingLimit{{Who: judge, What: what, Latest: latest}}
+	}
+	narrow := limit("2027-01-01T00:00:00Z", "deal_book")
+	wide := limit("2027-03-01T00:00:00Z", "deal_book", "signed_messages")
+
+	var cases []vcase
+	intent := func(f *authFlow, sharing []SharingLimit) Ref {
+		return f.seal(TypeIntent, false, &IntentBody{IntentBody: dealprofile.IntentBody{VerbatimCommitment: label(fmt.Sprint("verbatim ", len(f.journal)))}, Sharing: sharing})
+	}
+	confirm := func(f *authFlow, prop Ref, previous, next []SharingLimit) {
+		a := &ApprovalBody{ApprovalBody: dealprofile.ApprovalBody{Choice: ChoiceConfirm, Proceed: true, Approver: "user", SaidCommitment: hx('f')},
+			Limits: &ApprovalLimits{Previous: LimitSet{Sharing: previous}, New: LimitSet{Sharing: next}}, Nonce: label(fmt.Sprint("confirm ", len(f.journal)))}
+		f.seal(TypeApproval, false, a, rel("approves", prop))
+	}
+	run := func(name string, build func(f *authFlow), wantErr string) {
+		f := &authFlow{t: t}
+		build(f)
+		_, err := CheckAuthorizations(f.journal, nil)
+		c := vcase{Name: name, Journal: f.journal, Valid: wantErr == ""}
+		if wantErr == "" {
+			require.NoError(t, err, name)
+		} else {
+			require.ErrorContains(t, err, wantErr, name)
+			c.Error = err.Error()
+		}
+		cases = append(cases, c)
+	}
+	run("a-confirmed-wider-limit", func(f *authFlow) {
+		intent(f, narrow)
+		confirm(f, intent(f, wide), narrow, wide)
+	}, "")
+	run("the-first-limit-confirmed", func(f *authFlow) {
+		intent(f, nil)
+		confirm(f, intent(f, narrow), nil, narrow)
+	}, "")
+	run("a-later-intent-narrows", func(f *authFlow) {
+		intent(f, wide)
+		intent(f, narrow)
+		confirm(f, intent(f, wide), narrow, wide)
+	}, "")
+	run("previous-leaves-the-limit-out", func(f *authFlow) {
+		intent(f, narrow)
+		confirm(f, intent(f, wide), nil, wide)
+	}, "limits.previous is not the limits in force")
+	run("new-is-not-what-was-asked", func(f *authFlow) {
+		intent(f, narrow)
+		confirm(f, intent(f, narrow), narrow, wide)
+	}, "limits.new is not what the intent proposed")
+	run("a-narrower-ask-is-nothing-to-confirm", func(f *authFlow) {
+		intent(f, wide)
+		confirm(f, intent(f, narrow), narrow, narrow)
+	}, "nothing to confirm")
+	run("the-same-limit-again", func(f *authFlow) {
+		intent(f, narrow)
+		confirm(f, intent(f, narrow), narrow, narrow)
+	}, "nothing to confirm")
+
+	// Two items with one `who` that overlap stay the two that were asked.
+	overlapping := append(limit("2027-03-01T00:00:00Z", "deal_book", "signed_messages"), limit("2027-03-01T00:00:00Z", "signed_messages", "signed_inputs")...)
+	run("overlapping-items-are-confirmed-as-asked", func(f *authFlow) {
+		intent(f, nil)
+		confirm(f, intent(f, overlapping), nil, overlapping)
+	}, "")
+	got, err := json.MarshalIndent(map[string]any{
+		"description": "The sharing limit (actionstate#3416): CheckAuthorizations(journal, []) passes the valid cases and refuses the others with the error text given. Written by dealprofile/xdealv1's TestSharingLimitVectors (EB_WRITE_DEAL_V1_VECTORS=1).",
+		"cases":       cases,
+	}, "", "  ")
+	require.NoError(t, err)
+	got = append(got, '\n')
+	path := filepath.Join(authDir, "sharing-limit.json")
+	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1" {
+		require.NoError(t, os.WriteFile(path, got, 0o644))
+		return
+	}
+	want, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, string(want), string(got))
 }

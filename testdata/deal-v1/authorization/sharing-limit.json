@@ -1,0 +1,812 @@
+{
+  "cases": [
+    {
+      "name": "a-confirmed-wider-limit",
+      "journal": [
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:01:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "6c067bd1feea44eebd2da3c3f50562052d4fc0fe8a02c9585f09b298b0ac1dab",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:02:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9bd6281dc972091c8097c25e04bf8872157e35874bc4251b1d5ed2a3e2e30f7",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book",
+                  "signed_messages"
+                ],
+                "latest": "2027-03-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "approval",
+            "at": "2026-11-01T10:03:00Z",
+            "refs": [
+              {
+                "rel": "approves",
+                "type": "deal-record",
+                "digest_alg": "SHA-256",
+                "digest": "0b8fa73c57f00811e0c5e2515abce899c392c61385f8ba05253b2daa7ba43390"
+              }
+            ]
+          },
+          "body": {
+            "choice": "confirm_limits",
+            "proceed": true,
+            "approver": "user",
+            "said_commitment": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "limits": {
+              "previous": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book"
+                    ],
+                    "latest": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              },
+              "new": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book",
+                      "signed_messages"
+                    ],
+                    "latest": "2027-03-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "nonce": "743544b21378015b18ce74482b4a41cd9957c2f95082dfbdac2f122b22ab1134"
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "the-first-limit-confirmed",
+      "journal": [
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:01:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "6c067bd1feea44eebd2da3c3f50562052d4fc0fe8a02c9585f09b298b0ac1dab"
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:02:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9bd6281dc972091c8097c25e04bf8872157e35874bc4251b1d5ed2a3e2e30f7",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "approval",
+            "at": "2026-11-01T10:03:00Z",
+            "refs": [
+              {
+                "rel": "approves",
+                "type": "deal-record",
+                "digest_alg": "SHA-256",
+                "digest": "25e8c1e4cc5d2088a3cbbd0c92de5ed479b8d8ae68f79be96e5f73eb7ba7dbc1"
+              }
+            ]
+          },
+          "body": {
+            "choice": "confirm_limits",
+            "proceed": true,
+            "approver": "user",
+            "said_commitment": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "limits": {
+              "previous": {},
+              "new": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book"
+                    ],
+                    "latest": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "nonce": "743544b21378015b18ce74482b4a41cd9957c2f95082dfbdac2f122b22ab1134"
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "a-later-intent-narrows",
+      "journal": [
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:01:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "6c067bd1feea44eebd2da3c3f50562052d4fc0fe8a02c9585f09b298b0ac1dab",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book",
+                  "signed_messages"
+                ],
+                "latest": "2027-03-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:02:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9bd6281dc972091c8097c25e04bf8872157e35874bc4251b1d5ed2a3e2e30f7",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:03:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9c02c2a35cbbbffa2f2357aef1ae8e9e0b3e254ce29b635eb5503f909a1540c",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book",
+                  "signed_messages"
+                ],
+                "latest": "2027-03-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "approval",
+            "at": "2026-11-01T10:04:00Z",
+            "refs": [
+              {
+                "rel": "approves",
+                "type": "deal-record",
+                "digest_alg": "SHA-256",
+                "digest": "a4aa279624014615c5a9fddbb89232f05ead979de49d8fd387dd9e69986a505b"
+              }
+            ]
+          },
+          "body": {
+            "choice": "confirm_limits",
+            "proceed": true,
+            "approver": "user",
+            "said_commitment": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "limits": {
+              "previous": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book"
+                    ],
+                    "latest": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              },
+              "new": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book",
+                      "signed_messages"
+                    ],
+                    "latest": "2027-03-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "nonce": "595de384afdfbc8c5bd3e93dafa4d37d79dd256ac527806511bb0f6d3ef3840e"
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "previous-leaves-the-limit-out",
+      "journal": [
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:01:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "6c067bd1feea44eebd2da3c3f50562052d4fc0fe8a02c9585f09b298b0ac1dab",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:02:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9bd6281dc972091c8097c25e04bf8872157e35874bc4251b1d5ed2a3e2e30f7",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book",
+                  "signed_messages"
+                ],
+                "latest": "2027-03-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "approval",
+            "at": "2026-11-01T10:03:00Z",
+            "refs": [
+              {
+                "rel": "approves",
+                "type": "deal-record",
+                "digest_alg": "SHA-256",
+                "digest": "0b8fa73c57f00811e0c5e2515abce899c392c61385f8ba05253b2daa7ba43390"
+              }
+            ]
+          },
+          "body": {
+            "choice": "confirm_limits",
+            "proceed": true,
+            "approver": "user",
+            "said_commitment": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "limits": {
+              "previous": {},
+              "new": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book",
+                      "signed_messages"
+                    ],
+                    "latest": "2027-03-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "nonce": "743544b21378015b18ce74482b4a41cd9957c2f95082dfbdac2f122b22ab1134"
+          }
+        }
+      ],
+      "valid": false,
+      "error": "[authorization] journal record 3: limits.previous is not the limits in force"
+    },
+    {
+      "name": "new-is-not-what-was-asked",
+      "journal": [
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:01:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "6c067bd1feea44eebd2da3c3f50562052d4fc0fe8a02c9585f09b298b0ac1dab",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:02:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9bd6281dc972091c8097c25e04bf8872157e35874bc4251b1d5ed2a3e2e30f7",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "approval",
+            "at": "2026-11-01T10:03:00Z",
+            "refs": [
+              {
+                "rel": "approves",
+                "type": "deal-record",
+                "digest_alg": "SHA-256",
+                "digest": "25e8c1e4cc5d2088a3cbbd0c92de5ed479b8d8ae68f79be96e5f73eb7ba7dbc1"
+              }
+            ]
+          },
+          "body": {
+            "choice": "confirm_limits",
+            "proceed": true,
+            "approver": "user",
+            "said_commitment": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "limits": {
+              "previous": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book"
+                    ],
+                    "latest": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              },
+              "new": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book",
+                      "signed_messages"
+                    ],
+                    "latest": "2027-03-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "nonce": "743544b21378015b18ce74482b4a41cd9957c2f95082dfbdac2f122b22ab1134"
+          }
+        }
+      ],
+      "valid": false,
+      "error": "[authorization] journal record 3: limits.new is not what the intent proposed"
+    },
+    {
+      "name": "a-narrower-ask-is-nothing-to-confirm",
+      "journal": [
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:01:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "6c067bd1feea44eebd2da3c3f50562052d4fc0fe8a02c9585f09b298b0ac1dab",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book",
+                  "signed_messages"
+                ],
+                "latest": "2027-03-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:02:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9bd6281dc972091c8097c25e04bf8872157e35874bc4251b1d5ed2a3e2e30f7",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "approval",
+            "at": "2026-11-01T10:03:00Z",
+            "refs": [
+              {
+                "rel": "approves",
+                "type": "deal-record",
+                "digest_alg": "SHA-256",
+                "digest": "25e8c1e4cc5d2088a3cbbd0c92de5ed479b8d8ae68f79be96e5f73eb7ba7dbc1"
+              }
+            ]
+          },
+          "body": {
+            "choice": "confirm_limits",
+            "proceed": true,
+            "approver": "user",
+            "said_commitment": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "limits": {
+              "previous": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book"
+                    ],
+                    "latest": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              },
+              "new": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book"
+                    ],
+                    "latest": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "nonce": "743544b21378015b18ce74482b4a41cd9957c2f95082dfbdac2f122b22ab1134"
+          }
+        }
+      ],
+      "valid": false,
+      "error": "[authorization] journal record 3: the intent asks for no higher limit and no new action: nothing to confirm"
+    },
+    {
+      "name": "the-same-limit-again",
+      "journal": [
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:01:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "6c067bd1feea44eebd2da3c3f50562052d4fc0fe8a02c9585f09b298b0ac1dab",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:02:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9bd6281dc972091c8097c25e04bf8872157e35874bc4251b1d5ed2a3e2e30f7",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book"
+                ],
+                "latest": "2027-01-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "approval",
+            "at": "2026-11-01T10:03:00Z",
+            "refs": [
+              {
+                "rel": "approves",
+                "type": "deal-record",
+                "digest_alg": "SHA-256",
+                "digest": "25e8c1e4cc5d2088a3cbbd0c92de5ed479b8d8ae68f79be96e5f73eb7ba7dbc1"
+              }
+            ]
+          },
+          "body": {
+            "choice": "confirm_limits",
+            "proceed": true,
+            "approver": "user",
+            "said_commitment": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "limits": {
+              "previous": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book"
+                    ],
+                    "latest": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              },
+              "new": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book"
+                    ],
+                    "latest": "2027-01-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "nonce": "743544b21378015b18ce74482b4a41cd9957c2f95082dfbdac2f122b22ab1134"
+          }
+        }
+      ],
+      "valid": false,
+      "error": "[authorization] journal record 3: the intent asks for no higher limit and no new action: nothing to confirm"
+    },
+    {
+      "name": "overlapping-items-are-confirmed-as-asked",
+      "journal": [
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:01:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "6c067bd1feea44eebd2da3c3f50562052d4fc0fe8a02c9585f09b298b0ac1dab"
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "intent",
+            "at": "2026-11-01T10:02:00Z"
+          },
+          "body": {
+            "verbatim_commitment": "f9bd6281dc972091c8097c25e04bf8872157e35874bc4251b1d5ed2a3e2e30f7",
+            "sharing": [
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "deal_book",
+                  "signed_messages"
+                ],
+                "latest": "2027-03-01T00:00:00Z"
+              },
+              {
+                "who": {
+                  "role": "adjudicator"
+                },
+                "what": [
+                  "signed_messages",
+                  "signed_inputs"
+                ],
+                "latest": "2027-03-01T00:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "record_type": "approval",
+            "at": "2026-11-01T10:03:00Z",
+            "refs": [
+              {
+                "rel": "approves",
+                "type": "deal-record",
+                "digest_alg": "SHA-256",
+                "digest": "8f47e1e4baa3578d171755e6f6c410564db70e453b23ef9183daf7f723d85ba7"
+              }
+            ]
+          },
+          "body": {
+            "choice": "confirm_limits",
+            "proceed": true,
+            "approver": "user",
+            "said_commitment": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "limits": {
+              "previous": {},
+              "new": {
+                "sharing": [
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "deal_book",
+                      "signed_messages"
+                    ],
+                    "latest": "2027-03-01T00:00:00Z"
+                  },
+                  {
+                    "who": {
+                      "role": "adjudicator"
+                    },
+                    "what": [
+                      "signed_messages",
+                      "signed_inputs"
+                    ],
+                    "latest": "2027-03-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "nonce": "743544b21378015b18ce74482b4a41cd9957c2f95082dfbdac2f122b22ab1134"
+          }
+        }
+      ],
+      "valid": true
+    }
+  ],
+  "description": "The sharing limit (actionstate#3416): CheckAuthorizations(journal, []) passes the valid cases and refuses the others with the error text given. Written by dealprofile/xdealv1's TestSharingLimitVectors (EB_WRITE_DEAL_V1_VECTORS=1)."
+}

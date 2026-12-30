@@ -1018,3 +1018,32 @@ fn report_does_not_apply_a_replacement() {
         assert_eq!(row["ruling"]["value"], want, "stamped {stamped}");
     }
 }
+
+/// authorization/sharing-limit.json: the sharing limit in the journal walk
+/// (actionstate#3416).
+#[test]
+fn sharing_limit_vectors() {
+    for c in vectors("authorization/sharing-limit.json") {
+        let name = c["name"].as_str().unwrap();
+        let journal: Vec<v1::Record> = c["journal"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| {
+                v1::decode(&serde_json::to_vec(r).unwrap())
+                    .unwrap_or_else(|e| panic!("{name}: {e}"))
+            })
+            .collect();
+        let got = v1::check_authorizations(&journal, &[]);
+        if c["valid"].as_bool().unwrap() {
+            got.unwrap_or_else(|e| panic!("{name}: {e}"));
+        } else {
+            let err = got.expect_err(name);
+            assert_eq!(
+                err.to_string(),
+                c["error"].as_str().unwrap(),
+                "{name}: Go's text"
+            );
+        }
+    }
+}

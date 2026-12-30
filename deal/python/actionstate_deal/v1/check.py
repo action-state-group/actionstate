@@ -489,19 +489,36 @@ def _check_body(r: Record) -> None:
             if body["side"] == SIDE_ACCEPTOR and not seen_null:
                 raise _err(STAGE_RECORD, "the acceptor's agreement comes first: its seen is null")
     elif t == TYPE_INTENT:
-        _check_v0_body(r, ("seller",), "body_intent")
+        _check_v0_body(r, ("seller", "sharing"), "body_intent")
+        _check_sharing_limits(body.get("sharing"))
     elif t == TYPE_CHECK:
         _check_v0_body(r, ("payment_ref", "nonce"), "body_check")
     elif t == TYPE_VERDICT:
         _check_v0_body(r, ("received_history", "rules_input", "nonce"), "body_verdict")
     elif t == TYPE_APPROVAL:
         _check_v0_body(r, ("nonce",), "body_approval")
+        for side in ("previous", "new") if body["limits"] is not None else ():
+            _check_sharing_limits(body["limits"][side].get("sharing"))
+
+
+def _check_sharing_limits(limits: list | None) -> None:
+    """Go ``checkSharingLimits``."""
+    for lim in limits or ():
+        if ((lim["who"].get("role") or "") == "") == ((lim["who"].get("key_id") or "") == ""):
+            raise _err(STAGE_RECORD, "a sharing limit names a role or a key, one of them")
+        if not lim["what"]:
+            raise _err(STAGE_RECORD, "a sharing limit says what may be shared")
+        if not _utc_second(lim["latest"]) or lim["latest"].startswith("0000"):
+            raise _err(STAGE_RECORD, f"a sharing limit's latest is not an instant: {_go_quote(lim['latest'])}")
 
 
 def _check_v0_body(r: Record, own: tuple[str, ...], name: str) -> None:
     """Go ``checkV0Body``: the body without v1's own members, as Go writes
     the embedded v0 struct, against v0's closed ``$defs/<name>``."""
     v0 = {k: v for k, v in r.value["body"].items() if k not in own}
+    if isinstance(v0.get("limits"), dict):
+        v0["limits"] = {side: {k: v for k, v in s.items() if k != "sharing"} if isinstance(s, dict) else s
+                        for side, s in v0["limits"].items()}
     leaves = _schema_errors(_v0_body_validator(name), v0)
     if leaves:
         raise _err(STAGE_SCHEMA, f"the {name.removeprefix('body_')} body is not v0's {name}: {leaves[0]}")

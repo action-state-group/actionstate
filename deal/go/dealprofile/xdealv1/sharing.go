@@ -324,3 +324,119 @@ func checkSharing(entries []SharingEntry, tr TermsRows) error {
 	}
 	return nil
 }
+
+// checkSharingLimits refuses a sharing limit that does not say to whom, what
+// and until when.
+func checkSharingLimits(limits []SharingLimit) error {
+	for _, l := range limits {
+		if (l.Who.Role == "") == (l.Who.KeyID == "") {
+			return stageErr(StageRecord, "a sharing limit names a role or a key, one of them")
+		}
+		if len(l.What) == 0 {
+			return stageErr(StageRecord, "a sharing limit says what may be shared")
+		}
+		if t, err := time.Parse(time.RFC3339, l.Latest); err != nil || t.UTC().Format(time.RFC3339) != l.Latest || t.Year() < 1 {
+			return stageErr(StageRecord, "a sharing limit's latest is not an instant: %q", l.Latest)
+		}
+	}
+	return nil
+}
+
+// statedSharing is a list as a person confirmed or first set it; one with
+// nothing in it is nil.
+func statedSharing(list []SharingLimit) []SharingLimit {
+	if len(list) == 0 {
+		return nil
+	}
+	return slices.Clone(list)
+}
+
+// sharingWithin is the part of asked that is inside limits: for each item of
+// asked and each of limits with the same who, what both name and the earlier
+// latest. A list with nothing in it is nil.
+func sharingWithin(limits, asked []SharingLimit) []SharingLimit {
+	var out []SharingLimit
+	for _, a := range asked {
+		for _, l := range limits {
+			if a.Who != l.Who {
+				continue
+			}
+			what := slices.DeleteFunc(slices.Clone(a.What), func(w string) bool { return !slices.Contains(l.What, w) })
+			if len(what) == 0 {
+				continue
+			}
+			latest := a.Latest
+			if after(a.Latest, l.Latest) {
+				latest = l.Latest
+			}
+			one := SharingLimit{Who: a.Who, What: what, Latest: latest}
+			if !slices.ContainsFunc(out, func(o SharingLimit) bool { return sameJSON(o, one) }) {
+				out = append(out, one)
+			}
+		}
+	}
+	return out
+}
+
+// after says the instant a is later than b; an unreadable one is.
+func after(a, b string) bool {
+	ta, errA := time.Parse(time.RFC3339, a)
+	tb, errB := time.Parse(time.RFC3339, b)
+	return errA != nil || errB != nil || ta.After(tb)
+}
+
+// insideSharing says one item of limits covers who, what and latest.
+func insideSharing(who Party, what []string, latest string, limits []SharingLimit) bool {
+	return slices.ContainsFunc(limits, func(l SharingLimit) bool {
+		return l.Who == who && !after(latest, l.Latest) &&
+			!slices.ContainsFunc(what, func(w string) bool { return !slices.Contains(l.What, w) })
+	})
+}
+
+// SharingInForce is the sharing limit in force at the end of a deal's journal
+// records (CheckJournal's walk); nil means the agent promises nothing.
+func SharingInForce(journal []Record) ([]SharingLimit, error) {
+	w, err := walkJournal(journal)
+	if err != nil {
+		return nil, err
+	}
+	return w.sharing, nil
+}
+
+// SharingOutside are the entries of an offer's sharing term that role would
+// owe and that no item of limits covers: an entry is inside when one item has
+// the same who, all of its what, and a latest not before the last instant the
+// entry can still be open. An entry that runs from a record for which the
+// terms state no latest date is not inside.
+func SharingOutside(entries []SharingEntry, tr TermsRows, role string, limits []SharingLimit) []SharingEntry {
+	var out []SharingEntry
+	for _, e := range entries {
+		if !slices.ContainsFunc(tr.Rows, func(r Row) bool { return r.ID == e.Row && r.OwedBy == role }) {
+			continue
+		}
+		if last, ok := latestOpen(e.Until, tr); !ok || !insideSharing(e.Who, e.What, last, limits) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// latestOpen is the last instant a row date can fall on, if the terms bound it.
+func latestOpen(d Date, tr TermsRows) (string, bool) {
+	if d.At != "" {
+		return d.At, true
+	}
+	named, ok := tr.Named[d.After]
+	if !ok || named.Latest == "" {
+		return "", false
+	}
+	at, err := time.Parse(time.RFC3339, named.Latest)
+	if err != nil {
+		return "", false
+	}
+	var seconds int64
+	if d.Seconds != nil {
+		seconds = *d.Seconds
+	}
+	return at.Add(time.Duration(seconds) * time.Second).UTC().Format(time.RFC3339), true
+}

@@ -635,3 +635,21 @@ def test_an_opening_text_that_is_not_text_is_refused(monkeypatch):
     monkeypatch.setattr(report_bundle, "commit_text", lambda nonce, text: Matches())
     with pytest.raises(ValueError, match="does not open"):
         report_bundle.verify_words(words, case["audience"], case["deal_id"], case["checkpoint_key"], case["intent"])
+
+
+_SHARING_LIMIT = json.loads(
+    (Path(__file__).parents[3] / "testdata/deal-v1/authorization/sharing-limit.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", _SHARING_LIMIT, ids=[c["name"] for c in _SHARING_LIMIT])
+def test_sharing_limit_vectors(case):
+    """The sharing limit in the journal walk (actionstate#3416)."""
+    from actionstate_deal.v1.authorization import check_authorizations
+
+    journal = [json.dumps(r).encode() for r in case["journal"]]
+    if case["valid"]:
+        assert check_authorizations(journal, []) == []
+        return
+    with pytest.raises(StageError) as exc:
+        check_authorizations(journal, [])
+    assert f"[{exc.value.stage}] {exc.value.detail}" == case["error"], "Go's text, word for word"
