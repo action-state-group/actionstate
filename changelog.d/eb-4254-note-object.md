@@ -1,0 +1,1 @@
+- `deal note --kind evidence --object` (or `--object-digest`) works on a buyer's x-deal-v1 deal; it was refused as an older deal (actionstate#4254).

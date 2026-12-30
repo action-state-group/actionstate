@@ -1054,11 +1054,18 @@ signature:
 capsulectl --profile deal deal verify-object --deal ID [--out DIR]
 ```
 
+On an x-deal-v1 deal that command is not served yet (actionstate#4273), and no
+shared copy carries the object's record: give the recipient the file with the
+`wrapped.digest` and `wrapped.wrapped_octets` that `deal note` printed, and
+they check it with the command below, `HEX` being that digest and `OCTETS`
+that `wrapped_octets` value (`as-transmitted` or `jcs`). That checks the file
+against the digest you gave them, not against the deal's seal.
+
 Someone you gave the object to checks it against the `wrapped` digest and
 `wrapped_octets` in their copy's record, with no deal:
 
 ```sh
-capsulectl deal verify-object --object FILE --digest HEX --octets as-transmitted
+capsulectl deal verify-object --object FILE --digest HEX --octets OCTETS
 ```
 
 The seal shows that the user held these exact bytes when the step was sealed.
