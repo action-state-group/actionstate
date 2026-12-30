@@ -47,6 +47,7 @@ def test_a_placed_order_keeps_both_signatures_and_they_check_again(store, tmp_pa
     {"meta": {"authorization": "Bearer sekret-bearer"}},
     {"meta": {"profile": "Bearer sekret-in-a-known-member"}},
     {"meta": {"profile": "https://a.example/p?access_token=sekret-query"}},
+    {"meta": {"profile": "//a.example/p?access_token=sekret-relative"}},
     b'{"meta": {"x": "sekret-first", "x": "https://sekret@a.example"}}',  # a repeated member hides nothing
     b"not json sekret",
 ])

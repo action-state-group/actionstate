@@ -5,7 +5,7 @@ One file per order in the seller's home: the last ``create_checkout`` or ``updat
 ``complete_checkout`` request that placed it, each as what :mod:`httpsig` signed (method, target, content digest, the two
 signature headers) with the key the request named. No other header is kept. ``complete_checkout``'s body is never kept (it
 holds the payment credential). Another body is kept only when every member is one a checkout request is known to have and no
-string looks like a bearer token or a URL with a query or a user in it. A request to a URL with a query is not kept at all
+string holds "bearer" or a "?", "#" or "@" (a URL, of any form, with a query, fragment or user). A request to a URL with a query is not kept at all
 (the signature covers the URL, and a query may hold a token).
 
 A good signature shows that the holder of the named key sent that request. It does not show that a person approved the order.
@@ -35,7 +35,7 @@ _MEMBERS = frozenset((
     "meta", "ucp-agent", "profile", "capabilities", "keys", "kty", "crv", "x", "y", "kid", "alg", "use", "idempotency-key",
     "checkout", "currency", "line_items", "item", "quantity", "discounts", "codes",
     "org.agentactioncapsule.shopping.evidence_link", "buyer_card", "form", "digest_alg", "digest", "expected_pin", "uri"))
-_SECRET_LOOKING = re.compile(r"bearer\s|://[^/\s]*@|://\S*\?", re.IGNORECASE)
+_SECRET_LOOKING = re.compile(r"bearer\s|[?#@]", re.IGNORECASE)  # "?", "#", "@": a URL of any form that carries more than a path
 
 
 def _may_hold_a_secret(body: bytes) -> bool:
