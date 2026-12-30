@@ -19,9 +19,9 @@ don't check them on their own: put
 it is recorded for the details and for the payment. Type the details only after
 a yes, then do step 4 below. That is the order's payment check: don't run
 another while the checkout is unchanged. When the command refuses the combined check and says to
-check the telling on its own, nothing was asked: run the payment check without
-`disclosing`, then steps 1 to 4 for the details. That refusal, alone, is not a
-reason to hold. When the total shows only once the address is
+check the telling on its own, nothing was asked: do steps 1 to 4 for the
+details first, then run a new payment check without `disclosing` and
+`disclosing_to`. That refusal, alone, is not a reason to hold. When the total shows only once the address is
 typed, follow the steps below first, and say in your one lead-in sentence that
 the shop needs the address to show the total and that a second question will
 come with it.
