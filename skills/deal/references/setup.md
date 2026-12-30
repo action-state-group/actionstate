@@ -221,9 +221,11 @@ host": on an agent host that asks before network access, that too is most
 likely a missing standing grant, and the tick names the site. It is tried
 again on a later capsulectl run, after a wait that grows up to an hour.
 
-For a profile made with `--no-witness` that joined no host, speak of no witness:
-tell the user that their deal steps are sealed on this device, the checkpoints
-stay on this device and none of their record is sent anywhere.
+For a profile made with `--no-witness` that joined no host, tell the user that
+their deal steps are sealed on this device and the checkpoints stay on it too.
+Nothing from their record leaves the device by itself; only the files they
+choose to send do. Without a witness, nobody outside can confirm when a step was
+recorded.
 
 For a profile with a witness:
 
@@ -237,7 +239,9 @@ what it was. A few steps also add a stamp with its own
 time, off the schedule: agreeing a deal with someone who keeps signed records
 too, ruling on a dispute, and completing a purchase while the scheduled task
 isn't running. The stamp goes to the witness with the next send, and from it
-the witness can see when such a step happened, and count them. A remote checker (minimal deal
-fields, never message text) stays off unless they turn it on. Ask once, up
-front, before turning the remote checker on, or if they would rather have no
-witness.
+the witness can see when such a step happened, and count them. Ask once, up
+front, if they would rather have no witness.
+
+For either profile: a remote checker (minimal deal fields, never message text)
+stays off unless they turn it on. Ask once, up front, before turning the remote
+checker on.
