@@ -28,6 +28,9 @@ type AlteredError struct {
 	// Recorded is that a payment of the deal is recorded as sent and none is
 	// in flight, so the message says that.
 	Recorded bool
+	// Unsent is that a result was given for a payment that is recorded as
+	// sent nowhere, so the message says neither that it was made nor not.
+	Unsent bool
 	// SealedChanged, on a deal's own altered record, is that a sealed record on
 	// this computer was itself changed, which stops payments on every deal.
 	SealedChanged bool
@@ -50,18 +53,19 @@ func (e *AlteredError) Error() string {
 }
 
 func (e *AlteredError) sentence() string {
+	outcome := e.outcome()
 	if e.Elsewhere {
 		where := ""
 		if e.DealID != "" {
 			where = " in another deal (" + e.DealID + ")"
 		}
-		then := "This payment was not made. Your agent can't make payments while that is so."
-		if e.Recording {
-			then = "The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first."
+		const stopped = " Your agent can't make payments while that is so."
+		if outcome == "" {
+			outcome = "This payment was not made."
 		}
-		return fmt.Sprintf("The contents of record %s%s no longer match what was sealed. %s", e.RecordID, where, then)
+		return fmt.Sprintf("The contents of record %s%s no longer match what was sealed. %s%s", e.RecordID, where, outcome, stopped)
 	}
-	if e.Recorded {
+	if outcome != "" {
 		first := "The contents of record %s (%s) in deal %s no longer match what was sealed."
 		if e.Missing {
 			first = "Record %s (%s) in deal %s is missing or can't be read on this computer."
@@ -70,17 +74,11 @@ func (e *AlteredError) sentence() string {
 		if e.SealedChanged {
 			others = " Until this is fixed, your agent can't pay on your other deals either."
 		}
-		return fmt.Sprintf(first+" A payment of this deal is recorded as sent. Don't pay again. Check your bank or card first.%s",
-			e.RecordID, e.Kind, e.DealID, others)
-	}
-	if e.Missing && e.Recording {
-		return fmt.Sprintf("Record %s (%s) in deal %s is missing or can't be read on this computer. "+
-			"The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first.",
-			e.RecordID, e.Kind, e.DealID)
+		return fmt.Sprintf(first+" %s%s", e.RecordID, e.Kind, e.DealID, outcome, others)
 	}
 	const changed = "The contents of record %s (%s) in deal %s no longer match what was sealed. " +
 		"This can't tell you who changed it, when, or whether it was damage. "
-	if e.Total && !e.Recording {
+	if e.Total {
 		first := changed
 		if e.Missing {
 			first = "Record %s (%s) in deal %s is missing on this computer. "
@@ -111,6 +109,20 @@ func (e *AlteredError) sentence() string {
 		others = "Until this is fixed, your agent can't pay on your other deals either."
 	}
 	return fmt.Sprintf(changed+"Don't rely on this deal's amounts or terms here. %s", e.RecordID, e.Kind, e.DealID, others)
+}
+
+// outcome is what the message says of a payment that may have been made, ""
+// where it says the payment was not made.
+func (e *AlteredError) outcome() string {
+	switch {
+	case e.Recording:
+		return "The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first."
+	case e.Recorded:
+		return "A payment of this deal is recorded as sent. Don't pay again. Check your bank or card first."
+	case e.Unsent:
+		return "No payment is recorded as sent here, and I could not record this result. Check your bank or card before you pay again."
+	}
+	return ""
 }
 
 // AlteredKind is a record type or step kind in the words a person reads.

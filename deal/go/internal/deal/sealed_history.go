@@ -73,6 +73,8 @@ type sealedDeal struct {
 	unshown  []unshownPayment
 	// refundAltered is a recorded refund that returns more than was received.
 	refundAltered string
+	// unsealed is an act step that stands on no record of its own.
+	unsealed string
 }
 
 type storedSend struct {
@@ -287,7 +289,7 @@ func (s *dealSession) sealedDealOf(ctx context.Context, dealID string, h *histor
 			d.confirmed = false
 		}
 	}
-	d.confirmed = d.confirmed && len(d.unshown) == 0 && d.refundAltered == "" &&
+	d.confirmed = d.confirmed && len(d.unshown) == 0 && d.refundAltered == "" && d.unsealed == "" &&
 		!slices.ContainsFunc(d.payments, func(p *sealedPayment) bool { return p.differs })
 	return d, nil
 }
@@ -322,8 +324,18 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 	shown := map[string]bool{} // "payment sent" records a step names
 	sentSteps := map[int64]bool{}
 	var refunds []storedStep
+	used := map[string]bool{} // record digests an act step has taken
+	var own map[string]bool   // the deal's own acts that no send covers
 	for _, st := range steps {
 		ev := events[v1EventID(dealID, st.n)]
+		if st.digest != "" && (st.kind == "act" || ev != nil && ev.Kind == "act") {
+			// One record is one act: a step that takes it again is none.
+			if used[st.digest] {
+				d.unsealed = v1EventID(dealID, st.n)
+				continue
+			}
+			used[st.digest] = true
+		}
 		r, held := h.journal[st.digest]
 		_, at, sent := paymentSentBody(r)
 		row := sendAt(st.n)
@@ -337,6 +349,13 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 				d.confirmed = false
 			case ev.Act.Reverses != "":
 				refunds = append(refunds, st)
+			case ev.Act.AmountMinor != nil:
+				if own == nil {
+					own = s.unsentActs(ctx, dealID)
+				}
+				if !own[st.digest] {
+					d.unsealed = v1EventID(dealID, st.n)
+				}
 			}
 			continue
 		}
@@ -358,8 +377,12 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 		default:
 			shown[st.digest] = true
 			if p := provenPayment(dealID, st, ev, row, r, h.journal); p != nil {
-				p.differs = p.differs || paymentDiffers(p, ev, row, events, digests) ||
-					ev.Act.AmountMinor == nil && !s.sealedFailed(ctx, dealID, p.check)
+				p.differs = p.differs || paymentDiffers(p, ev, row, events, digests)
+				// A closed send's act counts no amount just where the sealed
+				// record says the payment failed.
+				if !p.differs && (ev.Act.AmountMinor == nil || row.leg != "") {
+					p.differs = (ev.Act.AmountMinor == nil) != s.sealedFailed(ctx, dealID, p.check)
+				}
 				d.payments = append(d.payments, p)
 				continue
 			}
@@ -378,6 +401,29 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 		}
 	}
 	return s.sealedRefunds(ctx, dealID, d, refunds, events)
+}
+
+// unsentActs are the record digests of the deal's own sealed acts that are no
+// payment sent: a perform, and what was received.
+func (s *dealSession) unsentActs(ctx context.Context, dealID string) map[string]bool {
+	out := map[string]bool{}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil {
+		return out
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return out
+	}
+	for _, r := range v1Acts(book) {
+		if b, ok := settleOf(r); ok && b.Leg == xdealv1.LegPayer && b.Check != nil {
+			continue
+		}
+		if digest, err := xdealv1.Digest(r); err == nil {
+			out[digest] = true
+		}
+	}
+	return out
 }
 
 // provenPayment is the payment the "payment sent" record r commits to, tried
@@ -603,8 +649,10 @@ func (s *dealSession) ownDealSealed(ctx context.Context, dealID string) error {
 		}
 		return altered(dealID, u.recordID, "act")
 	}
-	if d.refundAltered != "" {
-		return altered(dealID, d.refundAltered, "act")
+	for _, id := range []string{d.refundAltered, d.unsealed} {
+		if id != "" {
+			return altered(dealID, id, "act")
+		}
 	}
 	agreed, err := s.offerAsSealed(ctx, dealID)
 	if err != nil {

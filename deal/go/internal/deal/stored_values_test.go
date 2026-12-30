@@ -183,7 +183,7 @@ func TestAnEditedLimitIntentOrApprovalStops(t *testing.T) {
 		}, alteredTail},
 		"the sealed intent's content": {func(t *testing.T, _ string) {
 			execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
-		}, changedTail},
+		}, mayBeMade},
 		"the sealed intent purged": {func(t *testing.T, _ string) { purge(t) }, missingTail},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -642,7 +642,7 @@ func TestARefusalDoesNotRepeatAnAccountNumber(t *testing.T) {
 		"lost": {func(t *testing.T) { purge(t) }, mayBeMade},
 		"changed": {func(t *testing.T) {
 			execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
-		}, changedTail},
+		}, mayBeMade},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h, check := checkedStore(t)

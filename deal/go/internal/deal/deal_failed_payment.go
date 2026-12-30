@@ -97,6 +97,20 @@ func (s *dealSession) failedSendHistory(ctx context.Context, dealID, actID strin
 	return evs, true
 }
 
+// failedPay is what a payment that may be recorded as failed bound: from the
+// sealed payment where the deal is read from those, as the stored act and send
+// are not taken at their word there, and else from them.
+func (s *dealSession) failedPay(ctx context.Context, a v1RulesAct, ev dealEvent) (amount int64, currency, check string, ok bool) {
+	if p := a.proven; p != nil {
+		return p.amount, p.currency, p.check, p.action == "pay"
+	}
+	if !failedAct(ev) || ev.Act.Action != "pay" {
+		return 0, "", "", false
+	}
+	amount, currency, ok = s.sentAmount(ctx, a.deal, ev.N)
+	return amount, currency, s.sentCheck(ctx, a.deal, ev.N), ok
+}
+
 // failedPaymentLine is the card's line for the latest payment recorded as
 // failed, inside the history window, to the party snap pays, in any of the
 // person's stores; "" when there is none.
@@ -134,12 +148,12 @@ func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state d
 				continue
 			}
 			i := slices.IndexFunc(evs, func(se sealedEvent) bool { return se.CapsuleID == a.id })
-			if i < 0 || !failedAct(evs[i].Event) || evs[i].Event.Act.Action != "pay" {
+			if i < 0 || evs[i].Event.Act == nil {
 				continue
 			}
-			amount, currency, found := store.sentAmount(ctx, a.deal, evs[i].Event.N)
+			amount, currency, check, ok := store.failedPay(ctx, a, evs[i].Event)
 			then, err := foldDeal(evs[:i])
-			if !found || err != nil || !store.sealedFailed(ctx, a.deal, store.sentCheck(ctx, a.deal, evs[i].Event.N)) {
+			if !ok || err != nil || !store.sealedFailed(ctx, a.deal, check) {
 				continue
 			}
 			paid := then.who

@@ -427,6 +427,22 @@ func dealSettleCommand() *cobra.Command {
 	return cmd
 }
 
+// sayOutcome sets on fact what is known of the payment whose result is being
+// recorded: in flight, recorded as sent, or neither.
+func (s *dealSession) sayOutcome(ctx context.Context, dealID string, fact *dealapi.AlteredError) error {
+	inFlight, err := s.paymentInFlight(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	fact.Recording, fact.Recorded, fact.Unsent = inFlight, false, false
+	if inFlight {
+		return nil
+	}
+	fact.Recorded, err = s.paymentLeft(ctx, dealID)
+	fact.Unsent = !fact.Recorded
+	return err
+}
+
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
 	// A leg that cites a check is the payment of one.
 	if in.check != "" {
@@ -436,13 +452,18 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 	// what was sealed (actionstate#4319).
 	s.handedOver = !in.sent
 	if _, err := s.decide(ctx, in.dealID); err != nil {
-		// Without --sent this records a payment already handed over; with it,
-		// one already counted as in flight may have left too (Recording). The
+		// A payment counted as in flight may have left (Recording), and one
+		// recorded as sent is said to be; without --sent, one that is neither
+		// is not said to be either. The
 		// reference given here is kept nowhere if refused: it is repeated, a
 		// preimage never, and an account or card number is not.
 		var refusal *alteredRefusal
 		if errors.As(err, &refusal) && (!in.sent || refusal.fact.Recording) {
-			refusal.fact.Recording = true
+			if !in.sent {
+				if err := s.sayOutcome(ctx, in.dealID, refusal.fact); err != nil {
+					return err
+				}
+			}
 			if v := in.ref.Value; v != "" && v != in.preimage {
 				refusal.fact.Reference = s.shownReference(ctx, in.dealID, in.ref.Type, v)
 			}

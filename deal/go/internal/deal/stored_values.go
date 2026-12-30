@@ -233,9 +233,7 @@ func (s *dealSession) appendedEvents(ctx context.Context, dealID string) ([]seal
 				return nil, serr
 			}
 			if sent {
-				// A payment that no longer matches is one that can't be read:
-				// those are the words that say it may have been made.
-				refusal.fact.Missing, refusal.fact.Recording = true, true
+				refusal.fact.Recording = true
 				return nil, sealedRefusal(refusal.fact)
 			}
 			if act {
@@ -325,7 +323,7 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 	if slices.ContainsFunc(slices.Collect(maps.Values(journal)), func(r sealedRecord) bool { return r.changed }) {
 		defer func() {
 			var refusal *alteredRefusal
-			if errors.As(err, &refusal) && !refusal.fact.Missing && !refusal.fact.Elsewhere {
+			if errors.As(err, &refusal) && !refusal.fact.Elsewhere {
 				refusal.fact.SealedChanged = true
 				err = sealedRefusal(refusal.fact)
 			}
