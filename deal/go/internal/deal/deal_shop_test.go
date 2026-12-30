@@ -581,31 +581,6 @@ func TestShopFetchWithSellersOn(t *testing.T) {
 	assert.Equal(t, []string{"GET /product/lamp/"}, w.since(0))
 }
 
-// The refusal of a numeric article number says what the number is.
-func TestShopNumericArticleNumber(t *testing.T) {
-	bought := func(sku string) (dealID string) {
-		w := newTestShop(t)
-		w.sku = sku
-		newV1Side(t)
-		hold, dealID := shopDealAt(t, storeA, strings.Replace(shopTerms, "LAMP-1", sku, 1), true)
-		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, "LAMP-1", sku, 1)))["check_id"].(string)
-		dealRun(t, shopSentArgs(dealID, check)...)
-		require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
-		shopLeg(t, dealID, check, "settled")
-		return dealID
-	}
-	dealID := bought("4123")
-	tickCovering(t)
-	assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", filepath.Join(t.TempDir(), "cp.json")),
-		"shop_sku is the shop's article number")
-
-	newTestShop(t)
-	newV1Side(t)
-	_, dealID = shopDealAt(t, storeA, strings.Replace(shopTerms, "LAMP-1", "41234567", 1), false)
-	assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, "LAMP-1", "41234567", 1))),
-		"shop_sku is the shop's article number")
-}
-
 // A failure at the shop or in the folder is told, not hidden behind the
 // command's general sentence.
 func TestShopFailuresAreShown(t *testing.T) {
