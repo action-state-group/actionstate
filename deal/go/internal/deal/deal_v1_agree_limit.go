@@ -178,16 +178,19 @@ func (s *dealSession) limitInForce(ctx context.Context, dealID string, prop *xde
 	return held, nil
 }
 
-// addLimit adds behind to held: beside the entries in another currency, and in
-// place of the one in its own currency when it holds role's side tighter.
+// addLimit adds behind to held: beside the entries in another currency, and
+// otherwise as one with the entry of its currency, the figure that holds
+// role's side tighter and whichever currency is named.
 func addLimit(held []heldLimit, behind heldLimit, role string) []heldLimit {
 	for i, own := range held {
 		if own.currency != "" && behind.currency != "" && own.currency != behind.currency {
 			continue
 		}
+		currency := cli.FirstNonEmpty(own.currency, behind.currency)
 		if role == xdealv1.RoleSeller && *behind.amount > *own.amount || role != xdealv1.RoleSeller && *behind.amount < *own.amount {
 			held[i] = behind
 		}
+		held[i].currency = currency
 		return held
 	}
 	return append(held, behind)

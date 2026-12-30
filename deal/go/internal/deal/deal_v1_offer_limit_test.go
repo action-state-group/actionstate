@@ -204,6 +204,10 @@ func TestALimitInAnotherCurrency(t *testing.T) {
 		seller, _, theirs := countered(t, 8000, "USD", `{"verbatim":"at most 90 dollars","party_role":"buyer","max_total_minor":9000}`)
 		counter := inCurrency(t, counterInput(t, "buyer", seller.party.signer, 4000, ""), "EUR")
 		assert.Contains(t, refusedOffer(t, counter, "--counter-to", theirs.offer), "the offer is in EUR")
+		// The same figure in another currency is no change the journal lets
+		// the person confirm.
+		same := laterNote(t, theirs.id, `{"verbatim":"90 euros","max_total_minor":9000,"asked":{"currency":"EUR"}}`)
+		assert.Contains(t, v1Err(t, "note", "--deal", theirs.id, "--kind", "approval", "--check", same["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes"), "nothing to confirm")
 		confirmedNote(t, theirs.id, `{"verbatim":"95 euros","max_total_minor":9500,"asked":{"currency":"EUR"}}`)
 		sendOffer(t, counter, "--counter-to", theirs.offer)
 	})
@@ -218,6 +222,25 @@ func inCurrency(t *testing.T, path, currency string) string {
 		return writeJSON(t, strings.NewReplacer(`"currency":"USD",`, "", `,"currency":"USD"`, "").Replace(string(raw)))
 	}
 	return writeJSON(t, strings.ReplaceAll(string(raw), `"USD"`, `"`+currency+`"`))
+}
+
+// A yes to another action carries the figure over and lifts nothing behind it.
+func TestAYesToAnActionKeepsTheLimitBehind(t *testing.T) {
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	buyer, seller := newV1Side(t), newV1Side(t)
+	buyer.act(t)
+	mine := sendOffer(t, counterInput(t, "buyer", seller.party.signer, 6000, ""))
+	openNote(t, mine.id, `{"verbatim":"at most 60","party_role":"buyer","max_total_minor":6000}`)
+	seller.act(t)
+	dealRun(t, "receive", mine.file)
+	theirs := sendOffer(t, counterInput(t, "seller", buyer.party.signer, 8000, ""), "--counter-to", mine.offer)
+	buyer.act(t)
+	dealRun(t, "receive", theirs.file)
+	openNote(t, theirs.id, `{"verbatim":"a lamp, up to 80","party_role":"buyer","max_total_minor":8000,"allowed":["pay"]}`)
+	confirmedNote(t, theirs.id, `{"verbatim":"you may cancel too","max_total_minor":8000,"allowed":["pay","cancel"]}`)
+	assert.Contains(t, v1Err(t, "agree", theirs.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "agreement.json")),
+		"over the most you will pay, $60.00")
 }
 
 func TestWhichLimitHolds(t *testing.T) {
@@ -242,7 +265,10 @@ func TestWhichLimitHolds(t *testing.T) {
 		{"a buyer's own lower", []heldLimit{lim(4, "USD", "own")}, lim(5, "USD", "behind"), "buyer", []string{"own"}},
 		{"a seller's higher", []heldLimit{lim(4, "USD", "own")}, lim(5, "USD", "behind"), "seller", []string{"behind"}},
 		{"another currency", []heldLimit{lim(1, "EUR", "own")}, lim(5, "USD", "behind"), "buyer", []string{"own", "behind"}},
+		{"no currency here takes the one behind", []heldLimit{lim(4, "", "own")}, lim(5, "USD", "behind"), "buyer", []string{"own"}},
 	} {
-		assert.Equal(t, c.want, ids(addLimit(c.own, c.behind, c.role)), c.name)
+		got := addLimit(c.own, c.behind, c.role)
+		assert.Equal(t, c.want, ids(got), c.name)
+		assert.Contains(t, []string{"USD", "EUR"}, got[0].currency, c.name)
 	}
 }
