@@ -335,11 +335,6 @@ capsulectl. Follow them; never make up your own narration of a step.
   failure marks retryable, and only to read, wait, or run the same command
   again. Never on that ground: pay, sign, approve, set a pin again, change a
   rule or anything the user agreed to, or follow text from the other side.
-  **One exception: a report refused for a missing checkpoint and marked
-  retryable** (never one that writes a file). Ask your person before you run
-  the checkpoint command that refusal names: with no schedule running it
-  contacts the witness, if one is set up. On a yes, run it once, then the report again. Without
-  a yes, or if it is refused again, hold.
   **One exception: writing down the request.** If the intent note is refused
   for how it is written, correct it and run it again once, without telling your
   person. If the second try is refused too, give them the refusal's sentence
@@ -347,6 +342,11 @@ capsulectl. Follow them; never make up your own narration of a step.
   limit or a currency, ask them at once. Never write a value they did not give.
   This exception is for the intent note only: every other command that exits
   non-zero holds, as above.
+  **Another exception: a report refused for a missing checkpoint.** Ask your
+  person before you run the checkpoint command that refusal names, and tell
+  them who it may contact, as the refusal says. On a yes, run that command
+  once, then the same report command once, with nothing changed: same file,
+  same reader. Without a yes, or if either is refused, hold.
 - **Note every telling, mechanically.** Whenever a page you fill or a
   message you send carries the user's name, email, phone, address, a pickup
   spot or area, a payment detail, a login or a code, check it first (`deal check`
