@@ -12,6 +12,7 @@ import {
   agreeLines,
   checkCounterpartyHalf,
   checkCounterpartyHalfLines,
+  checkOwnAgreement,
   signatureLine,
   type HalfAgreement,
 } from "../src/counterparty-half.js";
@@ -30,6 +31,38 @@ const check = async (bundle: Obj) =>
   checkCounterpartyHalf(await buildVerifiedBundleContext(bundle));
 const flip = (hex: string): string =>
   (hex[0] === "0" ? "1" : "0") + hex.slice(1);
+
+// The holder's own agreement, the one signature a copy without the other side's half carries (#4284).
+describe("checkOwnAgreement", () => {
+  const own = async (edit: (bundle: Obj) => void) => {
+    const b = load(PAID);
+    delete b["extensions"][HALF];
+    edit(b);
+    return checkOwnAgreement(await buildVerifiedBundleContext(b));
+  };
+  const pair = (b: Obj): Obj =>
+    b["extensions"]["x-deal-v1"]["book"]["agreement"];
+
+  it("passes the agreement the copy carries, with no half beside it", async () => {
+    expect(await own(() => {})).toBe("pass");
+  });
+
+  it("fails one whose payload is not the one the record signed", async () => {
+    expect(
+      await own((b) => {
+        pair(b)["payload"]["body"]["role"] = "seller";
+      }),
+    ).toBe("fail");
+  });
+
+  it("is null where the copy does not carry it in full", async () => {
+    expect(
+      await own((b) => {
+        delete pair(b)["header"];
+      }),
+    ).toBeNull();
+  });
+});
 
 describe("checkCounterpartyHalf", () => {
   it("passes a copy whose half is signed by the key the deal names and seals the same terms", async () => {

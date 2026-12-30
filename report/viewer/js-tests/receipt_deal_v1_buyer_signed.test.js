@@ -13,7 +13,9 @@ const say = (...keys) => keys.map((k) => WORDS["deal." + k]).join(" ");
 const AGENT = say("signature.agent_signed", "signature.no_person");
 const UNCHECKED = say("signature.unchecked", "signature.no_person");
 const NOT_FROM_BUYER = say("signature.says.seller", "signature.not_carried.seller", "signature.no_person");
-const NOT_FROM_SELLER = say("signature.says.buyer", "signature.not_carried.buyer", "signature.agent_signed", "signature.no_person");
+const notFromSeller = (buyers) => say("signature.says.buyer", "signature.not_carried.buyer", buyers, "signature.no_person");
+const NOT_FROM_SELLER = notFromSeller("signature.buyer_agent.unchecked");
+const NEITHER = say("signature.says.buyer", "signature.not_carried.either", "signature.no_person");
 
 async function page({ assurance = {}, verification = {}, model: edit = () => {} } = {}) {
   const env = {
@@ -81,7 +83,8 @@ describe("#4284: what a copy says of the signatures is decided by what it carrie
     expect(UNCHECKED).toBe("This page did not check the signatures. Nothing here shows that a person approved it.");
     expect(say("row.counterparty_half.unchecked")).toBe("Whether both halves match");
     expect(NOT_FROM_BUYER).toBe("The seller says both sides signed. This copy does not carry the buyer's signature on the agreement. Nothing here shows that a person approved it.");
-    expect(NOT_FROM_SELLER).toBe("The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this. Nothing here shows that a person approved it.");
+    expect(NOT_FROM_SELLER).toBe("The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. It carries the signature of the buyer's agent, but this page did not check it. Nothing here shows that a person approved it.");
+    expect(NEITHER).toBe("The buyer says both sides signed. This copy does not carry either side's signature on the agreement. Nothing here shows that a person approved it.");
   });
 
   it("on a seller's copy without the buyer's agreement, says what the seller says and what is not carried", async () => {
@@ -118,6 +121,27 @@ describe("#4284: what a copy says of the signatures is decided by what it carrie
   it("on the buyer's copy without the seller's agreement, says the same of the seller", async () => {
     for (const to of ["counterparty", "adjudicator", "audit"])
       notCarried(await page({ model: both(asBuyer, holdersAgreement, audience(to)) }), NOT_FROM_SELLER);
+  });
+
+  it("says the buyer's agent signed there only where this page's check of that signature passed", async () => {
+    const got = await page({ assurance: { own_agreement_page: "pass" }, model: both(asBuyer, holdersAgreement, audience("counterparty")) });
+    notCarried(got, notFromSeller("signature.agent_signed"));
+    expect(got.row).not.toContain(say("signature.buyer_agent.unchecked"));
+  });
+
+  it("says the row failed where that check failed, never that it did not check", async () => {
+    // With or without the bundle's own signature claim failing with it.
+    for (const verification of [{}, { strict_fail: { signatures: true } }]) {
+      const got = await page({ verification, assurance: { own_agreement_page: "fail" }, model: both(asBuyer, holdersAgreement, audience("counterparty")) });
+      notCarried(got, notFromSeller("signature.buyer_agent.failed"), "failed");
+      expect(got.row).not.toMatch(/did not check/i);
+    }
+  });
+
+  it("says neither side's signature is carried where the buyer's is not either", async () => {
+    const got = await page({ model: both(asBuyer, audience("counterparty")) });
+    notCarried(got, NEITHER);
+    expect(got.row).not.toContain("the buyer's agent");
   });
 
   it("says nothing of it on the buyer's own page", async () => {

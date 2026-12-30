@@ -583,6 +583,7 @@ export function withVerifierReport(
   counterpartyHalfPage?: CounterpartyHalfFinding,
   counterpartyHalfLines?: CounterpartyHalfLines,
   heldOrders?: unknown,
+  ownAgreementPage?: "pass" | "fail",
 ): VerifiedBundleContext {
   if (reading.profile === DEAL_V0) return withDealV0Report(context, reading);
   const extensions = [
@@ -613,6 +614,10 @@ export function withVerifierReport(
                 : { page_lines: counterpartyHalfLines }),
             },
           }),
+      // This page's own check of the holder's own agreement (#4284), present only when the page ran it.
+      ...(ownAgreementPage === undefined
+        ? {}
+        : { own_agreement: { page: ownAgreementPage } }),
       // The holder's own book's witness time, as capsulectl reported it; the
       // receipt module reads only its status, witness and at.
       ...(reading.witnessed === undefined

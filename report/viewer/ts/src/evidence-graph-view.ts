@@ -32,6 +32,7 @@ import {
 } from "./reader-keys.js";
 import {
   checkCounterpartyHalfLines,
+  checkOwnAgreement,
   payloadsMismatched,
 } from "./counterparty-half.js";
 import {
@@ -9051,6 +9052,9 @@ async function drawVerifiedContext(
       ? await checkCounterpartyHalfLines(context, options.candidateKeys)
       : null;
   const counterpartyHalfPage = counterpartyHalfResult?.finding ?? null;
+  // And the holder's own agreement, for a copy that carries no half of the other side's (#4284).
+  const ownAgreementPage =
+    reading?.kind === "pass" ? await checkOwnAgreement(context) : null;
   const moduleContext =
     reading?.kind === "pass"
       ? withVerifierReport(
@@ -9063,6 +9067,7 @@ async function drawVerifiedContext(
           counterpartyHalfPage ?? undefined,
           counterpartyHalfResult?.lines,
           copyOf(options) === "shared" ? undefined : options.heldOrders,
+          ownAgreementPage ?? undefined,
         )
       : context;
   const verdictLine =

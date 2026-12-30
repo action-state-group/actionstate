@@ -414,6 +414,26 @@ export async function checkCounterpartyHalfLines(
 }
 
 /**
+ * The page's check of the holder's own agreement, the one signature a copy without the other side's half still carries
+ * (#4284): the same authentication the half's check gives it (`authenticated`). `null` where the copy does not carry the
+ * agreement in full or the page could not check its signature.
+ */
+export async function checkOwnAgreement(
+  shown: VerifiedBundleContext,
+): Promise<"pass" | "fail" | null> {
+  const extensions = obj(obj(shown.bundle)["extensions"]);
+  const pair = obj(obj(obj(extensions["x-deal-v1"])["book"])["agreement"]);
+  if (shown.strict === undefined) return null;
+  const mine = await authenticated(
+    shown,
+    pair["record"],
+    pair["header"],
+    pair["payload"],
+  );
+  return mine === "absent" ? null : mine === "bad" ? "fail" : "pass";
+}
+
+/**
  * The page's finding on the other side's half, or null when the page cannot run the check (see
  * `checkCounterpartyHalfLines`, which also says each line of it).
  */

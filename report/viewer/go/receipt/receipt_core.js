@@ -603,6 +603,12 @@
     return page === "pass" || page === "fail" || page === "checkpoint_not_checked" ? page : null;
   }
 
+  // The page's own check of the holder's own agreement (checkOwnAgreement, #4284), null where the page did not run it.
+  function ownAgreementPage(verification) {
+    var entry = seq(map(verification).extensions).map(map).find(function (e) { return e.kind === EXTENSION_V1 && e.report === "standalone"; });
+    return halfFinding(entry !== undefined ? map(entry.own_agreement).page : null);
+  }
+
   // Each line of the page's own check of the half (signature, keys, same deal offer and terms): "pass" or "fail", else null
   // where the page did not run it (#708). Only a result this page produced is read.
   function counterpartyHalfLines(verification) {
@@ -722,6 +728,7 @@
       out.counterparty_half_page = counterpartyHalfPage(v);
       out.counterparty_half_lines = counterpartyHalfLines(v);
       out.counterparty_half_record = carriedHalfRecord(c.bundle);
+      out.own_agreement_page = ownAgreementPage(v);
       out.book_witnessed = bookWitnessed(v, extension);
       out.checks = reportedChecks(v);
       out.verify_command = reportedCommand(v);
@@ -2677,6 +2684,8 @@
       counterparty_half_page: halfFinding(v.assurance.counterparty_half_page),
       // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
       counterparty_half_record: v.assurance.counterparty_half_record || null,
+      // This page's own check of the holder's own agreement (ownAgreementPage), null where the page did not run it.
+      own_agreement_page: halfFinding(v.assurance.own_agreement_page),
       // This page's own result for each line of that check (counterpartyHalfLines).
       counterparty_half_lines: v.assurance.counterparty_half_lines || null,
       // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
@@ -7290,19 +7299,24 @@
   // "agree" record of its book, which the x-deal-v1 report rule verified.
   //   carried:  the file holds that signature, checked or not; without it "Both sides signed" is not said;
   //   verified: it was checked, so the buyer's agent may be said to have signed a copy that carries it;
-  //   buyers:   the buyer's own signature is in the file and checked;
+  //   buyers:   the buyer's own signature is in the file; on the buyer's copy without the seller's, this page's own check
+  //             of it (model.own_agreement_page) says whether it may be said to have signed;
   //   says:     the holder's report says both sides signed;
   //   noPerson: nothing on the copy shows the buyer's person approved its payments.
   P.signatures = function (model) {
     if (model.role !== "seller" && !(model.role === "buyer" && model.audience !== "keep")) return null;
     if (model.shop_unsigned || model.report_checked !== "pass" || this.halfState(model) === "failed") return null;
-    if (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") return null;
-    if (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true) return null;
     var agreed = function (book) { return model.sealed_steps.some(function (s) { return vof(s.kind) === "agree" && vof(s.book) === book; }); };
     var verified = model.counterparty_half === "verified" || agreed("other");
     var agreement = vof(model.agreement);
+    var carried = verified || model.counterparty_half_record !== null;
+    // A failed signature is the page's to say, except the buyer's own on a copy without the seller's: that row says it.
+    if (!(model.role === "buyer" && !carried && model.own_agreement_page === "fail")) {
+      if (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") return null;
+      if (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true) return null;
+    }
     return {
-      carried: verified || model.counterparty_half_record !== null,
+      carried: carried,
       verified: verified,
       buyers: model.role === "seller" ? verified : agreed("holder"),
       says: agreement !== null && agreement.state === "started" && agreement.by !== "first_act",
@@ -8306,11 +8320,14 @@
     var signatures = this.signatures(model);
     if (signatures !== null && !signatures.carried) {
       var seller = model.role === "seller", said = [];
+      // The buyer's copy says the buyer's agent signed only where this page checked that signature.
+      var mine = seller ? null : model.own_agreement_page;
       if (signatures.says) said.push(seller ? "deal.signature.says.seller" : "deal.signature.says.buyer");
-      said.push(seller ? "deal.signature.not_carried.seller" : "deal.signature.not_carried.buyer");
-      if (!seller && signatures.buyers) said.push("deal.signature.agent_signed");
-      if ((seller || signatures.buyers) && signatures.noPerson) said.push("deal.signature.no_person");
-      out[out.length - 1] = halfRow = { key: "counterparty_half", by: "capsulectl", pageRan: false, stamp: null, detail: "not_carried", badge: null, state: signatures.says ? "reported" : "not_checked", text: this.sentences(said), note: null, stated: false };
+      if (seller) said.push("deal.signature.not_carried.seller");
+      else if (!signatures.buyers) said.push("deal.signature.not_carried.either");
+      else said.push("deal.signature.not_carried.buyer", mine === "pass" ? "deal.signature.agent_signed" : mine === "fail" ? "deal.signature.buyer_agent.failed" : "deal.signature.buyer_agent.unchecked");
+      if (signatures.noPerson) said.push("deal.signature.no_person");
+      out[out.length - 1] = halfRow = { key: "counterparty_half", by: "capsulectl", pageRan: false, stamp: null, detail: "not_carried", badge: null, state: mine === "fail" ? "failed" : signatures.says ? "reported" : "not_checked", text: this.sentences(said), note: null, stated: false };
     }
     var ownSigns = model.verification && isMap(model.verification.strict_pass) ? model.verification.strict_pass.signatures : undefined;
     var ownFailed = (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") || (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true);
