@@ -61,6 +61,8 @@ func TestReceiveSaysAFileOfANewerVersion(t *testing.T) {
 	}{
 		{"one", func(_, terms map[string]any) { terms["refunds"] = map[string]any{} }, " (refunds)"},
 		{"two", func(record, terms map[string]any) { terms["refunds"], record["body"].(map[string]any)["later"] = 1, 2 }, " (later, refunds)"},
+		// The pair is read without it, not as the conversation it looks like.
+		{"a name that differs in case", func(record, _ map[string]any) { record["body"].(map[string]any)["Conversation"] = "other" }, " (Conversation)"},
 		{"a long name", func(_, terms map[string]any) { terms[long] = 1 }, " (" + strings.Repeat("x", 40) + "…)"},
 		{"line break and terminal codes", func(_, terms map[string]any) { terms["a\x1b[31m\n\u202eb"], terms["refunds"] = 1, 2 }, ""},
 		{"many", func(_, terms map[string]any) {
@@ -105,4 +107,22 @@ func TestReceiveSaysAFileOfANewerVersion(t *testing.T) {
 		assert.Contains(t, got, "does not verify", name)
 		assert.NotContains(t, got, "newer version", name)
 	}
+}
+
+// An unknown member beside a fault of the pair keeps the words of a file that
+// does not verify.
+func TestReceiveDoesNotSayNewerOfAPairWithAnotherFault(t *testing.T) {
+	v1Fixture(t)
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	in := strings.Replace(v1OfferInput, `"to": null`, `"to": "`+strings.Repeat("ab", 32)+`"`, 1)
+	offer := filepath.Join(t.TempDir(), "offer.json")
+	dealRun(t, "offer", "--input", writeJSON(t, in), "--out", offer)
+	// offerWith seals the record without the terms leg this offer must carry.
+	got := v1Err(t, "receive", offerWith(t, offer, func(record, terms map[string]any) {
+		terms["refunds"] = 1
+		rows := record["body"].(map[string]any)["terms_rows"].(map[string]any)["rows"].([]any)
+		rows[0].(map[string]any)["recomputed"] = true
+	}))
+	assert.Contains(t, got, "the sent record does not verify")
+	assert.NotContains(t, got, "newer version")
 }

@@ -68,6 +68,13 @@ func undecoded(err error) string {
 // Taking them out and checking again, not reading the error tree, keeps a oneOf
 // branch's failures, and a known member in the wrong place, from deciding.
 func unknownMembers(raw []byte) []string {
+	names, _ := withoutUnknownMembers(raw)
+	return names
+}
+
+// withoutUnknownMembers is unknownMembers with the record they were taken out
+// of, which passes every check; nil and nil where they are not its only fault.
+func withoutUnknownMembers(raw []byte) ([]string, []byte) {
 	// The decoder names one member a round: more members than this is no newer
 	// version's record.
 	const most = 64
@@ -75,21 +82,21 @@ func unknownMembers(raw []byte) []string {
 	for len(found) <= most {
 		doc, cur, err := decode(raw)
 		if err != nil {
-			return nil
+			return nil, nil
 		}
 		if err = check(doc, cur); err == nil {
 			slices.Sort(found)
-			return slices.Compact(found)
+			return slices.Compact(found), cur
 		}
 		var se *StageError
 		if !errors.As(err, &se) {
-			return nil
+			return nil, nil
 		}
 		d := json.NewDecoder(bytes.NewReader(cur))
 		d.UseNumber()
 		var v any
 		if d.Decode(&v) != nil {
-			return nil
+			return nil, nil
 		}
 		before := len(found)
 		// A schema says where the member is, so only that one goes: the same
@@ -106,13 +113,13 @@ func unknownMembers(raw []byte) []string {
 			found = append(found, name)
 		}
 		if len(found) == before {
-			return nil
+			return nil, nil
 		}
 		if raw, err = json.Marshal(v); err != nil {
-			return nil
+			return nil, nil
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 // without takes the member at path out of v; false when there is none.
