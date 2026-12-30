@@ -9089,6 +9089,8 @@
         callout,
         // This receipt draws no checked note: under an earlier-form checkpoint the sentence stands on the card (#3722).
         earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")])]) : null,
+        // Under a filled "Witnessed" stamp it also says whose check that is; the page drops this where its note at the top already does.
+        earlierFormSaid(map(model.verification)) && dr.timeStamp(model).state === "filled" ? d.el("p", { "data-earlier-form-witness": "true" }, [w("verify.earlier_form.witnessed_not_page")]) : null,
       ].concat(notices, [
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict),

@@ -69,7 +69,7 @@ const NOT_CHECKED = "not-checked";
 const FAILED = "failed";
 const EARLIER_ROW = "checkpointed, earlier form";
 export const EARLIER_TITLE =
-  "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
+  "This file's log is signed and the signature holds, but it uses an older format, so this page doesn't call it verified.";
 const watching = new WeakMap<HTMLElement, MutationObserver>();
 
 const isRelabelled = (mark: string): boolean =>

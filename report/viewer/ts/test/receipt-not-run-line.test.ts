@@ -53,7 +53,7 @@ afterEach(() => {
 describe("the receipt's line when no not-checked list is drawn (#523)", () => {
   it("names the selection and the closure not followed at closure_depth 0 (#2502)", async () => {
     expect(await lineOf("mesh-provider-selected")).toMatch(
-      /^None of the bundle's checks failed, but two can't be run on this file: whether anything was left out.*whether the records they link to are included, because this receipt does not follow links\. The checkpoint is written in the format of an earlier draft, so this page does not call it verified\.$/,
+      /^None of the bundle's checks failed, but two can't be run on this file: whether anything was left out.*whether the records they link to are included, because this receipt does not follow links\. This file's log is signed and the signature holds, but it uses an older format, so this page doesn't call it verified\.$/,
     );
   });
 

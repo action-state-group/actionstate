@@ -10551,6 +10551,16 @@ async function drawVerifiedContext(
   ))
     if (code.textContent?.includes("checkpoint_earlier_form"))
       code.closest("td")!.style.paddingInline = "2px";
+  // The top note already says a witness vouched and the verifier checked it: the receipt does not say whose check the stamp is again.
+  const vouched =
+    root.querySelector("[data-banner-witness-line]")?.textContent ?? "";
+  const byVerifier = [
+    VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
+    receiptWord("rung.book_witness_banner_host"),
+  ].map((line) => line.replace(/\.$/u, ""));
+  if (byVerifier.some((line) => vouched.includes(line)))
+    for (const again of root.querySelectorAll("[data-earlier-form-witness]"))
+      again.remove();
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) {

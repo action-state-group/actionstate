@@ -6,7 +6,7 @@
     "VerifiedBundleContext.completeness": {"file": "bundle.ts", "fields": ["graphClosure", "intervalCoverage", "perRecordMembership", "memberships"]},
     "BundleVerificationResult": {"file": "bundle.ts", "fields": ["bundleDigest?", "graphClosure", "intervalCoverage", "perRecordMembership", "disclosures", "extensions", "countersignatures", "verification?", "capsuleResults", "categoryCoverage", "history?", "historyCheckpoint?", "emptyHistoryCheckpoint?", "strict?"]},
     "ClaimResult": {"file": "bundle.ts", "fields": ["status", "findings"]},
-    "DisclosureResult": {"file": "bundle.ts", "fields": ["capsuleId", "member", "status"]},
+    "DisclosureResult": {"file": "bundle.ts", "fields": ["capsuleId", "member", "status", "mark?"]},
     "VerificationResult": {"file": "verify.ts", "fields": ["ok", "findings", "assurance", "capsuleId?"]}
   },
   "composed_source": "agent-action-capsule ts/v0.17.0 (070dda05), ts/src/bundle.ts and ts/src/composed.ts",

@@ -156,7 +156,7 @@ async function draw(bundle: Bundle) {
 // The fixtures' checkpoints are the earlier draft's: a page whose checks pass says so, never "Verified".
 const EARLIER_ROW = "checkpointed, earlier form";
 const EARLIER =
-  "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
+  "This file's log is signed and the signature holds, but it uses an older format, so this page doesn't call it verified.";
 
 const CHECKPOINT =
   "None of the bundle's checks failed, but one was not run: this page did not check the checkpoint signature.";

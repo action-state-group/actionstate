@@ -76,7 +76,7 @@ async function draw(name: string): Promise<HTMLElement> {
 }
 
 const WHY =
-  "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
+  "This file's log is signed and the signature holds, but it uses an older format, so this page doesn't call it verified.";
 
 describe("a receipt under an earlier-form checkpoint (#3722)", () => {
   it.each(["bilateral-keep", "keep"])(

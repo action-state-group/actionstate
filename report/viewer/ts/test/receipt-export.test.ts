@@ -48,7 +48,7 @@ const fixture = (name: string): string =>
 const SELECTION_LINE =
   "None of the bundle's checks failed, but two can't be run on this file: whether anything was left out, because the producer chose which records it holds, and whether the records they link to are included, because this receipt does not follow links.";
 // The fixtures' checkpoints are the earlier draft's, said in the released sentence after that line.
-const SELECTION_EARLIER_LINE = `${SELECTION_LINE} The checkpoint is written in the format of an earlier draft, so this page does not call it verified.`;
+const SELECTION_EARLIER_LINE = `${SELECTION_LINE} This file's log is signed and the signature holds, but it uses an older format, so this page doesn't call it verified.`;
 
 const goManifest = (kind: string): { id: string } =>
   JSON.parse(
