@@ -1535,6 +1535,46 @@ it("a proof shows a synthesized judge line in words and any other rationale as s
     "The judge gave this verdict a probability of 78%.",
   ]);
   expect(shown.some(([kind]) => kind === "sealed")).toBe(true);
+  // How such a note was derived is said once under the proofs.
+  const derived = root.querySelectorAll("[data-sureness-derived]");
+  expect(derived).toHaveLength(1);
+  expect(derived[0]!.textContent).toContain("rounded to a whole percent");
   // The sealed record itself, opened elsewhere on the page, keeps the line.
   expect(shown.filter(([, text]) => text!.includes("jev choice"))).toEqual([]);
+});
+
+it("says nothing about how a note was derived when none states how sure the judge was", async () => {
+  const { bundle } = await sealedComplianceBundle(() => {});
+  const root = expand(await render(bundle));
+  for (const proofs of root.querySelectorAll("details")) open(proofs);
+  expect(root.querySelector(".pf-b [data-rationale]")).not.toBeNull();
+  expect(root.querySelector("[data-sureness-derived]")).toBeNull();
+});
+
+it("at 99.6% the note rounds to 100% and the line saying so is shown", async () => {
+  const line =
+    "jev choice: met (probabilities={'met': 0.996, 'not_met': 0.004}, confidence=0.9920)";
+  const { bundle } = await sealedComplianceBundle((source) => {
+    const walk = (value: unknown): void => {
+      if (value === null || typeof value !== "object") return;
+      const record = value as Obj;
+      if (record.rationale === "Branded support surface; AI nature obvious.")
+        record.rationale = line;
+      Object.values(record).forEach(walk);
+    };
+    walk(source);
+  });
+  const root = expand(await render(bundle));
+  for (const proofs of root.querySelectorAll("details")) open(proofs);
+  const text = root.textContent ?? "";
+  expect(text).toContain("The judge gave this verdict a probability of 100%.");
+  expect(root.querySelectorAll("[data-sureness-derived]")).toHaveLength(1);
+  console.log(
+    "HITS " +
+      JSON.stringify(
+        [...text.matchAll(/.{0,80}(certain|\bsure\b|100%).{0,40}/giu)].map(
+          (m) => m[0],
+        ),
+      ),
+  );
 });

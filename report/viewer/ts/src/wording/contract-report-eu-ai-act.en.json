@@ -173,6 +173,7 @@
     "groups.pf.no-claim": "no claim: Result v0 carries none for this requirement",
     "groups.pf.judge-pin": "judge pin {digest}",
     "groups.pf.rationale": "Rationale, as sealed: {rationale}",
+    "groups.pf.sureness-derived": "Where a note states how sure the judge was, it is derived from the judge's probabilities and confidence, rounded to a whole percent. It holds no free-text reasoning. The line the judge sealed is in that report's record.",
     "groups.pf.absent": "absent",
     "groups.pf.assurance-legend": "Under each requirement that has a claim: its assurance, as sealed on the claim (tier, grade, sufficiency, evidence status)",
     "groups.pin.differs": "differs across judged results",

@@ -659,9 +659,11 @@ export function isJudgeLine(rationale: string): boolean {
 /**
  * The judge's note in plain words. A sealed rationale that is the judge
  * backend's own synthesized line ("jev choice: not_met (probabilities={...},
- * confidence=...)") reads "The judge was 78% sure." (`judge.note.sure`); any
- * other rationale (a recomputed check's own explanation) is shown as sealed.
- * Display only: the proofs always carry the rationale exactly as sealed.
+ * confidence=...)") reads "The judge gave this verdict a probability of 78%."
+ * (`judge.note.sure`); any other rationale (a recomputed check's own
+ * explanation) is shown as sealed.
+ * Display only: the sealed record keeps the line. The pages' proofs show the
+ * note too, not the line.
  */
 export function judgeNote(
   rationale: string,

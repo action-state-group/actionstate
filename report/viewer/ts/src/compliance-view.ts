@@ -2477,6 +2477,14 @@ function sessionProofs(
           words ? note : w.t("groups.pf.rationale", { rationale: text }),
         );
         shown.dataset.rationale = words ? "words" : "sealed";
+        // A note that says how sure the judge was; `renderSessionProofs` says
+        // once how it was derived.
+        if (
+          words &&
+          note !== w.t("judge.note.mock") &&
+          note !== w.t("judge.note.untaken")
+        )
+          shown.dataset.sureness = "";
         ev.append(shown);
       }
       if (test.reportDigest === undefined)
@@ -2588,6 +2596,11 @@ function renderSessionProofs(
       sessionProofs(session, model, w),
     );
     part.append(box);
+  }
+  if (part.querySelector("[data-sureness]") !== null) {
+    const derived = el("p", "asl", w.t("groups.pf.sureness-derived"));
+    derived.dataset.surenessDerived = "";
+    part.append(derived);
   }
   host.append(part);
 }
