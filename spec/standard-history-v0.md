@@ -2321,7 +2321,8 @@ hold:
 
 - it accepts the card's envelope as the answer to its request (HF §4.3), and holds at least one
   registration under the envelope's `responder`;
-- the card's `as_of` and `counts_recompute` are both `PASS` (§20.4);
+- the card is a standard card (§20.4), its `as_of` and `counts_recompute` are both `PASS`, and the
+  witness holds no other card of that holder key that it conflicts with (§20.2);
 - for every registration it holds under that key when it signs, whenever it received it, with
   `test` `false` and an `agreed_at` in the card's window: the handover holds a deal entry whose
   agreement has that digest, whose `role` is `provided`, and whose `agreed_at` and amount range are
@@ -2352,7 +2353,7 @@ The statement has exactly these members:
 | `holder_key` | the envelope's `responder` |
 | `witness_key` | the witness's own key |
 | `card` | the SHA-256 of the card's octets |
-| `sales` | how many of this holder's sales the witness holds for the card: the registrations with `test` `false`, the card's `slice`, an `agreed_at` in its window, received by its `anchor_time` and held by the handover as above, as one of §20.3's five floor values |
+| `sales` | how many of this holder's sales the witness holds for the card: the registrations with `test` `false`, the card's `slice`, an `agreed_at` in its window and more than 300 seconds before its `anchor_time`, received by its `anchor_time` and held by the handover as above, as one of §20.3's five floor values |
 | `complete` | `true`: there is no statement that says otherwise |
 | `issued_at` | the time it was signed |
 | `signature` | by `witness_key`, label `standard_history_slice_complete/1` |
@@ -2360,7 +2361,8 @@ The statement has exactly these members:
 The card it names carries the slice, the disputes and the losses. Of numbers, the statement adds
 only the floor of the sales the witness holds, never their exact number. It travels beside the card's envelope. A reader accepts
 it **without a call** to the witness or to anyone, when the signature verifies under a witness key
-the reader trusts that is not the holder's; `holder_key` is the accepted envelope's `responder`;
+the reader trusts that is not the holder's; the card is a standard card (§20.4) with no property
+`FAIL`, `one_per_week` among them; `holder_key` is the accepted envelope's `responder`;
 `card` is the SHA-256 of the octets shown; `sales` is not above the card's `sales`; and the card's `anchor_time` is at or before
 `issued_at`, which is at or before the reader's time and no more than **24 hours** before it
 (five minutes of clock difference are allowed at either end).
@@ -2370,14 +2372,14 @@ the reader trusts that is not the holder's; `holder_key` is the accepted envelop
 With a statement it accepts, a reader adds to §20.5's words:
 
 > An outside record, kept by {witness}, holds {floor} of this shop's sales of {range} for the 12
-> months to {date}, and none of them is left out.
+> months to {date}, and none of them is left out. It counts the sales reported to it by that date,
+> leaving aside any agreed in the last five minutes before it.
 
 where `{witness}` is the reader's own name for that key, `{floor}` is the statement's `sales` and
 `{range}` the card's `slice`, both in §20.5's words ("50 or more", "$100 to under $1,000"), and
-`{date}` is the card's `anchor_time`, as §20.5 writes it. The floor speaks of sales in the card's
-range, dated in those months and reported by that date. A sale agreed in the 300 seconds before
-that date may not be on the card, and one agreed within 300 seconds of either end of the months
-may have been dated outside them (§21.2).
+`{date}` is the card's `anchor_time`, as §20.5 writes it. The second sentence is never left off:
+without it, a floor of "fewer than 10" could be untrue of what the witness holds. A sale agreed
+within 300 seconds of either end of the months may have been dated outside them (§21.2).
 Without an accepted statement it says nothing of the kind, and shows the card as the holder's own
 count. A statement never changes a count, and no reader says of it that the disputes are complete.
 
