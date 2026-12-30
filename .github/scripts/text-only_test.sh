@@ -38,7 +38,8 @@ done
 
 out=$(run unread M CHANGELOG.md M 'a b.go' M docs/design.md A 'ü.md')
 [[ $out == $'a b.go\nü.md' ]] || fail "a mixed list: $out"
-[[ -z $(printf '' | bash "$script" ci) ]] || fail "no input should keep nothing"
+out=$(printf '' | bash "$script" ci) || fail "no input errored"
+[[ -z $out ]] || fail "no input should keep nothing"
 printf 'M\0a\nb\0' | bash "$script" ci >/dev/null 2>&1 && fail "a newline path should fail"
 printf 'M\0' | bash "$script" ci >/dev/null 2>&1 && fail "a status without a path should fail"
 printf 'a.go\0b.go\0' | bash "$script" ci >/dev/null 2>&1 && fail "a list without statuses should fail"
@@ -51,6 +52,45 @@ for w in skills capsulectl; do
   grep -E '^    paths:' ".github/workflows/$w.yml" | grep -qF '".github/scripts/text-only.sh"' \
     || fail "$w.yml's push paths lack text-only.sh"
 done
+
+grep -F 'machinery=' .github/workflows/capsulectl.yml | grep -qF 'text-only)' || fail "a change of text-only.sh does not race internal/deal"
+
+# The planning step of each workflow, run as written over real commits of a copy of the tracked files.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/repo" "$tmp/run"
+git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$tmp/repo"
+(cd "$tmp/repo" && git init -q && git config gc.auto 0 && git config maintenance.auto false &&
+  git ls-files -z --others | xargs -0 git add -- &&
+  git -c user.name=t -c user.email=t@t commit -qm base && git tag base)
+# plan WORKFLOW STEP-ID WANTED-OUTPUT MODIFIED-PATH...
+plan() {
+  local wf=$1 id=$2 want=$3 path
+  shift 3
+  (cd "$tmp/repo" && git checkout -q -B t base &&
+    for path; do
+      [[ -f $path ]] || exit 1
+      echo x >>"$path" && git add -- "$path" || exit 1
+    done && git -c user.name=t -c user.email=t@t commit -qm change) || { fail "no commit for $*"; return; }
+  awk -v id="$id" '$0 == "        id: " id {f=1} f && /^        run: \|$/ {r=1; next}
+    r && /^          / {print substr($0, 11); next} r && /^$/ {print; next} r {exit}' ".github/workflows/$wf.yml" >"$tmp/step.sh"
+  : >"$tmp/output"
+  if ! [[ -s $tmp/step.sh ]] || ! (cd "$tmp/repo" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-buildvcs=false" EVENT=pull_request RUNNER_TEMP="$tmp/run" \
+    GITHUB_OUTPUT="$tmp/output" GITHUB_STEP_SUMMARY="$tmp/summary" bash -e "$tmp/step.sh") >"$tmp/log" 2>&1; then
+    fail "$wf plan for $*: $(tail -5 "$tmp/log")"
+  elif ! grep -qxF "$want" "$tmp/output"; then
+    fail "$wf plan for $*: want $want, got $(cat "$tmp/output")"
+  fi
+}
+# A skill document: only ci.yml leaves it out. A design note: all three do.
+plan ci changes root=false skills/deal/SKILL.md
+plan capsulectl plan run=true skills/deal/SKILL.md
+plan skills changes run=true skills/deal/SKILL.md
+plan ci changes root=false docs/design.md
+plan ci changes race= docs/design.md
+plan capsulectl plan run=false docs/design.md
+plan skills changes run=false docs/design.md
+plan ci changes root=true docs/design.md docs/GUIDE.md
 
 ((failed == 0)) && echo "text-only: ok"
 exit "$failed"

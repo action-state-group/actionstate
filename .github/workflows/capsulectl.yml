@@ -243,7 +243,7 @@ jobs:
             # a pin bump alone changes what internal/deal builds against, and
             # a bump merged unraced turned main red (evidencebook#1614).
             touched=$(RACE_PACKAGES_TOUCHED=1 bash .github/scripts/race-packages.sh deal-go < "$RUNNER_TEMP/changed.txt")
-            machinery='^(\.github/workflows/capsulectl\.yml|\.github/scripts/(go-test-queue|race-packages|paths-changed)\.sh|plugin/go/scripts/test\.sh|deal/go/go\.(mod|sum))$'
+            machinery='^(\.github/workflows/capsulectl\.yml|\.github/scripts/(go-test-queue|race-packages|paths-changed|text-only)\.sh|plugin/go/scripts/test\.sh|deal/go/go\.(mod|sum))$'
             deal='[]'
             if grep -qx ./internal/deal <<<"$touched" || grep -qE "$machinery" "$RUNNER_TEMP/changed.txt"; then
               deal=$(jq -cn '[range(1;9) | {module:"deal/go",pass:"race",shard:"\(.)/8",pkgs:"./internal/deal"}]')
