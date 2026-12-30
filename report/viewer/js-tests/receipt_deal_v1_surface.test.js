@@ -164,7 +164,7 @@ describe("the header and the top line", () => {
     expect(
       q(host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label')
         .textContent,
-    ).toBe("The other side's half matches the holder's");
+    ).toBe("Whether both halves match");
     expect(q(host.L2, '[data-rung="counterparty-half"]').textContent).toContain(
       "this copy carries the other party's signed agreement",
     );
@@ -2264,7 +2264,7 @@ describe("#461: who and what, and capsulectl said once", () => {
     expect(
       q(host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label')
         .textContent,
-    ).toBe("The buyer's half matches yours");
+    ).toBe("Whether both halves match");
     expect(q(host.L0, '[data-trust-row="witnesses"]').textContent).toMatch(
       /Public time-stamp · checked by your verifier at /,
     );
@@ -2280,14 +2280,14 @@ describe("#461: who and what, and capsulectl said once", () => {
         shared.host.L0,
         '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label',
       ).textContent,
-    ).toBe("The other side's half matches the holder's");
+    ).toBe("Whether both halves match");
     const buyer = await draw(bundleOf(BUYER, asKeep));
     expect(
       q(
         buyer.host.L0,
         '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label',
       ).textContent,
-    ).toBe("The seller's half matches yours");
+    ).toBe("Whether both halves match");
   });
 
   it("item 2: the other side's agreement is a trust row as capsulectl reported it, and a failed one makes the summary say no", async () => {
@@ -2696,7 +2696,7 @@ describe("the paid buyer's own receipt (#512)", () => {
     expect(
       q(host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label')
         .textContent,
-    ).toBe("The seller's half matches yours");
+    ).toBe("Whether both halves match");
   });
 });
 

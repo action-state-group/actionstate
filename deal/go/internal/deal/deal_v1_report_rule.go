@@ -78,7 +78,6 @@ const (
 // deal whose counterparty signs no records.
 func copySignatureNote(book, report map[string]any, halfCarried bool) string {
 	agreement, _ := book["agreement"].(map[string]any)
-	record, _ := agreement["record"].(map[string]any)
 	payload, _ := agreement["payload"].(map[string]any)
 	body, _ := payload["body"].(map[string]any)
 	role, _ := body["role"].(string)
@@ -88,63 +87,45 @@ func copySignatureNote(book, report map[string]any, halfCarried bool) string {
 		role == xdealv1.RoleBuyer && audience == dealprofile.AudienceKeep {
 		return ""
 	}
-	buyerKey := theirKey
-	if role == xdealv1.RoleBuyer {
-		buyerKey, _ = record["key_id"].(string)
+	// No copy shows that the buyer's person approved: an approval record is the
+	// agent's own, and no approval notice exists to match to a payment until
+	// actionstate#4283.
+	if halfCarried || carriesAgreement(book, theirKey) {
+		return buyerAgentSignedSentence + " " + noPersonSentence
 	}
-	// An approval of the buyer's person, or the notice of one (actionstate#4283):
-	// where the copy carries it, it does not say that nothing shows one.
-	approved := carriesRecord(book, func(key, kind string) bool {
-		return kind == "approval_notice" || kind == xdealv1.TypeApproval && key == buyerKey
-	})
 	var said []string
-	noPerson := func() {
-		if !approved {
-			said = append(said, noPersonSentence)
-		}
-	}
-	if halfCarried || carriesRecord(book, func(key, kind string) bool { return kind == xdealv1.TypeAgree && key == theirKey }) {
-		said = append(said, buyerAgentSignedSentence)
-		noPerson()
-		return strings.Join(said, " ")
-	}
 	start, _ := report["start"].(map[string]any)
 	saysSigned := start["state"] == xdealv1.StateStarted && start["by"] != xdealv1.ByFirstAct
 	if role == xdealv1.RoleSeller {
 		if saysSigned {
 			said = append(said, sellerSaysSignedSentence)
 		}
-		said = append(said, buyerNotCarriedSentence)
-		noPerson()
+		said = append(said, buyerNotCarriedSentence, noPersonSentence)
 		return strings.Join(said, " ")
 	}
 	if saysSigned {
 		said = append(said, buyerSaysSignedSentence)
 	}
 	// The buyer's copy carries the buyer's own agreement.
-	said = append(said, sellerNotCarriedSentence)
-	said = append(said, buyerAgentSignedSentence)
-	noPerson()
+	said = append(said, sellerNotCarriedSentence, buyerAgentSignedSentence, noPersonSentence)
 	return strings.Join(said, " ")
 }
 
-// carriesRecord is whether v, a book or a part of one, holds a record of which
-// is says yes to the signing key and the record type.
-func carriesRecord(v any, is func(key, kind string) bool) bool {
+// carriesAgreement is whether v, a book or a part of one, holds an agreement
+// record signed by key.
+func carriesAgreement(v any, key string) bool {
 	switch m := v.(type) {
 	case []any:
-		return slices.ContainsFunc(m, func(e any) bool { return carriesRecord(e, is) })
+		return slices.ContainsFunc(m, func(e any) bool { return carriesAgreement(e, key) })
 	case map[string]any:
 		record, _ := m["record"].(map[string]any)
 		payload, _ := m["payload"].(map[string]any)
 		block, _ := payload[xdealv1.Profile].(map[string]any)
-		key, _ := record["key_id"].(string)
-		kind, _ := block["record_type"].(string)
-		if kind != "" && is(key, kind) {
+		if record["key_id"] == key && block["record_type"] == xdealv1.TypeAgree {
 			return true
 		}
 		for _, e := range m {
-			if carriesRecord(e, is) {
+			if carriesAgreement(e, key) {
 				return true
 			}
 		}

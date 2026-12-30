@@ -11,6 +11,7 @@ const WORDS = JSON.parse(readFileSync(join(ROOT, "go", "receipt", "wording-en.js
 const PASS = { status: "pass", findings: [] };
 const say = (...keys) => keys.map((k) => WORDS["deal." + k]).join(" ");
 const AGENT = say("signature.agent_signed", "signature.no_person");
+const UNCHECKED = say("signature.unchecked", "signature.no_person");
 const NOT_FROM_BUYER = say("signature.says.seller", "signature.not_carried.seller", "signature.no_person");
 const NOT_FROM_SELLER = say("signature.says.buyer", "signature.not_carried.buyer", "signature.agent_signed", "signature.no_person");
 
@@ -77,6 +78,8 @@ function notCarried(got, sentences, state = "reported") {
 describe("#4284: what a copy says of the signatures is decided by what it carries", () => {
   it("says it in these words", () => {
     expect(AGENT).toBe("The buyer's agent signed this. Nothing here shows that a person approved it.");
+    expect(UNCHECKED).toBe("This page did not check the signatures. Nothing here shows that a person approved it.");
+    expect(say("row.counterparty_half.unchecked")).toBe("Whether both halves match");
     expect(NOT_FROM_BUYER).toBe("The seller says both sides signed. This copy does not carry the buyer's signature on the agreement. Nothing here shows that a person approved it.");
     expect(NOT_FROM_SELLER).toBe("The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this. Nothing here shows that a person approved it.");
   });
@@ -87,15 +90,29 @@ describe("#4284: what a copy says of the signatures is decided by what it carrie
 
   it("on a copy that carries the buyer's agreement, keeps Both sides signed and says whose it is", async () => {
     const full = await page({ model: both(buyersAgreement, audience("adjudicator")) });
-    expect(full.line).toEqual([AGENT]);
+    expect(full.line).toEqual([UNCHECKED]);
     expect(full.badge).toBe(1);
     expect(full.text).toContain(say("badge.signed"));
     expect(full.text).not.toContain(say("signature.not_carried.seller"));
     expect(full.text).not.toContain(say("signature.says.seller"));
-    // Ticked only where this page checked the signature.
+    // Ticked only where this page checked the signature; only there is it said the agent signed.
     expect(full.state).toBe("not_checked");
-    const half = await page({ assurance: { counterparty_half: "verified" } });
-    expect([half.line, half.state]).toEqual([[AGENT], "reported"]);
+    const reported = await page({ assurance: { counterparty_half: "verified" } });
+    expect([reported.line, reported.state]).toEqual([[UNCHECKED], "reported"]);
+    const checked = await page({ assurance: { counterparty_half: "verified" }, model: (m) => { m.counterparty_half_page = "pass"; } });
+    expect([checked.line, checked.state]).toEqual([[AGENT], "passed"]);
+  });
+
+  it("titles the row by a match only where this page checked it", async () => {
+    const title = say("row.counterparty_half.unchecked");
+    for (const edit of [audience("counterparty"), audience("adjudicator"), audience("keep")]) {
+      const got = await page({ assurance: { counterparty_half: "verified" }, model: edit });
+      expect(got.row).toContain(title);
+      expect(got.text).not.toContain("half matches");
+    }
+    const checked = await page({ assurance: { counterparty_half: "verified" }, model: (m) => { m.counterparty_half_page = "pass"; } });
+    expect(checked.row).toContain("half matches");
+    expect(checked.row).not.toContain(title);
   });
 
   it("on the buyer's copy without the seller's agreement, says the same of the seller", async () => {
@@ -117,17 +134,17 @@ describe("#4284: what a copy says of the signatures is decided by what it carrie
     expect(got.text).not.toContain(say("signature.says.seller"));
   });
 
-  it("does not say no person approved on a copy that carries the buyer's approval", async () => {
-    const approved = (m) => {
-      const s = structuredClone(m.sealed_steps.find((x) => x.book.value === "other"));
-      s.kind.value = "approval_notice";
-      m.sealed_steps.push(s);
-    };
-    const full = await page({ model: both(buyersAgreement, approved) });
-    expect(full.line).toEqual([say("signature.agent_signed")]);
-    const short = await page({ model: approved });
-    expect(short.row).toContain(say("signature.not_carried.seller"));
-    expect(short.text).not.toContain(say("signature.no_person"));
+  it("leaves out that no person approved only where a notice is matched to the payment", async () => {
+    const paid = (m) => m.sealed_steps.find((s) => s.leg !== null).record.value;
+    const notices = (...list) => (m) => { m.approval_notices = list.map(([payment, state]) => ({ payment: payment ?? paid(m), state })); };
+    const carried = { assurance: { counterparty_half: "verified" } };
+    const line = async (edit) => (await page({ ...carried, model: edit })).line;
+    expect(await line(notices([null, "matched"]))).toEqual([say("signature.unchecked")]);
+    expect((await page({ model: notices([null, "matched"]) })).text).not.toContain(say("signature.no_person"));
+    // Unmatched, naming no payment here, two that conflict, and the agent's own approval record all keep it.
+    const approvalRecord = (m) => { m.sealed_steps.find((s) => s.book.value === "other").kind.value = "approval"; };
+    for (const kept of [notices([null, "unmatched"]), notices(["another", "matched"]), notices([null, "matched"], [null, "matched"]), notices([null, "conflict"]), approvalRecord])
+      expect(await line(kept)).toEqual([UNCHECKED]);
   });
 
   // Without a passing report no receipt is drawn at all, so no line either.
@@ -171,14 +188,17 @@ describe("#4294: a referee's copy with one party's records does not say Both boo
     expect(got.closing).toContain(say("closing.reported.adjudicator"));
   });
 
-  it("names no party where the referee's own record is in the copy", async () => {
-    const ruled = (m) => {
-      const s = structuredClone(m.sealed_steps.find((x) => x.book.value === "holder"));
+  it("says the referee's own are there too", async () => {
+    const ruled = (book) => (m) => {
+      const s = structuredClone(m.sealed_steps.find((x) => x.book.value === book));
       s.book.value = "adjudicator";
       m.sealed_steps.push(s);
     };
-    const got = await page({ model: both(only("holder"), ruled) });
-    expect(got.closing).toContain(say("closing.reported.adjudicator.one_book"));
-    expect(got.closing).not.toContain("Both books");
+    for (const [book, party] of [["holder", "seller"], ["other", "buyer"]]) {
+      const got = await page({ model: both(only(book), ruled(book)) });
+      expect(got.closing).toContain(say("closing.reported.adjudicator.one_book." + party + ".ruled"));
+      expect(got.closing).toContain("It holds the " + party + "'s records and the referee's own.");
+      expect(got.closing).not.toContain("Both books");
+    }
   });
 });

@@ -1,2 +1,3 @@
-- The x-deal-v1 receipt says "Both sides signed" only on a copy that carries the other side's signed agreement, and there adds that the buyer's agent signed and that nothing shows a person approved it. A copy without that signature says who says both sides signed and that the signature is not in the copy (#4284).
+- The x-deal-v1 receipt says "Both sides signed" only on a copy that carries the other side's signed agreement, and there adds, under the circles, that the buyer's agent signed where this page checked it, else that it did not check the signatures, and that nothing shows a person approved it. A copy without that signature says who says both sides signed and that the signature is not in the copy (#4284).
+- The other half's row is titled "Whether both halves match" unless this page checked it (#4284).
 - The receipt's closing line on a referee's copy that holds one party's records names that party instead of "Both books' records" (#4294).
