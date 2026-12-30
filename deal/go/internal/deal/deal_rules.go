@@ -1645,6 +1645,10 @@ func overlayTerms(base, top dealTerms) dealTerms {
 		for k, v := range top.Conditions {
 			// An empty account says the payment names none: it is no term.
 			if k == bankAccountCondition && strings.TrimSpace(v) == "" {
+				// Nor does a noted value that is no account stay.
+				if !isAccountValue(merged[k]) {
+					delete(merged, k)
+				}
 				continue
 			}
 			merged[k] = v

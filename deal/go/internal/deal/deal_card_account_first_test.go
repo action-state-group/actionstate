@@ -453,8 +453,11 @@ func TestAFirstAccountIsAskedAboutOnce(t *testing.T) {
 			again := pay(t, dealID, rail, acct)
 			assert.NotContains(t, fmt.Sprint(again["card"]), "No bank account was agreed", "asked once")
 			assert.NotContains(t, fmt.Sprint(again["card"]), "bank account", "nothing speaks of it as new or picked")
+			assert.NotContains(t, fmt.Sprint(again["ask"]), "I picked", "the agreed account is no pick")
 			if rail == "" {
 				assert.Equal(t, "pass", again["verdict"])
+			} else {
+				assert.Contains(t, fmt.Sprint(again["card"]), "Why I'm asking: money paid this way can't be pulled back.")
 			}
 			other := pay(t, dealID, rail, "GB29NWBK99999999997122")
 			assert.Contains(t, fmt.Sprint(other["card"]), "not the same account", "the yes was for the full number")
@@ -476,6 +479,12 @@ func TestAFirstAccountIsAskedAboutOnce(t *testing.T) {
 		refusal := v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
 		assert.Contains(t, refusal, "is not an account number")
 		assert.NotContains(t, refusal, "unknown-to-me")
+	})
+	t.Run("a noted value the invoice does not name is left unsaid", func(t *testing.T) {
+		dealID := placeDealOffering(t, offerTo).dealID
+		dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"unknown-to-me"}}}`))
+		check := pay(t, dealID, `,"recourse":{"rail":"bank_transfer","refundable":false}`, "")
+		assert.NotContains(t, fmt.Sprint(check["card"], check["ask"]), "unknown-to-me")
 	})
 	t.Run("a noted value with no ending is refused too", func(t *testing.T) {
 		dealID := placeDealOffering(t, offerTo).dealID
