@@ -261,3 +261,20 @@ func TestAYesWithNoAccountNamedCoversTheAgreedOneOnly(t *testing.T) {
 		})
 	}
 }
+
+// Every bank transfer says which account it goes to (the one list
+// readiness reads too), ach and sepa among them.
+func TestEveryBankTransferStatesItsAccount(t *testing.T) {
+	for _, rail := range []string{"ach", "sepa", "SEPA", "zelle"} {
+		t.Run(rail, func(t *testing.T) {
+			dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`)).dealID
+			pay := func(conditions string) string {
+				in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"`+rail+`","refundable":false}`)
+				return writeJSON(t, strings.Replace(in, `"terms":{`, `"terms":{`+conditions, 1))
+			}
+			assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", pay("")), "this deal has an agreed bank account")
+			check := dealRun(t, "check", "--deal", dealID, "--input", pay(`"conditions":{"bank_account":""},`))
+			assert.Contains(t, fmt.Sprint(check["card"]), "I could not compare the bank account")
+		})
+	}
+}

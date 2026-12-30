@@ -18,6 +18,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/readiness"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
@@ -4075,14 +4076,18 @@ func (s dealState) splitDelegated(picks []dealcheck.MaterialityAttribute) (agent
 // rule table, as ruleAdmissionNotCovering is.
 const ruleTermsNotCompared = "terms_not_compared"
 
-// transferRails are the rails a payment names a bank account on.
-var transferRails = map[string]bool{"bank_transfer": true, "wire": true, "invoice": true}
+// namesAnAccount says a payment by rail goes to a bank account it names: a
+// bank transfer or an invoice.
+func namesAnAccount(rail string) bool {
+	name := normRail(rail)
+	return name == "invoice" || slices.Contains(readiness.BankTransferRails, name)
+}
 
 // checkStatedAccount refuses a payment by transfer or invoice that says
 // nothing about the account while one is agreed: the check cannot read the
 // invoice, so the agent states what it names (actionstate#4287).
 func checkStatedAccount(snap dealSnapshot, state dealState, rail string) error {
-	if snap.Action != "pay" || !transferRails[normRail(rail)] || strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) == "" {
+	if snap.Action != "pay" || !namesAnAccount(rail) || strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) == "" {
 		return nil
 	}
 	if snap.Terms != nil {
@@ -4101,7 +4106,7 @@ func accountNotCompared(s dealState, snap dealSnapshot) bool {
 	}
 	named, stated := snap.Terms.Conditions[bankAccountCondition]
 	_, _, recourse := s.proposal(&snap)
-	return stated && strings.TrimSpace(named) == "" && transferRails[normRail(recourse.Rail)]
+	return stated && strings.TrimSpace(named) == "" && namesAnAccount(recourse.Rail)
 }
 
 // bankAccountCondition is the condition the skill agrees a bank account as.
