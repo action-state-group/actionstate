@@ -434,7 +434,7 @@ func (s *dealSession) opensAsPaying(ctx context.Context, dealID string, steps []
 	if !ok || ag.Role != xdealv1.RoleSeller || book[0].Block.DealID != dealID {
 		return true, nil
 	}
-	for _, r := range book[1:] {
+	for _, r := range v1Acts(book[1:]) {
 		digest, err := xdealv1.Digest(r)
 		if err != nil {
 			return true, err

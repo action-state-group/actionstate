@@ -82,32 +82,75 @@ func TestASellersOpeningOfAnotherKindReadsAsBefore(t *testing.T) {
 	})
 }
 
+// readsAsPaying is how dealID's steps read where they are steps.
+func readsAsPaying(t *testing.T, dealID string, steps []storedStep) (paying bool) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		var err error
+		paying, err = s.opensAsPaying(t.Context(), dealID, steps)
+		require.NoError(t, err)
+	})
+	return paying
+}
+
+func stepsOf(t *testing.T, dealID string) (steps []storedStep) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		var err error
+		steps, err = s.storedSteps(t.Context(), dealID)
+		require.NoError(t, err)
+	})
+	return steps
+}
+
+// A seller's first step is one of its acts: no other record of its book is
+// read as one.
+func TestOnlyAnActIsReadAsASellersFirstStep(t *testing.T) {
+	h, _ := adjudicatedDeal(t)
+	h.seller.act(t)
+	dealRun(t, returnReceived(t, h.dealID, "R1")...)
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=not_met", "--out", filepath.Join(t.TempDir(), "s.json"))
+	steps := stepsOf(t, h.dealID)
+	assert.False(t, readsAsPaying(t, h.dealID, steps), "the act itself")
+
+	var statement string
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(t.Context(), h.dealID)
+		require.NoError(t, err)
+		book, err := s.ownBookV1(t.Context(), d)
+		require.NoError(t, err)
+		last := book[len(book)-1]
+		require.Equal(t, xdealv1.TypeStatement, last.Block.RecordType)
+		statement, err = xdealv1.Digest(last)
+		require.NoError(t, err)
+	})
+	assert.True(t, readsAsPaying(t, h.dealID, []storedStep{{n: 1, kind: "act", digest: statement}}), "a statement")
+}
+
 // A deal's role is read from its own book only.
 func TestARoleIsReadFromTheDealsOwnBook(t *testing.T) {
-	h, _ := checkedStore(t)
-	// A second deal in the same store, where this side sells.
-	file := filepath.Join(t.TempDir(), "offer.json")
-	h.seller.act(t)
-	res := dealRun(t, "offer", "--input", writeJSON(t, offerTo(h.buyer.party.signer)), "--out", file)
-	other, offer := res["deal_id"].(string), res["offer"].(string)
+	h := agreedBoth(t, offerTo)
+	// A second deal between the same two sides.
 	h.buyer.act(t)
+	file := filepath.Join(t.TempDir(), "offer.json")
+	res := dealRun(t, "offer", "--input", writeJSON(t, offerTo(h.seller.party.signer)), "--out", file)
+	other, offer := res["deal_id"].(string), res["offer"].(string)
+	h.seller.act(t)
 	dealRun(t, "receive", file)
-	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
+	sellers := filepath.Join(t.TempDir(), "a.json")
+	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", sellers)
+	h.buyer.act(t)
+	dealRun(t, "receive", sellers)
+	buyers := filepath.Join(t.TempDir(), "b.json")
+	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", buyers)
+	h.seller.act(t)
+	dealRun(t, "receive", buyers)
+	dealRun(t, returnReceived(t, other, "R1")...)
 
-	// A step naming the other book's record, read for this deal.
-	var steps []storedStep
-	withSession(t, func(s *dealSession) {
-		d, err := s.v1DealOf(t.Context(), other)
-		require.NoError(t, err)
-		require.Equal(t, xdealv1.RoleSeller, d.Role)
-		steps = []storedStep{{n: 1, kind: "act", digest: d.OwnAgreementDigest}}
-	})
+	// The other deal's sealed act, read for this one with its book.
+	steps := stepsOf(t, other)
 	execStore(t, `UPDATE deal_versions SET own_log_id=(SELECT own_log_id FROM deal_versions WHERE deal_id=?) WHERE deal_id=?`, other, h.dealID)
-	withSession(t, func(s *dealSession) {
-		paying, err := s.opensAsPaying(t.Context(), h.dealID, steps)
-		require.NoError(t, err)
-		assert.True(t, paying, "another deal's book says nothing of this deal's role")
-	})
+	assert.True(t, readsAsPaying(t, h.dealID, steps), "another deal's book says nothing of this deal's role")
 }
 
 // A buyer's deal keeps its opening and its intent, whatever role its row
