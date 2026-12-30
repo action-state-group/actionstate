@@ -382,13 +382,13 @@ func wrappedHeaderValues(w *dealWrapped) []string {
 // write their totals): a held checkout states the deal's own total, and that
 // alone must not refuse every copy. Digits inside a longer string (an id such
 // as "ref-5400-abc"), and a member's name, are always mined.
-func wrappedTexts(w *dealWrapped, shown map[int64]bool) []string {
+func wrappedTexts(w *dealWrapped, shown map[int64]bool, known ...shopNumbers) []string {
 	var out []string
 	if w.Object != nil && utf8.Valid(w.Object) {
 		if page := pageTexts(w); page != nil {
 			out = append(out, page...)
 		} else {
-			out = append(out, string(blankShownNumbers(w.Object, shown)))
+			out = append(out, string(blankShownNumbers(w.Object, shown, known...)))
 		}
 	}
 	return append(out, headerValues(w)...)
@@ -490,9 +490,10 @@ func pageLayoutIs(object []byte, skipped []string) bool {
 }
 
 // blankShownNumbers blanks the JSON values of object that are shown amounts, as
-// a number or as a string of exactly that number. An object that is not exactly one JSON value (a decoder alone
+// a number or as a string of exactly that number, and the shop's own numbers
+// known holds, each only as the value of its own member. An object that is not exactly one JSON value (a decoder alone
 // would take a stream of several) is returned unchanged.
-func blankShownNumbers(object []byte, shown map[int64]bool) []byte {
+func blankShownNumbers(object []byte, shown map[int64]bool, known ...shopNumbers) []byte {
 	opts := []jsontext.Options{jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)}
 	if !jsontext.Value(object).IsValid(opts...) {
 		return object
@@ -509,7 +510,8 @@ func blankShownNumbers(object []byte, shown map[int64]bool) []byte {
 		}
 		raw, end := tok.String(), int(dec.InputOffset())
 		v, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil || !shown[v] {
+		amount := err == nil && shown[v]
+		if !amount && !slices.ContainsFunc(known, func(k shopNumbers) bool { return k.at(dec.StackPointer(), raw) }) {
 			continue
 		}
 		switch tok.Kind() {
@@ -519,7 +521,7 @@ func blankShownNumbers(object []byte, shown map[int64]bool) []byte {
 			// In an object, the odd strings are the members' names.
 			kind, n := dec.StackIndex(dec.StackDepth())
 			isName := kind == '{' && n%2 == 1
-			if !isName && raw == strconv.FormatInt(v, 10) && bytes.HasSuffix(object[:end], []byte(`"`+raw+`"`)) {
+			if !isName && (!amount || raw == strconv.FormatInt(v, 10)) && bytes.HasSuffix(object[:end], []byte(`"`+raw+`"`)) {
 				copy(out[end-len(raw)-1:end-1], strings.Repeat(" ", len(raw)))
 			}
 		}

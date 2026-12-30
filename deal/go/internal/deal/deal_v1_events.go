@@ -350,7 +350,7 @@ func (s *dealSession) v1Record(events []sealedEvent, ev dealEvent) (*dealapi.Jou
 			}
 		}
 	}
-	out := &dealapi.JournalRecord{RecordType: rtype, Block: b, Body: nb}
+	out := &dealapi.JournalRecord{RecordType: rtype, Block: b, Body: nb, Known: knownShopTerms(v0payload, events)}
 	// The record's nonce, drawn here, where it always was, so a step's draws
 	// keep their order.
 	if v1NonceTypes[rtype] {

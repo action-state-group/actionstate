@@ -91,7 +91,7 @@ func gateRefusedTerms(data []byte, events []sealedEvent, secrets, words, placeWo
 						term += " is an amount too long for this version (seven digits or more): write it with its currency, as \"$15,000.00\""
 					}
 					if name == shopSKUCondition {
-						term += " is the shop's article number: this version shares none with four digits or more in a row"
+						term += " is an article number no sealed cart of the shop gives for this item, or its digits are private elsewhere in this deal"
 					}
 					names = append(names, term)
 				}
@@ -508,16 +508,8 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 			}
 		}
 	}
-	for done, locs := 0, gatePAN.FindAllIndex(text, -1); len(locs) > 0; locs = locs[1:] {
-		loc := locs[0]
-		if loc[0] < done || gateInDigest(text, loc[0], loc[1]) {
-			continue
-		}
-		start, end, alone := gateCardRun(text, loc[0], loc[1])
-		done = end
-		if alone && gateCardWindows(nonDigit.ReplaceAllString(string(text[start:end]), "")) {
-			return cli.InputError("refusing to write the shared copy: the page would carry a card number")
-		}
+	if gateCardNumber(text) {
+		return cli.InputError("refusing to write the shared copy: the page would carry a card number")
 	}
 	if gateCode.Match(text) {
 		return cli.InputError("refusing to write the shared copy: the page would carry a code")
@@ -772,6 +764,12 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 	type emailSource struct{ texts, orderIDs []string }
 	var emails []*emailSource
 	shown := wrappedShownAmounts(events)
+	// A payment reference that repeats the shop's article number is judged as
+	// any other, so forRef knows none.
+	var known shopNumbers
+	if !forRef {
+		known = knownShopNumbers(events)
+	}
 	whoValues := func(w *dealWho) {
 		if w != nil {
 			ids = append(ids, w.Name, w.Domain, w.Phone, w.Email, w.Payee, w.RelayAddress, w.ProfileID)
@@ -782,7 +780,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			places = append(places, t.Place)
 			texts = append(texts, t.Item)
 			for name, v := range t.Conditions {
-				if !ordinaryTerm(name, v) {
+				if !ordinaryTerm(name, v) && !known.term(t.Item, name, v) {
 					texts = append(texts, withoutFingerprints(v))
 				}
 			}
@@ -874,7 +872,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 				if order != nil {
 					order.texts = append(order.texts, wrappedTexts(w, shown)...)
 				} else {
-					texts = append(texts, wrappedTexts(w, shown)...)
+					texts = append(texts, wrappedTexts(w, shown, known.in(e.Evidence)...)...)
 				}
 				ids = append(ids, wrappedHeaderValues(w)...)
 			}
@@ -1385,6 +1383,23 @@ func gateInDigest(page []byte, start, end int) bool {
 		e++
 	}
 	return gateDigest.Match(page[s:e])
+}
+
+// gateCardNumber is whether text, lowercased and folded, holds what reads as a
+// card number.
+func gateCardNumber(text []byte) bool {
+	for done, locs := 0, gatePAN.FindAllIndex(text, -1); len(locs) > 0; locs = locs[1:] {
+		loc := locs[0]
+		if loc[0] < done || gateInDigest(text, loc[0], loc[1]) {
+			continue
+		}
+		start, end, alone := gateCardRun(text, loc[0], loc[1])
+		done = end
+		if alone && gateCardWindows(nonDigit.ReplaceAllString(string(text[start:end]), "")) {
+			return true
+		}
+	}
+	return false
 }
 
 // gateCardRun widens the digit match at page[start:end] (lowercased, folded

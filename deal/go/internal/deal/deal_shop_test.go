@@ -214,10 +214,16 @@ func shopAgreed(t *testing.T) (hold, dealID string) {
 // seal ties them after the intent and before the agreement, as a run does.
 func shopDealAt(t *testing.T, origin, terms string, seal bool) (hold, dealID string) {
 	t.Helper()
+	return shopDealOffered(t, v1OfferInput, origin, terms, seal)
+}
+
+// shopDealOffered is shopDealAt with the offer made from input.
+func shopDealOffered(t *testing.T, input, origin, terms string, seal bool) (hold, dealID string) {
+	t.Helper()
 	hold = shopOpened(t, origin)
 	dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")
 	dealRun(t, "shop", "cart", "--hold", hold, "--add", "12")
-	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	offer := strings.Replace(input, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
 	offer = strings.Replace(offer, `"currency": "USD"},`, terms+`},`, 1)
 	require.Contains(t, offer, terms)
 	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
