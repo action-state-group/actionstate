@@ -538,7 +538,9 @@ func runV1Report(c *cobra.Command) (err error) {
 					// A signed record cannot be cut: when one the copy must
 					// carry holds a personal detail, no audit copy of this
 					// deal can be written, and the holder is told so.
-					return cli.InputError("refusing to write the audit copy: a record it must carry holds a personal detail you keep, and records travel whole, as they were signed, so no audit copy of this deal can be written")
+					// The conditions the gate blamed, as it names them.
+					_, names, _ := strings.Cut(err.Error(), "would carry a private value")
+					return cli.InputError("refusing to write the audit copy: a record it must carry holds a personal detail you keep, and records travel whole, as they were signed, so no audit copy of this deal can be written" + names)
 				}
 				return err
 			}

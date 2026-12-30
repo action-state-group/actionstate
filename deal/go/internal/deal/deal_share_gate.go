@@ -727,6 +727,24 @@ func gateSecrets(events []sealedEvent) (secrets, words, placeWords []string) {
 	return gateSecretsFor(events, false)
 }
 
+var (
+	gateAlnum       = regexp.MustCompile(`[0-9A-Za-z]+`)
+	gateFingerprint = regexp.MustCompile(`^[0-9A-Fa-f]{64}$`)
+)
+
+// withoutFingerprints is a condition's value with each file fingerprint left
+// out: a token of exactly 64 hex digits, a letter among them. Its runs of
+// digits are no number of anybody's (actionstate#4317). The rest of the value
+// is read as before.
+func withoutFingerprints(v string) string {
+	return gateAlnum.ReplaceAllStringFunc(v, func(token string) string {
+		if gateFingerprint.MatchString(token) && strings.ContainsAny(token, "abcdefABCDEF") {
+			return ";"
+		}
+		return token
+	})
+}
+
 // gateSecretsFor is gateSecrets; forRef leaves out what a checkout order
 // number legitimately repeats (evidencebook#1123): the payment references
 // themselves, and the merchant email's order id and tracking number wherever
@@ -751,7 +769,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			texts = append(texts, t.Item)
 			for name, v := range t.Conditions {
 				if !ordinaryTerm(name, v) {
-					texts = append(texts, v)
+					texts = append(texts, withoutFingerprints(v))
 				}
 			}
 		}

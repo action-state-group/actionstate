@@ -1,0 +1,1 @@
+- `capsulectl deal report` no longer refuses a shared or audit copy because a condition holds a file fingerprint (SHA-256), and a refused audit copy names the condition (actionstate#4317).
