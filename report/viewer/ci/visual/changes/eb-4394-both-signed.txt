@@ -1,0 +1,5 @@
+# #4394: the fixture's copy leaves the other side's agreement out, so the first circle and its row now say so.
+receipt-deal-393-light
+receipt-deal-393-dark
+receipt-deal-1280-light
+receipt-deal-1280-dark
