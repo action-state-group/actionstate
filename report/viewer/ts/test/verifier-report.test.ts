@@ -72,7 +72,7 @@ const deadline = (iso: string): string =>
     : `${local(iso)} (23:59 UTC)`;
 
 const CAPSULECTL_LINE =
-  "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself.";
+  "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself.";
 
 describe("capsulectl's report of an x-deal-v1 copy, in the receipt API (#405)", () => {
   it("draws the v1 receipt and says capsulectl reported the check, not the page", async () => {
