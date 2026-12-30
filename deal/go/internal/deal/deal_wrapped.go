@@ -365,10 +365,11 @@ func wrappedHeaderValues(w *dealWrapped) []string {
 // object, when it is text, and its header values. The gate mines them for
 // identifiers as it mines a sealed email's text; capsule-cli does not read
 // the object's fields. A JSON number value in the object equal to an amount
-// the deal's copies show anyway (shown, in minor units) is not mined: a held
-// checkout states the deal's own total, and that alone must not refuse every
-// copy. Digits inside a string (an id such as "ref-5400-abc") are always
-// mined.
+// the deal's copies show anyway (shown, in minor units) is not mined, and
+// neither is a string value that is exactly that number ("5400", as some shops
+// write their totals): a held checkout states the deal's own total, and that
+// alone must not refuse every copy. Digits inside a longer string (an id such
+// as "ref-5400-abc"), and a member's name, are always mined.
 func wrappedTexts(w *dealWrapped, shown map[int64]bool) []string {
 	var out []string
 	if w.Object != nil && utf8.Valid(w.Object) {
@@ -377,8 +378,8 @@ func wrappedTexts(w *dealWrapped, shown map[int64]bool) []string {
 	return append(out, headerValues(w)...)
 }
 
-// blankShownNumbers blanks the JSON number values of object that are shown
-// amounts. An object that is not exactly one JSON value (a decoder alone
+// blankShownNumbers blanks the JSON values of object that are shown amounts, as
+// a number or as a string of exactly that number. An object that is not exactly one JSON value (a decoder alone
 // would take a stream of several) is returned unchanged.
 func blankShownNumbers(object []byte, shown map[int64]bool) []byte {
 	opts := []jsontext.Options{jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)}
@@ -395,13 +396,21 @@ func blankShownNumbers(object []byte, shown map[int64]bool) []byte {
 			}
 			return out
 		}
-		if tok.Kind() != '0' {
+		raw, end := tok.String(), int(dec.InputOffset())
+		v, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || !shown[v] {
 			continue
 		}
-		raw := tok.String()
-		if v, err := strconv.ParseInt(raw, 10, 64); err == nil && shown[v] {
-			end := int(dec.InputOffset())
+		switch tok.Kind() {
+		case '0':
 			copy(out[end-len(raw):end], strings.Repeat(" ", len(raw)))
+		case '"':
+			// In an object, the odd strings are the members' names.
+			kind, n := dec.StackIndex(dec.StackDepth())
+			isName := kind == '{' && n%2 == 1
+			if !isName && raw == strconv.FormatInt(v, 10) && bytes.HasSuffix(object[:end], []byte(`"`+raw+`"`)) {
+				copy(out[end-len(raw)-1:end-1], strings.Repeat(" ", len(raw)))
+			}
 		}
 	}
 }

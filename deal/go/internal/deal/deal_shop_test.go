@@ -281,6 +281,21 @@ func TestShopRedirectAndSeal(t *testing.T) {
 	require.Error(t, dealRunErr(t, "shop", "seal", "--hold", stranger, "--deal", dealID))
 }
 
+// The counterparty's copy of a deal with an order in it is made, and holds
+// neither the shop's secrets nor the buyer's address.
+func TestShopSharedCopy(t *testing.T) {
+	_, hold, dealID, check := shopSent(t)
+	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--rail", "simulated", "--payment-ref", "77", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	tickCovering(t)
+	shared := filepath.Join(t.TempDir(), "cp.json")
+	dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", shared)
+	copied := string(mustRead(t, shared))
+	for _, secret := range []string{shopSecret, shopNonce, shopKey, shopBuyerEmail, "Made Up Street", "Buyer"} {
+		assert.NotContains(t, copied, secret)
+	}
+}
+
 // Clean-up: a folder with no deal goes after a day, one with an open payment
 // never, and one whose payment settled at once.
 func TestShopCleanUp(t *testing.T) {
