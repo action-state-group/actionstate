@@ -3031,6 +3031,9 @@ func dealCheckCommand() *cobra.Command {
 			out["checked_at"] = checked.Event.At
 			out["stale_after_minutes"] = int(staleAfter / time.Minute)
 			out["approval_text"] = approvalText
+			if q := closingQuestion(words, snap, result, state, card); q != "" {
+				out["closing_question"] = q
+			}
 			// A pause or a deny asks the user with the card; a pass goes
 			// ahead and says nothing, except on a retail deal, where the
 			// agent shows what the admission covered before it pays

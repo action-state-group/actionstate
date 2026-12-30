@@ -1,0 +1,1 @@
+- The payment card says "by bank transfer" and "online with x402", and names no rule when the rules refuse; `deal check` gives the closing sentence for a host with no buttons as `closing_question`, chosen from the card's options; a no to a paused payment answers "Not paid. The order is on hold."; the skill accepts "call" and shows the card so its lines wrap (#4324).

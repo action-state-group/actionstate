@@ -290,7 +290,7 @@ func TestDealShareCounterpartyCarriesNoPrivateValues(t *testing.T) {
 	assert.Contains(t, html, "capsuleviewer.receipt.unilateral/v0", "capsule-viewer's x-deal-v0 module draws the shared copy (#869)")
 	assert.NotContains(t, html, "Sealed by my agent", "no witness line of the deal view's own (capsule-cli#341)")
 	assert.Contains(t, html, "does not prove the merchant shipped")
-	assert.Contains(t, html, "Did: pay $6.27 on the card rail", "amounts and rails stay")
+	assert.Contains(t, html, "Did: pay $6.27 by card", "amounts and rails stay")
 
 	// The share is on record: stored, sealed on the disclosure log, and
 	// naming what was shared, with whom, in what mode and what was withheld.

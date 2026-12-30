@@ -7,6 +7,7 @@ import (
 	"math"
 	"math/big"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -133,8 +134,47 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 	case "verify_contact":
 		return line(w.Line("say.approval.verify_contact", nil))
 	default:
+		// After a payment on the record, neither line may say nothing was paid.
+		if paid(events) {
+			return line(w.Line("say.approval.hold.paid_before", nil))
+		}
+		if check, _, ok := checkedCard(events, a.Check); ok && check.Event.Check.Action == "pay" && check.Event.Check.Verdict == "pause" {
+			return line(w.Line("say.approval.hold.pay", nil))
+		}
 		return line(w.Line("say.approval.hold", nil))
 	}
+}
+
+// closingQuestion is the one sentence under a card for a host with no
+// buttons (actionstate#4324). It is chosen from the card's options: with no
+// "proceed" there is no yes to ask for, and "" is returned.
+func closingQuestion(w cli.Wording, snap dealSnapshot, r dealCheckResult, state dealState, card cli.Ask) string {
+	offers := func(id string) bool {
+		return slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == id })
+	}
+	if !offers("proceed") {
+		return ""
+	}
+	v, key := cli.V{}, "say.closing.other"
+	if snap.Action == "pay" {
+		key = "say.closing.pay.no_amount"
+		snap = state.withDue(snap, r)
+		if amount := buttonAmount(w, state, snap, r); amount != "" {
+			key, v["amount"] = "say.closing.pay", amount
+			// A card about a bank account asks about that account: its own
+			// words are kept.
+			if _, about := state.cardAccount(snap, r); about {
+				asked := card.Question[strings.LastIndex(card.Question, "\n")+1:]
+				if what, ok := strings.CutPrefix(asked, "Pay "); ok {
+					key, v["what"] = "say.closing.pay.said", strings.TrimSuffix(what, "?")
+				}
+			}
+		}
+	}
+	if offers("verify_contact") {
+		key, v["phone"] = key+".call", state.legFirst.Phone
+	}
+	return w.Line(key, v)
 }
 
 // boundSaid is a limit or floor in the currency it is in; one whose currency

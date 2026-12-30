@@ -57,7 +57,7 @@ func TestCancelAfterPurchaseIsAReversal(t *testing.T) {
 	}
 	t.Logf("did: %q", did)
 	t.Logf("anomalies: %v", report["anomalies"])
-	assert.Contains(t, did, "Did: pay $558.80 on the card rail")
+	assert.Contains(t, did, "Did: pay $558.80 by card")
 	assert.Contains(t, did, "Did: cancel: $558.80 back to you on the card, reversing the payment")
 	money, _ := report["money"].(map[string]any)
 	require.NotNil(t, money, "the report states what the deal moved")

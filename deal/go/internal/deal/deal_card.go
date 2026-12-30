@@ -2029,18 +2029,23 @@ func isDefaultPick(a dealcheck.MaterialityAttribute) bool {
 	return false
 }
 
+// buttonAmount is the amount a button or the closing question says, "" when
+// there is none. It takes the unit of the card's facts line, which says the
+// amount beside the limit it is held against (#2868). snap carries the due.
+func buttonAmount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult) string {
+	if snap.AmountMinor != nil && strings.EqualFold(checkCurrency(state, snap), msatCurrency) &&
+		marksNeedMsat(markedCheckCard(w, state, snap, r, nil).Facts) {
+		return bitcoinWordsInMsat(big.NewInt(*snap.AmountMinor))
+	}
+	return cardAmount(snap, state)
+}
+
 // labelOptions gives the check's options their button labels from the
 // pack, before the check is sealed: verb and amount, "anyway" only when a
 // limit or rule the user set is broken, and Hold.
 func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state dealState) {
 	snap = state.withDue(snap, *r)
-	amount := cardAmount(snap, state)
-	// The button takes the unit of the card's facts line, which says the
-	// amount beside the limit it is held against (#2868).
-	if snap.AmountMinor != nil && strings.EqualFold(checkCurrency(state, snap), msatCurrency) &&
-		marksNeedMsat(markedCheckCard(w, state, snap, *r, nil).Facts) {
-		amount = bitcoinWordsInMsat(big.NewInt(*snap.AmountMinor))
-	}
+	amount := buttonAmount(w, state, snap, *r)
 	violation := slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return violationRules[d.Rule] })
 	if _, ok := brokenLimit(r.Rules, func(v int64) string { return strconv.FormatInt(v, 10) }, false); ok {
 		violation = true
@@ -2373,8 +2378,6 @@ func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(
 	name, v := denialKeys[check], cli.V{}
 	switch name {
 	case "":
-		id, _, _ := strings.Cut(f.ID, "#")
-		name, v["rule"] = "rule", checkerLine(id, packWordMax)
 	case "limit":
 		var limit int64
 		_, period, _ := strings.Cut(f.ID, "#")
@@ -2415,7 +2418,8 @@ func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(
 			name = "unnamed"
 		}
 	}
-	said := w.Line("card.why.rules_deny."+name, v)
+	// A rule without words of its own is not named: the record keeps its name.
+	said := w.Line(strings.TrimSuffix("card.why.rules_deny."+name, "."), v)
 	more := alsoStops(w, len(denying)-1)
 	if said == "" || more == "" {
 		return said

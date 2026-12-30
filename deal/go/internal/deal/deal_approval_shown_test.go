@@ -93,7 +93,7 @@ func TestTheSkillShowsTheCardFirstAndDiscardsAnEarlyAnswer(t *testing.T) {
 	assert.Contains(t, string(skill), "after the current card was shown")
 	assert.Contains(t, string(skill), "seal that answer against the old")
 	assert.Contains(t, string(skill), "a clear yes is the proceed")
-	assert.Contains(t, string(skill), "If you say no, I'll hold the order.")
+	assert.Contains(t, string(skill), "the check's `closing_question`, exactly as given")
 	assert.Contains(t, string(skill), "That order was held, so your yes\n  didn't pay anything. I'll check again and ask you once more.")
 }
 
