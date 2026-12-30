@@ -429,6 +429,11 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 	if err := accounts.check(raw); err != nil {
 		return err
 	}
+	// Nor may any other value typed carry it, whatever the deal recorded: a
+	// reference, a rail and a path are all written.
+	if account := strings.TrimSpace(in.paidAccount); slices.ContainsFunc(typed, func(v string) bool { return writesAccount(v, account) }) {
+		return cli.InputError("another value typed holds the account of --paid-account, which is never sealed or written")
+	}
 	if err := s.refuseAccountReference(ctx, in.dealID, in.ref.Value, nil); err != nil {
 		return err
 	}
@@ -863,13 +868,6 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 	}
 	if checkAccountInput(terms) != nil {
 		return out, bad
-	}
-	if n, ok := normalizedAccount(value); ok {
-		for _, typed := range []string{in.ref.Value, in.out} {
-			if writesAccount(typed, n) {
-				return out, cli.InputError("--payment-ref or --out holds the account of --paid-account, which is never sealed or written")
-			}
-		}
 	}
 	if err := s.fingerprintAccount(ctx, in.dealID, events, terms); err != nil {
 		return out, err

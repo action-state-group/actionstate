@@ -330,6 +330,18 @@ func TestTheAccountPaidIsAsked(t *testing.T) {
 	}
 }
 
+// No other value typed beside --paid-account carries the account, whatever
+// the offer's account reads like.
+func TestThePaidAccountIsWrittenNowhereElse(t *testing.T) {
+	for _, offered := range []string{"GB29NWBK60161331926819", "primary"} {
+		dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+offered+`"}`)).dealID
+		for _, flag := range [][]string{{"--payment-ref", "INV 1234-5678"}, {"--rail", "bank_12345678"}} {
+			args := append([]string{"settle", "--deal", dealID, "--check", "any", "--status", "settled", "--paid-account", "12345678"}, flag...)
+			assert.Contains(t, v1Err(t, args...), "holds the account of --paid-account", flag[0])
+		}
+	}
+}
+
 // Every bank transfer says which account it goes to (the one list
 // readiness reads too), ach and sepa among them.
 func TestEveryBankTransferStatesItsAccount(t *testing.T) {
