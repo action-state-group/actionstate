@@ -76,6 +76,13 @@ here. The format follows
   record, now in full, to "About this file"; and the EU report no longer says it
   does not state when a rule counts as met beside the sentence that states it.
 
+- The deal page could show "Both sides signed" before the other side had signed. It now says when no signed agreement
+  has arrived from the other side. Pages saved earlier keep the old line: make them again before you rely on them (#4394).
+
+### Changed
+
+- The History view design note names the demo's sellers by their coined names (Aldermoss Badge Works, Kestrelwick Badge Works).
+
 ## ts 0.43.1 (2026-12-22)
 
 The first npm release from `action-state-group/actionstate`, tagged `report/viewer/ts/v0.43.1`. Changes to the viewer since 0.43.0:

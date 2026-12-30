@@ -1,1 +1,0 @@
-- `capsulectl deal pack get retail|business` saves the rules pack the program was released with and shows its card; it downloads nothing and approves nothing (#4231).

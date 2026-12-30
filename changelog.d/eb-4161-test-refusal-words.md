@@ -1,1 +1,0 @@
-- When a deal agreed as a test is given a payment on a real rail, the refusal now also says what to do if money did move: tell the person that the shop, or the offer where the shop signed nothing, called it a test (#4161)

@@ -1,1 +1,0 @@
-- A report's checkpoint line says how many records the log held and how many this file carries, in place of the tree size; a case book's line says it is a separate book and how many of its records the file also carries (actionstate#3439).

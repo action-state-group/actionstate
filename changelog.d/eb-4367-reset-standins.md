@@ -1,1 +1,0 @@
-- The demo reset's tests no longer fail under load: their stand-in processes live until the test ends them, not for 60 seconds (actionstate#4367).

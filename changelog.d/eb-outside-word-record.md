@@ -1,1 +1,0 @@
-- The x-deal-v1 readers (Go, Rust and Python) read an outside party's word: a journal `evidence` record that names a `role` (actionstate#3559; proposed profile text). Nothing writes it yet.

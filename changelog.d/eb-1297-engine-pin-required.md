@@ -1,1 +1,0 @@
-- The release plan also refuses when `plugin/go`, `deal/go` or `report/go` has no `engine/go` pin, instead of skipping that module.

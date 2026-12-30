@@ -1,1 +1,0 @@
-- The bank account check no longer matches digits inside digests, keys and signatures, which refused a copy at random (#4275).

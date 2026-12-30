@@ -1,1 +1,0 @@
-- The ARD demo's sellers read as Aldermoss Badge Works, Kestrelwick Badge Works, Brackwillow Desk Supply and Marlowick Refurb wherever a person sees them; their ids are unchanged.

@@ -1,1 +1,0 @@
-- The `deal` skill asks less: one rule says when a question is due (money or terms, something new about the person, or a step that cannot be undone, and not already decided), with all open points in one message; the rules pack is approved at set-up instead of inside the first purchase; a city or region a seller needs for a quote is given and then reported (#4293, #4312).

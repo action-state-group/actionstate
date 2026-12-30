@@ -1,1 +1,0 @@
-- `deal verify-object --deal` works on x-deal-v1 deals: it checks each held object against its sealed journal record, `--out` writes it back, and a file that differs from a sound kept one is reported as differing from it (actionstate#4273).

@@ -1,1 +1,0 @@
-- `.github/release_plan.py` on a Python without `tomllib` or `tomli` stops with a message naming the version it needs (#3315).

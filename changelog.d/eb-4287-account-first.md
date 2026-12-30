@@ -1,1 +1,0 @@
-- A payment to a bank account other than the agreed one asks that first: the change is the question, the pay button names the account, and a transfer or invoice payment check states the account the invoice names, or "" when it names none (actionstate#4287).

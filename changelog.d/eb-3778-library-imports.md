@@ -1,1 +1,0 @@
-- `result build` on a profile whose log its evidence store keeps (`--log store`) now says so and names `--log cll`, instead of crashing (#3553).
