@@ -121,3 +121,21 @@ func TestARulesLimitAddedAfterTheCheckIsReadAtTheSend(t *testing.T) {
 	err := v1Err(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 	assert.Contains(t, err, "it's over your $50 per-order limit")
 }
+
+// A payment approved although it is over the rules' limit all by itself was
+// not approved against a lower one: it asks again.
+func TestAYesToAPaymentOverTheLimitDoesNotCoverALowerLimit(t *testing.T) {
+	h := perOrderBuyer(t, 0, 5000)
+	check := orderPayCheck(t, h.dealID, 6000, "d9")
+	require.Equal(t, "pause", check["verdict"], "%v", check)
+	sayYes(t, h.dealID, check)
+	pinEverydayLimits(t, 4000, 1000000)
+	err := v1Err(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+	assert.Contains(t, err, "it's over your $40 per-order limit")
+	assert.Contains(t, err, "Nothing was sent")
+
+	again := orderPayCheck(t, h.dealID, 6000, "d9")
+	require.Equal(t, "pause", again["verdict"], "%v", again)
+	assert.Contains(t, again["card"], "your $40 per-order limit")
+	payOn(t, h.dealID, again) // the fresh yes passes the send
+}

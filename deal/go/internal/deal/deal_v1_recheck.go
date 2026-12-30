@@ -171,9 +171,17 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 		return err
 	}
 	verdict := now.Verdict
-	// A payment over a rules limit all by itself is left to the rules' re-run
-	// below, which names the rule.
-	changed := over != nil && (over.together() || !over.rulesSay) && (then == nil || over.limit < then.limit)
+	// A payment newly over a rules limit all by itself is left to the rules'
+	// re-run below, which names the rule. One already over at the check is
+	// not: the rule reads as it did, under whatever limit is now lower.
+	changed := false
+	switch {
+	case over == nil:
+	case then == nil:
+		changed = over.together() || !over.rulesSay
+	default:
+		changed = over.limit < then.limit
+	}
 	if over.unasked(orig) || changed {
 		d := over.difference(words, nil)
 		added = append(added, d[0].Text)
