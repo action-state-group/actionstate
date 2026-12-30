@@ -132,14 +132,15 @@ func TestBundleDiffRefusals(t *testing.T) {
 }
 
 // The core shows the plugin's metadata list (help, plugin listing, doctor);
-// dispatch does not depend on it. Every command BookCommands registers is in it.
+// dispatch does not depend on it. Every command BookCommands registers is in it,
+// the deprecated bundle-diff excepted.
 func TestBookMetadataListsEveryCommand(t *testing.T) {
 	listed := map[string]bool{}
 	for _, name := range BookMetadata.Subcommands {
 		listed[name] = true
 	}
 	for _, c := range BookCommands() {
-		assert.True(t, listed[c.Name()], "%s is missing from BookMetadata.Subcommands", c.Name())
+		assert.Equal(t, c.Name() != "bundle-diff", listed[c.Name()], "%s in BookMetadata.Subcommands", c.Name())
 	}
 }
 
