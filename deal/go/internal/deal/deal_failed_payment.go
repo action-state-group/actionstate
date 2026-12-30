@@ -39,15 +39,23 @@ func (s *dealSession) sentAmount(ctx context.Context, dealID string, n int64) (a
 // sealedFailed is that the holder's sealed book records the payment sent on
 // check as failed: an act that counts no amount is not taken at its word.
 func (s *dealSession) sealedFailed(ctx context.Context, dealID, check string) bool {
+	failed, err := s.sealedFailure(ctx, dealID, check)
+	return err == nil && failed
+}
+
+// sealedFailure is sealedFailed with the error of a book that cannot be read,
+// where whether a failure is recorded is not known.
+func (s *dealSession) sealedFailure(ctx context.Context, dealID, check string) (bool, error) {
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil {
-		return false
+		return false, err
 	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
-		return false
+		return false, err
 	}
 	failed := false
+	var unread error
 	for _, r := range book {
 		b, ok := settleOf(r)
 		if !ok || b.Leg != xdealv1.LegPayer || b.Check == nil || b.Check.Digest != check {
@@ -57,9 +65,13 @@ func (s *dealSession) sealedFailed(ctx context.Context, dealID, check string) bo
 		var m struct {
 			Status string `json:"status"`
 		}
-		failed = err == nil && json.Unmarshal(member, &m) == nil && m.Status == legFailed
+		if err == nil {
+			err = json.Unmarshal(member, &m)
+		}
+		// The latest leg of the check says how it went.
+		failed, unread = m.Status == legFailed, err
 	}
-	return failed
+	return failed, unread
 }
 
 // sentCheck is the check the payment at step n of the deal was sent on.

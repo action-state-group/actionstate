@@ -55,7 +55,7 @@ func TestASellerRecordingMoneyReceivedIsAskedWhetherItArrived(t *testing.T) {
 	}
 }
 
-// Every form of the refusal ends the same way for a seller receiving.
+// Every form of the refusal ends the same way for money received.
 func TestAReceivingSellerIsNeverToldNotToPayAgain(t *testing.T) {
 	for _, e := range []dealapi.AlteredError{{Recording: true}, {Recorded: true}, {Failed: true}, {Unsent: true}} {
 		for _, form := range []dealapi.AlteredError{{}, {Missing: true}, {Elsewhere: true}} {
@@ -78,4 +78,45 @@ func TestAPaymentOnlyTheStoreCountsIsNotSaidRecorded(t *testing.T) {
 		assert.True(t, fact.Recording)
 		assert.False(t, fact.Recorded || fact.Failed || fact.Unsent)
 	})
+}
+
+// With the deal's book unreadable, whether a failure was recorded after the
+// payment sent is not known: it is not said to be recorded as sent.
+func TestAnUnreadableBookDoesNotSayRecordedAsSent(t *testing.T) {
+	h, _, _, check := sentOnce(t)
+	dealRun(t, append([]string{"settle", "--deal", h.dealID, "--check", check, "--status", "failed", "--payment-ref", "A-1001", "--out", filepath.Join(t.TempDir(), "leg.json")}, kettleRef...)...)
+	withSession(t, func(s *dealSession) {
+		s.v1 = true
+		d, err := s.v1DealOf(t.Context(), h.dealID)
+		require.NoError(t, err)
+		book, err := s.shelf.Open(t.Context(), d.OwnLogID)
+		require.NoError(t, err)
+		rows, err := book.Query(t.Context(), evidencebook.Filter{FromSeq: 1, ToSeq: 1})
+		require.NoError(t, err)
+		_, err = book.SetRetention(t.Context(), rows[0].RecordID, evidencebook.Deleted, "the person removed it")
+		require.NoError(t, err)
+	})
+	withSession(t, func(s *dealSession) {
+		s.v1 = true
+		var fact dealapi.AlteredError
+		require.NoError(t, s.sayOutcome(t.Context(), h.dealID, &fact))
+		assert.False(t, fact.Recorded, "not known to be sent and not failed")
+		assert.True(t, fact.Recording)
+	})
+}
+
+// A buyer recording a refund received is asked whether it arrived, and is not
+// told not to pay again.
+func TestABuyerRecordingARefundIsAskedWhetherItArrived(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	paid := dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+	var record string
+	require.NoError(t, openWritableDB(t).QueryRow(`SELECT capsule_id FROM capsule_store_artifacts
+		WHERE name='payload-1' AND instr(CAST(content_bytes AS TEXT),'"record_type":"intent"')>0`).Scan(&record))
+	removeRecord(t, record, evidencebook.Deleted)
+	msg := v1Err(t, "settle", "--deal", h.dealID, "--reverses", paid["digest"].(string), "--payment-ref-type", "ln.payment_hash",
+		"--payment-ref", strings.Repeat("71", 32), "--received", "4500", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "refund.json"))
+	assert.Contains(t, msg, saidReceiving)
+	assert.NotContains(t, msg, "pay again")
 }

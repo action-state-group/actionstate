@@ -465,8 +465,11 @@ func (s *dealSession) sayPaid(ctx context.Context, dealID string, fact *dealapi.
 			}
 		}
 	}
-	failed := s.failedSends(ctx, dealID)
+	failed, known := s.failedSends(ctx, dealID)
 	switch {
+	// With the book unreadable, a failure may be recorded that cannot be seen.
+	case !known:
+		fact.Recording = true
 	case sent > failed:
 		fact.Recorded = true
 	case failed > 0:
@@ -478,24 +481,34 @@ func (s *dealSession) sayPaid(ctx context.Context, dealID string, fact *dealapi.
 }
 
 // failedSends is how many of dealID's payments its sealed book records as
-// failed.
-func (s *dealSession) failedSends(ctx context.Context, dealID string) int {
+// failed; known is false where the book cannot be read.
+func (s *dealSession) failedSends(ctx context.Context, dealID string) (n int, known bool) {
 	d, err := s.v1DealOf(ctx, dealID)
-	if err != nil || d == nil {
-		return 0
+	if err != nil {
+		return 0, false
+	}
+	if d == nil {
+		return 0, true
 	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
-		return 0
+		return 0, false
 	}
 	failed := map[string]bool{}
 	for _, r := range book {
 		b, ok := settleOf(r)
-		if ok && b.Leg == xdealv1.LegPayer && b.Check != nil && s.sealedFailed(ctx, dealID, b.Check.Digest) {
+		if !ok || b.Leg != xdealv1.LegPayer || b.Check == nil {
+			continue
+		}
+		f, err := s.sealedFailure(ctx, dealID, b.Check.Digest)
+		if err != nil {
+			return 0, false
+		}
+		if f {
 			failed[b.Check.Digest] = true
 		}
 	}
-	return len(failed)
+	return len(failed), true
 }
 
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
@@ -518,12 +531,9 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 				if err := s.sayOutcome(ctx, in.dealID, refusal.fact); err != nil {
 					return err
 				}
-				// A leg that cites no check is what was received.
-				d, err := s.v1DealOf(ctx, in.dealID)
-				if err != nil {
-					return err
-				}
-				refusal.fact.Receiving = in.check == "" && d != nil && d.Role == dealRoleSeller
+				// A leg that cites no check is money received: a seller's
+				// payment, or a buyer's refund.
+				refusal.fact.Receiving = in.check == ""
 			}
 			if v := in.ref.Value; v != "" && v != in.preimage {
 				refusal.fact.Reference = s.shownReference(ctx, in.dealID, in.ref.Type, v)

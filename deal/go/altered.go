@@ -34,7 +34,7 @@ type AlteredError struct {
 	// Failed is that the payments recorded as sent are recorded as failed,
 	// which does not show that no money left.
 	Failed bool
-	// Receiving is that a seller was recording money received: what is said
+	// Receiving is that money received was being recorded: what is said
 	// of a payment then asks whether it arrived, and never to not pay again.
 	Receiving bool
 	// SealedChanged, on a deal's own altered record, is that a sealed record on
