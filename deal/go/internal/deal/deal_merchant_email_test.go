@@ -1264,3 +1264,62 @@ func TestAChargeDateIsOnlyTheOneTheEmailStates(t *testing.T) {
 		}
 	}
 }
+
+// emailShareTexts reads what emailText does and every other text in the
+// message; emailText itself still reads plain over HTML.
+func TestEmailShareTexts(t *testing.T) {
+	const street = "482 Larkspur Lane"
+	part := func(header, body string) string { return "--b1\r\n" + header + "\r\n\r\n" + body + "\r\n" }
+	multi := func(kind string, parts ...string) []byte {
+		return []byte("From: Shop Example <orders@shop.example>\r\nSubject: Your order\r\nContent-Type: multipart/" + kind +
+			"; boundary=b1\r\n\r\n" + strings.Join(parts, "") + "--b1--\r\n")
+	}
+	htmlPart := part("Content-Type: text/html", "<p>Ship to:</p><p>482 <b>Larkspur</b> Lane</p>")
+	inner := "From: =?utf-8?q?Zo=C3=AB_Example?= <zoe@mail.example>\r\nTo: Sam Customer <sam@mail.example>\r\n" +
+		"Subject: Fwd subject\r\nContent-Type: text/html\r\n\r\n<p>" + street + "</p>"
+	for name, raw := range map[string][]byte{
+		"plain stub and html":      multi("alternative", part("Content-Type: text/plain", "View in a browser."), htmlPart),
+		"html and text attachment": multi("mixed", htmlPart, part("Content-Type: text/plain\r\nContent-Disposition: attachment", "Terms.")),
+		"csv attachment": multi("mixed", part("Content-Type: text/html", "<p>Thanks</p>"),
+			part("Content-Type: text/csv\r\nContent-Transfer-Encoding: base64", base64.StdEncoding.EncodeToString([]byte(street)))),
+		"forwarded": multi("mixed", part("Content-Type: message/rfc822", inner)),
+		"forwarded, base64": multi("mixed", part("Content-Type: message/rfc822\r\nContent-Transfer-Encoding: base64",
+			base64.StdEncoding.EncodeToString([]byte(inner)))),
+		"digest":                multi("digest", "--b1\r\n\r\n"+inner+"\r\n"),
+		"unreadable forwarded":  multi("mixed", part("Content-Type: message/rfc822", "no headers: "+street+"\r\nbroken")),
+		"deeper than emailText": deepMessage(12, street),
+		"deeper than the limit": deepMessage(maxShareDepth+2, street),
+	} {
+		t.Run(name, func(t *testing.T) {
+			texts, _ := emailShareTexts(raw)
+			assert.Contains(t, strings.Join(texts, "\n"), street)
+			_, body := emailText(raw)
+			require.NotEmpty(t, texts)
+			assert.Equal(t, body, texts[0], "a superset of emailText")
+		})
+	}
+
+	texts, forwarded := emailShareTexts(multi("mixed", part("Content-Type: message/rfc822", inner)))
+	require.Len(t, forwarded, 1)
+	assert.Equal(t, "Sam Customer <sam@mail.example>", forwarded[0].Get("To"))
+	for _, want := range []string{"Zoë Example <zoe@mail.example>", "Sam Customer <sam@mail.example>", "Fwd subject"} {
+		assert.Contains(t, texts, want)
+	}
+
+	_, body := emailText(multi("alternative", part("Content-Type: text/plain", "stub"), htmlPart))
+	assert.Equal(t, "stub", body, "emailText still reads the plain part alone")
+
+	texts, forwarded = emailShareTexts([]byte("not a message"))
+	assert.Empty(t, texts)
+	assert.Empty(t, forwarded)
+}
+
+// deepMessage holds text inside n nested multiparts.
+func deepMessage(n int, text string) []byte {
+	part := "Content-Type: text/plain\r\n\r\n" + text + "\r\n"
+	for i := range n {
+		b := "d" + strconv.Itoa(i)
+		part = "Content-Type: multipart/mixed; boundary=" + b + "\r\n\r\n--" + b + "\r\n" + part + "\r\n--" + b + "--\r\n"
+	}
+	return []byte("Subject: deep\r\n" + part)
+}

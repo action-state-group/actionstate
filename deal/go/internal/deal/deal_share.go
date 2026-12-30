@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"io"
-	"net/mail"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -412,8 +411,9 @@ func dealLocalData(events []sealedEvent) dealLocal {
 // text, the headers that carry names and addresses, its subject and the items
 // read from it.
 func merchantEmailTexts(m *merchantEmail) []string {
-	msg, body := emailText(m.Raw)
-	out := []string{body, m.Parsed.Subject}
+	msg, _ := emailText(m.Raw)
+	out, _ := emailShareTexts(m.Raw)
+	out = append(out, m.Parsed.Subject)
 	if msg != nil {
 		for _, h := range []string{"From", "To", "Cc", "Reply-To", "Sender", "Subject", "Delivered-To", "Return-Path"} {
 			out = append(out, msg.Header.Get(h))
@@ -425,27 +425,15 @@ func merchantEmailTexts(m *merchantEmail) []string {
 	return out
 }
 
-// recipientNames are the display names on a merchant email's To, Cc and
-// Delivered-To headers: the customer's own name ("Sam Customer"), which is
-// as private as their address.
+// recipientNames are the customer's own names on a merchant email
+// (customerNames): "Sam Customer" is as private as their address.
 func recipientNames(m *merchantEmail) []string {
 	msg, _ := emailText(m.Raw)
 	if msg == nil {
 		return nil
 	}
-	var names []string
-	for _, h := range []string{"To", "Cc", "Delivered-To"} {
-		list, err := mail.ParseAddressList(msg.Header.Get(h))
-		if err != nil {
-			continue
-		}
-		for _, a := range list {
-			if strings.TrimSpace(a.Name) != "" {
-				names = append(names, a.Name)
-			}
-		}
-	}
-	return names
+	_, forwarded := emailShareTexts(m.Raw)
+	return customerNames(msg.Header, forwarded)
 }
 
 // dealPrivate is what a shared copy must never carry, read from the local
