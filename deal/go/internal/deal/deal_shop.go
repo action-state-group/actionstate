@@ -4,13 +4,14 @@ package deal
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"html"
 	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
@@ -164,10 +165,10 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 
 // shopKept is what a command prints of a kept answer, sealing it first when
 // the folder is tied to a deal.
-func shopKept(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, r *shopReply) (map[string]any, []sealedEvent, error) {
-	file, err := h.bodyFile(r.shopAnswer)
+func shopKept(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, r *shopAnswer) (map[string]any, error) {
+	file, err := h.bodyFile(r)
 	if err != nil {
-		return nil, events, err
+		return nil, err
 	}
 	out := map[string]any{"hold": h.id, "test_shop": h.test(), "answer": r.N, "status": r.Status, "content_type": r.ContentType, "digest": r.SHA256,
 		"received_at": r.ReceivedAt, "file": file, "scope": shopScope, "sealed": ds != nil}
@@ -177,9 +178,12 @@ func shopKept(ctx context.Context, h *shopHold, ds *dealSession, events []sealed
 	}
 	if ds != nil {
 		out["deal_id"] = h.Deal
-		events, _, err = ds.sealShopAnswers(ctx, h, events)
+		var damaged []int
+		if _, damaged, err = ds.sealShopAnswers(ctx, h, events); len(damaged) > 0 {
+			out["damaged"] = damaged
+		}
 	}
-	return out, events, err
+	return out, err
 }
 
 func shopFetch(ctx context.Context, c *cobra.Command, s *dealSession, args []string) error {
@@ -195,7 +199,7 @@ func shopFetch(ctx context.Context, c *cobra.Command, s *dealSession, args []str
 	if err != nil {
 		return err
 	}
-	out, _, err := shopKept(ctx, h, ds, events, r)
+	out, err := shopKept(ctx, h, ds, events, r)
 	if err != nil {
 		return err
 	}
@@ -220,37 +224,46 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	}
 	var want approvedOrder
 	if check != "" {
-		if want, err = ds.shopApproved(ctx, h.Deal, check); err != nil {
+		digest, err := ds.shopCheck(ctx, h.Deal, check)
+		if err != nil {
+			return err
+		}
+		if _, want, err = ds.shopApproved(ctx, h.Deal, digest); err != nil {
 			return err
 		}
 	}
 	// The cart is read first: it gives the nonce every POST needs.
 	r, err := h.ask(ctx, shopTypeCart, h.Origin+wooCart, nil, 0)
-	if err == nil && r.Status == 200 && add != 0 {
-		r, err = h.ask(ctx, shopTypeCart, h.Origin+wooAddItem, map[string]any{"id": add, "quantity": quantity}, 0)
-	}
 	if err != nil {
 		return err
 	}
-	out, _, err := shopKept(ctx, h, ds, events, r)
+	if r.Status == 200 && add != 0 {
+		if r, err = h.ask(ctx, shopTypeCart, h.Origin+wooAddItem, map[string]any{"id": add, "quantity": quantity}, 0); err != nil {
+			if ds != nil { // the cart read above is kept, so it is sealed
+				_, _, serr := ds.sealShopAnswers(ctx, h, events)
+				err = errors.Join(err, serr)
+			}
+			return err
+		}
+	}
+	out, err := shopKept(ctx, h, ds, events, r)
 	if err != nil {
 		return err
 	}
-	doc, err := readWoo(r.shopAnswer)
+	doc, err := readWoo(r)
 	if err != nil {
 		return err
 	}
 	if r.Status/100 != 2 {
 		return fmt.Errorf("the shop did not give its cart (HTTP %d %s); its answer is kept as answer %d", r.Status, wooCode(doc), r.N)
 	}
-	scale, known := dealprofile.MinorUnits(doc.Totals.Currency)
 	total, terr := strconv.ParseInt(doc.Totals.Price, 10, 64)
-	if !known || terr != nil || doc.Totals.Decimals == nil || *doc.Totals.Decimals != scale {
+	if terr != nil || !doc.inUnit() {
 		return fmt.Errorf("the cart's total is not in the smallest unit of its currency, so it cannot be compared with an approval; the answer is kept as answer %d", r.N)
 	}
 	items := make([]map[string]any, len(doc.Items))
 	for i, l := range doc.Items {
-		items[i] = map[string]any{"id": l.ID, "item": html.UnescapeString(l.Name), "article_number": html.UnescapeString(l.SKU), "quantity": l.Quantity, "price_minor": l.Prices.Price}
+		items[i] = map[string]any{"id": l.ID, "item": html.UnescapeString(l.Name), "article_number": l.SKU, "quantity": l.Quantity, "price_minor": l.Prices.Price}
 	}
 	out["items"], out["total_minor"], out["currency"] = items, total, doc.Totals.Currency
 	if check == "" {
@@ -271,24 +284,22 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	return cli.ErrPaused
 }
 
-// shopApproved is what the person approved in a pay check of the deal.
-func (s *dealSession) shopApproved(ctx context.Context, dealID, check string) (approvedOrder, error) {
-	digest, err := s.shopCheck(ctx, dealID, check)
-	if err != nil {
-		return approvedOrder{}, err
-	}
+// shopApproved is a pay check of the deal, by its journal digest, and what the
+// person approved in it.
+func (s *dealSession) shopApproved(ctx context.Context, dealID, digest string) (*xdealv1.CheckBody, approvedOrder, error) {
 	st, err := s.dealStore(ctx)
 	if err != nil {
-		return approvedOrder{}, err
+		return nil, approvedOrder{}, err
 	}
 	cb, err := st.CheckRecord(ctx, dealID, digest)
 	if err != nil {
-		return approvedOrder{}, libErr(err)
+		return nil, approvedOrder{}, libErr(err)
 	}
 	if cb.Action != "pay" {
-		return approvedOrder{}, cli.InputError("--check is not a pay check")
+		return nil, approvedOrder{}, cli.InputError("--check is not a pay check")
 	}
-	return approvedIn(cb)
+	want, err := approvedIn(cb)
+	return cb, want, err
 }
 
 func (s *dealSession) shopCheck(ctx context.Context, dealID, check string) (string, error) {

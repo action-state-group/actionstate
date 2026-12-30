@@ -1097,7 +1097,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 			if s, err = home.storeOfDeal(ctx, id); err != nil {
 				return err
 			}
-		} else if args := c.Flags().Args(); len(args) > 0 {
+		} else if args := c.Flags().Args(); len(args) > 0 && c.Name() != "fetch" { // deal shop fetch names an address
 			if s, err = home.storeOfOffer(ctx, args[0]); err != nil {
 				return err
 			}

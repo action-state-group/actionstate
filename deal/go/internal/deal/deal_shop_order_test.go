@@ -3,6 +3,8 @@
 package deal
 
 import (
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -10,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
@@ -172,6 +175,13 @@ func TestShopOrderResults(t *testing.T) {
 		want string
 	}{
 		"lower total":   {func(w *testShop) { w.orderTotal = "4400" }, shopDifferent},
+		"other item":    {func(w *testShop) { w.checkout = w.changed(func() { w.name = "other lamp" }) }, shopDifferent},
+		"other number":  {func(w *testShop) { w.checkout = w.changed(func() { w.sku = "LAMP-2" }) }, shopDifferent},
+		"other money":   {func(w *testShop) { w.checkout = w.changed(func() { w.currency = "EUR" }) }, shopDifferent},
+		"another order": {func(w *testShop) { w.orderID = 78 }, shopUnknown},
+		"lost": {func(w *testShop) {
+			w.checkout = func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }
+		}, shopUnknown},
 		"on hold":       {func(w *testShop) { w.orderStatus = "on-hold" }, shopNotPaid},
 		"higher total":  {refuse(409, `{"code":"woocommerce_rest_checkout_total_mismatch","data":{"status":409}}`), shopRefused},
 		"bad parameter": {refuse(400, `{"code":"rest_invalid_param","data":{"status":400}}`), shopRefused},
@@ -200,16 +210,19 @@ func TestShopOrderStopped(t *testing.T) {
 		result string
 		posts  int
 	}{
-		"after the cart's answer":   {"answer received", 1, shopPlaced, 1},
-		"after the cart is sealed":  {"answer sealed", 1, shopPlaced, 1},
-		"before the request":        {"order state written", 1, shopUnknown, 0},
-		"after the order's answer":  {"answer received", 2, shopUnknown, 1},
-		"after the order is sealed": {"answer sealed", 2, shopPlaced, 1},
-		"after it is read back":     {"answer received", 3, shopPlaced, 1},
+		"after the cart's answer":    {"answer received", 1, shopPlaced, 1},
+		"writing the order's answer": {"before rename 5.answer", 1, shopUnknown, 1},
+		"after the cart is sealed":   {"answer sealed", 1, shopPlaced, 1},
+		"before the request":         {"order state written", 1, shopUnknown, 0},
+		"after the order's answer":   {"answer received", 2, shopUnknown, 1},
+		"after the order is sealed":  {"answer sealed", 2, shopPlaced, 1},
+		"after it is read back":      {"answer received", 3, shopPlaced, 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w, hold, _, check := shopSent(t)
 			stopAt(t, c.point, c.nth, func() { _, _ = invoke(t, "", orderArgs(t, hold, check, shopPeople)...) })
+			// Another answer kept in between never passes for the order's.
+			dealRun(t, "shop", "fetch", "--hold", hold, "/refund_returns/")
 			assert.Equal(t, c.result, ordered(t, hold, check)["result"])
 			assert.Equal(t, c.posts, w.count("POST "+wooCheckout))
 		})
@@ -255,6 +268,7 @@ func TestShopCompareRefuses(t *testing.T) {
 	assert.True(t, shopPartsSame(compareShop(doc("lamp", "A-1", &two), want("lamp", "A-1"))))
 	assert.False(t, shopPartsSame(compareShop(doc("lamp", "a-1", &two), want("lamp", "A-1"))), "case counts")
 	assert.False(t, shopPartsSame(compareShop(doc("lamp", "A&#8211;1", &two), want("lamp", "A\u20131"))), "a changed sign")
+	assert.False(t, shopPartsSame(compareShop(doc("lamp", "A&#45;1", &two), want("lamp", "A-1"))), "compared as sent")
 	assert.False(t, shopPartsSame(compareShop(doc("lamp", "", &two), want("lamp", "A-1"))), "no article number")
 	assert.False(t, shopPartsSame(compareShop(doc("<b>lamp</b>", "A-1", &two), want("<b>lamp</b>", "A-1"))), "a tag")
 	assert.False(t, shopPartsSame(compareShop(doc("lamp", "A-1", &three), want("lamp", "A-1"))), "another unit")
@@ -263,7 +277,12 @@ func TestShopCompareRefuses(t *testing.T) {
 
 // A check that names no article number gets no order.
 func TestShopCheckWithoutArticleNumber(t *testing.T) {
-	_, err := approvedIn(&xdealv1.CheckBody{})
+	amount, one := int64(4500), int64(1)
+	cb := &xdealv1.CheckBody{AmountMinor: &amount, Terms: &dealprofile.Terms{Item: "lamp", Currency: "USD", Quantity: &one, Conditions: map[string]string{shopSKUCondition: "LAMP-1"}}}
+	_, err := approvedIn(cb)
+	require.NoError(t, err)
+	cb.Terms.Conditions = map[string]string{"test_payment": "yes"}
+	_, err = approvedIn(cb)
 	require.ErrorContains(t, err, "article number")
 }
 
@@ -271,19 +290,83 @@ func TestShopCheckWithoutArticleNumber(t *testing.T) {
 func TestShopOrderTwoAtOnce(t *testing.T) {
 	w, hold, _, check := shopSent(t)
 	args := orderArgs(t, hold, check, shopPeople)
-	done := make(chan struct{}, 2)
+	done := make(chan error, 2)
 	for range 2 {
 		go func() {
 			c := testCommand()
 			c.SetOut(io.Discard)
 			c.SetErr(io.Discard)
 			c.SetArgs(args)
-			_ = c.ExecuteContext(t.Context())
-			done <- struct{}{}
+			done <- c.ExecuteContext(t.Context())
 		}()
 	}
-	<-done
-	<-done
+	require.NoError(t, <-done)
+	require.NoError(t, <-done)
 	assert.Equal(t, 1, w.count("POST "+wooCheckout))
 	assert.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+}
+
+// changed answers the order request as usual, after the shop changed something.
+func (w *testShop) changed(change func()) http.HandlerFunc {
+	return func(rw http.ResponseWriter, _ *http.Request) {
+		change()
+		w.say(rw, 200, fmt.Sprintf(`{"order_id":77,"order_key":%q,"order_number":"77","billing_address":{"email":%q},"payment_result":{"payment_status":"success"}}`, shopKey, shopBuyerEmail))
+	}
+}
+
+// A run that only finishes an earlier send's check record gives no go, by a
+// second --sent and by --finish-check-record.
+func TestShopOrderAfterRecoveryOnly(t *testing.T) {
+	for name, again := range map[string]func(dealID, check string) []string{
+		"sent again": shopSentArgs,
+		"finish": func(dealID, check string) []string {
+			return []string{"settle", "--deal", dealID, "--check", check, "--finish-check-record"}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newTestShop(t)
+			hold, dealID := shopAgreed(t)
+			dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+			pinAdapter(t, checkerPrints("allow", passFinding), checkerPrints("allow", passFinding), nil)
+			out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, shopPay))
+			require.Equal(t, "pass", out["verdict"], "%v", out)
+			check := out["check_id"].(string)
+			failPublish(t, "check-action-record/v0")
+			require.ErrorIs(t, dealRunErr(t, shopSentArgs(dealID, check)...), cli.ErrPending)
+			checkPublishHook = nil
+			assert.Equal(t, true, dealRun(t, again(dealID, check)...)["recovered"])
+			before := len(w.requests)
+			_, err := invoke(t, "", orderArgs(t, hold, check, shopPeople)...)
+			require.ErrorContains(t, err, "did not give the go")
+			assert.Len(t, w.requests, before)
+		})
+	}
+}
+
+// A go mark that reached its place but not the disk for certain is taken back.
+func TestShopGoMarkNotSynced(t *testing.T) {
+	w, hold, dealID, check := shopChecked(t)
+	v1SyncDir = func(string) error { return errors.New("sync failed") }
+	t.Cleanup(func() { v1SyncDir = syncDir })
+	out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, shopSentArgs(dealID, check)...)...)
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "warning: the payment is recorded as sent")
+	v1SyncDir = syncDir
+	before := len(w.requests)
+	_, err = invoke(t, "", orderArgs(t, hold, check, shopPeople)...)
+	require.ErrorContains(t, err, "did not give the go")
+	assert.Len(t, w.requests, before)
+}
+
+// The comparison's source is this tool's own: no note made by hand carries it.
+func TestShopCompareSourceReserved(t *testing.T) {
+	_, _, dealID, _ := shopChecked(t)
+	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the order","source":"order_compare"}`)), "sealed only by deal shop order")
+}
+
+// An order number that repeats the order's key is not printed.
+func TestShopOrderNumberHoldsNoSecret(t *testing.T) {
+	w, hold, _, check := shopSent(t)
+	w.orderNumber = "n-" + shopKey
+	assert.Equal(t, "77", ordered(t, hold, check)["order_number"])
 }

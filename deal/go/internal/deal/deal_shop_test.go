@@ -9,7 +9,9 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -39,6 +41,10 @@ type testShop struct {
 	orderTotal  string
 	orderStatus string
 	payment     string
+	orderNumber string
+	orderID     int
+	ordered     bool // the cart is empty from then on, as the shop's is
+	nonces      int
 	// checkout, when set, answers the order request instead.
 	checkout http.HandlerFunc
 	sent     [][]byte
@@ -54,7 +60,7 @@ const (
 
 func newTestShop(t *testing.T) *testShop {
 	t.Helper()
-	w := &testShop{name: "lamp", sku: "LAMP-1", quantity: 1, total: "4500", currency: "USD", orderStatus: "processing", payment: "success"}
+	w := &testShop{name: "lamp", sku: "LAMP-1", quantity: 1, total: "4500", currency: "USD", orderStatus: "processing", payment: "success", orderNumber: "77", orderID: 77}
 	srv := httptest.NewServer(w)
 	t.Cleanup(srv.Close)
 	old := shopConnect
@@ -74,7 +80,7 @@ func (w *testShop) say(rw http.ResponseWriter, status int, body string) {
 
 func (w *testShop) lines(id int, total string) string {
 	items := ""
-	if w.inCart {
+	if w.inCart && (id != 12 || !w.ordered) {
 		items = fmt.Sprintf(`{"id":%d,"name":%q,"sku":%q,"quantity":%d,"variation":[%s],"prices":{"price":%q}}`, id, w.name, w.sku, w.quantity, w.variation, total)
 	}
 	return fmt.Sprintf(`"items":[%s],"totals":{"total_price":%q,"currency_code":%q,"currency_minor_unit":2}`, items, total, w.currency)
@@ -88,13 +94,14 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	w.cookies = append(w.cookies, r.Header.Get("Cookie"))
 	c, _ := r.Cookie(shopCookie)
 	session := c != nil && c.Value == shopSecret
-	if r.Method == http.MethodPost && (!session || r.Header.Get("Nonce") != shopNonce) {
+	if r.Method == http.MethodPost && (!session || r.Header.Get("Nonce") != fmt.Sprint(shopNonce, w.nonces)) {
 		w.say(rw, 401, `{"code":"woocommerce_rest_missing_nonce","data":{"status":401}}`)
 		return
 	}
 	switch path := r.URL.Path; {
 	case path == wooCart && r.Method == http.MethodGet:
-		rw.Header().Set("Nonce", shopNonce)
+		w.nonces++ // the one before is no longer taken
+		rw.Header().Set("Nonce", fmt.Sprint(shopNonce, w.nonces))
 		http.SetCookie(rw, &http.Cookie{Name: shopCookie, Value: shopSecret})
 		w.say(rw, 200, "{"+w.lines(12, w.total)+"}")
 	case path == wooAddItem:
@@ -104,12 +111,13 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		var in map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		w.posted = append(w.posted, in)
+		w.ordered = true
 		if w.checkout != nil {
 			w.checkout(rw, r)
 			return
 		}
-		w.say(rw, 200, fmt.Sprintf(`{"order_id":77,"status":%q,"order_key":%q,"order_number":"77","billing_address":{"email":%q},"payment_result":{"payment_status":%q}}`,
-			w.orderStatus, shopKey, shopBuyerEmail, w.payment))
+		w.say(rw, 200, fmt.Sprintf(`{"order_id":77,"status":%q,"order_key":%q,"order_number":%q,"billing_address":{"last_name":"Buyer","address_1":"12 Made Up Street","email":%q},"payment_result":{"payment_status":%q}}`,
+			w.orderStatus, shopKey, w.orderNumber, shopBuyerEmail, w.payment))
 	case path == wooOrder+"77":
 		if r.URL.Query().Get("key") != shopKey || r.URL.Query().Get("billing_email") != shopBuyerEmail {
 			w.say(rw, 401, `{"code":"woocommerce_rest_invalid_order","data":{"status":401}}`)
@@ -120,7 +128,7 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 			total = w.orderTotal
 		}
 		// The order's line has an id of its own, not the product's.
-		w.say(rw, 200, fmt.Sprintf(`{"id":77,"status":%q,%s}`, w.orderStatus, w.lines(501, total)))
+		w.say(rw, 200, fmt.Sprintf(`{"id":%d,"status":%q,%s}`, w.orderID, w.orderStatus, w.lines(501, total)))
 	case strings.HasPrefix(path, "/product/"), path == "/refund_returns/":
 		w.say(rw, 200, "<html>"+path+"</html>")
 	case path == "/moved/":
@@ -205,27 +213,48 @@ func TestShopPurchase(t *testing.T) {
 	dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--rail", "simulated", "--payment-ref", "77", "--out", filepath.Join(t.TempDir(), "leg.json"))
 }
 
-// At a real shop this tool reads, sends no cookie and changes nothing.
+// At a real shop this tool reads over TLS, sends no cookie and changes nothing.
 func TestShopRealShopReadsOnly(t *testing.T) {
 	newV1Side(t)
 	w := newTestShop(t)
-	hold := shopOpened(t, storeA)
-	// The folder is made a real shop's by hand: the stand-in speaks no TLS.
+	srv := httptest.NewTLSServer(w)
+	t.Cleanup(srv.Close)
+	shopConnect = func(ctx context.Context, _, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
+	}
+	shopTLS = srv.Client().Transport.(*http.Transport).TLSClientConfig
+	t.Cleanup(func() { shopTLS = nil })
+	hold := shopOpened(t, "https://example.com") // the test certificate's name
+	for range 2 {
+		assert.Equal(t, false, dealRun(t, "shop", "fetch", "--hold", hold, wooCart)["test_shop"])
+	}
+	assert.Equal(t, []string{"", ""}, w.cookies, "the cookie the shop set is not kept")
+	assert.Contains(t, v1Err(t, "shop", "cart", "--hold", hold, "--add", "12"), "not a test shop")
+	for _, path := range []string{"/?add-to-cart=12", "/?wc-ajax=x", "/?p=1&other=2", "https://elsewhere.example/", "https://u:p@example.com/", ""} {
+		require.Error(t, dealRunErr(t, "shop", "fetch", "--hold", hold, path), path)
+	}
+	assert.Len(t, w.requests, 2)
+	assert.NotContains(t, w.agents[0], "@")
+
 	withSession(t, func(s *dealSession) {
 		h, err := s.shopHoldOf(hold)
 		require.NoError(t, err)
-		h.Origin, h.Cookies, h.Nonce = "http://shop.example", map[string]string{shopCookie: shopSecret}, shopNonce
+		_, err = h.ask(t.Context(), shopTypeOrder, h.Origin+wooCheckout, map[string]any{}, 0)
+		require.ErrorContains(t, err, "changes nothing", "whoever asks")
+		// A folder whose address was changed by hand to plain http is not used.
+		h.Origin = "http://example.com"
 		require.NoError(t, h.save())
 	})
-	got := dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")
-	assert.Equal(t, false, got["test_shop"])
-	assert.Equal(t, []string{""}, w.cookies)
-	assert.Contains(t, v1Err(t, "shop", "cart", "--hold", hold, "--add", "12"), "not a test shop")
-	for _, path := range []string{"/?add-to-cart=12", "/?wc-ajax=x", "/?p=1&other=2", "https://elsewhere.example/", "http://u:p@shop.example/", ""} {
-		require.Error(t, dealRunErr(t, "shop", "fetch", "--hold", hold, path), path)
-	}
-	assert.Len(t, w.requests, 1)
-	assert.NotContains(t, w.agents[0], "@")
+	require.Error(t, dealRunErr(t, "shop", "fetch", "--hold", hold, "/product/lamp/"))
+	assert.Len(t, w.requests, 2)
+}
+
+// An address given with an order's key in it is refused without repeating it.
+func TestShopOriginErrorHoldsNoKey(t *testing.T) {
+	newV1Side(t)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "shop", "open", "--origin", storeA+"/order/77?key="+shopKey)
+	require.Error(t, err)
+	assert.NotContains(t, out+err.Error(), shopKey)
 }
 
 // The real dial: a public name that leads to this machine or a private
@@ -296,40 +325,94 @@ func TestShopSharedCopy(t *testing.T) {
 	}
 }
 
+// shopHeld is whether a folder is still there.
+func shopHeld(t *testing.T, id string) (found bool) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		ids, err := s.shopHolds()
+		require.NoError(t, err)
+		found = slices.Contains(ids, id)
+	})
+	return found
+}
+
+func shopLeg(t *testing.T, dealID, check, status string) {
+	t.Helper()
+	args := []string{"settle", "--deal", dealID, "--check", check, "--status", status, "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json")}
+	if status == "settled" {
+		args = append(args, "--payment-ref", "77")
+	}
+	dealRun(t, args...)
+}
+
 // Clean-up: a folder with no deal goes after a day, one with an open payment
-// never, and one whose payment settled at once.
+// never, and one whose payment failed 30 days after its last answer.
 func TestShopCleanUp(t *testing.T) {
 	_, hold, dealID, check := shopSent(t)
 	start := cli.Clock()
 	now := clockAt(t, start)
 	loose := shopOpened(t, storeA)
-	there := func(id string) (found bool) {
-		withSession(t, func(s *dealSession) {
-			ids, err := s.shopHolds()
-			require.NoError(t, err)
-			for _, have := range ids {
-				found = found || have == id
-			}
-		})
-		return found
-	}
-	*now = start.Add(23 * time.Hour)
-	shopOpened(t, storeA)
-	assert.True(t, there(loose))
-	*now = start.Add(25 * time.Hour)
-	shopOpened(t, storeA)
-	assert.False(t, there(loose))
-	*now = start.Add(366 * 24 * time.Hour)
-	shopOpened(t, storeA)
-	assert.True(t, there(hold), "its payment is open")
+	at := func(d time.Duration) { *now = start.Add(d); shopOpened(t, storeA) }
+	at(23 * time.Hour)
+	assert.True(t, shopHeld(t, loose))
+	at(25 * time.Hour)
+	assert.False(t, shopHeld(t, loose))
+	at(366 * 24 * time.Hour)
+	assert.True(t, shopHeld(t, hold), "its payment is open")
 	*now = start
-	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	shopLeg(t, dealID, check, "failed")
+	at(29 * 24 * time.Hour)
+	assert.True(t, shopHeld(t, hold), "a failed payment leaves the folder for the next check")
+	at(31 * 24 * time.Hour)
+	assert.False(t, shopHeld(t, hold))
+}
+
+// A settled payment ends the folder at once, unless another send of the deal is
+// open, a refund's too. What is not a folder of ours is left alone.
+func TestShopCleanUpAfterSettled(t *testing.T) {
+	_, hold, dealID, check := shopSent(t)
+	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+	shopLeg(t, dealID, check, "settled")
+	var stray, stopped string
+	withSession(t, func(s *dealSession) {
+		stray, stopped = filepath.Join(s.shopRoot(), ".keep-me"), filepath.Join(s.shopRoot(), ".0123456789abcdef")
+		require.NoError(t, os.Mkdir(stray, 0o700))
+		require.NoError(t, os.Mkdir(stopped, 0o700))
+		digest, err := s.resolveV1Check(t.Context(), dealID, check)
+		require.NoError(t, err)
+		_, err = s.db.ExecContext(t.Context(), `UPDATE deal_v1_sends SET leg_digest='', reverses='x' WHERE deal_id=? AND check_digest=?`, dealID, digest)
+		require.NoError(t, err)
+	})
+	shopOpened(t, storeA)
+	assert.True(t, shopHeld(t, hold), "a refund is open")
+	assert.DirExists(t, stray)
+	assert.NoDirExists(t, stopped)
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1_sends SET leg_digest='d', reverses='' WHERE deal_id=?`, dealID)
+		require.NoError(t, err)
+	})
+	shopOpened(t, storeA)
+	assert.False(t, shopHeld(t, hold))
+}
+
+// A deal never paid keeps its folder 30 days, and one paid after the folder is
+// gone gets no order.
+func TestShopCleanUpUnpaid(t *testing.T) {
+	w, hold, dealID, check := shopChecked(t)
+	start := cli.Clock()
+	now := clockAt(t, start)
 	*now = start.Add(29 * 24 * time.Hour)
 	shopOpened(t, storeA)
-	assert.True(t, there(hold), "a failed payment leaves the folder for the next check")
+	assert.True(t, shopHeld(t, hold))
 	*now = start.Add(31 * 24 * time.Hour)
 	shopOpened(t, storeA)
-	assert.False(t, there(hold))
+	assert.False(t, shopHeld(t, hold))
+	*now = start
+	dealRun(t, shopSentArgs(dealID, check)...)
+	before := len(w.requests)
+	_, err := invoke(t, "", orderArgs(t, hold, check, shopPeople)...)
+	require.Error(t, err)
+	assert.Len(t, w.requests, before)
 }
 
 // Nothing is sealed before the deal's intent, and a note made by hand with the
