@@ -17,7 +17,7 @@ corpus carries what a check of that row would need. It reads two things, the
 pack directory and a JSONL file with one unit per line, shaped
 `{"task_id": "...", "messages": [{"role": "...", "content": "..."}]}`,
 where `task_id` identifies a repeat entity. Give every line one: the command
-stops when it meets a line without it. It writes the report to
+can stop with an error on a line without it. It writes the report to
 standard output and nothing else.
 
 **What does not run it.** Nothing here scores this pack's rows with a model.

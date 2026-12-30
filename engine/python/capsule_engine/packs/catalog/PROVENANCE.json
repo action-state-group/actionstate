@@ -59,7 +59,7 @@
       "pack_id": "asg/standard-vendor/1.0.1",
       "definition_digest": "9ae420d59ebfb1f87ecd740c948be4d0df16cefac97d8640da24934302359ae2",
       "files": {
-        "AI-BOOTSTRAP.md": "13ffadb5b1ac7b9fb558c4b9906a9a4496d56956683c3268b8ba0c9da1629ba8",
+        "AI-BOOTSTRAP.md": "b720579ff7f884c36499daeb523413bd555fd652157a7e184474bab9429069dc",
         "folds/session_close.yaml": "4da47a34e0f8e083a9cb8f83d7807a561f1286e4010895564d4346b51738824e",
         "pack-source.yaml": "470e6111ef0e91f7b506617deaf5a85e2c2f753b9ee7301ed229fd4e1c1c0fe7"
       }
