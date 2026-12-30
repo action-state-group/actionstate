@@ -588,11 +588,13 @@ func (errCardNotYet) Is(target error) bool { return target == cli.ErrPending }
 
 // askAgainUnscheduled is what a refusal that waits for a checkpoint says when
 // no time for one is known (Sherlock, actionstate#2980).
-const askAgainUnscheduled = "Ask again in a few minutes. If checkpoints are not scheduled on this computer, running `deal tick` first is the user's step, never the agent's."
+func askAgainUnscheduled(profile string) string {
+	return "If a checkpoint schedule is running, ask again in a few minutes. Otherwise run " + tickCommand(profile) + ", then ask again. " + tickDiscloses
+}
 
 // shNoTick is errNoTick said to the operator, wherever it is found.
-func shNoTick(cause error) error {
-	return shRefusal("no finished checkpoint yet. "+askAgainUnscheduled, cause)
+func shNoTick(profile string, cause error) error {
+	return shRefusal("no finished checkpoint yet. "+askAgainUnscheduled(profile), cause)
 }
 
 // standardHistory derives the card as of tick n, or the newest finished tick when n is 0. The anchor is the profile's cadence
@@ -619,13 +621,13 @@ func (s *dealSession) standardHistory(ctx context.Context, tick uint64) (standar
 	}
 	anchor, err := cadence.StandardHistoryAnchor(ctx, tick)
 	if errors.Is(err, evidencebook.ErrNotFound) {
-		return standardHistoryCard{}, shNoTick(fmt.Errorf("%w (run `deal tick` first)", errNoTick))
+		return standardHistoryCard{}, shNoTick(s.p.Name, fmt.Errorf("%w (run `deal tick` first)", errNoTick))
 	}
 	if err != nil {
 		return standardHistoryCard{}, err
 	}
 	if settings.changedAfter(cutOf(s.p, anchor.Tick.N, anchor.Tick.At)) {
-		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.Hint(errCardNotYet{}, staleAnchorMessage(ctx, cadence)), errStaleAnchor)
+		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.Hint(errCardNotYet{}, staleAnchorMessage(ctx, cadence, s.p.Name)), errStaleAnchor)
 	}
 	x := s.books()
 	var deals []standardhistory.Deal
@@ -1004,11 +1006,11 @@ func (s *dealSession) v0CardNote(ctx context.Context, derivation string) (string
 // and when to ask again: once the next checkpoint is due (a store's first
 // tick, deal init or a move, sets the next one an interval on). Only with no
 // checkpoint still to come does it name `deal tick` (actionstate#2980).
-func staleAnchorMessage(ctx context.Context, cadence *evidencebook.Cadence) string {
+func staleAnchorMessage(ctx context.Context, cadence *evidencebook.Cadence, profile string) string {
 	if last, ok, err := cadence.Last(ctx); err == nil && ok && last.DueNext.After(cli.Clock()) {
 		// Whole minutes, rounded up: asking then is never too early.
 		wait := (last.DueNext.Sub(cli.Clock()) + time.Minute - 1).Truncate(time.Minute)
 		return "the declaration or policy changed after the last checkpoint. The next checkpoint is due in about " + spokenInterval(wait) + ": ask again then."
 	}
-	return "the declaration or policy changed after the last checkpoint. " + askAgainUnscheduled
+	return "the declaration or policy changed after the last checkpoint. " + askAgainUnscheduled(profile)
 }

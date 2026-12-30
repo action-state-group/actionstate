@@ -582,7 +582,7 @@
     "say.receipt.what.pay.no_amount": "paying",
     "say.receipt.what.share": "sharing your details",
     "say.replacement_not_applied": "The referee decided to replace its ruling. This version doesn't apply a replacement, so the earlier ruling still stands as it was. This doesn't confirm it.",
-    "say.report.not_checkpointed": "I can't write the report yet: some of this deal's records aren't in a checkpoint. The record schedule makes one about every {every} while it is running; ask me again after the next one. If there is still none then, the record schedule may not be running; ask me to check it.",
+    "say.report.not_checkpointed": "I can't write the report yet: some of this deal's records aren't in a checkpoint yet. If the record schedule is running, the next one covers them in about {every}; ask me again after it. Otherwise I can make the checkpoint now and then write the report. That works without a network, and if your witness is on it may also get a fingerprint, never the records.",
     "say.ruling": "The referee ruled on the dispute over \"{row}\": found for {who}. Ruling {digest}.",
     "say.sale.new": "Listed: {item} at {price}; I'll keep each buyer in their own thread.",
     "say.sale.new.no_price": "Listed: {item}; I'll keep each buyer in their own thread.",
