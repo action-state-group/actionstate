@@ -1181,6 +1181,13 @@ func TestWebShopPageMovesDuringRead(t *testing.T) {
 			p.neverSubmits()
 		})
 	}
+	t.Run("no request starts after the limit", func(t *testing.T) {
+		p := webSent(t, "")
+		p.driver(func(l *pageLink) {
+			l.conn.limit = time.Now().Add(-time.Second)
+			assert.ErrorIs(t, l.settle(), errBrowserLost)
+		})
+	})
 	t.Run("at every read", func(t *testing.T) {
 		p := webSent(t, "")
 		leaves(p, func(int) (bool, bool) { return true, false })

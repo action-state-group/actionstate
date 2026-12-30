@@ -96,7 +96,7 @@ type debugConn struct {
 	ws    *websocket.Conn
 	last  int
 	event func(debugMessage) error
-	limit time.Time // when set, no wait goes on after it
+	limit time.Time // when set, no wait goes on and no request starts after it
 }
 
 // dialBrowser connects to the browser whose profile this is, on this machine
@@ -126,13 +126,21 @@ func dialBrowser(ctx context.Context, profile string) (*debugConn, string, error
 	return &debugConn{ws: ws}, port, nil
 }
 
+// within is until, or the connection's limit when that comes first.
+func (d *debugConn) within(until time.Time) time.Time {
+	if !d.limit.IsZero() && (until.IsZero() || d.limit.Before(until)) {
+		return d.limit
+	}
+	return until
+}
+
 func (d *debugConn) send(session, method string, params any) (int, error) {
 	d.last++
 	m := map[string]any{"id": d.last, "method": method, "params": params}
 	if session != "" {
 		m["sessionId"] = session
 	}
-	if d.ws.SetWriteDeadline(time.Now().Add(debugAnswer)) != nil || websocket.JSON.Send(d.ws, m) != nil {
+	if d.ws.SetWriteDeadline(d.within(time.Now().Add(debugAnswer))) != nil || websocket.JSON.Send(d.ws, m) != nil {
 		return 0, errBrowserLost
 	}
 	return d.last, nil
@@ -141,10 +149,7 @@ func (d *debugConn) send(session, method string, params any) (int, error) {
 // next takes one message, and hands an event on. until zero waits without end.
 func (d *debugConn) next(until time.Time) (debugMessage, error) {
 	var m debugMessage
-	if !d.limit.IsZero() && d.limit.Before(until) {
-		until = d.limit
-	}
-	if d.ws.SetReadDeadline(until) != nil || websocket.JSON.Receive(d.ws, &m) != nil {
+	if d.ws.SetReadDeadline(d.within(until)) != nil || websocket.JSON.Receive(d.ws, &m) != nil {
 		return m, errBrowserLost
 	}
 	if m.Method != "" && d.event != nil {
