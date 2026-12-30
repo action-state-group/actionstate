@@ -1199,6 +1199,8 @@ async function ruleReportFirstScreen(
     readonly countersigned: boolean;
     /** A part of the Result cannot be read (#3541). */
     readonly unreadable?: boolean;
+    /** The report's title as the caller's wording pack gives it, where it gives one. */
+    readonly title?: string | undefined;
   },
 ): Promise<FirstScreenModel> {
   const { result, totals } = input;
@@ -1211,12 +1213,28 @@ async function ruleReportFirstScreen(
     object(resultDocument(input.context, result))["x-deployment"],
   )["deployer"];
   const period = casePeriodOf(result);
+  const tiles = stripTiles(root);
+  const plain = ruleHeadline(tiles);
+  // The caller's title names the report in place of the one rules pack's id
+  // spoken as words, which may name a host the log is not from (#4186); the
+  // id stays in Technical details. A namespaced reference stays as it is, and a
+  // blank title is no title.
+  const refs = packRefs(result.claims);
+  const [only] = refs;
+  const title =
+    refs.length === 1 &&
+    only!.lastIndexOf("@") > 0 &&
+    !only!.slice(0, only!.lastIndexOf("@")).includes(":")
+      ? input.title?.trim() || undefined
+      : undefined;
   const subject = [
-    ...packRefs(result.claims).map((ref) => {
+    ...refs.flatMap((ref) => {
       const at = ref.lastIndexOf("@");
-      return at > 0
-        ? `${spoken(ref.slice(0, at))} · ${firstScreenWord("subject.version", { version: ref.slice(at + 1) })}`
-        : ref;
+      if (at <= 0) return [ref];
+      const version = firstScreenWord("subject.version", {
+        version: ref.slice(at + 1),
+      });
+      return [title ?? spoken(ref.slice(0, at)), version];
     }),
     ...(typeof operator === "string" && operator !== "" ? [operator] : []),
   ].join(" · ");
@@ -1269,8 +1287,6 @@ async function ruleReportFirstScreen(
   // The judge is said once: by its model where the file names one (#3307).
   if (models.length === 0 && result.claims.some((c) => c.tier === "judged"))
     limits.push({ kind: "not-run", text: firstScreenWord("limit.judge") });
-  const tiles = stripTiles(root);
-  const plain = ruleHeadline(tiles);
   // A placeholder judge's counts never read as findings (evidencebook-skills#965).
   const headline =
     plain === undefined || input.qualifier === undefined
@@ -10766,6 +10782,7 @@ async function drawVerifiedContext(
       context,
       totals: checkTotals,
       unreadable: strip.result.claims.some(isUnreadable),
+      title: strip.words.section3("report.title"),
       failed: bannerModel.state === "failed",
       seal: trust,
       witnessOnly: onlyWitnessMissing(bannerModel, coverage.uncheckpointed),
