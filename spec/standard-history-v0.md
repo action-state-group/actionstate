@@ -2290,8 +2290,11 @@ and nothing else:
 | `signature` | by `holder_key`, label `standard_history_slice_sale/1` |
 
 The buyer's software checks the signature and every member against the agreement it holds. A
-registration passes only when its `agreed_at` is within 300 seconds of the buyer's clock as it is
-received (the bound of §11.2 "Agreed no later than witnessed"); and its `test` says what the sale
+registration passes only when, by the buyer's clock, its `agreed_at` is no earlier than 300
+seconds before the buyer signed the agreement and no later than 300 seconds after the buyer
+received the holder's signature on it (the allowance of §11.2 "Agreed no later than witnessed"),
+whenever the registration itself arrives, so that one left out and sent later still passes; and
+its `test` says what the sale
 is under §20.3: `true` when the offer the buyer accepted says the payment is a test, as the host
 profile names that mark (SH-2), or the payment network is one the host profile does not name as
 real money, and `false` otherwise.
@@ -2322,7 +2325,8 @@ whole-shelf handover the card was counted from (§11.7). The witness signs only 
 hold:
 
 - it accepts the card's envelope as the answer to its request (HF §4.3), and holds at least one
-  registration under the envelope's `responder`;
+  registration under the envelope's `responder` whose agreement the handover holds and names this
+  witness and its key;
 - the card is a standard card (§20.4), its `as_of` and `counts_recompute` are both `PASS`, and the
   witness holds no other card of that holder key that it conflicts with (§20.2);
 - for every registration it holds under that key when it signs, whenever it received it, with
@@ -2333,7 +2337,8 @@ hold:
 
 Where the handover holds such an entry and its agreement does not name this witness and its key,
 the registration does not stop the statement and is not counted in `sales`: it is not a sale
-reported to this witness, and it is on the card. Without this a buyer could stop a shop's statement by sending a registration to a witness
+reported to this witness, and the handover holds it, so the card counts it where it is in the
+card's range. Without this a buyer could stop a shop's statement by sending a registration to a witness
 the agreement does not name.
 
 The witness counts each agreement once for a holder key: the same registration sent again, by
@@ -2348,8 +2353,8 @@ it first received that one.
 A registration received after `anchor_time` adds nothing to this card's `sales`, and is checked
 all the same. A sale agreed well before the anchor is in the log the anchor commits, however late
 it was reported: where the handover does not hold it, the witness signs nothing. `agreed_at` alone
-places a sale in or out of the window, so the 300 seconds a buyer allows (§21.1) let a holder move
-a sale agreed within 300 seconds of either end of the window out of it.
+places a sale in or out of the window, and the holder may give any time a buyer accepts (§21.1), so
+it can move a sale agreed near either end of the window out of it.
 
 The statement has exactly these members:
 
@@ -2384,8 +2389,8 @@ With a statement it accepts, a reader adds to §20.5's words:
 where `{witness}` is the reader's own name for that key, `{floor}` is the statement's `sales` and
 `{range}` the card's `slice`, both in §20.5's words ("50 or more", "$100 to under $1,000"), and
 `{date}` is the card's `anchor_time`, as §20.5 writes it. The last two sentences are never left
-off: without them, a floor of "fewer than 10" could be untrue of what the witness holds. A sale agreed
-within 300 seconds of either end of the months may have been dated outside them (§21.2).
+off: without them, a floor of "fewer than 10" could be untrue of what the witness holds. A sale
+agreed near either end of the months may have been dated outside them (§21.2).
 Without an accepted statement it says nothing of the kind, and shows the card as the holder's own
 count. A statement never changes a count, and no reader says of it that the disputes are complete.
 
