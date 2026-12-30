@@ -132,6 +132,18 @@ func TestACounterOfferIsHeldToThePersonsLimit(t *testing.T) {
 		sendOffer(t, counter, "--counter-to", got.offer)
 	})
 
+	t.Run("a seller's lowest price moved to another currency", func(t *testing.T) {
+		_, them, got := received(t, "buyer")
+		openNote(t, got.id, `{"verbatim":"at least 70","party_role":"seller","min_total_minor":7000}`)
+		first := sendOffer(t, counterInput(t, "seller", them.party.signer, 8000, ""), "--counter-to", got.offer)
+		openNote(t, first.id, `{"verbatim":"at least 70","party_role":"seller","min_total_minor":7000}`)
+		euros := inCurrency(t, counterInput(t, "seller", them.party.signer, 8000, ""), "EUR")
+		assert.Contains(t, refusedOffer(t, euros, "--counter-to", first.offer), "the offer is in EUR")
+		// A floor is sealed as a commitment, so the same figure can be confirmed.
+		confirmedNote(t, first.id, `{"verbatim":"70 euros","min_total_minor":7000,"asked":{"currency":"EUR"}}`)
+		sendOffer(t, euros, "--counter-to", first.offer)
+	})
+
 	t.Run("no limit noted", func(t *testing.T) {
 		_, them, got := received(t, "buyer")
 		sendOffer(t, counterInput(t, "seller", them.party.signer, 100, ""), "--counter-to", got.offer)
