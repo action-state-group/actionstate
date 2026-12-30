@@ -3025,7 +3025,11 @@ func dealCheckCommand() *cobra.Command {
 			}
 			out["materiality"] = result.Materiality
 			out["rules"] = rulesShown(words, result.Rules, state, snap, events)
-			// Newer rules than the pinned ones are offered once (rules_offer.go).
+			// Newer rules than the pinned ones are offered once, and a taken
+			// version is said once (rules_offer.go).
+			if now := saidRulesChange(words, s.offerProfile(), dealRole(events)); now != nil {
+				out["rules_now"] = now
+			}
 			if offer := offeredRules(words, s.offerProfile(), dealRole(events)); offer != nil {
 				out["rules_offer"] = offer
 			}

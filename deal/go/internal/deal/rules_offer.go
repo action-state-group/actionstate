@@ -25,8 +25,10 @@ import (
 const rulesOfferFile = "rules-offer.json"
 
 type rulesOffered struct {
-	Offered string `json:"offered"`
-	SaidAt  string `json:"said_at"`
+	Offered string `json:"offered,omitempty"`
+	SaidAt  string `json:"said_at,omitempty"`
+	// Pinned is the version the last check saw pinned (actionstate#4361).
+	Pinned string `json:"pinned,omitempty"`
 }
 
 // rulesOffer is the offer as `deal check` prints it, for the agent to say.
@@ -304,7 +306,7 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 		return nil, err
 	}
 	family, to := packName(next.ID)
-	if prior, ok := offers[family]; ok {
+	if prior, ok := offers[family]; ok && prior.Offered != "" {
 		if _, offered := packName(prior.Offered); !newerVersion(to, offered) {
 			return nil, nil
 		}
@@ -315,13 +317,7 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 		return nil, nil
 	}
 	_, from := packName(old.ID)
-	kind := role
-	if family == familyOfRole[dealRoleBuyer] {
-		kind = dealRoleBuyer
-	} else if family == familyOfRole[dealRoleSeller] {
-		kind = dealRoleSeller
-	}
-	vals := cli.V{"new": to, "old": from, "kind": rulesKindWords(w, kind)}
+	vals := cli.V{"new": to, "old": from, "kind": familyWords(w, family, role)}
 	lines := []string{w.Line("say.rules_offer.intro", vals)}
 	count := "say.rules_offer.count"
 	if len(changed) == 1 {
@@ -340,7 +336,7 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 	}
 	lines = append(lines, w.Line(last, nil))
 	lines = append(lines, w.Line("say.rules_offer.ask", vals))
-	offers[family] = rulesOffered{Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
+	offers[family] = rulesOffered{Pinned: offers[family].Pinned, Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
 	if err = writeRulesOffers(dir, offers); err != nil {
 		return nil, err
 	}
@@ -351,6 +347,51 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 		Needs            string `json:"needs"`
 	}{next.ID, next.DefinitionDigest, rePinNeeds(rules)}
 	return offer, nil
+}
+
+// rulesNow is what `deal check` prints once after the pinned version of a
+// rules family changed, for the agent to say (actionstate#4361).
+type rulesNow struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+	Say  string `json:"say"`
+}
+
+// changedRules notes the version pinned for this side and, when it is not the
+// one the last check saw, says so. The first check of a family only notes it.
+func changedRules(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesNow, error) {
+	pinned, _, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), packFlag(rules.Command), role)
+	if err != nil || !found {
+		return nil, err
+	}
+	offers, err := readRulesOffers(dir)
+	if err != nil {
+		return nil, err
+	}
+	family, to := packName(pinned.ID)
+	prior := offers[family]
+	if prior.Pinned == pinned.ID {
+		return nil, nil
+	}
+	_, from := packName(prior.Pinned)
+	seen := prior.Pinned != ""
+	prior.Pinned = pinned.ID
+	offers[family] = prior
+	if err = writeRulesOffers(dir, offers); err != nil || !seen {
+		return nil, err
+	}
+	say := w.Line("say.rules_offer.now", cli.V{"new": to, "old": from, "kind": familyWords(w, family, role)})
+	return &rulesNow{From: from, To: to, Say: say}, nil
+}
+
+// familyWords names the rules of a family, by the side they belong to.
+func familyWords(w cli.Wording, family, role string) string {
+	for side, f := range familyOfRole {
+		if f == family {
+			return rulesKindWords(w, side)
+		}
+	}
+	return rulesKindWords(w, role)
 }
 
 // rePinNeeds says what taking an offer takes. Where the person has an approver
@@ -373,6 +414,16 @@ func (s *dealSession) offerProfile() cli.Profile {
 		p.RulesChecker.ApproverKeys = s.contract.pin.ApproverKeys
 	}
 	return p
+}
+
+// saidRulesChange is changedRules for a session. It never stops the check:
+// state that cannot be read or written is reported by the offer beside it.
+func saidRulesChange(w cli.Wording, p cli.Profile, role string) *rulesNow {
+	now, err := changedRules(w, filepath.Dir(p.Connection.Database), p.RulesChecker, role)
+	if err != nil {
+		return nil
+	}
+	return now
 }
 
 // offeredRules is pendingRulesOffer for a session: an offer that cannot be

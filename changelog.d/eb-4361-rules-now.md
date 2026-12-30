@@ -1,0 +1,1 @@
+- After you take a newer version of your rules, the next `deal check` says once which version you are on now and which you had (actionstate#4361).

@@ -362,3 +362,25 @@ func TestASessionsOfferKnowsThePinsApproverKey(t *testing.T) {
 	require.Empty(t, s.p.RulesChecker.ApproverKeys)
 	assert.Equal(t, rePinByThePerson, rePinNeeds(s.offerProfile().RulesChecker))
 }
+
+// After the person takes a version, the next check says so, once
+// (actionstate#4361).
+func TestTheChangedRulesVersionIsSaidOnce(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	dir := t.TempDir()
+	say := func(id string) *rulesNow {
+		now, err := changedRules(w, dir, buyerPin(t, id), dealRoleBuyer)
+		require.NoError(t, err)
+		return now
+	}
+	assert.Nil(t, say("asg/everyday/0.3.13"), "the first check only notes the version")
+	// The offer keeps what the check noted.
+	offer, err := pendingRulesOffer(w, dir, buyerPin(t, "asg/everyday/0.3.13"), dealRoleBuyer)
+	require.NoError(t, err)
+	require.NotNil(t, offer)
+	assert.Nil(t, say("asg/everyday/0.3.13"))
+	now := say("asg/everyday/0.4.0")
+	require.NotNil(t, now)
+	assert.Equal(t, "Your shopping rules are now 0.4.0 (before: 0.3.13).", now.Say)
+	assert.Nil(t, say("asg/everyday/0.4.0"))
+}

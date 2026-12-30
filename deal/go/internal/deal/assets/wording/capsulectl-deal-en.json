@@ -620,6 +620,7 @@
     "say.rules_offer.full": "Ask me for the full list.",
     "say.rules_offer.intro": "A newer version of your {kind} rules is out: {new}. You're using {old}.",
     "say.rules_offer.main": "With {new}:",
+    "say.rules_offer.now": "Your {kind} rules are now {new} (before: {old}).",
     "say.rules_offer.older": "You are on an older version, so other rules may also ask less. Ask me for the full list.",
     "say.rules_offer.removed": "{sentence} No longer checked.",
     "say.rules_offer.seller_015.contact": "Once a buyer has accepted, I could give that buyer your name, phone, email or address, only in your conversation with them. Today, my rules never allow it. I'd still ask you before I first tell a buyer something new about you, and I'd never share codes, passwords, payment cards or IDs.",

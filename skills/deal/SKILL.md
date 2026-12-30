@@ -338,6 +338,9 @@ capsulectl. Follow them; never make up your own narration of a step.
   file and the same commands, [references/setup.md](references/setup.md)), keeping the checker, the
   approver keys and the other side's rules; otherwise change nothing. When `rules_offer.re_pin.needs`
   says the person runs it on their own machine, only show them those commands: never run them.
+- **Say that the rules changed.** When `deal check` returns `rules_now`, say its `say` to the
+  user as written, once: after the person has answered the card and that step is finished, in a
+  message of its own; if the card asked nothing, after the result.
 - **Name the earlier deal.** When `deal check` returns `rules_matched_deal`,
   say it to the user beside the card, as written. It is theirs alone: never
   send it to the other side.
