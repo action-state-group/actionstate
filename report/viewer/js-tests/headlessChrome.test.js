@@ -127,7 +127,9 @@ describe.skipIf(!chrome)("the kit's Chromium never outlives it", () => {
     const { pid, profile } = await report(child);
     child.kill("SIGKILL");
     await child.ended;
-    await until("the browser to end", () => !alive(pid));
+    // The whole process group, not its leader alone: a sweep keeps the profile of
+    // a group still up after its grace, for a later one (actionstate#4357).
+    await until("the browser's processes to end", () => !alive(-pid));
     expect(existsSync(profile)).toBe(true);
     await Promise.all([sweep(dir), sweep(dir)]);
     expect(profiles()).toEqual([]);
