@@ -505,8 +505,14 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 		}
 		// By key, not side: a counterparty that is also the adjudicator signs
 		// with one key.
-		if theirs, ok := asAgree(b.Record.Body); ok && theirs.Kind == KindAgreement && b.KeyID != first.KeyID && !sameAgreedDeal(&theirs, &ag) {
-			return bad("relied_on %s is an agreement to other terms than the holder's", id)
+		if theirs, ok := asAgree(b.Record.Body); ok && theirs.Kind == KindAgreement && b.KeyID != first.KeyID {
+			if !sameAgreedDeal(&theirs, &ag) {
+				return bad("relied_on %s is an agreement to other terms than the holder's", id)
+			}
+			// And it is the other side of this deal only when it names the holder.
+			if !namesCounterparty(theirs, first.KeyID) {
+				return bad("relied_on %s is an agreement that does not name the holder", id)
+			}
 		}
 		if side == other {
 			counterpartLog = b.LogID

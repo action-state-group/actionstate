@@ -307,9 +307,12 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
             raise _bad(f"relied_on {rid} is the counterparty's, and the report counted none of its book")
         # An adjudicator's copy names no counterparty prefix: its records sit
         # in one book at least.
-        if b.key_id != first.key_id and b.record.record_type == TYPE_AGREE and b.record.body["kind"] == KIND_AGREEMENT \
-                and not same_agreed_deal(b.record.body, ag):
-            raise _bad(f"relied_on {rid} is an agreement to other terms than the holder's")
+        if b.key_id != first.key_id and b.record.record_type == TYPE_AGREE and b.record.body["kind"] == KIND_AGREEMENT:
+            if not same_agreed_deal(b.record.body, ag):
+                raise _bad(f"relied_on {rid} is an agreement to other terms than the holder's")
+            # And it is the other side of this deal only when it names the holder.
+            if b.record.body.get("counterparty_layer") is not True or b.record.body.get("counterparty_key") != first.key_id:
+                raise _bad(f"relied_on {rid} is an agreement that does not name the holder")
         if theirs and counterpart_log != "" and b.log_id != counterpart_log:
             raise _bad(f"relied_on {rid} is in another counterparty book than {counterpart_log}")
         if theirs:

@@ -496,14 +496,22 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
         let theirs = side == other;
         // By key, not side: a counterparty that is also the adjudicator
         // signs with one key.
-        if b.key_id != first.key_id
-            && b.record
-                .agree()
-                .is_some_and(|a| a.kind == KIND_AGREEMENT && !same_agreed_deal(a, &ag))
-        {
-            return Err(bad(format!(
-                "relied_on {id} is an agreement to other terms than the holder's"
-            )));
+        if let Some(a) = b.record.agree() {
+            if b.key_id != first.key_id && a.kind == KIND_AGREEMENT {
+                if !same_agreed_deal(a, &ag) {
+                    return Err(bad(format!(
+                        "relied_on {id} is an agreement to other terms than the holder's"
+                    )));
+                }
+                // And it is the other side of this deal only when it names the holder.
+                if a.counterparty_layer != Some(true)
+                    || a.counterparty_key.value() != Some(&first.key_id)
+                {
+                    return Err(bad(format!(
+                        "relied_on {id} is an agreement that does not name the holder"
+                    )));
+                }
+            }
         }
         if side == ag.role && (b.log_id != r.rests_on.own.log_id || b.seq > r.rests_on.own.size) {
             return Err(bad(format!(
