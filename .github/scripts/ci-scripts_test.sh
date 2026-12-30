@@ -515,9 +515,12 @@ chmod +x "$d/Google Chrome for Testing"
 gote=$(find_chrome FAKE_ARCH=arm64)
 printf '#!/bin/sh\n' > "$d/Google Chrome for Testing"
 gotb=$(find_chrome FAKE_ARCH=arm64)
-rm "$d/Google Chrome for Testing"
-mkdir -p "$d/Google Chrome for Testing/x"
+# A version folder of its own: macOS may refuse to put anything where a program in an .app has run.
+dd="$fc/cache/chrome/198.0.0.0-mac-arm64/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS"
+mkdir -p "$dd/Google Chrome for Testing/x"
+rm -f "$d/Google Chrome for Testing"
 gotd=$(find_chrome FAKE_ARCH=arm64)
+rm -rf "$fc/cache/chrome/198.0.0.0-mac-arm64"
 rm -rf "$fc/cache/chrome/199.0.0.0-mac-arm64"
 # A version folder holding a newline: what its path would be split into is not run. The first half is an
 # executable that leaves a mark.
@@ -2091,12 +2094,16 @@ FAKE
   check "chrome.sh: a download that names the version but fails is refused" bash -c '! "$@"' _ env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" FAKE_PROGRAM="$bad" bash "$here/../act/chrome.sh" 1.2.3.4
   other=$'#!/bin/sh\necho "Google Chrome for Testing 1.2.3.40 "\n'
   check "chrome.sh: a download of another version is refused" bash -c '! "$@"' _ env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" FAKE_PROGRAM="$other" bash "$here/../act/chrome.sh" 1.2.3.4
+  rm -f "$prog"
   printf '%s' "$other" > "$prog"
+  chmod +x "$prog"
   got=$(chrome_sh FAKE_PROGRAM="$good")
   check "chrome.sh: a cached program of another version is replaced" grep -qF "1.2.3.4 " "$prog"
   chrome_sh FAKE_PROGRAM="$good" > /dev/null
   check "chrome.sh: a good one is not fetched again" test "$(grep -c curl "$cl/curl.log")" = 4
+  rm -f "$prog"
   : > "$prog"
+  chmod +x "$prog"
   chrome_sh FAKE_PROGRAM="$good" > /dev/null
   check "chrome.sh: an empty cached program is replaced" test -s "$prog"
 }
