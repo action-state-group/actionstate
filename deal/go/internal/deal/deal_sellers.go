@@ -547,10 +547,16 @@ func (s *dealSession) recordKeyHex() string {
 // it.
 const sellersMadeFile = "sellers.made"
 
+// sellersUnreadable stops a payment where the list of sellers cannot be relied
+// on.
+func (s *dealSession) sellersUnreadable() error {
+	return cli.InputError(fmt.Sprintf("The list of your sellers (%s) can't be read on this computer. Don't replace it with an older copy: that could hide a payment. Until it can be read, your agent can't make payments.", filepath.Join(s.root().storeDir(), sellersMadeFile)))
+}
+
 func (s *dealSession) madeSellers() (map[string]string, error) {
 	made := map[string]string{}
 	path := filepath.Join(s.root().storeDir(), sellersMadeFile)
-	unreadable := cli.InputError(fmt.Sprintf("The list of your sellers (%s) can't be read on this computer. Don't replace it with an older copy: that could hide a payment. Until it can be read, your agent can't make payments.", path))
+	unreadable := s.sellersUnreadable()
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		lost, err := s.sellersListLost()
@@ -618,6 +624,17 @@ func (s *dealSession) goneSellers(list []evidencebook.Counterparty) ([]string, e
 	made, err := s.madeSellers()
 	if err != nil {
 		return nil, err
+	}
+	keyed, err := s.keyedSellers()
+	if err != nil {
+		return nil, err
+	}
+	// A seller with a kept key that neither list names was taken out of the
+	// list of sellers: it is not read as never made.
+	for _, id := range keyed {
+		if _, ok := made[id]; !ok && !slices.ContainsFunc(list, func(c evidencebook.Counterparty) bool { return filepath.Base(c.Dir) == id }) {
+			return nil, s.sellersUnreadable()
+		}
 	}
 	for _, c := range list {
 		delete(made, hex.EncodeToString(c.Index))

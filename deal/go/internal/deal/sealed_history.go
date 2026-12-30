@@ -234,15 +234,28 @@ func (s *dealSession) sealedDeals(ctx context.Context) (map[string]*sealedDeal, 
 }
 
 // programDeal is a deal a program calling package deal wrote: its steps have
-// no local form, and no command reads them.
-func programDeal(steps []storedStep) bool {
-	return len(steps) > 0 && !slices.ContainsFunc(steps, func(st storedStep) bool { return st.local != "null" || st.kind == "open" })
+// no local form, and no command reads them. One with a payment sent from this
+// store is not one, whatever its steps have come to say.
+func (h *historyRead) programDeal(dealID string) bool {
+	steps := h.steps[dealID]
+	return len(steps) > 0 && len(h.sends[dealID]) == 0 && !h.paymentRecorded(dealID) &&
+		!slices.ContainsFunc(steps, func(st storedStep) bool { return st.local != "null" || st.kind == "open" })
+}
+
+// paymentRecorded is that the journal holds a "payment sent" record of the deal.
+func (h *historyRead) paymentRecorded(dealID string) bool {
+	for _, r := range h.journal {
+		if _, _, sent := paymentSentBody(r); sent && r.dealID == dealID {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *dealSession) sealedDealOf(ctx context.Context, dealID string, h *historyRead) (*sealedDeal, error) {
 	steps := h.steps[dealID]
 	d := &sealedDeal{}
-	if programDeal(steps) {
+	if h.programDeal(dealID) {
 		return d, nil
 	}
 	h.withPending(dealID)
@@ -301,9 +314,6 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 	sentSteps := map[int64]bool{}
 	var refunds []storedStep
 	for _, st := range steps {
-		if st.local == "null" {
-			continue
-		}
 		ev := events[v1EventID(dealID, st.n)]
 		r, held := h.journal[st.digest]
 		_, at, sent := paymentSentBody(r)
@@ -339,7 +349,8 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 		default:
 			shown[st.digest] = true
 			if p := provenPayment(dealID, st, ev, row, r, h.journal); p != nil {
-				p.differs = p.differs || paymentDiffers(p, ev, row, events, digests)
+				p.differs = p.differs || paymentDiffers(p, ev, row, events, digests) ||
+					ev.Act.AmountMinor == nil && !s.sealedFailed(ctx, dealID, p.check)
 				d.payments = append(d.payments, p)
 				continue
 			}
@@ -563,8 +574,7 @@ func (s *dealSession) ownDealSealed(ctx context.Context, dealID string) error {
 	if err != nil {
 		return err
 	}
-	steps := h.steps[dealID]
-	if programDeal(steps) {
+	if h.programDeal(dealID) {
 		return nil
 	}
 	h.withPending(dealID)

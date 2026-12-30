@@ -2,9 +2,11 @@ package deal
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
@@ -32,6 +34,41 @@ func failedAct(ev dealEvent) bool {
 func (s *dealSession) sentAmount(ctx context.Context, dealID string, n int64) (amount int64, currency string, ok bool) {
 	err := s.db.QueryRowContext(ctx, `SELECT amount_minor, currency FROM deal_v1_sends WHERE deal_id=? AND event_n=?`, dealID, n).Scan(&amount, &currency)
 	return amount, currency, err == nil
+}
+
+// sealedFailed is that the holder's sealed book records the payment sent on
+// check as failed: an act that counts no amount is not taken at its word.
+func (s *dealSession) sealedFailed(ctx context.Context, dealID, check string) bool {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil {
+		return false
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return false
+	}
+	failed := false
+	for _, r := range book {
+		b, ok := settleOf(r)
+		if !ok || b.Leg != xdealv1.LegPayer || b.Check == nil || b.Check.Digest != check {
+			continue
+		}
+		member, err := s.ownSettleMember(ctx, d, int(r.Block.Seq))
+		var m struct {
+			Status string `json:"status"`
+		}
+		failed = err == nil && json.Unmarshal(member, &m) == nil && m.Status == legFailed
+	}
+	return failed
+}
+
+// sentCheck is the check the payment at step n of the deal was sent on.
+func (s *dealSession) sentCheck(ctx context.Context, dealID string, n int64) string {
+	var check string
+	if err := s.db.QueryRowContext(ctx, `SELECT check_digest FROM deal_v1_sends WHERE deal_id=? AND event_n=?`, dealID, n).Scan(&check); err != nil {
+		return ""
+	}
+	return check
 }
 
 // failedSendHistory is the deal's events as the rules history reads the act
@@ -102,7 +139,7 @@ func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state d
 			}
 			amount, currency, found := store.sentAmount(ctx, a.deal, evs[i].Event.N)
 			then, err := foldDeal(evs[:i])
-			if !found || err != nil {
+			if !found || err != nil || !store.sealedFailed(ctx, a.deal, store.sentCheck(ctx, a.deal, evs[i].Event.N)) {
 				continue
 			}
 			paid := then.who

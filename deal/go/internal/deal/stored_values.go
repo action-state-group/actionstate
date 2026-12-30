@@ -218,13 +218,22 @@ func (s *dealSession) appendedEvents(ctx context.Context, dealID string) ([]seal
 		// While a payment of the deal is in flight, the money may have left: no
 		// refusal says it was not paid.
 		var refusal *alteredRefusal
-		if errors.As(err, &refusal) && (refusal.fact.Missing || refusal.fact.Elsewhere) {
-			sent, serr := s.paymentInFlight(ctx, dealID)
+		act := errors.As(err, &refusal) && refusal.fact.Kind == dealapi.AlteredKind("act")
+		if errors.As(err, &refusal) && (refusal.fact.Missing || refusal.fact.Elsewhere || act) {
+			// A payment record that no longer matches is of a payment made,
+			// recorded or not.
+			left := s.paymentInFlight
+			if act {
+				left = s.paymentLeft
+			}
+			sent, serr := left(ctx, dealID)
 			if serr != nil {
 				return nil, serr
 			}
 			if sent {
-				refusal.fact.Recording = true
+				// A payment that no longer matches is one that can't be read:
+				// those are the words that say it may have been made.
+				refusal.fact.Missing, refusal.fact.Recording = true, true
 				return nil, sealedRefusal(refusal.fact)
 			}
 		}
@@ -249,6 +258,24 @@ func (s *dealSession) appendedEvents(ctx context.Context, dealID string) ([]seal
 			}
 		}
 	}
+}
+
+// paymentLeft is that a payment of dealID was ever counted as sent, by the
+// store's own count or by its sealed record.
+func (s *dealSession) paymentLeft(ctx context.Context, dealID string) (bool, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deal_v1_sends WHERE deal_id=?`, dealID).Scan(&n)
+	if err != nil && !strings.Contains(err.Error(), "no such table") {
+		return false, err
+	}
+	if n > 0 || s.shelf == nil {
+		return n > 0, nil
+	}
+	h, err := s.readHistory(ctx)
+	if err != nil {
+		return false, err
+	}
+	return h.paymentRecorded(dealID), nil
 }
 
 // paymentInFlight is that a payment of dealID was sent (--sent) and its result
