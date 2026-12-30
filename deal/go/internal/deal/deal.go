@@ -132,9 +132,6 @@ type dealSession struct {
 	// (accountNotice). An append of a pending record reads the journal again.
 	journalRead map[string]sealedRecord
 	namedRead   map[string]string
-	// removed are the records removed with their trace that a payment would
-	// have been compared with: the check asks about them.
-	removed []string
 	// shelf is the deal store's one writer (deal_shelf.go), open from
 	// openDealSession until close; legacy is the current deal's log on it,
 	// and cadence the profile's cadence once opened.
@@ -1082,6 +1079,12 @@ func dealCommands() *cobra.Command {
 // runDeal selects the profile, opens a locked session, loads the named deal
 // (when dealID is set) and refuses further steps on a finally closed deal.
 func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error) (err error) {
+	return runDealFor(c, needDeal, false, fn)
+}
+
+// runDealFor is runDeal; pay is that a payment is asked for, which stops
+// while a seller's records are gone.
+func runDealFor(c *cobra.Command, needDeal, pay bool, fn func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error) (err error) {
 	defer func() { err = checkNotPaid(c.Name(), err) }()
 	p, err := cli.Selected(c)
 	if err != nil {
@@ -1111,6 +1114,11 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 	// Said last, once the session is closed.
 	defer func() { err = sayShopNumberRefusal(c, p, sayCodedRefusal(c, sayRulesRefusal(c, p, err))) }()
 	defer func() { err = errors.Join(err, home.close()) }()
+	if pay {
+		if err := home.sellersPresent(); err != nil {
+			return err
+		}
+	}
 	if needDeal {
 		if s, err = home.storeOfDeal(ctx, dealID); err != nil {
 			return err
@@ -2655,7 +2663,7 @@ func dealCheckCommand() *cobra.Command {
 		// A pay check asks the first-act gate what settle will.
 		v1ReceiveContext(c)
 		var hold *payHold
-		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
+		return runDealFor(c, true, snap.Action == "pay", func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
 			// The members of the input are held to their rules here, all at
 			// once. What the deal itself does not allow is refused below, in
 			// its own words.
@@ -2893,12 +2901,6 @@ func dealCheckCommand() *cobra.Command {
 			unplaced := s.unplacedLines()
 			for _, text := range unplaced {
 				result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleRecordUnplaced, Text: text})
-			}
-			// A record removed on purpose leaves nothing to compare, so it asks.
-			if len(s.removed) > 0 {
-				text := "Your rules were not fully checked: there was nothing to compare with for record " + strings.Join(s.removed, ", ")
-				result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: "rules_not_evaluable", Text: text})
-				unplaced = append(unplaced, text)
 			}
 			sayOfferOwes(&result, offerOwes)
 			result.Materiality = predicate.Ref()

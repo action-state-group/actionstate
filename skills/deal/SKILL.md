@@ -363,6 +363,9 @@ capsulectl. Follow them; never make up your own narration of a step.
   still pay yourself" is for the person, not for you. If it
   says the payment may already have been made, do not retry the payment, have
   the person check their bank or card, and give them any reference it names.
+- **Never rename a record key file by yourself.** When a refusal says to rename
+  one, say it as written; the person renames it, or you do after a clear yes.
+  Rename only that file.
 - **On an error, hold.** If any `capsulectl` command exits non-zero, do not
   act. Tell the user what happened and hold. The one exception is a step the
   failure marks retryable, and only to read, wait, or run the same command

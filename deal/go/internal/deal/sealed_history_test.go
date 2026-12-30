@@ -141,8 +141,8 @@ func TestAHoleStopsNothingWhereNothingIsTotalled(t *testing.T) {
 	assert.NotEmpty(t, out["check_id"])
 }
 
-// A payment whose record was removed with its trace asks.
-func TestARemovedPaymentRecordAsks(t *testing.T) {
+// A payment a total needs whose record was removed stops.
+func TestARemovedPaymentRecordStops(t *testing.T) {
 	h, second, _ := paidOnce(t)
 	var digest, record string
 	db := openWritableDB(t)
@@ -155,9 +155,9 @@ func TestARemovedPaymentRecordAsks(t *testing.T) {
 	_, err = journal.SetRetention(t.Context(), record, evidencebook.Deleted, "the person removed it")
 	require.NoError(t, err)
 	require.NoError(t, s.close())
-	out := dealRun(t, "check", "--deal", second, "--input", writeJSON(t, cardPay))
-	assert.Equal(t, false, out["proceed"], "%v", out)
-	assert.Contains(t, differenceTexts(out), "nothing to compare with for record "+record)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", second, "--input", writeJSON(t, cardPay))
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "Record "+record+" (payment) in deal "+h.dealID+" is missing on this computer. This payment was not made: your running total includes that deal")
 }
 
 // A payment written into the store that was never sealed is no payment, and
@@ -257,7 +257,7 @@ func TestAnEarlierChecksWayToPayIsSaid(t *testing.T) {
 	s := dealState{said: []dealRecourse{{Rail: "card"}}, agreedRecourse: stored}
 	got := wayToPayAsks(s, dealSnapshot{Action: "pay"}, stored, nil)
 	require.Len(t, got, 1)
-	assert.Equal(t, "The way to pay changed: this deal first said "+railName("card")+", now it says "+railName("zelle")+".", got[0].Text)
+	assert.Equal(t, "The way to pay changed: earlier this deal said "+railName("card")+", now it says "+railName("zelle")+".", got[0].Text)
 }
 
 // The stored way to pay changed to match a later checkout: what an earlier
@@ -272,6 +272,12 @@ func TestAnOpeningRewrittenToMatchTheCheckoutStops(t *testing.T) {
 	out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", h.dealID, "--input", writeJSON(t, byZelle))
 	require.Error(t, err, out)
 	assert.Contains(t, err.Error(), "no longer match what was sealed")
+}
+
+func TestEveryEarlierWayToPayIsNamed(t *testing.T) {
+	said := []dealRecourse{{Rail: "card"}, {Rail: "zelle"}, {Rail: "card"}, {Rail: "wire"}}
+	assert.Equal(t, railName("card")+" and "+railName("zelle"), saidRails(said, dealRecourse{Rail: "wire"}))
+	assert.Equal(t, railName("card")+", "+railName("zelle")+" and "+railName("wire"), saidRails(said, dealRecourse{Rail: "paypal"}))
 }
 
 func TestStricterWay(t *testing.T) {

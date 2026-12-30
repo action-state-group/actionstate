@@ -12,6 +12,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/agentact"
 )
@@ -153,6 +155,22 @@ func strictSnapshot(s dealState, snap dealSnapshot) dealSnapshot {
 	return snap
 }
 
+// saidRails names every way to pay said before that differs from now's.
+func saidRails(said []dealRecourse, now dealRecourse) string {
+	var names, seen []string
+	for _, r := range said {
+		rail := normRail(r.Rail)
+		if rail == "" || rail == normRail(now.onItsRail().Rail) || slices.Contains(seen, rail) {
+			continue
+		}
+		seen, names = append(seen, rail), append(names, railName(r.Rail))
+	}
+	if n := len(names); n > 1 {
+		return strings.Join(names[:n-1], ", ") + " and " + names[n-1]
+	}
+	return strings.Join(names, "")
+}
+
 // wayToPayAsks are the differences the stricter way to pay adds. A change the
 // stored agreement already shows keeps that difference's words.
 func wayToPayAsks(s dealState, snap dealSnapshot, stated dealRecourse, differences []dealDifference) []dealDifference {
@@ -173,7 +191,7 @@ func wayToPayAsks(s dealState, snap dealSnapshot, stated dealRecourse, differenc
 	if rail != "" && (normRail(agreed.Rail) == "" || normRail(agreed.Rail) == normRail(stated.Rail)) {
 		drop("rail")
 		differences = append(differences, dealDifference{Question: "recourse", Rule: ruleWayToPayChanged, Field: "rail",
-			Text: fmt.Sprintf("The way to pay changed: this deal first said %s, now it says %s.", railName(rail), railName(stated.Rail))})
+			Text: fmt.Sprintf("The way to pay changed: earlier this deal said %s, now it says %s.", saidRails(s.said, stated), railName(stated.Rail))})
 	}
 	rawChange := agreed.Refundable != nil && stated.Refundable != nil && *agreed.Refundable != *stated.Refundable && !*stated.Refundable
 	if both && use.Refundable != nil && !rawChange {

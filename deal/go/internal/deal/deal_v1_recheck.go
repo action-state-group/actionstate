@@ -93,6 +93,9 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	atCheck := state
 	atCheck.countSent(base)
 	state.countSent(events)
+	if err := s.sellersPresent(); err != nil {
+		return err
+	}
 	if state.memory, err = s.counterpartyMemory(ctx, dealID); err != nil {
 		return err
 	}

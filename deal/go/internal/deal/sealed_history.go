@@ -67,8 +67,6 @@ type sealedDeal struct {
 	// payments are those the sealed records show, unshown those they cannot.
 	payments []*sealedPayment
 	unshown  []unshownPayment
-	// removed are the records of payments removed with their trace.
-	removed []string
 	// refundAltered is a recorded refund that returns more than was received.
 	refundAltered string
 }
@@ -310,7 +308,9 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 		r, held := h.journal[st.digest]
 		_, at, sent := paymentSentBody(r)
 		row := sendAt(st.n)
-		if !sent && row == nil {
+		// A removed act's record no longer says whether it was a payment.
+		removed := held && r.err == nil && r.content == nil && (st.kind == "act" || ev != nil && ev.Kind == "act")
+		if !sent && row == nil && !removed {
 			// An act with no send: a perform, a refund received, or none.
 			switch {
 			case st.kind != "act" && (ev == nil || ev.Kind != "act"):
@@ -335,8 +335,7 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 		case r.err != nil:
 			u.missing = !r.changed
 		case r.content == nil:
-			d.removed = append(d.removed, r.id)
-			continue
+			u.missing = true
 		default:
 			shown[st.digest] = true
 			if p := provenPayment(dealID, st, ev, row, r, h.journal); p != nil {
@@ -588,11 +587,6 @@ func (s *dealSession) ownDealSealed(ctx context.Context, dealID string) error {
 	if d.refundAltered != "" {
 		return altered(dealID, d.refundAltered, "act")
 	}
-	for _, r := range d.removed {
-		if !slices.Contains(s.removed, r) {
-			s.removed = append(s.removed, r)
-		}
-	}
 	agreed, err := s.offerAsSealed(ctx, dealID)
 	if err != nil {
 		return err
@@ -733,8 +727,7 @@ func limitAsSealed(events []sealedEvent, inputs json.RawMessage) bool {
 }
 
 // totalsReadable stops a payment when a running total needs an earlier
-// payment whose amount cannot be shown from what is sealed. One removed with
-// its trace is asked about.
+// payment whose amount cannot be shown from what is sealed.
 func (s *dealSession) totalsReadable(ctx context.Context) error {
 	if !s.totalsRead() {
 		return nil
@@ -752,11 +745,6 @@ func (s *dealSession) totalsReadable(ctx context.Context) error {
 		}
 		for _, id := range slices.Sorted(maps.Keys(deals)) {
 			d := deals[id]
-			for _, r := range d.removed {
-				if !slices.Contains(s.removed, r) {
-					s.removed = append(s.removed, r)
-				}
-			}
 			unshown := slices.Clone(d.unshown)
 			for _, p := range d.payments {
 				if !d.confirmed && st.provenHistoryRecord(ctx, p) == nil {

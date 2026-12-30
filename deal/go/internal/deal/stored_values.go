@@ -259,7 +259,7 @@ func (s *dealSession) paymentInFlight(ctx context.Context, dealID string) (bool,
 // that belongs to no deal that can be told, are left in s.uncompared: they stop
 // no deal, and the check's card and the agreement name them. It writes nothing.
 func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealedEvent, unappended bool, err error) {
-	s.badRecords, s.uncompared, s.removed = map[string]bool{}, nil, nil
+	s.badRecords, s.uncompared = map[string]bool{}, nil
 	steps, err := s.storedSteps(ctx, dealID)
 	if err != nil || len(steps) == 0 {
 		return nil, false, err
