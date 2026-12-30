@@ -615,6 +615,7 @@
     "say.settle.held_not_shown": "I haven't paid. My last check before paying found something the card didn't show you. Here's the updated card.",
     "say.settle.needs_key": "I haven't paid. Your setup has a check that needs your approval signed with your own key, but no key of yours is set up, and a yes in chat doesn't count for it. If you want to go ahead, I'll show you how to set one up.",
     "say.settle.needs_signature": "I haven't paid. Your setup has a check that needs your approval signed with your own key, and a yes in chat doesn't count for it. If you want to go ahead, I'll show you how to sign it.",
+    "say.shop.unsigned": "This shop doesn't sign its side of the purchase. I keep what it sent me and what I did. That's my record, not a confirmation from the shop.",
     "say.verify_email.failed": "{sender}'s email did not check out, so I'm not relying on it.",
     "say.verify_email.ok": "{sender}'s email checks out: signed by {domain}.",
     "settle.paid.agreed": "Your agent says it paid the agreed account, ending {ending}.",
