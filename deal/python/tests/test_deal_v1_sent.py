@@ -264,3 +264,29 @@ def test_sent_message_vectors(case):
     with pytest.raises(StageError) as exc:
         read(raw)
     assert exc.value.stage == case["stage"]
+
+
+# actionstate#4283: the records that are and are not an approval notice, and how
+# a notice is matched to the buyer's payments.
+NOTICE = Path(__file__).resolve().parents[3] / "testdata" / "deal-v1" / "approval-notice"
+
+
+@pytest.mark.parametrize("case", json.loads((NOTICE / "records.json").read_text()), ids=lambda c: c["name"])
+def test_approval_notice_records(case):
+    raw = json.dumps(case["record"]).encode()
+    if case["valid"]:
+        check(raw)
+    else:
+        with pytest.raises((StageError, ValueError)):
+            check(raw)
+
+
+def test_approval_notice_match():
+    v = json.loads((NOTICE / "match.json").read_text())
+    for c in v["cases"]:
+        assert v1sent.match_notice(v["notice"], c["payments"]) == c["want"], c["name"]
+
+
+def test_the_package_exports_match_notice():
+    from actionstate_deal import v1
+    assert v1.match_notice is v1sent.match_notice

@@ -37,6 +37,9 @@ pub struct Sent {
     pub digest: String,
     pub capsule_id: String,
     pub key_id: String,
+    /// The pair's `person_signatures` member as received, `None` when it has
+    /// none. Nothing here verifies it.
+    pub person_signatures: Option<Value>,
 }
 
 /// The offer a sent decline or cancellation answers, when the reader holds
@@ -114,7 +117,7 @@ pub fn verify_sent(pair: &[u8], offer: Option<&OfferContext>) -> Result<Sent, Er
     super::check::check_text(pair)?;
     let p: Value = serde_json::from_slice(pair)
         .map_err(|e| bad(format!("not a pair {{record, agent_input}}: {e}")))?;
-    super::exact::exact_object(&p, &super::exact::SENT_PAIR, false, "the pair")
+    super::exact::exact_object(&p, &super::exact::SENT_PAIR_SIGNED, false, "the pair")
         .map_err(|e| bad(format!("not a pair {{record, agent_input}}: {e}")))?;
     let ok_shape = p.as_object().is_some_and(|o| {
         o.get("record").is_some_and(Value::is_object) && o.contains_key("agent_input")
@@ -169,15 +172,24 @@ pub fn verify_sent(pair: &[u8], offer: Option<&OfferContext>) -> Result<Sent, Er
         )));
     }
     let is_message = message.is_some();
+    let is_notice = matches!(r.body, Body::ApprovalNotice(_));
+    let person_signatures = p.get("person_signatures").cloned();
+    if person_signatures.is_some() && !is_notice {
+        return Err(bad(format!(
+            "not a pair {{record, agent_input}}: a {} carries no person_signatures",
+            r.block.record_type
+        )));
+    }
     let ag = r.agree().cloned();
     let sendable = r.block.record_type == TYPE_PROPOSE
         || is_message
+        || is_notice
         || ag
             .as_ref()
             .is_some_and(|a| a.kind == KIND_DECLINE || a.kind == KIND_CANCELLATION);
     if !sendable {
         return Err(bad(format!(
-            "a {} is not sent whole: only an offer, a message, a decline or a cancellation is",
+            "a {} is not sent whole: only an offer, a message, a decline, a cancellation or an approval notice is",
             r.block.record_type
         )));
     }
@@ -186,6 +198,7 @@ pub fn verify_sent(pair: &[u8], offer: Option<&OfferContext>) -> Result<Sent, Er
         digest: d,
         capsule_id,
         key_id: key_id.clone(),
+        person_signatures,
     };
     let (Some(ctx), Some(ag)) = (offer, ag) else {
         return Ok(out);
@@ -422,3 +435,46 @@ fn verify_signature(
 /// The sizes of an ML-DSA public key (FIPS 204, table 2).
 pub(super) const ML_DSA_65_PUBLIC_KEY_LEN: usize = 1952;
 pub(super) const ML_DSA_87_PUBLIC_KEY_LEN: usize = 2592;
+
+/// A buyer's payment record as a notice is matched to it (Go
+/// `NoticePayment`): the check it names, the amount and status its
+/// settlement member gives, and whether it is a refund or a remedy.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NoticePayment {
+    pub check: crate::Ref,
+    pub value: String,
+    #[serde(rename = "assetCode")]
+    pub asset_code: String,
+    #[serde(rename = "assetScale")]
+    pub asset_scale: i64,
+    pub status: String,
+    pub refund: bool,
+}
+
+/// Matches a notice to the buyer's payment records that the payment check
+/// reads (Go `MatchNotice`): exactly one naming the notice's check, with its
+/// amount and currency. A refund or a remedy never matches.
+pub fn match_notice(n: &ApprovalNoticeBody, payments: &[NoticePayment]) -> &'static str {
+    let named: Vec<&NoticePayment> = payments
+        .iter()
+        .filter(|p| !p.refund && p.check == n.check)
+        .collect();
+    let p = match named[..] {
+        [] => return "no_payment",
+        [p] => p,
+        _ => return "two_payments",
+    };
+    let scale = crate::standard_history::history_asset_scale(&n.currency);
+    if p.asset_code != n.currency
+        || scale.is_none_or(|s| i64::from(s) != p.asset_scale)
+        || p.value != n.amount_minor.to_string()
+    {
+        return "unmatched";
+    }
+    match p.status.as_str() {
+        "failed" => "payment_failed",
+        "reversed" => "payment_reversed",
+        _ => "payment_recorded",
+    }
+}

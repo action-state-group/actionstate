@@ -620,7 +620,7 @@ fn replay(case: &Value) {
 #[test]
 fn holder_transcripts_replay_as_go_recorded_them() {
     let cases = load();
-    assert_eq!(cases.len(), 38);
+    assert_eq!(cases.len(), 39);
     let mut replayed = 0;
     let mut skipped: Vec<String> = Vec::new();
     for case in &cases {

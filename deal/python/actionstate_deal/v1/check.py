@@ -31,7 +31,7 @@ from .names import (
     ASKER_COUNTERPARTY, ROW_KIND_SHARING, SHARE_DERIVATIONS,
     CANONICALIZATION, CHOICE_CONFIRM, DIGEST_ALG, KIND_AGREEMENT, KIND_DISPUTE, PROFILE, RECORD_REF,
     SIDE_ACCEPTOR, SIDE_OFFERER, TYPE_ADMIT, TYPE_AGENT_MOVE, TYPE_AGREE, TYPE_ANSWER, TYPE_APPROVAL, TYPE_ASK,
-    TYPE_CHALLENGE_DECISION, TYPE_SENT_MESSAGE, TYPE_CHECK, TYPE_CLAIM, TYPE_COUNTERPARTY_PROFILE, TYPE_DETAIL_CHANGE,
+    TYPE_CHALLENGE_DECISION, TYPE_SENT_MESSAGE, TYPE_APPROVAL_NOTICE, TYPE_CHECK, TYPE_CLAIM, TYPE_COUNTERPARTY_PROFILE, TYPE_DETAIL_CHANGE,
     TYPE_DISCLOSURE, TYPE_DISPUTE,
     TYPE_EVIDENCE, TYPE_INTENT, TYPE_MESSAGE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_RULES_VERDICT, TYPE_RULING,
     TYPE_SALE, TYPE_SALE_UNPOST, TYPE_SETTLE, TYPE_STATEMENT, TYPE_THREAD, TYPE_THREAD_OPENED, TYPE_VERDICT,
@@ -427,6 +427,9 @@ def _check_record(r: Record) -> None:
         if t == TYPE_SENT_MESSAGE and any(b[m] is not None for m in ("refs", "marks", "counterparty")):
             raise _err(STAGE_RECORD, "a sent message carries no refs, marks or counterparty fingerprint: it cites "
                                      "only previous and seen")
+        if t == TYPE_APPROVAL_NOTICE and any(b[m] is not None for m in ("refs", "marks", "counterparty")):
+            raise _err(STAGE_RECORD, "an approval notice carries no refs, marks or counterparty fingerprint: it cites "
+                                     "only what its body names")
         if t == TYPE_PROPOSE and b["refs"] is not None:
             raise _err(STAGE_RECORD, "an offer, sent whole, carries no refs: it cites only through counter_to")
         if t == TYPE_AGREE and (b["refs"] is not None or b["marks"] is not None or b["counterparty"] is not None):

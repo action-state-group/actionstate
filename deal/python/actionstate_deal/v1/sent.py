@@ -29,12 +29,14 @@ from ..check import StageError, _go_quote
 from . import exact, golenient, goscan, gotypes, rawjson
 from .check import Record, _read_text, check, decode, digest, ref_to
 from .check import PLACEMENT_JOURNAL, placement_of
-from .names import KIND_CANCELLATION, KIND_DECLINE, TYPE_AGREE, TYPE_PROPOSE, TYPE_SENT_MESSAGE
+from .names import (
+    KIND_CANCELLATION, KIND_DECLINE, TYPE_AGREE, TYPE_APPROVAL_NOTICE, TYPE_PROPOSE, TYPE_SENT_MESSAGE,
+)
 from .status import owed_amount
 
 __all__ = [
     "SENT_SUFFIX", "SENT_LOG_PREFIX", "SETTLEMENT_MEMBER", "SETTLEMENT_VERSION", "STAGE_SENT", "STAGE_BOOK",
-    "BookRead", "OfferContext", "Sent", "book_pair", "pair", "payment_rows", "terms_leg", "verify_book",
+    "BookRead", "OfferContext", "Sent", "book_pair", "match_notice", "pair", "payment_rows", "terms_leg", "verify_book",
     "verify_sent",
 ]
 
@@ -185,6 +187,7 @@ def _raw_message(v: Any) -> str:
 _ML_DSA_ALGS = {1952: cosekey.ALG_MLDSA65, 2592: cosekey.ALG_MLDSA87}
 #: The pair member that carries an ML-DSA signer's raw public key.
 _PUBLIC_KEY = "public_key"
+_PERSON_SIGNATURES = "person_signatures"
 
 
 def _lower_hex(text: str | None) -> bytes | None:
@@ -263,13 +266,14 @@ def _agent_input_digest(capsule: bytes) -> str:
     return v if isinstance(v, str) else ""
 
 
-def _pair_members(raw: bytes, stage: str, names: tuple[str, ...], what: str) -> dict[str, Any]:
+def _pair_members(raw: bytes, stage: str, names: tuple[str, ...], what: str,
+                  optional: tuple[str, ...] = ()) -> dict[str, Any]:
     """The pair's members as Go reads them: its text check, then
     ``strictUnmarshal`` into a struct of these fields, ``record`` a map of
     raw members and the others raw (:mod:`.rawjson`). ``public_key`` is
     also a field, ``None`` when the pair has none."""
     text = rawjson.text_check(bytes(raw))
-    fields = (*names, _PUBLIC_KEY)
+    fields = (*names, _PUBLIC_KEY, *optional)
     try:
         out = rawjson.strict_struct(text, {n: "map" if n == "record" else "raw" for n in fields})
     except rawjson.GoJSONError as exc:
@@ -308,6 +312,9 @@ class Sent:
     digest: str
     capsule_id: str
     key_id: str
+    #: The pair's ``person_signatures`` member as written, ``None`` when it
+    #: has none. Nothing here verifies it.
+    person_signatures: str | None = None
 
 
 @dataclass(frozen=True)
@@ -330,7 +337,7 @@ def verify_sent(raw: bytes, offer: OfferContext | None = None) -> Sent:
     the key the offer was sent to and a cancellation by the offer's
     signer."""
     raw = bytes(raw)
-    p = _pair_members(raw, STAGE_SENT, ("record", "agent_input"), "pair {record, agent_input}")
+    p = _pair_members(raw, STAGE_SENT, ("record", "agent_input"), "pair {record, agent_input}", (_PERSON_SIGNATURES,))
     members, agent_input = p["record"], p["agent_input"]
     capsule, capsule_id, key_id = _verify_capsule(STAGE_SENT, members, p[_PUBLIC_KEY])
     c = json.loads(capsule)
@@ -357,11 +364,15 @@ def verify_sent(raw: bytes, offer: OfferContext | None = None) -> Sent:
     if action_id != scope + SENT_SUFFIX:
         name = "conversation" if is_message else "deal_id"
         raise _err(STAGE_SENT, f"action_id {_go_quote(action_id)} is not the record's {name} followed by {SENT_SUFFIX}")
+    is_notice = r.record_type == TYPE_APPROVAL_NOTICE
+    signatures = p[_PERSON_SIGNATURES]
+    if signatures is not None and not is_notice:
+        raise _err(STAGE_SENT, f"not a pair {{record, agent_input}}: a {r.record_type} carries no person_signatures")
     is_agree = r.record_type == TYPE_AGREE
     kind = r.body["kind"] if is_agree else ""
-    if not (r.record_type == TYPE_PROPOSE or is_message or (is_agree and kind in (KIND_DECLINE, KIND_CANCELLATION))):
-        raise _err(STAGE_SENT, f"a {r.record_type} is not sent whole: only an offer, a message, a decline or a cancellation is")
-    out = Sent(r, d, capsule_id, key_id)
+    if not (r.record_type == TYPE_PROPOSE or is_message or is_notice or (is_agree and kind in (KIND_DECLINE, KIND_CANCELLATION))):
+        raise _err(STAGE_SENT, f"a {r.record_type} is not sent whole: only an offer, a message, a decline, a cancellation or an approval notice is")
+    out = Sent(r, d, capsule_id, key_id, signatures)
     if offer is None or not is_agree:
         return out
     check(offer.offer)
@@ -377,6 +388,24 @@ def verify_sent(raw: bytes, offer: OfferContext | None = None) -> Sent:
     elif kind == KIND_CANCELLATION and offer.signer != key_id:
         raise _err(STAGE_SENT, "a cancellation is signed by the offer's signer")
     return out
+
+
+def match_notice(notice: dict, payments: list[dict]) -> str:
+    """Matches a notice to the buyer's payment records that the payment check
+    reads (Go ``MatchNotice``): exactly one naming the notice's check, with
+    its amount and currency. A refund or a remedy never matches. A payment is
+    ``{"check", "value", "assetCode", "assetScale", "status", "refund"}``."""
+    named = [p for p in payments if not p["refund"] and p["check"] == notice["check"]]
+    if not named:
+        return "no_payment"
+    if len(named) > 1:
+        return "two_payments"
+    p = named[0]
+    amount = owed_amount({"amount_minor": notice["amount_minor"], "currency": notice["currency"]})
+    if amount is None or (p["value"], p["assetCode"], p["assetScale"]) != (
+            amount["value"], amount["assetCode"], amount["assetScale"]):
+        return "unmatched"
+    return {"failed": "payment_failed", "reversed": "payment_reversed"}.get(p["status"], "payment_recorded")
 
 
 # -- the terms leg ---------------------------------------------------------------------

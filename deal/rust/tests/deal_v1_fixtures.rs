@@ -502,6 +502,41 @@ fn sent_message_vectors() {
     }
 }
 
+/// actionstate#4283: the records that are and are not an approval notice, and
+/// how a notice is matched to the buyer's payments.
+#[test]
+fn approval_notice_vectors() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/approval-notice");
+    let records = read(&dir.join("records.json"));
+    let cases = records.as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let name = c["name"].as_str().unwrap();
+        let raw = serde_json::to_vec(&c["record"]).unwrap();
+        let got = v1::check(&raw);
+        if c["valid"].as_bool().unwrap() {
+            got.unwrap_or_else(|e| panic!("{name}: {e}"));
+            let r = v1::decode(&raw).unwrap();
+            assert_eq!(v1::placement_of(&r), v1::Placement::Journal, "{name}");
+        } else {
+            got.expect_err(name);
+        }
+    }
+    let matching = read(&dir.join("match.json"));
+    let notice: v1::ApprovalNoticeBody =
+        serde_json::from_value(matching["notice"].clone()).unwrap();
+    for c in matching["cases"].as_array().unwrap() {
+        let payments: Vec<v1::NoticePayment> =
+            serde_json::from_value(c["payments"].clone()).unwrap();
+        assert_eq!(
+            v1::match_notice(&notice, &payments),
+            c["want"].as_str().unwrap(),
+            "{}",
+            c["name"]
+        );
+    }
+}
+
 /// actionstate#3185: the record the order refusals are made from, without what
 /// each adds, passes.
 #[test]
