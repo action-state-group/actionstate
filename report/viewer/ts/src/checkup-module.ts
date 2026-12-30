@@ -523,16 +523,12 @@ export function renderCheckupModel(
   if (r.anomalies === undefined)
     head.append(el("p", "note", say("happened.unavailable")));
   const short = UNCOUNTED.filter((k) => (r.uncounted?.[k] ?? 0) > 0);
-  if (short.length > 0)
-    head.append(
-      el(
-        "p",
-        "note",
-        say("uncounted.line", {
-          reasons: short.map((k) => say(`uncounted.${k}`)).join(", "),
-        }),
-      ),
-    );
+  if (short.length > 0) {
+    // One line a reason: the page composes no sentence of its own.
+    const list = el("ul", "note");
+    for (const k of short) list.append(el("li", "", say(`uncounted.${k}`)));
+    head.append(el("p", "note", say("uncounted.line")), list);
+  }
   top.append(head);
 
   // The one amber callout: differences on record.

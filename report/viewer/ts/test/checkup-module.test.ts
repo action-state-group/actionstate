@@ -481,30 +481,47 @@ describe("what the period could not count (actionstate#732)", () => {
     unreadable_steps: 0,
     ...o,
   });
-  const note = (uncounted?: Obj) =>
-    draw({ ...RECORD, ...(uncounted && { uncounted }) }).text;
-  const START = "Some deals aren't fully counted here: ";
+  const drawn = (uncounted?: Obj) =>
+    draw({ ...RECORD, ...(uncounted && { uncounted }) });
+  const reasons = (uncounted?: Obj) =>
+    [...drawn(uncounted).L0.querySelectorAll("ul.note li")].map(
+      (li) => li.textContent,
+    );
+  const START = "Some deals aren't fully counted here:";
+
+  it.each([
+    ["seller_amounts", "Amounts where you're the seller"],
+    ["not_checkpointed", "Records not yet in a checkpoint"],
+    ["unreadable_steps", "Steps this computer can't read"],
+  ])("says %s alone", (member, reason) => {
+    expect(reasons(counts({ [member]: 1 }))).toEqual([reason]);
+  });
 
   it("says only the reasons that apply", () => {
-    expect(note(counts({ not_checkpointed: 2 }))).toContain(
-      `${START}records not yet in a checkpoint.`,
-    );
+    expect(drawn(counts({ not_checkpointed: 2 })).text).toContain(START);
+    expect(reasons(counts({ not_checkpointed: 2 }))).toEqual([
+      "Records not yet in a checkpoint",
+    ]);
     expect(
-      note(
+      reasons(
         counts({
           seller_amounts: 1,
           not_checkpointed: 1,
           unreadable_steps: 1,
         }),
       ),
-    ).toContain(
-      `${START}amounts where you're the seller, records not yet in a checkpoint, steps this computer can't read.`,
-    );
+    ).toEqual([
+      "Amounts where you're the seller",
+      "Records not yet in a checkpoint",
+      "Steps this computer can't read",
+    ]);
   });
 
   it("says nothing when nothing is uncounted or the record names none", () => {
-    expect(note(counts())).not.toContain(START);
-    expect(note()).not.toContain(START);
+    for (const uncounted of [counts(), undefined]) {
+      expect(drawn(uncounted).text).not.toContain(START);
+      expect(reasons(uncounted)).toEqual([]);
+    }
   });
 
   it("does not read a record with a count missing", () => {

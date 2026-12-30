@@ -96,9 +96,9 @@
     "money.see": "See Money in this period.",
     "money.none": "No money on record in this period.",
     "money.no_currency": "No currency recorded",
-    "uncounted.line": "Some deals aren't fully counted here: {reasons}.",
-    "uncounted.seller_amounts": "amounts where you're the seller",
-    "uncounted.not_checkpointed": "records not yet in a checkpoint",
-    "uncounted.unreadable_steps": "steps this computer can't read"
+    "uncounted.line": "Some deals aren't fully counted here:",
+    "uncounted.seller_amounts": "Amounts where you're the seller",
+    "uncounted.not_checkpointed": "Records not yet in a checkpoint",
+    "uncounted.unreadable_steps": "Steps this computer can't read"
   }
 }
