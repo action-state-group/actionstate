@@ -43,6 +43,7 @@ async function page({ assurance = {}, verification = {}, model: edit = () => {} 
     row: row === undefined ? "" : row.textContent,
     state: row === undefined ? null : row.getAttribute("data-check-state"),
     stamp: row === undefined ? null : row.getAttribute("data-stamp"),
+    by: row === undefined ? null : row.getAttribute("data-by"),
     badge: all('[data-badge="counterparty_half"]').length,
     closing: all('[data-surface="closing"]').map((e) => e.textContent).join(""),
     text: [host.L0, host.L1, host.L2].map((e) => e.textContent).join("\n"),
@@ -72,6 +73,8 @@ const both = (...edits) => (m) => edits.forEach((e) => e(m));
 function notCarried(got, sentences, state = "reported") {
   expect(got.row).toContain(sentences);
   expect([got.state, got.stamp, got.badge]).toEqual([state, null, 0]);
+  // capsulectl answered nothing about a half that is not carried, so the row is never put to it.
+  expect(got.by).toBe(state === "failed" ? "page" : "producer");
   expect(got.line).toEqual([]);
   expect(got.text).not.toMatch(/both sides signed this|signed by both/i);
   expect(got.text).not.toContain(say("badge.signed"));

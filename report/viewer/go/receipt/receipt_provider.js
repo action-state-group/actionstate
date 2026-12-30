@@ -8380,7 +8380,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       else if (!signatures.buyers) said.push("deal.signature.not_carried.either");
       else said.push("deal.signature.not_carried.buyer", mine === "pass" ? "deal.signature.agent_signed" : mine === "fail" ? "deal.signature.buyer_agent.failed" : "deal.signature.buyer_agent.unchecked");
       if (signatures.noPerson) said.push("deal.signature.no_person");
-      out[out.length - 1] = halfRow = { key: "counterparty_half", by: "capsulectl", pageRan: false, stamp: null, detail: "not_carried", badge: null, state: mine === "fail" ? "failed" : signatures.says ? "reported" : "not_checked", text: this.sentences(said), note: null, stated: false };
+      // Who reported it: the copy's producer, whose sealed report it is, not capsulectl, whose answer on the half is
+      // "absent" here; a failed row is this page's own check.
+      out[out.length - 1] = halfRow = { key: "counterparty_half", by: mine === "fail" ? "page" : "producer", pageRan: mine === "fail", stamp: null, detail: "not_carried", badge: null, state: mine === "fail" ? "failed" : signatures.says ? "reported" : "not_checked", text: this.sentences(said), note: null, stated: false };
     }
     var ownSigns = model.verification && isMap(model.verification.strict_pass) ? model.verification.strict_pass.signatures : undefined;
     var ownFailed = (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") || (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true);

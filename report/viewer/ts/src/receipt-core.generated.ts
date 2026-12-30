@@ -8384,7 +8384,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       else if (!signatures.buyers) said.push("deal.signature.not_carried.either");
       else said.push("deal.signature.not_carried.buyer", mine === "pass" ? "deal.signature.agent_signed" : mine === "fail" ? "deal.signature.buyer_agent.failed" : "deal.signature.buyer_agent.unchecked");
       if (signatures.noPerson) said.push("deal.signature.no_person");
-      out[out.length - 1] = halfRow = { key: "counterparty_half", by: "capsulectl", pageRan: false, stamp: null, detail: "not_carried", badge: null, state: mine === "fail" ? "failed" : signatures.says ? "reported" : "not_checked", text: this.sentences(said), note: null, stated: false };
+      // Who reported it: the copy's producer, whose sealed report it is, not capsulectl, whose answer on the half is
+      // "absent" here; a failed row is this page's own check.
+      out[out.length - 1] = halfRow = { key: "counterparty_half", by: mine === "fail" ? "page" : "producer", pageRan: mine === "fail", stamp: null, detail: "not_carried", badge: null, state: mine === "fail" ? "failed" : signatures.says ? "reported" : "not_checked", text: this.sentences(said), note: null, stated: false };
     }
     var ownSigns = model.verification && isMap(model.verification.strict_pass) ? model.verification.strict_pass.signatures : undefined;
     var ownFailed = (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") || (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true);
@@ -10354,7 +10356,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7205bc55496be45f1fb2e45a326e49d78b70dcb65ef7822d196755380dcd450c",
+      "script_sha256": "d51c78c796b921146a1ad9af221b5236de98fe43b5e53657cba63f92538a9851",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10401,7 +10403,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "cc1c61554d57d8162aff0e95f795743e3be0d6de78eef90889afef2b485d6bff",
+      "script_sha256": "77a738667c6a83e3c1d85726a99760b548ccc154e86b12d6250b830318699f0d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10447,7 +10449,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1ac0d39b7a86231023190d6873e9b48cb40b37d6227fc4ed72577a9e150abf1e",
+      "script_sha256": "14dcf20014c94e9d76259c7235d5ef2bbf692221f609b5d5d7946da6f5d7840b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10495,7 +10497,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "16156785f2486f6030cb339a95e79f0f07c8bfa8fec22d08fe644f5a88646c3e",
+      "script_sha256": "23b0091cfd8439271609c74dc91ae9fd1078052c877e2da35af5ae545c72de86",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10537,7 +10539,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b53ab14b22a3e9a2142a4c6742b586011b9a51c2a83bf8b3dcdfafd75f3b8f77",
+      "script_sha256": "4b4eb2d67587e2e74a80199c51f3e153065ae36b5df4269b16742a07289166ec",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
