@@ -89,6 +89,15 @@ func shopOpen(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		"note": "a private folder on this device for this one shop. With no deal it is deleted after a day"})
 }
 
+// errShop is the class of a failure at the shop or in its folder.
+var errShop = errors.New("deal shop")
+
+// shopFailed says what failed in words the person is shown: the command prints
+// no other error's text.
+func shopFailed(format string, args ...any) error {
+	return cli.Hint(errShop, fmt.Sprintf(format, args...))
+}
+
 // shopSession is the folder a command names and, once it is tied to a deal,
 // the session of the store that holds the deal, with the deal's steps.
 func shopSession(ctx context.Context, c *cobra.Command, s *dealSession) (h *shopHold, ds *dealSession, events []sealedEvent, err error) {
@@ -290,11 +299,11 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		return err
 	}
 	if r.Status/100 != 2 {
-		return fmt.Errorf("the shop did not give its cart (HTTP %d %s); its answer is kept as answer %d", r.Status, wooCode(doc), r.N)
+		return shopFailed("the shop did not give its cart (HTTP %d); its answer is kept as answer %d", r.Status, r.N)
 	}
 	total, terr := strconv.ParseInt(doc.Totals.Price, 10, 64)
 	if terr != nil || !doc.inUnit() {
-		return fmt.Errorf("the cart's total is not in the smallest unit of its currency, so it cannot be compared with an approval; the answer is kept as answer %d", r.N)
+		return shopFailed("the cart's total is not in the smallest unit of its currency, so it cannot be compared with an approval; the answer is kept as answer %d", r.N)
 	}
 	out := shopCartOut{shopKeptOut: kept, Items: make([]shopCartLine, len(doc.Items)), TotalMinor: total, Currency: doc.Totals.Currency}
 	for i, l := range doc.Items {

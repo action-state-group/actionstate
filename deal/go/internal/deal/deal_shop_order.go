@@ -90,7 +90,7 @@ type wooLine struct {
 func readWoo(a *shopAnswer) (*wooDoc, error) {
 	d := &wooDoc{}
 	if err := json.Unmarshal(a.body, d); err != nil {
-		return nil, fmt.Errorf("answer %d of the shop cannot be read as its Store API's", a.N)
+		return nil, shopFailed("answer %d of the shop cannot be read as its Store API's", a.N)
 	}
 	return d, nil
 }
@@ -223,7 +223,7 @@ func readShopOrder(path string) (st shopOrderState, err error) {
 		err = errors.New("no answer number")
 	}
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		err = fmt.Errorf("the state of the order in %s cannot be read, so whether an order went out is not known: %w", filepath.Base(path), err)
+		err = shopFailed("the state of the order in %s cannot be read, so whether an order went out is not known", filepath.Base(path))
 	}
 	return st, err
 }
@@ -416,7 +416,7 @@ func (b *shopBuy) run(ctx context.Context) (*shopOutcome, error) {
 			return nil, err
 		}
 		if cart.Status != 200 {
-			return nil, fmt.Errorf("the shop did not give its cart (HTTP %d %s): no order was sent", cart.Status, wooCode(doc))
+			return nil, shopFailed("the shop did not give its cart (HTTP %d): no order was sent", cart.Status)
 		}
 		if parts := compareShop(doc, b.want); !shopPartsSame(parts) {
 			return b.result(shopNotOrdered, "", parts), nil
@@ -540,14 +540,6 @@ func (b *shopBuy) sealComparison(ctx context.Context, answer int, parts []shopPa
 		Detail: fmt.Sprintf("answer %d: %s", answer, detail)}})
 	b.events = append(b.events, se)
 	return err
-}
-
-// wooCode is a Store API error's code, when it is one.
-func wooCode(d *wooDoc) string {
-	if tokenPattern.MatchString(d.Code) {
-		return d.Code
-	}
-	return ""
 }
 
 // orderNumberPattern is an order number that can stand in a command.

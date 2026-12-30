@@ -124,7 +124,8 @@ var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (GET|POST) https?://[^/
 
 // writeShopFile replaces a file whole, so a stopped run leaves the old one or
 // the new one and never a part.
-func writeShopFile(ctx context.Context, path string, data []byte) error {
+func writeShopFile(ctx context.Context, path string, data []byte) (err error) {
+	defer func() { err = notWritten(err) }()
 	tmp := filepath.Join(filepath.Dir(path), ".new")
 	defer func() { _ = os.Remove(tmp) }()
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
@@ -140,6 +141,15 @@ func writeShopFile(ctx context.Context, path string, data []byte) error {
 		return err
 	}
 	return v1SyncDir(filepath.Dir(path))
+}
+
+// notWritten says that the folder could not be written. The person is shown no
+// more of the cause than that.
+func notWritten(err error) error {
+	if err == nil {
+		return nil
+	}
+	return errors.Join(shopFailed("a file of the holding folder could not be written. Look at the free space and the rights of the folder shop beside the deal's store"), err)
 }
 
 func (s *dealSession) shopRoot() string { return filepath.Join(s.root().storeDir(), shopDir) }
@@ -163,17 +173,17 @@ func (s *dealSession) newShopHold(ctx context.Context, origin string) (*shopHold
 	root := s.shopRoot()
 	h.dir = filepath.Join(root, "."+h.id)
 	if err := os.MkdirAll(h.dir, 0o700); err != nil {
-		return nil, err
+		return nil, notWritten(err)
 	}
 	if err := h.save(ctx); err != nil {
 		return nil, err
 	}
 	dir := filepath.Join(root, h.id)
 	if err := os.Rename(h.dir, dir); err != nil {
-		return nil, err
+		return nil, notWritten(err)
 	}
 	h.dir = dir
-	return h, syncDir(root)
+	return h, notWritten(syncDir(root))
 }
 
 func (s *dealSession) shopHoldOf(id string) (*shopHold, error) {
@@ -192,7 +202,7 @@ func (s *dealSession) shopHoldOf(id string) (*shopHold, error) {
 		err = errors.New("its shop's address is not one this tool wrote")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("the holding folder %s cannot be read: %w", id, err)
+		return nil, shopFailed("the holding folder %s cannot be read", id)
 	}
 	return h, nil
 }
@@ -235,7 +245,7 @@ func (h *shopHold) readAnswer(n int) (*shopAnswer, error) {
 	head, body, _ := bytes.Cut(raw, []byte("\n"))
 	a := &shopAnswer{body: body}
 	if err := json.Unmarshal(head, a); err != nil || a.N != n || a.Length != len(body) || a.SHA256 != digestBytesHex(body) {
-		return nil, fmt.Errorf("the kept file of answer %d is damaged: it is not what the shop sent", n)
+		return nil, shopFailed("the kept file of answer %d is damaged: it is not what the shop sent", n)
 	}
 	return a, nil
 }
@@ -387,7 +397,7 @@ func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over bool,
 		return false, nil, err
 	}
 	if len(events) == 0 {
-		return false, nil, errors.New("the deal is not here")
+		return false, nil, shopFailed("the deal is not here")
 	}
 	open, settled, err := ds.shopPayments(ctx, h.Deal, events)
 	if err != nil || open {
@@ -513,7 +523,7 @@ func (h *shopHold) readAddress(path string) (string, error) {
 // with its query, no cookie and no key.
 func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n int) (*shopAnswer, error) {
 	if body != nil && (!h.test() || address != h.Origin+wooAddItem && address != h.Origin+wooCheckout) {
-		return nil, errors.New("this tool changes nothing at " + h.Origin + ": nothing was sent")
+		return nil, shopFailed("this tool changes nothing at %s: nothing was sent", h.Origin)
 	}
 	if n == 0 {
 		var err error
@@ -531,7 +541,7 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 	}
 	shown, _, _ := strings.Cut(address, "?")
 	failed := func(why string) error {
-		return fmt.Errorf("%s %s: %s. Nothing of it was kept", method, shown, why)
+		return shopFailed("%s %s: %s. Nothing of it was kept", method, shown, why)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, address, payload)
 	if err != nil {
@@ -582,8 +592,12 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 	}
 	if len(got) == 0 {
 		why := fmt.Sprintf("the shop's answer is empty (HTTP %d)", resp.StatusCode)
-		if location != "" {
-			why += " and sends the reader on to " + location
+		switch location { // the shop's own words may repeat a session value
+		case "":
+		case h.Origin + "/cart/":
+			why += " and sends the reader on to its cart"
+		default:
+			why += " and sends the reader on to another address"
 		}
 		return nil, failed(why)
 	}

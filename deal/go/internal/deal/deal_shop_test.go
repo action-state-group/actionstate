@@ -574,3 +574,38 @@ func TestShopNumericArticleNumber(t *testing.T) {
 	assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, "LAMP-1", "41234567", 1))),
 		"shop_sku is the shop's article number")
 }
+
+// A failure at the shop or in the folder is told, not hidden behind the
+// command's general sentence.
+func TestShopFailuresAreShown(t *testing.T) {
+	to := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+		rw.Header().Set("Location", to)
+		rw.WriteHeader(http.StatusFound)
+	}))
+	setShopServer(t, srv)
+	newV1Side(t)
+	hold := shopOpened(t, storeA)
+	shown := func(want string, args ...string) {
+		t.Helper()
+		_, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "shop"}, args...)...)
+		assert.Equal(t, "deal shop: "+want, cli.SafeError(err))
+	}
+	empty := "GET " + storeA + "/: the shop's answer is empty (HTTP 302) and sends the reader on to "
+	to = "/cart/?session=" + shopSecret
+	shown(empty+"its cart. Nothing of it was kept", "fetch", "--hold", hold, "/")
+	for _, to = range []string{"/cart/" + shopSecret, "/session/lettersonly", "https://lettersonly.example/cart/"} {
+		shown(empty+"another address. Nothing of it was kept", "fetch", "--hold", hold, "/")
+	}
+	srv.Close()
+	shown("GET "+storeA+"/x: no answer came from the shop. Nothing of it was kept", "fetch", "--hold", hold, "/x?page=1")
+	withSession(t, func(s *dealSession) {
+		require.NoError(t, os.WriteFile(filepath.Join(s.shopRoot(), hold, shopStateFile), []byte("{"), 0o600))
+	})
+	shown("the holding folder "+hold+" cannot be read", "fetch", "--hold", hold, "/")
+	withSession(t, func(s *dealSession) {
+		require.NoError(t, os.Chmod(s.shopRoot(), 0o500))
+		t.Cleanup(func() { _ = os.Chmod(s.shopRoot(), 0o700) })
+	})
+	shown("a file of the holding folder could not be written. Look at the free space and the rights of the folder shop beside the deal's store", "open", "--origin", storeA)
+}
