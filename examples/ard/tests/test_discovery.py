@@ -13,8 +13,8 @@ import discovery
 import commitment as cm
 from discovery import Discovery
 
-SELLERS = {"alder": {"label": "Alder Print Co.", "price_msat": 289, "item": "200 conference badges"},
-           "kestrel": {"label": "Kestrel Print", "price_msat": 268, "item": "200 conference badges"}}
+SELLERS = {"alder": {"label": "Aldermoss Badge Works", "price_msat": 289, "item": "200 conference badges"},
+           "kestrel": {"label": "Kestrelwick Badge Works", "price_msat": 268, "item": "200 conference badges"}}
 
 
 @pytest.fixture
@@ -153,7 +153,7 @@ def test_the_stage_probe_fetches_no_seller(disc, monkeypatch):
 
 def test_the_sellers_publishers_are_different_registrable_domains():
     """evidencebook#1114: capsulectl-deal reads two domains with one registrable domain (the name before a suffix) as one
-    party, and ``.test`` is no public suffix, so ``alder.ard-demo.test`` and ``kestrel.ard-demo.test`` made Alder a seller
+    party, and ``.test`` is no public suffix, so ``alder.ard-demo.test`` and ``kestrel.ard-demo.test`` made Aldermoss a seller
     Maya had already dealt with. Each seller is its own name under ``.test``."""
     registrable = {n: ard.publisher(n).rsplit(".", 2)[-2:] for n in SELLERS}
     assert len({tuple(v) for v in registrable.values()}) == len(SELLERS), registrable

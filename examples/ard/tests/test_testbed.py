@@ -501,9 +501,9 @@ def test_the_rail_screen_says_who_paid_whom_in_plain_words(tmp_path):
     events = [json.loads(x) for x in feeds.path(tmp_path, "rail").read_text().splitlines()]
     assert all(len(e["reference"]) == 12 for e in events)  # never a whole hash
     said = [feeds.words("rail", e, label) for e in events]
-    assert "Kestrel Print made an invoice for 1 sat to Maya (simulated: no money moves)" in said[0]
-    assert "Maya paid Kestrel Print 1 sat (simulated: no money moves)" in said[1]
-    assert "Maya's payment of 2 sat to Alder Print Co. did not go through; no money moved" in said[2]
+    assert "Kestrelwick Badge Works made an invoice for 1 sat to Maya (simulated: no money moves)" in said[0]
+    assert "Maya paid Kestrelwick Badge Works 1 sat (simulated: no money moves)" in said[1]
+    assert "Maya's payment of 2 sat to Aldermoss Badge Works did not go through; no money moved" in said[2]
     assert "simulated" not in said[2]
 
 
@@ -529,7 +529,7 @@ def test_watch_once_prints_what_the_role_saw(tmp_path):
     run = subprocess.run([sys.executable, str(HERE / "watch.py"), "rail", "--once", "--home", str(tmp_path)],
                          capture_output=True, text=True, env={k: v for k, v in os.environ.items() if k != "ARD_HOME"})
     assert run.returncode == 0, run.stderr
-    assert "The payment rail" in run.stdout and "Maya paid Alder Print Co. 2 sat" in run.stdout
+    assert "The payment rail" in run.stdout and "Maya paid Aldermoss Badge Works 2 sat" in run.stdout
 
 
 def test_reset_counts_an_open_screen_among_the_demos_own(tmp_path):
@@ -606,7 +606,7 @@ def test_the_stage_serves_each_sellers_product_and_shows_each_read(tmp_path, mon
     assert st.page("/catalog/kestrel/mugs.json") is None and st.page("/catalog/../x.json") is None
     from cast import label
     (event,) = [json.loads(x) for x in feeds.path(tmp_path, "catalog").read_text().splitlines()]
-    assert "A buyer's agent read Kestrel Print's product badges-200" in feeds.words("catalog", event, label)
+    assert "A buyer's agent read Kestrelwick Badge Works's product badges-200" in feeds.words("catalog", event, label)
 
 
 def test_the_catalog_screen_lists_what_the_catalog_holds(tmp_path):
@@ -614,7 +614,7 @@ def test_the_catalog_screen_lists_what_the_catalog_holds(tmp_path):
                          capture_output=True, text=True, env={k: v for k, v in os.environ.items() if k != "ARD_HOME"})
     assert run.returncode == 0, run.stderr
     assert "not a real store" in run.stdout
-    assert "Kestrel Print: product badges-200, 200 conference badges, delivered by Friday, 1 sat" in run.stdout
+    assert "Kestrelwick Badge Works: product badges-200, 200 conference badges, delivered by Friday, 1 sat" in run.stdout
 
 
 def test_a_countersigner_that_does_not_start_stops_the_run(world):
@@ -828,16 +828,16 @@ def test_cli_agents_start_in_order_with_maya_last_and_say_where_they_are(monkeyp
     monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
     said = []
     assert testbed.open_agents_cli({}, "fake", True, said.append) == 0
-    assert [n for n, _ in made] == ["Alder (agent)", "Kestrel (agent)", "Adjudicator (agent)", "Maya (agent)"]
+    assert [n for n, _ in made] == ["Aldermoss (agent)", "Kestrelwick (agent)", "Adjudicator (agent)", "Maya (agent)"]
     assert testbed.attach_command() in said[-1] and "Ctrl-C" in said[-1] and "twice" not in said[-1]
     assert "until it prints 'session closed'" in " ".join(said[-1].split())  # the RUNBOOK's words (#736)
     assert all(len(row) <= 80 for row in said[-1].splitlines()) and len(said[-1].splitlines()) > 1  # wrapped at words
     assert testbed.attach_command() in said[-1]  # the command to paste is never broken across rows
-    assert said[0] == "started the alder, kestrel, adjudicator, maya goose sessions"
+    assert said[0] == "started the Aldermoss, Kestrelwick, adjudicator, maya goose sessions"
 
 
 def test_reopen_starts_only_the_sessions_that_were_quit_and_a_second_reopen_starts_none(monkeypatch):
-    names, made = _fake_windows(monkeypatch, running={"Alder (agent)", "Kestrel (agent)", "Witness (testbed)"})
+    names, made = _fake_windows(monkeypatch, running={"Aldermoss (agent)", "Kestrelwick (agent)", "Witness (testbed)"})
     monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
     first = []
     assert testbed.open_agents_cli({}, "fake", False, first.append) == 0
@@ -853,12 +853,12 @@ def test_a_goose_session_that_ends_at_start_fails_the_open_and_says_how_to_read_
     monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
     said = []
     assert testbed.open_agents_cli({}, "fake", True, said.append) == 1
-    assert "the kestrel goose session ended at start; it printed:" in said[0] and "Error: extension failed to start" in said[0]
+    assert "the Kestrelwick goose session ended at start; it printed:" in said[0] and "Error: extension failed to start" in said[0]
     assert "goose run kestrel" in said[1]  # and the command to run it by hand
 
 
 def test_a_failed_session_left_from_before_is_not_running_and_is_replaced_on_reopen(monkeypatch):
-    names, made = _fake_windows(monkeypatch, running={"Alder (agent)", "Kestrel (agent)", "Adjudicator (agent)",
+    names, made = _fake_windows(monkeypatch, running={"Aldermoss (agent)", "Kestrelwick (agent)", "Adjudicator (agent)",
                                                       "Maya (agent)"})
     monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
     names.add("Maya (agent)")
@@ -890,9 +890,9 @@ def test_agents_the_cli_cannot_start_are_refused_in_the_testbeds_words(monkeypat
 
 
 def test_close_agents_ends_only_the_agent_windows_by_exact_name(monkeypatch):
-    names, _ = _fake_windows(monkeypatch, running={"Alder (agent)", "Maya (agent)", "Rail (testbed)", "Alder"})
+    names, _ = _fake_windows(monkeypatch, running={"Aldermoss (agent)", "Maya (agent)", "Rail (testbed)", "Aldermoss"})
     testbed.close_agents()
-    assert names == {"Rail (testbed)", "Alder"}
+    assert names == {"Rail (testbed)", "Aldermoss"}
 
 
 def test_reopen_with_cli_agents_does_not_open_goose_desktop(monkeypatch, tmp_path):

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """The sample history, made before the demo: each seller's deals with its own sample buyer, as many as
-``cast.SAMPLE_DEALS`` says (Alder 15, Kestrel 10, #317), each a real x-deal-v1
+``cast.SAMPLE_DEALS`` says (Aldermoss 15, Kestrelwick 10, #317), each a real x-deal-v1
 deal made with capsulectl-deal (offer, admission, intent, agreement, payment legs, delivery, both sides' statements),
 naming the demo's adjudicator and Action State's witness like every live deal. No money moves: the payment reference is
 a made-up sample one. Every deal holds.
@@ -161,7 +161,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         except pt.Refused:
             continue
         if card["outcomes"]["did_not_hold"] or card["disputes"]["received"]["of"] or card["outcomes"]["of"] > SAMPLE_DEALS[name]:
-            raise SystemExit(f"{name}'s card already counts deals of a run ({card['outcomes']['of']} deals, "
+            raise SystemExit(f"{SELLERS[name]['label']}'s card already counts deals of a run ({card['outcomes']['of']} deals, "
                              f"{card['disputes']['received']['of']} disputes): run `demo.py reset`, then `{_seed_word()}`")
 
     if (home / HELD_FROM).is_file():

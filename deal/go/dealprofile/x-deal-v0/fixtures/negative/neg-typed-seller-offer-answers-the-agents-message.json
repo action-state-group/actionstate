@@ -26,7 +26,7 @@
         "prev": {
           "type": "deal-record",
           "digest_alg": "SHA-256",
-          "digest": "a23b65887ef6a727463705bbf6a6a17729fa989aff3453c89d3fd2e8122519f2"
+          "digest": "4cca564723e7d0d49039a33f33adf1826883d92d1eb015540e3633f36cac1f51"
         },
         "baseline_ref": {
           "type": "deal-record",
@@ -51,7 +51,7 @@
     "prev": {
       "type": "record",
       "digest_alg": "SHA-256",
-      "digest": "1f5e91548e4904362d5c618e0429863cd339068b7372aa6ab88a1031c50ccd6e"
+      "digest": "d96c37d5010c302241893a1c6646afb7839b2cb6cb9237cdda28b0f602692144"
     },
     "chain_root": {
       "type": "record",
@@ -63,13 +63,13 @@
         "rel": "supersedes",
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "a23b65887ef6a727463705bbf6a6a17729fa989aff3453c89d3fd2e8122519f2"
+        "digest": "4cca564723e7d0d49039a33f33adf1826883d92d1eb015540e3633f36cac1f51"
       },
       {
         "rel": "source",
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "1f5e91548e4904362d5c618e0429863cd339068b7372aa6ab88a1031c50ccd6e"
+        "digest": "d96c37d5010c302241893a1c6646afb7839b2cb6cb9237cdda28b0f602692144"
       }
     ],
     "body": {

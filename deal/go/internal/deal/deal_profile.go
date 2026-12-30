@@ -1546,6 +1546,27 @@ func encodeDealRecord(ev dealEvent, events []sealedEvent, key []byte) ([]byte, s
 	return payload, digest, err
 }
 
+// shownLabelPath is where an approval record states, in the clear, the label
+// a host says it showed for an option.
+var shownLabelPath = regexp.MustCompile(`at \$\.body\.shown_options(?:\.|\[")([^".\]]+)`)
+
+// refusedLabel is the option whose shown label the privacy scan refused, or "".
+func refusedLabel(se *dealprofile.StageError) string {
+	if se == nil || se.Stage != dealprofile.StagePersonalData {
+		return ""
+	}
+	if m := shownLabelPath.FindStringSubmatch(se.Detail); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
+// labelRefusal names the label and the way out without repeating its text
+// (actionstate#4288). The record states only a label the person saw.
+func labelRefusal(id string) error {
+	return cli.InputError(`refusing to seal: the label of option "` + printableTerm(id) + `" in --shown-options holds text a record may not carry (text kept only on this device, a phone number or an email address). If the person saw the card's own labels, leave --shown-options out. If they saw yours, show the card again with labels without that text, take a new answer, and record that one`)
+}
+
 // checkSealable refuses a new step whose record payload fails the profile's
 // record-level checks (dealprofile.Check: canonicalization, the privacy and
 // wording scans, the schema). Such a step is not sealed.
@@ -1556,6 +1577,9 @@ func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
 	}
 	var se *dealprofile.StageError
 	if !errors.As(err, &se) || se.Stage != dealprofile.StageSchema {
+		if id := refusedLabel(se); id != "" {
+			return labelRefusal(id)
+		}
 		return sealError(err)
 	}
 	// A schema refusal is worded as capsulectl words one (cli.FirstSchemaError).

@@ -226,11 +226,14 @@ const railCard = "card"
 // repository (examples/ard/pay.py, through `deal settle --rail`); the others
 // are what a writer would state. PayPal is not listed: it can be paid from a
 // card.
-var otherRails = []string{
+var otherRails = append([]string{
 	"lightning", "x402", // agent payment rails
 	"usdc", "usdt", // stablecoins
-	"ach", "bank_transfer", "sepa", "wire", "zelle", // bank transfers
-}
+}, BankTransferRails...)
+
+// BankTransferRails are the rails that are bank transfers, read here and by
+// the payment check that asks which account a transfer goes to.
+var BankTransferRails = []string{"ach", "bank_transfer", "sepa", "wire", "zelle"}
 
 // method is "card", "other" or "" when the file does not say, or says two
 // things: two rails that are not one (a network after ":" aside).

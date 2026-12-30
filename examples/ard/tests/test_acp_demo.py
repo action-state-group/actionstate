@@ -24,7 +24,7 @@ def _demo(w, approve=lambda text: True, card=lambda: CARD, terms=lambda seller: 
 
 
 def _found(w):
-    return acp_demo.Found(w.offer(), "Alder Print Co.")
+    return acp_demo.Found(w.offer(), "Aldermoss Badge Works")
 
 
 def test_the_dialog_shows_the_checked_terms_and_the_total_before_anything_is_completed():
@@ -37,7 +37,7 @@ def test_the_dialog_shows_the_checked_terms_and_the_total_before_anything_is_com
     got = _demo(w, approve).buy(_found(w), 2)
     (text,) = shown
     assert "Buy 2 x" in text and "$480.00" in text and TERMS["digest"][:12] in text
-    assert "signature checks out" in text and "answers evidence requests about standard_history/6, history_card/2 within 1 hour" in text and "Alder Print Co. (signing key" in text
+    assert "signature checks out" in text and "answers evidence requests about standard_history/6, history_card/2 within 1 hour" in text and "Aldermoss Badge Works (signing key" in text
     assert "terms" in text and "These are demo sellers" in text
     assert len(w.notes) == 1 and got.order.ok
 

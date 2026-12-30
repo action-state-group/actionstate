@@ -26,7 +26,7 @@ def test_her_dispute_says_not_met_and_the_count_is_the_sellers_record(maya, monk
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     out = ds.ard_dispute("kestrel")
     assert ("Your signed statement says the delivery was not met; it gives no count. The count, 150 of 200 badges "
-            "shipped, is Kestrel Print's own delivery record.") in out, out
+            "shipped, is Kestrelwick Badge Works's own delivery record.") in out, out
 
 
 def test_a_record_that_arrives_while_the_dialog_waits_is_named(maya, monkeypatch, sent):  # noqa: F811
@@ -36,7 +36,7 @@ def test_a_record_that_arrives_while_the_dialog_waits_is_named(maya, monkeypatch
     monkeypatch.setattr(buyer, "dispute", lambda *a: None)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     out = ds.ard_dispute("kestrel")
-    assert "The count, 150 of 200 badges shipped, is Kestrel Print's own delivery record." in out, out
+    assert "The count, 150 of 200 badges shipped, is Kestrelwick Badge Works's own delivery record." in out, out
 
 
 def test_a_dispute_with_no_delivery_record_names_no_count(maya, monkeypatch, sent):  # noqa: F811
@@ -45,7 +45,7 @@ def test_a_dispute_with_no_delivery_record_names_no_count(maya, monkeypatch, sen
     monkeypatch.setattr(buyer, "dispute", lambda *a: None)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     out = ds.ard_dispute("kestrel")
-    assert ("Your signed statement says the delivery was not met; it gives no count. Kestrel Print has sent no "
+    assert ("Your signed statement says the delivery was not met; it gives no count. Kestrelwick Badge Works has sent no "
             "delivery record yet.") in out, out
     assert "of 200" not in out
 
@@ -54,7 +54,7 @@ def test_the_cards_say_they_say_nothing_of_her_limit(tmp_path, monkeypatch):
     """F13: "Both prices are within your 3,000 msat limit", said beside the cards from no tool line."""
     s = type("S", (), {})()
     s.home, s.maya, s.evidence, s.assessed, s.picked = tmp_path, object(), {}, {}, {}
-    s.entries, s.deals = [{"id": "kestrel", "name": "Kestrel Print"}], []
+    s.entries, s.deals = [{"id": "kestrel", "name": "Kestrelwick Badge Works"}], []
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "gather", lambda home, m, e, deals=(): buyer.Evidence("kestrel"))
     monkeypatch.setattr(screens, "check_lines", lambda ev: ["no card"])
@@ -116,7 +116,7 @@ def test_the_delivery_record_from_the_sellers_own_file_or_her_copy(tmp_path):
 
 
 def _window(tmp_path, monkeypatch) -> flow.SellerAgent:
-    """A Kestrel window opened on ``tmp_path``, with nothing published and no loop."""
+    """A Kestrelwick window opened on ``tmp_path``, with nothing published and no loop."""
     for step in ("advertise", "wait_sample_held", "republish"):
         monkeypatch.setattr(flow.SellerAgent, step, lambda self, *a, **k: None)
     (tmp_path / "kestrel").mkdir(exist_ok=True)
@@ -179,7 +179,7 @@ def test_a_line_cut_short_by_a_stop_is_left_out(tmp_path, monkeypatch):
 
 def test_the_ruling_line_in_the_sellers_window_names_its_own_count(tmp_path, monkeypatch):
     """Sherlock2 on #457: "The adjudicator ruled against you: delivery not met (150 of 200 badges delivered). Action
-    State's witness time-stamped it at …"; Kestrel's agent had said the witness ruled, for not delivering."""
+    State's witness time-stamped it at …"; Kestrelwick's agent had said the witness ruled, for not delivering."""
     from test_roles import AGAINST_SELLER, STAMPED
 
     class P(Party):
@@ -352,7 +352,7 @@ def test_scenario_b_reads_a_delivery_token_as_its_cast_says_it(monkeypatch):
 
 
 def test_a_warranty_ruling_against_the_seller_orders_a_repair_and_says_so():
-    # script v6 run 11 (#1818): inside the battery warranty the ruling orders a repair, and Sparrow reads its duty
+    # script v6 run 11 (#1818): inside the battery warranty the ruling orders a repair, and Marlowick reads its duty
     import adjudicator as adj
 
     r = adj.remedy("warranty_battery", "not_met", "seller", 0)

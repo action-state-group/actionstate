@@ -371,6 +371,7 @@ func (g *accountGate) check(data []byte) error {
 	if len(g.key) != 32 {
 		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
 	}
+	data = withoutEncoded(data)
 	if g.pastRefs {
 		var v any
 		if wholeJSON(data, &v) {

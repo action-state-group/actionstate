@@ -25,10 +25,10 @@ ROOT = HERE.parents[1]
 SELLER_ROLES = ("alder", "kestrel")
 
 #: The words the ruling removes from a seller's window, and the shape the v0.1.3 rerun found: the shop's name in the
-#: possessive or "its" for the owner's own records ("Kestrel Print's records", "its History card"). The shop's name as a
-#: plain label ("Alder Print Co.: your receipt") stays allowed; a seller's profile, card and card-page headers name no shop.
+#: possessive or "its" for the owner's own records ("Kestrelwick Badge Works's records", "its History card"). The shop's name as a
+#: plain label ("Aldermoss Badge Works: your receipt") stays allowed; a seller's profile, card and card-page headers name no shop.
 RULING = r"\b(the|this) seller\b|\bthe audience\b|\bthe presenter\b|\bpresenter's\b|\breal deal\b"
-SHAPE = r"|\b(Kestrel Print|Alder Print Co\.)['\u2019]s\b|\bits (own )?(History card|records|book|receipt)\b"
+SHAPE = r"|\b(Kestrelwick Badge Works|Aldermoss Badge Works)['\u2019]s\b|\bits (own )?(History card|records|book|receipt)\b"
 BANNED = re.compile(RULING + SHAPE, re.I)
 #: What the agent reads (the skill, a tool's description, the recipe) is held to the ruling's words; what reaches the person
 #: (a tool's returned lines, the lines the selling process says) is also held to the shape above.
@@ -43,11 +43,11 @@ def clean(text: str, shown: bool = True) -> list[str]:
 
 def test_the_banned_words_are_caught():
     for bad in ("The seller delivered only 150", "for the audience", "on the presenter's screen",
-                "this seller's books", "the only real deal in this run", "Here's Kestrel Print's History card",
-                "Kestrel Print's records say", "Alder Print Co.'s own book", "Its History card shows", "its own records"):
+                "this seller's books", "the only real deal in this run", "Here's Kestrelwick Badge Works's History card",
+                "Kestrelwick Badge Works's records say", "Aldermoss Badge Works's own book", "Its History card shows", "its own records"):
         assert clean(bad), bad
     assert not clean("your delivery record says so; the buyer says it paid; a seller's card; "
-                     "Kestrel Print: your own History card; Alder Print Co.: your receipt")
+                     "Kestrelwick Badge Works: your own History card; Aldermoss Badge Works: your receipt")
 
 
 @pytest.fixture
@@ -178,7 +178,7 @@ def test_a_sellers_own_lines_say_none_of_the_words(made, real):
 
 class _Agent(flow.SellerAgent):
     def __init__(self, tmp_path):  # no binary: its log and its party only
-        self.log, self._lock, self.label, self.name, self.home = [], threading.Lock(), "Kestrel Print", "kestrel", tmp_path
+        self.log, self._lock, self.label, self.name, self.home = [], threading.Lock(), "Kestrelwick Badge Works", "kestrel", tmp_path
         self.party = type("P", (), {"log": lambda self, line: None, "notes": lambda self, kind: [],
                                     "card_bundle": lambda self, shared: "card.json", "dir": tmp_path / "kestrel",
                                     "wait_checkpoint": lambda self, seconds=0, say=None, witness=True, until=None: {}})()
@@ -192,8 +192,8 @@ def test_the_seller_tools_return_lines_say_none_of_the_words(tmp_path, monkeypat
     agent._mark("deal-fedcba9876543210", "agree")  # the buyer's agreement it kept: one deal made in this run
     monkeypatch.setattr(ds, "ROLE", "kestrel")
     monkeypatch.setattr(ds, "seller", lambda: agent)
-    monkeypatch.setattr(ds, "_own", lambda: (agent.party, "Kestrel Print"))
-    monkeypatch.setattr(ds, "_own_deal", lambda: (agent.party, "Kestrel Print", "deal-fedcba9876543210"))
+    monkeypatch.setattr(ds, "_own", lambda: (agent.party, "Kestrelwick Badge Works"))
+    monkeypatch.setattr(ds, "_own_deal", lambda: (agent.party, "Kestrelwick Badge Works", "deal-fedcba9876543210"))
     # Codex's PR review: a card that has not counted the deal yet (it waits for a stamp) still leaves it made in this run
     monkeypatch.setattr(flow, "read_card", lambda b: ({"outcomes": {"of": 10, "held": 10, "did_not_hold": 0,
                                                                     "undecided": 0}}, {"anchor_time": "2026-11-27T21:15:00Z"},
@@ -204,26 +204,26 @@ def test_the_seller_tools_return_lines_say_none_of_the_words(tmp_path, monkeypat
     outs = {"activity": ds.ard_seller_activity(), "card page": ds.ard_open_card_page(),
             "receipt page": ds.ard_open_receipt_page()}
     assert outs["activity"].startswith("Your own profile, keys and records")
-    assert "Kestrel Print" not in outs["activity"].splitlines()[0]  # a name the agent is handed is a name it echoes (#456, u263)
+    assert "Kestrelwick Badge Works" not in outs["activity"].splitlines()[0]  # a name the agent is handed is a name it echoes (#456, u263)
     # the card line says which checkpoint it is as of, since it can lag the deal lines above it
     assert f"your History card, as of your checkpoint at {screens.local_time('2026-11-27T21:15:00Z', date=True)}: " in (
         outs["activity"])
     assert "the only deal made in this run (simulated payment, no money moved)" in outs["activity"]
     assert outs["card page"].startswith("Your History card page")
-    assert outs["receipt page"].startswith("Kestrel Print: your receipt page")
+    assert outs["receipt page"].startswith("Kestrelwick Badge Works: your receipt page")
     for what, out in outs.items():
         assert not clean(out), (what, clean(out))
 
 
 @pytest.mark.parametrize("finding", [None, "not_countersigned", "self_countersigned", "unverified", "other"])
 def test_a_sellers_countersign_lines_say_your_book(monkeypatch, finding):
-    # the shop's name in the possessive ("Kestrel Print's own book") read as the agent speaking about someone else
+    # the shop's name in the possessive ("Kestrelwick Badge Works's own book") read as the agent speaking about someone else
     # in the v0.1.3 rerun's seller receipt (#456); the buyer's receipt still names her
     cs = None if finding is None else {"finding": finding}
-    for name, own in ((receipt.YOU, True), ("Kestrel Print", False)):
+    for name, own in ((receipt.YOU, True), ("Kestrelwick Badge Works", False)):
         lines = [receipt.countersign_line(cs, name)]
         text = "\n".join(lines)
-        assert ("your" in text and "Kestrel Print's" not in text) if own else ("Kestrel Print's" in text), text
+        assert ("your" in text and "Kestrelwick Badge Works's" not in text) if own else ("Kestrelwick Badge Works's" in text), text
         if own:
             assert not clean(text), clean(text)
     assert receipt.whose(receipt.YOU) == "your" and receipt.whose("Maya") == "Maya's"
@@ -347,7 +347,7 @@ def test_the_lag_line_is_not_printed_when_no_ruling_line_was_shown(tmp_path, mon
     assert not ds._later("2026-11-27T21:16:00", "2026-11-27T21:15:00Z")  # a time with no zone is never compared
 
 
-#: #826: the hand run of PR 825 (Run 8): Kestrel's card said "0 open" after Maya's dispute had reached Kestrel, and the
+#: #826: the hand run of PR 825 (Run 8): Kestrelwick's card said "0 open" after Maya's dispute had reached Kestrelwick, and the
 #: reply gave no as-of time. The activity prints the card's as-of time beside the shop's own dated lines, and the
 #: sellers' shared first message (test_recipes) has every card reply say it; #827: the activity also has the publish time.
 CHECKPOINT = "2026-11-27T21:15:00Z"

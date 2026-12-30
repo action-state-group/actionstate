@@ -69,7 +69,7 @@ import ard  # noqa: E402
 
 
 def _entry(**seller):
-    return ard.entry("alder", {"label": "Alder Print Co.", "item": "200 badges", "price_msat": 2000, **seller}, {"k": 1}, "http://x")
+    return ard.entry("alder", {"label": "Aldermoss Badge Works", "item": "200 badges", "price_msat": 2000, **seller}, {"k": 1}, "http://x")
 
 
 def test_a_ucp_seller_listing_carries_the_pointer_to_its_profile_and_others_do_not():

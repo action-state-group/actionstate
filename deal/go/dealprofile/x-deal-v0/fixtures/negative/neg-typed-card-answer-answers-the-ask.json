@@ -24,7 +24,7 @@
     "prev": {
       "type": "record",
       "digest_alg": "SHA-256",
-      "digest": "09b3f034723710358d59c7bb11de02b39046fb63d2c03e7a9bfbd04f16f6065a"
+      "digest": "e9bf6018de3e906455fefbf6b869ca724d1ccff2e8d6934dd5efce7c578a808a"
     },
     "chain_root": {
       "type": "record",
@@ -36,7 +36,7 @@
         "rel": "authorized_by",
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "09b3f034723710358d59c7bb11de02b39046fb63d2c03e7a9bfbd04f16f6065a"
+        "digest": "e9bf6018de3e906455fefbf6b869ca724d1ccff2e8d6934dd5efce7c578a808a"
       }
     ],
     "body": {
@@ -53,7 +53,7 @@
       "evaluation_ref": {
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "f4adcd4f0099d371993c57685d2936f909eeeead36bf16fbb746062c86197fc9"
+        "digest": "d2d70f0bec0990f455db4381cb15b32af6bd52f2f03f221e42753046eb7b1be2"
       },
       "authority_basis": [
         {
@@ -69,7 +69,7 @@
           "ref": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "09b3f034723710358d59c7bb11de02b39046fb63d2c03e7a9bfbd04f16f6065a"
+            "digest": "e9bf6018de3e906455fefbf6b869ca724d1ccff2e8d6934dd5efce7c578a808a"
           }
         },
         {
@@ -77,7 +77,7 @@
           "ref": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "08f2b77672b0f6301687a0abb3e00082c3d4d82b4709c53341fb8e08a41df30f"
+            "digest": "618a90d459d6fdf76d0c6dca3d18a82336b86779386727d1ea43cb3bb3b62598"
           }
         }
       ]
@@ -93,7 +93,7 @@
       "prev": {
         "type": "record",
         "digest_alg": "SHA-256",
-        "digest": "49378fbd14f4246b2fc97e02011573c342ed1985f2f7e187242265d674c977b3"
+        "digest": "c9f0083b5f8d9dafdc9677689a90c6b131c0b2b0d6fcc49fee79a62349a9d32c"
       },
       "chain_root": {
         "type": "record",
@@ -105,7 +105,7 @@
           "rel": "approves",
           "type": "record",
           "digest_alg": "SHA-256",
-          "digest": "f4adcd4f0099d371993c57685d2936f909eeeead36bf16fbb746062c86197fc9"
+          "digest": "d2d70f0bec0990f455db4381cb15b32af6bd52f2f03f221e42753046eb7b1be2"
         }
       ],
       "body": {

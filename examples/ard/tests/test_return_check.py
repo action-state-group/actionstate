@@ -24,7 +24,7 @@ def test_a_return_under_another_shop_id_is_the_persons_to_answer(becket, monkeyp
     _paid_dock(s, monkeypatch, "fake", _website)
     # another shop on the same main domain: the check still offers to go on, so only the demo's own rule stops it
     monkeypatch.setattr(buyer, "payee", lambda me, seller: {"domain": "tallbrook.yzhang.io", "profile_id": "sparrow.yzhang.io"})
-    out = ds.ard_return_item("Tallbrook", "used", WORDS)
+    out = ds.ard_return_item("Brackwillow Desk Supply", "used", WORDS)
     assert out.startswith("REFUSED:") and "Nothing was returned" in out and "What changed: " in out, out
     assert "Profile changed since first contact (tallbrook.yzhang.io → sparrow.yzhang.io)" in out and "Confirm your order" not in out and ".." not in out, out
     assert "return sent" not in out
@@ -37,7 +37,7 @@ def test_a_return_of_another_item_is_the_persons_to_answer(becket, monkeypatch, 
     _paid_dock(s, monkeypatch, rail, _website)
     deal = s.deals[-1]
     with pytest.raises(pt.Refused, match="Nothing was returned"):
-        s.maya.perform_return(deal.deal_id, "return_used", "A different thing", "Tallbrook", "I am returning it.",
+        s.maya.perform_return(deal.deal_id, "return_used", "A different thing", "Brackwillow Desk Supply", "I am returning it.",
                               payee=_website(ds.BUYER, "tallbrook"))
 
 
@@ -46,7 +46,7 @@ def test_the_page_after_a_return_names_no_change(becket, world, monkeypatch, rai
     """The return's check carries the deal's own price, rail and refundability (#3175)."""
     s, _ = becket
     _paid_dock(s, monkeypatch, rail, _website)
-    assert "return sent to the seller" in ds.ard_return_item("Tallbrook", "used", WORDS)
+    assert "return sent to the seller" in ds.ard_return_item("Brackwillow Desk Supply", "used", WORDS)
     s.maya.stamp()  # a report rests on a checkpoint
     out = s.maya.tmp("page.html")
     s.maya.run("report", "--deal", s.deals[-1].deal_id, "--html", out)
@@ -63,7 +63,7 @@ def test_a_return_needs_the_persons_words_naming_the_condition(becket, monkeypat
     s, _ = becket
     _paid_dock(s, monkeypatch, "fake", _website)
     for words in ("", "Please send it back.", "I have not used it, send it back."):
-        out = ds.ard_return_item("Tallbrook", "used", words)
+        out = ds.ard_return_item("Brackwillow Desk Supply", "used", words)
         assert out.startswith("REFUSED:") and "used" in out and "return sent" not in out, out
     assert not s.maya.notes(ds.buyer_b.RETURNED) and not s.maya.notes(ds.buyer_b.RETURN_SENT)
 
@@ -73,7 +73,7 @@ def test_a_held_check_leaves_the_recorded_terms_until_it_is_approved(becket, mon
     _paid_dock(s, monkeypatch, "fake", _website)
     deal = s.deals[-1]
     before = s.maya.deal_terms(deal.deal_id)["price"]
-    held = s.maya.check(deal.deal_id, "commit", "A different thing", before + 700, "Tallbrook",
+    held = s.maya.check(deal.deal_id, "commit", "A different thing", before + 700, "Brackwillow Desk Supply",
                         **_website(ds.BUYER, "tallbrook"))
     assert not held.get("proceed") and s.maya.deal_terms(deal.deal_id)["price"] == before
 

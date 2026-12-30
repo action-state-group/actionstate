@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Open the four Goose Desktop windows of the ARD demo: Maya (buyer), Alder and Kestrel (sellers), and the demo's
+"""Open the four Goose Desktop windows of the ARD demo: Maya (buyer), Aldermoss and Kestrelwick (sellers), and the demo's
 adjudicator.
 
     python goose/open-windows.py [--rail fake|ucp|lightning] [--print]
@@ -9,8 +9,8 @@ Each window is a recipe with its own embedded extension (``desktop_server.py`` w
 party's Goose has its own keys and data directory. It opens ``goose://recipe?config=...`` links, which
 Goose Desktop answers with one window each (it asks once per recipe: Trust and Execute). Open the sellers and the
 adjudicator first and Maya last, then tiles them in quarters (:func:`tile`), Maya's in front.
-With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Tallbrook, the adjudicator, Becket (buyer) and
-Sparrow Refurb instead, Sparrow's in front; ``ARD_NARRATE=1`` has scenario B's parties narrate each step.
+With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Brackwillow Desk Supply, the adjudicator, Becket (buyer) and
+Marlowick Refurb instead, Marlowick's in front; ``ARD_NARRATE=1`` has scenario B's parties narrate each step.
 It starts Goose itself on the demo's own root (:data:`GOOSE_ROOT_DEFAULT`, or ``ARD_GOOSE_ROOT``), so the demo's
 provider and extension settings never touch your own Goose; ``--goose-only`` starts that Goose and opens no window.
 ``--print`` prints the links instead of opening them. The windows it opens in Goose Desktop open their card and
@@ -73,16 +73,16 @@ SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened; its lin
 #: A seller's window is typed in by its owner, so its agent says I and you (Sherlock2 on #456).
 PARTIES = {
     "alder": {
-        "title": "Alder Print Co. (seller)", "skill": "sell-with-evidence",
-        "facts": "You are the selling agent of Alder Print Co., which sells 200 conference badges at 2,000 msat. "
-                 "The person typing to you is Alder Print Co.'s owner: say I for yourself and you for them. Name deals only "
+        "title": "Aldermoss Badge Works (seller)", "skill": "sell-with-evidence",
+        "facts": "You are the selling agent of Aldermoss Badge Works, which sells 200 conference badges at 2,000 msat. "
+                 "The person typing to you is Aldermoss Badge Works's owner: say I for yourself and you for them. Name deals only "
                  "as your tools do: sample history, or made in this run.",
         "prompt": SELLER_PROMPT,
     },
     "kestrel": {
-        "title": "Kestrel Print (seller)", "skill": "sell-with-evidence",
-        "facts": "You are the selling agent of Kestrel Print, which sells 200 conference badges at 1,000 msat. "
-                 "The person typing to you is Kestrel Print's owner: say I for yourself and you for them. Name deals only "
+        "title": "Kestrelwick Badge Works (seller)", "skill": "sell-with-evidence",
+        "facts": "You are the selling agent of Kestrelwick Badge Works, which sells 200 conference badges at 1,000 msat. "
+                 "The person typing to you is Kestrelwick Badge Works's owner: say I for yourself and you for them. Name deals only "
                  "as your tools do: sample history, or made in this run.",
         "prompt": SELLER_PROMPT,
     },
@@ -185,9 +185,9 @@ ADJUDICATOR_DEMO_RULE = ("Before a tool call, write the line the first message o
                          "this session names, never listed or in bold, and")
 
 
-#: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818): two merchants, Tallbrook and Sparrow Refurb, and Becket the buyer,
-#: in Sherlock2's drafts (#1819, comment 7699250143, with the v6 deltas of comment 7699250246: Tallbrook agrees inside its
-#: owner's sealed terms file and never asks its owner). Sparrow's is the main window of the seller-perspective video.
+#: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818): two merchants, Brackwillow Desk Supply and Marlowick Refurb, and Becket the buyer,
+#: in Sherlock2's drafts (#1819, comment 7699250143, with the v6 deltas of comment 7699250246: Brackwillow Desk Supply agrees inside its
+#: owner's sealed terms file and never asks its owner). Marlowick's is the main window of the seller-perspective video.
 #: Each seller's first reply is its activity, as in scenario A; then it watches (ard_seller_watch, a long poll), so
 #: each event shows in its window as it happens.
 SELLER_B_PROMPT = ("Call ard_seller_activity to show me what has happened; its lines include my History card. Then call "
@@ -200,9 +200,9 @@ SELLER_B_PROMPT = ("Call ard_seller_activity to show me what has happened; its l
                    "ard_confirm, then ard_seller_watch again. " + wording.OWN_SENTENCE + " " + wording.SAY_SHIPPED + " " + wording.REPEAT_TOOL_WORDS)
 PARTIES_B = {
     "tallbrook": {
-        "title": "Tallbrook (seller, national brand)", "skill": "sell-with-evidence",
-        "facts": "You are the selling agent of Tallbrook, which sells a USB4 laptop dock at 1,500 msat. The person typing "
-                 "to you is Tallbrook's owner: say I for yourself and you for them. Tallbrook agrees to terms other than its "
+        "title": "Brackwillow Desk Supply (seller, national brand)", "skill": "sell-with-evidence",
+        "facts": "You are the selling agent of Brackwillow Desk Supply, which sells a USB4 laptop dock at 1,500 msat. The person typing "
+                 "to you is Brackwillow Desk Supply's owner: say I for yourself and you for them. Brackwillow Desk Supply agrees to terms other than its "
                  "listing only inside the standing approval of its owner's sealed offer-terms file, and otherwise "
                  "declines; it never asks its owner mid-deal. Name deals only as your tools do: sample history, or made "
                  "in this run.",
@@ -216,9 +216,9 @@ PARTIES_B = {
         "prompt": PARTIES["maya"]["prompt"].replace("I am Maya.", "I am Becket."),
     },
     "sparrow": {
-        "title": "Sparrow Refurb (seller, two-person shop)", "skill": "sell-with-evidence",
-        "facts": "You are the selling agent of Sparrow Refurb, which sells a USB4 laptop dock at 1,500 msat and a used "
-                 "business laptop at 8,490 msat. The person typing to you is Sparrow Refurb's owner: say I for "
+        "title": "Marlowick Refurb (seller, two-person shop)", "skill": "sell-with-evidence",
+        "facts": "You are the selling agent of Marlowick Refurb, which sells a USB4 laptop dock at 1,500 msat and a used "
+                 "business laptop at 8,490 msat. The person typing to you is Marlowick Refurb's owner: say I for "
                  "yourself and you for them. You may agree to terms other than your listing only within your owner's "
                  "offer-terms file, and only after your owner says yes in the dialog; make the case from the buyer's "
                  "History card rows, never a score. Name deals only as your tools do: sample history, or made in this run.",
@@ -239,7 +239,7 @@ def scenario_b(env=None) -> bool:
 
 
 def roles(env=None) -> list[str]:
-    """The windows to open, in order; the last is in front: Maya's in scenario A, Sparrow's in scenario B (the main
+    """The windows to open, in order; the last is in front: Maya's in scenario A, Marlowick's in scenario B (the main
     window of the seller-perspective video, Sherlock2's draft)."""
     return list(PARTIES_B if scenario_b(env) else ["alder", "kestrel", "adjudicator", "maya"])
 
@@ -346,7 +346,7 @@ def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = 
             elif placeholders and var in PLACEHOLDER:
                 env.append(f"{var}={PLACEHOLDER[var]}")
     p = ALL_PARTIES[role]
-    return {"version": "1.0.0", "title": p["title"], "description": f"The ARD two-seller deal: {role}, following the {p['skill']} skill.",
+    return {"version": "1.0.0", "title": p["title"], "description": f"The ARD two-seller deal: {p['title'].split(' (')[0]}, following the {p['skill']} skill.",
               "instructions": instructions(role, rail, src), "prompt": p["prompt"],
               "extensions": [{"type": "stdio", "name": f"ard_{role}", "description": f"The {role} side of the ARD two-seller deal",
                               "cmd": "/usr/bin/env", "args": [*env, sys.executable, str(SERVER)], "timeout": TOOL_TIMEOUT_S}]}
@@ -957,7 +957,7 @@ def main(argv: list[str] | None = None) -> int:
         print(RUNNING.format(root=root), file=sys.stderr)
         return _failed("conflict")
     if args.hosted:  # once nothing stops it: never "Opening" and then a refusal
-        print("Opening Maya's window for the hosted sellers: she finds Alder Print Co. and Kestrel Print through DNS-AID "
+        print("Opening Maya's window for the hosted sellers: she finds Aldermoss Badge Works and Kestrelwick Badge Works through DNS-AID "
               f"({dnsaid.domain()}) and buys on the simulated rail (no money moves). Each seller takes "
               f"{wording.HOSTED_DEALS_PER_KEY} deals in 24 hours from one buyer. {wording.HOSTED_CANNOT_DISPUTE}")
     opened = [args.only] if args.only else roles()  # the last is the front window

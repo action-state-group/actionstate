@@ -9,7 +9,7 @@
     python testbed.py down                               # close the screens, reset, stop the witness
     python testbed.py env                                # the export lines for this testbed's witness
 
-The roles and their choices are in ``testbed.yaml``. The four agents (Alder and Kestrel, the sellers; Maya, the buyer;
+The roles and their choices are in ``testbed.yaml``. The four agents (Aldermoss and Kestrelwick, the sellers; Maya, the buyer;
 the adjudicator) each get a Goose Desktop window (``goose/open-windows.py``), or with ``agents: cli`` a goose command line session in a
 window of the testbed's tmux session (no Goose Desktop, no Terminal window; the way an agent with no screen runs it); the witness, the payment rail, the catalog
 stand-in and the countersigner, which run no agent, each get a window of the tmux session ``ard-testbed`` showing what the parties sent that role and got back (``watch.py``). ``up`` runs,
@@ -44,6 +44,7 @@ import yaml
 
 import r1
 import countersigner
+from cast import SELLERS
 import folders
 
 HERE = Path(__file__).resolve().parent
@@ -268,7 +269,7 @@ def open_screen(role: str, env: dict[str, str]) -> None:
     keep = ("ARD_HOME", "ARD_RAIL")  # the screens word the amounts and the catalog for the run's rail
     exports = "".join(f"export {k}={shlex.quote(env[k])}; " for k in keep if env.get(k))
     cmd = f"{exports}exec {shlex.quote(_python())} {shlex.quote(str(HERE / 'watch.py'))} {role}"
-    _new_window(TITLES.get(role, role.capitalize() + " (testbed)"), cmd, f"the {role} screen")
+    _new_window(TITLES.get(role, role_name(role) + " (testbed)"), cmd, f"the {role} screen")
 
 
 #: How long the pane of a failed command lives on after the command ends (:func:`_held`).
@@ -319,8 +320,18 @@ def by_hand(command: str) -> str:
     return re.sub(r"(^|&& )exec ", r"\1", command, count=1)
 
 
+def role_name(role: str) -> str:
+    """What a window of ``role`` is called: a seller by the first word of its label, not by its id."""
+    return SELLERS[role]["label"].split()[0] if role in SELLERS else role.capitalize()
+
+
+def said_name(role: str) -> str:
+    """``role`` inside a sentence: a seller by name, the others as the command line takes them."""
+    return role_name(role) if role in SELLERS else role
+
+
 def agent_window(role: str) -> str:
-    return role.capitalize() + " (agent)"
+    return role_name(role) + " (agent)"
 
 
 def _open_windows_module():
@@ -334,12 +345,17 @@ def _open_windows_module():
     return mod
 
 
+def _window_names(role: str) -> tuple[str, ...]:
+    """``role``'s window names: its own, and the id-made one a run from before actionstate#4281 may still hold."""
+    return tuple(dict.fromkeys((agent_window(role), role.capitalize() + " (agent)")))
+
+
 def agent_windows_open() -> set[str]:
     """The roles whose goose session still runs: a quit session ends its window (it is the window's only process), and one
     that failed leaves its window, dead, to be read (:func:`open_agents_cli`)."""
     run = _tmux("list-windows", "-t", f"={TMUX_SESSION}", "-F", "#{pane_dead}|#{window_name}")
     alive = {line.split("|", 1)[1] for line in run.stdout.splitlines() if line.startswith("0|")} if run.returncode == 0 else set()
-    return {role for role in AGENTS if agent_window(role) in alive}
+    return {role for role in AGENTS if alive.intersection(_window_names(role))}
 
 
 def _why_it_ended(role: str) -> str:
@@ -355,7 +371,8 @@ def close_agents() -> None:
     sessions that own them."""
     if shutil.which("tmux"):
         for role in AGENTS:
-            _tmux("kill-window", "-t", f"={TMUX_SESSION}:={agent_window(role)}")  # a role with no window: tmux says so, nothing else
+            for name in _window_names(role):
+                _tmux("kill-window", "-t", f"={TMUX_SESSION}:={name}")  # a role with no window: tmux says so, nothing else
 
 
 #: How long a goose session is given to stay up before the agents count as started: one that cannot start (the adapter
@@ -385,10 +402,10 @@ def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) ->
     gone = [role for role in todo if role not in agent_windows_open()]
     if gone:
         for role in gone:
-            say(f"the {role} goose session ended at start" + (f"; it printed:\n{why}" if (why := _why_it_ended(role)) else ""))
+            say(f"the {said_name(role)} goose session ended at start" + (f"; it printed:\n{why}" if (why := _why_it_ended(role)) else ""))
         say(f"To run one by hand in a terminal of your own:\n  {by_hand(commands[gone[0]])}")
         return 1
-    say(f"started the {', '.join(todo)} goose session{'s' if len(todo) > 1 else ''}")  # which ones, for a reopen
+    say(f"started the {', '.join(map(said_name, todo))} goose session{'s' if len(todo) > 1 else ''}")  # which ones, for a reopen
     # wrapped at words (a terminal breaks a long line mid-word, #736), but never inside the attach command, which is pasted
     text = textwrap.fill(
         f"the agents are goose sessions in tmux, one window each ({attach_command().replace(' ', chr(0))}; Ctrl-b n moves "

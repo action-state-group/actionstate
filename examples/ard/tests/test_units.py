@@ -76,7 +76,7 @@ def test_a_partys_own_card_says_its_own_side():
     # #715 item 3: the deal count never says "open" (the page uses it for an open deal and an open dispute); the
     # disputes sentence after it counts an open dispute as "still open"
     assert "open" not in open_.split(". Disputes")[0]
-    # a ruled deal the holder owed: Kestrel's own card after the ruling
+    # a ruled deal the holder owed: Kestrelwick's own card after the ruling
     assert screens.card_line(card(of=11, held=10, dnh=1, against=1), own=True) == (
         f"11 deals, 1 not met. {RECEIVED}1 (1 ruled against you).{TAKEN}")
     # several buckets, in the page's order and only the nonzero ones, grouped digits (#829, Sherlock2: "you" for {name})
@@ -111,10 +111,10 @@ def test_a_card_with_no_deals_has_its_own_sentence():
 
 
 def test_a_name_ending_in_a_period_gets_no_second_one():
-    # Steven's 2fa6abe run (#362): "Signed by Alder Print Co.." had a double period
-    assert screens.stop("Alder Print Co.") == "Alder Print Co." and screens.stop("Kestrel Print") == "Kestrel Print."
-    assert screens.signed_line("Alder Print Co.", "alder").startswith("Signed by Alder Print Co. These")
-    for line in (screens.signed_line("Alder Print Co.", "alder", witness_checked=True),):
+    # Steven's 2fa6abe run (#362): "Signed by Aldermoss Badge Works." had a double period
+    assert screens.stop("Acme Print Co.") == "Acme Print Co." and screens.stop("Kestrelwick Badge Works") == "Kestrelwick Badge Works."
+    assert screens.signed_line("Acme Print Co.", "alder").startswith("Signed by Acme Print Co. These")
+    for line in (screens.signed_line("Acme Print Co.", "alder", witness_checked=True),):
         assert ".." not in line, line
 
 
@@ -141,8 +141,8 @@ def test_a_second_buyer_sees_limit_from_the_card_alone():
 
 def test_no_line_a_person_reads_names_the_demo():
     lines = [screens.independence_line(), screens.WITNESS_LINE,
-             screens.DISPUTE_RAISED, screens.signed_line("Kestrel Print", "kestrel"),
-             screens.signed_line("Kestrel Print", "kestrel", True), screens.sample_note("kestrel"),
+             screens.DISPUTE_RAISED, screens.signed_line("Kestrelwick Badge Works", "kestrel"),
+             screens.signed_line("Kestrelwick Badge Works", "kestrel", True), screens.sample_note("kestrel"),
              adj.RULES_TEXT]
     assert not [s for s in lines if "demo" in s.lower()]
 
@@ -154,7 +154,7 @@ def test_our_own_witness_is_never_said_not_independent():
     assert "isn't independent" in screens.independence_line()  # the viewer's words (evidencebook#1780), not a copy kept here
     for line in (screens.WITNESS_LINE,):
         assert "independent" not in line and "operator" not in line
-    assert "independent" not in screens.signed_line("Kestrel Print", "kestrel", True)
+    assert "independent" not in screens.signed_line("Kestrelwick Badge Works", "kestrel", True)
 
 
 def test_the_delivery_record_in_words():
@@ -174,7 +174,7 @@ def test_a_history_input_carries_the_signed_card_and_no_words_of_the_demos_own()
     doc = {"records": [{"capsule_id": "c1"}], "disclosures": {"c1": {"agent_input": {}}},
            "extensions": {"x-standard-history/v0": {"as_of": {"anchor_time": "2026-11-25T10:00:00Z"}, "deals": [entry]}}}
     out = {"verdict": "VALID", "bundle_digest": hashlib.sha256(pages._canonical(doc).encode()).hexdigest()}
-    view = pages.owner_card_input(doc, out, name="Kestrel Print", built_at="2026-11-25T10:00:00Z", witnessed=None)
+    view = pages.owner_card_input(doc, out, name="Kestrelwick Badge Works", built_at="2026-11-25T10:00:00Z", witnessed=None)
     # the viewer words the status, the ruling and the term from the signed card itself: the input holds the card and no row
     assert view["reader"] == "owner" and view["page"] == "deals" and view["rows"] == [] and view["checks"] == []
     assert json.loads(view["machine"]["text"]) == doc and view["machine"]["verify"]["verdict"] == "VALID"
@@ -265,20 +265,20 @@ def test_a_case_reads_the_silent_sellers_own_record_from_the_buyers_held_copy(tm
     c = flow.case_view(case, names)
     assert c.row == "delivered" and c.answered == {"buyer": "2026-11-25T10:00:05Z"}
     assert c.deciding == ["Maya's statement on the delivery: not met",
-                          "Kestrel Print's own signed delivery record: 150 of 200 badges"]
+                          "Kestrelwick Badge Works's own signed delivery record: 150 of 200 badges"]
     lines = flow.case_lines(c, names)
-    assert ("  Kestrel Print: no answer yet (the records shown here come from "
+    assert ("  Kestrelwick Badge Works: no answer yet (the records shown here come from "
             "Maya's copy)") in lines
     c.signed.discard("seller")
-    assert "  Kestrel Print: no answer yet" in flow.case_lines(c, names)
+    assert "  Kestrelwick Badge Works: no answer yet" in flow.case_lines(c, names)
     assert not [x for x in lines if "demo" in x.lower()]
     # #1146: the silent seller's own statement, held by the buyer, stays the seller's and says whose copy it comes from
     case["answers"] = {"buyer": {"file": _answer(tmp_path, "buyer", [], [stmt]), "at": "2026-11-25T10:00:05Z"}}
     held = flow.case_view(case, names)
-    assert held.deciding == ["Kestrel Print's statement on the delivery (signed, from Maya's copy): not met"]
-    assert any("Kestrel Print: no answer yet" in x for x in flow.case_lines(held, names))
+    assert held.deciding == ["Kestrelwick Badge Works's statement on the delivery (signed, from Maya's copy): not met"]
+    assert any("Kestrelwick Badge Works: no answer yet" in x for x in flow.case_lines(held, names))
     c.ruling = {"against": "seller", "value": "not_met", "ruling": "ab" * 32}
-    assert flow.case_lines(c, names)[1] == "  ruling recorded: not met, against Kestrel Print (ruling abababab…)"
+    assert flow.case_lines(c, names)[1] == "  ruling recorded: not met, against Kestrelwick Badge Works (ruling abababab…)"
 
 
 def _pay_world(monkeypatch, check):
@@ -488,7 +488,7 @@ def test_the_unsent_drafts_cancel_says_unsent():
 
 def test_a_paused_payment_shows_and_seals_the_card(monkeypatch):
     # Sherlock2's ruling on evidencebook#890 (Option A): the card the answer is sealed with is on the screen, in full
-    card = "PAUSED FOR YOU\nPay 1,000 msat to Alder?"
+    card = "PAUSED FOR YOU\nPay 1,000 msat to Aldermoss?"
     calls, sealed, Rail, who = _pay_world(monkeypatch, {"proceed": False, "check_id": "c", "card": card})
     shown = []
     assert buyer.open_and_pay(None, who, "alder", "k", assessment("GO"), {}, Rail, "Pay?",
@@ -632,10 +632,10 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
     }
     for name, (findings, title, lines) in cases.items():
         held = limits.read({"verdict": "pause", "rules": _rules(*findings)}, limits.Limits(2000, 2000))
-        got_title, text = screens.hold_question("badges", 1000, held.limits, held.reasons, held.over_limit, "Alder")
+        got_title, text = screens.hold_question("badges", 1000, held.limits, held.reasons, held.over_limit, "Aldermoss")
         assert got_title == title, name
         body = text.split("\n")
-        assert body[0] == "badges from Alder for 1 sat. Nothing has been paid yet.", name
+        assert body[0] == "badges from Aldermoss for 1 sat. Nothing has been paid yet.", name
         assert body[1:-1] == lines, name  # every reason, each once, in capsulectl's words
         assert body[-1] == screens.HELD_FOOT == "Your answer is saved in your own records of this deal.", name
 
@@ -648,8 +648,8 @@ def test_the_reasons_layouts_first_price_takes_the_unit_of_the_figures_it_stands
     caps = [_cap("per_purchase", set_.per_order, 2000, "fail" if over != "7-day" else "pass"),
             _cap("7d", set_.weekly, 2000, "fail" if over != "per-order" else "pass")]
     held = limits.read({"verdict": "pause", "rules": _rules(*caps, NEW_MERCHANT, limit=set_.per_order, weekly=set_.weekly)}, set_)
-    _, text = screens.hold_question("badges", 2000, held.limits, held.reasons, held.over_limit, "Alder", None, held.compared)
-    assert text.startswith("badges from Alder for 2,000 msat. ")
+    _, text = screens.hold_question("badges", 2000, held.limits, held.reasons, held.over_limit, "Aldermoss", None, held.compared)
+    assert text.startswith("badges from Aldermoss for 2,000 msat. ")
 
 
 @pytest.mark.parametrize("limit, said, within", [(3000, "2 sat", "3 sat"), (2500, "2,000 msat", "2,500 msat")],
@@ -723,7 +723,7 @@ def test_a_held_order_names_the_limit_it_is_over_with_that_limits_own_figure():
 
     def hold(*findings, set_=both):
         held = limits.read({"verdict": "pause", "rules": _rules(*findings, limit=2000, weekly=5000)}, set_)
-        return held, screens.hold_question("badges", 3000, held.limits, held.reasons, held.over_limit, "Alder")
+        return held, screens.hold_question("badges", 3000, held.limits, held.reasons, held.over_limit, "Aldermoss")
     held, (title, text) = hold(order)
     assert held.limits == {"per_order": (2000, 3000)} and title == "This order goes over your per-order limit"
     assert "Your per-order limit: 2 sat" in text and "5 sat" not in text
@@ -893,7 +893,7 @@ def test_a_seller_agent_waits_for_the_minute_its_sample_deals_count_held(tmp_pat
     # flow's own clock only: a log line's time runs the words command, and waiting for a process sleeps too
     monkeypatch.setattr(flow, "time", SimpleNamespace(time=time.time, sleep=slept.append))
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
-    agent.home, agent.label, agent.log = tmp_path, "Kestrel Print", []
+    agent.home, agent.label, agent.log = tmp_path, "Kestrelwick Badge Works", []
     agent._lock = __import__("threading").Lock()
     agent.wait_sample_held()  # no seed file: no wait
     (tmp_path / HELD_FROM).write_text(str(int(time.time()) - 5))
@@ -971,7 +971,7 @@ def test_a_seed_whose_seller_worker_dies_says_so_and_writes_no_held_file(tmp_pat
 
 def test_a_sellers_card_says_its_first_deals_are_sample_history():
     from cast import SAMPLE_DEALS
-    for seller, label in (("alder", "Alder Print Co."), ("kestrel", "Kestrel Print")):
+    for seller, label in (("alder", "Aldermoss Badge Works"), ("kestrel", "Kestrelwick Badge Works")):
         for line in (screens.signed_line(label, seller), screens.signed_line(label, seller, True)):
             assert line.endswith(f"Its first {SAMPLE_DEALS[seller]} deals are sample history the operator made before "
                                  "this run.")
@@ -995,7 +995,7 @@ def test_a_sellers_own_note_names_the_deals_made_in_this_run(made, real, tail):
 
 
 def test_the_sellers_sample_histories_differ_and_neither_falls_below_the_packs_band_minimum():
-    """#317 (Steven's ruling): the two cards give a choice, a deeper history against a lower price; Kestrel keeps at
+    """#317 (Steven's ruling): the two cards give a choice, a deeper history against a lower price; Kestrelwick keeps at
     least the band-history row's k, so its 1,000 msat deal is not limited before deal 1."""
     import yaml
 
@@ -1109,9 +1109,9 @@ def test_the_history_page_is_written(monkeypatch, tmp_path):
             digest = hashlib.sha256(pages._canonical(doc).encode()).hexdigest()
             return {"verdict": "VALID", "witnesses": {"status": "withheld"}, "reader_witnesses": {"status": "pass"},
                     "bundle_digest": digest}
-    page = pages.card_page(P(), "Alder Print Co.", rail="simulated", seller=True)
+    page = pages.card_page(P(), "Aldermoss Badge Works", rail="simulated", seller=True)
     assert page.parent == tmp_path / "pages" and page.name.startswith("alder-history-")
-    assert "History · Alder Print Co." in page.read_text()
+    assert "History · Aldermoss Badge Works" in page.read_text()
 
 
 def test_the_demo_imports_no_python_receipt_module():
@@ -1528,25 +1528,25 @@ def test_neither_mode_draws_with_a_script_it_cannot_check(monkeypatch, tmp_path,
 
 
 def test_a_go_names_the_seller_s_open_disputes_from_its_card():
-    # Sherlock2 on #418 (2026-11-27): right after Maya disputed Kestrel, a bare GO read as if the dispute changed
+    # Sherlock2 on #418 (2026-11-27): right after Maya disputed Kestrelwick, a bare GO read as if the dispute changed
     # nothing; the line under it says the card's open count and that the pack only records it
-    assert screens.open_disputes_line("Kestrel Print", card(open_=1)) == (
-        f"Kestrel Print's card says: {RECEIVED}1 (1 still open).{TAKEN} This pack records open disputes but does not hold for "
+    assert screens.open_disputes_line("Kestrelwick Badge Works", card(open_=1)) == (
+        f"Kestrelwick Badge Works's card says: {RECEIVED}1 (1 still open).{TAKEN} This pack records open disputes but does not hold for "
         "them, since anyone can open one. A dispute decided against them would lower their limit, and a ruling "
         "against them that you hold would block buying from them for 180 days.")
-    assert screens.open_disputes_line("Kestrel Print", card(open_=2, against=1)).startswith(
-        f"Kestrel Print's card says: {RECEIVED}3 (1 ruled against them, 2 still open).{TAKEN} ")
+    assert screens.open_disputes_line("Kestrelwick Badge Works", card(open_=2, against=1)).startswith(
+        f"Kestrelwick Badge Works's card says: {RECEIVED}3 (1 ruled against them, 2 still open).{TAKEN} ")
     # a tally the page refuses is not counted here either; and a card with no dispute open has no line
     bad = card(open_=1)
     bad["disputes"]["received"].pop("by_forum")
-    assert screens.open_disputes_line("Kestrel Print", bad) == "" and screens.open_disputes_line("Kestrel Print", card(against=1)) == ""
+    assert screens.open_disputes_line("Kestrelwick Badge Works", bad) == "" and screens.open_disputes_line("Kestrelwick Badge Works", card(against=1)) == ""
     assert screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), buyer.Evidence("kestrel", card=card(against=1))
                                  ).startswith("Small orders only: a dispute about this seller was decided against them. Its card says: ")
     nocount = card(against=1)
     nocount["disputes"]["received"].pop("by_forum")
     assert screens.decision_line(assessment("LIMIT", ["disputes-against"]), buyer.Evidence("kestrel", card=nocount)).startswith(
         "Small orders only: a dispute about this seller was decided against them; this pack limits any lost dispute.")
-    assert screens.open_disputes_line("Alder Print Co.", card()) == ""
+    assert screens.open_disputes_line("Aldermoss Badge Works", card()) == ""
 
 
 def test_the_pack_only_records_an_open_dispute():
@@ -1643,7 +1643,7 @@ def test_the_held_wait_prints_nothing_to_the_servers_stdout(monkeypatch, tmp_pat
     monkeypatch.setattr(time, "sleep", lambda s: None)
     (tmp_path / HELD_FROM).write_text(str(int(time.time()) + 30))
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
-    agent.home, agent.label, agent.log = tmp_path, "Alder Print", []
+    agent.home, agent.label, agent.log = tmp_path, "Aldermoss Badge Works", []
     agent._lock = __import__("threading").Lock()
     agent.wait_sample_held()
     assert capsys.readouterr().out == ""  # a Goose window's server speaks MCP on stdout
@@ -1779,7 +1779,7 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
     of one either: buckets that do not add up to ``of``, no forum split, a bucket the page does not know, a total that is
     not a whole count (``True`` equals 1 in Python), and members of another shape."""
     good = card(of=3, held=3, against=2, open_=1)
-    assert wording.received_disputes(good, "Kestrel Print") == f"{RECEIVED}3 (2 ruled against Kestrel Print, 1 still open).{TAKEN}"
+    assert wording.received_disputes(good, "Kestrelwick Badge Works") == f"{RECEIVED}3 (2 ruled against Kestrelwick Badge Works, 1 still open).{TAKEN}"
     one = dict(of=1, held=1, against=1)
     for kw, broken in ((dict(of=3, held=3, against=2, open_=1), lambda c: c["disputes"]["received"].pop("by_forum")),
                        (dict(of=3, held=3, against=2, open_=1), lambda c: c["disputes"]["received"]["by_outcome"].update({"against": 1})),
@@ -1801,16 +1801,16 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
 def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it_and_the_no_line_has_no_counts():
     ruled = {"deal_id": "deal-0123456789abcdef", "adverse": True, "at": "2026-11-29T09:00:00Z"}
     ev = buyer.Evidence("kestrel", card=card(against=1), dealt=True)
-    assert "(1 ruled against Kestrel Print)" in screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
-    assert "ruled against Kestrel Print" not in screens.decision_line(
+    assert "(1 ruled against Kestrelwick Badge Works)" in screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
+    assert "ruled against Kestrelwick Badge Works" not in screens.decision_line(
         assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)  # #1095: the counts are on the card page
 
 
 def test_the_go_caution_words_the_card_as_its_history_line_does():
     """#936: the same holder's name, and the same counts on a card that may hold sample deals."""
-    named = screens.open_disputes_line("Kestrel Print", card(open_=1), "Kestrel Print")
-    assert wording.received_disputes(card(open_=1), "Kestrel Print") in named
-    assert wording.received_disputes(card(open_=1), "Kestrel Print") in screens.card_line(card(open_=1), holder="Kestrel Print")
+    named = screens.open_disputes_line("Kestrelwick Badge Works", card(open_=1), "Kestrelwick Badge Works")
+    assert wording.received_disputes(card(open_=1), "Kestrelwick Badge Works") in named
+    assert wording.received_disputes(card(open_=1), "Kestrelwick Badge Works") in screens.card_line(card(open_=1), holder="Kestrelwick Badge Works")
     assert wording.received_disputes(card(open_=1), None) in screens.card_line(card(open_=1), samples=(10, None))
 
 
@@ -1917,9 +1917,9 @@ def test_a_short_answer_of_the_words_command_is_not_kept(monkeypatch):
 
 def test_the_held_order_questions_first_price_takes_the_figures_unit():
     """A 2,000 msat order over a 1,500 msat limit reads in msat throughout, the first line too (#1783)."""
-    _, text = screens.hold_question("badges", 2000, {"per_order": (1500, 2000)}, [], True, "Alder")
+    _, text = screens.hold_question("badges", 2000, {"per_order": (1500, 2000)}, [], True, "Aldermoss")
     assert "for 2,000 msat" in text and "This order: 2,000 msat" in text and "1,500 msat" in text and " sat" not in text
-    _, text = screens.hold_question("badges", 2000, {"weekly": (1500, 2000)}, [], True, "Alder")
+    _, text = screens.hold_question("badges", 2000, {"weekly": (1500, 2000)}, [], True, "Aldermoss")
     assert "for 2,000 msat" in text and "With this order: 2,000 msat" in text and " sat" not in text
 
 

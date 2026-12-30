@@ -94,7 +94,7 @@ def test_the_page_is_drawn_from_the_adjudicators_copy_and_shows_the_ruling(world
     _entered(home, deal.deal_id, becket, "buyer", "sparrow")
     _entered(home, deal.deal_id, sparrow.p, "seller", "becket")  # the world's seller loop may have sent it already
     assert decided in cp.books_of(home, deal.deal_id, case["ruling"]["ruling"], tmp_path, decided)[0].read_text()
-    stops[0]()  # the seller loop writes into Sparrow's folder while it runs
+    stops[0]()  # the seller loop writes into Marlowick's folder while it runs
     for q in (becket, sparrow.p):
         shutil.rmtree(q.dir)  # the page needs nothing of a party's own folder
     page = cp.case_page(a, case)
@@ -151,7 +151,7 @@ def test_a_copy_that_does_not_verify_gives_way_to_the_other_sides(tmp_path, monk
     for side in ("buyer", "seller"):
         _copy(wire.path(tmp_path, adj.ADJUDICATOR, deal, f"book-{side}"), ["bb22"])
     monkeypatch.setattr(flow, "case_view", lambda raw, names: flow.Case(deal, "delivered"))
-    monkeypatch.setattr(flow, "case_names", lambda raw: {"buyer": "Maya", "seller": "Kestrel Print"})
+    monkeypatch.setattr(flow, "case_names", lambda raw: {"buyer": "Maya", "seller": "Kestrelwick Badge Works"})
     monkeypatch.setattr(flow, "ruling_lines", lambda view, names: ["ruled"])
     monkeypatch.setattr(cp.screens, "independence_line", lambda: "not independent")
     tried = []

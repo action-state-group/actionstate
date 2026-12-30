@@ -22,7 +22,7 @@ def test_a_failed_payment_is_on_the_page_and_the_card_counts_the_deal_undecided(
     _limit(becket, 100_000)
     key = sellers["tallbrook"].p.key_id
     thread, opening = bb.ask_offer(home, becket, "tallbrook", key, "dock-usb4", 1500, seconds=30)
-    agreed = bb.accept(home, becket, "tallbrook", key, thread, opening, _opening(1500, "Tallbrook"), seconds=30)
+    agreed = bb.accept(home, becket, "tallbrook", key, thread, opening, _opening(1500, "Brackwillow Desk Supply"), seconds=30)
     deal = bb.agreed_deal("tallbrook", key, agreed, rails.FakeRail.SEALED, becket.name)
 
     def fails(self, invoice):
@@ -30,7 +30,7 @@ def test_a_failed_payment_is_on_the_page_and_the_card_counts_the_deal_undecided(
 
     monkeypatch.setattr(rails.FakeRail, "pay_invoice", fails)
     with pytest.raises(rails.PaymentFailed):
-        bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Tallbrook", rails.FakeRail(), "Pay?", lambda q: "yes",
+        bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Brackwillow Desk Supply", rails.FakeRail(), "Pay?", lambda q: "yes",
                       simulated=True, payee={})
     # a checkpoint states its time to the minute and a card counts the deals agreed by then: wait out this minute
     time.sleep(61 - time.time() % 60)

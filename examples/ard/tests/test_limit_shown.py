@@ -63,7 +63,7 @@ def test_a_buyer_and_sellers_outside_the_demo_cast():
     """Any personal agent: the lines name no party and carry only the amounts they are given."""
     for line in (screens.limit_line(limits.Limits(750, 900), [5, 50, 500]), screens.limit_line(limits.Limits(), [5, 50, 500]),
                  screens.within_limit(600, limits.Limits(750, 900)), screens.within_limit(750, limits.Limits(750, 900))):
-        assert not any(n in line for n in ("Maya", "Alder", "Kestrel", "3,000", "badges"))
+        assert not any(n in line for n in ("Maya", "Aldermoss", "Kestrelwick", "3,000", "badges"))
     assert "under 5 msat, 50 msat or 500 msat" in screens.limit_line(limits.Limits(), [500, 5, 50])
 
 
@@ -221,8 +221,8 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
         "of": 1, "by_outcome": {"open": 1, "against": 0, "for": 0, "split": 0, "no_finding": 0, "withdrawn": 0, "of": 1},
         "by_forum": {"auto": 1, "network": 0, "rail": 0, "external": 0, "of": 1}}}}
     s = type("S", (), {})()
-    s.entries = [{"id": "kestrel", "name": "Kestrel Print", "commitment": {"key_id": "k"}, "offer": {"price_msat": 1000}},
-                 {"id": "alder", "name": "Alder Print Co.", "commitment": {"key_id": "k"}, "offer": {"price_msat": 2000}},
+    s.entries = [{"id": "kestrel", "name": "Kestrelwick Badge Works", "commitment": {"key_id": "k"}, "offer": {"price_msat": 1000}},
+                 {"id": "alder", "name": "Aldermoss Badge Works", "commitment": {"key_id": "k"}, "offer": {"price_msat": 2000}},
                  {"id": "third", "name": "Third Seller", "commitment": {"key_id": "k"}, "offer": {"price_msat": 3000}}]
     cards = {"kestrel": open1, "alder": {"outcomes": {}}, "third": open1}
     s.evidence = {e["id"]: buyer.Evidence(e["id"], card=cards[e["id"]]) for e in s.entries}
@@ -233,11 +233,11 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
     monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: f"{a.verdict}: line")
     out = ds.ard_assess()
-    assert "Kestrel Print's card says: Disputes received from other parties, across all counted deals: 1 (1 still open)." in out
+    assert "Kestrelwick Badge Works's card says: Disputes received from other parties, across all counted deals: 1 (1 still open)." in out
     lines = out.splitlines()
-    k = next(i for i, line in enumerate(lines) if line.strip().startswith("Kestrel Print ") and "GO: line" in line)
-    assert lines[k + 1].strip().startswith("Kestrel Print's card says: Disputes received")
-    assert "Alder Print Co. has" not in out and "Third Seller has" not in out
+    k = next(i for i, line in enumerate(lines) if line.strip().startswith("Kestrelwick Badge Works ") and "GO: line" in line)
+    assert lines[k + 1].strip().startswith("Kestrelwick Badge Works's card says: Disputes received")
+    assert "Aldermoss Badge Works has" not in out and "Third Seller has" not in out
 
 
 @pytest.mark.parametrize("limit,want", [(limits.Limits(2000, 4500), "Your spending limits: 2,000 msat for any one order; 4,500 msat in total over 7 days"),
@@ -516,11 +516,11 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
     assert "agent.log" not in out
     # #932: her own Don't buy is an answer, not a refusal: the reply starts with the hold's sentence, no status word
     assert out.startswith(screens.HELD_NOT_APPROVED + " You chose Don't buy, so nothing was "
-                          "sent to Alder Print Co.\n" + ds.HELD_REASONS) and "REFUSED" not in out  # one period after "Co." (the hand run of #415)
+                          "sent to Aldermoss Badge Works.\n" + ds.HELD_REASONS) and "REFUSED" not in out  # one period after "Co." (the hand run of #415)
     assert "over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order" in out.lower()  # on its own line, capitalised
     # #591: the refusal has Maya say each reason on its own line, as the dialog listed it, then the sentence on its own line
     lines = "\n".join([ds.HELD_REASONS] + screens.reason_lines(held.reasons))
-    assert ("\n" + lines + "\nSay if you want to order from Alder Print Co. again, or choose the other seller.") in out
+    assert ("\n" + lines + "\nSay if you want to order from Aldermoss Badge Works again, or choose the other seller.") in out
     assert len(held.reasons) == 3 and "No earlier payment to this merchant from this profile" in lines
     assert "in one statement" not in out  # the old instruction made the agent leave the reasons out
     assert "Nothing was paid." not in out  # the hold's own sentence says it: not twice (Sherlock2 on #590)
@@ -543,7 +543,7 @@ def test_a_declined_payment_no_rule_held_is_told_as_a_statement_and_the_next_cal
     import desktop_server as ds
 
     out, _ = _held_pay(monkeypatch, ds.NO, hold=False)
-    assert "agent.log" not in out and 'Say if you want to order from Alder Print Co. again, or choose the other seller.' in out
+    assert "agent.log" not in out and 'Say if you want to order from Aldermoss Badge Works again, or choose the other seller.' in out
     assert "\nNothing was paid. Say if" in out and "Tell the person" not in out  # no hold, no reasons to list
     assert "?" not in out and "confirm with her first" not in out
     again = ds.ard_pay("alder")
@@ -556,7 +556,7 @@ def test_an_unanswered_dialog_retries_through_the_dialog_not_a_chat_question(mon
     import desktop_server as ds
 
     out, _ = _held_pay(monkeypatch, ds.NO_ANSWER, hold=hold)
-    assert "Say if you want to order from Alder Print Co. again, or choose the other seller." in out
+    assert "Say if you want to order from Aldermoss Badge Works again, or choose the other seller." in out
     assert ("Nothing was paid. Say if" in out) == (not hold)
     assert "call ard_pay again" not in out
     assert "confirm with her first" not in out and "Ask Maya" not in out
@@ -642,7 +642,7 @@ def test_the_other_seller_is_offered_after_a_declined_payment_only_when_it_is_a_
     import desktop_server as ds
 
     out, _ = _held_pay(monkeypatch, getattr(ds, how), hold=hold, other=other)
-    again = "Say if you want to order from Alder Print Co. again"
+    again = "Say if you want to order from Aldermoss Badge Works again"
     assert (f"{again}, or choose the other seller." in out) == offered
     assert (f"{again}." in out) == (not offered)
     assert "other seller" not in out.replace(", or choose the other seller", "") or offered

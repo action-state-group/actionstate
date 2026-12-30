@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A card's sample deals are said one way everywhere (#814, #816), and two tool texts (#813, #818).
 
-#816: Maya's chat said "11 deals, 1 didn't go as agreed" for Kestrel's card while her received card page said 1 deal,
+#816: Maya's chat said "11 deals, 1 didn't go as agreed" for Kestrelwick's card while her received card page said 1 deal,
 1 not met, plus 10 sample deals. Both count the card's own totals and add the page's one sample line (Sherlock's ruling
 on evidencebook#2422: samples are labelled, never subtracted); ``pages.real_counts`` (the seed's held-from time and the held
 count) decides for both whether the line says how many they are.
@@ -83,7 +83,7 @@ def test_the_reported_eleven_deal_card_counts_the_cards_totals_and_names_its_sam
         f"11 deals, 1 didn't go as agreed (10 of these 11 deals are sample data; {TAIL}. "
         "Disputes received from other parties, across all counted deals: 1 (1 ruled against them). " + wording.DISPUTES_TAKEN_IN_ONLY)
     # the name the page gives the holder, or "them" (#829)
-    assert screens.card_line(card(), samples=(10, real), holder="Kestrel Print").endswith("1 (1 ruled against Kestrel Print). " + wording.DISPUTES_TAKEN_IN_ONLY)
+    assert screens.card_line(card(), samples=(10, real), holder="Kestrelwick Badge Works").endswith("1 (1 ruled against Kestrelwick Badge Works). " + wording.DISPUTES_TAKEN_IN_ONLY)
 
 
 def test_a_card_that_cannot_be_split_keeps_its_totals_and_says_only_that_it_may_hold_samples():
@@ -188,7 +188,7 @@ def _history(monkeypatch, tmp_path, entry, marker=str(T - 3600), deals=(), keys=
 
 
 def test_marys_chat_counts_a_seeded_sellers_card_as_her_page_does(monkeypatch, tmp_path):
-    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"})
+    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works"})
     assert f"History card: 11 deals, 1 didn't go as agreed (10 of these 11 deals are sample data; {TAIL}." in out, out
     assert "across all counted deals: 1 (1 ruled against them)." in out, out  # no deal of hers ties a name to the key
 
@@ -200,7 +200,7 @@ def test_marys_chat_counts_a_hosted_card_that_still_holds_the_samples_as_its_pag
     monkeypatch.delenv(dnsaid.ENV_DOMAIN, raising=False)
     monkeypatch.setattr(link, "hosted", lambda me, seller: True)
     monkeypatch.setitem(globals(), "card", lambda base=card: {**base(), "window": {"all": True}})  # the card still holds them
-    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print", "hosted": True}, sellers="hosted")
+    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works", "hosted": True}, sellers="hosted")
     assert f"History card: 11 deals, 1 didn't go as agreed {MAY}." in out, out
     assert "guests' deals" not in out and "These are the seller's own counts." in out and "Not final yet" in out, out
 
@@ -230,7 +230,7 @@ def test_the_terminal_run_prints_a_hosted_card_as_the_chat_does(monkeypatch, cap
     monkeypatch.setattr(screens, "decision_line", lambda *a: "GO")
     run = demo.Script.__new__(demo.Script)
     run.home, run.maya, run.pack, run.keys = tmp_path, object(), None, {"kestrel": SAMPLE_KEY}
-    run.entries = [{"id": "kestrel", "name": "Kestrel Print", "hosted": True, "offer": {"price_msat": 1}}]
+    run.entries = [{"id": "kestrel", "name": "Kestrelwick Badge Works", "hosted": True, "offer": {"price_msat": 1}}]
     run.assess("step")
     out = capsys.readouterr().out
     assert ("may include sample data" in out) is hidden, out
@@ -240,22 +240,22 @@ def test_the_terminal_run_prints_a_hosted_card_as_the_chat_does(monkeypatch, cap
 
 def test_marys_chat_names_the_holder_when_her_deal_ties_the_name_to_the_signing_key(monkeypatch, tmp_path):
     deal = types.SimpleNamespace(seller="kestrel", seller_key=SAMPLE_KEY)  # pages.received_holder_name's rule (#829)
-    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, deals=[deal])
+    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works"}, deals=[deal])
     assert f"1 (1 ruled against {pages.seller_label('kestrel')})." in out, out
     # the page names no holder of a card with a second signing key: neither does the chat
-    two = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, deals=[deal], keys=(SAMPLE_KEY, "another key"))
+    two = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works"}, deals=[deal], keys=(SAMPLE_KEY, "another key"))
     assert "ruled against them" in two and "sample data" not in two, two  # and no samples counted, as the page counts none
     other = types.SimpleNamespace(seller="kestrel", seller_key="someone else")
-    assert "ruled against them" in _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, deals=[other])
+    assert "ruled against them" in _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works"}, deals=[other])
 
 
 def test_marys_chat_names_no_number_of_samples_for_a_card_older_than_the_seeds_held_from_time(monkeypatch, tmp_path):
-    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, marker=str(T + 60))
+    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works"}, marker=str(T + 60))
     assert f"History card: 11 deals, 1 didn't go as agreed {MAY}." in out, out
 
 
 def test_a_sellers_one_undecided_deal_beside_its_samples_says_it_is_not_final():
-    # #1084: Kestrel shipped 150 of 200, no dispute yet: the sample deals are not decided deals of its own
+    # #1084: Kestrelwick shipped 150 of 200, no dispute yet: the sample deals are not decided deals of its own
     c = card(of=11, held=10, dnh=0, against=0, undecided=1)
     assert screens.card_line(c, own=True, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
         "1 deal, not final yet "
@@ -263,7 +263,7 @@ def test_a_sellers_one_undecided_deal_beside_its_samples_says_it_is_not_final():
 
 
 def test_a_hosted_sellers_card_keeps_todays_count(monkeypatch, tmp_path):
-    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print", "hosted": True})
+    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works", "hosted": True})
     assert "History card: 11 deals, 1 didn't go as agreed." in out and "sample data" not in out
 
 
@@ -338,7 +338,7 @@ def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_check
     out = ds.ard_open_card_page("kestrel")
     assert out.startswith("REFUSED") and "call ard_show_history first" in out
     ev.read = types.SimpleNamespace(signer=SAMPLE_KEY, file=tmp_path / "c.json")  # the later ard_show_history checked it
-    assert ds.ard_open_card_page("kestrel") == "Kestrel Print's History card page opened in the browser."
+    assert ds.ard_open_card_page("kestrel") == "Kestrelwick Badge Works's History card page opened in the browser."
     doc = " ".join(ds.ard_open_card_page.__doc__.split())
     assert "once more" in doc and "at most once in one answer" in doc and "make no further call for that card" in doc and "other card they asked for is still opened" in doc
     assert "say only \"That card's page can't be opened right now.\"" in doc  # Codex round 3, Sherlock2's words
@@ -354,20 +354,20 @@ def test_a_fetched_card_opens_with_the_page_line_alone(monkeypatch, tmp_path):
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: tmp_path / "p.html")
     monkeypatch.setattr(pages, "open_page", lambda path: True)
-    assert ds.ard_open_card_page("kestrel") == "Kestrel Print's History card page opened in the browser."
+    assert ds.ard_open_card_page("kestrel") == "Kestrelwick Badge Works's History card page opened in the browser."
 
 
 # -- PR 825's hand run, P3 2: the sample deals are said once ---------------------------------------------
 
 def test_marys_card_says_its_sample_deals_once(monkeypatch, tmp_path):
-    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"})
+    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works"})
     assert out.count("sample data") == 1 and "Its first 10 deals" not in out, out
     assert "These are the seller's own counts." in out
 
 
 def test_a_hosted_card_of_another_deployment_claims_no_sample_deals(monkeypatch, tmp_path):
     """The sellers here are not this demo's own hosted ones (a local run), so this demo made no samples for the card."""
-    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print", "hosted": True})
+    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrelwick Badge Works", "hosted": True})
     assert "sample" not in out and "guests' deals" not in out and "Not final yet" in out, out
 
 
@@ -393,7 +393,7 @@ def test_one_sellers_card_refused_does_not_keep_the_others_page_from_opening(mon
     monkeypatch.setattr(pages, "received_card_page", lambda *a, **kw: "page.html")
     monkeypatch.setattr(pages, "open_page", lambda path: True)
     assert ds.ard_open_card_page("kestrel").startswith("REFUSED")
-    assert ds.ard_open_card_page("alder") == "Alder Print Co.'s History card page opened in the browser."
+    assert ds.ard_open_card_page("alder") == "Aldermoss Badge Works's History card page opened in the browser."
 
 
 def test_a_window_with_no_search_answers_a_card_page_request_with_the_next_step(monkeypatch):

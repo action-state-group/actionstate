@@ -64,7 +64,7 @@ def test_find_then_buy_places_a_simulated_order_after_a_yes(desk, monkeypatch):
     monkeypatch.setenv("ARD_APPROVAL", "none")
     monkeypatch.setenv("ARD_RAIL", "ucp")
     shown = desk.ard_ucp_find("badges")
-    assert "Kestrel" in shown and "Alder" in shown and "simulated" in shown
+    assert "Kestrelwick" in shown and "Aldermoss" in shown and "simulated" in shown
     out = desk.ard_ucp_buy("kestrel", 2)
     assert "Ordered 2" in out and "matches this purchase" in out and "demo sellers" in out and "simulated" in out
     assert len(_ep(desk, "kestrel").checkout._orders) == 1
@@ -141,11 +141,11 @@ def test_an_order_of_unknown_state_keeps_its_whole_warning(desk, monkeypatch):
     from ucp import demo
 
     def lost(*a, **k):
-        raise demo.Refused(order_unknown=True, message="An order with Kestrel Print may have been placed, and it cannot be taken back here: " + "x" * 500
-                           + " {detail}. Check with Kestrel Print before ordering again.")
+        raise demo.Refused(order_unknown=True, message="An order with Kestrelwick Badge Works may have been placed, and it cannot be taken back here: " + "x" * 500
+                           + " {detail}. Check with Kestrelwick Badge Works before ordering again.")
     monkeypatch.setattr(desk._ucp(), "buy", lost)
     out = desk.ard_ucp_buy("kestrel", 1)
-    assert "may have been placed" in out and "Check with Kestrel Print" in out
+    assert "may have been placed" in out and "Check with Kestrelwick Badge Works" in out
     again = desk.ard_ucp_buy("kestrel", 1)
     assert again.startswith("REFUSED:") and "Search first" in again  # not bought twice from this search
 
@@ -177,7 +177,7 @@ def test_a_seller_whose_window_is_closed_is_left_out_and_never_ordered_from(desk
     monkeypatch.setenv("ARD_APPROVAL", "none")
     monkeypatch.setattr(desk, "_window_running", lambda entry, strict=False: entry["id"] != "kestrel")
     shown = desk.ard_ucp_find("badges")
-    assert "Kestrel Print: the seller's window is not running" in shown and "Alder" in shown and "simulated" in shown
+    assert "Kestrelwick Badge Works: the seller's window is not running" in shown and "Aldermoss" in shown and "simulated" in shown
     out = desk.ard_ucp_buy("kestrel", 2)  # #2648: the closed window is what is said, not a tool to call
     assert out.startswith("REFUSED:") and "window is not running" in out and "ard_" not in out
     assert not _ep(desk, "kestrel").checkout._orders

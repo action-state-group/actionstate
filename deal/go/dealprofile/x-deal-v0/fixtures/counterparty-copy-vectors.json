@@ -139,7 +139,7 @@
               "digest_alg": "SHA-256",
               "digest": "9fb28b21e4a911135a04afda8c1d3b9fcf6c367c685a92212bb12510d234e643"
             },
-            "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+            "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
             "materiality": "predicate",
             "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
             "valid_until": "2026-10-09T11:30:00Z",
@@ -166,7 +166,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "ac4e3f85549bfa3c790de86c03f0fbf94b000db9245be5ee80c2da2b032149b9"
+              "digest": "cc005ef9f75014844b9c15991d953566ebca7785606f9e44f103a2da467ecd38"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -191,7 +191,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "10f60c661f82348004ec59e58e58c41f0edce6bd8093375628a934ac0fda2293"
+              "digest": "b2989ffb7eaa8a273d16f5b400394a77f6275a9dbcf864f174334e8fb2c03c55"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -203,13 +203,13 @@
                 "rel": "about",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "10f60c661f82348004ec59e58e58c41f0edce6bd8093375628a934ac0fda2293"
+                "digest": "b2989ffb7eaa8a273d16f5b400394a77f6275a9dbcf864f174334e8fb2c03c55"
               },
               {
                 "rel": "authorized_by",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "ac4e3f85549bfa3c790de86c03f0fbf94b000db9245be5ee80c2da2b032149b9"
+                "digest": "cc005ef9f75014844b9c15991d953566ebca7785606f9e44f103a2da467ecd38"
               }
             ]
           },
@@ -227,7 +227,7 @@
             "evaluation_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "ac4e3f85549bfa3c790de86c03f0fbf94b000db9245be5ee80c2da2b032149b9"
+              "digest": "cc005ef9f75014844b9c15991d953566ebca7785606f9e44f103a2da467ecd38"
             }
           }
         },
@@ -240,7 +240,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "981fac1922a2d95dffe192897da360ef92161d27e0c2c90eed9df353c9322a65"
+            "digest": "c697e75fa841a2af79e4793d77afb2a0fa6ea3ef6d680f3b8ac85827a7695343"
           },
           "chain_root": {
             "type": "record",
@@ -268,7 +268,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "5e698ad99c76e1aa97575ee907e1f1b15cde3a0b5aba793fe7ce77ad650312e5"
+            "digest": "b4f945bb4feb62805fe461ed20d7f2755e44b34efb4f1b49021ff460aaa45bdb"
           },
           "chain_root": {
             "type": "record",
@@ -280,7 +280,7 @@
               "rel": "checks",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "5e698ad99c76e1aa97575ee907e1f1b15cde3a0b5aba793fe7ce77ad650312e5"
+              "digest": "b4f945bb4feb62805fe461ed20d7f2755e44b34efb4f1b49021ff460aaa45bdb"
             }
           ],
           "body": {
@@ -290,13 +290,13 @@
             "judge": {
               "kind": "rules"
             },
-            "proposed_action_digest": "5e698ad99c76e1aa97575ee907e1f1b15cde3a0b5aba793fe7ce77ad650312e5",
+            "proposed_action_digest": "b4f945bb4feb62805fe461ed20d7f2755e44b34efb4f1b49021ff460aaa45bdb",
             "task_authority_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
               "digest": "9fb28b21e4a911135a04afda8c1d3b9fcf6c367c685a92212bb12510d234e643"
             },
-            "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+            "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
             "materiality": "predicate",
             "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
             "valid_until": "2026-10-09T11:30:00Z",
@@ -321,7 +321,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "a025c3a4dd4c1203b8673b2da192bd579bbe8fcb3f3a7e9c98f28399b318b83e"
+            "digest": "0d0639afecf91bc6f4eecc2d915749f5be7e0f3be2c98d6d614cf513fd3b3923"
           },
           "chain_root": {
             "type": "record",
@@ -333,7 +333,7 @@
               "rel": "authorized_by",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "a025c3a4dd4c1203b8673b2da192bd579bbe8fcb3f3a7e9c98f28399b318b83e"
+              "digest": "0d0639afecf91bc6f4eecc2d915749f5be7e0f3be2c98d6d614cf513fd3b3923"
             }
           ],
           "body": {
@@ -343,7 +343,7 @@
             "evaluation_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "a025c3a4dd4c1203b8673b2da192bd579bbe8fcb3f3a7e9c98f28399b318b83e"
+              "digest": "0d0639afecf91bc6f4eecc2d915749f5be7e0f3be2c98d6d614cf513fd3b3923"
             },
             "authority_basis": [
               {
@@ -366,7 +366,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "30e9b722c58403b8da69edc35e238ef5eabdd3a60a24175744b5e008dbf7f6dc"
+            "digest": "99c6b0d5a0d985ff55bddbcd5eb1aad79096ede31df67e6d99cc0b8063ccf3a8"
           },
           "chain_root": {
             "type": "record",
@@ -379,7 +379,7 @@
             "proposed_action_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "5e698ad99c76e1aa97575ee907e1f1b15cde3a0b5aba793fe7ce77ad650312e5"
+              "digest": "b4f945bb4feb62805fe461ed20d7f2755e44b34efb4f1b49021ff460aaa45bdb"
             },
             "observed_at": "2026-10-09T10:16:00Z",
             "content_commitment": "6eadc13a75392e0b646c256371ceaeb0eb5501edd5153228c8ea0faac8d664e2"
@@ -394,7 +394,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "0481602cb44917dc3c35ba981d54a9e4a4dff6db6e5d51558245d907a9e7f444"
+            "digest": "0e6c9de1495a1fbb649449e928fb90593c542dea17fdd899a508fc9d10f90ed3"
           },
           "chain_root": {
             "type": "record",
@@ -421,7 +421,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "86633bfb125c815b64c233ed2a1dc357168bdb771d2fd9fea65647516bc1369f"
+            "digest": "def6a915e6dfbfd1cd3e15c3e9b2c9eab184ef5cc745fb3da447029444b1e8ce"
           },
           "chain_root": {
             "type": "record",
@@ -433,7 +433,7 @@
               "rel": "checks",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "86633bfb125c815b64c233ed2a1dc357168bdb771d2fd9fea65647516bc1369f"
+              "digest": "def6a915e6dfbfd1cd3e15c3e9b2c9eab184ef5cc745fb3da447029444b1e8ce"
             }
           ],
           "body": {
@@ -443,13 +443,13 @@
             "judge": {
               "kind": "rules"
             },
-            "proposed_action_digest": "86633bfb125c815b64c233ed2a1dc357168bdb771d2fd9fea65647516bc1369f",
+            "proposed_action_digest": "def6a915e6dfbfd1cd3e15c3e9b2c9eab184ef5cc745fb3da447029444b1e8ce",
             "task_authority_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
               "digest": "9fb28b21e4a911135a04afda8c1d3b9fcf6c367c685a92212bb12510d234e643"
             },
-            "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+            "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
             "materiality": "predicate",
             "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
             "valid_until": "2026-10-09T11:30:00Z",
@@ -474,7 +474,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "cfc686c24641eb2465a0f542319bf3756798aca920d1a7b9fc8eb8ad808a5abd"
+            "digest": "f4d420b6da5c18c172eda2a7f0abeca9b04a3bc843ec625e4e88a06ebd30cbfd"
           },
           "chain_root": {
             "type": "record",
@@ -486,7 +486,7 @@
               "rel": "authorized_by",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "cfc686c24641eb2465a0f542319bf3756798aca920d1a7b9fc8eb8ad808a5abd"
+              "digest": "f4d420b6da5c18c172eda2a7f0abeca9b04a3bc843ec625e4e88a06ebd30cbfd"
             }
           ],
           "body": {
@@ -503,7 +503,7 @@
             "evaluation_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "cfc686c24641eb2465a0f542319bf3756798aca920d1a7b9fc8eb8ad808a5abd"
+              "digest": "f4d420b6da5c18c172eda2a7f0abeca9b04a3bc843ec625e4e88a06ebd30cbfd"
             },
             "authority_basis": [
               {
@@ -526,7 +526,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "7b2c26b6694d059d52d4562bb4816ca63733c6acdeb74c48a0b2bf15ce2adb07"
+            "digest": "72717beea02f935e5cdd99a781b137f26f9cfc812adaa3adfb9f00b3abf00f0a"
           },
           "chain_root": {
             "type": "record",
@@ -555,7 +555,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "8e541ff70be8c77407f0d26c469df8bfabd1677d959703f2a847d31a18bbf3ef"
+            "digest": "8e17e7b40311e23b8fa1bf6f22472eaebfc3be1d2a7b64dfe09c5b497a853f57"
           },
           "chain_root": {
             "type": "record",
@@ -567,7 +567,7 @@
               "rel": "checks",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "8e541ff70be8c77407f0d26c469df8bfabd1677d959703f2a847d31a18bbf3ef"
+              "digest": "8e17e7b40311e23b8fa1bf6f22472eaebfc3be1d2a7b64dfe09c5b497a853f57"
             }
           ],
           "body": {
@@ -577,13 +577,13 @@
             "judge": {
               "kind": "rules"
             },
-            "proposed_action_digest": "8e541ff70be8c77407f0d26c469df8bfabd1677d959703f2a847d31a18bbf3ef",
+            "proposed_action_digest": "8e17e7b40311e23b8fa1bf6f22472eaebfc3be1d2a7b64dfe09c5b497a853f57",
             "task_authority_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
               "digest": "9fb28b21e4a911135a04afda8c1d3b9fcf6c367c685a92212bb12510d234e643"
             },
-            "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+            "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
             "materiality": "predicate",
             "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
             "valid_until": "2026-10-09T11:30:00Z",
@@ -608,7 +608,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "7885da15491f142507d875c2ea6b2f820289e1417e64257585cdd7bb53a1502c"
+            "digest": "f48a8be823fb028c46204c27ddbe669e5cadabe9e2153dbead54c0a7c0b1eab7"
           },
           "chain_root": {
             "type": "record",
@@ -634,7 +634,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "df944e42c3042e8e3d907be125fd876570563f4ff137e5c6a6fc26d44eab71f7"
+              "digest": "c5e9a224d96a92fff188165ebed9c990d8613c8701cd2e6bb03d801004becd58"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -646,7 +646,7 @@
                 "rel": "outcome",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "df944e42c3042e8e3d907be125fd876570563f4ff137e5c6a6fc26d44eab71f7"
+                "digest": "c5e9a224d96a92fff188165ebed9c990d8613c8701cd2e6bb03d801004becd58"
               }
             ]
           },
@@ -668,7 +668,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "c537366d48c54bc124d70ad83322433610126d00e8fa9ac7a1467726789518ec"
+              "digest": "1f242cf309056cac7d9c36a1fd1f25d4fd48d12db63ad6008da003b0b4a848ec"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -680,13 +680,13 @@
                 "rel": "about",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "10f60c661f82348004ec59e58e58c41f0edce6bd8093375628a934ac0fda2293"
+                "digest": "b2989ffb7eaa8a273d16f5b400394a77f6275a9dbcf864f174334e8fb2c03c55"
               },
               {
                 "rel": "confirms",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "c537366d48c54bc124d70ad83322433610126d00e8fa9ac7a1467726789518ec"
+                "digest": "1f242cf309056cac7d9c36a1fd1f25d4fd48d12db63ad6008da003b0b4a848ec"
               }
             ]
           },
@@ -706,7 +706,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "c0625867c41fcaad0eb545b44b0abad0875ab703511cfe12f52b3d9fb7e89127"
+              "digest": "47a18a245af40bd1f0a504331b05f4644d6aacff613c7f2ac813fc38ada6eb35"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -718,7 +718,7 @@
                 "rel": "confirms",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "c537366d48c54bc124d70ad83322433610126d00e8fa9ac7a1467726789518ec"
+                "digest": "1f242cf309056cac7d9c36a1fd1f25d4fd48d12db63ad6008da003b0b4a848ec"
               }
             ]
           },
@@ -953,7 +953,7 @@
               "digest_alg": "SHA-256",
               "digest": "b2937d9164065a47fee433d5540645e2ca2761c2eb984f3645872aa7b17ec920"
             },
-            "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+            "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
             "materiality": "predicate",
             "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
             "valid_until": "2026-10-09T11:30:00Z",
@@ -978,7 +978,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "43964411351269be9fb4138f96382b34921fcaf83e7ee713dcf84b405da67968"
+            "digest": "2fdd9d7625c3736b924a115f260d0e97a48ce3b28dd35097d941dbb8e8944b16"
           },
           "chain_root": {
             "type": "record",
@@ -990,7 +990,7 @@
               "rel": "approves",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "43964411351269be9fb4138f96382b34921fcaf83e7ee713dcf84b405da67968"
+              "digest": "2fdd9d7625c3736b924a115f260d0e97a48ce3b28dd35097d941dbb8e8944b16"
             }
           ],
           "body": {
@@ -1010,7 +1010,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "8322d195447246ba5094a765058374eeec320fde45746146fe1cc9a703d209e8"
+            "digest": "492349b609767617885154a6617e077abd09d51e66c127f747d83afa552a393e"
           },
           "chain_root": {
             "type": "record",
@@ -1042,7 +1042,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "d9126cb710e5122d92f902b5ebaf17a035fdfc1d5049210b5daca74714fa60d3"
+            "digest": "5da079458dda537e02ef28ca170c18052f5fb267ad35ce93054922bbf8dbd0e5"
           },
           "chain_root": {
             "type": "record",
@@ -1069,7 +1069,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "69156da20f1a61a1cbe77f4e05f12eda34f3f5951e937864edb21dc3b3c68ae1"
+            "digest": "b3eb9f223c42caf9347677f643062cf169a4ed3e51a7693d5c2d311780769cab"
           },
           "chain_root": {
             "type": "record",
@@ -1081,7 +1081,7 @@
               "rel": "checks",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "69156da20f1a61a1cbe77f4e05f12eda34f3f5951e937864edb21dc3b3c68ae1"
+              "digest": "b3eb9f223c42caf9347677f643062cf169a4ed3e51a7693d5c2d311780769cab"
             }
           ],
           "body": {
@@ -1099,13 +1099,13 @@
             "judge": {
               "kind": "rules"
             },
-            "proposed_action_digest": "69156da20f1a61a1cbe77f4e05f12eda34f3f5951e937864edb21dc3b3c68ae1",
+            "proposed_action_digest": "b3eb9f223c42caf9347677f643062cf169a4ed3e51a7693d5c2d311780769cab",
             "task_authority_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
               "digest": "b2937d9164065a47fee433d5540645e2ca2761c2eb984f3645872aa7b17ec920"
             },
-            "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+            "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
             "materiality": "predicate",
             "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
             "valid_until": "2026-10-09T11:30:00Z",
@@ -1132,7 +1132,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "25b2e7001fd5872035c1cfdc81bd4e5cf5b76b8637bf1af05f8f36afa15ede80"
+              "digest": "1ed0db1aaecdb0d33128faeca00b6d526cdca717621b4098f4b7c46fe69d6f5d"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -1161,7 +1161,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "b67e36130b01c577b6ace288de46f76124c2e2ed54605e037aa130ab6e6d81a1"
+            "digest": "b339b438ae5b66e1c12ffafac91a72ba68606501c07b3705d5869afd3e743510"
           },
           "chain_root": {
             "type": "record",
@@ -1188,7 +1188,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "305d50b8fd5a3743e587aeed8ca0cde2066eee252ff3c70a7e2f8e4ab4f6e7e3"
+            "digest": "ae41a846391a621a77f6dca38774b6f0f3c29021649c9610685bc7d4759ad830"
           },
           "chain_root": {
             "type": "record",
@@ -1200,7 +1200,7 @@
               "rel": "checks",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "305d50b8fd5a3743e587aeed8ca0cde2066eee252ff3c70a7e2f8e4ab4f6e7e3"
+              "digest": "ae41a846391a621a77f6dca38774b6f0f3c29021649c9610685bc7d4759ad830"
             }
           ],
           "body": {
@@ -1218,13 +1218,13 @@
             "judge": {
               "kind": "rules"
             },
-            "proposed_action_digest": "305d50b8fd5a3743e587aeed8ca0cde2066eee252ff3c70a7e2f8e4ab4f6e7e3",
+            "proposed_action_digest": "ae41a846391a621a77f6dca38774b6f0f3c29021649c9610685bc7d4759ad830",
             "task_authority_ref": {
               "type": "record",
               "digest_alg": "SHA-256",
               "digest": "b2937d9164065a47fee433d5540645e2ca2761c2eb984f3645872aa7b17ec920"
             },
-            "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+            "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
             "materiality": "predicate",
             "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
             "valid_until": "2026-10-09T11:30:00Z",
@@ -1249,7 +1249,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "d5d335530e32bd3a04d6aebaf166fd4c9b2ff11c57148b0067b925cb24c49680"
+            "digest": "e87b57bdd92cb5c44bac1ce6d6becb6f04e516e9c7fe0dd5bd62c363a7ffb58e"
           },
           "chain_root": {
             "type": "record",
@@ -1281,7 +1281,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "211b9193224f4112e8c8b680e0bd7a3d007bd88a5248fcd84fcd6d65bc3cfffc"
+              "digest": "c7e35e0ea82526b7ae67bfe6c0075f416489198ea4a707fae5362771d016b72e"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -1293,7 +1293,7 @@
                 "rel": "outcome",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "211b9193224f4112e8c8b680e0bd7a3d007bd88a5248fcd84fcd6d65bc3cfffc"
+                "digest": "c7e35e0ea82526b7ae67bfe6c0075f416489198ea4a707fae5362771d016b72e"
               }
             ]
           },
@@ -1322,7 +1322,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "ba60ef415b62c1c94e7faccad570dfb56a9ec3384dd95c6bfc6614ab5733a609"
+              "digest": "f8c6121cb96e1c3344359d7795f6d79eaa3f9e5f95ea370c58139f1d258a3516"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -1340,7 +1340,7 @@
                 "rel": "confirms",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "ba60ef415b62c1c94e7faccad570dfb56a9ec3384dd95c6bfc6614ab5733a609"
+                "digest": "f8c6121cb96e1c3344359d7795f6d79eaa3f9e5f95ea370c58139f1d258a3516"
               }
             ]
           },
@@ -1360,7 +1360,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "7441e51a60237b4e82be94cfdbcd0a6322977bf24e1f3b9897c9f3a7f5389d70"
+              "digest": "a8605a5cbf80af82228657d533b759b1739c8f6bce439250f83a3aa77d273b51"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -1372,7 +1372,7 @@
                 "rel": "confirms",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "ba60ef415b62c1c94e7faccad570dfb56a9ec3384dd95c6bfc6614ab5733a609"
+                "digest": "f8c6121cb96e1c3344359d7795f6d79eaa3f9e5f95ea370c58139f1d258a3516"
               }
             ]
           },
@@ -1607,7 +1607,7 @@
               "digest_alg": "SHA-256",
               "digest": "1ffa8b63745dccafc4e2e98ef9800640125c36b8f27cb719073591ba457336ff"
             },
-            "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+            "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
             "materiality": "predicate",
             "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
             "valid_until": "2026-10-09T11:30:00Z",
@@ -1632,7 +1632,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "7a509a8eb8f837bd56f258490c0e41a1c73b9bca3e3a681453b4ef7f5c7a7467"
+            "digest": "055196ba60898ef61ef785b39334eabf9e1a9a92596b8be5f47056d42763946a"
           },
           "chain_root": {
             "type": "record",
@@ -1644,7 +1644,7 @@
               "rel": "approves",
               "type": "record",
               "digest_alg": "SHA-256",
-              "digest": "7a509a8eb8f837bd56f258490c0e41a1c73b9bca3e3a681453b4ef7f5c7a7467"
+              "digest": "055196ba60898ef61ef785b39334eabf9e1a9a92596b8be5f47056d42763946a"
             }
           ],
           "body": {
@@ -1664,7 +1664,7 @@
           "prev": {
             "type": "record",
             "digest_alg": "SHA-256",
-            "digest": "ff2c40b260137c70b7425d7fd43cf6e14e1d928648f259a73c55c77c4a54eb87"
+            "digest": "53afb39dd023e377840d16ed6514f7c6ee09ad5d7a456a6eca4faab75703553c"
           },
           "chain_root": {
             "type": "record",
@@ -1698,7 +1698,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "6cdea1563133dafbb7b502a605057fe6d8d0836540759b6ba880ffcaad34ff35"
+              "digest": "d5069befe01716429b39da557baf6935f92df38ffda5e9833f8c5b3781ec8e10"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -1710,7 +1710,7 @@
                 "rel": "outcome",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "6cdea1563133dafbb7b502a605057fe6d8d0836540759b6ba880ffcaad34ff35"
+                "digest": "d5069befe01716429b39da557baf6935f92df38ffda5e9833f8c5b3781ec8e10"
               }
             ]
           },
@@ -1730,7 +1730,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "fe714eb3ba61db3f7992c8da062094e2c638e89f064473e9b2fb3f1eed306b50"
+              "digest": "a95af5f32de782a73846cd5acd5fc9d020434d48d5a8eef18bf9ffe517c3762a"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -1748,7 +1748,7 @@
                 "rel": "confirms",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "fe714eb3ba61db3f7992c8da062094e2c638e89f064473e9b2fb3f1eed306b50"
+                "digest": "a95af5f32de782a73846cd5acd5fc9d020434d48d5a8eef18bf9ffe517c3762a"
               }
             ]
           },
@@ -1768,7 +1768,7 @@
             "prev": {
               "type": "deal-record",
               "digest_alg": "SHA-256",
-              "digest": "5ee5cdf70f5492467d8c208c7c9ee1d6fd1a1191c40805dcc92c8d268145a0f9"
+              "digest": "e6443868ebcca942d3bffe6fafb715e079f873af54b393ab02405fe8dce45803"
             },
             "baseline_ref": {
               "type": "deal-record",
@@ -1780,7 +1780,7 @@
                 "rel": "confirms",
                 "type": "deal-record",
                 "digest_alg": "SHA-256",
-                "digest": "fe714eb3ba61db3f7992c8da062094e2c638e89f064473e9b2fb3f1eed306b50"
+                "digest": "a95af5f32de782a73846cd5acd5fc9d020434d48d5a8eef18bf9ffe517c3762a"
               }
             ]
           },

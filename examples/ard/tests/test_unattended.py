@@ -292,20 +292,20 @@ def test_two_ruling_steps_at_once_seal_once(home, monkeypatch):
 
 
 def test_the_ruling_and_why_in_sherlock2s_words():
-    names = {"buyer": "Maya", "seller": "Kestrel Print"}
+    names = {"buyer": "Maya", "seller": "Kestrelwick Badge Works"}
     c = flow.Case(DEAL, "delivered", ruling={"ruling": "r" * 64, "value": "not_met", "against": "seller",
                                              "decided_by": "rec-1"},
                   decision=DECISIVE, observed={"rec-1": "150 of 200 badges"})
     assert flow.ruling_lines(c, names)[0] == (
-        "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met (its record "
-        "says 150 of 200 badges shipped). Against Kestrel Print. Either side may challenge it within 7 days. A challenge is "
+        "Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met (its record "
+        "says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side may challenge it within 7 days. A challenge is "
         "recorded beside the ruling and never replaces it.")
     waiting = flow.ruling_lines(flow.Case(DEAL, "delivered"), names)
     assert waiting[0].startswith("Not ruled yet: ")
 
 
 def test_the_adjudicators_window_names_a_row_in_words_never_by_its_id():  # #487
-    names = {"buyer": "Maya", "seller": "Kestrel Print"}
+    names = {"buyer": "Maya", "seller": "Kestrelwick Badge Works"}
     ruling = {"ruling": "r" * 64, "value": "not_met", "against": "seller", "decided_by": "rec-1"}
     for row, words in (("delivered", "the delivery"), ("paid_as_agreed", "the payment"), ("x_row", screens.UNKNOWN_ROW)):
         c = flow.Case(DEAL, row, ruling=ruling, decision=DECISIVE, observed={"rec-1": "150 of 200 badges"})
@@ -332,11 +332,11 @@ def test_the_adjudicator_window_has_no_ruling_tool_and_its_case_tool_seals_nothi
     assert not p.calls  # it neither checked nor sealed anything
 
 
-RULED = ("Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met (its record "
-         "says 150 of 200 badges shipped). Against Kestrel Print. Either side may challenge it within 7 days. A challenge is "
+RULED = ("Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met (its record "
+         "says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side may challenge it within 7 days. A challenge is "
          "recorded beside the ruling and never replaces it.")
-BOOKS = ["Maya's statement on the delivery: not met", "Kestrel Print's own signed delivery record: 150 of 200 badges",
-         "Kestrel Print's statement on the delivery: not met"]
+BOOKS = ["Maya's statement on the delivery: not met", "Kestrelwick Badge Works's own signed delivery record: 150 of 200 badges",
+         "Kestrelwick Badge Works's statement on the delivery: not met"]
 
 
 def view(home, monkeypatch, check: dict, rule: bool = True, answers=("buyer", "seller")):
