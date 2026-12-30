@@ -1,0 +1,505 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// The cart and the order of a stock WooCommerce shop, through its public Store
+// API, and the comparison of both with the check the person approved
+// (actionstate#4340). This file holds everything that is WooCommerce's. There
+// is no general POST: a POST goes to one of the two addresses below, at a test
+// shop only.
+const (
+	wooCart     = "/wp-json/wc/store/v1/cart"
+	wooAddItem  = wooCart + "/add-item"
+	wooCheckout = "/wp-json/wc/store/v1/checkout"
+	wooOrder    = "/wp-json/wc/store/v1/order/"
+	// wooTestMethod is the one payment method this tool ever names: only a
+	// test shop that moves no money offers it.
+	wooTestMethod = "simulated_test"
+	// shopCompareSource is the source of our own comparison: this tool
+	// compared, not the shop.
+	shopCompareSource = "order_compare"
+	shopSKUCondition  = "shop_sku"
+)
+
+// What `deal shop order` answers. shopNotOrdered is said only when no order
+// request was sent.
+const (
+	shopPlaced     = "placed_and_paid"
+	shopDifferent  = "different"
+	shopNotPaid    = "not_paid_yet"
+	shopRefused    = "refused_by_shop"
+	shopUnknown    = "unknown"
+	shopNotOrdered = "not_ordered"
+)
+
+// wooDoc is what is read of a Store API cart, checkout answer, order or error.
+type wooDoc struct {
+	Code   string    `json:"code"`
+	ID     int64     `json:"id"`
+	Items  []wooLine `json:"items"`
+	Status string    `json:"-"`
+	Totals struct {
+		Price    string `json:"total_price"`
+		Currency string `json:"currency_code"`
+		Decimals *int   `json:"currency_minor_unit"`
+	} `json:"totals"`
+	OrderID     int64  `json:"order_id"`
+	OrderKey    string `json:"order_key"`
+	OrderNumber string `json:"order_number"`
+	Billing     struct {
+		Email string `json:"email"`
+	} `json:"billing_address"`
+	Payment *struct {
+		Status string `json:"payment_status"`
+	} `json:"payment_result"`
+}
+
+type wooLine struct {
+	ID        int64             `json:"id"`
+	Name      string            `json:"name"`
+	SKU       string            `json:"sku"`
+	Quantity  float64           `json:"quantity"`
+	Variation []json.RawMessage `json:"variation"`
+	Prices    struct {
+		Price string `json:"price"`
+	} `json:"prices"`
+}
+
+func readWoo(a *shopAnswer) (*wooDoc, error) {
+	d := &wooDoc{}
+	if err := json.Unmarshal(a.body, d); err != nil {
+		return nil, fmt.Errorf("answer %d of the shop cannot be read as its Store API's", a.N)
+	}
+	// An error's data is a member "status" of another kind, so an order's is
+	// read by itself.
+	var st struct {
+		Status any `json:"status"`
+	}
+	_ = json.Unmarshal(a.body, &st)
+	d.Status, _ = st.Status.(string)
+	return d, nil
+}
+
+// approvedOrder is what the person approved, read from the sealed check.
+type approvedOrder struct {
+	currency, item, sku string
+	amount, quantity    int64
+}
+
+func approvedIn(cb *xdealv1.CheckBody) (approvedOrder, error) {
+	var a approvedOrder
+	if cb.AmountMinor != nil {
+		a.amount = *cb.AmountMinor
+	}
+	if a.currency = cb.Currency; cb.Terms != nil {
+		a.currency = cli.FirstNonEmpty(a.currency, cb.Terms.Currency)
+		a.item, a.sku = cb.Terms.Item, cb.Terms.Conditions[shopSKUCondition]
+		if cb.Terms.Quantity != nil {
+			a.quantity = *cb.Terms.Quantity
+		}
+	}
+	if cb.AmountMinor == nil || a.currency == "" || a.item == "" || a.sku == "" || a.quantity == 0 {
+		return a, cli.InputError("this check does not say enough to compare an order with: it needs the amount, and in its terms the currency, item, quantity and conditions." + shopSKUCondition + " (the article number), as deal shop cart printed them. Run deal check again with them")
+	}
+	return a, nil
+}
+
+// shopPart is one compared part: same, different or missing.
+type shopPart struct {
+	Part     string `json:"part"`
+	Result   string `json:"result"`
+	Approved string `json:"approved"`
+	Shop     string `json:"shop"`
+}
+
+func shopPartsSame(parts []shopPart) bool {
+	return !slices.ContainsFunc(parts, func(p shopPart) bool { return p.Result != "same" })
+}
+
+// skuPattern is the article numbers that can be compared. The Store API sends
+// them through WordPress's typography, which turns `--` or `12x8` into a sign
+// outside this set, so two numbers it made alike are both refused.
+var skuPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+
+// plainSigns undoes what WordPress's typography (wptexturize) does to a name:
+// the cart's name went through it and the order's did not. Both sides are
+// folded, so it does not matter which one did.
+var plainSigns = strings.NewReplacer(
+	"\u2018", "'", "\u2019", "'", "\u2032", "'", "\u201c", `"`, "\u201d", `"`, "\u2033", `"`, "``", `"`, "''", `"`,
+	"\u2026", "...", "\u2122", "(tm)", "\u00d7", "x",
+	"\u2014", "-", "\u2013", "-", "---", "-", "--", "-", "\u00a0", " ")
+
+func plainName(s string) string {
+	return strings.Join(strings.Fields(plainSigns.Replace(html.UnescapeString(s))), " ")
+}
+
+// compareShop compares a cart or an order with the approval, in five parts.
+func compareShop(d *wooDoc, want approvedOrder) []shopPart {
+	part := func(name, approved, shop string, same bool) shopPart {
+		p := shopPart{Part: name, Result: "different", Approved: approved, Shop: shop}
+		if shop == "" {
+			p.Result = "missing"
+		} else if same {
+			p.Result = "same"
+		}
+		return p
+	}
+	var line wooLine
+	if len(d.Items) == 1 && len(d.Items[0].Variation) == 0 {
+		line = d.Items[0]
+	}
+	name, sku := html.UnescapeString(line.Name), html.UnescapeString(line.SKU)
+	quantity := ""
+	if line.Quantity != 0 {
+		quantity = strconv.FormatFloat(line.Quantity, 'f', -1, 64)
+	}
+	// Amounts compare only in the currency's own smallest unit.
+	total := d.Totals.Price
+	scale, known := dealprofile.MinorUnits(d.Totals.Currency)
+	inUnit := known && d.Totals.Decimals != nil && *d.Totals.Decimals == scale
+	parts := []shopPart{
+		part("currency", want.currency, d.Totals.Currency, d.Totals.Currency == want.currency),
+		part("total", strconv.FormatInt(want.amount, 10), total, inUnit && total == strconv.FormatInt(want.amount, 10)),
+		part("item", want.item, name, plainName(line.Name) == plainName(want.item) && !strings.ContainsAny(name, "<>")),
+		part("article_number", want.sku, sku, sku == want.sku && skuPattern.MatchString(sku)),
+		part("quantity", strconv.FormatInt(want.quantity, 10), quantity, quantity == strconv.FormatInt(want.quantity, 10)),
+	}
+	if len(d.Items) > 1 || len(d.Items) == 1 && len(d.Items[0].Variation) > 0 {
+		for i := range parts[2:] {
+			parts[2+i].Result, parts[2+i].Shop = "different", fmt.Sprintf("%d lines, or a product with a choice of its own", len(d.Items))
+		}
+	}
+	return parts
+}
+
+// shopOrderState is order-CHECK.json, written before the order request goes
+// out: from then on this check sends no other. N is the number its answer gets.
+type shopOrderState struct {
+	N     int    `json:"n"`
+	Check string `json:"check"`
+	At    string `json:"at"`
+}
+
+func readShopOrder(path string) (st shopOrderState, err error) {
+	raw, err := os.ReadFile(path)
+	if err == nil {
+		err = json.Unmarshal(raw, &st)
+	}
+	if err == nil && st.N < 1 {
+		err = errors.New("no answer number")
+	}
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		err = fmt.Errorf("the state of the order in %s cannot be read, so whether an order went out is not known: %w", filepath.Base(path), err)
+	}
+	return st, err
+}
+
+// shopOrderInput is order.json: who the order is for, and nothing about how it
+// is paid.
+type shopOrderInput struct {
+	Billing  shopPostal `json:"billing_address"`
+	Shipping shopPostal `json:"shipping_address"`
+}
+
+type shopPostal map[string]string
+
+// shopAddressNames are the Store API's own address members. An email goes with
+// the billing address only.
+var shopAddressNames = []string{"first_name", "last_name", "company", "address_1", "address_2", "city", "state", "postcode", "country", "phone", "email"}
+
+func readShopOrderInput(path string) (*shopOrderInput, error) {
+	if path == "" {
+		return nil, cli.InputError("--input is required: a file with billing_address and shipping_address, as the shop's Store API names them")
+	}
+	raw, err := cli.ReadInput(path)
+	if err != nil {
+		return nil, err
+	}
+	in := &shopOrderInput{}
+	if err := cli.DecodeJSONAs("--input", raw, in); err != nil {
+		return nil, cli.Hint(cli.ErrInput, err.Error()+". It holds billing_address and shipping_address only: this tool never takes a payment method or payment data")
+	}
+	if in.Billing["email"] == "" || len(in.Shipping) == 0 || in.Shipping["email"] != "" {
+		return nil, cli.InputError("--input needs billing_address, with the email the order is under, and shipping_address, which has none")
+	}
+	for _, a := range []shopPostal{in.Billing, in.Shipping} {
+		for name, v := range a {
+			if !slices.Contains(shopAddressNames, name) || xdealv1.CardLike(v) {
+				return nil, cli.InputError("--input holds more than an address (" + name + "): this tool never takes a payment method or payment data")
+			}
+		}
+	}
+	return in, nil
+}
+
+// shopBuy is one `deal shop order` run: the folder, its deal and the check.
+type shopBuy struct {
+	s      *dealSession
+	h      *shopHold
+	events []sealedEvent
+	check  string
+	want   approvedOrder
+	in     *shopOrderInput
+}
+
+// mayOrder is whether this check may have an order: everything here is read on
+// this device, and no request is made.
+func (b *shopBuy) mayOrder(ctx context.Context) error {
+	no := func(why string) error { return cli.InputError("no order was sent: " + why) }
+	if !b.h.test() {
+		return no(b.h.Origin + " is not a test shop, and this tool orders at a test shop on this machine only")
+	}
+	d, err := b.s.v1DealOf(ctx, b.h.Deal)
+	if err != nil {
+		return err
+	}
+	if d == nil {
+		return no("deal " + b.h.Deal + " is not here")
+	}
+	offer, err := b.s.offerByDigest(ctx, d.OfferDigest)
+	if err != nil {
+		return err
+	}
+	if offer == nil {
+		return no("the deal's offer is not held here")
+	}
+	if prop, ok := proposeOf(offer.Record); !ok || !dealapi.IsTestPayment(prop) {
+		return no("the deal's offer does not say its payment is a test (terms.conditions.test_payment: yes)")
+	}
+	st, err := b.s.dealStore(ctx)
+	if err != nil {
+		return err
+	}
+	cb, err := st.CheckRecord(ctx, b.h.Deal, b.check)
+	if err != nil {
+		return libErr(err)
+	}
+	i := slices.IndexFunc(b.events, func(se sealedEvent) bool { return se.Digest == b.check && se.Event.Snapshot != nil })
+	switch {
+	case cb.Action != "pay":
+		return no("the check is not a pay check")
+	case cb.PaymentRef != "":
+		return no("the check names an order that exists already (" + cb.PaymentRef + "), and an approval for it cannot make a new one")
+	case i < 0 || b.events[i].Event.Snapshot.Who == nil || !sameShopHost(b.events[i].Event.Snapshot.Who.Domain, b.h.Origin):
+		return no("the check's who.domain is not this folder's shop, " + shopHost(b.h.Origin))
+	}
+	if b.want, err = approvedIn(cb); err != nil {
+		return err
+	}
+	send, err := st.SendOf(ctx, b.h.Deal, b.check)
+	if err != nil {
+		return err
+	}
+	if send == nil {
+		return no("the payment is not recorded as sent yet. Run deal settle --sent first")
+	}
+	var ref struct {
+		Origin string `json:"origin"`
+	}
+	_ = json.Unmarshal(send.RefJSON, &ref)
+	switch {
+	case send.Leg != "":
+		return no("this check's payment is closed already: a new order needs a new check")
+	case send.Reverses != "":
+		return no("this check's payment is a refund")
+	case send.RefType != merchantOrderType || send.Ref != "" || ref.Origin != b.h.Origin:
+		return no("the payment was not sent as " + merchantOrderType + " with --payment-ref-origin " + b.h.Origin + " and no order number")
+	case send.AmountMinor != b.want.amount || send.Currency != b.want.currency:
+		return no("the payment sent is not the amount of the check")
+	}
+	if mark, err := os.ReadFile(b.h.goFile(b.check)); err != nil || len(mark) == 0 {
+		return no("deal settle --sent did not give the go for this order (it only finished an earlier record, or could not mark this folder). The payment counts as in flight: tell the person, and ask how to go on")
+	}
+	return nil
+}
+
+// run places the order once and says what became of it. A check leads to one
+// order request at most, whatever stops in between: the state file is written
+// before the request, and its presence alone ends the right to send one.
+func (b *shopBuy) run(ctx context.Context) (map[string]any, error) {
+	statePath := filepath.Join(b.h.dir, "order-"+b.check+".json")
+	state, err := readShopOrder(statePath)
+	if errors.Is(err, os.ErrNotExist) {
+		cart, err := b.ask(ctx, shopTypeCart, wooCart, nil, 0)
+		if err != nil {
+			return nil, err
+		}
+		doc, err := readWoo(cart.shopAnswer)
+		if err != nil {
+			return nil, err
+		}
+		if cart.Status != 200 {
+			return nil, fmt.Errorf("the shop did not give its cart (HTTP %d %s): no order was sent", cart.Status, wooCode(doc))
+		}
+		if parts := compareShop(doc, b.want); !shopPartsSame(parts) {
+			return b.result(shopNotOrdered, "", parts), nil
+		}
+		if state.N, err = b.h.nextNumber(); err != nil {
+			return nil, err
+		}
+		state.Check, state.At = b.check, cli.Clock().UTC().Format(time.RFC3339)
+		raw, err := json.Marshal(state)
+		if err != nil {
+			return nil, err
+		}
+		if err := writeShopFile(statePath, raw); err != nil {
+			return nil, err
+		}
+		shopStop("order state written")
+		body := map[string]any{"billing_address": b.in.Billing, "shipping_address": b.in.Shipping,
+			"payment_method": wooTestMethod, "expected_total": strconv.FormatInt(b.want.amount, 10)}
+		// A lost or refused answer is `unknown` below, as on any later run.
+		if _, err := b.ask(ctx, shopTypeOrder, wooCheckout, body, state.N); err != nil && fileThere(b.h.dir, state.N) {
+			return nil, err
+		}
+	} else if err != nil {
+		return nil, err
+	}
+	placed, err := b.h.readAnswer(state.N)
+	if err != nil || placed.Method != "POST" || placed.Address != b.h.Origin+wooCheckout {
+		return b.result(shopUnknown, "", nil), nil
+	}
+	return b.follow(ctx, placed)
+}
+
+func fileThere(dir string, n int) bool {
+	_, err := os.Stat(filepath.Join(dir, strconv.Itoa(n)+shopAnswerExt))
+	return err == nil
+}
+
+// follow reads the order back and compares it: what became of the payment, and
+// whether the order is the one approved.
+func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (map[string]any, error) {
+	doc, err := readWoo(placed)
+	if err != nil {
+		return b.result(shopUnknown, "", nil), nil
+	}
+	// The only refusals that come before the shop could have made an order.
+	if placed.Status == 409 && doc.Code == "woocommerce_rest_checkout_total_mismatch" ||
+		placed.Status == 400 && (doc.Code == "rest_missing_callback_param" || doc.Code == "rest_invalid_param") {
+		return b.result(shopRefused, "", nil), nil
+	}
+	if placed.Status/100 != 2 || doc.OrderID == 0 || doc.OrderKey == "" {
+		return b.result(shopUnknown, "", nil), nil
+	}
+	number := cli.FirstNonEmpty(doc.OrderNumber, strconv.FormatInt(doc.OrderID, 10))
+	if !strings.EqualFold(doc.Billing.Email, b.in.Billing["email"]) {
+		return nil, cli.InputError("--input names another email than the one the order was placed under: give the same file again")
+	}
+	q := url.Values{"key": {doc.OrderKey}, "billing_email": {b.in.Billing["email"]}}
+	back, err := b.ask(ctx, shopTypeOrder, wooOrder+strconv.FormatInt(doc.OrderID, 10)+"?"+q.Encode(), nil, 0)
+	if back == nil {
+		return b.result(shopUnknown, number, nil), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	order, err := readWoo(back.shopAnswer)
+	if err != nil || back.Status != 200 || order.ID != doc.OrderID {
+		return b.result(shopUnknown, number, nil), nil
+	}
+	parts := compareShop(order, b.want)
+	if err := b.sealComparison(ctx, number, back.N, parts); err != nil {
+		return nil, err
+	}
+	switch {
+	case !shopPartsSame(parts):
+		return b.result(shopDifferent, number, parts), nil
+	case doc.Payment != nil && doc.Payment.Status == "success" && (order.Status == "processing" || order.Status == "completed"):
+		return b.result(shopPlaced, number, parts), nil
+	}
+	return b.result(shopNotPaid, number, parts), nil
+}
+
+// ask is the folder's ask, with the answer sealed in the deal.
+func (b *shopBuy) ask(ctx context.Context, kind, path string, body any, n int) (*shopReply, error) {
+	r, err := b.h.ask(ctx, kind, b.h.Origin+path, body, n)
+	if err != nil {
+		return nil, err
+	}
+	b.events, _, err = b.s.sealShopAnswers(ctx, b.h, b.events)
+	return r, err
+}
+
+// sealComparison seals what this tool compared, once for the same finding. It
+// says how each part came out and no value: the values stand in the check and in
+// the shop's answer, and digits here would be read as private ones by the share
+// gate, which would then refuse the deal's every copy.
+func (b *shopBuy) sealComparison(ctx context.Context, number string, answer int, parts []shopPart) error {
+	i := slices.IndexFunc(b.events, func(se sealedEvent) bool { return se.Digest == b.check && se.Event.Snapshot != nil })
+	found := make([]string, len(parts))
+	for j, p := range parts {
+		found[j] = p.Part + " " + p.Result
+	}
+	about := fmt.Sprintf("order %s as the shop sent it to this tool, compared with the check of step %d", number, b.events[i].Event.N)
+	detail := strings.Join(found, ", ")
+	if slices.ContainsFunc(b.events, func(se sealedEvent) bool {
+		e := se.Event.Evidence
+		return e != nil && e.Source == shopCompareSource && e.About == about && strings.HasSuffix(e.Detail, ": "+detail)
+	}) {
+		return nil
+	}
+	se, err := b.s.seal(ctx, b.h.Deal, b.events, dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: about, Source: shopCompareSource,
+		Detail: fmt.Sprintf("answer %d: %s", answer, detail)}})
+	b.events = append(b.events, se)
+	return err
+}
+
+// wooCode is a Store API error's code, when it is one.
+func wooCode(d *wooDoc) string {
+	if tokenPattern.MatchString(d.Code) {
+		return d.Code
+	}
+	return ""
+}
+
+// orderNumberPattern is an order number that can stand in a command.
+var orderNumberPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._#-]{0,63}$`)
+
+func (b *shopBuy) result(result, number string, parts []shopPart) map[string]any {
+	settle := "deal settle --deal " + b.h.Deal + " --check " + b.check + " --status "
+	failed := settle + "failed --rail simulated --out FILE, then run deal check for a new approval"
+	ref := "--payment-ref " + number
+	if xdealv1.CardLike(number) {
+		ref = "--no-payment-ref"
+	} else if !orderNumberPattern.MatchString(number) {
+		ref = "--payment-ref THE_ORDER_NUMBER"
+	}
+	next := map[string]string{
+		shopPlaced:     "run " + settle + "settled --rail simulated " + ref + " --out FILE",
+		shopDifferent:  "the shop has an order, and what it sent to this tool is not what was approved. Tell the person which part. The payment stays open; do not order again",
+		shopNotPaid:    "the shop has the order and does not show it as paid. Tell the person. The payment stays open; run this command again later to read the order again",
+		shopRefused:    "the shop refused the request before making an order. Run " + failed,
+		shopUnknown:    "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. This command can be run again: it sends no second order",
+		shopNotOrdered: "the cart changed after the payment was recorded as sent, and no order was sent. Tell the person which part. Run " + failed,
+	}[result]
+	out := map[string]any{"result": result, "deal_id": b.h.Deal, "check": b.check, "scope": shopScope, "next": next}
+	if number != "" {
+		out["order_number"] = number
+	}
+	if parts != nil {
+		out["compared"] = parts
+	}
+	return out
+}
