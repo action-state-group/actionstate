@@ -58,16 +58,37 @@ func TestAChangedLocalStepFailsAgainstTheSealedRecord(t *testing.T) {
 		require.NoError(t, err)
 		se := events[len(events)-1]
 		require.NotNil(t, se.Event.Evidence)
-		ok, err := s.v1SealedHolds(t.Context(), se)
+		ok, err := s.v1SealedHolds(t.Context(), h.dealID, se)
 		require.NoError(t, err)
 		assert.True(t, ok)
-		changed := *se.Event.Evidence.Wrapped
-		changed.Object = []byte(changedPage)
-		changed.Digest, err = wrappedDigest(changed.Object, changed.Octets)
+		ok, err = s.v1SealedHolds(t.Context(), "deal-0000000000000000", se)
 		require.NoError(t, err)
-		se.Event.Evidence = &dealEvidence{Wrapped: &changed}
-		ok, err = s.v1SealedHolds(t.Context(), se)
-		require.NoError(t, err)
-		assert.False(t, ok)
+		assert.False(t, ok, "another deal's record does not stand for this one")
+		for name, change := range map[string]func(*dealWrapped){
+			"bytes and digest": func(w *dealWrapped) {
+				w.Object = []byte(changedPage)
+				w.Digest, err = wrappedDigest(w.Object, w.Octets)
+				require.NoError(t, err)
+			},
+			"type":          func(w *dealWrapped) { w.Type = "delivery.proof" },
+			"bytes removed": func(w *dealWrapped) { w.Object = nil },
+		} {
+			changed := *se.Event.Evidence.Wrapped
+			change(&changed)
+			other := se
+			other.Event.Evidence = &dealEvidence{Wrapped: &changed}
+			ok, err = s.v1SealedHolds(t.Context(), h.dealID, other)
+			require.NoError(t, err)
+			assert.False(t, ok, name)
+		}
 	})
+}
+
+// A kept copy that no longer matches its digest is never written out, even
+// beside a good file given with --object.
+func TestKeptSound(t *testing.T) {
+	digest, err := wrappedDigest([]byte(keptPage), wrappedAsTransmitted)
+	require.NoError(t, err)
+	assert.True(t, keptSound(&dealWrapped{Object: []byte(keptPage), Octets: wrappedAsTransmitted, Digest: digest}))
+	assert.False(t, keptSound(&dealWrapped{Object: []byte(changedPage), Octets: wrappedAsTransmitted, Digest: digest}))
 }

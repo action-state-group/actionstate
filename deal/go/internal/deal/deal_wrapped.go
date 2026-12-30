@@ -471,7 +471,7 @@ func dealVerifyObjectCommand() *cobra.Command {
 					return err
 				}
 				if s.v1 {
-					sealed, err := s.v1SealedHolds(ctx, se)
+					sealed, err := s.v1SealedHolds(ctx, dealID, se)
 					if err != nil {
 						return err
 					}
@@ -497,6 +497,11 @@ func dealVerifyObjectCommand() *cobra.Command {
 			if dir := flag("out"); dir != "" {
 				if len(held) != 1 {
 					return cli.InputError("--out writes one held object: name its step with --step")
+				}
+				// What --object names was checked above; what is written
+				// is the kept copy, checked here on its own.
+				if held[0].Object != nil && (!keptSound(held[0]) || results[0]["sealed_record"] == verifyFail) {
+					return cli.InputError("nothing written: the kept copy does not match its sealed record")
 				}
 				if err := writeHeld(dir, held[0]); err != nil {
 					return err
