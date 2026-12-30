@@ -172,7 +172,7 @@ func cardTermsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		proposed = maps.Clone(proposed)
 		proposed["terms.conditions"] = rest
 	}
-	account, proposed := changedAccountLine(w, agreed, proposed)
+	account, proposed := changedAccountLine(w, state, agreed, proposed)
 	line := changedTermsLine(w, keys, agreed, proposed)
 	if _, first := state.cardAccount(snap, r); first {
 		// Said at the head of the card (sayAccount).
@@ -189,7 +189,7 @@ func cardTermsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 // as agreed, so the terms line does not say it again. With nothing to say it
 // returns proposed as given: where one side gives no number, the terms line
 // says both.
-func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) (string, map[string]interface{}) {
+func changedAccountLine(w cli.Wording, state dealState, agreed, proposed map[string]interface{}) (string, map[string]interface{}) {
 	was, _ := agreed["terms.conditions"].(map[string]string)
 	now, _ := proposed["terms.conditions"].(map[string]string)
 	a, b := was[bankAccountCondition], now[bankAccountCondition]
@@ -197,13 +197,21 @@ func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) 
 		return "", proposed
 	}
 	var line string
-	switch change, old, ending := compareAccounts(a, b); change {
-	case accountSameEnding:
+	change, old, ending := compareAccounts(a, b)
+	now2, was2, unsigned := state.notSigned(a, b)
+	switch {
+	case unsigned && state.signedHeld && now2 == was2:
+		line = w.Line("card.terms.account.unsigned_same", cli.V{"ending": now2})
+	case unsigned && state.signedHeld:
+		line = w.Line("card.terms.account.unsigned", cli.V{"now": now2, "was": was2})
+	case unsigned:
+		line = w.Line("card.terms.account.missing", cli.V{"now": now2, "was": was2})
+	case change == accountSameEnding:
 		line = w.Line("card.terms.account.same", cli.V{"ending": ending})
-	case accountFullNumber:
+	case change == accountFullNumber:
 		// The offer gave the last four only, so the number cannot be held to it.
 		line = w.Line("card.terms.account.full", cli.V{"ending": ending})
-	case accountOtherEnding:
+	case change == accountOtherEnding:
 		line = w.Line("card.terms.account.other", cli.V{"now": "ending " + ending, "was": "ending " + old})
 	default:
 		return "", proposed
@@ -500,7 +508,10 @@ func (s dealState) withDue(snap dealSnapshot, r dealCheckResult) dealSnapshot {
 type cardAccount struct {
 	change      accountChange
 	none, first bool
-	was, now    string
+	// uncompared: the offer's number never arrived, so the one named, with
+	// the same ending, can be neither matched nor called another.
+	uncompared bool
+	was, now   string
 }
 
 func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
@@ -521,6 +532,11 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 	if agreed == "" || named == "" || agreed == named {
 		return cardAccount{}, false
 	}
+	// The offer's number never arrived: the card cannot tell, as where only
+	// an ending was agreed (actionstate#3842).
+	if ending, ok := s.askedUncompared(agreed, named); ok && agreed == s.signedAccount {
+		return cardAccount{change: accountFullNumber, uncompared: true, was: ending, now: ending}, true
+	}
 	change, was, now := compareAccounts(agreed, named)
 	return cardAccount{change: change, was: was, now: now}, change != accountsAsWritten
 }
@@ -532,6 +548,8 @@ func (a cardAccount) lines(w cli.Wording) []string {
 		return []string{w.Line("card.account.first", cli.V{"ending": a.now})}
 	case a.none:
 		return []string{w.Line("card.account.none", cli.V{"was": a.was})}
+	case a.uncompared:
+		return []string{w.Line("card.account.head.unknown", nil), w.Line("card.terms.account.missing", cli.V{"was": a.was, "now": a.now})}
 	case a.change == accountSameEnding:
 		return []string{w.Line("card.account.head", nil), w.Line("card.account.same", cli.V{"ending": a.now})}
 	case a.change == accountFullNumber:

@@ -106,6 +106,10 @@ A retail checkout is almost always the second shape.
    asks. A payment under these rules is referenced only by the seller's order
    number.
 
+   **A fingerprint in `terms.conditions`.** Only put the fingerprint of a page or
+   file here. Never put the fingerprint of a phone number, email address, card or
+   account number: it can be guessed, and copies for others will show it.
+
    **A shop that says its payment is a test.** Put it in the offer, where both
    sides sign it: `"conditions": {"test_payment": "yes"}` in `terms`, and again
    in the terms of every check. State the rail and `refundable` as the shop

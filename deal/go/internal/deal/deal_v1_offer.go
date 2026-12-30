@@ -87,6 +87,10 @@ where to ask you for evidence), profiles (a list such as ["x-deal-v1"]) and list
 A counter-offer is held to the person's limit, as 'deal agree' is: one past
 the most they will pay, or below the least they will take, is refused.
 
+A bank account number given as terms.conditions.bank_account is not signed: the record holds a keyed
+digest and its last four, and the number travels in the file beside the record, for the other side only.
+Send the file to them and to no one else.
+
 A minimal offer, to a party that keeps no signed records of its own. Save it as offer.json and
 run it with your deal profile (create one once with 'capsulectl --profile deal deal init --dir
 DIR'): 'capsulectl --profile deal deal offer --input offer.json --out offer.sent.json'. The
@@ -224,6 +228,9 @@ func dealOfferCommand() *cobra.Command {
 				}
 				if err := s.counterWithinLimit(ctx, &body); err != nil {
 					return sayRulesRefusal(c, s.p, err)
+				}
+				if err := s.sealOfferAccount(ctx, &body); err != nil {
+					return err
 				}
 				sent, err := s.store.Offer(ctx, body, request)
 				if err != nil {

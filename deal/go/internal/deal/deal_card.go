@@ -491,9 +491,17 @@ func notAskedWords(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 			accepted[d.key] = d.b
 		}
 	}
+	// Said in its own words: nothing is known to differ.
+	uncompared := ""
 	for _, d := range termFieldDiffs(state.intent.Asked, proposed) {
 		if !fields[d.key] {
 			continue
+		}
+		if d.key == "conditions."+bankAccountCondition {
+			if ending, ok := state.askedUncompared(state.intent.Asked.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]); ok {
+				uncompared = w.Line("card.why.not_asked.uncompared", cli.V{"ending": ending})
+				continue
+			}
 		}
 		asked, this := d.a, d.b
 		asked, this = sayPair(d.key, asked, this)
@@ -543,9 +551,13 @@ func notAskedWords(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 		}
 	}
 	if len(changes) == 0 {
-		return ""
+		return uncompared
 	}
-	return w.Line("card.why.not_asked.what", cli.V{"changes": strings.Join(changes[:min(len(changes), 2)], "; ")})
+	line := w.Line("card.why.not_asked.what", cli.V{"changes": strings.Join(changes[:min(len(changes), 2)], "; ")})
+	if uncompared != "" {
+		line += "; " + uncompared
+	}
+	return line
 }
 
 // dateConditions are the conditions that name a date. Each has its own phrase

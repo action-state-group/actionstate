@@ -374,7 +374,7 @@ func TestASettledPaymentWithNoAnswerIsNotSilent(t *testing.T) {
 	for _, c := range []struct {
 		status, offered string
 		want            bool
-	}{{"settled", agreed, true}, {"failed", agreed, false}, {"settled", "primary", false}, {"settled", "A:1234", true}} {
+	}{{"settled", agreed, true}, {"failed", agreed, false}, {"settled", "primary", false}, {"settled", "ending 1234", true}} {
 		dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+c.offered+`"}`)).dealID
 		in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
 		in = strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":""},`, 1)

@@ -503,6 +503,10 @@ func dealVerifyObjectCommand() *cobra.Command {
 				if held[0].Object != nil && (!keptSound(held[0]) || results[0]["sealed_record"] == verifyFail) {
 					return cli.InputError("nothing written: the kept copy does not match its sealed record")
 				}
+				// A held object written out is a copy of it (actionstate#3954).
+				if err := s.refuseAccounts(ctx, []string{dealID}, held[0].Object, held[0].Headers); err != nil {
+					return err
+				}
 				if err := writeHeld(dir, held[0]); err != nil {
 					return err
 				}

@@ -38,7 +38,9 @@ const (
 // errorInstructionsLeft are the messages that still instruct: each was refused before an act or names what completes
 // one. A follow-up issue of #3151 takes them. Keyed by the start of the message.
 var errorInstructionsLeft = map[string]string{
-	"run deal check again with the payment's own reference": refusedInput,
+	"run deal check again with the payment's own reference":       refusedInput,
+	"Not recorded: \"\" contains this deal's bank account number": refusedInput,
+	" Ask them, then run this again with -- yes or -- no.":        refusedInput,
 	// Only the agent knows which account it will pay, so it must answer this
 	// one itself: it cannot be turned into a statement (actionstate#4301).
 	"Which account will you pay? Give it with --paid-account":                  refusedInput,

@@ -830,14 +830,11 @@
     {
       "name": "account_gate_refuses_bank_account_in_flag",
       "error_kind": "ErrInput",
-      "error": "refusing to write the copy: it carries the deal's bank account number",
-      "safe_error": "refusing to write the copy: it carries the deal's bank account number"
+      "error": "payment_ref: give the payment's own reference, not an account number; the account goes in terms.conditions.bank_account",
+      "safe_error": "payment_ref: give the payment's own reference, not an account number; the account goes in terms.conditions.bank_account"
     },
     {
-      "name": "settle_answered_account_in_bound_send_ref_refused",
-      "error_kind": "ErrInput",
-      "error": "refusing to write the copy: it carries the deal's bank account number",
-      "safe_error": "refusing to write the copy: it carries the deal's bank account number"
+      "name": "settle_answered_account_in_bound_send_ref_recorded"
     },
     {
       "name": "seller_refund_cancel_fee_sent_refused",
