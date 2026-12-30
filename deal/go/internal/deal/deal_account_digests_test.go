@@ -26,7 +26,11 @@ func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	member := `{"records":[{"evidence_record_header":{"field_commitments":{"deal_local":"` + digest + `"}}}]}`
 	require(false, member)
 	require(false, `<html><script type="application/json">`+member+`</script></html>`)
-	require(false, `{"x-deal-v1":{"prev":{"digest":"`+digest+`"},"agreement_ref":{"digest":"`+digest+`"}}}`)
+	require(false, `{"x-deal-v1":{"prev":{"digest":"`+digest+`"}}}`)
+	require(false, `{"x-deal-v1":{"agreement_ref":{"digest":"`+digest+`"}}}`)
+	require(false, `{"book_id":"deal/deal-482913aaaaaaaaaa","action_id":"deal-482913aaaaaaaaaa/1"}`)
+	require(true, `{"records":[{"capsule_id":"`+digest+`"}],"note":"see \"`+digest+`\""}`)
+	require(true, `{"note":"refdeal-482913aaaaaaaaaax"}`)
 	require(false, `{"checkpoint":{"cose":"`+strings.Repeat("A", 100)+account+`"}}`)
 	require(false, `{"records":[{"signature":"`+strings.Repeat("a", 128)+account+`"}]}`)
 	// The same digest inside a longer text is read.

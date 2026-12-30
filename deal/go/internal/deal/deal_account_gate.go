@@ -154,7 +154,7 @@ func (g *accountGate) check(data []byte) error {
 	data = withoutEncoded(data)
 	// The deal's own id is random hex too.
 	if g.dealID != "" {
-		data = bytes.ReplaceAll(data, []byte(g.dealID), []byte("~"))
+		data = dealIDWritten(data, g.dealID)
 	}
 	if err := g.read(string(data), 0); err != nil {
 		return err

@@ -45,6 +45,13 @@ var encodedKeys = map[string]bool{"disclosures": true, "memberships": true}
 
 var jsonScripts = regexp.MustCompile(`(?s)<script type="application/json"[^>]*>(.*?)</script>`)
 
+// dealIDWritten is the deal's id (random hex) as a whole string, alone or as
+// its book's id or one of its records' names.
+func dealIDWritten(data []byte, dealID string) []byte {
+	whole := regexp.MustCompile(`(^|[^\\])"(?:deal/)?` + regexp.QuoteMeta(dealID) + `(?:/[0-9]+)?"`)
+	return whole.ReplaceAll(data, []byte(`${1}"~"`))
+}
+
 // withoutEncoded is data with those values blanked, for the account read. A
 // value is found by its place in a JSON document data holds (the file, or a
 // page's data block), then blanked only where it is a whole quoted string:
@@ -70,9 +77,9 @@ func withoutEncoded(data []byte) []byte {
 	for v := range found {
 		values = append(values, regexp.QuoteMeta(v))
 	}
-	// The quotes may be escaped, as in a JSON document held in a string.
-	whole := regexp.MustCompile(`(\\*")(?:` + strings.Join(values, "|") + `)(\\*")`)
-	return whole.ReplaceAll(data, []byte("${1}~${2}"))
+	// Not after a backslash: an escaped quote is inside a longer string.
+	whole := regexp.MustCompile(`(^|[^\\])"(?:` + strings.Join(values, "|") + `)"`)
+	return whole.ReplaceAll(data, []byte(`${1}"~"`))
 }
 
 func encodedIn(v any, parent, name string, found map[string]bool) {
