@@ -31,6 +31,7 @@ var encodedMembers = map[string]*regexp.Regexp{
 	"field_commitments.*":                          encodedDigest,
 	"completeness_certificate.body_digests[]":      encodedDigest, "completeness_certificate.range_root": encodedDigest,
 	"intent.verbatim_commitment": encodedDigest,
+	"prev.digest":                encodedDigest, "agreement_ref.digest": encodedDigest,
 	"materiality.digest":         encodedDigest, "materiality.label_commitment": encodedDigest,
 	"ids.domain": encodedDigest, "ids.name": encodedDigest, "ids.payee": encodedDigest,
 	"materiality_openings[].nonce": encodedDigest, "materiality_openings[].step": encodedDigest,
@@ -46,7 +47,8 @@ var jsonScripts = regexp.MustCompile(`(?s)<script type="application/json"[^>]*>(
 
 // withoutEncoded is data with those values blanked, for the account read. A
 // value is found by its place in a JSON document data holds (the file, or a
-// page's data block), then blanked wherever it is written.
+// page's data block), then blanked only where it is a whole quoted string:
+// inside a longer text it is read as before.
 func withoutEncoded(data []byte) []byte {
 	found := map[string]bool{}
 	collect := func(doc []byte) {
@@ -64,11 +66,13 @@ func withoutEncoded(data []byte) []byte {
 	if len(found) == 0 {
 		return data
 	}
-	pairs := make([]string, 0, 2*len(found))
+	values := make([]string, 0, len(found))
 	for v := range found {
-		pairs = append(pairs, v, "~")
+		values = append(values, regexp.QuoteMeta(v))
 	}
-	return []byte(strings.NewReplacer(pairs...).Replace(string(data)))
+	// The quotes may be escaped, as in a JSON document held in a string.
+	whole := regexp.MustCompile(`(\\*")(?:` + strings.Join(values, "|") + `)(\\*")`)
+	return whole.ReplaceAll(data, []byte("${1}~${2}"))
 }
 
 func encodedIn(v any, parent, name string, found map[string]bool) {
