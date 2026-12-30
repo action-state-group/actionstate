@@ -115,12 +115,13 @@ func (s *dealSession) failedPay(ctx context.Context, a v1RulesAct, ev dealEvent)
 // failed, inside the history window, to the party snap pays, in any of the
 // person's stores; "" when there is none.
 func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, error) {
-	line, _, err := s.failedPayments(ctx, w, state, snap)
+	line, _, err := s.failedPayments(ctx, w, state, snap, nil)
 	return line, err
 }
 
 // failedPayments is failedPaymentLine with the acts of every such payment.
-func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, []string, error) {
+// The line is not about one of covered, which the card speaks of elsewhere.
+func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot, covered []string) (string, []string, error) {
 	paying := state.who
 	if snap.Who != nil {
 		paying = overlayWho(paying, *snap.Who)
@@ -169,7 +170,7 @@ func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state d
 				continue
 			}
 			seen = append(seen, a.id)
-			if line != "" && !a.at.After(latest) {
+			if slices.Contains(covered, a.id) || line != "" && !a.at.After(latest) {
 				continue
 			}
 			latest = a.at

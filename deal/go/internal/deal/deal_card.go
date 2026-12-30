@@ -88,6 +88,9 @@ type cardFacts struct {
 	// askedOver is an over-limit purchase the user named themselves, item
 	// and price: the rule still asks, as an exception.
 	askedOver bool
+	// sentLine is the over-limit reason that names what was already sent on
+	// this deal, or "" (sentOverLimit).
+	sentLine string
 	// acceptanceOld is a seller's share to the buyer of a thread whose
 	// acceptance is older than the history the rules checker is given: the
 	// checker sees none, though the thread holds one.
@@ -301,6 +304,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// Beside a reason that stops the payment, what a rail with no way back
 		// cannot do is always said (Sherlock on evidencebook#2981).
 		owed := stop || row.key == "card.why.no_protection" && len(stops) > 0 || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
+		// What was already sent is always said (actionstate#4386).
+		owed = owed || row.key == "card.why.over_limit" && f.sentLine != ""
 		// An unknown refund is always said on a card that asks (Sherlock, #2875).
 		owed = owed || row.key == "card.why.refund_unknown" || row.key == "card.why.terms_not_compared"
 		if !applies || (skip && !owed) {
@@ -379,11 +384,14 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		if row.key == "card.why.repeat_here" {
 			text = f.repeatHere
 		}
+		if row.key == "card.why.over_limit" && f.sentLine != "" {
+			text = f.sentLine
+		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
 		}
 		limitRow := strings.HasPrefix(row.key, "card.why.limit_failed") || strings.HasPrefix(row.key, "card.why.over_limit") || strings.Contains(row.key, "floor")
-		if f.denialFigure != "" && hasRule(r, "rules_deny") && limitRow && (limitStated && len(f.brokenLimit) == 0 && strings.HasPrefix(row.key, "card.why.limit_failed") || strings.Contains(text+" ", f.denialFigure+" ")) {
+		if f.denialFigure != "" && hasRule(r, "rules_deny") && limitRow && f.sentLine == "" && (limitStated && len(f.brokenLimit) == 0 && strings.HasPrefix(row.key, "card.why.limit_failed") || strings.Contains(text+" ", f.denialFigure+" ")) {
 			continue
 		}
 		if row.key == "card.why.agent_picked" && f.picked == "" && len(packRuleWords(r.Rules, packWordsVerdict[row.key])) == 0 {
@@ -423,7 +431,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 				stops = append(stops, text)
 			}
 			// A repeat is never cut for a line put ahead of it (actionstate#4019).
-			if f.owed != nil && (owed || repeat || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
+			if f.owed != nil && (owed || repeat || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) || row.key == "card.why.over_limit" && f.sentLine != "") {
 				*f.owed = append(*f.owed, text)
 			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
@@ -1187,7 +1195,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// the one that binds and the only one said (never two per-order limits). When the total is within
 	// the cap and only a lower per-order limit is over, the card says both (withinCap).
 	overCap := hasRule(r, "over_limit") && state.intent.MaxTotalMinor != nil
-	if overCap {
+	if o := state.sentOver; o != nil {
+		// The binding limit for the deal's payments together is the one said.
+		overCap = true
+		state.intent.MaxTotalMinor, limit.mine = &o.limit, o.mine
+	} else if overCap {
 		bound, mine := lowerPerOrder(r.Rules, *state.intent.MaxTotalMinor)
 		state.intent.MaxTotalMinor, limit.mine = &bound, mine
 	}
@@ -1232,6 +1244,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if total, field := limitBound(terms, snap); total != nil {
 		askedOver = askedException(state.intent.Asked, terms, *total, field)
 	}
+	sentLine := ""
+	if o := state.sentOver; o != nil {
+		askedOver = false
+		sentLine = o.line(w, append([]limitSaid{limit}, broken...), money)
+	}
 	var told []string
 	if r.Recipient != nil {
 		told = r.Recipient.First
@@ -1269,7 +1286,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if sameAt != "" && repeatsSameAmount(r) {
 		repeatHere = repeatHereLine(w, money(*snap.AmountMinor), sameAt)
 	}
-	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, withoutTestPick(state, r.Picked), true), unnamed: pickedWords(r, withoutTestPick(state, r.Unattributed), false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, withoutTestPick(state, r.Picked), true), unnamed: pickedWords(r, withoutTestPick(state, r.Unattributed), false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, sentLine: sentLine, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
 	if len(ask.Why) == 0 && state.shopSaysTest && pickPausedOn(r, fieldTestPayment) {
 		// Nothing else paused the check: the shop's word is then the reason too.
 		ask.Why = []string{capitalized(w.Line("card.facts.test_payment", nil)) + "."}
@@ -1644,6 +1661,10 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		// is never said when a limit of the user's rules failed: the deal's
 		// own cap is not the limit that asked.
 		switch {
+		case state.sentOver != nil:
+			v := limitValues(append([]limitSaid{{limitPhrase(limitMoney(*m), perOrderKind), capMine}}, broken...))
+			v["total"] = money(state.sentOver.total)
+			parts = append(parts, w.Line("card.facts.over_sent", v))
 		case hasRule(r, "over_limit"):
 			over := append([]limitSaid{{limitPhrase(limitMoney(*m), perOrderKind), capMine}}, broken...)
 			key, values := "card.facts.over", limitValues(over)

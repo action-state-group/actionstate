@@ -1328,6 +1328,9 @@ type dealState struct {
 	// pickerUnknown is the host saying, on this check, that it does not know
 	// who picked what the user never named (`deal check --picker-unknown`).
 	pickerUnknown bool
+	// sentOver is set, when a card is drawn, on a payment that with what was
+	// already sent on the deal is over a per-order limit (sentOverLimit).
+	sentOver *sentOver
 	// words are the user's own so far: the opening, then each sealed intent.
 	words string
 	// checked is, by check sealed under rule inputs "3" on, the proposal it

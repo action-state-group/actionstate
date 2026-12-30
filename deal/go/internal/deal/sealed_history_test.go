@@ -58,7 +58,7 @@ func shopFirstTime(t *testing.T, dealID string, who dealWho) bool {
 	return m.firstTime(counterpartyKeys(who, "web"))
 }
 
-var kettle = dealWho{Name: "Kettle Shop", Domain: "kettle.example"}
+var kettleSeller = dealWho{Name: "Kettle Shop", Domain: "kettle.example"}
 
 func TestAnUneditedPaymentIsAnEarlierDealing(t *testing.T) {
 	_, second, checker := paidOnce(t)
@@ -67,7 +67,7 @@ func TestAnUneditedPaymentIsAnEarlierDealing(t *testing.T) {
 	require.Len(t, paid, 1)
 	assert.Contains(t, mustJSONString(t, paid[0]), `"amount_minor":3000`)
 	assert.Contains(t, paid[0], "counterparty_profile")
-	assert.False(t, shopFirstTime(t, second, kettle))
+	assert.False(t, shopFirstTime(t, second, kettleSeller))
 }
 
 // A lowered amount is counted as sealed, and the deal is no earlier dealing.
@@ -85,7 +85,7 @@ func TestALoweredEarlierAmountIsCountedAsSealed(t *testing.T) {
 			assert.Contains(t, mustJSONString(t, paid[0]), `"amount_minor":3000`)
 			assert.NotContains(t, paid[0], "counterparty_profile")
 			assert.NotContains(t, paid[0], "counterparty")
-			assert.True(t, shopFirstTime(t, second, kettle))
+			assert.True(t, shopFirstTime(t, second, kettleSeller))
 		})
 	}
 }

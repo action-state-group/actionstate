@@ -2967,19 +2967,32 @@ func dealCheckCommand() *cobra.Command {
 			result.Differences = append(result.Differences, ruleDiffs...)
 			// A deal admitted under a retail pack: the checkout is evaluated
 			// again, and one the admission does not cover is held.
-			coverage := admissionCoverage(words, events, strictSnapshot(state, snap), s.currentDenyList(ctx))
+			already, err := s.retailSent(ctx, events, strictSnapshot(state, snap), "")
+			if err != nil {
+				return err
+			}
+			coverage := admissionCoverage(words, events, strictSnapshot(state, snap), s.currentDenyList(ctx), already)
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
 			if result.Listed = listed; stop != "" {
 				result.Differences = append(result.Differences, dealDifference{Question: "asked", Rule: ruleListedPaymentNone, Text: stop})
 			}
+			// The deal's payments together are held to a per-order limit
+			// (actionstate#4386).
+			over, err := s.sentOverLimit(ctx, state, snap, events, &rules, "")
+			if err != nil {
+				return err
+			}
+			if over != nil {
+				result.Differences = over.difference(words, result.Differences)
+			}
 			// A payment to this seller recorded as failed may still have
 			// gone through: any new one asks (actionstate#3587).
 			failedBefore := ""
 			var failedSeen []string
 			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
-				if failedBefore, failedSeen, err = s.failedPayments(ctx, words, state, snap); err != nil {
+				if failedBefore, failedSeen, err = s.failedPayments(ctx, words, state, snap, over.covered()); err != nil {
 					return err
 				}
 				if failedBefore != "" {
@@ -2992,6 +3005,7 @@ func dealCheckCommand() *cobra.Command {
 			// one question, the facts, the reasons and the buttons.
 			// On a pause or a deny its text is the card the answer is sealed
 			// against. A passing check has no card.
+			state.sentOver = over
 			labelOptions(words, &result, snap, state)
 			cardState := state
 			cardState.offerConditions = s.offerConditions(ctx, dealID)

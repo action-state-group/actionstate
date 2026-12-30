@@ -144,11 +144,25 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if atCheck.paidMoves != state.paidMoves && overAgreedLine(*orig) != "" {
 		added = append(added, "Money was sent or came back after this check asked about an amount over what was agreed")
 	}
+	// A payment sent on this deal since the check, or before it and not said
+	// by it, takes the payments together over a per-order limit: it is named.
+	words, _ := cli.ActiveWording(s.p)
+	over, err := s.sentOverLimit(ctx, state, snap, events, orig.Rules, checkDigest)
+	if err != nil {
+		return err
+	}
+	verdict := now.Verdict
+	if over.unasked(orig) {
+		d := over.difference(words, nil)
+		added = append(added, d[0].Text)
+		if checkRank(verdict) < checkRank("pause") {
+			verdict = "pause"
+		}
+	}
 	// A payment to this seller recorded as failed after the check was sealed,
 	// an approved retry included, was not asked about (actionstate#3587).
 	if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
-		words, _ := cli.ActiveWording(s.p)
-		line, failed, err := s.failedPayments(ctx, words, state, snap)
+		line, failed, err := s.failedPayments(ctx, words, state, snap, nil)
 		if err != nil {
 			return err
 		}
@@ -163,7 +177,7 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if checkRank(now.Verdict) > checkRank(orig.Verdict) || len(added) > 0 {
 		// What the deal's own evaluation reads changed (the counterparty
 		// memory, the pinned materiality), not what was paid.
-		return recheckRefusal(dealID, "your check no longer passes now", now.Verdict, added)
+		return recheckRefusal(dealID, "your check no longer passes now", verdict, added)
 	}
 	if len(s.p.RulesChecker.Command) == 0 {
 		if s.contract != nil && sealed != nil {
