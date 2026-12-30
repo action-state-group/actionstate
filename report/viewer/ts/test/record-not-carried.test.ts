@@ -62,6 +62,8 @@ it("a plain record's page explains an absent member once, beside the count, and 
   expect(why[0]!.closest('[data-rung="2"]')).not.toBeNull();
   expect(root.querySelectorAll("[data-how-to-get]")).toHaveLength(1);
   const how = entry.querySelector("[data-how-to-get]")!;
+  expect(how.textContent).not.toContain("`");
+  expect(how.querySelector("code")!.getAttribute("class")).toBe("cv-mono");
   expect(how.querySelector("code")!.textContent).toBe(
     `capsulectl disclose --profile PROFILE --root ${id} --closure-depth 0 --html FILE`,
   );

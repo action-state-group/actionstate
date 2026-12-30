@@ -5466,9 +5466,12 @@ function howToGetLine(capsuleId: string): HTMLElement {
   line.dataset.howToGet = "";
   receiptWord("receipt_page.content.get_it", { id: capsuleId })
     .split("`")
-    .forEach((part, i) =>
-      line.append(i % 2 === 1 ? element("code", part) : part),
-    );
+    .forEach((part, i) => {
+      if (i % 2 === 0) return line.append(part);
+      const code = element("code", part);
+      code.className = "cv-mono";
+      line.append(code);
+    });
   return line;
 }
 

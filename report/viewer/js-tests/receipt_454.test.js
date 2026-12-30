@@ -40,7 +40,7 @@ describe("a command in the can't-check lines is drawn as code (#454)", () => {
     });
   }
 
-  it("only the two lines that draw a command as code carry backticks, each in pairs", () => {
+  it("only the three lines that draw a command as code carry backticks, each in pairs", () => {
     const words = JSON.parse(readFileSync(join(RECEIPT_DIR, "wording-en.json"), "utf8"));
     const strings = [];
     (function walk(v, key) {
@@ -48,7 +48,12 @@ describe("a command in the can't-check lines is drawn as code (#454)", () => {
       else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k);
     })(words, "");
     const backticked = strings.filter(([, s]) => s.includes("`"));
-    expect(backticked.map(([k]) => k).sort()).toEqual(["row.cannot_check.downgraded_verdict", "row.cannot_check.report_rule_pointer"]);
+    // The third is the page core's, not a module's: ts/test/record-not-carried.test.ts draws it (#4105).
+    expect(backticked.map(([k]) => k).sort()).toEqual([
+      "receipt_page.content.get_it",
+      "row.cannot_check.downgraded_verdict",
+      "row.cannot_check.report_rule_pointer",
+    ]);
     for (const [k, s] of backticked) expect((s.match(/`/g) || []).length % 2, k).toBe(0);
   });
 });
