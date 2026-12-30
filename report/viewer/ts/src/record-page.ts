@@ -9,6 +9,7 @@ import {
   type ResultRoot,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
+import { RECEIPT_PAGE_WORDS } from "./receipt-core-words.generated.js";
 import { conversationTurns } from "./record-content.js";
 import { DEFAULT_PACKS, type Words } from "./contract-report-wording.js";
 import type { CountersignedCopyStamp } from "./countersigned-copy.js";
@@ -335,6 +336,22 @@ export interface Rung {
   readonly note?: string;
   /** The line under the rung's name. */
   readonly sub: string;
+  /** True on the content rung where a committed member is not in this file. */
+  readonly notCarried?: boolean;
+}
+
+/**
+ * Why a committed member's content is not shown (actionstate#4105), drawn once
+ * beside the content rung's count. It states what the file holds and no cause.
+ */
+export function notCarriedLine(): HTMLElement {
+  const line = el(
+    "p",
+    "l3-note",
+    RECEIPT_PAGE_WORDS["receipt_page.content.not_carried"]!,
+  );
+  line.dataset.notCarried = "";
+  return line;
 }
 
 const REF_TYPE = "agent-action-capsule";
@@ -376,6 +393,7 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
     status: RungStatus,
     note: string | undefined,
     sub: string,
+    notCarried = false,
   ): void => {
     rungs.push({
       n,
@@ -383,6 +401,7 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
       status,
       sub,
       ...(note === undefined ? {} : { note }),
+      ...(notCarried ? { notCarried } : {}),
     });
   };
 
@@ -418,6 +437,7 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
       ? t("record.rung.2.none")
       : t("record.rung.2.count", { n: matched, of: committed.length }),
     t("record.rung.2.sub"),
+    states.includes("withheld"),
   );
 
   // 3 Producer envelope: AAC's per-record signature verdict.
@@ -983,6 +1003,7 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
     chip.dataset.status = rung.status;
     status.append(chip);
     if (rung.note !== undefined) status.append(" ", rung.note);
+    if (rung.notCarried) status.append(notCarriedLine());
     tr.append(status, checkCell(w, rung.n, rung.n === 3 ? suffix : ""));
     body.append(tr);
   }

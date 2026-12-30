@@ -30,6 +30,7 @@ import {
   WITNESS_LINE,
   type PageLadderInput,
   type PageLadderWords,
+  notCarriedLine,
   type RungStatus,
 } from "./record-page.js";
 import { dom, rungEnd, rungRow } from "./technical-details-tree.js";
@@ -203,6 +204,9 @@ export function renderLadderRows(
         body.push(said);
       }
     }
+    // Beside the counts above, once for the rung (actionstate#4105).
+    if (per.some((record) => record.rungs[i]!.notCarried))
+      body.push(notCarriedLine());
     body.push(...(heading.extra?.get(number) ?? []));
     if (number === 3 && signed.some(([name]) => name !== undefined)) {
       // A line per algorithm present, each with its own count and words: one

@@ -1521,6 +1521,8 @@
     "receipt_page.ladder.count.one": "{k} of {n} record",
     "receipt_page.ladder.records": "records {ids}",
     "receipt_page.ladder.inclusion": "each record's place in the log",
+    "receipt_page.content.not_carried": "Where a line says \"withheld\", this file carries the digest of the content, not the content itself. It does not say why.",
+    "receipt_page.content.get_it": "To get a page that shows it, ask whoever holds the records. With the original in a sqlite store, `capsulectl disclose --profile PROFILE --root {id} --closure-depth 0 --html FILE` writes one with everything this record holds, and records that disclosure in the log. Read the page before you send it.",
     "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.",
     "receipt_page.times.withheld": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out.",
     "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”.",
