@@ -345,6 +345,20 @@ func (b *shopBuy) mayOrder(ctx context.Context) error {
 	return nil
 }
 
+// shopNext is what `deal settle --sent` names as the next step of a test
+// payment at a test shop whose folder is tied to the deal: the order itself,
+// or, when deal shop order would refuse it, nothing. "" without such a folder.
+func (s *dealSession) shopNext(ctx context.Context, dealID, check string, events []sealedEvent) string {
+	h, _ := s.shopHoldOfDeal(dealID)
+	if h == nil || !h.test() {
+		return ""
+	}
+	if err := (&shopBuy{s: s, h: h, events: events, check: check}).mayOrder(ctx); err != nil {
+		return err.Error() + ". Order nothing, do not record this payment as settled, and tell the person"
+	}
+	return "a test payment: call no payment tool, and place the order now. Run deal shop order --hold " + h.id + " --check " + check + " --input order.json (billing_address and shipping_address), and do what its next says"
+}
+
 // run places the order once and says what became of it. A check leads to one
 // order request at most, whatever stops in between: the state file is written
 // before the request, and its presence alone ends the right to send one.
