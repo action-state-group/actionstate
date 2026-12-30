@@ -414,7 +414,7 @@
     "report.approval_notice.payment.payment_reversed": "Payment of {amount}: payment reversed.",
     "report.approval_notice.payment.two_payments": "More than one payment record points to this statement, so it can't be matched to any one of them.",
     "report.approval_notice.payment.unmatched": "Payment of {amount}: this statement matches no payment held here.",
-    "report.approval_notice.signature.none": "○ No signature by the person is in this copy.",
+    "report.approval_notice.signature.none": "○ No signature by the person for this statement is in this copy.",
     "report.approval_notice.signature.not_checked": "○ A signature came with it that your tool could not check: this version does not check a person's signature.",
     "report.attach_failed": "I couldn't make the receipt page this time; the record itself is saved.",
     "report.both_halves_title": "Receipt: both halves",
