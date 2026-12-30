@@ -276,7 +276,14 @@ func scanPastOwnRefundLink(payload []byte, events []sealedEvent, ev dealEvent) e
 	if err != nil {
 		return err
 	}
-	if !changed {
+	cut, terms, own, err := shopRefundTerms(cut, events, ev)
+	if err != nil {
+		return err
+	}
+	if err := checkOwnValues(payload, events, own); err != nil {
+		return err
+	}
+	if !changed && !terms {
 		return scanLocalValues(payload, events, ev)
 	}
 	if err := dealprofile.CheckKnown(json.RawMessage(payload), nil, knownShopTerms(payload, events)); err != nil {

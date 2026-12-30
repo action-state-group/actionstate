@@ -1,0 +1,104 @@
+package deal
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const kettlePolicy = "https://kettle.example/refunds"
+
+// kettleDeal is a deal with a shop that typed who at the opening, with the
+// refund terms terms and, unless policy is "", a refund page.
+func kettleDeal(t *testing.T, terms, policy string) (id string, check func() error) {
+	t.Helper()
+	usePluginVerify(t)
+	conditions := fmt.Sprintf(`"refund_terms":%q`, terms)
+	if policy != "" {
+		conditions += fmt.Sprintf(`,"refund_policy_url":%q`, policy)
+	}
+	id = noLayerAgreedWith(t, func(o string) string {
+		return strings.Replace(o, `"terms": {`, `"terms": {"conditions": {`+conditions+`},`, 1)
+	})
+	return id, func() error {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", id, "--input", writeJSON(t,
+			`{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{`+conditions+`}},"payment_ref":"`+v1LnHash+`"}`))
+		if err == nil && !strings.Contains(out, `"verdict": "pass"`) && !strings.Contains(out, `"verdict":"pass"`) {
+			return fmt.Errorf("not passed: %s", out)
+		}
+		return err
+	}
+}
+
+// A payment check takes the shop's own values in its refund sentences
+// (actionstate#4323).
+func TestAPayCheckTakesTheShopsOwnValuesInItsRefundTerms(t *testing.T) {
+	for name, terms := range map[string]string{
+		"dates and a read time":           "Returns within 30 days of 2026-12-01, as read 2026-12-01T10:00:00Z.",
+		"the domain":                      "Sold by kettle.example. No returns after 30 days.",
+		"a link on the domain":            "See https://kettle.example/returns/how for the form.",
+		"an address at the domain":        "Write to returns@kettle.example.",
+		"the number typed at the opening": "Call +1 415 555 0134 to return.",
+		"another number":                  "Call +1 212 555 0199 to return.",
+		"a banned word":                   "Refunds are refused for fraudulent orders.",
+		"longer than 200":                 strings.Repeat("Sale items cannot be returned. ", 12),
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, check := kettleDeal(t, terms, kettlePolicy)
+			require.NoError(t, check())
+		})
+	}
+}
+
+// What is not the shop's own stays refused, and nothing is cut for a shop
+// without a refund page on its own site.
+func TestAPayCheckStillRefusesWhatIsNotTheShopsInItsRefundTerms(t *testing.T) {
+	for name, c := range map[string]struct{ terms, policy string }{
+		"a lookalike domain":      {"See kettle.example.other.test to return.", kettlePolicy},
+		"a lookalike link":        {"See https://kettle.example.other.test/r to return.", kettlePolicy},
+		"a lookalike address":     {"Write to returns@kettle.example.other.test.", kettlePolicy},
+		"no refund page":          {"Write to returns@kettle.example.", ""},
+		"a refund page elsewhere": {"Write to returns@kettle.example.", "https://policies.example.net/refunds"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, check := kettleDeal(t, c.terms, c.policy)
+			assert.ErrorContains(t, check(), "refusing to seal")
+		})
+	}
+}
+
+// tell shares value with the shop, with the person's yes.
+func tell(t *testing.T, id, class, value string) {
+	t.Helper()
+	first := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, fmt.Sprintf(`{"action":"share_contact","disclosing_to":"counterparty","disclosing":[%q]}`, class)))
+	if first["verdict"] != "pass" {
+		_, err := answer(t, id, first["check_id"].(string), "yes", shownCard(t, first["card"].(string)))
+		require.NoError(t, err)
+	}
+	note(t, id, "disclosure", fmt.Sprintf(`{"fields":[{"class":%q,"value":%q}]}`, class, value))
+}
+
+// The person's own values never pass, also typed in as the shop's, whether the
+// person told the shop or said it themselves.
+func TestThePersonsOwnValuesNeverPassInRefundTerms(t *testing.T) {
+	for name, c := range map[string]struct{ terms, class, told, said string }{
+		"their email at the shop's domain": {terms: "Write to ann@kettle.example.", class: "email", told: "ann@kettle.example"},
+		"their number typed as the shop's": {terms: "Call +1 415 555 0134 to return.", class: "phone", told: "415 555 0134"},
+		"their email at another domain":    {terms: "Write to ann@mail.example.", class: "email", told: "ann@mail.example"},
+		"their street address":             {terms: "Send it back to 5 Elm Street, Springfield.", class: "address", told: "5 Elm Street, Springfield"},
+		"their email in their own words":   {terms: "Write to ann@kettle.example.", said: "my address for replies is ann@kettle.example"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			id, check := kettleDeal(t, c.terms, kettlePolicy)
+			if c.told != "" {
+				tell(t, id, c.class, c.told)
+			} else {
+				note(t, id, "message", fmt.Sprintf(`{"from":"user","text":%q}`, c.said))
+			}
+			assert.ErrorContains(t, check(), "refusing to seal")
+		})
+	}
+}
