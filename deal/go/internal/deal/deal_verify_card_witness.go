@@ -23,8 +23,6 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/actionstate/engine/go/admission"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
-	"github.com/action-state-group/agent-action-capsule/go/disclosure"
-	"github.com/action-state-group/agent-action-capsule/go/envelope"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -80,27 +78,10 @@ func cardAnchorWitnessClaim(value map[string]interface{}, result aacbundle.Verif
 		return fail("card_checkpoint_malformed")
 	}
 
-	rootID, _ := value["root"].(string)
-	matched := false
-	for _, d := range result.Disclosures {
-		if d.CapsuleID == rootID && d.Member == "agent_input" && d.Status == disclosure.Match {
-			matched = true
-		}
-	}
-	isCard := false
-	records, _ := value["records"].([]interface{})
-	for _, raw := range records {
-		r, _ := raw.(map[string]interface{})
-		if r["capsule_id"] == rootID && r["action_id"] == shActionID {
-			isCard = true
-		}
-	}
-	if !matched || !isCard || signatures[rootID] != envelope.Authored {
+	card, ok := bundleCard(value, result, signatures)
+	if !ok {
 		return fail("card_unverified")
 	}
-	disclosures, _ := value["disclosures"].(map[string]interface{})
-	d, _ := disclosures[rootID].(map[string]interface{})
-	card, _ := d["agent_input"].(map[string]interface{})
 	if derivation, _ := card["derivation"].(string); !slices.Contains(shCardDerivations, derivation) {
 		return fail("card_unverified")
 	}
@@ -204,6 +185,8 @@ type servedCard struct {
 	Responder string `json:"responder,omitempty"`
 	// ClaimsRaised counts the claims a buyer's tied card says they raised.
 	ClaimsRaised *admission.Raised `json:"claims_raised,omitempty"`
+	// `deal admission check-card` seals nothing and reports here the time it
+	// judged at (--at, which may be past), not when the file was read.
 	// ReadAt orders the cards a shop showed across deals (failedCardHeld).
 	ReadAt time.Time `json:"read_at"`
 
