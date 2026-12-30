@@ -359,8 +359,8 @@
     {
       "name": "counterparty_held_domain_outside_ref_refused",
       "error_kind": "ErrInput",
-      "error": "refusing to write the shared copy: the page would carry a private value",
-      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+      "error": "Not written: the shared copy would show a private value, recorded at open.who.domain.",
+      "safe_error": "Not written: the shared copy would show a private value, recorded at open.who.domain."
     },
     {
       "name": "adjudicator_clean_order"

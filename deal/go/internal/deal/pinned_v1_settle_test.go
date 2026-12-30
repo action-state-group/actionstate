@@ -1452,7 +1452,7 @@ func TestPinnedV1Settle(t *testing.T) {
 
 		// Answered leg: deal records acctRef as its bank account; an in-flight send (e.g., opened before
 		// the account gate) holds acctRef in send.RefJSON; settleAnswered omits --payment-ref in visited flags
-		// -> top-level visited-flag check passes, and LegRef's in.accounts.check(raw) refuses BEFORE sealing.
+		// -> top-level visited-flag check passes, and the reference is recorded as given (actionstate#3954).
 		hAns := pg4SetupV1Deal(t, "payer-answered-account-gate", 4500, "USD", true, false, false, nil, nil)
 		_, oAnsErr := hAns.buyer.session.openV1(ctx, hAns.dealID,
 			[]byte(`{"verbatim":"buy lamp","party_role":"buyer","max_total_minor":9000,"asked":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{"bank_account":"`+acctRef+`"}}}`),
@@ -1485,21 +1485,17 @@ func TestPinnedV1Settle(t *testing.T) {
 			status: legSettled,
 			out:    ansOutFile,
 		}, map[string]string{"deal": hAns.dealID, "check": chkAns, "status": legSettled, "out": ansOutFile})
-		require.Error(t, legAccErr)
-		require.Contains(t, legAccErr.Error(), "bank account number")
+		// A payment reference is the bank's own fact, recorded as given
+		// (actionstate#3954): the leg is sealed, and copies are where it is
+		// withheld.
+		require.NoError(t, legAccErr)
 		bookAfterAns, err := hAns.buyer.session.ownBookV1(ctx, dAns)
 		require.NoError(t, err)
-		require.Len(t, bookAfterAns, len(bookBeforeAns), "LegRef account refusal must stop before sealing a book record")
-		sendStillAns, err := hAns.buyer.session.store.SendOf(ctx, hAns.dealID, chkAns)
+		require.Greater(t, len(bookAfterAns), len(bookBeforeAns))
+		sendDoneAns, err := hAns.buyer.session.store.SendOf(ctx, hAns.dealID, chkAns)
 		require.NoError(t, err)
-		require.Empty(t, sendStillAns.Leg, "LegRef account refusal must leave send open")
-		k, txt, safe = pg4ErrInfo(legAccErr)
-		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
-			Name:      "settle_answered_account_in_bound_send_ref_refused",
-			ErrorKind: k,
-			Error:     txt,
-			SafeError: safe,
-		})
+		require.NotEmpty(t, sendDoneAns.Leg)
+		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{Name: "settle_answered_account_in_bound_send_ref_recorded"})
 	}
 
 	// Seller refund on a cancel check with a cancellation fee (evidencebook#743):
