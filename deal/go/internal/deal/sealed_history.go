@@ -578,8 +578,16 @@ func (s *dealSession) sealedRefunds(ctx context.Context, dealID string, d *seale
 		return nil //nolint:nilerr
 	}
 	received := map[string]int64{}
+	observed := map[string]string{} // record -> the record it supersedes
 	for _, r := range book {
 		b, ok := settleOf(r)
+		if ok && b.Supersedes != nil {
+			digest, err := xdealv1.Digest(r)
+			if err != nil {
+				return err
+			}
+			observed[digest] = b.Supersedes.Digest
+		}
 		if !ok || b.Leg != xdealv1.LegPayee || b.Reverses == nil {
 			continue
 		}
@@ -603,7 +611,18 @@ func (s *dealSession) sealedRefunds(ctx context.Context, dealID string, d *seale
 		}
 	}
 	returned := map[string]int64{}
+	credited := map[string]bool{} // observations of a refund already counted
 	for _, st := range refunds {
+		// One credit for all of a refund's observations, as creditRefund has it.
+		again := false
+		for digest := st.digest; digest != ""; digest = observed[digest] {
+			again = again || credited[digest]
+			credited[digest] = true
+		}
+		if again {
+			d.refundAltered = v1EventID(dealID, st.n)
+			continue
+		}
 		a := events[v1EventID(dealID, st.n)].Act
 		var paid int64
 		if i := slices.IndexFunc(d.payments, func(p *sealedPayment) bool { return v1EventID(dealID, p.n) == a.Reverses }); i >= 0 {

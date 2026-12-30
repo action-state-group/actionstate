@@ -6,7 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -54,6 +56,29 @@ func TestAStepOnNoRecordOfItsOwnIsNoPayment(t *testing.T) {
 			assert.Contains(t, dealErr(t, "check", "--deal", h.dealID, "--input", writeJSON(t, cardPay)), "(payment) in deal "+h.dealID+" no longer match")
 		})
 	}
+}
+
+// A second observation of a refund already counted is the same refund: a step
+// added on it does not count it again.
+func TestARefundObservedTwiceIsCountedOnce(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	paid := dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))["digest"].(string)
+	refund := func(ref string, extra ...string) []string {
+		return append([]string{"settle", "--deal", h.dealID, "--reverses", paid, "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat(ref, 32),
+			"--received", "2000", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "r.json")}, extra...)
+	}
+	first := dealRun(t, refund("71")...)["digest"].(string)
+	// Observed a minute later, so the two observations differ.
+	before := cli.Clock()
+	cli.Clock = func() time.Time { return before.Add(time.Minute) }
+	t.Cleanup(func() { cli.Clock = func() time.Time { return before } })
+	replaced := dealRun(t, refund("71", "--supersedes", first)...)["digest"].(string)
+	execStore(t, `INSERT INTO deal_v1_events (deal_id, n, kind, local, record_digest, payload, record_type)
+		SELECT e.deal_id, l.n+1, 'act', json_set(e.local,'$.n',l.n+1,'$.prev',l.record_digest), ?, NULL, e.record_type
+		FROM deal_v1_events e, (SELECT n, record_digest FROM deal_v1_events WHERE deal_id=? ORDER BY n DESC LIMIT 1) l
+		WHERE e.deal_id=? AND e.kind='act' AND json_extract(e.local,'$.act.reverses') IS NOT NULL`, replaced, h.dealID, h.dealID)
+	assert.Contains(t, dealErr(t, refund("72")...), "(payment) in deal "+h.dealID+" no longer match")
 }
 
 // Another deal's changed record, while a payment is in flight, says both that
