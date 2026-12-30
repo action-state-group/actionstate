@@ -836,6 +836,8 @@ func TestTheSellerKeepsAnApprovalNotice(t *testing.T) {
 	buyerAgree := filepath.Join(t.TempDir(), "buyer-agreement.json")
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", buyerAgree)
 	notice := buyerNotice(t, h.dealID, buyerAgree, xdealv1.SaysApprovedWithinLimit)
+	others := []string{buyerNotice(t, h.dealID, buyerAgree, xdealv1.SaysAllowedWithinLimit),
+		buyerNotice(t, h.dealID, buyerAgree, xdealv1.SaysApprovedOrAllowed)}
 
 	out, err := invoke(t, "", "--profile", "deal", "verify", "--capsule", notice)
 	require.NoError(t, err)
@@ -874,6 +876,18 @@ func TestTheSellerKeepsAnApprovalNotice(t *testing.T) {
 	assert.Contains(t, after, "Payment of $9.00: no payment record yet.")
 	assert.Contains(t, after, "○ No signature by the person for this statement is in this copy.")
 	assert.NotContains(t, after, "no accepted statement about the person")
+	// Three different statements about one payment say so once, after the last.
+	const signatureLine = "○ No signature by the person for this statement is in this copy."
+	const differs = "agent sent different statements about the same payment. All of them are kept."
+	assert.NotContains(t, after, differs)
+	for _, other := range others {
+		dealRun(t, "receive", other)
+	}
+	three := page()
+	require.Equal(t, 3*strings.Count(after, signatureLine), strings.Count(three, signatureLine))
+	assert.Equal(t, strings.Count(after, signatureLine), strings.Count(three, differs))
+	before, _, _ = strings.Cut(three, differs)
+	assert.Equal(t, 3, strings.Count(before, signatureLine), "after the last statement")
 	withSession(t, func(s *dealSession) {
 		var state string
 		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT state FROM deal_versions WHERE deal_id=?`, h.dealID).Scan(&state))

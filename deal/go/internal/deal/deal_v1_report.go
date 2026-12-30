@@ -1796,12 +1796,17 @@ func (s *dealSession) approvalNoticeLines(ctx context.Context, d *v1Deal, checks
 	if len(notices) == 0 {
 		return []string{say("none", nil)}, nil
 	}
+	// Different statements about one payment are said once, after the last.
+	lastOf := map[xdealv1.Ref]int{}
+	for i, n := range notices {
+		lastOf[n.Notice.Check] = i
+	}
 	var lines []string
-	for _, n := range notices {
+	for i, n := range notices {
 		amount := cli.V{"amount": formatMoney(n.Notice.AmountMinor, n.Notice.Currency)}
 		lines = append(lines, say(n.Notice.Says, nil), say("payment."+n.Payment, amount), say("signature."+n.Signature, nil))
-		if n.Differs {
-			lines = append(lines, say("differs", amount))
+		if n.Differs && lastOf[n.Notice.Check] == i {
+			lines = append(lines, say("differs", nil))
 		}
 	}
 	return lines, nil
