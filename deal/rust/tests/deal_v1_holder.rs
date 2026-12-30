@@ -1925,3 +1925,27 @@ fn words_under_a_current_form_checkpoint_verify() {
     )
     .unwrap();
 }
+
+/// The other side's stamped agreement reads as held by both only when it
+/// names the holder (Go `TestStatusProofNamesTheHolder`).
+#[test]
+fn status_proof_names_the_holder() {
+    for names_the_holder in [true, false] {
+        let other = Party::new("another").key();
+        let h = handshake_of(Party::with_status("buyer"), Party::new("seller"), |a| {
+            a["body"]["witnesses"] = json!([]);
+            if !names_the_holder {
+                a["body"]["counterparty_key"] = json!(other);
+            }
+        });
+        let mut ba = buyer_agreement(&h, true);
+        ba["body"]["witnesses"] = json!([]);
+        let (buyer_id, _) = h.buyer.seal(&log_of("buyer log"), &ba);
+        h.buyer.receive(Some(&h.agreement_pair), Some(&h.proof));
+        h.buyer.tick();
+        h.buyer.cadence.stamp(h.buyer.now()).unwrap();
+        let facts = h.buyer.shelf.openings(&buyer_id, "counterparty").unwrap();
+        let v = &facts.last().unwrap().status_opening.as_ref().unwrap().value;
+        assert_eq!(v["counterparty_proof_held"], json!(names_the_holder));
+    }
+}

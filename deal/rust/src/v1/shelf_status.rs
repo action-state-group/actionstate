@@ -1069,8 +1069,13 @@ impl DealStatus {
                         .agree()
                         .cloned()
                         .expect("an agreement opens their book");
-                    b.proof_held =
-                        proof_covers(shelf, key, log, &theirs[0].rec.record_id, &their_ag)?;
+                    // Their agreement counts as stamped by both only when
+                    // it names the key that signed ours.
+                    let mine = verify_book(&own[0].pair)
+                        .map_err(|e| ShelfError::Invalid(e.to_string()))?;
+                    b.proof_held = their_ag.counterparty_layer == Some(true)
+                        && their_ag.counterparty_key.value() == Some(&mine.key_id)
+                        && proof_covers(shelf, key, log, &theirs[0].rec.record_id, &their_ag)?;
                 }
                 // Nothing read of a forked book (the holder names no branch):
                 // the fork is still shown, with nothing counted.

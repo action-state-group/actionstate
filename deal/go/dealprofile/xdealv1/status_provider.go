@@ -159,8 +159,16 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 			last := theirs[len(theirs)-1]
 			link.LastReceived = &evidencebook.ReceivedPosition{LogID: theirLog, Size: uint64(len(theirs)), RecordDigest: last.rec.RecordID}
 			theirAg, _ := asAgree(theirs[0].rec.Record.Body)
-			if b.ProofHeld, err = proofCovers(ctx, p.Shelf, *ag.CounterpartyKey.V, theirLog, theirs[0].rec.RecordID, theirAg); err != nil {
+			// Their agreement counts as stamped by both only when it names
+			// the key that signed ours.
+			mine, err := VerifyBook(own[0].pair)
+			if err != nil {
 				return fail(err)
+			}
+			if namesCounterparty(theirAg, mine.KeyID) {
+				if b.ProofHeld, err = proofCovers(ctx, p.Shelf, *ag.CounterpartyKey.V, theirLog, theirs[0].rec.RecordID, theirAg); err != nil {
+					return fail(err)
+				}
 			}
 		}
 	}

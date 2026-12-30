@@ -120,7 +120,11 @@ class StatusProvider:
                 link["last_received"] = {"log_id": their_log, "size": len(theirs), "record_digest": last.record_id}
                 from .holder import proof_covers
 
-                proof_held = proof_covers(self.shelf, key, their_log, theirs[0].record_id, theirs[0].record.body)
+                # Their agreement counts as stamped by both only when it names the key that signed ours.
+                named = theirs[0].record.body
+                proof_held = (named.get("counterparty_layer") is True
+                              and named.get("counterparty_key") == verify_book(own[0].pair).key_id
+                              and proof_covers(self.shelf, key, their_log, theirs[0].record_id, named))
         case_book: list[dict] = []
         conflicting: list[str] = []
         unnamed, decisions_unnamed = 0, 0

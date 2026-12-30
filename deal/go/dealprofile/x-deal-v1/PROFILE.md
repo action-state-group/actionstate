@@ -1364,7 +1364,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   of the holder's deal and offer, of the other role, signed by the counterparty key the holder's
   agreement names; the stamp proof verifies under the same checkpoint key on the shelf log their
   agreement names, is of their agreement, and its book checkpoint is byte for byte the bundle's
-  anchor.
+  anchor. Their agreement must also name the holder: `counterparty_layer` true and `counterparty_key`
+  the key that signed the holder's own agreement. A copy that carries one that does not is
+  INVALID.
   - A half that passes shows that the counterparty signed this deal's agreement and stamped it
     in its own book. It does not show that they confirmed any later record (their close,
     settlement or report), and a page never words it as a countersignature, which is another

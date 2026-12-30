@@ -1,2 +1,3 @@
-- `deal verify` counts the other side's carried agreement only when it names the key that signed your own agreement, as
-  a party with records of its own, and a copy is written with no carried agreement when the held one does not.
+- The other side's signed agreement counts only when it names the key that signed your own agreement, as a party with
+  records of its own: `deal verify`, the receipt page's own check, your copy (written without it otherwise) and the
+  History card's "stamped by both".

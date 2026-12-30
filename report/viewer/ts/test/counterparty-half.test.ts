@@ -148,6 +148,7 @@ describe("agree", () => {
       keyId: A,
       body: {
         counterparty_key: B,
+        counterparty_layer: true,
         offer: { digest: "o" },
         rows_digest: "r",
         side: "offerer",
@@ -159,6 +160,7 @@ describe("agree", () => {
       keyId: B,
       body: {
         counterparty_key: A,
+        counterparty_layer: true,
         offer: { digest: "o" },
         rows_digest: "r",
         side: "acceptor",
@@ -181,6 +183,14 @@ describe("agree", () => {
     [
       "the half names another key than the holder's signer",
       (_m, t) => (t.body["counterparty_key"] = B),
+    ],
+    [
+      "the half says its counterparty keeps no records",
+      (_m, t) => (t.body["counterparty_layer"] = false),
+    ],
+    [
+      "the half says nothing of its counterparty's records",
+      (_m, t) => delete t.body["counterparty_layer"],
     ],
     ["the deal differs", (_m, t) => (t.block["deal_id"] = "other")],
     [
@@ -288,6 +298,7 @@ describe("checkCounterpartyHalfLines: each condition on its own (#708)", () => {
         keyId: A,
         body: {
           counterparty_key: B,
+          counterparty_layer: true,
           offer: { digest: "o" },
           rows_digest: "r",
           side: "offerer",
@@ -299,6 +310,7 @@ describe("checkCounterpartyHalfLines: each condition on its own (#708)", () => {
         keyId: B,
         body: {
           counterparty_key: A,
+          counterparty_layer: true,
           offer: { digest: "o" },
           rows_digest: "r",
           side: "acceptor",

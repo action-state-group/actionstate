@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The other side's stamped agreement reads as held by both only when it
+names the holder (Go ``TestStatusProofNamesTheHolder``). The records are
+those of the holder transcript ``status-provider-at-a-stamp``."""
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from actionstate_deal.v1 import sent
+from actionstate_deal.v1.status_provider import StatusProvider
+from agent_action_capsule.canonical import jcs
+from capsule_evidence_store.record import CITES, Entry, Link
+
+from test_deal_v1_holder import case, entry_of, replay
+
+
+def seal(p, step, record):
+    p.tick()
+    book = p.shelf.open(step["log"])
+    e = entry_of(record)
+    links = (Link(CITES, book.records()[-1].record_id),) if book.size() > 0 else ()
+    rec = book.append(Entry(e.record_type, e.epistemic_type, payloads=e.payloads, subject_ref=e.subject_ref,
+                            links=links, members=dict(step.get("members") or {})))
+    stored = book._stored[rec.record_id]
+    return rec.record_id, sent.book_pair(jcs(stored.capsule), stored.envelope, stored.header, jcs(record))
+
+
+@pytest.mark.parametrize("names_the_holder", [True, False])
+def test_status_proof_names_the_holder(tmp_path, names_the_holder):
+    steps = case("status-provider-at-a-stamp")["steps"]
+    parties = replay(case("status-provider-at-a-stamp"), tmp_path, upto=3)
+    buyer, seller = parties["buyer"], parties["seller"]
+    theirs, mine = copy.deepcopy(steps[3]["record"]), copy.deepcopy(steps[4]["record"])
+    if not names_the_holder:
+        theirs["body"]["counterparty_key"] = seller.signer.public_key().hex()
+    their_id, their_pair = seal(seller, steps[3], theirs)
+    mine["x-deal-v1"]["seen"] = their_id
+    my_id, _ = seal(buyer, steps[4], mine)
+
+    pairs = {d: bytes.fromhex(h) for d, h in steps[7]["in"].items()}
+    buyer.status = StatusProvider(offer_pair=pairs.get)
+    buyer.reopen()
+    seller.tick()
+    seller.cadence.stamp(seller.now)
+    res = buyer.shelf.receive(their_pair, seller.cadence.stamp_proof(their_id, 0, "counterparty"))
+    assert not res.refusals
+
+    buyer.tick()
+    buyer.cadence.stamp(buyer.now)
+    value = buyer.shelf.openings(my_id, "counterparty")[-1].status_opening.to_json()["value"]
+    assert value["counterparty_proof_held"] is names_the_holder
