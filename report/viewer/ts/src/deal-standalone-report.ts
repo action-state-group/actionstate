@@ -94,6 +94,8 @@ export async function dealStandaloneReport(
  *  - `unnamed`: the section names none, and one was sealed or the copy holds
  *    deal steps;
  *  - `second`: the named report is disclosed and so is another.
+ * With or without it, on a sale's copy:
+ *  - `threads`: the threads carried are not the ones listed as present.
  * An empty list is a pass. Null when there is nothing this page checks, as
  * for dealStandaloneReport. When the record itself cannot be read
  * (condition 1), only `report` is given: the other checks have nothing to
@@ -106,17 +108,46 @@ export type StandaloneReportFailure =
   | "capsule"
   | "checkpoint"
   | "absent"
-  | "unnamed";
+  | "unnamed"
+  | "threads";
 
 export async function dealStandaloneReportFailures(
   bundle: unknown,
 ): Promise<StandaloneReportFailure[] | null> {
   const value = obj(bundle);
   const extensions = obj(value["extensions"]);
-  if (DEAL_V1 in extensions) return null;
-  return STANDALONE in extensions
+  // Go verifies a sale's records whatever else the file carries, so this runs
+  // before the x-deal-v1 early return.
+  const unmatched = await saleThreadsUnmatched(value, extensions);
+  if (DEAL_V1 in extensions) return unmatched ? ["threads"] : null;
+  const found = await (STANDALONE in extensions
     ? standaloneReportFailures(value, extensions)
-    : unnamedReportFailures(value, extensions);
+    : unnamedReportFailures(value, extensions));
+  return unmatched ? [...(found ?? []), "threads"] : found;
+}
+
+/**
+ * Whether a sale's copy carries other threads than it lists as present: Go's
+ * `carried_threads_are_not_the_present_ones` (saleBundleEntry,
+ * deal/go/internal/deal/deal_verify_sale.go), reached only on a sale's records.
+ * It is the one check of a sale's threads this page makes (actionstate#4259):
+ * the listed openings and each carried bundle are not checked here.
+ */
+async function saleThreadsUnmatched(
+  value: Obj,
+  extensions: Obj,
+): Promise<boolean> {
+  if (!(SALE in extensions) || (await dealSaleClaimUnmet(value))) return false;
+  const listed = obj(extensions[DEAL_V0])["sale_threads"];
+  const present = new Set<unknown>();
+  for (const raw of Array.isArray(listed) ? listed : []) {
+    const entry = obj(raw);
+    if (entry["member"] === "present") present.add(entry["thread_id"]);
+  }
+  const carried = Object.keys(obj(obj(extensions[SALE])["threads"]));
+  return (
+    carried.length !== present.size || carried.some((id) => !present.has(id))
+  );
 }
 
 /**
@@ -180,7 +211,7 @@ async function unnamedReportFailures(
  * Whether the file claims a sale section its records do not support: Go's
  * `saleBundleEntry` asks first for a sale record and a sale's task authority,
  * each disclosed and matching its record (`not_a_sale_bundle`). Such a file
- * never passes. The sale's threads are not checked on this page.
+ * never passes.
  */
 export async function dealSaleClaimUnmet(value: unknown): Promise<boolean> {
   const bundle = obj(value);
