@@ -232,10 +232,10 @@ class ThePack(unittest.TestCase):
 
     def test_the_result_states_the_entries_the_passes_newly_recorded(self):
         records = [import_row(), other_row(), import_row(newly=2)]
-        self.assertEqual(evaluator.entries_covered(records), {"entries": "7", "import_passes": "2"})
+        self.assertEqual(evaluator.entries_covered(records), {"entries": "7"})
 
     def test_the_book_discloses_the_count_as_a_decimal_string(self):
-        self.assertEqual(evaluator.entries_covered([import_row(newly="4")]), {"entries": "4", "import_passes": "1"})
+        self.assertEqual(evaluator.entries_covered([import_row(newly="4")]), {"entries": "4"})
 
     def test_a_pass_made_before_the_count_still_gets_its_report_without_the_total(self):
         old = import_row()
@@ -246,7 +246,7 @@ class ThePack(unittest.TestCase):
 
     def test_a_session_read_twice_covers_its_entries_once(self):
         records = [import_row(newly=4), import_row(newly=0)]
-        self.assertEqual(evaluator.entries_covered(records), {"entries": "4", "import_passes": "2"})
+        self.assertEqual(evaluator.entries_covered(records), {"entries": "4"})
 
     def test_no_total_unless_every_pass_says_its_count(self):
         old = import_row()

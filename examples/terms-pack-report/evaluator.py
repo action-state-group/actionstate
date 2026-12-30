@@ -107,7 +107,7 @@ def undecided_state(rule, records):
 
 
 def entries_covered(records):
-    """What the import passes say they newly recorded: {"entries", "import_passes"}, or None when there is no pass
+    """What the import passes say they newly recorded: {"entries"}, or None when there is no pass
     or one does not say (passes made before the count carry none). Each entry is counted by the one pass that
     committed it first; rows_read would count an entry again on every later read."""
     passes, total = 0, 0
@@ -124,7 +124,7 @@ def entries_covered(records):
         if has_list and (not isinstance(listed, list) or len(listed) != count):
             return None
         passes, total = passes + 1, total + count
-    return {"entries": str(total), "import_passes": str(passes)} if passes else None
+    return {"entries": str(total)} if passes else None
 
 def evaluate(pack, inputs, generated_at):
     missing = [k for k in ("derivation", "response", "records") if k not in inputs]

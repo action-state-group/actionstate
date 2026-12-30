@@ -1220,14 +1220,13 @@ async function ruleReportFirstScreen(
   const decimal = (value: unknown): string | undefined =>
     typeof value === "string" && /^[0-9]+$/u.test(value) ? value : undefined;
   const entries = decimal(deployment["entries"]);
-  const passes = decimal(deployment["import_passes"]);
   const covers =
-    entries === undefined || passes === undefined
+    entries === undefined
       ? []
       : [
           firstScreenWord(
-            `subject.entries${entries === "1" ? ".one" : ""}${passes === "1" ? "" : ".passes"}`,
-            { entries, passes },
+            entries === "1" ? "subject.entries.one" : "subject.entries",
+            { entries },
           ),
         ];
   const period = casePeriodOf(result);

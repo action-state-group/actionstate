@@ -75,19 +75,13 @@ const deployment = (value: Obj) => (source: Obj) => {
 it("says how many entries the report covers, in the owner's name (#4186)", async () => {
   const tail =
     " The number comes from the log's owner, and this page can't show whether entries are missing.";
-  const said = async (entries: string, passes: string) =>
-    (await subject(deployment({ entries, import_passes: passes }))).notes?.[0];
+  const said = async (entries: string) =>
+    (await subject(deployment({ entries }))).notes?.[0];
   const head = "This report covers ";
   const log = " from the agent's tool-call log";
-  expect(await said("4", "1")).toBe(`${head}4 entries${log}.${tail}`);
-  expect(await said("1", "1")).toBe(`${head}1 entry${log}.${tail}`);
-  expect(await said("7", "2")).toBe(
-    `${head}7 entries${log}, read on 2 occasions.${tail}`,
+  expect(await said("4")).toBe(`${head}4 entries${log}.${tail}`);
+  expect(await said("1")).toBe(`${head}1 entry${log}.${tail}`);
+  expect((await subject(deployment({ entries: "four" }))).notes).not.toContain(
+    `${head}four entries${log}.${tail}`,
   );
-  expect(await said("1", "3")).toBe(
-    `${head}1 entry${log}, read on 3 occasions.${tail}`,
-  );
-  expect(
-    (await subject(deployment({ entries: "four", import_passes: "1" }))).notes,
-  ).not.toContain(`${head}four entries${log}.${tail}`);
 });
