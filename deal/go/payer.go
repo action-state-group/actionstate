@@ -321,6 +321,15 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	// The candidate leg, checked as Settle will seal it.
 	cand := xdealv1.Record{Block: xdealv1.Block{Profile: xdealv1.Profile, Canonicalization: xdealv1.Canonicalization, DealID: dealID,
 		RecordType: xdealv1.TypeSettle, At: s.nowText(), Seq: int64(len(p.a.book)) + 1, Marks: p.marks}, Body: &p.body}
+	// Every payment, not only the first: the person learns that the other
+	// side's agreement does not name them before more money goes.
+	refused, err := xdealv1.CounterpartyRefusal(ctx, s.cfg.Shelf, dealID, p.a.d.CounterpartyKey, s.keyID())
+	if err != nil {
+		return PaymentSent{}, err
+	}
+	if refused != "" {
+		return PaymentSent{}, inputError(xdealv1.RefusedSentence(p.a.d.Role, refused) + " I haven't paid.")
+	}
 	gate, err := s.gate(ctx, p.a.d, p.a.book, cand)
 	if err != nil {
 		return PaymentSent{}, err

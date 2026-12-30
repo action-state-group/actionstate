@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes a buyer's x-deal-v1 store as actionstate/v0.52.0 does: a deal the shop
 # offered, the shop's agreement naming another key than the buyer's, and a
-# payment sent. generate_test.go.txt is run in a checkout of that tag; it sets
+# payment sent and settled. generate_test.go.txt is run in a checkout of that tag; it sets
 # the other key in the shop's store before the shop agrees.
 #
 # Usage: make.sh V0.52.0_CHECKOUT [OUT_DIR]. OUT_DIR defaults to this

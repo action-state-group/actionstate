@@ -50,6 +50,7 @@ func TestMakeOtherNameStore(t *testing.T) {
 	dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
 	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+strings.Repeat("ab", 32)+`"`)))
 	dealRun(t, "settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", dealID, "--check", check["check_id"].(string), "--status", "settled", "--out", filepath.Join(tmp, "leg.json"))
 
 	require.NoError(t, os.MkdirAll(filepath.Join(out, "store"), 0o700))
 	for _, f := range []string{"deal.db", "signing.seed", "checkpoint.seed"} {

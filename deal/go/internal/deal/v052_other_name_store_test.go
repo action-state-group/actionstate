@@ -3,6 +3,7 @@ package deal
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,6 +35,7 @@ func TestAPaidDealWhoseShopAgreementNamesAnotherKeepsItsPayment(t *testing.T) {
 	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(v052OtherNameStoreDir, "ids.json")), &ids))
 
 	path := filepath.Join(t.TempDir(), "keep.json")
+	setDealClock(t, "2026-09-27T18:10:00Z") // past the next checkpoint
 	dealRun(t, "tick")
 	dealRun(t, "report", "--deal", ids.Deal, "--share", "keep", "--bundle", path)
 	result, err := verifyBundleOutput(t, path)
@@ -60,6 +62,10 @@ func TestAPaidDealWhoseShopAgreementNamesAnotherKeepsItsPayment(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, sent, "the payment sent")
+	// No further payment goes out on it.
+	check := dealRun(t, "check", "--deal", ids.Deal, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":100,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"},"payment_ref":"%s"}`, strings.Repeat("cd", 32))))
+	assert.Contains(t, v1Err(t, "settle", "--deal", ids.Deal, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash"),
+		"The shop's agreement names another buyer, so it doesn't count. Ask the shop for a new offer and start again. I haven't paid.")
 	out := dealRun(t, "dispute", "--deal", ids.Deal, "--row", "paid_as_agreed", "--out", filepath.Join(t.TempDir(), "dispute.json"))
 	assert.Equal(t, "dispute", out["kind"])
 }
