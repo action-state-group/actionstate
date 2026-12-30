@@ -9,6 +9,7 @@ import (
 	"errors"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/v1body"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -210,4 +211,75 @@ func (s *Store) journalRecord(ctx context.Context, digest string) (rec *xdealv1.
 		}
 	}
 	return nil, false, nil
+}
+
+// SendApprovalNotice gives the approval notice kept with the send on check
+// (SendIn.Notice), with the pair to send (PROFILE section 7). The first call
+// signs and seals it in the journal; every later one returns the same pair.
+// It is false when the send keeps none.
+func (s *Store) SendApprovalNotice(ctx context.Context, dealID, check string) (Sent, bool, error) {
+	v, err := s.SendOf(ctx, dealID, check)
+	if err != nil || v == nil || v.Notice == nil {
+		return Sent{}, false, err
+	}
+	var body xdealv1.ApprovalNoticeBody
+	if err := json.Unmarshal(v.Notice, &body); err != nil {
+		return Sent{}, false, err
+	}
+	rec := xdealv1.Record{
+		Block: xdealv1.Block{Profile: xdealv1.Profile, Canonicalization: xdealv1.Canonicalization, DealID: dealID, RecordType: xdealv1.TypeApprovalNotice, At: s.nowText()},
+		Body:  body,
+	}
+	if err := xdealv1.Check(rec); err != nil {
+		return Sent{}, false, inputError("the approval statement does not pass the x-deal-v1 checks: " + err.Error())
+	}
+	payload, digest, err := xdealv1.Encode(rec)
+	if err != nil {
+		return Sent{}, false, err
+	}
+	request := xdealv1.TypeApprovalNotice + ":" + check
+	if _, err = s.cfg.Shelf.Journal(ctx); err != nil {
+		return Sent{}, false, err
+	}
+	op, err := s.findSentOp(ctx, request)
+	if err != nil {
+		return Sent{}, false, err
+	}
+	if op != nil {
+		// The first record stands, written or not.
+		payload, digest = op.payload, op.recordDigest
+		if op.pair != nil {
+			return Sent{DealID: op.dealID, Digest: digest, Payload: payload, Pair: op.pair, Request: request, Resumed: true}, true, nil
+		}
+	}
+	pair, err := s.send(ctx, request, dealID, xdealv1.TypeApprovalNotice, payload, digest)
+	if err != nil {
+		return Sent{}, false, err
+	}
+	return Sent{DealID: dealID, Digest: digest, Payload: payload, Pair: pair, Request: request}, true, nil
+}
+
+// ApprovalNotices are the notices sealed for the deal, in the order they
+// were sealed. That one was sealed does not say it was delivered.
+func (s *Store) ApprovalNotices(ctx context.Context, dealID string) ([]xdealv1.ApprovalNoticeBody, error) {
+	rows, err := s.cfg.DB.QueryContext(ctx, `SELECT payload FROM deal_sent WHERE deal_id=? AND kind=? AND pair IS NOT NULL ORDER BY rowid`, dealID, xdealv1.TypeApprovalNotice)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []xdealv1.ApprovalNoticeBody
+	for rows.Next() {
+		var payload []byte
+		if err := rows.Scan(&payload); err != nil {
+			return nil, err
+		}
+		rec, err := xdealv1.Decode(payload)
+		if err != nil {
+			return nil, err
+		}
+		if n, ok := v1body.As[xdealv1.ApprovalNoticeBody](rec); ok {
+			out = append(out, *n)
+		}
+	}
+	return out, rows.Err()
 }

@@ -55,6 +55,7 @@ var tables = []string{
 	reverses TEXT NOT NULL DEFAULT '',
 	leg_digest TEXT NOT NULL DEFAULT '',
 	binding TEXT NOT NULL DEFAULT '',
+	notice TEXT NOT NULL DEFAULT '',
 	PRIMARY KEY (deal_id, check_digest)
 )`,
 	`CREATE TABLE IF NOT EXISTS deal_versions (
@@ -183,6 +184,7 @@ func Open(ctx context.Context, cfg Config) (*Store, error) {
 // it was, so Open adds each one a store of the previous schema lacks.
 var addedColumns = []struct{ table, column, def string }{
 	{"deal_v1_sends", "binding", "TEXT NOT NULL DEFAULT ''"},
+	{"deal_v1_sends", "notice", "TEXT NOT NULL DEFAULT ''"},
 	// The type of the journal record a step seals ("" for a step sealed
 	// before the column, or one that is local only): a step's Kind is the
 	// caller's own name, so a reader that must tell whether a lost record

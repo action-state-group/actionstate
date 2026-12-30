@@ -105,7 +105,7 @@ offer exists and whether the ask is of an admission. `xdealv1.CheckSealed` takes
 |---|---|---|
 | `propose` | an offer or a counter-offer | the offerer's journal; sent whole (section 7) |
 | `sent_message` | a message sent to the other side, signed by its sender (read now, written from a later release) | the sender's journal; sent whole (section 7) |
-| `approval_notice` | the buyer's statement to the seller about the person's approval of one payment (read now, written from a later release) | the buyer's journal; sent whole (section 7) |
+| `approval_notice` | the buyer's statement to the seller about the person's approval of one payment (written by `deal settle --sent --out`) | the buyer's journal; sent whole (section 7) |
 | `agree` | `kind` `agreement`; `decline`; `cancellation` | an agreement opens a deal book at `seq` 1; a decline or cancellation is in the journal and sent whole |
 | `perform` | a delivery or other act; a remedy that is not a payment | deal book |
 | `settle` | a payment leg: payment, payment received, refund or another remedy that is a payment | deal book |

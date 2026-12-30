@@ -195,7 +195,7 @@ func TestEveryFileWriterSaysTheNoticeOrWhyNot(t *testing.T) {
 				switch calledName(call.Fun) {
 				case "AtomicFile", "WriteFile", "writeNewFile", "writeNewFileAfter", "OutOrStdout().Write":
 					writes = true
-				case "sayOlderReaders", "addReaderNotice", "olderReaderNotice":
+				case "sayOlderReaders", "addReaderNotice", "olderReaderNotice", "addStatementNotice":
 					says = true
 				}
 				return true

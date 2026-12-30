@@ -196,6 +196,9 @@ refuse never leaves. From then the
 amount counts toward your limits, and no record that changes the deal's
 details can be sealed until the payment is settled or failed. When the rail
 answers, run deal settle --check DIGEST --status settled (or failed) --out FILE.
+When the other side keeps records, --sent --out FILE also writes the approval
+statement to send them: whether you approved this payment or had allowed it, and
+"within your limit" only when your limit covers it, never the limit itself.
 While the rail still says pending, run nothing more for this payment: it stays
 in flight, and a second --sent on the check names it. If you no longer have the
 rail's answer, look the payment up on the rail by the reference --sent printed,
@@ -349,8 +352,8 @@ func dealSettleCommand() *cobra.Command {
 				return cli.InputError("--approval goes with --sent, on a profile that pins a check plugin")
 			case in.sent && in.rail != "":
 				return cli.InputError("--rail is sealed on the leg: give it with --status, when the rail answers")
-			case in.sent && (in.status != "" || in.out != ""):
-				return cli.InputError("--sent seals no leg and writes no file: run it before the handoff, then --status when the rail answers")
+			case in.sent && in.status != "":
+				return cli.InputError("--sent seals no leg: run it before the handoff, then --status when the rail answers")
 			case payer && !in.sent && !in.finishRecord && in.status != legSettled && in.status != legFailed:
 				return cli.InputError("--status settled or failed, when the rail answers (run --sent before the handoff); while the rail says pending, run nothing more")
 			case payer && !in.sent && in.secondRefundAfter != "":
@@ -383,7 +386,7 @@ func dealSettleCommand() *cobra.Command {
 	f := cmd.Flags()
 	f.String("deal", "", "The x-deal-v1 deal (required)")
 	f.String("check", "", "Your passing pay check (or cancel check, for a refund) that a payment rests on: the check_id deal check printed (or the check record's digest)")
-	f.Bool("sent", false, "Before the handoff: check the payment and count it as in flight; seals no leg")
+	f.Bool("sent", false, "Before the handoff: check the payment and count it as in flight; seals no leg. With --out, writes the approval statement for a seller that keeps records")
 	f.StringArray("history", nil, "With --sent, when the pay check read the counterparty's History (deal check --history): the same stapled history_card/2 file, verified again, so the payment is checked against what the check read")
 	f.StringSlice("counterparty-key", nil, "With --history: the same counterparty key the check used, from your deployment policy")
 	f.StringSlice("checkpoint-key", nil, "With a stapled history_card/2 in --history: the same checkpoint key the check used (its verdict binds it: any other is refused)")
@@ -413,7 +416,7 @@ func dealSettleCommand() *cobra.Command {
 	f.StringArray("mark", nil, "A named record of the offer that this leg is (repeatable)")
 	f.String("paid-account", "", "For a payment whose check named no bank account: the account you pay (with --sent) or paid (with --status); only its ending is kept")
 	f.String("remedy-row", "", "Make the leg a remedy for this row")
-	f.String("out", "", "Where to write the file to send (required with --status)")
+	f.String("out", "", "Where to write the file to send (required with --status; with --sent, the approval statement)")
 	return cmd
 }
 
@@ -538,6 +541,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	var cb *xdealv1.CheckBody
 	var p paymentRefFlags
 	var gate *sendGate
+	var noticeErr error
 	if in.approval != "" && s.contract == nil {
 		return cli.InputError("--approval answers an ask_human check, and this profile pins no check plugin")
 	}
@@ -546,6 +550,26 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	// store's own refusal of a second send (check_recovery.go).
 	if done, err := s.recoverAfterRerun(ctx, c, st, in); done {
 		return err
+	}
+	// A later --sent --out on a check already sent writes the kept notice
+	// again and nothing else.
+	// A statement whose file was lost is said on every run of the check.
+	send, err := st.SendOf(ctx, in.dealID, in.check)
+	if err != nil {
+		return err
+	}
+	lost := lostStatement(ctx, st, send)
+	if lost != "" && in.out != "" {
+		return cli.Output(c, map[string]any{"deal_id": in.dealID, "check": in.check, "statement_note": lost, "note": askBeforePaying})
+	}
+	if in.out != "" {
+		result := map[string]any{"deal_id": in.dealID, "check": in.check, "statement": in.out,
+			"note": "this send was recorded earlier and nothing was sent again: only the approval statement was written. Send that file to the seller; do not make the payment again for this run"}
+		if made, err := s.writeKeptNotice(ctx, c, st, in, result); err != nil {
+			return err
+		} else if made {
+			return cli.Output(c, result)
+		}
 	}
 	if in.historyErr != nil {
 		return in.historyErr
@@ -623,6 +647,14 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			return raw, in.accounts.checkMember(raw)
 		},
 		Before: before,
+		Notice: func(auth *xdealv1.ActAuthorization, amount int64, currency string) *xdealv1.ApprovalNoticeBody {
+			if cb.Action != "pay" {
+				return nil
+			}
+			var body *xdealv1.ApprovalNoticeBody
+			body, noticeErr = s.approvalNotice(ctx, st, events, in, auth, amount, currency)
+			return body
+		},
 		// The local act event counts the amount from the send on; its record
 		// is the journal's "payment sent" evidence, whose detail commitment
 		// its "sent" nonce opens.
@@ -664,9 +696,15 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		err = s.replayedApproval(ctx, c, st, in, err)
 	}
 	err = s.finishGate(ctx, c, st, gate, in, err)
+	if errors.Is(err, cli.ErrPending) {
+		s.sayNoNotice(ctx, c.ErrOrStderr(), st, in)
+	}
 	if errors.Is(err, dealapi.ErrAnsweredNo) {
 		// No record can yet say a payment went without a yes (actionstate#2969).
 		return cli.InputError(libErr(err).Error() + ". This send was not recorded. If the money has already gone out, the deal's record does not show it: check your payment account, and if it left, ask the seller for a refund.")
+	}
+	if err != nil && lost != "" {
+		return fmt.Errorf("%w. %s %s", libErr(err), lost, askBeforePaying)
 	}
 	if err != nil {
 		return libErr(s.shopInFlight(ctx, in.dealID, in.check, events, err))
@@ -689,6 +727,22 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		result["next"] = strings.Replace(fmt.Sprint(result["next"]), statusHint(in.dealID, in.check, in.reverses, p.Type), h, 1) + ". " + paidQuestion
 	}
 	actResult(result, &res.Gate, res.Authorization)
+	// The payment is admitted by here: a notice that cannot be made or written
+	// is said, and never stops it.
+	made, err := false, noticeErr
+	if err == nil {
+		made, err = s.writeKeptNotice(ctx, c, st, in, result)
+	}
+	switch {
+	case err != nil:
+		result["statement_error"] = err.Error()
+		if made {
+			result["statement_note"] = "the statement is kept: run deal settle --sent on this check again with another --out to write it"
+		}
+	case made && in.out != "":
+		result["statement"] = in.out
+		result["next"] = "send " + in.out + " to the seller, then " + result["next"].(string)
+	}
 	return cli.Output(c, result)
 }
 
