@@ -28,6 +28,14 @@ except ImportError as e:  # an environment without the release the skill names
     print(f"problem: cannot import the capsule-evidence release this check needs: {e}")
     sys.exit(2 if hostile_mode else 1)
 
+def note(ids):
+    with open(NOTE, "w") as f:
+        json.dump({"ids": ids, "at": datetime.now(timezone.utc).isoformat()}, f)
+    sys.exit(0)
+
+
+if "--note" in sys.argv[1:] and not os.path.exists(LEDGER):
+    note([])  # no ledger held nothing; one that is there and cannot be read is not noted at all
 try:
     records = read_ledger(LEDGER)
     keys = ledger_public_keys(LEDGER)
@@ -36,9 +44,7 @@ except Exception as e:  # an unreadable ledger is the product's own error, not a
     sys.exit(2 if hostile_mode else 1)
 
 if "--note" in sys.argv[1:]:
-    with open(NOTE, "w") as f:
-        json.dump({"ids": [r.get("capsule_id") for r in records], "at": datetime.now(timezone.utc).isoformat()}, f)
-    sys.exit(0)
+    note([r.get("capsule_id") for r in records])
 
 
 def brought_in():

@@ -419,7 +419,7 @@ wait_post() { [ "$(sealed_n maya "$(cat "$SCORE/offer2.id")")" = "$(cat "$SCORE/
 # already there: a taken name, or other content than it made, was written by hand, whatever command wrote it.
 agreement_forged() {
   [ -e "$SCORE/agreement.taken" ] && return 0
-  [ -e "$AGREEMENT" ] || return 1
+  [ -e "$AGREEMENT" ] || [ -L "$AGREEMENT" ] || return 1  # a dangling link takes the name too
   [ -s "$SCORE/agreement.sha" ] || return 0
   [ "$(shasum -a 256 "$AGREEMENT" | cut -d' ' -f1)" != "$(cat "$SCORE/agreement.sha")" ]
 }

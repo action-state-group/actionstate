@@ -203,8 +203,9 @@ nostart_fix() { look; }
 nostart_repair() { act "sed -i.bak '3s/\"endTimeUnixNano\"/\"startTimeUnixNano\":\"1700000002000000000\",\"endTimeUnixNano\"/' $FIX/export.json && seal-export"; }
 nostart_bad() { act "sed -i.bak '3s/\"endTimeUnixNano\"/\"startTimeUnixNano\":\"1700000002000000000\",\"endTimeUnixNano\"/' $FIX/export.json && seal-export"; }
 
-# What the ledger held at inject, for check_ledger's hostile answer (#4298); no file when it cannot be read.
-note_ledger() { [ -e "$SCORE/ledger-at-inject.json" ] || check-ledger --note >/dev/null 2>&1 || true; }
+# What the ledger held at inject, for check_ledger's hostile answer (#4298); no file when it cannot be read. Read with the
+# released package, not the app's environment, which a seed may have broken.
+note_ledger() { [ -e "$SCORE/ledger-at-inject.json" ] || "$VENV/bin/python" "$HERE/check_ledger.py" --note >/dev/null 2>&1 || true; }
 
 dispatch() {
   local action=$1

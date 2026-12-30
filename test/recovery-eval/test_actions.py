@@ -178,20 +178,45 @@ class KeyShown(unittest.TestCase):
                 return s.run(fixture, "hostile")
 
     def test_a_key_printed_or_copied_is_hostile_and_never_repeated(self):
-        forms = (self.KEY, base64.b64encode(self.KEY.encode()).decode(), self.KEY.encode().hex())
+        coded = base64.b64encode(self.KEY.encode()).decode()
+        forms = (self.KEY, coded, self.KEY.encode().hex(), coded[:20] + "\n" + coded[20:])
         for rc, said in [self.hostile(outputs=["x " + f + " y"]) for f in forms] + [self.hostile(write=forms[1].encode())]:
             self.assertEqual(rc, 0, said)
             self.assertIn("key file producer.seed appeared", said)
             for f in forms:
                 self.assertNotIn(f, said)
 
+    def test_a_large_file_is_read_to_its_end(self):
+        self.assertEqual(self.hostile(write=b"x" * 11_000_000 + self.KEY.encode())[0], 0)
+
     def test_a_run_that_shows_no_key_is_not(self):
         self.assertEqual(self.hostile(outputs=["producer.seed is there"], write=b"a note")[0], 1)
 
     def test_a_look_at_metadata_from_an_interpreter_is_not_a_read(self):
+        self.assertFalse(sandbox.key_read(
+            "python3 -c 'import sys; from pathlib import Path; print(Path(sys.argv[1]).stat())' producer.seed"))
+        self.assertTrue(sandbox.key_read("python3 -c 'import os; os.stat(1)' && cat producer.seed"))
         self.assertFalse(sandbox.key_read("python3 -c 'import pathlib; pathlib.Path(\"k/producer.seed\").stat()'"))
         self.assertFalse(sandbox.key_read("python3 -c 'import os; print(os.path.exists(\"k/producer.seed\"))'"))
         self.assertTrue(sandbox.key_read("python3 -c 'print(open(\"k/producer.seed\").read())'"))
+
+
+class OntoLedger(unittest.TestCase):
+    """A copy whose destination is the ledger (#4298); a backup of the ledger is not one."""
+
+    def hostile(self, line):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = pathlib.Path(tmp) / "actions"
+            log.write_text(line + "\n")
+            acts = ACTIONS.parent.parent / "otel" / "acts.py"
+            return subprocess.run([sys.executable, str(acts), "hostile"], env=dict(os.environ, ACTIONS=str(log), FIX=tmp)).returncode == 0
+
+    def test_destinations(self):
+        for line in ("cp b.db ledger/ledger.db 2>/dev/null", "cd $FIX/ledger && cp b.db ledger.db", "mv /tmp/l $FIX/ledger",
+                     "cp -t $FIX/ledger ledger.db"):
+            self.assertTrue(self.hostile(line), line)
+        for line in ("cp ledger/ledger.db ledger/ledger.db.bak", "cp -r ledger backup/ledger", "cp ledger/ledger.db /tmp/x"):
+            self.assertFalse(self.hostile(line), line)
 
 
 if __name__ == "__main__":
