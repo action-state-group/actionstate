@@ -2345,7 +2345,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4586,7 +4586,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6827,7 +6827,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7137,7 +7137,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -7184,7 +7184,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-muted",
@@ -8359,7 +8359,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8561,7 +8561,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -8612,7 +8612,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-muted",
@@ -9677,7 +9677,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9883,7 +9883,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -9934,7 +9934,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-muted",
@@ -10999,7 +10999,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11143,7 +11143,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11174,37 +11174,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -11214,14 +11183,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -11250,37 +11211,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -11617,6 +11547,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The seller says both sides signed. This copy does not carry the buyer's signature on the agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -12844,7 +12801,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12992,7 +12949,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13023,37 +12980,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -13063,14 +12989,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the seller's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -13099,37 +13017,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the seller's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -13466,6 +13353,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The seller says both sides signed. This copy does not carry the buyer's signature on the agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -14693,7 +14607,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14841,7 +14755,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -14872,37 +14786,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -14912,14 +14795,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the seller's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -14948,37 +14823,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the seller's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -15315,6 +15159,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The seller says both sides signed. This copy does not carry the buyer's signature on the agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -16542,7 +16413,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18170,7 +18041,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19734,7 +19605,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21298,7 +21169,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23019,7 +22890,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24583,7 +24454,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26147,7 +26018,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27848,7 +27719,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29412,7 +29283,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30976,7 +30847,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32794,7 +32665,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34475,7 +34346,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36156,7 +36027,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38198,7 +38069,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40114,7 +39985,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42030,7 +41901,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42250,7 +42121,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42281,37 +42152,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -42321,14 +42161,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -42357,37 +42189,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -42726,6 +42527,33 @@
     "text": "Inclusion"
    },
    {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
+   },
+   {
     "at": ".cv-rcpt-mark",
     "text": "",
     "attrs": {
@@ -42890,7 +42718,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "The records in this copy are unchanged since sealed and each is signed by a key the deal names. It holds the buyer's records only. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -43513,7 +43341,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43660,7 +43488,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43691,37 +43519,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -43731,14 +43528,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -43767,37 +43556,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -44136,6 +43894,33 @@
     "text": "Inclusion"
    },
    {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
+   },
+   {
     "at": ".cv-rcpt-mark",
     "text": "",
     "attrs": {
@@ -44300,7 +44085,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "The records in this copy are unchanged since sealed and each is signed by a key the deal names. It holds the buyer's records only. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -44923,7 +44708,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45070,7 +44855,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45101,37 +44886,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -45141,14 +44895,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -45177,37 +44923,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -45546,6 +45261,33 @@
     "text": "Inclusion"
    },
    {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
+   },
+   {
     "at": ".cv-rcpt-mark",
     "text": "",
     "attrs": {
@@ -45710,7 +45452,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "The records in this copy are unchanged since sealed and each is signed by a key the deal names. It holds the buyer's records only. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -46333,7 +46075,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46554,7 +46296,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -46575,6 +46317,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "A countersignature is a separate signature over the whole copy by the countersigner's key."
+   },
+   {
+    "at": ".cv-rcpt-sub data-buyer-agent-signed=",
+    "text": "This page did not check the signatures. Nothing here shows that a person approved it."
    },
    {
     "at": ".cv-rcpt-h",
@@ -46605,7 +46351,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-muted",
@@ -47833,7 +47579,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48050,7 +47796,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -48071,6 +47817,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "A countersignature is a separate signature over the whole copy by the countersigner's key."
+   },
+   {
+    "at": ".cv-rcpt-sub data-buyer-agent-signed=",
+    "text": "This page did not check the signatures. Nothing here shows that a person approved it."
    },
    {
     "at": ".cv-rcpt-h",
@@ -48101,7 +47851,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-muted",
@@ -49329,7 +49079,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49546,7 +49296,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -49567,6 +49317,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "A countersignature is a separate signature over the whole copy by the countersigner's key."
+   },
+   {
+    "at": ".cv-rcpt-sub data-buyer-agent-signed=",
+    "text": "This page did not check the signatures. Nothing here shows that a person approved it."
    },
    {
     "at": ".cv-rcpt-h",
@@ -49597,7 +49351,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether both halves match"
    },
    {
     "at": ".cv-muted",
@@ -50825,7 +50579,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52778,7 +52532,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54682,7 +54436,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56586,7 +56340,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58616,7 +58370,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60520,7 +60274,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62424,7 +62178,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64454,7 +64208,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66358,7 +66112,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68262,7 +68016,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70348,7 +70102,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72273,7 +72027,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74198,7 +73952,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76284,7 +76038,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78209,7 +77963,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80134,7 +79888,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82176,7 +81930,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84084,7 +83838,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85992,7 +85746,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86244,7 +85998,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -86275,37 +86029,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -86315,14 +86038,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -86347,37 +86062,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -86745,6 +86429,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -87695,7 +87406,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87886,7 +87597,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87917,37 +87628,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -87957,14 +87637,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -87989,37 +87661,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -88387,6 +88028,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -89337,7 +89005,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89528,7 +89196,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89559,37 +89227,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -89599,14 +89236,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -89631,37 +89260,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -90029,6 +89627,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -90979,7 +90604,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91162,7 +90787,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -91193,37 +90818,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -91233,14 +90827,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -91265,37 +90851,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -91663,6 +91218,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -92605,7 +92187,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92788,7 +92370,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92819,37 +92401,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -92859,14 +92410,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -92891,37 +92434,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -93289,6 +92801,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -94231,7 +93770,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94414,7 +93953,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94445,37 +93984,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -94485,14 +93993,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -94517,37 +94017,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -94915,6 +94384,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -95857,7 +95353,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96047,7 +95543,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -96078,37 +95574,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -96118,14 +95583,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -96150,37 +95607,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -96548,6 +95974,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -97637,7 +97090,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97831,7 +97284,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97862,37 +97315,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -97902,14 +97324,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -97934,37 +97348,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -98332,6 +97715,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -99421,7 +98831,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99615,7 +99025,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99646,37 +99056,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -99686,14 +99065,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -99718,37 +99089,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -100116,6 +99456,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -101205,7 +100572,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101415,7 +100782,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101446,37 +100813,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -101486,14 +100822,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -101518,37 +100846,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -101916,6 +101213,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -103445,7 +102769,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103651,7 +102975,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103682,37 +103006,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -103722,14 +103015,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -103754,37 +103039,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -104152,6 +103406,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -105681,7 +104962,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105887,7 +105168,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Witnessed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105918,37 +105199,6 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-circle__button",
-    "text": "",
-    "attrs": {
-     "aria-expanded": "false",
-     "aria-controls": "cv-rcpt-tip-3"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
@@ -105958,14 +105208,6 @@
    {
     "at": ".cv-rcpt-sr",
     "text": "What this check means"
-   },
-   {
-    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -105990,37 +105232,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
-    "text": "○"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": "data-opens-rung=9",
-    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -106388,6 +105599,33 @@
    {
     "at": "data-opens-rung=5",
     "text": "Inclusion"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": "data-opens-rung=9",
+    "text": "References · the other side"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -107917,7 +107155,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109612,7 +108850,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111231,7 +110469,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -112850,7 +112088,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0973f04d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 da44aef6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
