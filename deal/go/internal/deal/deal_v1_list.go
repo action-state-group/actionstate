@@ -385,7 +385,7 @@ func v1UncountedOf(v1 []dealListing) *v1Uncounted {
 func v1RangeNoteFor(v1 []dealListing) string {
 	note := v1RangeNote
 	if u := v1UncountedOf(v1); u != nil && u.NotCheckpointed > 0 {
-		note += fmt.Sprintf("; %d counted as open have records not yet checkpointed, so their state is not worked out: the next cadence tick covers them (about every 5m), then list again", u.NotCheckpointed)
+		note += fmt.Sprintf("; %d counted as open have records not yet checkpointed, so their state is not worked out: the next cadence tick covers them, then list again", u.NotCheckpointed)
 	}
 	var unread []string
 	for _, l := range v1 {
