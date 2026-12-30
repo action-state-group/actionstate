@@ -236,7 +236,11 @@ func shopAgreeAt(t *testing.T, hold, origin, terms string, sealed int) (dealID s
 	opening := strings.NewReplacer("kettle.example", shopHost(origin), `"rail": "card"`, `"rail": "simulated"`).Replace(v1Opening)
 	intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, opening))
 	if sealed > 0 {
-		require.Len(t, dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)["sealed"], sealed)
+		answer := dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+		require.Len(t, answer["sealed"], sealed)
+		// The person hears before any payment that the shop signs nothing.
+		assert.Equal(t, cli.VoiceLine, answer["voice"])
+		assert.Equal(t, words("say.shop.unsigned"), answer["say"])
 	}
 	dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent))

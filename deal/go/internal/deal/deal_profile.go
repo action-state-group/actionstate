@@ -289,10 +289,29 @@ func scanPastOwnRefundLink(payload []byte, events []sealedEvent, ev dealEvent) e
 	return nil
 }
 
+// ownOrigin is how a link to the shop's own published page starts, as the link
+// writes it: https on its one domain, or plain http at a test shop on this
+// machine, which has no https. "" when the link is anything else. The origin is
+// compared parsed, so a host that only holds the domain (as a prefix, a suffix
+// or userinfo) is not the shop's.
+func ownOrigin(link, domain string) string {
+	u, err := url.Parse(link)
+	if domain == "" || err != nil || u.User != nil || !strings.EqualFold(u.Hostname(), domain) {
+		return ""
+	}
+	origin := u.Scheme + "://" + u.Host
+	https := u.Scheme == "https" && (u.Port() == "" || u.Port() == "443")
+	local := u.Scheme == "http" && u.Port() == "" && isTestShop(strings.ToLower(origin))
+	if !https && !local || len(link) < len(origin) || !strings.EqualFold(link[:len(origin)], origin) {
+		return ""
+	}
+	return link[:len(origin)]
+}
+
 // withoutOwnRefundOrigin is a payment check's record as its local values are
 // read: terms.conditions.refund_policy_url, when it is the very link the
-// deal's opening terms state and it is on the shop's own https origin, is the
-// shop's published page, so that origin, and nothing else, is cut from that
+// deal's opening terms state and it is on the shop's own origin (ownOrigin), is
+// the shop's published page, so that origin, and nothing else, is cut from that
 // one member. The rest of the address is still read.
 func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool, error) {
 	var record map[string]interface{}
@@ -308,13 +327,8 @@ func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool,
 	if body["action"] != "pay" || link == "" || len(events) == 0 || events[0].Event.Open == nil || events[0].Event.Open.Terms.Conditions[refundPolicyCondition] != link {
 		return payload, false, nil
 	}
-	domain := onlyDomain(events)
-	u, err := url.Parse(link)
-	if domain == "" || err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Hostname(), domain) || (u.Port() != "" && u.Port() != "443") {
-		return payload, false, nil
-	}
-	origin := "https://" + u.Host
-	if len(link) < len(origin) || !strings.EqualFold(link[:len(origin)], origin) {
+	origin := ownOrigin(link, onlyDomain(events))
+	if origin == "" {
 		return payload, false, nil
 	}
 	conditions[refundPolicyCondition] = link[len(origin):]

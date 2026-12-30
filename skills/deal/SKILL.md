@@ -36,6 +36,7 @@ profile, never the deal profile, and only after you have read
 | check | before any act: the final review | `deal check` |
 | record | the offer, a counter-offer, a withdrawal or a decline | `deal offer`, `deal offer cancel`, `deal offer decline` |
 | record | what the user asked, the journey, the pick, the user's answer, a disclosure, evidence | `deal note` |
+| record | a shop's pages, cart and order | `deal shop` |
 | record | the agreement | `deal agree` |
 | record | a payment, sent and settled, or received | `deal settle` |
 | record | an act other than a payment | `deal perform` |
@@ -135,6 +136,8 @@ every step in them.
 - **Purchase**: any checkout or agreed buy (a retail order, a marketplace
   buy, a subscription, an in-app purchase), including the user's pick from
   options: [references/purchase.md](references/purchase.md#purchase).
+- **An ordinary web shop**: before you read a shop's pages for a purchase:
+  [references/shop.md](references/shop.md).
 - **One errand, one deal**: keeping one deal for the whole errand, moving to
   another merchant, or the errand called off:
   [references/purchase.md](references/purchase.md#one-errand-one-deal).
@@ -240,7 +243,8 @@ capsulectl. Follow them; never make up your own narration of a step.
     rewrites the same file when run again with the same flags and seals
     nothing new. A command that exits non-zero with
     no `voice` on its output gets the same stop and one plain sentence that
-    the step could not be recorded.
+    the step could not be recorded. A `deal shop` output with a `result` is
+    not that: follow [references/shop.md](references/shop.md).
 - **Files to send are the user's to send.** Every step that writes a file
   for the other side (an offer, an agreement, a payment leg, a statement, a
   dispute) ends with telling the user, in one sentence, to send that file to
@@ -365,7 +369,8 @@ capsulectl. Follow them; never make up your own narration of a step.
   and hold. If it is refused for something only your person can say, such as a
   limit or a currency, ask them at once. Never write a value they did not give.
   This exception is for the intent note only: every other command that exits
-  non-zero holds, as above.
+  non-zero holds, as above, except a `deal shop` output with a `result`, which
+  [references/shop.md](references/shop.md) answers.
   **Another exception: a report refused for a missing checkpoint.** Ask your
   person before you run the checkpoint command that refusal names, and tell
   them who it may contact, as the refusal says. On a yes, run that command

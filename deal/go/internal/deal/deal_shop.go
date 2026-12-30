@@ -449,6 +449,8 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		out["damaged"] = damaged
 		out["note"] = "the kept files of the damaged answers are not what the shop sent, and were not sealed: read those pages again"
 	}
+	// Said here, so that the person knows it before any payment.
+	cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("say.shop.unsigned", nil)) })
 	return cli.Output(c, out)
 }
 

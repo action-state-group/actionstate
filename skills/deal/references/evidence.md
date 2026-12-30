@@ -5,7 +5,8 @@ Part of the [deal skill](../SKILL.md): its [Rules](../SKILL.md#rules-never-break
 A delivery photo, a carrier's proof, a checkout response: `deal note --kind
 evidence --input e.json`, or `--object FILE --object-type TYPE` for a held
 object (its SHA-256 is sealed, the bytes stay on this device), at any time on
-the deal.
+the deal. A shop's page goes in through `deal shop fetch`, never as a file you
+saved ([An ordinary web shop](shop.md)).
 
 **The merchant's own email.** Seal it as soon as it arrives (an order
 confirmation, a receipt, a booking or a cancellation). Save the message as a
