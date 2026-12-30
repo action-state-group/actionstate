@@ -489,7 +489,7 @@ install_engine() {  # the staged asset put in place whole (a stop midway keeps t
 download_engine() { stage_engine && install_engine; }
 # The demo environment's pinned packages: installed by engine_and_venv_step, checked by venv_ready.
 # dns-aid is the DNS-AID client of the discovery step (dns-aid-core 0.28.1, the version its source was read at).
-VENV_PINS=("mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.27.0" "scitt-cose==0.8.0")
+VENV_PINS=("mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.30.0" "scitt-cose==0.8.3")
 venv_ready() {
   [ -x "$VPY" ] && "$VPY" - "${VENV_PINS[@]}" >/dev/null 2>&1 <<'PY'
 import sys
