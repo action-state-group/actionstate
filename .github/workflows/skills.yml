@@ -177,7 +177,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install pytest cryptography pyyaml rfc8785 "mcp==2.3.0" "agent-action-capsule==0.27.0" "scitt-cose==0.8.0"
+      - run: pip install pytest cryptography pyyaml rfc8785 "mcp==2.3.0" "agent-action-capsule==0.30.0" "scitt-cose==0.8.3"
       - run: python -m pytest -q examples/ard/hosted/tests
 
   hosted-image:
@@ -224,7 +224,7 @@ jobs:
           python-version: "3.12"
       - name: Python for the signed check
         if: steps.changed.outputs.run == 'true'
-        run: pip install cryptography "mcp==2.3.0" "agent-action-capsule==0.27.0" "scitt-cose==0.8.0"
+        run: pip install cryptography "mcp==2.3.0" "agent-action-capsule==0.30.0" "scitt-cose==0.8.3"
       - name: Seed, serve and smoke-check the container
         if: steps.changed.outputs.run == 'true'
         run: examples/ard/hosted/smoke.sh ard-hosted-ci "$(git rev-parse HEAD)"
@@ -658,7 +658,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.27.0" "scitt-cose==0.8.0" pytest pytest-xdist
+      - run: pip install cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.30.0" "scitt-cose==0.8.3" pytest pytest-xdist
       - name: capsulectl, capsulectl-deal and capsule-engine, built from this checkout with its viewer; the commits are recorded
         id: build
         # No binary cache: a cache key could only name main, and a hit would build nothing from today's main. The
@@ -908,11 +908,11 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      # Without capsule-engine: no test here loads it, and its release takes checkpointed-local-log below 0.19, which
-      # agent-action-capsule 0.27.0 cannot use (capsule-evidence#1167). The unit job installs it.
+      # Without capsule-engine: no test here loads it, and its release takes checkpointed-local-log below 0.19, older
+      # than the pinned agent-action-capsule takes (capsule-evidence#1167). The unit job installs it.
       - run: |
           grep -v '^capsule-engine==' scripts/skills-requirements.txt > "$RUNNER_TEMP/requirements.txt"
-          bash .github/scripts/pip-install-retry.sh -r "$RUNNER_TEMP/requirements.txt" cryptography "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.27.0" "scitt-cose==0.8.0" pytest pytest-xdist
+          bash .github/scripts/pip-install-retry.sh -r "$RUNNER_TEMP/requirements.txt" cryptography "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.30.0" "scitt-cose==0.8.3" pytest pytest-xdist
       - name: the shellcheck the tests call
         run: bash .github/scripts/use-shellcheck.sh --check
       - name: the two Bash 3 classes, a skip failing the job

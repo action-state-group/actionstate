@@ -180,3 +180,23 @@ def test_setup_checks_the_versions_it_installs():
     assert check(f"pytest=={importlib.metadata.version('pytest')}") == 0
     assert check("pytest==0") != 0
     assert check("no-such-package==1") != 0
+
+
+def test_every_place_installs_the_versions_setup_installs():
+    """The hosted sellers' image, the CI jobs and scripts/skills-check.sh test the versions a person's set-up installs: every
+    install that names one of VENV_PINS' packages pins it to setup.sh's version, and pins the three all of them need."""
+    pins = dict(p.split("==") for p in re.findall(r'"([^"]+==[^"]+)"', re.search(r"^VENV_PINS=\((.*)\)$", SETUP, re.M).group(1)))
+    needed = {"mcp", "agent-action-capsule", "scitt-cose"}
+    assert set(pins) == needed | {"dns-aid"}
+    named = re.compile(rf"(?<![\w./-])({'|'.join(map(re.escape, pins))})(?![\w./-])(?:==([\w.]+))?")
+    root = HERE.parents[1]
+    installs = [("examples/ard/hosted/requirements.txt", re.sub(r"(?m)^#.*$", "", (root / "examples/ard/hosted/requirements.txt").read_text()))]
+    for path, count in ((".github/workflows/skills.yml", 4), (".github/workflows/r1-surfaces.yml", 1), ("scripts/skills-check.sh", 3)):
+        lines = [line for line in (root / path).read_text().splitlines() if re.search(r"pip.install|\$\(venv ", line) and named.search(line)]
+        assert len(lines) == count, f"{path}: {len(lines)} installs of the demo's packages, this test knows {count}"
+        installs += [(path, line) for line in lines]
+    for path, text in installs:
+        found = dict(named.findall(text))
+        assert needed <= set(found), f"{path} leaves out {needed - set(found)}: {text.strip()}"
+        wrong = {name: version for name, version in found.items() if version != pins[name]}
+        assert not wrong, f"{path} installs {wrong}, setup.sh's VENV_PINS {pins}: {text.strip()}"
