@@ -168,7 +168,8 @@ func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string
 		"completeness_certificate/memberships/*/inclusion_proof/witness[]",
 		"records[]/evidence_record_header/links[]/target", "records[]/references[]/digest",
 		"records[]/settlement/delivery/content_digest", "records[]/settlement/terms_ref",
-		"records[]/settlement/wrapped[]/digest", "extensions/producer-key/v1/public_key",
+		"records[]/settlement/wrapped[]/digest", "extensions/producer-key|v1/public_key", "extensions/x-deal-v1/sealed_report",
+		"facts/book_id",
 		"field_openings/*/amount/nonce", "field_openings/*/currency/nonce")
 	id("", "records[]/evidence_record_header/correlation/exchange_id", "request/subject/correlation")
 	history := "extensions/x-history-selection|v0/"
@@ -182,10 +183,10 @@ func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string
 	}
 	add("facts/", encodedDigest, "consistency[]/proof/proof/new_peaks[]", "consistency[]/proof/proof/old_peaks[]",
 		"consistency[]/proof/proof/witness[][]", "facts[]/link_opening/salt", "facts[]/link_opening/value/last_received/record_digest")
-	id("facts/", "book_id", "consistency[]/log_id", "facts[]/link_opening/value/last_received/log_id")
+	id("facts/", "consistency[]/log_id", "facts[]/link_opening/value/last_received/log_id")
 	id(book, "received/log_id", "received_other[]/log_id")
 
-	for _, k := range []string{"extensions/evidencebook/payloads", "field_openings", book + "records", book + "relied_on",
+	for _, k := range []string{"extensions/evidencebook|payloads", "field_openings", book + "records", book + "relied_on",
 		book + "received/records", book + "received_other[]/records", "extensions/x-history-selection|v0/deals"} {
 		keys[k] = true
 	}

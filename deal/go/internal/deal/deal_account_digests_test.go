@@ -263,6 +263,10 @@ func TestTheAnswerFileAndTheFormatsFurtherPlacesAreSkipped(t *testing.T) {
 			`{"checkpoint":{"log_id":"` + logID + `"}}`,
 			`{"records":[{"action_id":"` + logID + `#2"}]}`,
 			`{"extensions":{"x-history-selection/v0":{"deals":{"deal-` + account + `aaaaaaaaaa":{}}}}}`,
+			`{"extensions":{"producer-key/v1":{"public_key":"` + digest + `"}}}`,
+			`{"extensions":{"evidencebook/payloads":{"` + digest + `":""}}}`,
+			`{"extensions":{"x-deal-v1":{"sealed_report":"` + digest + `"}}}`,
+			`{"facts":{"book_id":"` + digest + `"}}`,
 			`{"disclosures":{"` + digest + `":{"agent_input":{"body":{"said_commitment":"` + digest + `"}}}}}`,
 		} {
 			assert.NoError(t, refused(doc), doc)

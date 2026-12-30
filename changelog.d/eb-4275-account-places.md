@@ -1,0 +1,1 @@
+- The bank account check skips the digests, keys and signatures in an answer file and in more places of a shared copy and a History, so it refuses by chance less often.
