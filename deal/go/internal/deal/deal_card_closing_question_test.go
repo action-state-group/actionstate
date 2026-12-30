@@ -62,4 +62,15 @@ func TestTheClosingQuestionKeepsTheCardsAccount(t *testing.T) {
 		check["closing_question"])
 	assert.Contains(t, check["approval_text"], "by bank transfer")
 	assert.NotContains(t, check["approval_text"], " rail")
+
+	// An amount only the order states is still asked about, with the account.
+	in = strings.NewReplacer(`"amount_minor":4500,`, "", `"authorized_max_minor":4500`, `"authorized_max_minor":6000`,
+		`"price_minor":4500`, `"price_minor":2250,"quantity":2`).Replace(in)
+	noAmount := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+	assert.Contains(t, noAmount["closing_question"], "Should I pay $45 to the account ending 7122?")
+
+	// A no to the paused payment is answered, with no second question.
+	held := dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", noAmount["check_id"].(string),
+		"--choice", "hold", "--said", "no", "--shown-card", writeJSON(t, noAmount["card"].(string)))
+	assert.Equal(t, "Not paid. The order is on hold.", held["say"])
 }

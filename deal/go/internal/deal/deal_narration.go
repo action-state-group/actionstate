@@ -134,7 +134,7 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 	case "verify_contact":
 		return line(w.Line("say.approval.verify_contact", nil))
 	default:
-		if check, _, ok := checkedCard(events, a.Check); ok && check.Event.Check.Action == "pay" && check.Event.Check.Verdict == "pause" {
+		if check, _, ok := checkedCard(events, a.Check); ok && check.Event.Check.Action == "pay" && check.Event.Check.Verdict == "pause" && !paid(events) {
 			return line(w.Line("say.approval.hold.pay", nil))
 		}
 		return line(w.Line("say.approval.hold", nil))
@@ -154,9 +154,9 @@ func closingQuestion(w cli.Wording, snap dealSnapshot, r dealCheckResult, state 
 	v, key := cli.V{}, "say.closing.other"
 	if snap.Action == "pay" {
 		key = "say.closing.pay.no_amount"
-		if snap.AmountMinor != nil {
-			key = "say.closing.pay"
-			v["amount"] = spokenMoney(*snap.AmountMinor, snapshotCurrency(&snap, state.terms.Currency))
+		snap = state.withDue(snap, r)
+		if amount := buttonAmount(w, state, snap, r); amount != "" {
+			key, v["amount"] = "say.closing.pay", amount
 			// A card about a bank account asks about that account: its own
 			// words are kept.
 			if _, about := state.cardAccount(snap, r); about {

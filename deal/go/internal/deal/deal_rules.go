@@ -3131,8 +3131,11 @@ func receivedText(events []sealedEvent) string {
 
 // byRail is how a payment was made, as a person reads it: "by bank transfer".
 func byRail(rail string) string {
-	if rail == "simulated" {
+	switch normRail(rail) {
+	case "simulated":
 		return " by simulated payment"
+	case "x402":
+		return " online with x402 (an online payment standard)"
 	}
 	return " by " + railName(rail)
 }

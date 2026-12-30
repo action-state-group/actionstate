@@ -20,6 +20,7 @@ func TestThePaymentLineSaysHowItWasPaid(t *testing.T) {
 		assert.Equal(t, "pay $5.00 "+want, paid(rail), rail)
 	}
 	assert.Equal(t, "pay $5.00 by simulated payment", paid("simulated"))
+	assert.Equal(t, "pay $5.00 online with x402 (an online payment standard)", paid("x402"))
 }
 
 // The card's payment line for a simulated payment says no money moves, keeps
