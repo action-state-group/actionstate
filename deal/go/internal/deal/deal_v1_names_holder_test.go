@@ -70,27 +70,27 @@ func (h *namesHandshake) agree(t *testing.T, offererRole string, names bool) {
 	dealRun(t, "receive", ours)
 }
 
-// pay checks the buyer's payment and returns the command that sends it.
-func (h *namesHandshake) pay(t *testing.T) []string {
+// payCheck is the buyer's pay check, after its intent and commit check.
+func (h *namesHandshake) payCheck(t *testing.T) []string {
 	t.Helper()
 	h.acceptor.act(t)
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
 	dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
-	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+strings.Repeat("ab", 32)+`"`)))
-	return []string{"settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash"}
+	return []string{"check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+strings.Repeat("ab", 32)+`"`))}
 }
 
-// The buyer's first payment goes out only on a shop's agreement that names the
-// buyer, and a new offer from the same shop then works.
-func TestTheFirstPaymentNeedsAShopAgreementThatNamesTheBuyer(t *testing.T) {
+// The buyer pays only on a shop's agreement that names the buyer, and a new
+// offer from the same shop then works.
+func TestThePaymentNeedsAShopAgreementThatNamesTheBuyer(t *testing.T) {
 	h := namesAgreed(t, "seller", false)
-	assert.Contains(t, v1Err(t, h.pay(t)...),
+	assert.Contains(t, v1Err(t, h.payCheck(t)...),
 		"The shop's agreement names another buyer, so it doesn't count. Ask the shop for a new offer and start again. I haven't paid.")
 
 	wrong := h.dealID
 	h.agree(t, "seller", true)
 	require.NotEqual(t, wrong, h.dealID)
-	dealRun(t, h.pay(t)...)
+	check := dealRun(t, h.payCheck(t)...)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 }
 
 // The seller's first delivery waits the same way on the buyer's agreement.

@@ -62,9 +62,8 @@ func TestAPaidDealWhoseShopAgreementNamesAnotherKeepsItsPayment(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, sent, "the payment sent")
-	// No further payment goes out on it.
-	check := dealRun(t, "check", "--deal", ids.Deal, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":100,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"},"payment_ref":"%s"}`, strings.Repeat("cd", 32))))
-	assert.Contains(t, v1Err(t, "settle", "--deal", ids.Deal, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash"),
+	// No further payment goes out on it: the pay check says why.
+	assert.Contains(t, v1Err(t, "check", "--deal", ids.Deal, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":100,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"},"payment_ref":"%s"}`, strings.Repeat("cd", 32)))),
 		"The shop's agreement names another buyer, so it doesn't count. Ask the shop for a new offer and start again. I haven't paid.")
 	out := dealRun(t, "dispute", "--deal", ids.Deal, "--row", "paid_as_agreed", "--out", filepath.Join(t.TempDir(), "dispute.json"))
 	assert.Equal(t, "dispute", out["kind"])
