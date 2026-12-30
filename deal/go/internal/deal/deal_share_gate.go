@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"maps"
-	"net/mail"
 	"net/url"
 	"regexp"
 	"slices"
@@ -25,10 +24,11 @@ import (
 // dealPageGate is the last check before a shared copy is written. It reads
 // the FINAL page bytes, and it is independent of the scrubber: it reads the
 // deal's local steps itself and derives its own needles with its own
-// detectors, so a gap in the scrubber is not also a gap here. The only thing
-// the two share is foldText, the written form both match in (format
+// detectors, so a gap in the scrubber is not also a gap here. The only things
+// the two share are foldText, the written form both match in (format
 // characters removed, NFKC, lookalike letters folded), applied to the page
-// and the needles alike. Any hit refuses the copy: nothing is written and
+// and the needles alike, and customerNames, the reading of a merchant email's
+// recipient headers. Any hit refuses the copy: nothing is written and
 // nothing is put on record.
 //
 //  1. Every private value of the deal (each place and its identifying
@@ -826,11 +826,12 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			if m := e.Evidence.Email; m != nil {
 				// The merchant's email: its order id, the addresses in its
 				// headers, its subject, its text and its items.
-				msg, body := emailText(m.Raw)
-				src := &emailSource{texts: []string{body, m.Parsed.Subject}}
+				msg, _ := emailText(m.Raw)
+				all, forwarded := emailShareTexts(m.Raw)
+				src := &emailSource{texts: append(all, m.Parsed.Subject)}
 				emails = append(emails, src)
 				if forRef {
-					src.orderIDs = []string{m.Parsed.OrderID, m.Parsed.Tracking}
+					src.orderIDs = append(numbersNamedOnlyBeyond(all), m.Parsed.OrderID, m.Parsed.Tracking)
 				} else {
 					ids = append(ids, m.Parsed.OrderID, m.Parsed.Tracking)
 				}
@@ -842,15 +843,8 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 						}
 						texts = append(texts, msg.Header.Get(h))
 					}
-					// The customer's own name, as the recipient headers
-					// display it, is a needle on its own.
-					for _, h := range []string{"To", "Cc", "Delivered-To"} {
-						if list, err := mail.ParseAddressList(msg.Header.Get(h)); err == nil {
-							for _, a := range list {
-								names = append(names, a.Name)
-							}
-						}
-					}
+					// The customer's own name is a needle on its own.
+					names = append(names, customerNames(msg.Header, forwarded)...)
 				}
 				for _, it := range m.Parsed.Items {
 					src.texts = append(src.texts, it.Text)
@@ -927,6 +921,28 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 	if dealRole(events) == dealRoleSeller {
 		public = dealPublicAmounts(events)
 	}
+	// A year the deal's own record dates show is no secret where it stands
+	// alone: a copy shows those dates, and every footer and sale names a year.
+	years := map[string]bool{}
+	for _, se := range events {
+		dates := []string{se.Event.At}
+		if o := se.Event.Open; o != nil {
+			dates = append(dates, o.ExpectCloseBy)
+		}
+		if e := se.Event.Evidence; e != nil {
+			if e.Email != nil {
+				dates = append(dates, e.Email.Parsed.SentAt)
+			}
+			if o := e.Obligation; o != nil {
+				dates = append(dates, o.CancelBy, o.DueBy)
+			}
+		}
+		for _, d := range dates {
+			if len(d) >= 4 {
+				years[d[:4]] = true
+			}
+		}
+	}
 	// A merchant email's own text repeats its order id and tracking number;
 	// for a payment reference only those needles are left out of that email's
 	// text, so an independent value that happens to equal one is still found
@@ -961,7 +977,21 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 					// A date, a time or a money amount is not a secret; a shared
 					// copy shows them. Nor is a number that is an amount the deal
 					// states in the clear ("ask 1900" for a 1900.00 offer).
-					if !withinAny(loc, kept) && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
+					// A number run crosses spaces and lines, so a shown year
+					// beside another number ("2026" then "12 High Street")
+					// is left out and the rest read on its own.
+					if f := strings.Fields(m); len(f) > 1 && (years[f[0]] || years[f[len(f)-1]]) {
+						for len(f) > 0 && years[f[0]] {
+							f = f[1:]
+						}
+						for len(f) > 0 && years[f[len(f)-1]] {
+							f = f[:len(f)-1]
+						}
+						if m = strings.Join(f, " "); len(nonDigit.ReplaceAllString(m, "")) < 4 {
+							continue
+						}
+					}
+					if !years[m] && !withinAny(loc, kept) && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
 						addText(m)
 						addText(nonDigit.ReplaceAllString(m, ""))
 					}

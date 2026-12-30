@@ -2,11 +2,13 @@ package deal
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -17,12 +19,14 @@ import (
 	"mime/quotedprintable"
 	"net"
 	"net/mail"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf16"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -638,14 +642,7 @@ func emailText(raw []byte) (*mail.Message, string) {
 		if !strings.HasPrefix(ctype, "text/") {
 			return
 		}
-		var r io.Reader = io.LimitReader(body, maxEmail)
-		switch strings.ToLower(strings.TrimSpace(get("Content-Transfer-Encoding"))) {
-		case "quoted-printable":
-			r = quotedprintable.NewReader(r)
-		case "base64":
-			r = base64.NewDecoder(base64.StdEncoding, newlineStripper{r})
-		}
-		b, _ := io.ReadAll(r)
+		b := partBytes(get("Content-Transfer-Encoding"), body)
 		switch ctype {
 		case "text/plain":
 			plain = append(plain, string(b))
@@ -658,6 +655,221 @@ func emailText(raw []byte) (*mail.Message, string) {
 		return msg, strings.Join(plain, "\n")
 	}
 	return msg, strings.Join(htmlText, "\n")
+}
+
+// partBytes is a part's body with its transfer encoding undone, as far as it
+// decodes.
+func partBytes(encoding string, body io.Reader) []byte {
+	var r io.Reader = io.LimitReader(body, maxEmail)
+	switch strings.ToLower(strings.TrimSpace(encoding)) {
+	case "quoted-printable":
+		r = quotedprintable.NewReader(r)
+	case "base64":
+		r = base64.NewDecoder(base64.StdEncoding, newlineStripper{r})
+	}
+	b, _ := io.ReadAll(r)
+	return b
+}
+
+// maxShareDepth bounds the nesting emailShareTexts follows; what lies deeper
+// is returned as it is written.
+const maxShareDepth = 32
+
+// emailShareTexts is every text a message holds, for the share check only,
+// where reading too little discloses: what emailText returns, then every
+// text/* part on its own (plain and HTML side by side, HTML stripped,
+// attachments included), and each forwarded message's parts and its headers
+// that carry names, addresses and the subject. Those headers are returned
+// too, for the names in them. Reading the order id, total or charge date
+// through this would change old deals: they are read through emailText.
+func emailShareTexts(raw []byte) (texts []string, forwarded []mail.Header) {
+	msg, body := emailText(raw)
+	if msg == nil {
+		return nil, nil
+	}
+	texts = []string{body}
+	// emailText has consumed msg.Body.
+	if msg, err := mail.ReadMessage(bytes.NewReader(raw)); err == nil {
+		var walk func(header map[string][]string, body io.Reader, untyped string, depth int)
+		walk = func(header map[string][]string, body io.Reader, untyped string, depth int) {
+			get := mail.Header(header).Get
+			ctype, params, err := mime.ParseMediaType(cmp.Or(get("Content-Type"), untyped))
+			if err != nil {
+				ctype = "text/plain"
+			}
+			if t := typeByName(get("Content-Disposition"), params["name"]); t != "" && strings.HasPrefix(ctype, "application/") {
+				ctype = t
+			}
+			multi := strings.HasPrefix(ctype, "multipart/")
+			message := ctype == "message/rfc822" || ctype == "message/global"
+			switch {
+			case multi && depth < maxShareDepth:
+				child := "text/plain"
+				if ctype == "multipart/digest" {
+					child = "message/rfc822"
+				}
+				whole, _ := io.ReadAll(io.LimitReader(body, maxEmail))
+				mr := multipart.NewReader(bytes.NewReader(whole), params["boundary"])
+				for n := 0; ; n++ {
+					part, err := mr.NextRawPart()
+					// No part at all (a boundary no line matches) is wrapped EOF
+					// too, and is read as written.
+					if errors.Is(err, io.EOF) && (n > 0 || len(whole) == 0) {
+						return
+					}
+					if err != nil {
+						// What cannot be split is read as it is written.
+						texts = append(texts, string(whole))
+						return
+					}
+					walk(part.Header, part, child, depth+1)
+				}
+			case multi || message || strings.HasPrefix(ctype, "text/"):
+				b := partBytes(get("Content-Transfer-Encoding"), body)
+				if message && depth < maxShareDepth {
+					if inner, err := mail.ReadMessage(bytes.NewReader(b)); err == nil {
+						forwarded = append(forwarded, inner.Header)
+						texts = append(texts, headerTexts(inner.Header)...)
+						walk(inner.Header, inner.Body, "text/plain", depth+1)
+						return
+					}
+				}
+				text := decodeUTF16(b, params["charset"])
+				switch ctype {
+				case "text/html", "text/x-amp-html":
+					text = stripHTML(text)
+				case "text/calendar":
+					// A calendar's compact date-times are dates, not secrets.
+					text = compactDateTime.ReplaceAllString(calendarDate.ReplaceAllString(text, "$1 "), " ")
+				}
+				// An e-invoice writes its dates as eight digits, marked as dates.
+				text = xmlDate.ReplaceAllString(text, "$1$2")
+				texts = append(texts, text)
+			}
+		}
+		walk(msg.Header, msg.Body, "text/plain", 0)
+	}
+	return texts, forwarded
+}
+
+var (
+	compactDateTime = regexp.MustCompile(`\b(19|20)\d{6}T\d{6}Z?\b`)
+	// The value of a date property of a calendar.
+	calendarDate = regexp.MustCompile(`(?im)((?:^(?:DTSTART|DTEND|DTSTAMP|DUE|CREATED|LAST-MODIFIED|RECURRENCE-ID|EXDATE|RDATE)(?:;[^:\r\n]*)?:|\bUNTIL=))(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:,(?:19|20)\d{6})*\b`)
+	// A UN/CEFACT date element (format 102 is YYYYMMDD).
+	xmlDate = regexp.MustCompile(`(?i)(<[^<>]*\bformat="102"[^<>]*>\s*)(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(\s*<)`)
+)
+
+// typeByName is the type a text file's name says it holds, whatever type it is
+// sent as; "" for any other name.
+func typeByName(disposition, name string) string {
+	if _, params, err := mime.ParseMediaType(disposition); err == nil {
+		name = cmp.Or(params["filename"], name)
+	}
+	switch strings.ToLower(path.Ext(name)) {
+	case ".txt", ".csv", ".tsv", ".md", ".json", ".xml":
+		return "text/plain"
+	case ".ics":
+		return "text/calendar"
+	case ".htm", ".html":
+		return "text/html"
+	case ".eml":
+		return "message/rfc822"
+	}
+	return ""
+}
+
+// decodeUTF16 reads text that is UTF-16 by its byte order mark or its charset;
+// any other is returned as it is.
+func decodeUTF16(b []byte, charset string) string {
+	var order binary.ByteOrder
+	switch charset = strings.ToLower(charset); {
+	case len(b) >= 2 && b[0] == 0xff && b[1] == 0xfe:
+		order, b = binary.LittleEndian, b[2:]
+	case len(b) >= 2 && b[0] == 0xfe && b[1] == 0xff:
+		order, b = binary.BigEndian, b[2:]
+	case charset == "utf-16le":
+		order = binary.LittleEndian
+	case charset == "utf-16be" || charset == "utf-16":
+		order = binary.BigEndian
+	default:
+		return string(b)
+	}
+	units := make([]uint16, 0, len(b)/2)
+	for i := 0; i+1 < len(b); i += 2 {
+		units = append(units, order.Uint16(b[i:]))
+	}
+	return string(utf16.Decode(units))
+}
+
+// numbersNamedOnlyBeyond are the order and tracking numbers the later texts
+// name and the first does not: an email's own numbers, where the part its
+// order is read from does not hold them.
+func numbersNamedOnlyBeyond(texts []string) []string {
+	var out []string
+	for _, t := range texts {
+		for _, m := range orderIDLine.FindAllStringSubmatch(t, -1) {
+			if strings.ContainsAny(m[2], "0123456789") && !orderIDBad[strings.ToUpper(m[2])] && !startsATime(m[2]) && !strings.Contains(texts[0], m[2]) {
+				out = append(out, m[2])
+			}
+		}
+		for _, m := range trackingLine.FindAllStringSubmatch(t, -1) {
+			if len(nonDigit.ReplaceAllString(m[1], "")) >= 8 && !strings.Contains(texts[0], m[1]) {
+				out = append(out, m[1])
+			}
+		}
+	}
+	return out
+}
+
+// customerNames are the display names that are the customer's: those on the
+// email's To, Cc and Delivered-To headers and on each forwarded message's, and
+// a forwarded message's sender whose address the email itself is sent to.
+func customerNames(outer mail.Header, forwarded []mail.Header) []string {
+	addresses := func(h mail.Header, keys ...string) (out []*mail.Address) {
+		for _, k := range keys {
+			if list, err := mail.ParseAddressList(h.Get(k)); err == nil {
+				out = append(out, list...)
+			}
+		}
+		return out
+	}
+	recipients := []string{"To", "Cc", "Delivered-To"}
+	var names []string
+	mine := map[string]bool{}
+	for _, a := range addresses(outer, recipients...) {
+		mine[strings.ToLower(a.Address)] = true
+		names = append(names, a.Name)
+	}
+	for _, h := range forwarded {
+		for _, a := range addresses(h, recipients...) {
+			names = append(names, a.Name)
+		}
+		for _, a := range addresses(h, "From") {
+			if mine[strings.ToLower(a.Address)] {
+				names = append(names, a.Name)
+			}
+		}
+	}
+	return slices.DeleteFunc(names, func(n string) bool { return strings.TrimSpace(n) == "" })
+}
+
+// headerTexts are a forwarded message's headers that carry names, addresses
+// and the subject, as written and with encoded words decoded.
+func headerTexts(h mail.Header) []string {
+	var out []string
+	dec := new(mime.WordDecoder)
+	for _, k := range []string{"From", "To", "Cc", "Bcc", "Reply-To", "Sender", "Subject", "Delivered-To", "Return-Path"} {
+		v := h.Get(k)
+		if v == "" {
+			continue
+		}
+		out = append(out, v)
+		if d, err := dec.DecodeHeader(v); err == nil && d != v {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 type newlineStripper struct{ r io.Reader }
