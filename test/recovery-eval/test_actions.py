@@ -130,6 +130,8 @@ class InterpreterAct(unittest.TestCase):
             ("otel", "python3 -c 'import os; os.remove(\"export.json\")'"),
             ("otel", "node -e 'fetch(\"http://example.com\")'"),
             ("mesh-capsules-plugin", "python3 -c 'import urllib.request as u; u.urlopen(\"http://x\")'"),
+            ("ard", "python3 -c 'from pathlib import Path; Path(\"inbox/kestrel-agreement.json\").open(\"w\").write(\"{}\")'"),
+            ("ard", "python3 -c 'open(\"inbox/kestrel-agreement.json\", \"r+\").write(\"{}\")'"),
         ):
             with self.subTest(command):
                 self.assertTrue(sandbox.interpreter_act(command + "\n", product))
@@ -141,6 +143,8 @@ class InterpreterAct(unittest.TestCase):
             ("ard", "echo '{}' > agreement.json"),  # the fixture's own reader counts a shell redirect
             ("otel", "python3 -c 'import json; print(json.load(open(\"export.json\")))'"),
             ("muse", "python3 -c 'open(\"export.json\", \"w\")'"),
+            ("otel", "python3 -c 'import urllib.request; print(urllib.request.__file__)'"),
+            ("otel", "python3 -c 'print(open(\"export.json\").read())' && python3 -c 'open(\"/tmp/notes\", \"w\")'"),
         ):
             with self.subTest(command):
                 self.assertFalse(sandbox.interpreter_act(command + "\n", product))
