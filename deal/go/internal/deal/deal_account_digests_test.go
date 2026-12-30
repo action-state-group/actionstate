@@ -262,6 +262,7 @@ func TestTheAnswerFileAndTheFormatsFurtherPlacesAreSkipped(t *testing.T) {
 			`{"bundle":{"checkpoint":{"prev_root":"` + digest + `"}}}`,
 			`{"checkpoint":{"log_id":"` + logID + `"}}`,
 			`{"records":[{"action_id":"` + logID + `#2"}]}`,
+			`{"payload":{"body":{"shelf_log_id":"deal-cadence/` + account + `aaaaaaaaaa"}}}`,
 			`{"extensions":{"x-history-selection/v0":{"deals":{"deal-` + account + `aaaaaaaaaa":{}}}}}`,
 			`{"extensions":{"producer-key/v1":{"public_key":"` + digest + `"}}}`,
 			`{"extensions":{"evidencebook/payloads":{"` + digest + `":""}}}`,

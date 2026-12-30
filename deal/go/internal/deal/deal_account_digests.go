@@ -19,7 +19,7 @@ var (
 	encodedSignature = regexp.MustCompile(`^[0-9a-f]{128,}$`)
 	encodedCose      = regexp.MustCompile(`^[A-Za-z0-9+/_-]{100,}={0,2}$`)
 	// A log, book or action id this store makes over random bytes.
-	encodedLogID = regexp.MustCompile(`^((deal|deal-cadence|case)/[0-9a-f]{32}(#[0-9]+)?|deal-history/[0-9a-f]{64})$`)
+	encodedLogID = regexp.MustCompile(`^((deal|case)/[0-9a-f]{32}(#[0-9]+)?|deal-cadence/([0-9a-f]{16}|[0-9a-f]{32})|deal-history/[0-9a-f]{64})$`)
 )
 
 // encodedPaths are the places the formats put such a value, each a full path
