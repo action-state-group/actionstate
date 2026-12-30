@@ -2259,8 +2259,9 @@ card that passes (§21.2), and until a verifier can tell a test order in the han
 one, a shop that left out even one test order gets no statement.
 
 A sliced card (§20) is the holder's own count: the holder can keep a sale off it. This section adds
-one thing, a **completeness statement** by one outside witness, so that a reader may be told that
-no sale **reported to that witness** is left out.
+one thing, a **completeness statement** by one outside witness, so that a reader may be told that,
+of the sales **reported to that witness**, none is left out, for the sales and with the one
+exception §21.3 names: a sale agreed in the last five minutes before the card's anchor.
 
 The statement travels beside a `standard_history_slice/1` card and changes no member, value or
 counting rule of it, so it takes **no new derivation token**. A reader that does not know the
