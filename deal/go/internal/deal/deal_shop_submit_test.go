@@ -72,10 +72,26 @@ func (p *pagePurchase) folder() (h *shopHold) {
 	return h
 }
 
+// realChrome starts the browser CAPSULECTL_CHROME names without its sandbox, as
+// the other browser tests do: a CI machine lets it have none.
+func realChrome(t *testing.T) string {
+	t.Helper()
+	chrome := os.Getenv("CAPSULECTL_CHROME")
+	if chrome == "" {
+		t.Skip("CAPSULECTL_CHROME is not set")
+	}
+	path := filepath.Join(t.TempDir(), "chrome")
+	require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\nexec '"+chrome+"' --no-sandbox \"$@\"\n"), 0o700))
+	return path
+}
+
 // browse starts deal shop browser and waits until its tab shows the shop.
 func (p *pagePurchase) browse(extra ...string) {
 	p.t.Helper()
-	chrome := cli.FirstNonEmpty(os.Getenv("CAPSULECTL_CHROME"), "chrome")
+	chrome := "chrome" // the stand-in's
+	if p.b == nil {
+		chrome = realChrome(p.t)
+	}
 	args := append([]string{"--profile", "deal", "deal", "shop", "browser", "--hold", p.hold, "--chrome", chrome, "--headless", "--shop-port", strconv.Itoa(p.port)}, extra...)
 	ended := make(chan error, 1)
 	p.ended = ended
@@ -97,6 +113,7 @@ func (p *pagePurchase) browse(extra ...string) {
 		}
 		select {
 		case err := <-ended:
+			p.ended = nil
 			require.FailNow(p.t, "the recorder ended", "%v", err)
 		default:
 		}
@@ -1265,9 +1282,7 @@ func TestWebShopSharedCopy(t *testing.T) {
 // The installed program prints the browser's address while it runs, which is
 // when the agent needs it, and ends well on Ctrl-C.
 func TestPresentationWebShopProcess(t *testing.T) {
-	if os.Getenv("CAPSULECTL_CHROME") == "" {
-		t.Skip("CAPSULECTL_CHROME is not set")
-	}
+	chrome := realChrome(t)
 	newV1Side(t)
 	_, port := webShop(t, "")
 	dir, err := buildInstalled()
@@ -1280,7 +1295,7 @@ func TestPresentationWebShopProcess(t *testing.T) {
 	// Opened by the program too: the test's clock is not the program's.
 	opened, err := shop("open", "--origin", webshop.Origin).Output()
 	require.NoError(t, err, "%s", opened)
-	c := shop("browser", "--hold", decodeOut(t, string(opened))["hold"].(string), "--chrome", os.Getenv("CAPSULECTL_CHROME"), "--headless", "--shop-port", strconv.Itoa(port))
+	c := shop("browser", "--hold", decodeOut(t, string(opened))["hold"].(string), "--chrome", chrome, "--headless", "--shop-port", strconv.Itoa(port))
 	var said bytes.Buffer
 	c.Stderr = &said
 	out, err := c.StdoutPipe()
@@ -1301,9 +1316,7 @@ func TestPresentationWebShopProcess(t *testing.T) {
 
 // The main cases in a real browser. It runs where CAPSULECTL_CHROME names one.
 func TestPresentationWebShopChrome(t *testing.T) {
-	if os.Getenv("CAPSULECTL_CHROME") == "" {
-		t.Skip("CAPSULECTL_CHROME is not set")
-	}
+	realChrome(t)
 	for _, tc := range []struct {
 		cases, result string
 		submits       int
