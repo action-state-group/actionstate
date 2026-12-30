@@ -221,9 +221,9 @@ payment_ref is that number and the payment is bound to it. When it did not,
 the pay check said payment_ref_after_payment, --sent takes no --payment-ref,
 and --status settled takes the order number (a failed checkout may leave it
 out); the report then says the reference was recorded after payment. No
-reference may be a card number: when the order number looks like one,
---status settled takes --no-payment-ref and the report says no reference was
-recorded.
+reference may be a card number: when the order number looks like one, or when
+the shop showed none, --status settled takes --no-payment-ref and the report
+says no reference was recorded.
 
 What you received is a payee leg: --received and --receive-fee (0 when none was
 taken) in minor units, --status pending, settled or failed, and the payment's
@@ -399,7 +399,7 @@ func dealSettleCommand() *cobra.Command {
 	f.String("payment-ref-type", "", "The rail's reference type, such as ln.payment_hash or x402.transaction; "+xdealv1.CashType+" for cash you received")
 	f.String("payment-ref", "", "The payment's reference on the rail")
 	f.String("payment-ref-network", "", "The network, for x402.transaction")
-	f.Bool("no-payment-ref", false, "With --status settled on a card checkout whose order number came after paying: record the payment with no reference (an order number that looks like a card number)")
+	f.Bool("no-payment-ref", false, "With --status settled on a card checkout whose order number came after paying: record the payment with no reference (the shop showed no order number, or one that looks like a card number)")
 	f.String("payment-ref-origin", "", "The checkout's origin (scheme and host, such as https://shop.example), for "+merchantOrderType+", the merchant's order number on a card checkout")
 	f.String("payment-ref-method", "", "The method, for mpp.reference")
 	f.String("payment-ref-debtor-agent", "", "The debtor agent, for iso20022.end_to_end_id")

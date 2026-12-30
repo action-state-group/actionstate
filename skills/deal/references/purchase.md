@@ -373,9 +373,9 @@ A retail checkout is almost always the second shape.
    the confirmation shows it (a failed checkout may leave it out). The
    report then says the reference was recorded after payment. Never put a
    card number, or any part of one, in a reference: it is refused. When the
-   merchant's order number itself looks like a card number, `--status
-   settled` takes `--no-payment-ref` instead, and the report says no
-   reference was recorded. While
+   shop showed no order number, or one that itself looks like a card number,
+   `--status settled` takes `--no-payment-ref` instead, and the report says
+   no reference was recorded. While
    the rail still says pending, run nothing more for this payment. The user
    sends `payer-leg.json` to the other side (with no layer there, it is the
    user's own copy, and nothing is sent).
