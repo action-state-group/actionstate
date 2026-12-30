@@ -25,7 +25,15 @@ func paidByCard(t *testing.T) string {
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--rail", "card", "--out", filepath.Join(t.TempDir(), "payer.json"))
 	cancel := filepath.Join(t.TempDir(), "cancel.json")
 	dealRun(t, "statement", "--deal", h.dealID, "--cancel-request", "--out", cancel)
-	dealRun(t, "statement", "--deal", h.dealID, "--cancel-request", "--confirm", "--out", cancel)
+	asked := dealRun(t, "statement", "--deal", h.dealID, "--cancel-request", "--confirm", "--out", cancel)
+	checkpointDeals(t)
+	// A request dates something only once the seller shows it arrived.
+	answered := filepath.Join(t.TempDir(), "answer.json")
+	h.seller.act(t)
+	dealRun(t, "receive", cancel)
+	dealRun(t, "statement", "--deal", h.dealID, "--answer-cancel", asked["digest"].(string)+"=refused", "--out", answered)
+	h.buyer.act(t)
+	dealRun(t, "receive", answered)
 	checkpointDeals(t)
 	return h.dealID
 }
