@@ -1,0 +1,163 @@
+{
+  "receipts_assert_continuity": [
+    {
+      "name": "pass_with_continuity",
+      "got": true
+    },
+    {
+      "name": "pass_without_continuity",
+      "got": false
+    },
+    {
+      "name": "fail_stranger_key",
+      "got": false
+    },
+    {
+      "name": "mixed_fail_and_pass_with_continuity",
+      "got": true
+    },
+    {
+      "name": "bad_statement_bytes",
+      "got": false
+    },
+    {
+      "name": "empty_entries",
+      "got": false
+    }
+  ],
+  "chain_asserts_continuity": [
+    {
+      "name": "chain_asserted",
+      "got": true
+    },
+    {
+      "name": "chain_no_continuity",
+      "got": false
+    },
+    {
+      "name": "chain_forged",
+      "got": false
+    },
+    {
+      "name": "chain_bad_cose_base64",
+      "got": false
+    },
+    {
+      "name": "chain_missing_witnesses",
+      "got": false
+    }
+  ],
+  "registered_only": [
+    {
+      "name": "passthrough_scheduled_without_witness_profile",
+      "jcs": "{\"extra\":\"kept\",\"state\":\"scheduled\"}",
+      "digest": "784d2166655467818efa9ff5d99bdeb4d84e8a7b950ec32a6a32a562975ef470"
+    },
+    {
+      "name": "passthrough_pending_without_witness_profile",
+      "jcs": "{\"extra\":\"kept\",\"state\":\"pending\"}",
+      "digest": "fdb76de4cbb06c6a262d16da6a9e5e1258f95aeee3970f64ffccb971dcde5a8d"
+    },
+    {
+      "name": "passthrough_unverified_without_witness_profile",
+      "jcs": "{\"extra\":\"kept\",\"state\":\"unverified\"}",
+      "digest": "63e27c64f7c1423270a79766410bebd613be0d037c0f46daf00a9f6d63f089c8"
+    },
+    {
+      "name": "passthrough_not_configured_without_witness_profile",
+      "jcs": "{\"extra\":\"kept\",\"state\":\"not_configured\"}",
+      "digest": "ba1ecee8b7e9c8b3ee6937fed74d554b2673a8e9df7df232c5fa79edebd7e6ca"
+    },
+    {
+      "name": "witnessed_asserted_unchanged",
+      "jcs": "{\"cadence\":{\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCGD605aIh8DcFCwLkA-f6kmk_E-4-ve9lR0qt168MgTQ-iAXgaZGVhbC9kZWFsLTcwMTEyMjMzNDQ1NTY2NzcCeBpkZWFsL2RlYWwtNzAxMTIyMzM0NDU1NjY3N6BYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMTEtMDJUMTA6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggVwvd1eKVN-IzZLOBPVtOD_NZGa5Va1c5ytpf5j6QURJvcHJldl9jb21taXRtZW50QFhAQfciVTyCUbKn6D5y8d8DEjbKndTuR-3V7PX3zaVY4Wydeg_plqXU6xxLB79IUadsvhtalQqa2CKNlDjbtS1FDg\"},\"witnesses\":[{\"entry_hash\":\"f704c94e92bd9f0f72ac22cf937a013750ddca0a40195f78dfb5598d911d9138\",\"leaf_index\":\"0\",\"receipt_b64\":\"0oRYOKQBJw+hBhpq6GKkGQGLAToAAQABggFYII+aMLkZJXed7CkyzPLc77n0cMrArm3lS7+mT2ob1gkwoRkBjKEggUSDAQCA9lhAbkdr+fLhyLc3T3nq3BPFeTCqbsqwjnb/r0yp2GabLMwgw1Px8H3VG2Si1iXymQgFj2JfW2B1jRDLMYI03UqrBg==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"extent\":\"all\",\"state\":\"witnessed\"}",
+      "digest": "d09cbff81d4a8f1901978b581452fbde49e35d883595b79e4fab170efe90b692"
+    },
+    {
+      "name": "witnessed_no_continuity_all",
+      "jcs": "{\"state\":\"registered_only\",\"text\":\"registered only: the witness did not check that this continues the earlier log\"}",
+      "digest": "b6683baa6db8eeaa68d35772ff9ee68b593c4c8f3f48b8949174c88f5f745bc0"
+    },
+    {
+      "name": "witnessed_no_continuity_part_returns_rest",
+      "jcs": "{\"cadence\":\"hourly\",\"state\":\"scheduled\"}",
+      "digest": "885a7bdbf8be6f551d0f05765be5d65edcc3ed1902e5851abbf40ce25186e38f"
+    }
+  ],
+  "mark_copy_receipts": [
+    {
+      "name": "no_receipts_returns_unmarked",
+      "marked": false,
+      "chain_count": 0,
+      "own_count": 0,
+      "producer_extras_jcs": "{\"state\":\"scheduled\",\"tag\":\"keep-me\"}"
+    },
+    {
+      "name": "all_valid_chain_and_own_returns_unmarked",
+      "marked": false,
+      "chain_count": 0,
+      "own_count": 0,
+      "producer_extras_jcs": "{\"state\":\"scheduled\",\"tag\":\"keep-me\"}"
+    },
+    {
+      "name": "mixed_valid_chain_and_no_continuity_own",
+      "marked": true,
+      "state": "registered_only",
+      "chain_count": 1,
+      "own_count": 0,
+      "chain_entries_jcs": "[{\"entry_hash\":\"f704c94e92bd9f0f72ac22cf937a013750ddca0a40195f78dfb5598d911d9138\",\"leaf_index\":\"0\",\"receipt_b64\":\"0oRYOKQBJw+hBhpq6GKkGQGLAToAAQABggFYII+aMLkZJXed7CkyzPLc77n0cMrArm3lS7+mT2ob1gkwoRkBjKEggUSDAQCA9lhAbkdr+fLhyLc3T3nq3BPFeTCqbsqwjnb/r0yp2GabLMwgw1Px8H3VG2Si1iXymQgFj2JfW2B1jRDLMYI03UqrBg==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]",
+      "producer_extras_jcs": "{\"state\":\"scheduled\",\"tag\":\"keep-me\"}"
+    },
+    {
+      "name": "mixed_own_no_continuity_and_valid",
+      "marked": true,
+      "state": "registered_only",
+      "chain_count": 0,
+      "own_count": 1,
+      "own_entries_jcs": "[{\"entry_hash\":\"f704c94e92bd9f0f72ac22cf937a013750ddca0a40195f78dfb5598d911d9138\",\"leaf_index\":\"0\",\"receipt_b64\":\"0oRYOKQBJw+hBhpq6GKkGQGLAToAAQABggFYII+aMLkZJXed7CkyzPLc77n0cMrArm3lS7+mT2ob1gkwoRkBjKEggUSDAQCA9lhAbkdr+fLhyLc3T3nq3BPFeTCqbsqwjnb/r0yp2GabLMwgw1Px8H3VG2Si1iXymQgFj2JfW2B1jRDLMYI03UqrBg==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]",
+      "producer_extras_jcs": "{\"state\":\"scheduled\",\"tag\":\"keep-me\"}"
+    },
+    {
+      "name": "own_only_no_continuity",
+      "marked": true,
+      "state": "registered_only",
+      "chain_count": 0,
+      "own_count": 0,
+      "producer_extras_jcs": "{\"state\":\"scheduled\",\"tag\":\"keep-me\"}"
+    },
+    {
+      "name": "own_only_forged",
+      "marked": true,
+      "state": "unverified",
+      "chain_count": 0,
+      "own_count": 0,
+      "producer_extras_jcs": "{\"state\":\"scheduled\",\"tag\":\"keep-me\"}"
+    },
+    {
+      "name": "earlier_part_chain_no_continuity",
+      "marked": true,
+      "chain_count": 0,
+      "own_count": 0,
+      "producer_extras_jcs": "{\"state\":\"scheduled\",\"tag\":\"keep-me\"}"
+    }
+  ],
+  "unmarshal_use_number": [
+    {
+      "name": "preserves_64bit_int_as_json_number",
+      "is_number": true,
+      "num_string": "9007199254740993"
+    },
+    {
+      "name": "invalid_json_error",
+      "is_number": false,
+      "returned_nil": true,
+      "returned_jcs": "null",
+      "err": {
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
+        "text": "invalid character 'i' looking for beginning of object key string",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    }
+  ]
+}

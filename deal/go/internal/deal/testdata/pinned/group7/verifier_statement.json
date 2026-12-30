@@ -1,0 +1,723 @@
+{
+  "date_signed": [
+    {
+      "name": "exact_Date",
+      "headers": [
+        "From",
+        "Date",
+        "Subject"
+      ],
+      "got": true
+    },
+    {
+      "name": "lowercase_date",
+      "headers": [
+        "from",
+        "date",
+        "subject"
+      ],
+      "got": true
+    },
+    {
+      "name": "padded_mixed_case_date",
+      "headers": [
+        "From",
+        "  DaTe\t ",
+        "Subject"
+      ],
+      "got": true
+    },
+    {
+      "name": "not_covered",
+      "headers": [
+        "From",
+        "To",
+        "Subject"
+      ],
+      "got": false
+    },
+    {
+      "name": "empty_list",
+      "headers": [],
+      "got": false
+    }
+  ],
+  "signed_date": [
+    {
+      "name": "non_utc_offset_to_utc",
+      "date": "2026-11-02T12:15:30Z"
+    },
+    {
+      "name": "negative_utc_offset",
+      "date": "2026-11-02T12:15:30Z"
+    },
+    {
+      "name": "zero_date_headers",
+      "date": "",
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no statement: the signature covers the Date header, but the email has more than one, so which date it signed cannot be stated",
+        "safe": "no statement: the signature covers the Date header, but the email has more than one, so which date it signed cannot be stated"
+      }
+    },
+    {
+      "name": "two_date_headers",
+      "date": "",
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no statement: the signature covers the Date header, but the email has more than one, so which date it signed cannot be stated",
+        "safe": "no statement: the signature covers the Date header, but the email has more than one, so which date it signed cannot be stated"
+      }
+    },
+    {
+      "name": "unreadable_date_value",
+      "date": "",
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no statement: the signature covers the Date header, but its date cannot be read",
+        "safe": "no statement: the signature covers the Date header, but its date cannot be read"
+      }
+    },
+    {
+      "name": "malformed_headers",
+      "date": "",
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no statement: the sealed email's headers cannot be read",
+        "safe": "no statement: the sealed email's headers cannot be read"
+      }
+    }
+  ],
+  "issue": [
+    {
+      "name": "pass_with_non_utc_date",
+      "jcs": "{\"checked_at\":\"2026-11-02T12:30:00Z\",\"dkim_domain\":\"shop.example\",\"email_digest\":{\"alg\":\"sha-256\",\"value\":\"47d5bd8de13454ed7d42f99f2d1dea7f5d7a002098476f354c2f664bc20f0697\"},\"key_records_digest\":\"b1aeedcf9a0b57de9bf59f0e61883fe5dbf2dea6c2b4347f2ac49da51cc80911\",\"key_source\":\"dns\",\"message_date\":\"2026-11-02T12:15:30Z\",\"signature\":\"b4d6bc823296ef59ed80d49feecd9161075a3f0a902ac1302455ec5c7a9867021d894099a15b3924c22f59c704889ee701fffe53f1d66cfe3baa9dcbcc92270a\",\"statement_type\":\"dkim-verification\",\"verifier\":{\"key_id\":\"f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f\",\"public_key\":\"f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f\"}}",
+      "digest": "5110e102b73d163659ad31fa84f9e77e17b4d4be5a53444fea20752a8b4f1c9d"
+    },
+    {
+      "name": "pass_without_date",
+      "jcs": "{\"checked_at\":\"2026-11-02T12:30:00Z\",\"dkim_domain\":\"shop.example\",\"email_digest\":{\"alg\":\"sha-256\",\"value\":\"24228416da51b1291463dc6cb05248bd4004024cea9c7bcd4705dd2df335edf3\"},\"key_records_digest\":\"71813191b6c88b8885a3ef442faa17da8cbce553d58b61ec6278645211709cea\",\"key_source\":\"dns\",\"signature\":\"7e5abf8f5655904ee589e5befd66e1f03943844105a86594137f7bfe51cac9a9166d243968d56ebf7fe46a0486912fc48834d212659f6ca002958c9e9d5dd10d\",\"statement_type\":\"dkim-verification\",\"verifier\":{\"key_id\":\"f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f\",\"public_key\":\"f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f\"}}",
+      "digest": "3b1fd12a27899a815dc4caecc94c418196699f49c44029ca564536442f165a9f"
+    },
+    {
+      "name": "refuse_non_dns_key",
+      "returned_nil": true,
+      "returned_jcs": "null",
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no statement: this email's key record was supplied by hand, not read from the signing domain's DNS, so a statement would present it as that domain's published key",
+        "safe": "no statement: this email's key record was supplied by hand, not read from the signing domain's DNS, so a statement would present it as that domain's published key"
+      }
+    },
+    {
+      "name": "refuse_dkim_fail",
+      "returned_nil": true,
+      "returned_jcs": "null",
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no statement: the email's DKIM signature does not check out against the key records sealed with it (fail)",
+        "safe": "no statement: the email's DKIM signature does not check out against the key records sealed with it (fail)"
+      }
+    },
+    {
+      "name": "refuse_dkim_none",
+      "returned_nil": true,
+      "returned_jcs": "null",
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no statement: the email's DKIM signature does not check out against the key records sealed with it (none)",
+        "safe": "no statement: the email's DKIM signature does not check out against the key records sealed with it (none)"
+      }
+    }
+  ],
+  "verify": [
+    {
+      "name": "valid_with_date",
+      "jcs": "{\"checked_at\":\"2026-11-02T12:30:00Z\",\"dkim_domain\":\"shop.example\",\"email_digest\":{\"alg\":\"sha-256\",\"value\":\"47d5bd8de13454ed7d42f99f2d1dea7f5d7a002098476f354c2f664bc20f0697\"},\"key_records_digest\":\"b1aeedcf9a0b57de9bf59f0e61883fe5dbf2dea6c2b4347f2ac49da51cc80911\",\"key_source\":\"dns\",\"message_date\":\"2026-11-02T12:15:30Z\",\"signature\":\"b4d6bc823296ef59ed80d49feecd9161075a3f0a902ac1302455ec5c7a9867021d894099a15b3924c22f59c704889ee701fffe53f1d66cfe3baa9dcbcc92270a\",\"statement_type\":\"dkim-verification\",\"verifier\":{\"key_id\":\"f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f\",\"public_key\":\"f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f\"}}",
+      "digest": "5110e102b73d163659ad31fa84f9e77e17b4d4be5a53444fea20752a8b4f1c9d"
+    },
+    {
+      "name": "refuse_key_id_mismatch",
+      "returned_nil": true,
+      "returned_jcs": "null",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the verifier's key_id is not its public key",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    {
+      "name": "refuse_bad_signature",
+      "returned_nil": true,
+      "returned_jcs": "null",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the signature does not verify under the verifier's key",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    {
+      "name": "refuse_schema_mismatch",
+      "returned_nil": true,
+      "returned_jcs": "null",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the statement is not an x-deal-v0 verifier_statement: it does not match the schema",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    }
+  ],
+  "words": [
+    {
+      "name": "with_date",
+      "words": "V's statement: DKIM signature from shop.example verified over a message dated 2026-11-02T12:15:30Z, checked by the holder's own tool (key f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f) at 2026-11-02T12:30:00Z."
+    },
+    {
+      "name": "without_date",
+      "words": "V's statement: DKIM signature from shop.example verified over a message (date not covered by the signature), checked by the holder's own tool (key f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f) at 2026-11-02T12:30:00Z."
+    }
+  ],
+  "cli": [
+    {
+      "name": "issue_refuse_missing_out",
+      "stdout_raw": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
+      "stderr": "",
+      "exit_code": 2,
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "--out is required: the new statement file",
+        "safe": "--out is required: the new statement file"
+      }
+    },
+    {
+      "name": "issue_refuse_no_sealed_email",
+      "stdout_raw": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
+      "stderr": "",
+      "exit_code": 2,
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 2,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": false,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no sealed merchant email in this deal (or at that step)",
+        "safe": "no sealed merchant email in this deal (or at that step)"
+      }
+    },
+    {
+      "name": "issue_refuse_existing_file",
+      "stdout_raw": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
+      "stderr": "",
+      "exit_code": 1,
+      "file_unchanged": true,
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 2,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 2,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 2,
+          "cll_meta": 2,
+          "cll_nodes": 3,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 2,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 2,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 2,
+          "cll_meta": 3,
+          "cll_nodes": 3,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": false,
+      "err": {
+        "kind": "os.ErrExist",
+        "exit_code": 1,
+        "text": "link <tmp>/.capsule-<tmp> <tmp>/existing-stmt.json: file exists",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    {
+      "name": "issue_success_single_email",
+      "stdout_raw": {
+        "nil": false,
+        "raw": "{\"deal_id\":\"deal-7011223344556677\",\"out\":\"<tmp>/stmt-1.json\",\"says\":\"V's statement: DKIM signature from shop.example verified over a message dated 2026-11-02T12:15:30Z, checked by the holder's own tool (key 0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5) at <checked-at>.\",\"spec_version\":\"capsule-cli-result/v1\",\"step\":2,\"verifier\":\"checked by the holder's own tool\",\"voice\":\"silent\"}\n",
+        "sha256": "2d742269e6e2acf266f59b8485c8ed63db26bc42a48bd2dd95306153bcc2e66b",
+        "len": 403
+      },
+      "stdout_jcs": "{\"deal_id\":\"deal-7011223344556677\",\"out\":\"<tmp>/stmt-1.json\",\"says\":\"V's statement: DKIM signature from shop.example verified over a message dated 2026-11-02T12:15:30Z, checked by the holder's own tool (key 0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5) at <checked-at>.\",\"spec_version\":\"capsule-cli-result/v1\",\"step\":2,\"verifier\":\"checked by the holder's own tool\",\"voice\":\"silent\"}",
+      "stderr": "",
+      "exit_code": 0,
+      "file_verified": true,
+      "file_raw": {
+        "nil": false,
+        "raw": "{\"checked_at\":\"<checked-at>\",\"dkim_domain\":\"shop.example\",\"email_digest\":{\"alg\":\"sha-256\",\"value\":\"47d5bd8de13454ed7d42f99f2d1dea7f5d7a002098476f354c2f664bc20f0697\"},\"key_records_digest\":\"b1aeedcf9a0b57de9bf59f0e61883fe5dbf2dea6c2b4347f2ac49da51cc80911\",\"key_source\":\"dns\",\"message_date\":\"2026-11-02T12:15:30Z\",\"signature\":\"<sig>\",\"statement_type\":\"dkim-verification\",\"verifier\":{\"key_id\":\"0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5\",\"public_key\":\"0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5\"}}",
+        "sha256": "596f6fbc440b7820b779efa881db22dbed3dfa8ad01d7fa814accdc53a41d461",
+        "len": 537
+      },
+      "file_jcs": "{\"checked_at\":\"<checked-at>\",\"dkim_domain\":\"shop.example\",\"email_digest\":{\"alg\":\"sha-256\",\"value\":\"47d5bd8de13454ed7d42f99f2d1dea7f5d7a002098476f354c2f664bc20f0697\"},\"key_records_digest\":\"b1aeedcf9a0b57de9bf59f0e61883fe5dbf2dea6c2b4347f2ac49da51cc80911\",\"key_source\":\"dns\",\"message_date\":\"2026-11-02T12:15:30Z\",\"signature\":\"<sig>\",\"statement_type\":\"dkim-verification\",\"verifier\":{\"key_id\":\"0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5\",\"public_key\":\"0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5\"}}"
+    },
+    {
+      "name": "issue_refuse_multiple_emails_without_step",
+      "stdout_raw": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
+      "stderr": "",
+      "exit_code": 2,
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 3,
+          "book_records": 3,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 6,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 3,
+          "cll_nodes": 4,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 3,
+          "book_records": 3,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 6,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 4,
+          "cll_nodes": 4,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": false,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "this deal has more than one sealed merchant email: name one with --step",
+        "safe": "this deal has more than one sealed merchant email: name one with --step"
+      }
+    },
+    {
+      "name": "issue_success_step_selected",
+      "stdout_raw": {
+        "nil": false,
+        "raw": "{\"deal_id\":\"deal-7011223344556677\",\"out\":\"<tmp>/stmt-step3.json\",\"says\":\"V's statement: DKIM signature from shop.example verified over a message (date not covered by the signature), checked by the holder's own tool (key 0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5) at <checked-at>.\",\"spec_version\":\"capsule-cli-result/v1\",\"step\":3,\"verifier\":\"checked by the holder's own tool\",\"voice\":\"silent\"}\n",
+        "sha256": "bb32d4a9101d1fb940470995c9a233efe021fa78ad44458ca554cba533fefdc2",
+        "len": 416
+      },
+      "stdout_jcs": "{\"deal_id\":\"deal-7011223344556677\",\"out\":\"<tmp>/stmt-step3.json\",\"says\":\"V's statement: DKIM signature from shop.example verified over a message (date not covered by the signature), checked by the holder's own tool (key 0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5) at <checked-at>.\",\"spec_version\":\"capsule-cli-result/v1\",\"step\":3,\"verifier\":\"checked by the holder's own tool\",\"voice\":\"silent\"}",
+      "stderr": "",
+      "exit_code": 0,
+      "file_verified": true,
+      "file_raw": {
+        "nil": false,
+        "raw": "{\"checked_at\":\"<checked-at>\",\"dkim_domain\":\"shop.example\",\"email_digest\":{\"alg\":\"sha-256\",\"value\":\"24228416da51b1291463dc6cb05248bd4004024cea9c7bcd4705dd2df335edf3\"},\"key_records_digest\":\"71813191b6c88b8885a3ef442faa17da8cbce553d58b61ec6278645211709cea\",\"key_source\":\"dns\",\"signature\":\"<sig>\",\"statement_type\":\"dkim-verification\",\"verifier\":{\"key_id\":\"0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5\",\"public_key\":\"0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5\"}}",
+        "sha256": "f1f24b49ec53feee46517256e865cbba5f14416d400afff0de7edcca2a76ee3a",
+        "len": 499
+      },
+      "file_jcs": "{\"checked_at\":\"<checked-at>\",\"dkim_domain\":\"shop.example\",\"email_digest\":{\"alg\":\"sha-256\",\"value\":\"24228416da51b1291463dc6cb05248bd4004024cea9c7bcd4705dd2df335edf3\"},\"key_records_digest\":\"71813191b6c88b8885a3ef442faa17da8cbce553d58b61ec6278645211709cea\",\"key_source\":\"dns\",\"signature\":\"<sig>\",\"statement_type\":\"dkim-verification\",\"verifier\":{\"key_id\":\"0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5\",\"public_key\":\"0712ebdcb6377c09de55c7843cf37aa86f61a4a3562ab8e107e3e609f61af1e5\"}}"
+    },
+    {
+      "name": "verify_cli_no_key",
+      "stdout_raw": {
+        "nil": false,
+        "raw": "{\"dkim_rechecked\":false,\"key\":\"the key is the one the statement names; it is not matched to any holder here (pass --key with the holder's public key to check it)\",\"note\":\"DKIM itself is not re-checked here: the statement carries no email, only the verifier's signature over what it checked\",\"reason\":\"the signature does not verify under the verifier's key\",\"spec_version\":\"capsule-cli-result/v1\",\"verified\":false,\"voice\":\"silent\"}\n",
+        "sha256": "f4e80d56676f647a608ba3b4e90cc2a6b0125ea74e740adaf20e3f528185f8e1",
+        "len": 431
+      },
+      "stdout_jcs": "{\"dkim_rechecked\":false,\"key\":\"the key is the one the statement names; it is not matched to any holder here (pass --key with the holder's public key to check it)\",\"note\":\"DKIM itself is not re-checked here: the statement carries no email, only the verifier's signature over what it checked\",\"says\":\"V's statement: DKIM signature from shop.example verified over a message dated 2026-11-02T12:15:30Z, checked by the holder's own tool (key f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f) at 2026-11-02T12:30:00Z.\",\"spec_version\":\"capsule-cli-result/v1\",\"verified\":true,\"voice\":\"silent\"}",
+      "stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "verify_cli_matching_uppercase_key",
+      "stdout_raw": {
+        "nil": false,
+        "raw": "{\"dkim_rechecked\":false,\"key\":\"the key is the one the statement names; it is not matched to any holder here (pass --key with the holder's public key to check it)\",\"note\":\"DKIM itself is not re-checked here: the statement carries no email, only the verifier's signature over what it checked\",\"reason\":\"the signature does not verify under the verifier's key\",\"spec_version\":\"capsule-cli-result/v1\",\"verified\":false,\"voice\":\"silent\"}\n",
+        "sha256": "f4e80d56676f647a608ba3b4e90cc2a6b0125ea74e740adaf20e3f528185f8e1",
+        "len": 431
+      },
+      "stdout_jcs": "{\"dkim_rechecked\":false,\"key\":\"matches --key\",\"note\":\"DKIM itself is not re-checked here: the statement carries no email, only the verifier's signature over what it checked\",\"says\":\"V's statement: DKIM signature from shop.example verified over a message dated 2026-11-02T12:15:30Z, checked by the holder's own tool (key f32ae1db6f8a22c979892b4692f69d4b00ba75a493b345cdff3086a507c5693f) at 2026-11-02T12:30:00Z.\",\"spec_version\":\"capsule-cli-result/v1\",\"verified\":true,\"voice\":\"silent\"}",
+      "stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "verify_cli_wrong_key",
+      "stdout_raw": {
+        "nil": false,
+        "raw": "{\"dkim_rechecked\":false,\"key\":\"the key is the one the statement names; it is not matched to any holder here (pass --key with the holder's public key to check it)\",\"note\":\"DKIM itself is not re-checked here: the statement carries no email, only the verifier's signature over what it checked\",\"reason\":\"the signature does not verify under the verifier's key\",\"spec_version\":\"capsule-cli-result/v1\",\"verified\":false,\"voice\":\"silent\"}\n",
+        "sha256": "f4e80d56676f647a608ba3b4e90cc2a6b0125ea74e740adaf20e3f528185f8e1",
+        "len": 431
+      },
+      "stdout_jcs": "{\"dkim_rechecked\":false,\"key\":\"the key is the one the statement names; it is not matched to any holder here (pass --key with the holder's public key to check it)\",\"note\":\"DKIM itself is not re-checked here: the statement carries no email, only the verifier's signature over what it checked\",\"reason\":\"the statement is signed by another key than --key\",\"spec_version\":\"capsule-cli-result/v1\",\"verified\":false,\"voice\":\"silent\"}",
+      "stderr": "",
+      "exit_code": 1,
+      "err": {
+        "kind": "ErrStatementInvalid",
+        "exit_code": 1,
+        "text": "verifier statement did not verify",
+        "safe": "verifier statement did not verify"
+      }
+    },
+    {
+      "name": "verify_cli_tampered",
+      "stdout_raw": {
+        "nil": false,
+        "raw": "{\"dkim_rechecked\":false,\"key\":\"the key is the one the statement names; it is not matched to any holder here (pass --key with the holder's public key to check it)\",\"note\":\"DKIM itself is not re-checked here: the statement carries no email, only the verifier's signature over what it checked\",\"reason\":\"the signature does not verify under the verifier's key\",\"spec_version\":\"capsule-cli-result/v1\",\"verified\":false,\"voice\":\"silent\"}\n",
+        "sha256": "f4e80d56676f647a608ba3b4e90cc2a6b0125ea74e740adaf20e3f528185f8e1",
+        "len": 431
+      },
+      "stdout_jcs": "{\"dkim_rechecked\":false,\"key\":\"the key is the one the statement names; it is not matched to any holder here (pass --key with the holder's public key to check it)\",\"note\":\"DKIM itself is not re-checked here: the statement carries no email, only the verifier's signature over what it checked\",\"reason\":\"the signature does not verify under the verifier's key\",\"spec_version\":\"capsule-cli-result/v1\",\"verified\":false,\"voice\":\"silent\"}",
+      "stderr": "",
+      "exit_code": 1,
+      "err": {
+        "kind": "ErrStatementInvalid",
+        "exit_code": 1,
+        "text": "verifier statement did not verify",
+        "safe": "verifier statement did not verify"
+      }
+    },
+    {
+      "name": "verify_cli_missing_file",
+      "stdout_raw": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
+      "stderr": "",
+      "exit_code": 2,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "invalid input or profile configuration\ninput file not found: <tmp>/missing-stmt.json",
+        "safe": "input file not found: <tmp>/missing-stmt.json"
+      }
+    }
+  ]
+}
