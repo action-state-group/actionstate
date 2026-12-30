@@ -200,7 +200,8 @@ func TestTheMainLinesOfASkippedVersion(t *testing.T) {
 	}, mainLines(offerLines, "asg/everyday", "0.3.13", "0.4.1"))
 	four := map[string][]offerLine{"asg/x/2": {{"a", true}, {"b", true}, {"c", true}, {"d", true}, {"e", false}}}
 	assert.Equal(t, []string{"a", "b", "c", "d"}, mainLines(four, "asg/x", "1", "2"))
-	assert.Empty(t, mainLines(offerLines, "asg/seller", "0.1.3", "0.1.6"))
+	assert.Len(t, mainLines(offerLines, "asg/seller", "0.1.3", "0.1.6"), 5)
+	assert.Empty(t, mainLines(offerLines, "asg/seller", "0.1.5", "0.1.6"))
 }
 
 // loosened names what next asks about less than old, as far as the packs say
@@ -247,33 +248,39 @@ func loosened(t *testing.T, old, next pack.Pack) (out []string) {
 	return out
 }
 
-// Every everyday version after 0.3.13 has its lines, and one whose pack asks
-// less has a line that says so.
+// Every version after the ones checked by hand that decides differently has
+// its lines, and one whose pack asks less has a line that says so.
 func TestAVersionThatAsksLessSaysSo(t *testing.T) {
-	var all []pack.Pack
-	for _, e := range pack.Embedded() {
-		p, err := e.Load()
-		require.NoError(t, err)
-		if family, _ := packName(p.ID); family == "asg/everyday" {
-			all = append(all, p)
+	for family, since := range checkedSince {
+		var all []pack.Pack
+		for _, e := range pack.Embedded() {
+			p, err := e.Load()
+			require.NoError(t, err)
+			if f, _ := packName(p.ID); f == family {
+				all = append(all, p)
+			}
 		}
-	}
-	slices.SortFunc(all, func(a, b pack.Pack) int {
-		_, av := packName(a.ID)
-		_, bv := packName(b.ID)
-		if newerVersion(bv, av) {
-			return -1
-		}
-		return 1
-	})
-	for i, p := range all {
-		if _, v := packName(p.ID); !newerVersion(v, "0.3.13") {
-			continue
-		}
-		assert.NotEmpty(t, offerLines[p.ID], "%s has no lines for the offer", p.ID)
-		if less := loosened(t, all[i-1], p); len(less) > 0 {
-			assert.True(t, slices.ContainsFunc(offerLines[p.ID], func(l offerLine) bool { return l.AsksLess }),
-				"%s asks less (%v) and no line says so", p.ID, less)
+		slices.SortFunc(all, func(a, b pack.Pack) int {
+			_, av := packName(a.ID)
+			_, bv := packName(b.ID)
+			if newerVersion(bv, av) {
+				return -1
+			}
+			return 1
+		})
+		for i, p := range all {
+			if _, v := packName(p.ID); !newerVersion(v, since) {
+				continue
+			}
+			less := loosened(t, all[i-1], p)
+			if len(less) == 0 && len(rulesThatDiffer(all[i-1], p, func(s string) string { return s })) == 0 {
+				continue
+			}
+			assert.NotEmpty(t, offerLines[p.ID], "%s has no lines for the offer", p.ID)
+			if len(less) > 0 {
+				assert.True(t, slices.ContainsFunc(offerLines[p.ID], func(l offerLine) bool { return l.AsksLess }),
+					"%s asks less (%v) and no line says so", p.ID, less)
+			}
 		}
 	}
 	// The check sees a raised limit and a removed rule.
@@ -281,4 +288,42 @@ func TestAVersionThatAsksLessSaysSo(t *testing.T) {
 	fewer := old
 	fewer.Rules = old.Rules[1:]
 	assert.NotEmpty(t, loosened(t, old, fewer))
+}
+
+// A pin older than the steps read by hand is told so; a seller sees all five
+// lines of 0.1.5.
+func TestAnOlderPinIsToldOtherRulesMayAskLess(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	older := w.Line("say.rules_offer.older", nil)
+	for id, want := range map[string]bool{
+		"asg/seller/0.1.3": true, "asg/seller/0.1.4": false,
+		"asg/everyday/0.3.12": true, "asg/everyday/0.3.13": false,
+	} {
+		role := dealRoleBuyer
+		if strings.HasPrefix(id, "asg/seller/") {
+			role = dealRoleSeller
+		}
+		pin := cli.ProfileRulesChecker{DefinitionDigest: embedded(t, id).DefinitionDigest}
+		offer, err := pendingRulesOffer(w, t.TempDir(), pin, role)
+		require.NoError(t, err)
+		require.NotNil(t, offer, id)
+		assert.Equal(t, want, strings.Contains(offer.Say, older), id)
+		if role == dealRoleSeller {
+			for _, l := range offerLines["asg/seller/0.1.5"] {
+				assert.Contains(t, offer.Say, "- "+w.Line(l.Key, nil), id)
+			}
+		}
+	}
+}
+
+// The rules let a seller's agent give the accepted buyer an address; it still
+// asks before it tells someone something new about the user (#4293).
+func TestAHomeAddressIsStillAskedAboutBeforeItIsFirstTold(t *testing.T) {
+	dealFixture(t)
+	id := openTyped(t, sellerTyped)
+	_, err := acceptOffer(t, id, makeOffer(t, id, "190000"))
+	require.NoError(t, err)
+	// Accepted, and no yes of the user's names the address yet: it is held.
+	held := heldNote(t, id, `{"channel":"app_chat","fields":[{"class":"home_address","value":"Example Street 1"}]}`)
+	assert.Equal(t, []any{"home_address"}, held["held"])
 }

@@ -237,12 +237,25 @@ var offerLines = map[string][]offerLine{
 		{"say.rules_offer.everyday_040.gift_card", false},
 		{"say.rules_offer.everyday_040.subscription", false},
 	},
+	// All five are always said, in this order; the fourth also lets cash handed
+	// over in person through.
+	"asg/seller/0.1.5": {
+		{"say.rules_offer.seller_015.contact", true},
+		{"say.rules_offer.seller_015.pickup_area", true},
+		{"say.rules_offer.seller_015.own_claim", true},
+		{"say.rules_offer.seller_015.payment", true},
+		{"say.rules_offer.seller_015.no_longer_asks", true},
+	},
 	// The pack reaches this program with the deal side of actionstate#4005.
 	"asg/everyday/0.4.1": {
 		{"say.rules_offer.everyday_041.limits", true},
 		{"say.rules_offer.everyday_041.listed_twice", false},
 	},
 }
+
+// checkedSince is the version from which every step's changes were read for
+// what asks less. An offer to an older pin says so.
+var checkedSince = map[string]string{"asg/everyday": "0.3.13", "asg/seller": "0.1.4"}
 
 // mainLineCount is how many sentences an offer says; one that asks less is said
 // past it.
@@ -321,7 +334,11 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 			lines = append(lines, "- "+w.Line(key, nil))
 		}
 	}
-	lines = append(lines, w.Line("say.rules_offer.full", nil))
+	last := "say.rules_offer.full"
+	if newerVersion(checkedSince[family], from) {
+		last = "say.rules_offer.older"
+	}
+	lines = append(lines, w.Line(last, nil))
 	lines = append(lines, w.Line("say.rules_offer.ask", vals))
 	offers[family] = rulesOffered{Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
 	if err = writeRulesOffers(dir, offers); err != nil {
