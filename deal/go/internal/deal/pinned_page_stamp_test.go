@@ -18,6 +18,7 @@ type pg6PageStampFixture struct {
 }
 
 func TestPinnedV1PageStamp(t *testing.T) {
+	pg6IsolateEnv(t)
 	est := time.FixedZone("EST", -5*3600)
 	ranAtNonUTC := time.Date(2026, 2, 10, 7, 15, 30, 987654321, est) // 12:15:30Z
 	ranAtUTC := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
@@ -26,7 +27,7 @@ func TestPinnedV1PageStamp(t *testing.T) {
 	run := func(name, report string, at time.Time) {
 		got, err := stampOwnChecks([]byte(report), at)
 		if err != nil {
-			out[name] = pg6JSONRes(t, nil, err)
+			out[name] = pg6JSONRes(t, got, err)
 			return
 		}
 		jcs, dig := pg3RawJCS(t, got)

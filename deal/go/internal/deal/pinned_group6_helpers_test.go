@@ -4,6 +4,7 @@ package deal
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"database/sql"
@@ -11,12 +12,16 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/cryptotest"
 	"time"
@@ -84,6 +89,53 @@ func pg6CanonicalDigest(t *testing.T, v any) string {
 	return pg6SHA256Hex(canon)
 }
 
+// pg6CheckCompareEnv enforces that normal test runs never allow a leftover
+// generation variable (PINNED_GROUP6_OUT or PINNED_GROUP6_MAIN_OUT) to skip
+// fixture comparison. Generation requires -tags=pinned_group6_gen and refuses
+// conflicting generation variables.
+func pg6CheckCompareEnv(envVar string) (string, error) {
+	v0510 := os.Getenv("PINNED_GROUP6_OUT")
+	mainOut := os.Getenv("PINNED_GROUP6_MAIN_OUT")
+	if !pg6AllowGenerate {
+		if v0510 != "" {
+			return "", fmt.Errorf("leftover generation variable PINNED_GROUP6_OUT=%q; normal test runs compare only (pass -tags=pinned_group6_gen to regenerate)", v0510)
+		}
+		if mainOut != "" {
+			return "", fmt.Errorf("leftover generation variable PINNED_GROUP6_MAIN_OUT=%q; normal test runs compare only (pass -tags=pinned_group6_gen to regenerate)", mainOut)
+		}
+		return "", nil
+	}
+	switch envVar {
+	case "PINNED_GROUP6_OUT":
+		if mainOut != "" {
+			return "", fmt.Errorf("conflicting generation variable PINNED_GROUP6_MAIN_OUT=%q set during v0.51.0 test", mainOut)
+		}
+		return v0510, nil
+	case "PINNED_GROUP6_MAIN_OUT":
+		if v0510 != "" {
+			return "", fmt.Errorf("conflicting generation variable PINNED_GROUP6_OUT=%q set during main test", v0510)
+		}
+		return mainOut, nil
+	default:
+		return "", nil
+	}
+}
+
+// pg6IsolateEnv clears or isolates caller environment variables that affect
+// capsulectl / plugin resolution and fails fast if a leftover generation
+// variable is set in a normal test run.
+func pg6IsolateEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv("CAPSULECTL_PROFILE", "")
+	t.Setenv("CAPSULECTL_PLUGIN_API", "")
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(t.TempDir(), "xdg-config"))
+	t.Setenv("CAPSULECTL_JSON", "")
+	if !pg6AllowGenerate {
+		_, err := pg6CheckCompareEnv("")
+		require.NoError(t, err)
+	}
+}
+
 func pg6Compare(t *testing.T, name string, got []byte) {
 	t.Helper()
 	pg6CompareEnv(t, "PINNED_GROUP6_OUT", name, got)
@@ -96,8 +148,10 @@ func pg6CompareMain(t *testing.T, name string, got []byte) {
 
 func pg6CompareEnv(t *testing.T, envVar, name string, got []byte) {
 	t.Helper()
+	outDir, envErr := pg6CheckCompareEnv(envVar)
+	require.NoError(t, envErr)
 	fixturePath := filepath.Join(pg6Dir, name)
-	if outDir := os.Getenv(envVar); outDir != "" {
+	if outDir != "" {
 		outInfo, err := os.Stat(outDir)
 		require.NoError(t, err)
 		if fixInfo, err := os.Stat(pg6Dir); err == nil {
@@ -109,6 +163,131 @@ func pg6CompareEnv(t *testing.T, envVar, name string, got []byte) {
 	want, readErr := os.ReadFile(fixturePath)
 	require.NoError(t, readErr, "missing expected file %s", fixturePath)
 	assert.Equal(t, string(want), string(got), name)
+}
+
+// pg6ErrClass assigns a concrete Go error class name to every non-nil error.
+// "other" is never returned.
+func pg6ErrClass(err error) string {
+	if err == nil {
+		return ""
+	}
+	var syntaxErr *json.SyntaxError
+	var typeErr *json.UnmarshalTypeError
+	var unsupTypeErr *json.UnsupportedTypeError
+	var unsupValErr *json.UnsupportedValueError
+	var pathErr *os.PathError
+	var urlErr *url.Error
+	var timeErr *time.ParseError
+	var exitErr *exec.ExitError
+	var b64Err base64.CorruptInputError
+	var hexErr hex.InvalidByteError
+	var errno syscall.Errno
+	var pluginExit *cli.PluginExit
+	switch {
+	case errors.Is(err, errHeldReportWitnessCoverage):
+		return "ErrConflict/errHeldReportWitnessCoverage"
+	case errors.Is(err, errDealKeyChanged):
+		return "ErrInput/errDealKeyChanged"
+	case errors.Is(err, errNotCovered):
+		return "errNotCovered"
+	case errors.Is(err, cli.ErrInput):
+		return "ErrInput"
+	case errors.Is(err, cli.ErrConflict):
+		return "ErrConflict"
+	case errors.Is(err, cli.ErrReadOnlyCLL):
+		return "ErrReadOnlyCLL"
+	case errors.Is(err, cli.ErrRefused):
+		return "ErrRefused"
+	case errors.Is(err, cli.ErrBundleInvalid):
+		return "ErrBundleInvalid"
+	case errors.Is(err, cli.ErrPartial):
+		return "ErrPartial"
+	case errors.Is(err, cli.ErrPending):
+		return "ErrPending"
+	case errors.Is(err, cli.ErrAlarm):
+		return "ErrAlarm"
+	case errors.Is(err, cli.ErrPaused):
+		return "ErrPaused"
+	case errors.Is(err, evidencebook.ErrCorrupt):
+		return "evidencebook.ErrCorrupt"
+	case errors.Is(err, evidencebook.ErrRefused):
+		return "evidencebook.ErrRefused"
+	case errors.Is(err, evidencebook.ErrNotFound):
+		return "evidencebook.ErrNotFound"
+	case errors.Is(err, evidencebook.ErrInvalid):
+		return "evidencebook.ErrInvalid"
+	case errors.Is(err, context.Canceled):
+		return "context.Canceled"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "context.DeadlineExceeded"
+	case errors.Is(err, sql.ErrConnDone):
+		return "sql.ErrConnDone"
+	case errors.Is(err, sql.ErrNoRows):
+		return "sql.ErrNoRows"
+	case errors.Is(err, os.ErrExist):
+		return "os.ErrExist"
+	case errors.Is(err, os.ErrNotExist):
+		return "os.ErrNotExist"
+	case errors.As(err, &pluginExit):
+		return "cli.PluginExit"
+	case errors.As(err, &exitErr):
+		return "exec.ExitError"
+	case errors.As(err, &syntaxErr):
+		return "json.SyntaxError"
+	case errors.As(err, &typeErr):
+		return "json.UnmarshalTypeError"
+	case errors.As(err, &unsupTypeErr):
+		return "json.UnsupportedTypeError"
+	case errors.As(err, &unsupValErr):
+		return "json.UnsupportedValueError"
+	case errors.As(err, &b64Err):
+		return "base64.CorruptInputError"
+	case errors.As(err, &hexErr):
+		return "hex.InvalidByteError"
+	case errors.As(err, &timeErr):
+		return "time.ParseError"
+	case errors.As(err, &urlErr):
+		return "url.Error"
+	case errors.As(err, &pathErr):
+		return "os.PathError"
+	case errors.As(err, &errno):
+		return "syscall.Errno"
+	default:
+		return "plain"
+	}
+}
+
+// pg6StoreSummary captures deterministic per-table row counts from a SQLite
+// store so before/after refusal states are pinned explicitly in expected JSON.
+type pg6StoreSummary struct {
+	TableCounts map[string]int `json:"table_counts"`
+}
+
+func pg6CaptureStore(t *testing.T, dbPath string) (pg6StoreSummary, string) {
+	t.Helper()
+	db, err := sql.Open("sqlite", dbPath)
+	require.NoError(t, err)
+	defer func() { _ = db.Close() }()
+
+	counts := map[string]int{}
+	tRows, err := db.QueryContext(t.Context(), `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
+	require.NoError(t, err)
+	var tables []string
+	for tRows.Next() {
+		var name string
+		require.NoError(t, tRows.Scan(&name))
+		tables = append(tables, name)
+	}
+	require.NoError(t, tRows.Err())
+	require.NoError(t, tRows.Close())
+
+	for _, tbl := range tables {
+		var n int
+		q := `SELECT COUNT(*) FROM "` + strings.ReplaceAll(tbl, `"`, `""`) + `"`
+		require.NoError(t, db.QueryRowContext(t.Context(), q).Scan(&n))
+		counts[tbl] = n
+	}
+	return pg6StoreSummary{TableCounts: counts}, pg6SQLiteSnapshotHash(t, dbPath)
 }
 
 func pg6WriteFile(t *testing.T, dir, name string, data []byte) string {

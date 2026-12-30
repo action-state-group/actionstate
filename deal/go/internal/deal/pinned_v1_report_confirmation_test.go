@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -20,10 +21,16 @@ import (
 // from `git archive deal/go/v0.51.0` via PINNED_GROUP6_OUT.
 
 type pg6ConfirmationCLICase struct {
-	HasConfirmation bool          `json:"has_confirmation"`
-	ConfirmationJCS string        `json:"confirmation_jcs,omitempty"`
-	ConfirmationDig string        `json:"confirmation_digest,omitempty"`
-	Err             *pg6ReportErr `json:"err,omitempty"`
+	HasConfirmation bool             `json:"has_confirmation"`
+	ConfirmationJCS string           `json:"confirmation_jcs,omitempty"`
+	ConfirmationDig string           `json:"confirmation_digest,omitempty"`
+	Stdout          string           `json:"stdout,omitempty"`
+	Stderr          string           `json:"stderr,omitempty"`
+	ExitCode        int              `json:"exit_code"`
+	StoreBefore     *pg6StoreSummary `json:"store_before,omitempty"`
+	StoreAfter      *pg6StoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged  *bool            `json:"store_unchanged,omitempty"`
+	Err             *pg6ReportErr    `json:"err,omitempty"`
 }
 
 type pg6V1ConfirmationFixture struct {
@@ -114,6 +121,7 @@ func pg6ExtractConfirmationMember(t *testing.T, stdout string) (bool, map[string
 }
 
 func TestPinnedV1ReportConfirmation(t *testing.T) {
+	pg6IsolateEnv(t)
 	ctx := t.Context()
 
 	// 1. v1ConfirmationOf / v1Confirmations across all states.
@@ -262,9 +270,18 @@ func TestPinnedV1ReportConfirmation(t *testing.T) {
 	require.Len(t, expandedDup, 2, "third duplicate charge must expand to 2 separate entries")
 	everyDiffOut := map[string]pg6ReportJSONResult{
 		"nil_compared": pg6JSONRes(t, everyDifference(nil, dupEvents, "ev-dup-3"), nil),
+		// Point 9e (line 73 `||`): foldDeal fails (no opening event), while
+		// merchantReport on {dup1, dup2} would flag duplicate_charge on ev-dup-2
+		// if `compared == nil || err != nil` were weakened to `&&`.
 		"fold_error_unchanged": pg6JSONRes(t, everyDifference(
 			[]comparedValue{{What: "duplicate_charge", Result: "differs", Detail: "kept"}},
-			[]sealedEvent{orphanConf}, "ev-orphan",
+			[]sealedEvent{dup1, dup2}, "ev-dup-2",
+		), nil),
+		// Point 9e (line 79 `||`): What=="duplicate_charge" with Result!="differs"
+		// must stay untouched (weakening `||` to `&&` expands it into 2 entries).
+		"duplicate_non_differs_preserved": pg6JSONRes(t, everyDifference(
+			[]comparedValue{{What: "duplicate_charge", Result: "none_found"}},
+			[]sealedEvent{openMatch, dup1, dup2, dup3}, "ev-dup-3",
 		), nil),
 		"fallback_not_found_keeps_entry": pg6JSONRes(t, everyDifference(
 			[]comparedValue{{What: "duplicate_charge", Result: "differs", Detail: "unmatched anomaly detail"}},
@@ -317,17 +334,21 @@ func TestPinnedV1ReportConfirmation(t *testing.T) {
 	hs.seller.close()
 
 	// Case A: fresh buyer deal with NOTHING noted on it -> recorded=false, v1NoConfirmation.
-	stdout, _, err := pg6RunCLI(t, &buyerProf, "", "deal", "report", "--deal", hs.dealID)
+	stdout, stderr, err := pg6RunCLI(t, &buyerProf, "", "deal", "report", "--deal", hs.dealID)
 	require.NoError(t, err)
 	hasConf, confMap := pg6ExtractConfirmationMember(t, stdout)
 	jcs, dig := pg3JCS(t, confMap)
-	cliOut["buyer_nothing_noted"] = pg6ConfirmationCLICase{HasConfirmation: hasConf, ConfirmationJCS: jcs, ConfirmationDig: dig}
+	cliOut["buyer_nothing_noted"] = pg6ConfirmationCLICase{
+		HasConfirmation: hasConf, ConfirmationJCS: jcs, ConfirmationDig: dig, Stderr: stderr, ExitCode: cli.ExitCode(err),
+	}
 
 	// Case B: seller's own deal report -> confirmation absent.
-	stdout, _, err = pg6RunCLI(t, &sellerProf, "", "deal", "report", "--deal", hs.dealID)
+	stdout, stderr, err = pg6RunCLI(t, &sellerProf, "", "deal", "report", "--deal", hs.dealID)
 	require.NoError(t, err)
 	hasConf, _ = pg6ExtractConfirmationMember(t, stdout)
-	cliOut["seller_own_report_no_confirmation"] = pg6ConfirmationCLICase{HasConfirmation: hasConf}
+	cliOut["seller_own_report_no_confirmation"] = pg6ConfirmationCLICase{
+		HasConfirmation: hasConf, Stderr: stderr, ExitCode: cli.ExitCode(err),
+	}
 
 	// Now note confirmation.eml on a second fresh buyer deal (using pg3DeterministicStep + supplied key records, zero DNS!).
 	hs2 := pg3MakeAgreedDeal(t, "pg6-v1-conf-noted", false)
@@ -359,29 +380,47 @@ func TestPinnedV1ReportConfirmation(t *testing.T) {
 	hs2.seller.close()
 
 	// Case C: buyer deal report after noting confirmation email -> recorded=true with exact emails & lines.
-	stdout, _, err = pg6RunCLI(t, &buyer2Prof, "", "deal", "report", "--deal", hs2.dealID)
+	stdout, stderr, err = pg6RunCLI(t, &buyer2Prof, "", "deal", "report", "--deal", hs2.dealID)
 	require.NoError(t, err)
 	hasConf, confMap = pg6ExtractConfirmationMember(t, stdout)
 	jcs, dig = pg3JCS(t, confMap)
-	cliOut["buyer_with_confirmation_email"] = pg6ConfirmationCLICase{HasConfirmation: hasConf, ConfirmationJCS: jcs, ConfirmationDig: dig}
+	cliOut["buyer_with_confirmation_email"] = pg6ConfirmationCLICase{
+		HasConfirmation: hasConf, ConfirmationJCS: jcs, ConfirmationDig: dig, Stderr: stderr, ExitCode: cli.ExitCode(err),
+	}
 
 	// Case D: buyer --withheld bundle -> confirmation absent.
 	withheldOut := filepath.Join(t.TempDir(), "withheld.json")
-	stdout, _, err = pg6RunCLI(t, &buyer2Prof, "", "deal", "report", "--deal", hs2.dealID, "--bundle", withheldOut, "--withheld")
+	stdout, stderr, err = pg6RunCLI(t, &buyer2Prof, "", "deal", "report", "--deal", hs2.dealID, "--bundle", withheldOut, "--withheld")
 	require.NoError(t, err)
 	hasConf, _ = pg6ExtractConfirmationMember(t, stdout)
-	cliOut["buyer_withheld_no_confirmation"] = pg6ConfirmationCLICase{HasConfirmation: hasConf}
+	cliOut["buyer_withheld_no_confirmation"] = pg6ConfirmationCLICase{
+		HasConfirmation: hasConf, Stderr: stderr, ExitCode: cli.ExitCode(err),
+	}
 
 	// Case E: buyer --share counterparty -> confirmation absent.
 	sharedOut := filepath.Join(t.TempDir(), "shared.json")
-	stdout, _, err = pg6RunCLI(t, &buyer2Prof, "", "deal", "report", "--deal", hs2.dealID, "--bundle", sharedOut, "--share", "counterparty", "--to", "Shop Example")
+	stdout, stderr, err = pg6RunCLI(t, &buyer2Prof, "", "deal", "report", "--deal", hs2.dealID, "--bundle", sharedOut, "--share", "counterparty", "--to", "Shop Example")
 	require.NoError(t, err)
 	hasConf, _ = pg6ExtractConfirmationMember(t, stdout)
-	cliOut["buyer_shared_counterparty_no_confirmation"] = pg6ConfirmationCLICase{HasConfirmation: hasConf}
+	cliOut["buyer_shared_counterparty_no_confirmation"] = pg6ConfirmationCLICase{
+		HasConfirmation: hasConf, Stderr: stderr, ExitCode: cli.ExitCode(err),
+	}
 
-	// Refusal: deal report for unknown deal.
-	_, _, err = pg6RunCLI(t, &buyer2Prof, "", "deal", "report", "--deal", "deal-0000000000000000")
-	cliOut["refuse_unknown_deal"] = pg6ConfirmationCLICase{Err: pg6ErrVal(err)}
+	// Refusal: deal report for unknown deal (records stdout, stderr, exit code, store before/after, and named error class).
+	unkBefore, snapUnkBefore := pg6CaptureStore(t, buyer2Prof.Connection.Database)
+	rStdout, rStderr, err := pg6RunCLI(t, &buyer2Prof, "", "deal", "report", "--deal", "deal-0000000000000000")
+	require.Error(t, err)
+	unkAfter, snapUnkAfter := pg6CaptureStore(t, buyer2Prof.Connection.Database)
+	unkUnchanged := snapUnkBefore == snapUnkAfter
+	cliOut["refuse_unknown_deal"] = pg6ConfirmationCLICase{
+		Stdout:         rStdout,
+		Stderr:         rStderr,
+		ExitCode:       cli.ExitCode(err),
+		StoreBefore:    &unkBefore,
+		StoreAfter:     &unkAfter,
+		StoreUnchanged: &unkUnchanged,
+		Err:            pg6ErrVal(err),
+	}
 
 	fix := pg6V1ConfirmationFixture{
 		V1ConfirmationOf:    confOut,

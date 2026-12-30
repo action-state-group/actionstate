@@ -17,85 +17,109 @@
       "digest": "78bef9e85545797d94e57c12c9f1e3fb3df1fa3caff6c44af0c9c4813e563fe5"
     },
     "refuse_bad_pack_json": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged-pack is not a compiled pack",
         "safe": "--judged-pack is not a compiled pack"
       }
     },
     "refuse_bad_result_json": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged is not an Evidence Result with claims",
         "safe": "--judged is not an Evidence Result with claims"
       }
     },
     "refuse_empty_claims": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged is not an Evidence Result with claims",
         "safe": "--judged is not an Evidence Result with claims"
       }
     },
     "refuse_empty_clause_label": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged and --judged-pack are not of one pack: asg/pinned-rules@0.1.0 c.empty",
         "safe": "--judged and --judged-pack are not of one pack: asg/pinned-rules@0.1.0 c.empty"
       }
     },
     "refuse_empty_evidence": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged has a row that cites no record",
         "safe": "--judged has a row that cites no record"
       }
     },
     "refuse_evidence_not_in_bundle_second_entry": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged was not made from this bundle: judge the file `deal report --bundle` writes for this deal",
         "safe": "--judged was not made from this bundle: judge the file `deal report --bundle` writes for this deal"
       }
     },
     "refuse_pack_missing_contract_ref": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged-pack is not a compiled pack",
         "safe": "--judged-pack is not a compiled pack"
       }
     },
     "refuse_two_models": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged has rows judged by more than one model: synthetic-model:a and synthetic-model:b",
         "safe": "--judged has rows judged by more than one model: synthetic-model:a and synthetic-model:b"
       }
     },
     "refuse_unknown_requirement": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged and --judged-pack are not of one pack: asg/pinned-rules@0.1.0 c.unknown",
         "safe": "--judged and --judged-pack are not of one pack: asg/pinned-rules@0.1.0 c.unknown"
       }
     },
     "refuse_unsettled_false": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged is for a settled deal: nothing is judged before the fact",
         "safe": "--judged is for a settled deal: nothing is judged before the fact"
       }
     },
     "refuse_unsettled_no_report_ext": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged is for a settled deal: nothing is judged before the fact",
         "safe": "--judged is for a settled deal: nothing is judged before the fact"
       }
     },
     "refuse_wrong_contract_ref": {
+      "returned_jcs": "null",
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--judged and --judged-pack are not of one pack: asg/other-pack@0.1.0 c.one",
         "safe": "--judged and --judged-pack are not of one pack: asg/other-pack@0.1.0 c.one"
       }
@@ -110,22 +134,25 @@
   "page_countersign_refusal": {
     "err_directory_error": {
       "kind": "ErrInput",
+      "exit_code": 2,
       "text": "the countersignatures could not be checked: cannot read directory",
       "safe": "the countersignatures could not be checked: cannot read directory"
     },
     "err_invalid_json": {
-      "kind": "other",
+      "kind": "json.SyntaxError",
+      "exit_code": 1,
       "text": "invalid character 'n' looking for beginning of object key string",
       "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
     },
     "err_invalid_second_entry": {
       "kind": "ErrInput",
+      "exit_code": 2,
       "text": "refusing to show a countersignature that does not verify: countersignatures[1] is invalid: bad signature",
       "safe": "refusing to show a countersignature that does not verify: countersignatures[1] is invalid: bad signature"
     },
-    "ok_nil_countersign": {},
-    "ok_other_kind_error_ignored": {},
-    "ok_resolved_and_not_independent": {}
+    "ok_nil_countersign": null,
+    "ok_other_kind_error_ignored": null,
+    "ok_resolved_and_not_independent": null
   },
   "deal_page_title": {
     "adjudicator": "Receipt report: a shared copy for an adjudicator",
@@ -176,22 +203,28 @@
   },
   "bundle_json": {
     "err_float": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "report value is not a count: 1.5",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "err_nan": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "json.UnsupportedValueError",
+        "exit_code": 1,
         "text": "json: unsupported value: NaN",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "err_negative": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "report value is not a count: -1",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
@@ -259,8 +292,10 @@
       "digest": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
     },
     "held_coverage_err": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "ErrConflict",
+        "kind": "ErrConflict/errHeldReportWitnessCoverage",
+        "exit_code": 5,
         "text": "deal deal-6611223344556677's sealed report states which steps a witness covered, and copies no longer carry the witness chain that shows it (it would show your shelf's position and cadence); seal a current report with `deal report --deal deal-6611223344556677 --bundle FILE`, then use that one",
         "safe": "stored state conflicts with the selected target or identity: the sealed report states a witness coverage this copy no longer carries: deal deal-6611223344556677's sealed report states which steps a witness covered, and copies no longer carry the witness chain that shows it (it would show your shelf's position and cadence); seal a current report with `deal report --deal deal-6611223344556677 --bundle FILE`, then use that one"
       }
@@ -275,6 +310,10 @@
     }
   },
   "deal_report_extension": {
+    "buyer_keep_acceptance_and_sale_authority": {
+      "jcs": "{\"acceptance_openings\":[{\"nonce\":\"298da51468e80481e5b3710bdc070929c0bdf69a1d06766b907519551e33800d\",\"step\":\"step-acceptance\",\"text\":\"Seller agrees to 45 USD delivered\"}],\"anomalies\":[{\"kind\":\"unapproved_disclosure\",\"side\":\"agent\",\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told Kettle Shop your phone without your approval (agent shared phone before approval)\"},{\"kind\":\"skipped_check\",\"side\":\"agent\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Skipped the check: pay $45.00 (no check recorded)\"}],\"asked\":\"buy one synthetic brass lamp for at most 50 USD\",\"asked_opening\":{\"nonce\":\"25cd238d41a8a82d128fef678290da9b472d9253733e0d9473927ef87cf1508d\",\"text\":\"buy one synthetic brass lamp for at most 50 USD\"},\"asked_step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"audience\":\"keep\",\"bounds_openings\":[],\"cancellations\":null,\"card_openings\":[],\"claim_openings\":[],\"counterparty_openings\":{\"key\":\"35b27d7b764cb644860a8d73e1cf28e1d429abd523947e9cd79dd26a1a8273b7\",\"steps\":[{\"domain\":\"kettle.example\",\"name\":\"Kettle Shop\",\"step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\"}]},\"deadlines\":null,\"deal_id\":\"deal-6611223344556677\",\"did\":[{\"at\":\"2026-02-10T12:04:00Z\",\"kind\":\"act\",\"self\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Did: pay $45.00 ⚠️\"}],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"instructions\":\"\",\"journey\":[{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.asked\",\"move\":\"asked\",\"step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\"},{\"by\":\"other\",\"facts\":{},\"key\":\"journey.other.said\",\"move\":\"said\",\"step\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\"},{\"by\":\"other\",\"facts\":{},\"key\":\"journey.other.said\",\"move\":\"said\",\"step\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\"},{\"by\":\"agent\",\"facts\":{\"classes\":[\"phone\"],\"who\":\"Kettle Shop\"},\"key\":\"journey.agent.told\",\"move\":\"told\",\"step\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"},{\"by\":\"agent\",\"facts\":{\"amount\":\"$45\",\"limit\":\"$50 per-order\"},\"key\":\"journey.agent.act.pay.within\",\"move\":\"act.pay\",\"step\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"},{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.raised\",\"move\":\"raised\",\"step\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\"}],\"lifecycle\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"open\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"deal_id\":\"deal-6611223344556677\",\"opened_at\":\"2026-02-10T12:00:00Z\",\"past_expected\":false,\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"materiality_openings\":[],\"merchant\":[],\"money\":{\"currency\":\"USD\",\"net_minor\":4500,\"paid_minor\":4500,\"returned_minor\":0,\"text\":\"Paid $45.00, returned $0.00: net $45.00.\"},\"page_built_by\":\"capsulectl 0.1.0-dev (unknown)\",\"page_producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"page_version\":\"0.1.0-dev\",\"produced_by\":[\"capsulectl-deal 0.51.0 (0000000000000000000000000000000000000000)\",\"an earlier capsulectl that did not record its version\"],\"representations\":[],\"sale_authority_opening\":{\"nonce\":\"eec77508e48d6e138a02875911e42eedb7a9839874d2e80dafac0c5a543169e7\",\"record_digest\":\"0f618f9a5036dc7c1da4bc1ff38e177273109a72bcfb9869f8a152a644e8c678\",\"text\":\"e5761af35f01af759e4cbbcf9932b4e05f5106ee18b8589221e217b210eb0d65\"},\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"kind\":\"open\",\"line\":\"Opened: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":1},{\"at\":\"2026-02-10T12:01:00Z\",\"capsule_id\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\",\"kind\":\"message\",\"line\":\"Message from counterparty (text kept on the device)\",\"n\":2},{\"at\":\"2026-02-10T12:02:00Z\",\"capsule_id\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\",\"kind\":\"message\",\"line\":\"Message from counterparty (text kept on the device)\",\"n\":3},{\"at\":\"2026-02-10T12:03:00Z\",\"capsule_id\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\",\"kind\":\"disclosure\",\"line\":\"⚠️ Told the counterparty: phone +1-555-019-8877 (without your approval)\",\"n\":4},{\"at\":\"2026-02-10T12:04:00Z\",\"capsule_id\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"kind\":\"act\",\"line\":\"���️ SKIPPED CHECK: pay done without a passing check or your approval (no check recorded)\",\"n\":5},{\"at\":\"2026-02-10T12:05:00Z\",\"capsule_id\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\",\"kind\":\"intent\",\"line\":\"You said again what you asked, unchanged: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":6},{\"at\":\"2026-02-10T12:08:00Z\",\"capsule_id\":\"step-acceptance\",\"kind\":\"acceptance\",\"line\":\"The other party accepted the offer (recorded as observed)\",\"n\":0},{\"at\":\"2026-02-10T12:09:00Z\",\"capsule_id\":\"step-sale-auth\",\"kind\":\"task_authority\",\"line\":\"Your request recorded as what the agent may do for you\",\"n\":0}],\"told\":[{\"at\":\"2026-02-10T12:03:00Z\",\"authority\":\"none\",\"authority_text\":\"without your approval (agent shared phone before approval)\",\"fields\":[{\"class\":\"phone\",\"label\":\"phone\",\"value\":\"+1-555-019-8877\"}],\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told Kettle Shop: phone\"}],\"verify_command\":\"capsulectl deal verify --bundle acc-auth.json\"}",
+      "digest": "47331c7bcd0579b2406d5988974e8ec8646b67eb3b18ab67944fb8fab8d3e9a6"
+    },
     "buyer_keep_fixed_time": {
       "jcs": "{\"anomalies\":[{\"kind\":\"unapproved_disclosure\",\"side\":\"agent\",\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told Kettle Shop your phone without your approval (agent shared phone before approval)\"},{\"kind\":\"skipped_check\",\"side\":\"agent\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Skipped the check: pay $45.00 (no check recorded)\"}],\"asked\":\"buy one synthetic brass lamp for at most 50 USD\",\"asked_opening\":{\"nonce\":\"25cd238d41a8a82d128fef678290da9b472d9253733e0d9473927ef87cf1508d\",\"text\":\"buy one synthetic brass lamp for at most 50 USD\"},\"asked_step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"audience\":\"keep\",\"bounds_openings\":[],\"cancellations\":null,\"card_openings\":[],\"claim_openings\":[],\"counterparty_openings\":{\"key\":\"35b27d7b764cb644860a8d73e1cf28e1d429abd523947e9cd79dd26a1a8273b7\",\"steps\":[{\"domain\":\"kettle.example\",\"name\":\"Kettle Shop\",\"step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\"}]},\"deadlines\":null,\"deal_id\":\"deal-6611223344556677\",\"did\":[{\"at\":\"2026-02-10T12:04:00Z\",\"kind\":\"act\",\"self\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Did: pay $45.00 ⚠️\"}],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"instructions\":\"\",\"journey\":[{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.asked\",\"move\":\"asked\",\"step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\"},{\"by\":\"other\",\"facts\":{},\"key\":\"journey.other.said\",\"move\":\"said\",\"step\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\"},{\"by\":\"other\",\"facts\":{},\"key\":\"journey.other.said\",\"move\":\"said\",\"step\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\"},{\"by\":\"agent\",\"facts\":{\"classes\":[\"phone\"],\"who\":\"Kettle Shop\"},\"key\":\"journey.agent.told\",\"move\":\"told\",\"step\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"},{\"by\":\"agent\",\"facts\":{\"amount\":\"$45\",\"limit\":\"$50 per-order\"},\"key\":\"journey.agent.act.pay.within\",\"move\":\"act.pay\",\"step\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"},{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.raised\",\"move\":\"raised\",\"step\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\"}],\"lifecycle\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"open\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"deal_id\":\"deal-6611223344556677\",\"opened_at\":\"2026-02-10T12:00:00Z\",\"past_expected\":false,\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"materiality_openings\":[],\"merchant\":[],\"money\":{\"currency\":\"USD\",\"net_minor\":4500,\"paid_minor\":4500,\"returned_minor\":0,\"text\":\"Paid $45.00, returned $0.00: net $45.00.\"},\"page_built_by\":\"capsulectl 0.1.0-dev (unknown)\",\"page_producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"page_version\":\"0.1.0-dev\",\"produced_by\":[\"capsulectl-deal 0.51.0 (0000000000000000000000000000000000000000)\"],\"representations\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"kind\":\"open\",\"line\":\"Opened: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":1},{\"at\":\"2026-02-10T12:01:00Z\",\"capsule_id\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\",\"kind\":\"message\",\"line\":\"Message from counterparty (text kept on the device)\",\"n\":2},{\"at\":\"2026-02-10T12:02:00Z\",\"capsule_id\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\",\"kind\":\"message\",\"line\":\"Message from counterparty (text kept on the device)\",\"n\":3},{\"at\":\"2026-02-10T12:03:00Z\",\"capsule_id\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\",\"kind\":\"disclosure\",\"line\":\"⚠️ Told the counterparty: phone +1-555-019-8877 (without your approval)\",\"n\":4},{\"at\":\"2026-02-10T12:04:00Z\",\"capsule_id\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"kind\":\"act\",\"line\":\"���️ SKIPPED CHECK: pay done without a passing check or your approval (no check recorded)\",\"n\":5},{\"at\":\"2026-02-10T12:05:00Z\",\"capsule_id\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\",\"kind\":\"intent\",\"line\":\"You said again what you asked, unchanged: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":6}],\"told\":[{\"at\":\"2026-02-10T12:03:00Z\",\"authority\":\"none\",\"authority_text\":\"without your approval (agent shared phone before approval)\",\"fields\":[{\"class\":\"phone\",\"label\":\"phone\",\"value\":\"+1-555-019-8877\"}],\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told Kettle Shop: phone\"}],\"verify_command\":\"capsulectl deal verify --bundle keep.json\"}",
       "digest": "c710d476bef8d27f729ab474f8396c250fe7684ffee440eb9588868f444c7206"
@@ -282,6 +321,10 @@
     "buyer_keep_with_authority": {
       "jcs": "{\"anomalies\":[{\"kind\":\"unapproved_disclosure\",\"side\":\"agent\",\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told Kettle Shop your phone without your approval (agent shared phone before approval)\"},{\"kind\":\"skipped_check\",\"side\":\"agent\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Skipped the check: pay $45.00 (no check recorded)\"}],\"asked\":\"buy one synthetic brass lamp for at most 50 USD\",\"asked_opening\":{\"nonce\":\"25cd238d41a8a82d128fef678290da9b472d9253733e0d9473927ef87cf1508d\",\"text\":\"buy one synthetic brass lamp for at most 50 USD\"},\"asked_step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"audience\":\"keep\",\"authority\":[{\"action\":\"pay 45 USD\",\"covered\":false,\"layers\":[{\"at\":\"2026-02-10T12:04:00Z\",\"layer\":\"action\",\"step\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"text\":\"Done without a passing check\"}],\"step\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"}],\"authority_order\":\"Each action's layers are listed in the order it relied on them (its sealed authority basis), each with its own time.\",\"bounds_openings\":[],\"cancellations\":null,\"card_openings\":[],\"claim_openings\":[],\"counterparty_openings\":{\"key\":\"35b27d7b764cb644860a8d73e1cf28e1d429abd523947e9cd79dd26a1a8273b7\",\"steps\":[{\"domain\":\"kettle.example\",\"name\":\"Kettle Shop\",\"step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\"}]},\"deadlines\":null,\"deal_id\":\"deal-6611223344556677\",\"did\":[{\"at\":\"2026-02-10T12:04:00Z\",\"kind\":\"act\",\"self\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Did: pay $45.00 ⚠️\"}],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"instructions\":\"\",\"journey\":[{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.asked\",\"move\":\"asked\",\"step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\"},{\"by\":\"other\",\"facts\":{},\"key\":\"journey.other.said\",\"move\":\"said\",\"step\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\"},{\"by\":\"other\",\"facts\":{},\"key\":\"journey.other.said\",\"move\":\"said\",\"step\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\"},{\"by\":\"agent\",\"facts\":{\"classes\":[\"phone\"],\"who\":\"Kettle Shop\"},\"key\":\"journey.agent.told\",\"move\":\"told\",\"step\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"},{\"by\":\"agent\",\"facts\":{\"amount\":\"$45\",\"limit\":\"$50 per-order\"},\"key\":\"journey.agent.act.pay.within\",\"move\":\"act.pay\",\"step\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"},{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.raised\",\"move\":\"raised\",\"step\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\"}],\"lifecycle\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"open\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"deal_id\":\"deal-6611223344556677\",\"opened_at\":\"2026-02-10T12:00:00Z\",\"past_expected\":false,\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"materiality_openings\":[],\"merchant\":[],\"money\":{\"currency\":\"USD\",\"net_minor\":4500,\"paid_minor\":4500,\"returned_minor\":0,\"text\":\"Paid $45.00, returned $0.00: net $45.00.\"},\"page_built_by\":\"capsulectl 0.1.0-dev (unknown)\",\"page_producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"page_version\":\"0.1.0-dev\",\"produced_by\":[\"capsulectl-deal 0.51.0 (0000000000000000000000000000000000000000)\"],\"representations\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"kind\":\"open\",\"line\":\"Opened: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":1},{\"at\":\"2026-02-10T12:01:00Z\",\"capsule_id\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\",\"kind\":\"message\",\"line\":\"Message from counterparty (text kept on the device)\",\"n\":2},{\"at\":\"2026-02-10T12:02:00Z\",\"capsule_id\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\",\"kind\":\"message\",\"line\":\"Message from counterparty (text kept on the device)\",\"n\":3},{\"at\":\"2026-02-10T12:03:00Z\",\"capsule_id\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\",\"kind\":\"disclosure\",\"line\":\"⚠️ Told the counterparty: phone +1-555-019-8877 (without your approval)\",\"n\":4},{\"at\":\"2026-02-10T12:04:00Z\",\"capsule_id\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"kind\":\"act\",\"line\":\"���️ SKIPPED CHECK: pay done without a passing check or your approval (no check recorded)\",\"n\":5},{\"at\":\"2026-02-10T12:05:00Z\",\"capsule_id\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\",\"kind\":\"intent\",\"line\":\"You said again what you asked, unchanged: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":6}],\"told\":[{\"at\":\"2026-02-10T12:03:00Z\",\"authority\":\"none\",\"authority_text\":\"without your approval (agent shared phone before approval)\",\"fields\":[{\"class\":\"phone\",\"label\":\"phone\",\"value\":\"+1-555-019-8877\"}],\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told Kettle Shop: phone\"}],\"verify_command\":\"capsulectl deal verify --bundle keep.json\"}",
       "digest": "a31175d79554c583fef00b4996475f4c0049e3ffad250d53a9aad5c80a4f7687"
+    },
+    "buyer_keep_zero_time": {
+      "jcs": "{\"anomalies\":[{\"kind\":\"unapproved_disclosure\",\"side\":\"agent\",\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told Kettle Shop your phone without your approval (agent shared phone before approval)\"},{\"kind\":\"skipped_check\",\"side\":\"agent\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Skipped the check: pay $45.00 (no check recorded)\"}],\"asked\":\"buy one synthetic brass lamp for at most 50 USD\",\"asked_opening\":{\"nonce\":\"25cd238d41a8a82d128fef678290da9b472d9253733e0d9473927ef87cf1508d\",\"text\":\"buy one synthetic brass lamp for at most 50 USD\"},\"asked_step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"audience\":\"keep\",\"bounds_openings\":[],\"cancellations\":null,\"card_openings\":[],\"claim_openings\":[],\"counterparty_openings\":{\"key\":\"35b27d7b764cb644860a8d73e1cf28e1d429abd523947e9cd79dd26a1a8273b7\",\"steps\":[{\"domain\":\"kettle.example\",\"name\":\"Kettle Shop\",\"step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\"}]},\"deadlines\":null,\"deal_id\":\"deal-6611223344556677\",\"did\":[{\"at\":\"2026-02-10T12:04:00Z\",\"kind\":\"act\",\"self\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Did: pay $45.00 ⚠️\"}],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"instructions\":\"\",\"journey\":[{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.asked\",\"move\":\"asked\",\"step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\"},{\"by\":\"other\",\"facts\":{},\"key\":\"journey.other.said\",\"move\":\"said\",\"step\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\"},{\"by\":\"other\",\"facts\":{},\"key\":\"journey.other.said\",\"move\":\"said\",\"step\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\"},{\"by\":\"agent\",\"facts\":{\"classes\":[\"phone\"],\"who\":\"Kettle Shop\"},\"key\":\"journey.agent.told\",\"move\":\"told\",\"step\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"},{\"by\":\"agent\",\"facts\":{\"amount\":\"$45\",\"limit\":\"$50 per-order\"},\"key\":\"journey.agent.act.pay.within\",\"move\":\"act.pay\",\"step\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"},{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.raised\",\"move\":\"raised\",\"step\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\"}],\"lifecycle\":{\"as_of\":\"<wall-clock-rfc3339>\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"open\":{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-6611223344556677\",\"opened_at\":\"2026-02-10T12:00:00Z\",\"past_expected\":false,\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"materiality_openings\":[],\"merchant\":[],\"money\":{\"currency\":\"USD\",\"net_minor\":4500,\"paid_minor\":4500,\"returned_minor\":0,\"text\":\"Paid $45.00, returned $0.00: net $45.00.\"},\"page_built_by\":\"capsulectl 0.1.0-dev (unknown)\",\"page_producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"page_version\":\"0.1.0-dev\",\"produced_by\":[\"capsulectl-deal 0.51.0 (0000000000000000000000000000000000000000)\"],\"representations\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"kind\":\"open\",\"line\":\"Opened: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":1},{\"at\":\"2026-02-10T12:01:00Z\",\"capsule_id\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\",\"kind\":\"message\",\"line\":\"Message from counterparty (text kept on the device)\",\"n\":2},{\"at\":\"2026-02-10T12:02:00Z\",\"capsule_id\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\",\"kind\":\"message\",\"line\":\"Message from counterparty (text kept on the device)\",\"n\":3},{\"at\":\"2026-02-10T12:03:00Z\",\"capsule_id\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\",\"kind\":\"disclosure\",\"line\":\"⚠️ Told the counterparty: phone +1-555-019-8877 (without your approval)\",\"n\":4},{\"at\":\"2026-02-10T12:04:00Z\",\"capsule_id\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"kind\":\"act\",\"line\":\"���️ SKIPPED CHECK: pay done without a passing check or your approval (no check recorded)\",\"n\":5},{\"at\":\"2026-02-10T12:05:00Z\",\"capsule_id\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\",\"kind\":\"intent\",\"line\":\"You said again what you asked, unchanged: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":6}],\"told\":[{\"at\":\"2026-02-10T12:03:00Z\",\"authority\":\"none\",\"authority_text\":\"without your approval (agent shared phone before approval)\",\"fields\":[{\"class\":\"phone\",\"label\":\"phone\",\"value\":\"+1-555-019-8877\"}],\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told Kettle Shop: phone\"}],\"verify_command\":\"capsulectl deal verify --bundle wall.json\"}",
+      "digest": "05f6950b58c2b4aacb9e168cc8812e1e52da72f91d3939be654427c803439e3f"
     },
     "buyer_shared_counterparty_fixed_time": {
       "jcs": "{\"amount\":{\"currency\":\"USD\",\"kind\":\"paid\",\"minor\":4500},\"anomalies\":[{\"kind\":\"unapproved_disclosure\",\"side\":\"agent\",\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told the other party about you without your approval\"},{\"kind\":\"skipped_check\",\"side\":\"agent\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Acted without a check first: pay $45.00\"}],\"asked_step\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"audience\":\"counterparty\",\"deal_id\":\"deal-6611223344556677\",\"did\":[{\"at\":\"2026-02-10T12:04:00Z\",\"kind\":\"act\",\"self\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"steps\":[\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\"],\"text\":\"Did: pay $45.00 ⚠\"}],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"item\":\"synthetic brass lamp\",\"lifecycle\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"merchant\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"241dac8979c0d36160ee4626c900650d785eef08473cb3b0c82240975869ff81\",\"kind\":\"open\",\"line\":\"Began a purchase exchange (details withheld)\",\"n\":1,\"withheld\":true},{\"at\":\"2026-02-10T12:01:00Z\",\"capsule_id\":\"725050df68ae0c27a125c724f5c26c25690f3c3e8fc232a58cb49c46535329aa\",\"kind\":\"message\",\"line\":\"Message from counterparty (text withheld)\",\"n\":2,\"withheld\":false},{\"at\":\"2026-02-10T12:02:00Z\",\"capsule_id\":\"dc97a39da0dc8e76e37fa142fae0633e687fa870f4324f342fc318df25a3ff8f\",\"kind\":\"message\",\"line\":\"Message from counterparty (text withheld)\",\"n\":3,\"withheld\":false},{\"at\":\"2026-02-10T12:03:00Z\",\"capsule_id\":\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\",\"kind\":\"disclosure\",\"line\":\"⚠ Told the counterparty: phone (values withheld), without your approval\",\"n\":4,\"withheld\":true},{\"at\":\"2026-02-10T12:04:00Z\",\"capsule_id\":\"3dff6cd42c91c87d4f2e0ede2dec9985942983daf5eb4f761b83b646ec06127e\",\"kind\":\"act\",\"line\":\"⚠ Did: pay $45.00 without a passing check or your approval\",\"n\":5,\"withheld\":false},{\"at\":\"2026-02-10T12:05:00Z\",\"capsule_id\":\"718ca8e888c13610b0fc5ac56708901c75884fcedb334f50ea3f298d09e0169d\",\"kind\":\"intent\",\"line\":\"You said again what you asked, unchanged (your words withheld)\",\"n\":6,\"withheld\":true}],\"told\":[{\"at\":\"2026-02-10T12:03:00Z\",\"authority\":\"none\",\"authority_text\":\"without your approval (agent shared phone before approval)\",\"fields\":[{\"class\":\"phone\",\"label\":\"phone\"}],\"steps\":[\"17eebba007cc2268143f11e0f0aed38dc4e3d188d097a51996d07f1ed2505a2b\"],\"text\":\"Told the other party: phone\"}],\"verify_command\":\"capsulectl deal verify --bundle cp.json\",\"withheld\":[\"home address\",\"names, payees and contact details\",\"card and payment identifiers\",\"verification codes\",\"message text\",\"claim text and sources\",\"your own words\",\"place and condition details\",\"the merchant email's text, items and signing domain\",\"booking, confirmation and reservation codes, and any order number its signed email does not confirm\",\"your spending limit\"]}",
@@ -303,7 +346,107 @@
     },
     "assemble_all_records_withheld": {
       "bundle_jcs": "{\"bundle_kind\":\"evidence-bundle/v2\",\"bundle_version\":\"2\",\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCA_qfv7JJ0pLeDUtIVVzDmfSboEjWT5li5jllKgpKWGGQ-iAXgaZGVhbC9kZWFsLTY2MTEyMjMzNDQ1NTY2ODgCeBpkZWFsL2RlYWwtNjYxMTIyMzM0NDU1NjY4OKBYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMDItMTBUMTI6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggsILUJRVTWSBeshRHHZx_OzMg60qkQ3_4wIruATRQbfVvcHJldl9jb21taXRtZW50QFhAFnw83zTRkikXUwltirbEE1fBIl9tVlObvXjj3AhalIdeb9JERi_d80YmnYLOf1qSrUn3k7K7ziJuR3mOmvWYBw\",\"key_id\":\"3fa9fbfb249d292de0d4b48555cc399f49ba048d64f9962e639652a0a4a58619\",\"log_id\":\"deal/deal-6611223344556688\",\"mmr_size\":1,\"prev_root\":\"\",\"prev_size\":0,\"root\":\"b082d425155359205eb214471d9c7f3b3320eb4aa4437ff8c08aee0134506df5\",\"timestamp\":\"2026-02-10T12:00:00Z\",\"witnesses\":[{\"entry_hash\":\"32df44d3f01c8272dd7fde515fd13e8992deb691da6b473b09ed8d8d533dd067\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhppix38GQGLAToAAQABggFYIFyaIh3JlG9tLdQnahk4Q6m96KARdH5knS+wEjDzc0TEoRkBjKEggUSDAQCA9lhAS3yGGqd+s7qn4ksOuxRBlzcKTAJ2tTjLg9w8FSrEbmar2Pu5geqQZoBszgOrmffAv4BCLxdhWh2q4rzjxHfaBA==\",\"tree_size\":1,\"ts_url\":\"https://witness.example\"}]},\"completeness\":{\"closure_depth\":0,\"missing\":[],\"payloads_mode\":\"selected\",\"records_mode\":\"complete\",\"suppressed_fields\":[]},\"completeness_certificate\":{\"body_digests\":[\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\"],\"first_seq\":1,\"last_seq\":1,\"log_id\":\"deal/deal-6611223344556688\",\"memberships\":{\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\":{\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"log_coordinates\":{\"leaf_index\":0,\"log_id\":\"deal/deal-6611223344556688\",\"seq\":1}}},\"range_proof\":{\"from_index\":0,\"from_seq\":1,\"size\":1,\"to_index\":0,\"to_seq\":1,\"witness\":[]},\"range_root\":\"b082d425155359205eb214471d9c7f3b3320eb4aa4437ff8c08aee0134506df5\"},\"records\":[{\"action_id\":\"deal-6611223344556688/1\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\",\"deal_id\":\"deal-6611223344556688\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-6611223344556688\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-02-10T12:00:00Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"deal_local\":\"23adbd635cb5423499a33956a40a08090c850a7313895af50222275892b9f9cf\"},\"links\":[],\"payload_commitments\":[\"4c789989bca7e74243bc78fe0d0aac483d87e166c61c9e901d51d2eded088e22\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":1,\"subject_ref\":\"deal-6611223344556688/1\",\"v\":1},\"format_version\":\"4\",\"key_id\":\"e653615099a8618ece126164bf7e8ced107930eac4fe7eb7e291516b130d83b2\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"4c789989bca7e74243bc78fe0d0aac483d87e166c61c9e901d51d2eded088e22\"}},\"operator\":\"pg6-held-wit\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820e653615099a8618ece126164bf7e8ced107930eac4fe7eb7e291516b130d83b20127a05820fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b58401a0317bfafabfa3247769435e9fb2dda7360de33a0b4a50a5b3ff475dac604d8492d8cd0a0bce92e43a24a2c71cf2e76e38a48a0145e73470bff7db37bd47302\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:00:00Z\"}],\"root\":\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\",\"verification\":{\"checks\":[\"graph_closure\",\"interval_coverage\",\"per_record_membership\"],\"producer\":\"capsulectl\"}}",
-      "bundle_digest": "f6ad818e5866c9f0562af9dae21517053a74f0cffd01e42f38ab2bb808d7a29d"
+      "bundle_digest": "f6ad818e5866c9f0562af9dae21517053a74f0cffd01e42f38ab2bb808d7a29d",
+      "host_cadence_jcs": "{\"cadence\":\"every 5m, give or take 1m\",\"state\":\"scheduled\"}"
+    },
+    "assemble_offlog_no_cp_key_skips_cut": {
+      "bundle_jcs": "{\"bundle_kind\":\"evidence-bundle/v2\",\"bundle_version\":\"2\",\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCAD8PtZj-kMBU93o7KQ-4PuoZ-qcX8Z9_JXEok4POlgWg-iAXgaZGVhbC9kZWFsLTY2MTEyMjMzNDQ1NTY2ZmYCeBpkZWFsL2RlYWwtNjYxMTIyMzM0NDU1NjZmZqBYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMDItMTBUMTI6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggYswf1p3JDHIxZeWuiQ_wnMg6ZyxFt1uW2WNBbRi00TlvcHJldl9jb21taXRtZW50QFhAODW-gJ2xg2hSgqXmbjxXFJ7raWlqCoWro-AwogvymNGnFIHSijIXK5oltwdsHKoelc9hhNR-qEP3JtVpZvHhBw\",\"key_id\":\"03f0fb598fe90c054f77a3b290fb83eea19faa717f19f7f2571289383ce9605a\",\"log_id\":\"deal/deal-66112233445566ff\",\"mmr_size\":1,\"prev_root\":\"\",\"prev_size\":0,\"root\":\"62cc1fd69dc90c723165e5ae890ff09cc83a672c45b75b96d963416d18b4d139\",\"timestamp\":\"2026-02-10T12:00:00Z\"},\"completeness\":{\"closure_depth\":0,\"missing\":[],\"payloads_mode\":\"selected\",\"records_mode\":\"complete\",\"suppressed_fields\":[]},\"completeness_certificate\":{\"body_digests\":[\"b476f50933cf13dd9d605204ee88ccf037a38acfc9c04c7238a2bcf6d3702e32\"],\"first_seq\":1,\"last_seq\":1,\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/deal-66112233445566ff\",\"memberships\":{\"b476f50933cf13dd9d605204ee88ccf037a38acfc9c04c7238a2bcf6d3702e32\":{\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"log_coordinates\":{\"leaf_index\":0,\"log_id\":\"deal/deal-66112233445566ff\",\"seq\":1}}},\"range_proof\":{\"from_index\":0,\"from_seq\":1,\"size\":1,\"to_index\":0,\"to_seq\":1,\"witness\":[]},\"range_root\":\"62cc1fd69dc90c723165e5ae890ff09cc83a672c45b75b96d963416d18b4d139\"},\"disclosures\":{\"b476f50933cf13dd9d605204ee88ccf037a38acfc9c04c7238a2bcf6d3702e32\":{\"agent_input\":{\"body\":{\"deal_type\":\"purchase\",\"intent\":{\"allowed\":[\"pay\"],\"max_total_minor\":5000,\"party_role\":\"buyer\",\"verbatim_commitment\":\"21731071d3d9227a82f180ca09b504e93e20f633c3c3dded69d3ca3c223fbb13\"},\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"terms\":{\"currency\":\"USD\",\"item\":\"synthetic brass lamp\",\"price_minor\":4500}},\"x-deal-v0\":{\"at\":\"2026-02-10T12:00:00Z\",\"canonicalization\":\"jcs\",\"channel\":\"web\",\"commit_alg\":\"sha256-jcs-nonce256\",\"counterparty\":{\"fp_alg\":\"hmac-sha256-deal-key\",\"ids\":{\"domain\":\"5644c1c46ff44b5b5dd491d500d581d986cb90b5f7f322a5cd9a495f9f08dfc7\",\"email\":\"15a2d78985443c3819a69b7d43ae0e308945da3083501fce3a564f99adce22bd\",\"name\":\"d9db244e471b7fa732c715cbf3512a01a02acfe3b629565c935eede022b632cd\",\"payee\":\"91366f0e2f1d143b0796fc9bbc7eb54d7cc5d58dbde34646eea5855bd240ce8f\",\"phone\":\"96b1ab5814306ba298bcbafb348dfd13b0a22c4ba52afcba91b66d25cc025d08\"}},\"deal_id\":\"deal-66112233445566ff\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"profile\":\"x-deal-v0\",\"record_type\":\"baseline\",\"seq\":1}}}},\"records\":[{\"action_id\":\"deal-66112233445566ff/1\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"b476f50933cf13dd9d605204ee88ccf037a38acfc9c04c7238a2bcf6d3702e32\",\"deal_id\":\"deal-66112233445566ff\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-66112233445566ff\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-02-10T12:00:00Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"deal_local\":\"a02e3607117f1d05659dcc03352b753ff71623a40a8222dc45499eaaebf04551\"},\"links\":[],\"payload_commitments\":[\"090d57858738c5c6f116a5f39e85a9d118b407a780538647829d5b3b49ff34fd\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":1,\"subject_ref\":\"deal-66112233445566ff/1\",\"v\":1},\"format_version\":\"4\",\"key_id\":\"d97e35be2b58522a97ccf6e5b57b77f2ccd584e2d35630acac20c336929ca3b8\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"090d57858738c5c6f116a5f39e85a9d118b407a780538647829d5b3b49ff34fd\"}},\"operator\":\"pg6-offlog-nokey\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820d97e35be2b58522a97ccf6e5b57b77f2ccd584e2d35630acac20c336929ca3b80127a05820b476f50933cf13dd9d605204ee88ccf037a38acfc9c04c7238a2bcf6d3702e325840d7db835f6c8889656a99e7fef4bf451c0f4d69feac2cb3206e6ee745713ffa3bfc658af4897746c0d1e0fd75e22441c1d26a2739eaf396f77e1c88cf39adad03\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:00:00Z\"}],\"root\":\"b476f50933cf13dd9d605204ee88ccf037a38acfc9c04c7238a2bcf6d3702e32\",\"verification\":{\"checks\":[\"graph_closure\",\"interval_coverage\",\"per_record_membership\"],\"producer\":\"capsulectl\"}}",
+      "bundle_digest": "e2e809c344157155135efc2ab9b55de662379592d830693e3ec6dc9a86c6470c",
+      "host_cadence_jcs": "{\"state\":\"not_configured\"}",
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true
+    },
+    "assemble_root_withheld_discloses_inlog_report": {
+      "bundle_jcs": "{\"bundle_kind\":\"evidence-bundle/v2\",\"bundle_version\":\"2\",\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCA3dZngb9i8pEWGiA-V84KlXgIRONB4F6lNqXiS-x9kMQ-iAXgaZGVhbC9kZWFsLTY2MTEyMjMzNDQ1NTY2OTkCeBpkZWFsL2RlYWwtNjYxMTIyMzM0NDU1NjY5OaBZASanZGtpbmRuY2xsLWNoZWNrcG9pbnRobG9nX3NpemUEaWlzc3VlZF9hdHQyMDI2LTAyLTEwVDEyOjA4OjAwWmlwcmV2X3NpemUBamNvbW1pdG1lbnRYQK19xsGzhwFD5GRCROrHoQ47BzwxavugX2a60HKaw3mWesemlfMXt5eDe3MPfj3_pO0IDyJ0sgr3IS35q6UQHIlvcHJldl9jb21taXRtZW50WCA8kBVyDXqke9rhae9BUgO9U7gH1jJ6NRviE4uWRjj1bHFjb25zaXN0ZW5jeV9wcm9vZlhKhAEEgYFYIJxj5ynT2T1_Gy68MqQjm9CbTTIt7F4J-IsHpFEDwBSlgVggesemlfMXt5eDe3MPfj3_pO0IDyJ0sgr3IS35q6UQHIlYQPbhSrjGw6FBv3ljq0adjM0AERLcizJP2cguFNN_WSjCIWF0h-5xiGEyHSpnzAlgd7wNIC8TBu6ofOyF5x1dYgY\",\"key_id\":\"377599e06fd8bca44586880f95f382a55e021138d07817a94da97892fb1f6431\",\"log_id\":\"deal/deal-6611223344556699\",\"mmr_size\":4,\"prev_root\":\"3c9015720d7aa47bdae169ef415203bd53b807d6327a351be2138b964638f56c\",\"prev_size\":1,\"root\":\"6b9e76fe7941e89abaf057b9e2b60218ee427d09b2c24f5ecdf8a19b05e4560a\",\"timestamp\":\"2026-02-10T12:08:00Z\"},\"completeness\":{\"closure_depth\":0,\"missing\":[],\"payloads_mode\":\"selected\",\"records_mode\":\"complete\",\"suppressed_fields\":[]},\"completeness_certificate\":{\"body_digests\":[\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\",\"bb53aa667cfee0753fcc18bb18bbaaafae597a83814d1aefa4a661c097a70f30\",\"61c77765a9f512f26d924cd5b864aba5fb17637b4755e3f5f086d2eacfadadfc\"],\"first_seq\":1,\"last_seq\":3,\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/deal-6611223344556699\",\"memberships\":{\"61c77765a9f512f26d924cd5b864aba5fb17637b4755e3f5f086d2eacfadadfc\":{\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":2,\"peaks_left\":[\"ad7dc6c1b3870143e4644244eac7a10e3b073c316afba05f66bad0729ac37996\"],\"peaks_right\":[],\"size\":4,\"v\":1,\"witness\":[]},\"log_coordinates\":{\"leaf_index\":2,\"log_id\":\"deal/deal-6611223344556699\",\"seq\":3}},\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\":{\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[\"7ac7a695f317b797837b730f7e3dffa4ed080f2274b20af7212df9aba5101c89\"],\"size\":4,\"v\":1,\"witness\":[\"9c63e729d3d93d7f1b2ebc32a4239bd09b4d322dec5e09f88b07a45103c014a5\"]},\"log_coordinates\":{\"leaf_index\":0,\"log_id\":\"deal/deal-6611223344556699\",\"seq\":1}},\"bb53aa667cfee0753fcc18bb18bbaaafae597a83814d1aefa4a661c097a70f30\":{\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":1,\"peaks_left\":[],\"peaks_right\":[\"7ac7a695f317b797837b730f7e3dffa4ed080f2274b20af7212df9aba5101c89\"],\"size\":4,\"v\":1,\"witness\":[\"3c9015720d7aa47bdae169ef415203bd53b807d6327a351be2138b964638f56c\"]},\"log_coordinates\":{\"leaf_index\":1,\"log_id\":\"deal/deal-6611223344556699\",\"seq\":2}}},\"range_proof\":{\"from_index\":0,\"from_seq\":1,\"size\":4,\"to_index\":2,\"to_seq\":3,\"witness\":[]},\"range_root\":\"6b9e76fe7941e89abaf057b9e2b60218ee427d09b2c24f5ecdf8a19b05e4560a\"},\"disclosures\":{\"61c77765a9f512f26d924cd5b864aba5fb17637b4755e3f5f086d2eacfadadfc\":{\"agent_input\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556699\",\"nonce\":\"77817f3e209323c4b8b4b25af1c04dfe8142bd58013a677a8e6e0baa0241aa2b\",\"profile\":\"x-deal-v0\",\"report\":{\"anomalies\":[],\"asked\":\"buy one synthetic brass lamp for at most 50 USD\",\"asked_opening\":{\"nonce\":\"b83fac6e831aaf17929b1a7452bb0306cb876e6681316d0c343bfc44657bdd9b\",\"text\":\"buy one synthetic brass lamp for at most 50 USD\"},\"asked_step\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\",\"audience\":\"keep\",\"bounds_openings\":[],\"cancellations\":null,\"card_openings\":[],\"claim_openings\":[],\"counterparty_openings\":{\"key\":\"e5f72af49e706ea1a8a0fb00f0fc920b343e6c6e16543c9055333b635756093e\",\"steps\":[{\"domain\":\"kettle.example\",\"name\":\"Kettle Shop\",\"step\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\"}]},\"deadlines\":null,\"deal_id\":\"deal-6611223344556699\",\"did\":[],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"instructions\":\"\",\"journey\":[{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.asked\",\"move\":\"asked\",\"step\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\"}],\"lifecycle\":{\"as_of\":\"2026-02-10T12:05:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"open\":{\"as_of\":\"2026-02-10T12:05:00Z\",\"deal_id\":\"deal-6611223344556699\",\"opened_at\":\"2026-02-10T12:00:00Z\",\"past_expected\":false,\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"materiality_openings\":[],\"merchant\":[],\"page_built_by\":\"capsulectl 0.1.0-dev (unknown)\",\"page_producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"page_version\":\"0.1.0-dev\",\"produced_by\":[\"capsulectl-deal 0.51.0 (0000000000000000000000000000000000000000)\"],\"representations\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\",\"kind\":\"open\",\"line\":\"Opened: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":1}],\"told\":[],\"verify_command\":\"capsulectl deal verify --bundle h1.json\",\"witness_coverage\":\"steps 1 to 1\"},\"type\":\"deal_report\"}},\"bb53aa667cfee0753fcc18bb18bbaaafae597a83814d1aefa4a661c097a70f30\":{\"agent_input\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556699\",\"nonce\":\"26c36a533583e5880b0c319036ae2be9221d0839a3ce44f913b9170a6682a544\",\"profile\":\"x-deal-v0\",\"report\":{\"anomalies\":[],\"asked\":\"buy one synthetic brass lamp for at most 50 USD\",\"asked_opening\":{\"nonce\":\"b83fac6e831aaf17929b1a7452bb0306cb876e6681316d0c343bfc44657bdd9b\",\"text\":\"buy one synthetic brass lamp for at most 50 USD\"},\"asked_step\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\",\"audience\":\"keep\",\"bounds_openings\":[],\"cancellations\":null,\"card_openings\":[],\"claim_openings\":[],\"counterparty_openings\":{\"key\":\"e5f72af49e706ea1a8a0fb00f0fc920b343e6c6e16543c9055333b635756093e\",\"steps\":[{\"domain\":\"kettle.example\",\"name\":\"Kettle Shop\",\"step\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\"}]},\"deadlines\":null,\"deal_id\":\"deal-6611223344556699\",\"did\":[],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"instructions\":\"\",\"journey\":[{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.asked\",\"move\":\"asked\",\"step\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\"}],\"lifecycle\":{\"as_of\":\"2026-02-10T12:05:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"open\":{\"as_of\":\"2026-02-10T12:05:00Z\",\"deal_id\":\"deal-6611223344556699\",\"opened_at\":\"2026-02-10T12:00:00Z\",\"past_expected\":false,\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"materiality_openings\":[],\"merchant\":[],\"page_built_by\":\"capsulectl 0.1.0-dev (unknown)\",\"page_producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"page_version\":\"0.1.0-dev\",\"produced_by\":[\"capsulectl-deal 0.51.0 (0000000000000000000000000000000000000000)\"],\"representations\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\",\"kind\":\"open\",\"line\":\"Opened: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":1}],\"told\":[],\"verify_command\":\"capsulectl deal verify --bundle h1.json\"},\"type\":\"deal_report\"}}},\"records\":[{\"action_id\":\"deal-6611223344556699/1\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\",\"deal_id\":\"deal-6611223344556699\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-6611223344556699\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-02-10T12:00:00Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"deal_local\":\"ba8e5c1fa7a7243a2efb4f49a38cac3a26299625cf55d9e4c3329c5dd7c9dd66\"},\"links\":[],\"payload_commitments\":[\"3a7c8df92bdcfb48d095c4291cb188dbf81ba11cd55c4883832cf8a8eeb1cada\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":1,\"subject_ref\":\"deal-6611223344556699/1\",\"v\":1},\"format_version\":\"4\",\"key_id\":\"a097d89fe8af8fd1fd9ce26b887d09da802b415fe8e5dc50d5aebc6696ecdf05\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"3a7c8df92bdcfb48d095c4291cb188dbf81ba11cd55c4883832cf8a8eeb1cada\"}},\"operator\":\"pg6-held-rep\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820a097d89fe8af8fd1fd9ce26b887d09da802b415fe8e5dc50d5aebc6696ecdf050127a058206f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b584087f795b60001a81d1cd933bb1bea7486aa8d6ffd42d06de553eca209f715842c333ed7175dadb48e5de0e17e84ba309e0aa97891521aba2a00212d2a2de5c90c\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:00:00Z\"},{\"action_id\":\"capsulectl-deal-report\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"bb53aa667cfee0753fcc18bb18bbaaafae597a83814d1aefa4a661c097a70f30\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-6611223344556699\",\"committed_at\":\"2026-02-10T12:06:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[],\"payload_commitments\":[\"85a02452613c96c72687c5d65d5052000734d39f32516e7e23680bbddda3e2d6\"],\"record_type\":\"deal_report\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"v\":1},\"format_version\":\"4\",\"key_id\":\"a097d89fe8af8fd1fd9ce26b887d09da802b415fe8e5dc50d5aebc6696ecdf05\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"85a02452613c96c72687c5d65d5052000734d39f32516e7e23680bbddda3e2d6\"}},\"operator\":\"pg6-held-rep\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820a097d89fe8af8fd1fd9ce26b887d09da802b415fe8e5dc50d5aebc6696ecdf050127a05820bb53aa667cfee0753fcc18bb18bbaaafae597a83814d1aefa4a661c097a70f3058406374d9f0c1e91806e79487c11fa477bc505a88a88f8de909cf45fe3871fa7d1a31fedae84eb5e34cb574d0ed4dd1083c395a14b55dd43919bba266c88c927c03\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:06:00Z\"},{\"action_id\":\"capsulectl-deal-report\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"61c77765a9f512f26d924cd5b864aba5fb17637b4755e3f5f086d2eacfadadfc\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-6611223344556699\",\"committed_at\":\"2026-02-10T12:07:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[],\"payload_commitments\":[\"10b40a11eae119689786e238b8954e3b706edc992ee1a954def0d8476ddc65ae\"],\"record_type\":\"deal_report\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"v\":1},\"format_version\":\"4\",\"key_id\":\"a097d89fe8af8fd1fd9ce26b887d09da802b415fe8e5dc50d5aebc6696ecdf05\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"10b40a11eae119689786e238b8954e3b706edc992ee1a954def0d8476ddc65ae\"}},\"operator\":\"pg6-held-rep\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820a097d89fe8af8fd1fd9ce26b887d09da802b415fe8e5dc50d5aebc6696ecdf050127a0582061c77765a9f512f26d924cd5b864aba5fb17637b4755e3f5f086d2eacfadadfc58402d2c4c774e50dae966c58e556aede36a7a965aa2d14de7b7d291bcae09eb7b7723016468dca30c8648c10ea399d85bbbde3e2355f5f676dea223b96eb1378307\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:07:00Z\"}],\"root\":\"6f24b8e5ac5e23d4cec334563ab936b4e3d28a4f8ee7752cdda4eae63fcc7c8b\",\"verification\":{\"checks\":[\"graph_closure\",\"interval_coverage\",\"per_record_membership\"],\"producer\":\"capsulectl\"}}",
+      "bundle_digest": "683304ba93c46a7ba70c399d669707225fd6728cf4d4daf65dfe02349b4dce80",
+      "host_cadence_jcs": "{\"state\":\"not_configured\"}"
     },
     "assemble_with_held_witness_receipt": {
       "bundle_jcs": "{\"bundle_kind\":\"evidence-bundle/v2\",\"bundle_version\":\"2\",\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCA_qfv7JJ0pLeDUtIVVzDmfSboEjWT5li5jllKgpKWGGQ-iAXgaZGVhbC9kZWFsLTY2MTEyMjMzNDQ1NTY2ODgCeBpkZWFsL2RlYWwtNjYxMTIyMzM0NDU1NjY4OKBYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMDItMTBUMTI6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggsILUJRVTWSBeshRHHZx_OzMg60qkQ3_4wIruATRQbfVvcHJldl9jb21taXRtZW50QFhAFnw83zTRkikXUwltirbEE1fBIl9tVlObvXjj3AhalIdeb9JERi_d80YmnYLOf1qSrUn3k7K7ziJuR3mOmvWYBw\",\"key_id\":\"3fa9fbfb249d292de0d4b48555cc399f49ba048d64f9962e639652a0a4a58619\",\"log_id\":\"deal/deal-6611223344556688\",\"mmr_size\":1,\"prev_root\":\"\",\"prev_size\":0,\"root\":\"b082d425155359205eb214471d9c7f3b3320eb4aa4437ff8c08aee0134506df5\",\"timestamp\":\"2026-02-10T12:00:00Z\",\"witnesses\":[{\"entry_hash\":\"32df44d3f01c8272dd7fde515fd13e8992deb691da6b473b09ed8d8d533dd067\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhppix38GQGLAToAAQABggFYIFyaIh3JlG9tLdQnahk4Q6m96KARdH5knS+wEjDzc0TEoRkBjKEggUSDAQCA9lhAS3yGGqd+s7qn4ksOuxRBlzcKTAJ2tTjLg9w8FSrEbmar2Pu5geqQZoBszgOrmffAv4BCLxdhWh2q4rzjxHfaBA==\",\"tree_size\":1,\"ts_url\":\"https://witness.example\"}]},\"completeness\":{\"closure_depth\":0,\"missing\":[],\"payloads_mode\":\"selected\",\"records_mode\":\"complete\",\"suppressed_fields\":[]},\"completeness_certificate\":{\"body_digests\":[\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\"],\"first_seq\":1,\"last_seq\":1,\"log_id\":\"deal/deal-6611223344556688\",\"memberships\":{\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\":{\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"log_coordinates\":{\"leaf_index\":0,\"log_id\":\"deal/deal-6611223344556688\",\"seq\":1}}},\"range_proof\":{\"from_index\":0,\"from_seq\":1,\"size\":1,\"to_index\":0,\"to_seq\":1,\"witness\":[]},\"range_root\":\"b082d425155359205eb214471d9c7f3b3320eb4aa4437ff8c08aee0134506df5\"},\"disclosures\":{\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\":{\"agent_input\":{\"body\":{\"deal_type\":\"purchase\",\"intent\":{\"allowed\":[\"pay\"],\"max_total_minor\":5000,\"party_role\":\"buyer\",\"verbatim_commitment\":\"411cf2a17e2bdb1544d500faca402c2216589466182bb1dbc6ac21370843132e\"},\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"terms\":{\"currency\":\"USD\",\"item\":\"synthetic brass lamp\",\"price_minor\":4500}},\"x-deal-v0\":{\"at\":\"2026-02-10T12:00:00Z\",\"canonicalization\":\"jcs\",\"channel\":\"web\",\"commit_alg\":\"sha256-jcs-nonce256\",\"counterparty\":{\"fp_alg\":\"hmac-sha256-deal-key\",\"ids\":{\"domain\":\"ec3d9abda62db73ee55dad7f8543c455f40cc725f0f5826443c40eab9001e809\",\"email\":\"7459ba444e13c65746dd10f929784824da281bd700bc312168414a0dda700e34\",\"name\":\"42892aaada154a1fec4253d2ac6c4a8aa8b9060b88461553212d7e4d120eefff\",\"payee\":\"c50a23d9e60660758d09729fae81391bb7f4108a9d8d0befbe366c143cc20e26\",\"phone\":\"9008a21508c86a5d20daa522dc5636916476d91cdd176b9e4c1561e61db4670a\"}},\"deal_id\":\"deal-6611223344556688\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"profile\":\"x-deal-v0\",\"record_type\":\"baseline\",\"seq\":1}}}},\"records\":[{\"action_id\":\"deal-6611223344556688/1\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\",\"deal_id\":\"deal-6611223344556688\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-6611223344556688\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-02-10T12:00:00Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"deal_local\":\"23adbd635cb5423499a33956a40a08090c850a7313895af50222275892b9f9cf\"},\"links\":[],\"payload_commitments\":[\"4c789989bca7e74243bc78fe0d0aac483d87e166c61c9e901d51d2eded088e22\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":1,\"subject_ref\":\"deal-6611223344556688/1\",\"v\":1},\"format_version\":\"4\",\"key_id\":\"e653615099a8618ece126164bf7e8ced107930eac4fe7eb7e291516b130d83b2\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"4c789989bca7e74243bc78fe0d0aac483d87e166c61c9e901d51d2eded088e22\"}},\"operator\":\"pg6-held-wit\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820e653615099a8618ece126164bf7e8ced107930eac4fe7eb7e291516b130d83b20127a05820fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b58401a0317bfafabfa3247769435e9fb2dda7360de33a0b4a50a5b3ff475dac604d8492d8cd0a0bce92e43a24a2c71cf2e76e38a48a0145e73470bff7db37bd47302\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:00:00Z\"}],\"root\":\"fe1918e38f8c8303e04a46cc07d74cd0bbea6b6788f090e1bcf1ae57bc7dc62b\",\"verification\":{\"checks\":[\"graph_closure\",\"interval_coverage\",\"per_record_membership\"],\"producer\":\"capsulectl\"}}",
@@ -340,50 +483,709 @@
       "host_cadence_jcs": "{\"state\":\"not_configured\"}"
     },
     "refuse_held_report_unknown": {
+      "returned_bundle_jcs": "null",
+      "returned_cadence_jcs": "null",
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 3,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 1,
+          "cll_nodes": 4,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 3,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 1,
+          "cll_nodes": 4,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
       "err": {
         "kind": "ErrConflict",
+        "exit_code": 5,
         "text": "stored state conflicts with the selected target or identity",
         "safe": "stored state conflicts with the selected target or identity"
       }
     },
     "refuse_held_report_witness_coverage": {
+      "returned_bundle_jcs": "null",
+      "returned_cadence_jcs": "null",
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 3,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 1,
+          "cll_nodes": 4,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 3,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 1,
+          "cll_nodes": 4,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
       "err": {
-        "kind": "ErrConflict",
+        "kind": "ErrConflict/errHeldReportWitnessCoverage",
+        "exit_code": 5,
         "text": "deal deal-6611223344556699's sealed report states which steps a witness covered, and copies no longer carry the witness chain that shows it (it would show your shelf's position and cadence); seal a current report with `deal report --deal deal-6611223344556699 --bundle FILE`, then use that one",
         "safe": "stored state conflicts with the selected target or identity: the sealed report states a witness coverage this copy no longer carries: deal deal-6611223344556699's sealed report states which steps a witness covered, and copies no longer carry the witness chain that shows it (it would show your shelf's position and cadence); seal a current report with `deal report --deal deal-6611223344556699 --bundle FILE`, then use that one"
       }
     },
+    "refuse_legacy_shared_no_checkpoint": {
+      "returned_bundle_jcs": "null",
+      "returned_cadence_jcs": "null",
+      "store_before": {
+        "table_counts": {
+          "capsule_store_artifacts": 1,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 0,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_steps": 1,
+          "deal_store": 1
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "capsule_store_artifacts": 1,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 0,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_steps": 1,
+          "deal_store": 1
+        }
+      },
+      "store_unchanged": true,
+      "err": {
+        "kind": "errNotCovered",
+        "exit_code": 1,
+        "text": "no checkpoint covers the deal's last step yet",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
     "refuse_missing_checkpoint_key": {
+      "returned_bundle_jcs": "null",
+      "returned_cadence_jcs": "null",
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "a deal report needs the profile's checkpoint key (see `deal init`)",
         "safe": "a deal report needs the profile's checkpoint key (see `deal init`)"
       }
     },
     "refuse_mldsa_seal_report": {
+      "returned_bundle_jcs": "null",
+      "returned_cadence_jcs": "null",
+      "store_before": {
+        "table_counts": {
+          "capsule_store_artifacts": 1,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 0,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_steps": 1,
+          "deal_store": 1
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "capsule_store_artifacts": 1,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 0,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_steps": 1,
+          "deal_store": 1
+        }
+      },
+      "store_unchanged": true,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "an x-deal-v0 deal's report cannot be signed with an ML-DSA record key",
         "safe": "an x-deal-v0 deal's report cannot be signed with an ML-DSA record key"
       }
     },
     "refuse_shared_no_checkpoint": {
+      "returned_bundle_jcs": "null",
+      "returned_cadence_jcs": "null",
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 0,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 0,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 0,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 1,
+          "cll_nodes": 0,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
       "err": {
-        "kind": "other",
+        "kind": "errNotCovered",
+        "exit_code": 1,
         "text": "no checkpoint covers the deal's last step yet",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_shared_outcome_note": {
+      "returned_bundle_jcs": "null",
+      "returned_cadence_jcs": "null",
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 3,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 6,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 1,
+          "cll_nodes": 4,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 3,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 6,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 1,
+          "cll_nodes": 4,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "this deal holds your outcome note, which is never in a shared copy (u597), so no copy of it can be shared while the note exists; your own copy (`deal report --deal ID`) is not affected",
         "safe": "this deal holds your outcome note, which is never in a shared copy (u597), so no copy of it can be shared while the note exists; your own copy (`deal report --deal ID`) is not affected"
       }
     },
     "refuse_shared_uncovered_step": {
+      "returned_bundle_jcs": "null",
+      "returned_cadence_jcs": "null",
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 2,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 2,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 2,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 2,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 2,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 2,
+          "cll_meta": 1,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
       "err": {
-        "kind": "other",
+        "kind": "errNotCovered",
+        "exit_code": 1,
         "text": "no checkpoint covers the deal's last step yet",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }

@@ -60,36 +60,45 @@
     "ok_with_producer_key": {
       "has_countersign": true,
       "countersign_jcs": "{\"countersignatures_sha256\":\"2d773846990febcded2352b61c339ecc633ad746ca6aa9c737bc85848846b856\",\"directory\":\"countersigners.json\",\"entries\":[{\"checks\":[{\"name\":\"chain consistency\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:countersign.example\",\"key_id\":\"d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737\"},\"signer_name\":\"Example Countersigners Ltd\",\"state\":\"resolved\"},{\"independent\":false,\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:producer.example\",\"key_id\":\"a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0\"},\"state\":\"not_independent\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:unknown.example\",\"key_id\":\"17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce\"},\"state\":\"unresolved_signer\"}]}",
-      "countersign_digest": "7fc1618cfeb354620cecb4c34fce7543bb1ae878a04cbeab28765ce260843f89"
+      "countersign_digest": "7fc1618cfeb354620cecb4c34fce7543bb1ae878a04cbeab28765ce260843f89",
+      "exit_code": 0
     },
     "ok_without_directory": {
-      "has_countersign": false
+      "has_countersign": false,
+      "exit_code": 0
     },
     "ok_without_producer_key": {
       "has_countersign": true,
       "countersign_jcs": "{\"countersignatures_sha256\":\"2d773846990febcded2352b61c339ecc633ad746ca6aa9c737bc85848846b856\",\"directory\":\"countersigners.json\",\"entries\":[{\"checks\":[{\"name\":\"chain consistency\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:countersign.example\",\"key_id\":\"d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737\"},\"signer_name\":\"Example Countersigners Ltd\",\"state\":\"resolved\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:producer.example\",\"key_id\":\"a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0\"},\"state\":\"unresolved_signer\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:unknown.example\",\"key_id\":\"17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce\"},\"state\":\"unresolved_signer\"}]}",
-      "countersign_digest": "c1f1a396c941e6f05634ff0fe32bfb651de5877185e5e4a8bf06db3cfe89f6ae"
+      "countersign_digest": "c1f1a396c941e6f05634ff0fe32bfb651de5877185e5e4a8bf06db3cfe89f6ae",
+      "exit_code": 0
     },
     "refuse_invalid_producer_key": {
       "has_countersign": false,
+      "exit_code": 2,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--producer-key: trusted keys must be 32-byte Ed25519 public keys in hex",
         "safe": "--producer-key: trusted keys must be 32-byte Ed25519 public keys in hex"
       }
     },
     "refuse_producer_key_without_directory": {
       "has_countersign": false,
+      "exit_code": 2,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--producer-key goes with --countersign-directory",
         "safe": "--producer-key goes with --countersign-directory"
       }
     },
     "refuse_without_bundle": {
       "has_countersign": false,
+      "exit_code": 2,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--countersign-directory and --producer-key go with --bundle",
         "safe": "--countersign-directory and --producer-key go with --bundle"
       }

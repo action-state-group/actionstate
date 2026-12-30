@@ -18,10 +18,11 @@ import (
 // emission (`v1ReportPage`/`v1ReportPageJudged`) is in a separate file.
 
 type pg6WithoutHeldCase struct {
-	Held   bool          `json:"held"`
-	JCS    string        `json:"jcs,omitempty"`
-	Digest string        `json:"digest,omitempty"`
-	Err    *pg6ReportErr `json:"err,omitempty"`
+	Held             bool          `json:"held"`
+	JCS              string        `json:"jcs,omitempty"`
+	Digest           string        `json:"digest,omitempty"`
+	ReturnedBytesJCS string        `json:"returned_bytes_jcs,omitempty"`
+	Err              *pg6ReportErr `json:"err,omitempty"`
 }
 
 type pg6V1PageDataFixture struct {
@@ -32,6 +33,7 @@ type pg6V1PageDataFixture struct {
 }
 
 func TestPinnedV1PageData(t *testing.T) {
+	pg6IsolateEnv(t)
 	// 1. optionJSON.
 	optOut := map[string]pg6ReportJSONResult{}
 	s1, e1 := optionJSON([]string{"You chose A", "You chose B"})
@@ -103,7 +105,8 @@ func TestPinnedV1PageData(t *testing.T) {
 	} {
 		got, had, err := withoutHeldOrders([]byte(raw))
 		if err != nil {
-			withoutOut[name] = pg6WithoutHeldCase{Held: had, Err: pg6ErrVal(err)}
+			retJCS, _ := pg3JCS(t, got)
+			withoutOut[name] = pg6WithoutHeldCase{Held: had, ReturnedBytesJCS: retJCS, Err: pg6ErrVal(err)}
 			continue
 		}
 		jcs, dig := pg3RawJCS(t, got)

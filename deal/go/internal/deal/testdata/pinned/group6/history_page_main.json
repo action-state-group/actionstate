@@ -46,34 +46,64 @@
       "render_options_sha256": "63d3cc7573c5786b89a9725681cc16868f57060ac93c00bb618c35ede3187636"
     },
     "refuse_bad_page_keys": {
-      "error_kind": "other",
-      "error": "verify --bundle for the page gave no report: capsulectl-deal: trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "verify --bundle for the page gave no report: capsulectl-deal: trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_canceled_context": {
-      "error_kind": "other",
-      "error": "verify --bundle for the page: context canceled",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "context.Canceled",
+        "exit_code": 1,
+        "text": "verify --bundle for the page: context canceled",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_decode_bundle_null": {
-      "error_kind": "ErrInput",
-      "error": "the bundle file is not valid JSON",
-      "safe_error": "the bundle file is not valid JSON"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "the bundle file is not valid JSON",
+        "safe": "the bundle file is not valid JSON"
+      }
     },
     "refuse_emitter_placeholder": {
-      "error_kind": "other",
-      "error": "drawing the History page: bootstrap must not contain emitter placeholders",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "drawing the History page: bootstrap must not contain emitter placeholders",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_marshal_error": {
-      "error_kind": "other",
-      "error": "json: unsupported type: func()",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "json.UnsupportedTypeError",
+        "exit_code": 1,
+        "text": "json: unsupported type: func()",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_mldsa_without_page_keys": {
-      "error_kind": "ErrInput",
-      "error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
-      "safe_error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json."
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
+        "safe": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json."
+      }
     }
   }
 }

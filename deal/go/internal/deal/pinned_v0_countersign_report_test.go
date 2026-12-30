@@ -27,6 +27,9 @@ type pg6VerifyCountersignCLICase struct {
 	HasCountersign bool          `json:"has_countersign"`
 	CountersignJCS string        `json:"countersign_jcs,omitempty"`
 	CountersignDig string        `json:"countersign_digest,omitempty"`
+	Stdout         string        `json:"stdout,omitempty"`
+	Stderr         string        `json:"stderr,omitempty"`
+	ExitCode       int           `json:"exit_code"`
 	Err            *pg6ReportErr `json:"err,omitempty"`
 }
 
@@ -60,6 +63,7 @@ func pg6ExtractV0Countersign(t *testing.T, stdout string) (bool, map[string]any)
 }
 
 func TestPinnedV0CountersignReport(t *testing.T) {
+	pg6IsolateEnv(t)
 	ctx := t.Context()
 
 	// 1. shownDirectory and lastName.
@@ -188,14 +192,23 @@ func TestPinnedV0CountersignReport(t *testing.T) {
 	require.NoError(t, err)
 
 	runCLICase := func(name string, args ...string) {
-		stdout, _, runErr := pg6RunCLI(t, nil, "", args...)
+		stdout, stderr, runErr := pg6RunCLI(t, nil, "", args...)
 		if runErr != nil {
-			cliOut[name] = pg6VerifyCountersignCLICase{Err: pg6ErrVal(runErr)}
+			cliOut[name] = pg6VerifyCountersignCLICase{
+				Stdout:   stdout,
+				Stderr:   stderr,
+				ExitCode: cli.ExitCode(runErr),
+				Err:      pg6ErrVal(runErr),
+			}
 			return
 		}
 		hasCS, cs := pg6ExtractV0Countersign(t, stdout)
 		if !hasCS {
-			cliOut[name] = pg6VerifyCountersignCLICase{HasCountersign: false}
+			cliOut[name] = pg6VerifyCountersignCLICase{
+				HasCountersign: false,
+				Stderr:         stderr,
+				ExitCode:       cli.ExitCode(runErr),
+			}
 			return
 		}
 		jcs, dig := pg3JCS(t, cs)
@@ -203,6 +216,8 @@ func TestPinnedV0CountersignReport(t *testing.T) {
 			HasCountersign: true,
 			CountersignJCS: jcs,
 			CountersignDig: dig,
+			Stderr:         stderr,
+			ExitCode:       cli.ExitCode(runErr),
 		}
 	}
 

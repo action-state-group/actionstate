@@ -29,13 +29,14 @@ type pg6ReportHTMLFixture struct {
 }
 
 func TestPinnedDealReportHTMLMain(t *testing.T) {
+	pg6IsolateEnv(t)
 	ctx := t.Context()
 	out := map[string]pg6HTMLResult{}
 
 	run := func(name string, callCtx context.Context, b map[string]any, cs *v0PageCountersign, wit *v0PageWitness, cmd string, shared bool) {
 		page, err := dealReportHTML(callCtx, b, cs, wit, cmd, shared)
 		if err != nil {
-			out[name] = pg6PinHTMLErr(err)
+			out[name] = pg6PinHTMLErr(page, err)
 			return
 		}
 		out[name] = pg6PinHTML(t, page)

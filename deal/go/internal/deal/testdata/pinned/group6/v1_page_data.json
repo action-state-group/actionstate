@@ -5,8 +5,10 @@
       "digest": "5296ccb9f58aa5fd09a52c915e06d0129e515db5f76b227b671639b6059fc1dc"
     },
     "err_nan": {
+      "returned_jcs": "\"\"",
       "err": {
-        "kind": "other",
+        "kind": "json.UnsupportedValueError",
+        "exit_code": 1,
         "text": "json: unsupported value: NaN",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
@@ -40,15 +42,19 @@
       "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
     },
     "err_bad_inner_ext": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "json.UnmarshalTypeError",
+        "exit_code": 1,
         "text": "json: cannot unmarshal string into Go value of type struct { HeldOrders jsontext.Value \"json:\\\"held_orders\\\"\" }",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "err_bad_outer": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
         "text": "invalid character 'b' looking for beginning of object key string",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
@@ -70,8 +76,10 @@
     },
     "err_bad_json": {
       "held": false,
+      "returned_bytes_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
         "text": "invalid character 'b' looking for beginning of object key string",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }

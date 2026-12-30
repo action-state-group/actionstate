@@ -2,49 +2,94 @@
   "deal_theme_css": "\n:root { --aac-page-width: 760px; --aac-gutter: 16px; --aac-fg: #1b1b1f; --aac-muted: #5d5d66; --aac-bg: #ffffff; --aac-line: #d9d9e0; }\n@supports (color: light-dark(#000, #fff)) {\n:root { color-scheme: light dark; }\n@media screen and (prefers-color-scheme: dark) { :root { --aac-fg: #ececf1; --aac-muted: #a3a3ad; --aac-bg: #16161a; --aac-line: #34343c; } }\n}\n",
   "deal_report_html": {
     "refuse_bad_page_keys": {
-      "error_kind": "other",
-      "error": "verify --bundle for the page gave no report: capsulectl-deal: trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "verify --bundle for the page gave no report: capsulectl-deal: trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_canceled_context": {
-      "error_kind": "other",
-      "error": "verify --bundle for the page: context canceled",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "context.Canceled",
+        "exit_code": 1,
+        "text": "verify --bundle for the page: context canceled",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_countersign_invalid_signature": {
-      "error_kind": "ErrInput",
-      "error": "refusing to show a countersignature that does not verify: countersignatures[0] is invalid: signature does not verify over the bundle digest, signer and statement",
-      "safe_error": "refusing to show a countersignature that does not verify: countersignatures[0] is invalid: signature does not verify over the bundle digest, signer and statement"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "refusing to show a countersignature that does not verify: countersignatures[0] is invalid: signature does not verify over the bundle digest, signer and statement",
+        "safe": "refusing to show a countersignature that does not verify: countersignatures[0] is invalid: signature does not verify over the bundle digest, signer and statement"
+      }
     },
     "refuse_countersign_missing_directory": {
-      "error_kind": "ErrInput",
-      "error": "the countersignatures could not be checked: invalid input or profile configuration\ninput file not found: testdata/deal-v0-report/no-such-countersigners.json",
-      "safe_error": "the countersignatures could not be checked: invalid input or profile configuration\ninput file not found: testdata/deal-v0-report/no-such-countersigners.json"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "the countersignatures could not be checked: invalid input or profile configuration\ninput file not found: testdata/deal-v0-report/no-such-countersigners.json",
+        "safe": "the countersignatures could not be checked: invalid input or profile configuration\ninput file not found: testdata/deal-v0-report/no-such-countersigners.json"
+      }
     },
     "refuse_emitter_placeholder": {
-      "error_kind": "other",
-      "error": "bootstrap must not contain emitter placeholders",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "bootstrap must not contain emitter placeholders",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_json_marshal": {
-      "error_kind": "other",
-      "error": "json: unsupported type: func()",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "json.UnsupportedTypeError",
+        "exit_code": 1,
+        "text": "json: unsupported type: func()",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_mldsa_page_gate_before_mldsa_check": {
-      "error_kind": "other",
-      "error": "no page written: `verify --bundle` calls this bundle INCOMPLETE (verification incomplete: producer_signatures withheld), and a page must never claim more than that; write the bundle with --out and check it with `capsulectl verify --bundle`",
-      "safe_error": "verification incomplete: no page written: `verify --bundle` calls this bundle INCOMPLETE (verification incomplete: producer_signatures withheld), and a page must never claim more than that; write the bundle with --out and check it with `capsulectl verify --bundle`"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "ErrPartial",
+        "exit_code": 3,
+        "text": "no page written: `verify --bundle` calls this bundle INCOMPLETE (verification incomplete: producer_signatures withheld), and a page must never claim more than that; write the bundle with --out and check it with `capsulectl verify --bundle`",
+        "safe": "verification incomplete: no page written: `verify --bundle` calls this bundle INCOMPLETE (verification incomplete: producer_signatures withheld), and a page must never claim more than that; write the bundle with --out and check it with `capsulectl verify --bundle`"
+      }
     },
     "refuse_page_gate": {
-      "error_kind": "ErrBundleInvalid",
-      "error": "no page written: `verify --bundle` calls this bundle INVALID (verification failed: checkpoint withheld, graph_closure fail, interval_coverage withheld, per_record_membership withheld, producer_signatures fail), and a page must never claim more than that; write the bundle with --out and check it with `capsulectl verify --bundle`",
-      "safe_error": "evidence bundle verification failed: no page written: `verify --bundle` calls this bundle INVALID (verification failed: checkpoint withheld, graph_closure fail, interval_coverage withheld, per_record_membership withheld, producer_signatures fail), and a page must never claim more than that; write the bundle with --out and check it with `capsulectl verify --bundle`"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "ErrBundleInvalid",
+        "exit_code": 1,
+        "text": "no page written: `verify --bundle` calls this bundle INVALID (verification failed: checkpoint withheld, graph_closure fail, interval_coverage withheld, per_record_membership withheld, producer_signatures fail), and a page must never claim more than that; write the bundle with --out and check it with `capsulectl verify --bundle`",
+        "safe": "evidence bundle verification failed: no page written: `verify --bundle` calls this bundle INVALID (verification failed: checkpoint withheld, graph_closure fail, interval_coverage withheld, per_record_membership withheld, producer_signatures fail), and a page must never claim more than that; write the bundle with --out and check it with `capsulectl verify --bundle`"
+      }
     },
     "refuse_page_openings": {
-      "error_kind": "other",
-      "error": "refusing to write the page: the words you asked do not match the commitment sealed when the deal opened (step baca3f7352d85f3fe3e8068048ebed14b7d25b8b5e27974ce9661089b9f81dd7)",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "refusing to write the page: the words you asked do not match the commitment sealed when the deal opened (step baca3f7352d85f3fe3e8068048ebed14b7d25b8b5e27974ce9661089b9f81dd7)",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "v0_buyer_keep_own": {
       "html_sha256": "8a1a8e33b5b55cd031d3db2ea9f050f037ff6da53bcc5ca6aaf63d704766595f",

@@ -38,8 +38,8 @@ type pg6HeldObj struct {
 }
 
 type pg6SettlementCase struct {
-	ID  string `json:"id,omitempty"`
-	Err string `json:"err,omitempty"`
+	ID  string        `json:"id"`
+	Err *pg6ReportErr `json:"err,omitempty"`
 }
 
 type pg6SettlementReportFixture struct {
@@ -126,14 +126,11 @@ func pg6CloneLookupWithExtraLog(t *testing.T, lookupRaw json.RawMessage, topicMa
 }
 
 func TestPinnedSettlementReport(t *testing.T) {
+	pg6IsolateEnv(t)
 	cases := map[string]pg6SettlementCase{}
 	run := func(name string, held []byte, want settlementWant) {
 		id, err := settlementFromCheck(held, want)
-		if err != nil {
-			cases[name] = pg6SettlementCase{Err: err.Error()}
-			return
-		}
-		cases[name] = pg6SettlementCase{ID: id}
+		cases[name] = pg6SettlementCase{ID: id, Err: pg6ErrVal(err)}
 	}
 
 	// Success paths: buyer, mixed-case inputs, seller (no nonce), extra wrong-case member,

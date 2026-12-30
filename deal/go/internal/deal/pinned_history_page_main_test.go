@@ -24,6 +24,7 @@ type pg6HistoryPageFixture struct {
 }
 
 func TestPinnedHistoryPageHTMLMain(t *testing.T) {
+	pg6IsolateEnv(t)
 	ctx := t.Context()
 	out := map[string]pg6HTMLResult{}
 
@@ -32,7 +33,7 @@ func TestPinnedHistoryPageHTMLMain(t *testing.T) {
 	run := func(name string, callCtx context.Context, b map[string]any, cmd string) {
 		page, err := historyPageHTML(callCtx, b, cmd)
 		if err != nil {
-			out[name] = pg6PinHTMLErr(err)
+			out[name] = pg6PinHTMLErr(page, err)
 			return
 		}
 		out[name] = pg6PinHTML(t, page)

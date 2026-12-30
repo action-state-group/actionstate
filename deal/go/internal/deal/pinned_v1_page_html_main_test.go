@@ -35,6 +35,7 @@ type pg6V1PageHTMLFixture struct {
 }
 
 func TestPinnedV1PageHTMLMain(t *testing.T) {
+	pg6IsolateEnv(t)
 	ctx := t.Context()
 	out := map[string]pg6HTMLResult{}
 
@@ -45,7 +46,7 @@ func TestPinnedV1PageHTMLMain(t *testing.T) {
 		page, err := v1ReportPage(callCtx, bundle, cmd, proof, dirPath, cs, guestRun, own, youChose, youSaidNo, approvalNotes, verified...)
 		after := time.Now()
 		if err != nil {
-			out[name] = pg6PinHTMLErr(err)
+			out[name] = pg6PinHTMLBytesErr(page, err)
 			return
 		}
 		if own {
@@ -60,7 +61,7 @@ func TestPinnedV1PageHTMLMain(t *testing.T) {
 		page, err := v1ReportPageJudged(callCtx, judged, checks, bundle, cmd, proof, dirPath, cs, guestRun, own, youChose, youSaidNo, approvalNotes, verified...)
 		after := time.Now()
 		if err != nil {
-			out[name] = pg6PinHTMLErr(err)
+			out[name] = pg6PinHTMLBytesErr(page, err)
 			return
 		}
 		if own {
@@ -204,9 +205,9 @@ func TestPinnedV1PageHTMLMain(t *testing.T) {
 	runPage("refuse_emitter_proto_in_verified", ctx, buyerBundle, verifyCmd, nil, "", nil, false, false, nil, false, nil, []byte(`{"__proto__":{"a":1}}`))
 
 	// Direct optionJSON refusal check.
-	_, optErr := optionJSON(func() {})
+	optRaw, optErr := optionJSON(func() {})
 	optErrs := map[string]pg6ReportJSONResult{
-		"unmarshalable_func": pg6JSONRes(t, nil, optErr),
+		"unmarshalable_func": pg6JSONRes(t, optRaw, optErr),
 	}
 
 	pg6CompareMain(t, "v1_page_html_main.json", pg3Marshal(t, pg6V1PageHTMLFixture{

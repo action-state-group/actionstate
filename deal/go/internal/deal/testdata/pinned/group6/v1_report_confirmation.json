@@ -66,6 +66,10 @@
       "jcs": "[{\"detail\":\"Possible duplicate charge: the shop's emails show $45 twice (orders DUP-1 and DUP-3)\",\"result\":\"differs\",\"what\":\"duplicate_charge\"},{\"detail\":\"Possible duplicate charge: the shop's emails show $45 twice (orders DUP-2 and DUP-3)\",\"result\":\"differs\",\"what\":\"duplicate_charge\"}]",
       "digest": "bb90f7295bfe2b523c3f125074e7ce105ffb2efedbe6f0ae28e4b6fac8de84e8"
     },
+    "duplicate_non_differs_preserved": {
+      "jcs": "[{\"result\":\"none_found\",\"what\":\"duplicate_charge\"}]",
+      "digest": "475e3b7a117af60aa063cefe00e38becf416228a99b9f7e5579938cf593261e9"
+    },
     "fallback_not_found_keeps_entry": {
       "jcs": "[{\"detail\":\"unmatched anomaly detail\",\"result\":\"differs\",\"what\":\"duplicate_charge\"}]",
       "digest": "1e029c4430948508bd56cb10b0d3c3ae5ce6688a9c5178e9007dcaf2b511a554"
@@ -101,29 +105,141 @@
     "buyer_nothing_noted": {
       "has_confirmation": true,
       "confirmation_jcs": "{\"lines\":[\"No confirmation email from the shop is recorded, so nothing was compared with what you agreed.\"],\"recorded\":false}",
-      "confirmation_digest": "d12aa809c19487342f281c6b110ea02d1a4523390f962d70d37bf79849290a19"
+      "confirmation_digest": "d12aa809c19487342f281c6b110ea02d1a4523390f962d70d37bf79849290a19",
+      "exit_code": 0
     },
     "buyer_shared_counterparty_no_confirmation": {
-      "has_confirmation": false
+      "has_confirmation": false,
+      "stderr": "Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\n",
+      "exit_code": 0
     },
     "buyer_with_confirmation_email": {
       "has_confirmation": true,
       "confirmation_jcs": "{\"emails\":[{\"compared\":[{\"basis\":\"the deal's price\",\"confirmed\":\"$64\",\"detail\":\"The deal's price was $45; the shop's email says $64, over your limit of $50\",\"recorded\":\"$45\",\"result\":\"differs\",\"what\":\"total\"},{\"confirmed\":\"1\",\"result\":\"not_compared\",\"what\":\"quantity\"},{\"result\":\"not_compared\",\"what\":\"charged_before_cancel_by\"},{\"result\":\"none_found\",\"what\":\"duplicate_charge\"}],\"from\":\"shop.example\",\"signed_by_shop\":true,\"step\":\"ffafec523fbe5859d6db8308f2e85a250e70d5c9c03eb91288d6c87be12d075d\"}],\"lines\":[\"The shop's email differs on total: The deal's price was $45; the shop's email says $64, over your limit of $50.\",\"The shop's email: no duplicate charge found among the confirmations and payments recorded before this email.\",\"The shop's email, not compared: quantity, charge date.\"],\"recorded\":true}",
-      "confirmation_digest": "9d2fdacb841720830aa3d6cce62c23057c5856bc18489cbdb747e5fcec047bac"
+      "confirmation_digest": "9d2fdacb841720830aa3d6cce62c23057c5856bc18489cbdb747e5fcec047bac",
+      "exit_code": 0
     },
     "buyer_withheld_no_confirmation": {
-      "has_confirmation": false
+      "has_confirmation": false,
+      "stderr": "Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\n",
+      "exit_code": 0
     },
     "refuse_unknown_deal": {
       "has_confirmation": false,
+      "exit_code": 2,
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 3,
+          "cadence_live": 2,
+          "cadence_logs": 2,
+          "cadence_ticks": 2,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 3,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 9,
+          "cll_meta": 4,
+          "cll_nodes": 13,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 1,
+          "deal_keys": 0,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_sent": 1,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "deal_v1": 1,
+          "deal_v1_admits": 1,
+          "deal_v1_events": 2,
+          "deal_v1_offers": 0,
+          "deal_v1_sends": 0,
+          "deal_versions": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 5,
+          "shelf_evidence": 0,
+          "shelf_logs": 2,
+          "shelf_meta": 1,
+          "shelf_migration": 1,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 1,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 1,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 3,
+          "cadence_live": 2,
+          "cadence_logs": 2,
+          "cadence_ticks": 2,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 3,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 9,
+          "cll_meta": 4,
+          "cll_nodes": 13,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 1,
+          "deal_keys": 0,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_sent": 1,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "deal_v1": 1,
+          "deal_v1_admits": 1,
+          "deal_v1_events": 2,
+          "deal_v1_offers": 0,
+          "deal_v1_sends": 0,
+          "deal_versions": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 5,
+          "shelf_evidence": 0,
+          "shelf_logs": 2,
+          "shelf_meta": 1,
+          "shelf_migration": 1,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 1,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 1,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "unknown deal: deal-0000000000000000",
         "safe": "unknown deal: deal-0000000000000000"
       }
     },
     "seller_own_report_no_confirmation": {
-      "has_confirmation": false
+      "has_confirmation": false,
+      "exit_code": 0
     }
   }
 }

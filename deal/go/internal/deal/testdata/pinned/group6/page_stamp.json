@@ -5,8 +5,10 @@
       "digest": "4e841aab0de73d70fc0a989783638a169e1a03d4e68db9c76d4613735a6d9bde"
     },
     "err_invalid_json": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
         "text": "stamping the page's checks: invalid character 'n' looking for beginning of object key string",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }

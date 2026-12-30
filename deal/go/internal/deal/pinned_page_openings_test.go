@@ -37,6 +37,7 @@ func pg6FP(t *testing.T, key []byte, kind, val string) string {
 }
 
 func TestPinnedPageOpenings(t *testing.T) {
+	pg6IsolateEnv(t)
 	dkey := pg3Secret32("pg6-page-openings-dkey")
 	dkeyHex := hex.EncodeToString(dkey)
 

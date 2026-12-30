@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/spf13/cobra"
@@ -26,30 +27,53 @@ import (
 // Expected bytes under testdata/pinned/group6/node_bundle.json come from
 // `git archive deal/go/v0.51.0` via PINNED_GROUP6_OUT.
 
+type pg6NodeOpenBookCase struct {
+	ReturnedBookNil bool             `json:"returned_book_nil"`
+	Size            uint64           `json:"size,omitempty"`
+	StoreBefore     *pg6StoreSummary `json:"store_before,omitempty"`
+	StoreAfter      *pg6StoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged  *bool            `json:"store_unchanged,omitempty"`
+	Err             *pg6ReportErr    `json:"err,omitempty"`
+}
+
 type pg6NodeCheckpointCase struct {
-	StdoutJCS    string        `json:"stdout_jcs,omitempty"`
-	StatementSHA string        `json:"statement_sha256,omitempty"`
-	SameIDRepeat bool          `json:"same_id_repeat,omitempty"`
-	GrewNewID    bool          `json:"grew_new_id,omitempty"`
-	DBUnchanged  bool          `json:"db_unchanged,omitempty"`
-	Err          *pg6ReportErr `json:"err,omitempty"`
+	StdoutJCS       string           `json:"stdout_jcs,omitempty"`
+	Stdout          string           `json:"stdout,omitempty"`
+	Stderr          string           `json:"stderr,omitempty"`
+	ExitCode        int              `json:"exit_code"`
+	StatementSHA    string           `json:"statement_sha256,omitempty"`
+	RepeatStdoutJCS string           `json:"repeat_stdout_jcs,omitempty"`
+	RepeatStderr    string           `json:"repeat_stderr,omitempty"`
+	RepeatExitCode  int              `json:"repeat_exit_code,omitempty"`
+	GrowStdoutJCS   string           `json:"grow_stdout_jcs,omitempty"`
+	GrowStderr      string           `json:"grow_stderr,omitempty"`
+	GrowExitCode    int              `json:"grow_exit_code,omitempty"`
+	StoreBefore     *pg6StoreSummary `json:"store_before,omitempty"`
+	StoreAfter      *pg6StoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged  *bool            `json:"store_unchanged,omitempty"`
+	Err             *pg6ReportErr    `json:"err,omitempty"`
 }
 
 type pg6NodeBundleCase struct {
-	StdoutJCS           string        `json:"stdout_jcs,omitempty"`
-	BundleJCS           string        `json:"bundle_jcs,omitempty"`
-	BundleDigest        string        `json:"bundle_digest,omitempty"`
-	PayloadContents     []string      `json:"payload_contents,omitempty"`
-	DisclosureRecType   string        `json:"disclosure_record_type,omitempty"`
-	DisclosureRecSeq    uint64        `json:"disclosure_record_seq,omitempty"`
-	DisclosureStatement string        `json:"disclosure_statement_jcs,omitempty"`
-	HasCadenceChain     bool          `json:"has_cadence_chain,omitempty"`
-	DBUnchanged         bool          `json:"db_unchanged,omitempty"`
-	Err                 *pg6ReportErr `json:"err,omitempty"`
+	StdoutJCS           string           `json:"stdout_jcs,omitempty"`
+	Stdout              string           `json:"stdout,omitempty"`
+	Stderr              string           `json:"stderr,omitempty"`
+	ExitCode            int              `json:"exit_code"`
+	BundleJCS           string           `json:"bundle_jcs,omitempty"`
+	BundleDigest        string           `json:"bundle_digest,omitempty"`
+	PayloadContents     []string         `json:"payload_contents,omitempty"`
+	DisclosureRecType   string           `json:"disclosure_record_type,omitempty"`
+	DisclosureRecSeq    uint64           `json:"disclosure_record_seq,omitempty"`
+	DisclosureStatement string           `json:"disclosure_statement_jcs,omitempty"`
+	HasCadenceChain     bool             `json:"has_cadence_chain,omitempty"`
+	StoreBefore         *pg6StoreSummary `json:"store_before,omitempty"`
+	StoreAfter          *pg6StoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged      *bool            `json:"store_unchanged,omitempty"`
+	Err                 *pg6ReportErr    `json:"err,omitempty"`
 }
 
 type pg6NodeBundleFixture struct {
-	OpenExistingBook map[string]pg6ReportJSONResult   `json:"open_existing_node_book"`
+	OpenExistingBook map[string]pg6NodeOpenBookCase   `json:"open_existing_node_book"`
 	ListCheckpoints  map[string]pg6ReportJSONResult   `json:"list_node_checkpoints"`
 	CLICheckpoint    map[string]pg6NodeCheckpointCase `json:"cli_node_checkpoint"`
 	CLIBundle        map[string]pg6NodeBundleCase     `json:"cli_node_bundle"`
@@ -101,15 +125,25 @@ func pg6HasCadenceChain(raw []byte) bool {
 }
 
 func TestPinnedNodeBundle(t *testing.T) {
+	pg6IsolateEnv(t)
 	ctx := t.Context()
 
 	// 1. Direct openExistingNodeBook & listNodeCheckpoints (100% deterministic clock).
 	witKey := pg3Ed25519Key("pg6-node-cadence-wit")
 	pDirect := pg6NewWitnessedNodeParty(t, "pg6-node-dir", "direct", witKey)
 
-	openBookOut := map[string]pg6ReportJSONResult{}
-	_, err := openExistingNodeBook(ctx, pDirect.session, "goose/missing")
-	openBookOut["refuse_unknown_book"] = pg6JSONRes(t, nil, err)
+	openBookOut := map[string]pg6NodeOpenBookCase{}
+	obBefore, snapOBBefore := pg6CaptureStore(t, pDirect.session.p.Connection.Database)
+	missingBook, err := openExistingNodeBook(ctx, pDirect.session, "goose/missing")
+	obAfter, snapOBAfter := pg6CaptureStore(t, pDirect.session.p.Connection.Database)
+	obUnchanged := snapOBBefore == snapOBAfter
+	openBookOut["refuse_unknown_book"] = pg6NodeOpenBookCase{
+		ReturnedBookNil: missingBook == nil,
+		StoreBefore:     &obBefore,
+		StoreAfter:      &obAfter,
+		StoreUnchanged:  &obUnchanged,
+		Err:             pg6ErrVal(err),
+	}
 	booksBefore, err := pDirect.session.shelf.Books(ctx)
 	require.NoError(t, err)
 	assert.NotContains(t, booksBefore, "goose/missing", "openExistingNodeBook must not create unknown book")
@@ -124,7 +158,10 @@ func TestPinnedNodeBundle(t *testing.T) {
 	require.NoError(t, err)
 	openedBook, err := openExistingNodeBook(ctx, pDirect.session, "goose/node")
 	require.NoError(t, err)
-	openBookOut["ok_existing_book_size"] = pg6JSONRes(t, openedBook.Size(), nil)
+	openBookOut["ok_existing_book_size"] = pg6NodeOpenBookCase{
+		ReturnedBookNil: openedBook == nil,
+		Size:            openedBook.Size(),
+	}
 
 	listOut := map[string]pg6ReportJSONResult{}
 	listOut["zero_checkpoints"] = pg6JSONRes(t, pg6NodeListOutput(t, pDirect, "goose/node"), nil)
@@ -185,7 +222,7 @@ func TestPinnedNodeBundle(t *testing.T) {
 
 	tmp := t.TempDir()
 	stmtFilePre := filepath.Join(tmp, "precut.cose")
-	stdout, _, err := pg6RunCLI(t, &profDirect, "", "deal", "node", "checkpoint", "--book", "goose/node", "--out", stmtFilePre)
+	stdout, stderr, err := pg6RunCLI(t, &profDirect, "", "deal", "node", "checkpoint", "--book", "goose/node", "--out", stmtFilePre)
 	require.NoError(t, err)
 	outMap := pg6DecodeJSON(t, []byte(stdout))
 	stmtBytes, err := os.ReadFile(stmtFilePre)
@@ -197,15 +234,22 @@ func TestPinnedNodeBundle(t *testing.T) {
 	jcsPre, _ := pg3JCS(t, outMap)
 	cliCPOut["ok_precut_exact_with_out"] = pg6NodeCheckpointCase{
 		StdoutJCS:    jcsPre,
+		Stderr:       pg3NormPath(stderr, tmp),
+		ExitCode:     cli.ExitCode(err),
 		StatementSHA: pg6SHA256Hex(stmtBytes),
 	}
 
-	stdout, _, err = pg6RunCLI(t, &profDirect, "", "deal", "node", "checkpoint", "--book", "goose/node", "--list")
+	stdout, stderr, err = pg6RunCLI(t, &profDirect, "", "deal", "node", "checkpoint", "--book", "goose/node", "--list")
 	require.NoError(t, err)
 	jcsList, _ := pg3RawJCS(t, []byte(stdout))
-	cliCPOut["ok_precut_list_all_and_part"] = pg6NodeCheckpointCase{StdoutJCS: jcsList}
+	cliCPOut["ok_precut_list_all_and_part"] = pg6NodeCheckpointCase{
+		StdoutJCS: jcsList,
+		Stderr:    pg3NormPath(stderr, tmp),
+		ExitCode:  cli.ExitCode(err),
+	}
 
 	// 2b. Fresh book with 1 record and NO checkpoint yet (Rule 7): cut via CLI -> repeat returns same ID -> append 2nd -> new ID.
+	// Pin the WHOLE output (including key_id) of initial cut, repeat, and grow.
 	pFresh := newPG3Party(t, "pg6-node-fresh", "fresh", true)
 	bFresh, err := pFresh.session.shelf.Open(ctx, "goose/fresh")
 	require.NoError(t, err)
@@ -221,9 +265,9 @@ func TestPinnedNodeBundle(t *testing.T) {
 
 	freshStmtPath := filepath.Join(tmp, "fresh.cose")
 	lo := time.Now().UTC().Truncate(time.Second)
-	stdout1, _, err := pg6RunCLI(t, &profFresh, "", "deal", "node", "checkpoint", "--book", "goose/fresh", "--out", freshStmtPath)
+	stdout1, stderr1, err1 := pg6RunCLI(t, &profFresh, "", "deal", "node", "checkpoint", "--book", "goose/fresh", "--out", freshStmtPath)
 	hi := time.Now().UTC().Add(time.Second)
-	require.NoError(t, err)
+	require.NoError(t, err1)
 	m1 := pg6DecodeJSON(t, []byte(stdout1))
 	freshStmtBytes, err := os.ReadFile(freshStmtPath)
 	require.NoError(t, err)
@@ -233,40 +277,79 @@ func TestPinnedNodeBundle(t *testing.T) {
 	pg6CheckRFC3339InWindow(t, recFreshCP.Timestamp.UTC().Format(time.RFC3339), lo, hi)
 	assert.Equal(t, fmt.Sprintf("%s:%d", recFreshCP.Root, recFreshCP.MMRSize), m1["id"])
 
-	// Repeat with nothing new -> exact same ID!
-	stdoutRepeat, _, err := pg6RunCLI(t, &profFresh, "", "deal", "node", "checkpoint", "--book", "goose/fresh")
-	require.NoError(t, err)
+	// Repeat with nothing new -> exact same ID, pin full output including key_id.
+	stdoutRepeat, stderrRepeat, errRepeat := pg6RunCLI(t, &profFresh, "", "deal", "node", "checkpoint", "--book", "goose/fresh")
+	require.NoError(t, errRepeat)
 	mRepeat := pg6DecodeJSON(t, []byte(stdoutRepeat))
-	sameRepeat := mRepeat["id"] == m1["id"]
+	require.Equal(t, m1["id"], mRepeat["id"], "repeat checkpoint without new records must return identical id")
 
-	// Append 2nd record via CLI `deal node append` -> new checkpoint with entries=2 & different ID!
+	// Append 2nd record via CLI `deal node append` -> new checkpoint with entries=2 & different ID;
+	// verify cp2 on the reopened book, then pin full output including key_id.
 	stmt2Path := pg6WriteFile(t, tmp, "stmt2.json", []byte(`{"node":"fresh-2"}`))
 	_, _, err = pg6RunCLI(t, &profFresh, "", "deal", "node", "append", "--book", "goose/fresh", "--type", "goose_joined", "--statement", stmt2Path)
 	require.NoError(t, err)
-	stdout2, _, err := pg6RunCLI(t, &profFresh, "", "deal", "node", "checkpoint", "--book", "goose/fresh")
-	require.NoError(t, err)
+	lo2 := time.Now().UTC().Truncate(time.Second)
+	stdout2, stderr2, err2 := pg6RunCLI(t, &profFresh, "", "deal", "node", "checkpoint", "--book", "goose/fresh")
+	hi2 := time.Now().UTC().Add(time.Second)
+	require.NoError(t, err2)
 	m2 := pg6DecodeJSON(t, []byte(stdout2))
-	grewNew := m2["id"] != m1["id"] && m2["entries"] == json.Number("2") && m2["size"] == json.Number("2")
+	require.NotEqual(t, m1["id"], m2["id"], "grown book must cut a new checkpoint id")
 
-	m1["id"] = pg6DigPH
+	pFreshReopen := pg3OpenPartyAt(t, "pg6-node-fresh", "reopen-grow", pFresh.dir, pFresh.now)
+	bFreshReopen, err := openExistingNodeBook(ctx, pFreshReopen.session, "goose/fresh")
+	require.NoError(t, err)
+	freshCPs, err := bFreshReopen.Checkpoints(ctx)
+	require.NoError(t, err)
+	require.Len(t, freshCPs, 2)
+	recFreshCP2, err := checkpoint.ParseRecord(freshCPs[1].Statement)
+	require.NoError(t, err)
+	require.NoError(t, recFreshCP2.VerifySignature())
+	pg6CheckRFC3339InWindow(t, recFreshCP2.Timestamp.UTC().Format(time.RFC3339), lo2, hi2)
+	require.Equal(t, freshCPs[1].ID, m2["id"], "grow output id must equal stored 2nd checkpoint id")
+	require.Equal(t, freshCPs[1].Root, m2["root"], "grow output root must equal stored 2nd checkpoint root")
+	pFreshReopen.close()
+
 	m1["statement_file"] = pg3NormPath(strOf(m1["statement_file"]), tmp)
+	m2["id"] = "<fresh-cp-2-id>"
+	m2["root"] = "<fresh-cp-2-root>"
 	jcsFresh, _ := pg3JCS(t, m1)
+	jcsRepeat, _ := pg3JCS(t, mRepeat)
+	jcsGrow, _ := pg3JCS(t, m2)
 	cliCPOut["ok_fresh_cut_repeat_and_grow"] = pg6NodeCheckpointCase{
-		StdoutJCS:    jcsFresh,
-		SameIDRepeat: sameRepeat,
-		GrewNewID:    grewNew,
+		StdoutJCS:       jcsFresh,
+		Stderr:          pg3NormPath(stderr1, tmp),
+		ExitCode:        cli.ExitCode(err1),
+		RepeatStdoutJCS: jcsRepeat,
+		RepeatStderr:    pg3NormPath(stderrRepeat, tmp),
+		RepeatExitCode:  cli.ExitCode(errRepeat),
+		GrowStdoutJCS:   jcsGrow,
+		GrowStderr:      pg3NormPath(stderr2, tmp),
+		GrowExitCode:    cli.ExitCode(err2),
 	}
 
-	// 2c. Refusals of `deal node checkpoint` (verify DB unchanged and existing files untouched!).
+	// 2c. Refusals of `deal node checkpoint` (record stdout, stderr, exit code, store before/after, and named error class).
 	existNonJSON := pg6WriteFile(t, tmp, "cp-exist-raw.txt", []byte("keep-non-json"))
 	existJSON := pg6WriteFile(t, tmp, "cp-exist.json", []byte(`{"keep":true}`))
 	runCPRefuse := func(name string, args ...string) {
-		snap := pg6SQLiteSnapshotHash(t, dbDirect)
-		_, _, rErr := pg6RunCLI(t, &profDirect, "", append([]string{"deal", "node", "checkpoint"}, args...)...)
+		stBefore, snapBefore := pg6CaptureStore(t, dbDirect)
+		rStdout, rStderr, rErr := pg6RunCLI(t, &profDirect, "", append([]string{"deal", "node", "checkpoint"}, args...)...)
 		require.Error(t, rErr, name)
+		stAfter, snapAfter := pg6CaptureStore(t, dbDirect)
+		unchanged := snapBefore == snapAfter
+		ev := pg6ErrVal(rErr)
 		cliCPOut[name] = pg6NodeCheckpointCase{
-			DBUnchanged: snap == pg6SQLiteSnapshotHash(t, dbDirect),
-			Err:         &pg6ReportErr{Kind: pg6ErrVal(rErr).Kind, Text: pg3NormPath(rErr.Error(), tmp), Safe: pg3NormPath(pg6ErrVal(rErr).Safe, tmp)},
+			Stdout:         pg3NormPath(rStdout, tmp),
+			Stderr:         pg3NormPath(rStderr, tmp),
+			ExitCode:       cli.ExitCode(rErr),
+			StoreBefore:    &stBefore,
+			StoreAfter:     &stAfter,
+			StoreUnchanged: &unchanged,
+			Err: &pg6ReportErr{
+				Kind:     ev.Kind,
+				ExitCode: ev.ExitCode,
+				Text:     pg3NormPath(ev.Text, tmp),
+				Safe:     pg3NormPath(ev.Safe, tmp),
+			},
 		}
 	}
 	runCPRefuse("refuse_missing_book")
@@ -339,7 +422,7 @@ func TestPinnedNodeBundle(t *testing.T) {
 	// Helper to verify the bundle file, verify the disclosure record written to
 	// the book (CommittedAt in [lo, hi], exact RecordType/Seq/Statement), and
 	// normalize only the wall-clock disclosure_record ID and temp file path.
-	checkNodeBundleSuccess := func(label, outPath, stdout string, loT, hiT time.Time) pg6NodeBundleCase {
+	checkNodeBundleSuccess := func(label, outPath, stdout, stderr string, loT, hiT time.Time) pg6NodeBundleCase {
 		raw, rErr := os.ReadFile(outPath)
 		require.NoError(t, rErr)
 		ver, vErr := evidencebook.VerifyBundle(raw)
@@ -365,6 +448,8 @@ func TestPinnedNodeBundle(t *testing.T) {
 		bunJCS, bunDig := pg3RawJCS(t, raw)
 		return pg6NodeBundleCase{
 			StdoutJCS:           outJCS,
+			Stderr:              pg3NormPath(stderr, tmp),
+			ExitCode:            0,
 			BundleJCS:           bunJCS,
 			BundleDigest:        bunDig,
 			PayloadContents:     pg6ExtractBundlePayloadsSorted(t, raw),
@@ -378,37 +463,37 @@ func TestPinnedNodeBundle(t *testing.T) {
 	// 3a. Plain bundle of C under newest checkpoint (cpC already cut -> bundle bytes 100% deterministic!).
 	plainPath := filepath.Join(tmp, "plain-c.json")
 	lo = time.Now().UTC().Truncate(time.Second)
-	stdout, _, err = pg6RunCLI(t, &profChain, "", "deal", "node", "bundle", "--book", "goose/chain", "--record", recC.RecordID, "--out", plainPath)
+	stdout, stderr, err = pg6RunCLI(t, &profChain, "", "deal", "node", "bundle", "--book", "goose/chain", "--record", recC.RecordID, "--out", plainPath)
 	hi = time.Now().UTC().Add(time.Second)
 	require.NoError(t, err)
-	cliBundleOut["ok_plain_newest"] = checkNodeBundleSuccess("plain", plainPath, stdout, lo, hi)
+	cliBundleOut["ok_plain_newest"] = checkNodeBundleSuccess("plain", plainPath, stdout, stderr, lo, hi)
 
 	// 3b. Earlier checkpoint bundle of A under --at cpA (bundle bytes 100% deterministic!).
 	earlyPath := filepath.Join(tmp, "early-a.json")
 	lo = time.Now().UTC().Truncate(time.Second)
-	stdout, _, err = pg6RunCLI(t, &profChain, "", "deal", "node", "bundle", "--book", "goose/chain", "--record", recA.RecordID, "--at", cpA.ID, "--out", earlyPath)
+	stdout, stderr, err = pg6RunCLI(t, &profChain, "", "deal", "node", "bundle", "--book", "goose/chain", "--record", recA.RecordID, "--at", cpA.ID, "--out", earlyPath)
 	hi = time.Now().UTC().Add(time.Second)
 	require.NoError(t, err)
-	cliBundleOut["ok_earlier_checkpoint"] = checkNodeBundleSuccess("early", earlyPath, stdout, lo, hi)
+	cliBundleOut["ok_earlier_checkpoint"] = checkNodeBundleSuccess("early", earlyPath, stdout, stderr, lo, hi)
 
 	// 3c. Witnessed bundle of A under --at cpA with --witness-receipt + --witness-directory.
 	witPath := filepath.Join(tmp, "witnessed-a.json")
 	lo = time.Now().UTC().Truncate(time.Second)
-	stdout, _, err = pg6RunCLI(t, &profChain, "", "deal", "node", "bundle", "--book", "goose/chain", "--record", recA.RecordID, "--at", cpA.ID,
+	stdout, stderr, err = pg6RunCLI(t, &profChain, "", "deal", "node", "bundle", "--book", "goose/chain", "--record", recA.RecordID, "--at", cpA.ID,
 		"--witness-receipt", rcptPath, "--witness-directory", dirPath, "--out", witPath)
 	hi = time.Now().UTC().Add(time.Second)
 	require.NoError(t, err)
-	cliBundleOut["ok_witnessed_at_earlier_cp"] = checkNodeBundleSuccess("witnessed", witPath, stdout, lo, hi)
+	cliBundleOut["ok_witnessed_at_earlier_cp"] = checkNodeBundleSuccess("witnessed", witPath, stdout, stderr, lo, hi)
 
 	// 3d. --disclose 1-hop on C under --at cpC: reveals C & B (NOT A), writes disclosure record to book!
 	disclosePath := filepath.Join(tmp, "disclose-c.json")
 	lo = time.Now().UTC().Truncate(time.Second)
-	stdout, _, err = pg6RunCLI(t, &profChain, "", "deal", "node", "bundle", "--book", "goose/chain", "--record", recC.RecordID, "--at", cpC.ID, "--disclose", "--out", disclosePath)
+	stdout, stderr, err = pg6RunCLI(t, &profChain, "", "deal", "node", "bundle", "--book", "goose/chain", "--record", recC.RecordID, "--at", cpC.ID, "--disclose", "--out", disclosePath)
 	hi = time.Now().UTC().Add(time.Second)
 	require.NoError(t, err)
-	cliBundleOut["ok_disclose_one_hop"] = checkNodeBundleSuccess("disclose", disclosePath, stdout, lo, hi)
+	cliBundleOut["ok_disclose_one_hop"] = checkNodeBundleSuccess("disclose", disclosePath, stdout, stderr, lo, hi)
 
-	// 3e. All refusals of `deal node bundle` (DB unchanged + existing files untouched + no stray files!).
+	// 3e. All refusals of `deal node bundle` (record stdout, stderr, exit code, store before/after, and named error class).
 	refuseDir := t.TempDir()
 	existBunRaw := pg6WriteFile(t, tmp, "bun-exist-raw.txt", []byte("keep-bundle-non-json"))
 	existBunJSON := pg6WriteFile(t, tmp, "bun-exist.json", []byte(`{"existing_bundle":true}`))
@@ -417,16 +502,24 @@ func TestPinnedNodeBundle(t *testing.T) {
 	badDirJSON := pg6WriteFile(t, tmp, "bad-wdir.json", []byte(`{not-json`))
 
 	runBunRefuse := func(name string, args ...string) {
-		snap := pg6SQLiteSnapshotHash(t, dbChain)
-		_, _, rErr := pg6RunCLI(t, &profChain, "", append([]string{"deal", "node", "bundle"}, args...)...)
+		stBefore, snapBefore := pg6CaptureStore(t, dbChain)
+		rStdout, rStderr, rErr := pg6RunCLI(t, &profChain, "", append([]string{"deal", "node", "bundle"}, args...)...)
 		require.Error(t, rErr, name)
+		stAfter, snapAfter := pg6CaptureStore(t, dbChain)
+		unchanged := snapBefore == snapAfter
 		ev := pg6ErrVal(rErr)
 		cliBundleOut[name] = pg6NodeBundleCase{
-			DBUnchanged: snap == pg6SQLiteSnapshotHash(t, dbChain),
+			Stdout:         pg3NormPath(pg3NormPath(rStdout, tmp), refuseDir),
+			Stderr:         pg3NormPath(pg3NormPath(rStderr, tmp), refuseDir),
+			ExitCode:       cli.ExitCode(rErr),
+			StoreBefore:    &stBefore,
+			StoreAfter:     &stAfter,
+			StoreUnchanged: &unchanged,
 			Err: &pg6ReportErr{
-				Kind: ev.Kind,
-				Text: pg3NormPath(pg3NormPath(ev.Text, tmp), refuseDir),
-				Safe: pg3NormPath(pg3NormPath(ev.Safe, tmp), refuseDir),
+				Kind:     ev.Kind,
+				ExitCode: ev.ExitCode,
+				Text:     pg3NormPath(pg3NormPath(ev.Text, tmp), refuseDir),
+				Safe:     pg3NormPath(pg3NormPath(ev.Safe, tmp), refuseDir),
 			},
 		}
 	}

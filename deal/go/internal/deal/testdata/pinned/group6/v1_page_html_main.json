@@ -1,44 +1,92 @@
 {
   "v1_report_page": {
     "refuse_bad_page_keys_direct": {
-      "error_kind": "ErrInput",
-      "error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex",
-      "safe_error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "returned_page_nil": true,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex",
+        "safe": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex"
+      }
     },
     "refuse_canceled_context": {
-      "error_kind": "other",
-      "error": "verify --bundle for the page: context canceled",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "returned_page_nil": true,
+      "err": {
+        "kind": "context.Canceled",
+        "exit_code": 1,
+        "text": "verify --bundle for the page: context canceled",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_decode_bundle_null": {
-      "error_kind": "ErrInput",
-      "error": "the bundle file is not valid JSON",
-      "safe_error": "the bundle file is not valid JSON"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "returned_page_nil": true,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "the bundle file is not valid JSON",
+        "safe": "the bundle file is not valid JSON"
+      }
     },
     "refuse_emitter_proto_in_verified": {
-      "error_kind": "other",
-      "error": "verifier report has a member named \"__proto__\", which the page's options would read as a prototype; no page is written",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "returned_page_nil": true,
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "verifier report has a member named \"__proto__\", which the page's options would read as a prototype; no page is written",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_judged_unmarshal_bad_verified": {
-      "error_kind": "other",
-      "error": "invalid character 'b' looking for beginning of object key string",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "returned_page_nil": true,
+      "err": {
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
+        "text": "invalid character 'b' looking for beginning of object key string",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_malformed_json_held_orders": {
-      "error_kind": "other",
-      "error": "invalid character 'n' looking for beginning of object key string",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "returned_page_nil": true,
+      "err": {
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
+        "text": "invalid character 'n' looking for beginning of object key string",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "refuse_mldsa_without_page_keys": {
-      "error_kind": "ErrInput",
-      "error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
-      "safe_error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json."
+      "returned_page": "",
+      "returned_page_len": 0,
+      "returned_page_nil": true,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
+        "safe": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json."
+      }
     },
     "refuse_stamp_own_checks_bad_verified": {
-      "error_kind": "other",
-      "error": "stamping the page's checks: invalid character 'b' looking for beginning of object key string",
-      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      "returned_page": "",
+      "returned_page_len": 0,
+      "returned_page_nil": true,
+      "err": {
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
+        "text": "stamping the page's checks: invalid character 'b' looking for beginning of object key string",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
     },
     "v1_held_orders_own_discards_stale_verified": {
       "html_sha256": "2c43658facfcacc7dc810b750f4aa20d1fbb1b9c656bf49771a497acbd253927",
@@ -239,8 +287,10 @@
   },
   "option_json_errors": {
     "unmarshalable_func": {
+      "returned_jcs": "\"\"",
       "err": {
-        "kind": "other",
+        "kind": "json.UnsupportedTypeError",
+        "exit_code": 1,
         "text": "json: unsupported type: func()",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }

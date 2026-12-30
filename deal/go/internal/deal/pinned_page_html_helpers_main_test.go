@@ -32,25 +32,43 @@ import (
 // deal/go from v0.51.0 to v0.52.0, changing every built offline HTML page).
 
 type pg6HTMLResult struct {
-	HTMLSHA256          string   `json:"html_sha256,omitempty"`
-	HTMLLen             int      `json:"html_len,omitempty"`
-	CSP                 string   `json:"csp,omitempty"`
-	Title               string   `json:"title,omitempty"`
-	ThemeCSS            string   `json:"theme_css,omitempty"`
-	BundleJCS           string   `json:"bundle_jcs,omitempty"`
-	BundleSHA256        string   `json:"bundle_sha256,omitempty"`
-	CoreRuntimeSHA256   string   `json:"core_runtime_sha256,omitempty"`
-	ModuleSHA256s       []string `json:"module_sha256s,omitempty"`
-	RenderOptionsJCS    string   `json:"render_options_jcs,omitempty"`
-	RenderOptionsSHA256 string   `json:"render_options_sha256,omitempty"`
-	ErrorKind           string   `json:"error_kind,omitempty"`
-	Error               string   `json:"error,omitempty"`
-	SafeError           string   `json:"safe_error,omitempty"`
+	HTMLSHA256          string        `json:"html_sha256,omitempty"`
+	HTMLLen             int           `json:"html_len,omitempty"`
+	CSP                 string        `json:"csp,omitempty"`
+	Title               string        `json:"title,omitempty"`
+	ThemeCSS            string        `json:"theme_css,omitempty"`
+	BundleJCS           string        `json:"bundle_jcs,omitempty"`
+	BundleSHA256        string        `json:"bundle_sha256,omitempty"`
+	CoreRuntimeSHA256   string        `json:"core_runtime_sha256,omitempty"`
+	ModuleSHA256s       []string      `json:"module_sha256s,omitempty"`
+	RenderOptionsJCS    string        `json:"render_options_jcs,omitempty"`
+	RenderOptionsSHA256 string        `json:"render_options_sha256,omitempty"`
+	ReturnedPage        *string       `json:"returned_page,omitempty"`
+	ReturnedPageLen     *int          `json:"returned_page_len,omitempty"`
+	ReturnedPageNil     *bool         `json:"returned_page_nil,omitempty"`
+	Err                 *pg6ReportErr `json:"err,omitempty"`
 }
 
-func pg6PinHTMLErr(err error) pg6HTMLResult {
-	k, txt, safe := pg3ErrInfo(err)
-	return pg6HTMLResult{ErrorKind: k, Error: txt, SafeError: safe}
+func pg6PinHTMLErr(page string, err error) pg6HTMLResult {
+	p := page
+	l := len(page)
+	return pg6HTMLResult{
+		ReturnedPage:    &p,
+		ReturnedPageLen: &l,
+		Err:             pg6ErrVal(err),
+	}
+}
+
+func pg6PinHTMLBytesErr(page []byte, err error) pg6HTMLResult {
+	p := string(page)
+	l := len(page)
+	isNil := page == nil
+	return pg6HTMLResult{
+		ReturnedPage:    &p,
+		ReturnedPageLen: &l,
+		ReturnedPageNil: &isNil,
+		Err:             pg6ErrVal(err),
+	}
 }
 
 func pg6CSPHashSource(body string) string {
@@ -597,7 +615,72 @@ func pg6BuildDeterministicHistoryBundle(t *testing.T, label string) map[string]a
 	return b
 }
 
+// TestPinnedGroup6READMEAndGuards checks Review Points 7 and 8:
+//   - testdata/pinned/group6/README.md explicitly documents that the expected
+//     HTML page fixtures come from main and lists every difference from
+//     deal/go/v0.51.0 (the viewer's own files from #4304 and the verifier
+//     report fields from #4213, #4224 and #4048).
+//   - In normal test runs (!pg6AllowGenerate), a leftover generation variable
+//     (PINNED_GROUP6_OUT or PINNED_GROUP6_MAIN_OUT) returns an error instead of
+//     skipping fixture comparison.
+func TestPinnedGroup6READMEAndGuards(t *testing.T) {
+	pg6IsolateEnv(t)
+
+	raw, err := os.ReadFile(filepath.Join(pg6Dir, "README.md"))
+	require.NoError(t, err)
+	readme := string(raw)
+
+	for _, needle := range []string{
+		"Pinned to `main`",
+		"report_html_main.json",
+		"v1_page_html_main.json",
+		"history_page_main.json",
+		"viewer's own files",
+		"report/viewer/go",
+		"v0.51.0",
+		"v0.52.0",
+		"#4304",
+		"#4213",
+		`"voice"`,
+		`"say"`,
+		`"reason"`,
+		"#4224",
+		"x-deal-report/v0",
+		"#4048",
+		"checkpoint_earlier_form",
+		"#3980",
+		"charge_stated_on",
+		"email_dated",
+		"-tags=pinned_group6_gen",
+	} {
+		require.Contains(t, readme, needle, "README.md must document %q", needle)
+	}
+
+	// Verify leftover generation variables error (never skip) in normal runs.
+	if !pg6AllowGenerate {
+		t.Run("leftover_PINNED_GROUP6_OUT_errors", func(t *testing.T) {
+			t.Setenv("PINNED_GROUP6_OUT", t.TempDir())
+			_, checkErr := pg6CheckCompareEnv("PINNED_GROUP6_OUT")
+			require.Error(t, checkErr)
+			require.Contains(t, checkErr.Error(), "PINNED_GROUP6_OUT")
+
+			_, crossErr := pg6CheckCompareEnv("PINNED_GROUP6_MAIN_OUT")
+			require.Error(t, crossErr)
+			require.Contains(t, crossErr.Error(), "PINNED_GROUP6_OUT")
+		})
+		t.Run("leftover_PINNED_GROUP6_MAIN_OUT_errors", func(t *testing.T) {
+			t.Setenv("PINNED_GROUP6_MAIN_OUT", t.TempDir())
+			_, checkErr := pg6CheckCompareEnv("PINNED_GROUP6_MAIN_OUT")
+			require.Error(t, checkErr)
+			require.Contains(t, checkErr.Error(), "PINNED_GROUP6_MAIN_OUT")
+
+			_, crossErr := pg6CheckCompareEnv("PINNED_GROUP6_OUT")
+			require.Error(t, crossErr)
+			require.Contains(t, crossErr.Error(), "PINNED_GROUP6_MAIN_OUT")
+		})
+	}
+}
+
 // pg6SignBundleEd25519Key helper keeps imports clean if unused.
 var _ = bytes.NewReader
-var _ = os.ReadFile
 var _ = ed25519.PublicKeySize

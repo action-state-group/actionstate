@@ -48,15 +48,22 @@ counterpart cases:
 2. `report_main.json` (`pinned_report_main_test.go`, `dealAssemble` and `dealReportExtension` in `deal_report.go`):
    - **PR #4048** (`013b24b87`, updating `capsulectl` to `v0.1.32` / `capsule-evidence#1468`): `dealAssemble` on a `!offLog` legacy CLL deal calls `cutCheckpoint`, which now writes a current-form CLL-02 checkpoint (`EarlierForm() == false`) instead of an earlier-form checkpoint. Paired with an `offLog` book deal counterpart.
    - **PR #3980** (`7b1175d75`, `#3953`): `dealReportExtension` with merchant email evidence now emits `"charge_stated_on"` (populated only from an explicit stated charge line) and `"email_dated"` (from `SentAt`) instead of `"charged_on"`, and shared copies omit `"charged_on"`. Covered with emails both with and without a stated charge line (keep and shared), paired with a non-email `v0.51.0`-side counterpart.
-3. Offline HTML page fixtures (`report_html_main.json`, `v1_page_html_main.json`, `history_page_main.json`):
-   - **PR #4304** (`68e2a4ea0`): raises `github.com/action-state-group/actionstate/report/viewer/go` in `deal/go` from `v0.51.0` to `v0.52.0`, changing the offline HTML shell, core runtime IIFE, and presentation modules embedded by `emitter.BuildOfflineHTML` (plus the post-`v0.51.0` `selfVerifyReport` verifier reports embedded in each page from PRs `#4213`, `#4224`, and `#4048`).
+3. Expected offline HTML pages (`report_html_main.json`, `v1_page_html_main.json`, `history_page_main.json`) come from `main` (`68e2a4ea0`), not `deal/go/v0.51.0`. What differs from `deal/go/v0.51.0` in these expected pages:
+   - **The viewer's own files — PR #4304 (`68e2a4ea0`):** raises `github.com/action-state-group/actionstate/report/viewer/go` in `deal/go` from `v0.51.0` to `v0.52.0`, changing the offline HTML shell, core runtime IIFE, and presentation modules embedded by `emitter.BuildOfflineHTML`.
+   - **Embedded verifier report fields — PRs #4213, #4224, and #4048:** each page carries the `selfVerifyReport` JSON output inside its bootstrap options, which differs from `deal/go/v0.51.0` by:
+     - **PR #4213** (`5df433eb3`): `"voice"`, `"say"`, and `"reason"` (including `" Do not rely on this file."` on `INVALID`).
+     - **PR #4224** (`75fdd8a82`): `x-deal-report/v0` read and verified instead of `"uninterpreted"` / `"not_read"`.
+     - **PR #4048** (`013b24b87`): `"checkpoint_earlier_form"` finding for earlier draft `-01` checkpoints.
    - `report_html_main.json` (`pinned_report_html_main_test.go`, `dealReportHTML` and `dealThemeCSS` in `deal_report.go`).
    - `v1_page_html_main.json` (`pinned_v1_page_html_main_test.go`, `v1ReportPage`, `v1ReportPageJudged`, and `optionJSON` in `deal_v1_page.go`).
    - `history_page_main.json` (`pinned_history_page_main_test.go`, `historyPageHTML` in `deal_history_page.go`).
 
 ## Regeneration commands
 
-Normal `go test` runs only read and compare expected files; they never write.
+Normal `go test` runs only read and compare expected files; they never write,
+and fail with an error (never skip) if `PINNED_GROUP6_OUT` or
+`PINNED_GROUP6_MAIN_OUT` is left set in the environment. Regeneration requires
+passing `-tags=pinned_group6_gen`.
 
 To regenerate the `deal/go/v0.51.0` files in a throwaway directory:
 
@@ -65,6 +72,8 @@ mkdir -p /tmp/g6-v0510 /tmp/g6-out
 git archive deal/go/v0.51.0 | tar -x -C /tmp/g6-v0510
 cp deal/go/internal/deal/pinned_group3_helpers_test.go \
    deal/go/internal/deal/pinned_group6_helpers_test.go \
+   deal/go/internal/deal/pinned_group6_gen_disabled_test.go \
+   deal/go/internal/deal/pinned_group6_gen_enabled_test.go \
    deal/go/internal/deal/pinned_report_test.go \
    deal/go/internal/deal/pinned_sealed_report_test.go \
    deal/go/internal/deal/pinned_settlement_report_test.go \
@@ -75,7 +84,7 @@ cp deal/go/internal/deal/pinned_group3_helpers_test.go \
    deal/go/internal/deal/pinned_page_openings_test.go \
    deal/go/internal/deal/pinned_v1_page_data_test.go \
    /tmp/g6-v0510/deal/go/internal/deal/
-(cd /tmp/g6-v0510/deal/go && PINNED_GROUP6_OUT=/tmp/g6-out go test -count=1 \
+(cd /tmp/g6-v0510/deal/go && PINNED_GROUP6_OUT=/tmp/g6-out go test -tags=pinned_group6_gen -count=1 \
   -run '^(TestPinnedDealReport|TestPinnedDealSealedReport|TestPinnedSettlementReport|TestPinnedV0CountersignReport|TestPinnedV1ReportConfirmation|TestPinnedNodeBundle|TestPinnedV1PageStamp|TestPinnedPageOpenings|TestPinnedV1PageData)$' \
   ./internal/deal)
 ```
@@ -84,7 +93,7 @@ To regenerate the `main`-only diff and HTML page files in a throwaway directory:
 
 ```sh
 mkdir -p /tmp/g6-main
-(cd deal/go && PINNED_GROUP6_MAIN_OUT=/tmp/g6-main go test -count=1 \
+(cd deal/go && PINNED_GROUP6_MAIN_OUT=/tmp/g6-main go test -tags=pinned_group6_gen -count=1 \
   -run '^(TestPinnedDealReportMainDiffs|TestPinnedSelfVerifyMain|TestPinnedDealReportHTMLMain|TestPinnedV1PageHTMLMain|TestPinnedHistoryPageHTMLMain)$' \
   ./internal/deal)
 ```

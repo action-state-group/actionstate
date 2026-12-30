@@ -33,85 +33,109 @@
       "digest": "21e2dbe9e102a1086d45f3acbb419d9c0af32b2dfa3100bdd0440ba9b1938abb"
     },
     "refuse_asked_mismatch": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: the words you asked do not match the commitment sealed when the deal opened (step step-open)",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_card_duplicate_step": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a card you answered on does not match the commitment sealed with your answer (card 2, step step-app-v0)",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_card_mismatch_known_step_second": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a card you answered on does not match the commitment sealed with your answer (card 2, step step-app-typed)",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_card_non_approval_step": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a card you answered on does not match the commitment sealed with your answer (card 1, step step-check-not-approval)",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_card_openings_not_list": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: the cards you answered on are not a list of openings",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_card_unknown_step": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a card you answered on does not match the commitment sealed with your answer (card 1)",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_representation_mismatch_direct": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a statement the agent made does not match the commitment sealed when it was made (step step-claim-direct)",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_representation_mismatch_indexed_on_shared": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a statement the agent made does not match the commitment sealed when it was made (step step-claims-indexed)",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_shared_adjudicator_acceptance_openings": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a shared copy carries who the deal was with or what the buyer wrote, which only your own copy may",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_shared_adjudicator_card_openings": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a shared copy carries the cards you answered on, which only your own copy may",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_shared_counterparty_card_openings": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a shared copy carries the cards you answered on, which only your own copy may",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }
     },
     "refuse_shared_counterparty_counterparty_openings": {
+      "returned_jcs": "null",
       "err": {
-        "kind": "other",
+        "kind": "plain",
+        "exit_code": 1,
         "text": "refusing to write the page: a shared copy carries who the deal was with or what the buyer wrote, which only your own copy may",
         "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
       }

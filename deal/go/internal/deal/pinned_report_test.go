@@ -32,29 +32,39 @@ import (
 // HTML page rendering (`dealReportHTML`) is tested in a separate file.
 
 type pg6ReportErr struct {
-	Kind string `json:"kind,omitempty"`
-	Text string `json:"text,omitempty"`
-	Safe string `json:"safe,omitempty"`
+	Kind     string `json:"kind"`
+	ExitCode int    `json:"exit_code"`
+	Text     string `json:"text"`
+	Safe     string `json:"safe"`
 }
 
 type pg6ReportJSONResult struct {
-	JCS    string        `json:"jcs,omitempty"`
-	Digest string        `json:"digest,omitempty"`
-	Err    *pg6ReportErr `json:"err,omitempty"`
+	JCS            string           `json:"jcs,omitempty"`
+	Digest         string           `json:"digest,omitempty"`
+	ReturnedJCS    string           `json:"returned_jcs,omitempty"`
+	StoreBefore    *pg6StoreSummary `json:"store_before,omitempty"`
+	StoreAfter     *pg6StoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged *bool            `json:"store_unchanged,omitempty"`
+	Err            *pg6ReportErr    `json:"err,omitempty"`
 }
 
 type pg6BundleCase struct {
-	BundleJCS    string        `json:"bundle_jcs,omitempty"`
-	BundleDigest string        `json:"bundle_digest,omitempty"`
-	HostCadence  string        `json:"host_cadence_jcs,omitempty"`
-	ReportAtZero bool          `json:"report_at_zero,omitempty"`
-	Err          *pg6ReportErr `json:"err,omitempty"`
+	BundleJCS          string           `json:"bundle_jcs,omitempty"`
+	BundleDigest       string           `json:"bundle_digest,omitempty"`
+	HostCadence        string           `json:"host_cadence_jcs,omitempty"`
+	ReportAtZero       bool             `json:"report_at_zero,omitempty"`
+	ReturnedBundleJCS  string           `json:"returned_bundle_jcs,omitempty"`
+	ReturnedCadenceJCS string           `json:"returned_cadence_jcs,omitempty"`
+	StoreBefore        *pg6StoreSummary `json:"store_before,omitempty"`
+	StoreAfter         *pg6StoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged     *bool            `json:"store_unchanged,omitempty"`
+	Err                *pg6ReportErr    `json:"err,omitempty"`
 }
 
 type pg6ReportFixture struct {
 	JudgedSection     map[string]pg6ReportJSONResult `json:"judged_section"`
 	DealRefereeOf     map[string]string              `json:"deal_referee_of"`
-	CountersignRefuse map[string]pg6ReportErr        `json:"page_countersign_refusal"`
+	CountersignRefuse map[string]*pg6ReportErr       `json:"page_countersign_refusal"`
 	DealPageTitle     map[string]string              `json:"deal_page_title"`
 	DealPageReport    map[string]pg6ReportJSONResult `json:"deal_page_report"`
 	DealStepLine      map[string]string              `json:"deal_step_line"`
@@ -72,14 +82,19 @@ func pg6ErrVal(err error) *pg6ReportErr {
 	if err == nil {
 		return nil
 	}
-	k, txt, safe := pg3ErrInfo(err)
-	return &pg6ReportErr{Kind: k, Text: txt, Safe: safe}
+	return &pg6ReportErr{
+		Kind:     pg6ErrClass(err),
+		ExitCode: cli.ExitCode(err),
+		Text:     err.Error(),
+		Safe:     cli.SafeError(err),
+	}
 }
 
 func pg6JSONRes(t *testing.T, v any, err error) pg6ReportJSONResult {
 	t.Helper()
 	if err != nil {
-		return pg6ReportJSONResult{Err: pg6ErrVal(err)}
+		retJCS, _ := pg3JCS(t, v)
+		return pg6ReportJSONResult{ReturnedJCS: retJCS, Err: pg6ErrVal(err)}
 	}
 	jcs, dig := pg3JCS(t, v)
 	return pg6ReportJSONResult{JCS: jcs, Digest: dig}
@@ -588,6 +603,40 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	extOut["seller_keep_fixed_time"] = pg6JSONRes(t, extSellerKeep, err)
 	seller.session.reportAt = time.Time{}
 
+	// Own copy carrying BOTH acceptance_openings and sale_authority_opening (closes Point 9c).
+	accAndAuthEvents := append([]sealedEvent(nil), buyer.events...)
+	accAndAuthEvents = append(accAndAuthEvents,
+		sealedEvent{
+			CapsuleID: "step-acceptance",
+			Digest:    pg3Hex32("step-acceptance-dig"),
+			Event: dealEvent{
+				DealID:     buyer.dealID,
+				Kind:       "acceptance",
+				At:         pg6BaseTime.Add(8 * time.Minute).Format("2006-01-02T15:04:05Z"),
+				Acceptance: &dealAcceptance{Words: "Seller agrees to 45 USD delivered"},
+				Nonces:     map[string]string{"accepted_words": pg3Hex32("nonce-accepted-words")},
+			},
+		},
+		sealedEvent{
+			CapsuleID: "step-sale-auth",
+			Digest:    pg3Hex32("step-sale-auth-dig"),
+			Event: dealEvent{
+				DealID:        buyer.dealID,
+				Kind:          "task_authority",
+				At:            pg6BaseTime.Add(9 * time.Minute).Format("2006-01-02T15:04:05Z"),
+				SaleAuthority: pg3Hex32("sale-authority-ref"),
+				Nonces:        map[string]string{"sale_authority": pg3Hex32("nonce-sale-authority")},
+			},
+		},
+	)
+	buyer.session.reportAt = pg6BaseTime.Add(10 * time.Minute)
+	extAccAuth, err := buyer.session.dealReportExtension(accAndAuthEvents, buyerReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle acc-auth.json", dealPrivate{}, nil)
+	require.NoError(t, err)
+	require.Contains(t, extAccAuth, "acceptance_openings")
+	require.Contains(t, extAccAuth, "sale_authority_opening")
+	extOut["buyer_keep_acceptance_and_sale_authority"] = pg6JSONRes(t, extAccAuth, nil)
+	buyer.session.reportAt = time.Time{}
+
 	// 2. dealReportBundle / dealReportBundleAt on off-log book deals (v0.51.0-compatible).
 	// Unsealed buyer keep (sealReport=false): 100% deterministic, no wall clock!
 	buyer.session.reportAt = pg6BaseTime.Add(10 * time.Minute)
@@ -699,16 +748,39 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 		BundleJCS: jcsWit, BundleDigest: digWit, HostCadence: hcWit,
 	}
 
-	// discloseDeal with every record withheld omits "disclosures".
+	// discloseDeal with every record withheld omits "disclosures"; keep second returned value too (Point 4).
 	withholdAll := map[string]bool{}
 	for _, se := range witDeal.events {
 		withholdAll[se.CapsuleID] = true
 	}
-	bAllWithheld, _, err := witDeal.session.dealAssembleAtCheckpoint(ctx, witDeal.events, withholdAll)
+	bAllWithheld, cadAllWithheld, err := witDeal.session.dealAssembleAtCheckpoint(ctx, witDeal.events, withholdAll)
 	require.NoError(t, err)
 	jcsAllWithheld, digAllWithheld := pg3JCS(t, bAllWithheld)
+	hcAllWithheld, _ := pg3JCS(t, cadAllWithheld)
 	bundleOut["assemble_all_records_withheld"] = pg6BundleCase{
-		BundleJCS: jcsAllWithheld, BundleDigest: digAllWithheld,
+		BundleJCS: jcsAllWithheld, BundleDigest: digAllWithheld, HostCadence: hcAllWithheld,
+	}
+
+	// Point 9a (!offLog branch of `!offLog && !s.shared` in dealAssemble):
+	// an off-log book deal with s.shared=false and NO checkpoint signing key
+	// succeeds because `!offLog` skips cutCheckpoint (dropping `!offLog` fails).
+	offLogNoKey := pg6NewV0BookDeal(t, "offlog-nokey", "deal-66112233445566ff", dealRoleBuyer, false)
+	offLogNoKey.session.dp.Checkpoint.Signing = cli.Secret{}
+	offNoKeyBefore, snapOffNoKeyBefore := pg6CaptureStore(t, offLogNoKey.dbPath)
+	bOffNoKey, cadOffNoKey, err := offLogNoKey.session.dealAssemble(ctx, offLogNoKey.events, map[string]bool{})
+	require.NoError(t, err)
+	offNoKeyAfter, snapOffNoKeyAfter := pg6CaptureStore(t, offLogNoKey.dbPath)
+	offNoKeyUnchanged := snapOffNoKeyBefore == snapOffNoKeyAfter
+	assert.True(t, offNoKeyUnchanged)
+	jcsOffNoKey, digOffNoKey := pg3JCS(t, bOffNoKey)
+	hcOffNoKey, _ := pg3JCS(t, cadOffNoKey)
+	bundleOut["assemble_offlog_no_cp_key_skips_cut"] = pg6BundleCase{
+		BundleJCS:      jcsOffNoKey,
+		BundleDigest:   digOffNoKey,
+		HostCadence:    hcOffNoKey,
+		StoreBefore:    &offNoKeyBefore,
+		StoreAfter:     &offNoKeyAfter,
+		StoreUnchanged: &offNoKeyUnchanged,
 	}
 
 	// heldReport re-export on a book deal that holds two in-log reports, plus coverage refusal and unknown ID refusal.
@@ -751,17 +823,53 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 		BundleJCS: jcsHeld1, BundleDigest: digHeld1, HostCadence: hcHeld1,
 	}
 
-	_, err = heldDeal.session.dealReportBundleAt(ctx, heldDeal.events, heldReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle cov.json", true, repIDCov, "")
-	bundleOut["refuse_held_report_witness_coverage"] = pg6BundleCase{Err: pg6ErrVal(err)}
+	// Point 9b (`disclosed == nil` in discloseDeal): withhold the root step while
+	// leaving the in-log sealed report undisclosed so cli.AssembleBundle emits no
+	// "disclosures" map (b["disclosures"] == nil) and discloseDeal allocates it.
+	withholdRootOnly := map[string]bool{heldDeal.events[0].CapsuleID: true}
+	bNilDisc, cadNilDisc, err := heldDeal.session.dealAssembleAtCheckpoint(ctx, heldDeal.events, withholdRootOnly)
+	require.NoError(t, err)
+	jcsNilDisc, digNilDisc := pg3JCS(t, bNilDisc)
+	hcNilDisc, _ := pg3JCS(t, cadNilDisc)
+	bundleOut["assemble_root_withheld_discloses_inlog_report"] = pg6BundleCase{
+		BundleJCS: jcsNilDisc, BundleDigest: digNilDisc, HostCadence: hcNilDisc,
+	}
 
-	_, err = heldDeal.session.dealReportBundleAt(ctx, heldDeal.events, heldReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle unk.json", true, strings.Repeat("aa", 32), "")
-	bundleOut["refuse_held_report_unknown"] = pg6BundleCase{Err: pg6ErrVal(err)}
+	pinBundleRefusal := func(name, dbPath string, fn func() (map[string]any, map[string]any, error)) {
+		stBefore, snapBefore := pg6CaptureStore(t, dbPath)
+		retB, retCad, rErr := fn()
+		require.Error(t, rErr, name)
+		stAfter, snapAfter := pg6CaptureStore(t, dbPath)
+		unchanged := snapBefore == snapAfter
+		retBJCS, _ := pg3JCS(t, retB)
+		retCadJCS, _ := pg3JCS(t, retCad)
+		bundleOut[name] = pg6BundleCase{
+			ReturnedBundleJCS:  retBJCS,
+			ReturnedCadenceJCS: retCadJCS,
+			StoreBefore:        &stBefore,
+			StoreAfter:         &stAfter,
+			StoreUnchanged:     &unchanged,
+			Err:                pg6ErrVal(rErr),
+		}
+	}
+
+	pinBundleRefusal("refuse_held_report_witness_coverage", heldDeal.dbPath, func() (map[string]any, map[string]any, error) {
+		b, rErr := heldDeal.session.dealReportBundleAt(ctx, heldDeal.events, heldReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle cov.json", true, repIDCov, "")
+		return b, nil, rErr
+	})
+
+	pinBundleRefusal("refuse_held_report_unknown", heldDeal.dbPath, func() (map[string]any, map[string]any, error) {
+		b, rErr := heldDeal.session.dealReportBundleAt(ctx, heldDeal.events, heldReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle unk.json", true, strings.Repeat("aa", 32), "")
+		return b, nil, rErr
+	})
 
 	// Refusal: missing checkpoint signing key.
 	noCPKey := pg6NewV0BookDeal(t, "nocpkey", "deal-66112233445566aa", dealRoleBuyer, false)
 	noCPKey.session.dp.Checkpoint.Signing = cli.Secret{}
-	_, err = noCPKey.session.dealReportBundle(ctx, noCPKey.events, buildDealReport(noCPKey.events, cli.ProfileRulesChecker{}), dealprofile.AudienceKeep, "verify", true, "")
-	bundleOut["refuse_missing_checkpoint_key"] = pg6BundleCase{Err: pg6ErrVal(err)}
+	pinBundleRefusal("refuse_missing_checkpoint_key", noCPKey.dbPath, func() (map[string]any, map[string]any, error) {
+		b, rErr := noCPKey.session.dealReportBundle(ctx, noCPKey.events, buildDealReport(noCPKey.events, cli.ProfileRulesChecker{}), dealprofile.AudienceKeep, "verify", true, "")
+		return b, nil, rErr
+	})
 
 	// Refusal: shared copy on deal holding outcome_note (while keep copy succeeds).
 	noteDeal := pg6NewV0BookDeal(t, "outcome-note", "deal-66112233445566bb", dealRoleBuyer, true,
@@ -786,8 +894,10 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	_, err = noteDeal.session.book.Checkpoint(ctx)
 	require.NoError(t, err)
 	noteReport := buildDealReport(noteDeal.events, cli.ProfileRulesChecker{})
-	_, err = noteDeal.session.dealReportBundle(ctx, noteDeal.events, noteReport, dealprofile.AudienceCounterparty, "verify", true, "")
-	bundleOut["refuse_shared_outcome_note"] = pg6BundleCase{Err: pg6ErrVal(err)}
+	pinBundleRefusal("refuse_shared_outcome_note", noteDeal.dbPath, func() (map[string]any, map[string]any, error) {
+		b, rErr := noteDeal.session.dealReportBundle(ctx, noteDeal.events, noteReport, dealprofile.AudienceCounterparty, "verify", true, "")
+		return b, nil, rErr
+	})
 	noteDeal.session.reportAt = pg6BaseTime.Add(5 * time.Minute)
 	bNoteKeep, err := noteDeal.session.dealReportBundle(ctx, noteDeal.events, noteReport, dealprofile.AudienceKeep, "verify", false, "")
 	require.NoError(t, err)
@@ -799,16 +909,26 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	// checkpoint or appending a report, leaving the SQLite store untouched).
 	mldsaDeal := pg6NewV0LegacyDeal(t, "mldsa-refuse", "deal-66112233445566cc", dealRoleBuyer, false)
 	mldsaDeal.session.identity = &emit.SigningIdentity{}
-	mldsaSnap := pg6SQLiteSnapshotHash(t, mldsaDeal.dbPath)
-	_, err = mldsaDeal.session.dealReportBundle(ctx, mldsaDeal.events, buildDealReport(mldsaDeal.events, cli.ProfileRulesChecker{}), dealprofile.AudienceKeep, "verify", true, "")
-	assert.Equal(t, mldsaSnap, pg6SQLiteSnapshotHash(t, mldsaDeal.dbPath), "ML-DSA refusal must happen before cutting a checkpoint or appending a report")
-	bundleOut["refuse_mldsa_seal_report"] = pg6BundleCase{Err: pg6ErrVal(err)}
+	pinBundleRefusal("refuse_mldsa_seal_report", mldsaDeal.dbPath, func() (map[string]any, map[string]any, error) {
+		b, rErr := mldsaDeal.session.dealReportBundle(ctx, mldsaDeal.events, buildDealReport(mldsaDeal.events, cli.ProfileRulesChecker{}), dealprofile.AudienceKeep, "verify", true, "")
+		return b, nil, rErr
+	})
 
-	// Refusal: s.shared=true with no checkpoint -> errNotCovered.
+	// Refusal: s.shared=true with no checkpoint -> errNotCovered (off-log book deal).
 	noCP := pg6NewV0BookDeal(t, "shared-nocp", "deal-66112233445566dd", dealRoleBuyer, true)
 	noCP.session.shared = true
-	_, _, err = noCP.session.dealAssemble(ctx, noCP.events, map[string]bool{})
-	bundleOut["refuse_shared_no_checkpoint"] = pg6BundleCase{Err: pg6ErrVal(err)}
+	pinBundleRefusal("refuse_shared_no_checkpoint", noCP.dbPath, func() (map[string]any, map[string]any, error) {
+		return noCP.session.dealAssemble(ctx, noCP.events, map[string]bool{})
+	})
+
+	// Point 9a (!s.shared branch of `!offLog && !s.shared` in dealAssemble):
+	// legacy (!offLog) deal with s.shared=true and no checkpoint yet must refuse
+	// with errNotCovered instead of calling cutCheckpoint.
+	legSharedNoCP := pg6NewV0LegacyDeal(t, "leg-shared-nocp", "deal-66112233445566f0", dealRoleBuyer, false)
+	legSharedNoCP.session.shared = true
+	pinBundleRefusal("refuse_legacy_shared_no_checkpoint", legSharedNoCP.dbPath, func() (map[string]any, map[string]any, error) {
+		return legSharedNoCP.session.dealAssemble(ctx, legSharedNoCP.events, map[string]bool{})
+	})
 
 	// Refusal: s.shared=true with checkpoint covering fewer steps than events -> errNotCovered.
 	uncov := pg6NewV0BookDeal(t, "shared-uncov", "deal-66112233445566ee", dealRoleBuyer, false)
@@ -824,19 +944,30 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	require.NoError(t, err)
 	uncov.events = append(uncov.events, sealedEvent{CapsuleID: rec2.RecordID, Digest: rec2.Header.PayloadCommitments[0], Sequence: rec2.Seq, Event: ev2})
 	uncov.session.shared = true
-	_, _, err = uncov.session.dealAssemble(ctx, uncov.events, map[string]bool{})
-	bundleOut["refuse_shared_uncovered_step"] = pg6BundleCase{Err: pg6ErrVal(err)}
+	pinBundleRefusal("refuse_shared_uncovered_step", uncov.dbPath, func() (map[string]any, map[string]any, error) {
+		return uncov.session.dealAssemble(ctx, uncov.events, map[string]bool{})
+	})
 
-	// Wall-clock check for dealReportExtension when s.reportAt.IsZero() on keep copy:
-	// verify it produces valid JSON and succeeds cleanly without panicking.
+	// Point 4: own report without a report time (s.reportAt.IsZero()) compares the WHOLE report,
+	// normalizing only the wall-clock lifecycle.as_of after validating it against [lo, hi].
 	buyer.session.reportAt = time.Time{}
+	loKeepWall := time.Now().UTC().Truncate(time.Second)
 	extWall, err := buyer.session.dealReportExtension(buyer.events, buyerReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle wall.json", dealPrivate{}, nil)
+	hiKeepWall := time.Now().UTC().Add(time.Second)
 	require.NoError(t, err)
-	// Verify the wall-clock fields (deadlines/lifecycle) are present while non-time fields match fixed-time run.
-	assert.Equal(t, extKeep["deal_id"], extWall["deal_id"])
-	assert.Equal(t, extKeep["steps"], extWall["steps"])
-	assert.Contains(t, extWall, "deadlines")
-	assert.Contains(t, extWall, "lifecycle")
+	lcWall, ok := extWall["lifecycle"].(map[string]any)
+	require.True(t, ok, "own report lifecycle must be an object")
+	asOfWall, ok := lcWall["as_of"].(string)
+	require.True(t, ok, "own report lifecycle.as_of must be a string")
+	pg6CheckRFC3339InWindow(t, asOfWall, loKeepWall, hiKeepWall)
+	openWall, ok := lcWall["open"].(map[string]any)
+	require.True(t, ok, "own report lifecycle.open must be an object")
+	openAsOf, ok := openWall["as_of"].(string)
+	require.True(t, ok, "own report lifecycle.open.as_of must be a string")
+	require.Equal(t, asOfWall, openAsOf, "lifecycle.open.as_of must match lifecycle.as_of")
+	lcWall["as_of"] = pg6WallPH
+	openWall["as_of"] = pg6WallPH
+	extOut["buyer_keep_zero_time"] = pg6JSONRes(t, extWall, nil)
 
 	// Also verify checkpoint.cose bytes decode cleanly for witDeal (unused import guard & structural check).
 	cpMap, ok := bWit["checkpoint"].(map[string]any)
@@ -853,7 +984,8 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 }
 
 func TestPinnedDealReport(t *testing.T) {
-	csRefuse := map[string]pg6ReportErr{}
+	pg6IsolateEnv(t)
+	csRefuse := map[string]*pg6ReportErr{}
 	for name, raw := range map[string]string{
 		"ok_resolved_and_not_independent": `{"extensions":[{"kind":"x-deal-v0","countersign":{"entries":[{"state":"resolved"},{"state":"not_independent"}]}}]}`,
 		"ok_other_kind_error_ignored":     `{"extensions":[{"kind":"x-deal-v1","countersign":{"error":"ignored"}}]}`,
@@ -862,11 +994,7 @@ func TestPinnedDealReport(t *testing.T) {
 		"err_invalid_second_entry":        `{"extensions":[{"kind":"x-deal-v0","countersign":{"entries":[{"state":"resolved"},{"state":"invalid","detail":"bad signature"}]}}]}`,
 		"err_invalid_json":                `{not-json`,
 	} {
-		if e := pg6ErrVal(pageCountersignRefusal([]byte(raw))); e != nil {
-			csRefuse[name] = *e
-		} else {
-			csRefuse[name] = pg6ReportErr{}
-		}
+		csRefuse[name] = pg6ErrVal(pageCountersignRefusal([]byte(raw)))
 	}
 
 	titles, reports := pg6PinnedDealPageTitleAndReport(t)

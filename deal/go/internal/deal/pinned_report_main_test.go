@@ -140,6 +140,7 @@ func pg6StatedChargeEmail(t *testing.T) *merchantEmail {
 }
 
 func TestPinnedDealReportMainDiffs(t *testing.T) {
+	pg6IsolateEnv(t)
 	ctx := t.Context()
 
 	// Diff 2 (#4048 013b24b87): legacy CLL !offLog dealAssemble cuts current-form checkpoint.

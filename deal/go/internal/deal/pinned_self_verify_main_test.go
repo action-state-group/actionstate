@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"testing/cryptotest"
 	"time"
@@ -123,13 +124,22 @@ func pg6BuildMLDSABundle(t *testing.T, label string) (bundleJSON []byte, coseKey
 }
 
 func TestPinnedSelfVerifyMain(t *testing.T) {
+	pg6IsolateEnv(t)
 	ctx := t.Context()
 	out := map[string]pg6ReportJSONResult{}
+
+	exePath, err := selfVerifyBinary()
+	require.NoError(t, err)
 
 	run := func(name string, callCtx context.Context, bundle []byte, proof *entryProof, dirPath string, extra []string) {
 		raw, err := selfVerifyReport(callCtx, bundle, proof, dirPath, extra)
 		if err != nil {
-			out[name] = pg6JSONRes(t, nil, err)
+			res := pg6JSONRes(t, raw, err)
+			if res.Err != nil {
+				res.Err.Text = strings.ReplaceAll(res.Err.Text, exePath, "<self-verify-binary>")
+				res.Err.Safe = strings.ReplaceAll(res.Err.Safe, exePath, "<self-verify-binary>")
+			}
+			out[name] = res
 			return
 		}
 		jcs, dig := pg3RawJCS(t, raw)
@@ -179,14 +189,26 @@ func TestPinnedSelfVerifyMain(t *testing.T) {
 	witDirAbs, err := filepath.Abs(filepath.Join(witDir, "witnesses.json"))
 	require.NoError(t, err)
 	run("v1_with_stamp_proof_and_witness_dir", ctx, v1KeepRaw, &proof, witDirAbs, nil)
+	// Point 9g (deal_v1_page.go:312 `if proof != nil && dirPath != ""`):
+	// passing only proof OR only dirPath must NOT forward --stamp-proof / --witness-directory.
+	run("v1_proof_without_dir_skips_stamp_flags", ctx, v1KeepRaw, &proof, "", nil)
+	run("v1_dir_without_proof_skips_stamp_flags", ctx, v1KeepRaw, nil, witDirAbs, nil)
 
 	// 5. ML-DSA-65 signed bundle: VALID with withPageKeys (--trusted-cose-key forwarded), INCOMPLETE without it.
 	mldsaBundleRaw, mldsaKeyHex := pg6BuildMLDSABundle(t, "self-verify")
 	run("mldsa_bundle_with_page_keys_valid", withPageKeys(ctx, []string{mldsaKeyHex}), mldsaBundleRaw, nil, "", nil)
 	run("mldsa_bundle_without_page_keys_incomplete", ctx, mldsaBundleRaw, nil, "", nil)
 
-	// 6. Refusal: non-JSON input yields capsulectl error envelope (no verdict/bundle_digest) -> error.
+	// 6. Refusal: non-JSON input yields error (no report) -> error.
 	run("refuse_invalid_json_no_report", ctx, []byte("{not-json"), nil, "", nil)
+
+	// 6b. Point 9g (deal_v1_page.go:345-346):
+	//   - NUL byte in exec arg makes cmd.Run() return syscall.EINVAL (non-*exec.ExitError, ctx.Err()==nil)
+	//     hitting line 345 true and line 346 "verify --bundle for the page: %w".
+	//   - --help makes cmd.Run() exit 0 (runErr==nil) with non-JSON stdout, hitting
+	//     line 345 false (`runErr != nil`) and line 348 "gave no report".
+	run("refuse_exec_non_exit_error_nul_arg", ctx, curBundleRaw, nil, "", []string{"\x00"})
+	run("refuse_zero_exit_non_json_help", ctx, curBundleRaw, nil, "", []string{"--help"})
 
 	// 7. Refusal: canceled context -> "verify --bundle for the page: context canceled".
 	canceledCtx, cancel := context.WithCancel(ctx)
