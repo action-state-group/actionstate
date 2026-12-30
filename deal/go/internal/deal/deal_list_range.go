@@ -28,6 +28,9 @@ type dealListRange struct {
 	// V1Note says how x-deal-v1 deals are listed in a range (v1RangeNote),
 	// when any is.
 	V1Note string `json:"x_deal_v1_note,omitempty"`
+	// V1Uncounted is what the note names as numbers, for a record a page
+	// draws; absent when nothing is uncounted.
+	V1Uncounted *v1Uncounted `json:"x_deal_v1_uncounted,omitempty"`
 	// What the agent says about it: "Your receipts" (capsule-cli#345).
 	cli.Narration
 }

@@ -352,22 +352,46 @@ func (s *dealSession) v1ReadableSteps(ctx context.Context, dealID string) (event
 	return events, unread, nil
 }
 
-// v1RangeNoteFor is v1RangeNote, naming the listed deals whose checks and
-// money could not be read.
+// v1Uncounted counts the listed x-deal-v1 deals a range cannot fully count.
+type v1Uncounted struct {
+	// SellerAmounts are the deals where the holder is the seller.
+	SellerAmounts   int `json:"seller_amounts"`
+	NotCheckpointed int `json:"not_checkpointed"`
+	// UnreadableSteps are the deals with a step that cannot be read here.
+	UnreadableSteps int `json:"unreadable_steps"`
+}
+
+func v1UncountedOf(v1 []dealListing) *v1Uncounted {
+	var u v1Uncounted
+	for _, l := range v1 {
+		if l.Role == dealRoleSeller {
+			u.SellerAmounts++
+		}
+		if l.State == v1ListNotCheckpointed {
+			u.NotCheckpointed++
+		}
+		if l.unread {
+			u.UnreadableSteps++
+		}
+	}
+	if u == (v1Uncounted{}) {
+		return nil
+	}
+	return &u
+}
+
+// v1RangeNoteFor is v1RangeNote, naming the listed deals whose steps cannot
+// all be read and saying how many are not yet checkpointed.
 func v1RangeNoteFor(v1 []dealListing) string {
+	note := v1RangeNote
+	if u := v1UncountedOf(v1); u != nil && u.NotCheckpointed > 0 {
+		note += fmt.Sprintf("; %d counted as open have records not yet checkpointed, so their state is not worked out: the next cadence tick covers them (about every 5m), then list again", u.NotCheckpointed)
+	}
 	var unread []string
-	pending := 0
 	for _, l := range v1 {
 		if l.unread {
 			unread = append(unread, l.DealID)
 		}
-		if l.State == v1ListNotCheckpointed {
-			pending++
-		}
-	}
-	note := v1RangeNote
-	if pending > 0 {
-		note += fmt.Sprintf("; %d counted as open have records not yet checkpointed, so their state is not worked out: the next cadence tick covers them (about every 5m), then list again", pending)
 	}
 	if len(unread) > 0 {
 		note += "; some steps of " + strings.Join(unread, ", ") + " cannot be read here, and what they record is not counted"

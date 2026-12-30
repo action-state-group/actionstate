@@ -328,6 +328,7 @@ func TestAV1ListRangeByABookRecord(t *testing.T) {
 	require.Equal(t, v1ListNotCheckpointed, in[h.dealID]["state"])
 	assert.NotContains(t, in[h.dealID], "say", "no line says a state that is not worked out")
 	assert.Contains(t, r["x_deal_v1_note"], "1 counted as open have records not yet checkpointed")
+	assert.Equal(t, map[string]any{"seller_amounts": float64(0), "not_checkpointed": float64(1), "unreadable_steps": float64(0)}, r["x_deal_v1_uncounted"])
 	for _, d := range r["disclosures"].([]any) {
 		assert.Equal(t, float64(0), d.(map[string]any)["recipients"])
 	}
@@ -428,6 +429,8 @@ func TestAV1PurchaseIsCountedInTheRange(t *testing.T) {
 	require.Equal(t, v1ListOpen, in[h.dealID]["state"])
 	assert.Contains(t, in[h.dealID]["say"], "lamp: open since")
 
+	assert.NotContains(t, r, "x_deal_v1_uncounted", "nothing is uncounted")
+
 	_, later := v1List(t, "--since", "2030-01-01")
 	assert.Equal(t, float64(0), later["totals"].(map[string]any)["deals"])
 }
@@ -485,4 +488,5 @@ func TestAV1ListCountsTheReadableStepsBesideAnUnreadableOne(t *testing.T) {
 	totals := r["totals"].(map[string]any)
 	assert.Equal(t, float64(1), totals["checks"].(map[string]any)["verdicts"].(map[string]any)["pass"], "%v", totals["checks"])
 	assert.Contains(t, r["x_deal_v1_note"], h.dealID+" cannot be read here")
+	assert.Equal(t, float64(1), r["x_deal_v1_uncounted"].(map[string]any)["unreadable_steps"])
 }
