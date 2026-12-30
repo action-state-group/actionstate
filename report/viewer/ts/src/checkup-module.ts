@@ -143,6 +143,14 @@ const ANOMALIES = [
   "unapproved_representation",
 ] as const;
 
+// What the range counted short, as the producer's `x_deal_v1_uncounted`
+// names it; in the order the page says it.
+const UNCOUNTED = [
+  "seller_amounts",
+  "not_checkpointed",
+  "unreadable_steps",
+] as const;
+
 export type Counts = Readonly<Record<string, number>>;
 
 export interface CheckupMoney {
@@ -183,6 +191,8 @@ export interface CheckupRecord {
     readonly rulesets: readonly CheckupRuleset[];
   };
   readonly anomalies?: Counts;
+  /** Deals the period could not fully count; absent when there are none. */
+  readonly uncounted?: Counts;
 }
 
 /**
@@ -312,6 +322,8 @@ export function readCheckupRecord(r: unknown): CheckupRecord | undefined {
     anomalies !== undefined &&
     (!complete(anomalies, ANOMALIES) || Number.isNaN(total(anomalies)))
   )
+    return undefined;
+  if (r["uncounted"] !== undefined && !complete(r["uncounted"], UNCOUNTED))
     return undefined;
   return r as unknown as CheckupRecord;
 }
@@ -510,6 +522,13 @@ export function renderCheckupModel(
   if (said.length > 0) head.append(el("p", "money", said.join(" ")));
   if (r.anomalies === undefined)
     head.append(el("p", "note", say("happened.unavailable")));
+  const short = UNCOUNTED.filter((k) => (r.uncounted?.[k] ?? 0) > 0);
+  if (short.length > 0) {
+    // One line a reason: the page composes no sentence of its own.
+    const list = el("ul", "note");
+    for (const k of short) list.append(el("li", "", say(`uncounted.${k}`)));
+    head.append(el("p", "note", say("uncounted.line")), list);
+  }
   top.append(head);
 
   // The one amber callout: differences on record.

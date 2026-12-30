@@ -1,0 +1,1 @@
+- The Checkup page says when a period's deals are not fully counted: it draws one sentence from the record's `uncounted` member (seller amounts, records not yet checkpointed, unreadable steps) when a count is above 0 (#732).

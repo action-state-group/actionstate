@@ -473,3 +473,69 @@ describe("the module's pins and words", () => {
     expect((executable as Obj)["carrier"]).toBe("module-slot");
   });
 });
+
+describe("what the period could not count (actionstate#732)", () => {
+  const counts = (o: Obj = {}) => ({
+    seller_amounts: 0,
+    not_checkpointed: 0,
+    unreadable_steps: 0,
+    ...o,
+  });
+  const drawn = (uncounted?: Obj) =>
+    draw({ ...RECORD, ...(uncounted && { uncounted }) });
+  const reasons = (uncounted?: Obj) =>
+    [...drawn(uncounted).L0.querySelectorAll("ul.note li")].map(
+      (li) => li.textContent,
+    );
+  const START = "Some deals aren't fully counted here:";
+
+  it.each([
+    [
+      "seller_amounts",
+      "Deals in the newer format where you're the seller: no amounts are counted, so a refund or fee you paid is missing.",
+    ],
+    [
+      "not_checkpointed",
+      "Deals with records not yet in a checkpoint: counted as open, but may already be finished.",
+    ],
+    [
+      "unreadable_steps",
+      "Deals with steps this computer can't read: any number here may be wrong.",
+    ],
+  ])("says %s alone", (member, reason) => {
+    expect(reasons(counts({ [member]: 1 }))).toEqual([reason]);
+  });
+
+  it("says only the reasons that apply", () => {
+    expect(drawn(counts({ not_checkpointed: 2 })).text).toContain(START);
+    expect(reasons(counts({ not_checkpointed: 2 }))).toEqual([
+      "Deals with records not yet in a checkpoint: counted as open, but may already be finished.",
+    ]);
+    expect(
+      reasons(
+        counts({
+          seller_amounts: 1,
+          not_checkpointed: 1,
+          unreadable_steps: 1,
+        }),
+      ),
+    ).toEqual([
+      "Deals in the newer format where you're the seller: no amounts are counted, so a refund or fee you paid is missing.",
+      "Deals with records not yet in a checkpoint: counted as open, but may already be finished.",
+      "Deals with steps this computer can't read: any number here may be wrong.",
+    ]);
+  });
+
+  it("says nothing when nothing is uncounted or the record names none", () => {
+    for (const uncounted of [counts(), undefined]) {
+      expect(drawn(uncounted).text).not.toContain(START);
+      expect(reasons(uncounted)).toEqual([]);
+    }
+  });
+
+  it("does not read a record with a count missing", () => {
+    expect(
+      readCheckupRecord({ ...RECORD, uncounted: { seller_amounts: 1 } }),
+    ).toBeUndefined();
+  });
+});
