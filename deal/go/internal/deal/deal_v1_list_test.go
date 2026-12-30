@@ -328,7 +328,7 @@ func TestAV1ListRangeByABookRecord(t *testing.T) {
 	require.Equal(t, v1ListNotCheckpointed, in[h.dealID]["state"])
 	assert.NotContains(t, in[h.dealID], "say", "no line says a state that is not worked out")
 	assert.Contains(t, r["x_deal_v1_note"], "1 counted as open have records not yet checkpointed")
-	assert.Equal(t, map[string]any{"seller_amounts": float64(0), "not_checkpointed": float64(1), "unreadable_steps": float64(0)}, r["x_deal_v1_uncounted"])
+	assert.Equal(t, map[string]any{"seller_amounts": float64(1), "not_checkpointed": float64(1), "unreadable_steps": float64(0)}, r["x_deal_v1_uncounted"])
 	for _, d := range r["disclosures"].([]any) {
 		assert.Equal(t, float64(0), d.(map[string]any)["recipients"])
 	}

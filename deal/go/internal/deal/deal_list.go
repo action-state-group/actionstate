@@ -173,7 +173,7 @@ func dealListCommand() *cobra.Command {
 			}
 			if len(v1) > 0 {
 				r.Deals, r.V1Note = mergeListings(r.Deals, v1), v1RangeNoteFor(v1)
-					r.V1Uncounted = v1UncountedOf(v1)
+				r.V1Uncounted = v1UncountedOf(v1)
 			}
 			if asJSON {
 				if err := s.fillReconcile(c.Context(), r.Deals, bounds.until); err != nil {
