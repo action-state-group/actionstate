@@ -59,6 +59,9 @@ type unshownPayment struct {
 	dealID, recordID string
 	missing          bool
 	at               time.Time
+	// sealedChanged is that the payment's sealed record was itself changed,
+	// which does not end with the total's period.
+	sealedChanged bool
 }
 
 // sealedDeal is what one deal's steps are worth to a later payment.
@@ -349,7 +352,7 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 		case !held:
 			u.missing = true
 		case r.err != nil:
-			u.missing = !r.changed
+			u.missing, u.sealedChanged = !r.changed, r.changed
 		case r.content == nil:
 			u.missing = true
 		default:
@@ -774,7 +777,7 @@ func (s *dealSession) totalsReadable(ctx context.Context) error {
 				fact := &dealapi.AlteredError{RecordID: u.recordID, Kind: dealapi.AlteredKind("act"), DealID: id, Missing: u.missing, Total: true}
 				// The stop ends by itself once the payment leaves the window
 				// the history covers; a plugin's own period is not known.
-				if !u.at.IsZero() && s.contract == nil {
+				if !u.at.IsZero() && s.contract == nil && !u.sealedChanged {
 					fact.Until = u.at.Add(window + 24*time.Hour).Local().Format("Jan 2, 2006")
 				}
 				return sealedRefusal(fact)
