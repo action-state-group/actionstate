@@ -32,7 +32,7 @@ var encodedMembers = map[string]*regexp.Regexp{
 	"completeness_certificate.body_digests[]":      encodedDigest, "completeness_certificate.range_root": encodedDigest,
 	"intent.verbatim_commitment": encodedDigest,
 	"prev.digest":                encodedDigest, "agreement_ref.digest": encodedDigest,
-	"materiality.digest":         encodedDigest, "materiality.label_commitment": encodedDigest,
+	"materiality.digest": encodedDigest, "materiality.label_commitment": encodedDigest,
 	"ids.domain": encodedDigest, "ids.name": encodedDigest, "ids.payee": encodedDigest,
 	"materiality_openings[].nonce": encodedDigest, "materiality_openings[].step": encodedDigest,
 	"journey[].step": encodedDigest, "steps[].step": encodedDigest, "steps[].capsule_id": encodedDigest,
@@ -46,9 +46,10 @@ var encodedKeys = map[string]bool{"disclosures": true, "memberships": true}
 var jsonScripts = regexp.MustCompile(`(?s)<script type="application/json"[^>]*>(.*?)</script>`)
 
 // dealIDWritten is the deal's id (random hex) as a whole string, alone or as
-// its book's id or one of its records' names.
+// its book's id or one of its records' names. A record number is at most
+// three digits here, one fewer than an account can have.
 func dealIDWritten(data []byte, dealID string) []byte {
-	whole := regexp.MustCompile(`(^|[^\\])"(?:deal/)?` + regexp.QuoteMeta(dealID) + `(?:/[0-9]+)?"`)
+	whole := regexp.MustCompile(`(^|[^\\])"(?:deal/)?` + regexp.QuoteMeta(dealID) + `(?:/[0-9]{1,3})?"`)
 	return whole.ReplaceAll(data, []byte(`${1}"~"`))
 }
 
