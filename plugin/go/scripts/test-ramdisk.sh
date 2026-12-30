@@ -64,6 +64,9 @@ def fake(table):
     return calls
 
 
+import contextlib, io
+
+
 def ejected(listed, table):
     calls = fake(table)
     run_tmp.devices = lambda _: listed
@@ -74,7 +77,10 @@ def ejected(listed, table):
     return [c[0] for c, _ in calls if c[0] in ("umount", "hdiutil")]
 
 
-assert ejected(["/dev/disk10"], "") == [], "another disk of the same size was ejected"
+said = io.StringIO()
+with contextlib.redirect_stderr(said):
+    assert ejected(["/dev/disk10"], "") == [], "another disk of the same size was ejected"
+assert "nothing ejected" in said.getvalue(), "a disk left alone was not reported"
 assert ejected(["/dev/disk9"], "/dev/disk9 on /Volumes/other (hfs, local)\n") == [], "a disk mounted elsewhere was ejected"
 assert ejected(["/dev/disk9"], "/dev/disk9 on /r/mnt (hfs, local)\n") == ["umount", "hdiutil"], "the run's disk was kept"
 assert ejected(["/dev/disk9"], "") == [], "a disk not mounted in the run's folder was ejected"
@@ -129,7 +135,20 @@ PY
 [[ "$out" == *"2.0 GiB of memory free, under 8"*$'\n'none ]] || fail "with little memory free, got: $out"
 [[ "$(disks)" == 0 ]] || fail "a disk was made with little memory free"
 
-out=$(ramdisk bash -c 'touch "$EB_TEST_TMPDIR/a" && mount | grep -c " on $EB_TEST_TMPDIR (hfs"')
+# With too little memory free right now no disk can be made, so the cases below have nothing to check.
+if ! python3 - "$runtmp" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("run_tmp", sys.argv[1])
+run_tmp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(run_tmp)
+sys.exit(run_tmp.free_memory() < run_tmp.MIN_FREE)
+PY
+then
+  printf 'test-ramdisk: fallback ok (too little memory free for the disk cases)\n'
+  exit 0
+fi
+
+out=$(ramdisk bash -c 'touch "${EB_TEST_TMPDIR:?no disk}/a" && mount | grep -c " on $EB_TEST_TMPDIR (hfs"')
 [[ "$out" == 1 ]] || fail "no file system of its own: $out"
 [[ "$(disks)" == 0 && -z "$(ls -A "$base")" ]] || fail "a finished run left its disk"
 
@@ -138,7 +157,7 @@ ramdisk bash -c 'exit 7' || st=$?
 ((st == 7)) || fail "with a disk, the command's status 7 came back as $st"
 
 # A second run sweeps while the first holds its disk, and leaves it.
-out=$(ramdisk bash -c 'export first=$EB_TEST_TMPDIR; touch "$first/mine"
+out=$(ramdisk bash -c 'export first=${EB_TEST_TMPDIR:?no disk}; touch "$first/mine"
   python3 "$1" ramdisk -- bash -c "[[ \$EB_TEST_TMPDIR != \$first && -f \$first/mine ]] &&
     mount | grep -q \" on \$EB_TEST_TMPDIR (hfs\" && echo two" && [[ -f "$first/mine" ]] && echo kept' _ "$runtmp")
 [[ "$out" == two$'\n'kept ]] || fail "a concurrent run did not get a disk of its own and leave the first: $out"

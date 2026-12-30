@@ -99,6 +99,7 @@ def eject(device, sectors, mnt):
     sectors and mounted at MNT. Anything else is left as it is; a disk of that size that is not at MNT is reported.
     Nothing is forced."""
     if device not in devices(sectors):
+        print(f"{device} is not a ram:// disk of {sectors} sectors: nothing ejected", file=sys.stderr)
         return
     table = subprocess.run(["mount"], capture_output=True, text=True, check=True).stdout.splitlines()
     if not any(line.startswith(f"{device} on {mnt} (") for line in table):
@@ -163,6 +164,8 @@ def sweep_disks(root):
                 device = recorded(folder)
                 if device:
                     eject(device, sectors, mnt)
+                else:
+                    print(f"{folder} records no device: nothing ejected", file=sys.stderr)
                 if os.path.lexists(mnt):
                     os.rmdir(mnt)  # empty once ejected; never a recursive removal of what is mounted
                 if os.path.lexists(os.path.join(folder, DEVICE)):
@@ -211,13 +214,13 @@ def ramdisk(command):
     try:
         if why is None:
             try:
-                free = free_memory()
-                if free < MIN_FREE:
-                    raise OSError(f"{free / 1024 ** 3:.1f} GiB of memory free, under {MIN_FREE // 1024 ** 3}")
                 # A short path: a test's socket name must fit in 104 bytes under it.
                 root = env.get("CAPSULE_TEST_RAMDISK_ROOT") or f"/tmp/eb-ramdisk-{os.getuid()}"
                 os.makedirs(root, mode=0o700, exist_ok=True)
-                sweep_disks(root)
+                sweep_disks(root)  # first: a killed run's disk holds memory this run may need
+                free = free_memory()
+                if free < MIN_FREE:
+                    raise OSError(f"{free / 1024 ** 3:.1f} GiB of memory free, under {MIN_FREE // 1024 ** 3}")
                 folder = tempfile.mkdtemp(prefix="r.", dir=root)
                 sectors = SECTORS - random.SystemRandom().randrange(SPREAD)
                 new = os.path.join(folder, ".lease.new")
