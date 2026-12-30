@@ -6,8 +6,6 @@ countersignature it says:
 
 > Not countersigned: no third party has signed this copy.
 
-That is the honest value for every receipt today.
-
 ## What a countersignature is here
 
 A countersignature is a signature by another party over the digest of one
