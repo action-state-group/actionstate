@@ -1493,16 +1493,20 @@ def ard_set_card_rule(require_new_card: bool) -> None:
     if SCENARIO == "b":  # scenario B pays a negotiated deal, which asks for no new card
         raise Said("This run has no strict History card rule, so nothing was changed.")
     s = session()
-    if not s.pay_lock.acquire(timeout=LIMIT_LOCK_WAIT_S):
-        raise RuntimeError("Another step is still running or waiting for your answer, so your rule was not changed.")
+    held = []  # every lock a purchase is made under, so none runs while her rule is being set
     try:
+        for lock in (s.pay_lock, _ucp_lock, _acp_lock):
+            if not lock.acquire(timeout=LIMIT_LOCK_WAIT_S):
+                raise RuntimeError("Another step is still running or waiting for your answer, so your rule was not changed.")
+            held.append(lock)
         title, text, yes = screens.card_rule_question(require_new_card)
         how = "yes" if gate_off() else dialog_answer(title, text, yes)
         if how == "yes":
             limits.seal_card_rule(s.maya, require_new_card, dialog_text(f"{title}\n{text}") + typed_note() + f"\nAnswer: {yes}")
         print(screens.card_rule_line(limits.card_rule(s.maya)))
     finally:
-        s.pay_lock.release()
+        for lock in reversed(held):
+            lock.release()
 
 
 @_tool("maya")
@@ -1710,9 +1714,9 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     their yes no mandate is signed and nothing is ordered. An offer is ordered once per search: to order again, search again.
     Report the lines this prints as they are; they say the sellers are demo sellers and the payment is simulated."""
     global _ucp_found
-    _refuse_under_card_rule(ucp_demo.NOTE)
     key = _seller_key(seller)
     with _ucp_lock:  # one purchase at a time, and none twice from one search
+        _refuse_under_card_rule(ucp_demo.NOTE)  # under the lock: she may have set the rule while this call waited
         mine = [f for f in _ucp_found if f.offer.seller == key]
         if not mine:
             if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
@@ -1834,9 +1838,9 @@ def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     search: to order again, search again. Report the lines this prints as they are; they say the sellers are demo sellers, the payment
     is simulated, and that ACP carries no signed approval."""
     global _acp_found
-    _refuse_under_card_rule(acp_demo.NOTE)
     key = _seller_key(seller)
     with _acp_lock:  # one purchase at a time, and none twice from one search
+        _refuse_under_card_rule(acp_demo.NOTE)  # under the lock: she may have set the rule while this call waited
         mine = [f for f in _acp_found if f.offer.seller == key]
         if not mine:
             if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out

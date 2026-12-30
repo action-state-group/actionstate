@@ -2,8 +2,10 @@
 """The evidence request before buying (actionstate#2036), over real books: what Maya asks, what a seller's ``deal
 respond`` says, and what she accepts."""
 import json
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -331,3 +333,34 @@ def test_the_wait_is_said_before_it_starts(monkeypatch, answer, asked):
             ds._fresh_card(s, "alder", "0" * 64, datetime.now(timezone.utc))
     assert seen[0].startswith("Your strict rule asks for a History card") and "up to 2.5 minutes" in seen[0]
     assert ("asked the seller" in seen) is asked
+
+
+@pytest.mark.parametrize("lock", ["_ucp_lock", "_acp_lock"])
+def test_the_rule_is_not_changed_while_a_product_list_purchase_runs(tmp_path, monkeypatch, lock):
+    import desktop_server as ds
+
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    monkeypatch.setattr(ds, "session", lambda: SimpleNamespace(maya=maya, pay_lock=threading.Lock()))
+    monkeypatch.setattr(ds, "LIMIT_LOCK_WAIT_S", 0.05)
+    monkeypatch.setattr(ds, "gate_off", lambda: True)
+    with getattr(ds, lock):
+        assert "your rule was not changed" in ds.ard_set_card_rule(True)
+    assert limits.card_rule(maya) is False
+    ds.ard_set_card_rule(True)
+    assert limits.card_rule(maya) is True
+
+
+@pytest.mark.parametrize("buy, lock", [("ard_ucp_buy", "_ucp_lock"), ("ard_acp_buy", "_acp_lock")])
+def test_a_purchase_that_waited_sees_the_rule_set_meanwhile(monkeypatch, buy, lock):
+    import desktop_server as ds
+
+    seen = []
+
+    def refuse(note):
+        seen.append(getattr(ds, lock).locked())
+        raise ds.Said("refused under the rule")
+
+    monkeypatch.setattr(ds, "_refuse_under_card_rule", refuse)
+    monkeypatch.setattr(ds, "session", lambda: SimpleNamespace(maya=None))
+    assert "refused under the rule" in getattr(ds, buy)("alder")
+    assert seen == [True]
