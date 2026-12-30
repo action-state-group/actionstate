@@ -332,7 +332,7 @@ const v1RangeNote = "A deal counts if any of its records falls in this period. I
 const (
 	v1RangeOlder               = "Deals in the older format are shown as they stood at the end of the period."
 	v1RangeSeller              = "Amounts are left out for deals where you are the seller."
-	v1RangeSellerWithOlder     = "Amounts are left out for newer-format deals where you are the seller."
+	v1RangeSellerWithOlder     = "Amounts are left out for deals in the newer format where you are the seller."
 	v1RangeNotCheckpointedOne  = "1 deal is counted as open, but may already be finished: its newest records aren't in a checkpoint yet. List again after the next checkpoint."
 	v1RangeNotCheckpointedMany = "%d deals are counted as open, but may already be finished: their newest records aren't in a checkpoint yet. List again after the next checkpoint."
 	v1RangeUnread              = "Some steps of %s can't be read on this computer, so what they record isn't counted."
