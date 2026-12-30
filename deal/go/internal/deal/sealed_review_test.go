@@ -73,25 +73,38 @@ func TestASettledPaymentIsNotReadAsFailed(t *testing.T) {
 }
 
 // Run again after --sent, a payment whose step lost its opening may already
-// have left, and is never said not to have been made.
+// have left, and is never said not to have been made. With no send counted as
+// in flight, the record of the payment sent is what is said.
 func TestASentPaymentIsNeverSaidNotMade(t *testing.T) {
-	for name, edit := range map[string]func(t *testing.T, h *handshakeV1){
-		"its opening lost": func(t *testing.T, h *handshakeV1) {
+	for said, edit := range map[string]func(t *testing.T, h *handshakeV1){
+		"The payment may already have been made": func(t *testing.T, h *handshakeV1) {
 			execStore(t, `UPDATE deal_v1_events SET local=json_remove(local,'$.nonces.sent') WHERE deal_id=? AND kind='act'`, h.dealID)
 		},
-		"its send too": func(t *testing.T, h *handshakeV1) {
+		"A payment of this deal is recorded as sent. Don't pay again.": func(t *testing.T, h *handshakeV1) {
 			execStore(t, `UPDATE deal_v1_events SET local=json_remove(local,'$.nonces.sent') WHERE deal_id=? AND kind='act'`, h.dealID)
 			execStore(t, `DELETE FROM deal_v1_sends WHERE deal_id=?`, h.dealID)
 		},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(said, func(t *testing.T) {
 			h, _, _, check := sentOnce(t)
 			edit(t, h)
 			msg := dealErr(t, append([]string{"settle", "--deal", h.dealID, "--check", check, "--sent"}, kettleRef...)...)
-			assert.Contains(t, msg, "The payment may already have been made")
+			assert.Contains(t, msg, said)
 			assert.NotContains(t, msg, "was not made")
 		})
 	}
+}
+
+// Once the payment's result is recorded none is in flight: the payment is said
+// to be recorded, and neither that it may have been made nor that it was not.
+func TestARecordedPaymentIsSaidRecorded(t *testing.T) {
+	h, _, _, check := sentOnce(t)
+	dealRun(t, append([]string{"settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--payment-ref", "A-1001", "--out", filepath.Join(t.TempDir(), "leg.json")}, kettleRef...)...)
+	execStore(t, `UPDATE deal_v1_events SET local=json_remove(local,'$.nonces.sent') WHERE deal_id=? AND kind='act'`, h.dealID)
+	msg := dealErr(t, "check", "--deal", h.dealID, "--input", writeJSON(t, cardPay))
+	assert.Contains(t, msg, "A payment of this deal is recorded as sent. Don't pay again. Check your bank or card first.")
+	assert.NotContains(t, msg, "may already have been made")
+	assert.NotContains(t, msg, "was not made")
 }
 
 // The same where it is another deal's payment that cannot be shown.

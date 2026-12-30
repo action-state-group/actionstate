@@ -342,9 +342,9 @@ func TestAChangedPaymentRecordStopsInTheTotalsWords(t *testing.T) {
 	for _, args := range [][]string{pay, send} {
 		msg := run(args...)
 		assert.Contains(t, msg, "in deal "+h.dealID+" no longer match what was sealed.", "%v", args)
-		assert.Contains(t, msg, totalStop, "%v", args)
+		assert.Contains(t, msg, "your running total includes that deal", "%v", args)
 		// A changed sealed record does not age out, so no date is given.
-		assert.True(t, strings.HasSuffix(msg, "count toward this total"+totalTail), msg)
+		assert.True(t, strings.HasSuffix(msg, "can't make payments while that is so"+totalTail), msg)
 	}
 	assert.NotContains(t, run(append([]string{"settle", "--deal", second, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "s.json")}, ref...)...), "was not made")
 	unpinChecker(t)

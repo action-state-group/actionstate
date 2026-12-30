@@ -25,6 +25,9 @@ type AlteredError struct {
 	// reference given with a result, which is kept nowhere else.
 	Recording bool
 	Reference string
+	// Recorded is that a payment of the deal is recorded as sent and none is
+	// in flight, so the message says that.
+	Recorded bool
 	// SealedChanged, on a deal's own altered record, is that a sealed record on
 	// this computer was itself changed, which stops payments on every deal.
 	SealedChanged bool
@@ -58,6 +61,18 @@ func (e *AlteredError) sentence() string {
 		}
 		return fmt.Sprintf("The contents of record %s%s no longer match what was sealed. %s", e.RecordID, where, then)
 	}
+	if e.Recorded {
+		first := "The contents of record %s (%s) in deal %s no longer match what was sealed."
+		if e.Missing {
+			first = "Record %s (%s) in deal %s is missing or can't be read on this computer."
+		}
+		others := ""
+		if e.SealedChanged {
+			others = " Until this is fixed, your agent can't pay on your other deals either."
+		}
+		return fmt.Sprintf(first+" A payment of this deal is recorded as sent. Don't pay again. Check your bank or card first.%s",
+			e.RecordID, e.Kind, e.DealID, others)
+	}
 	if e.Missing && e.Recording {
 		return fmt.Sprintf("Record %s (%s) in deal %s is missing or can't be read on this computer. "+
 			"The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first.",
@@ -74,9 +89,13 @@ func (e *AlteredError) sentence() string {
 		if e.Until != "" {
 			until = " until " + e.Until
 		}
+		stopped := "payments that count toward this total" + until
+		if e.SealedChanged {
+			stopped = "payments while that is so"
+		}
 		return fmt.Sprintf(first+"This payment was not made: your running total includes that deal, and its amount can't be read. "+
-			"Nothing can repair this record yet, so your agent can't make payments that count toward this total%s. "+
-			"Keep the deal folder as it is. You can still pay yourself, but this check won't cover it.", e.RecordID, e.Kind, e.DealID, until)
+			"Nothing can repair this record yet, so your agent can't make %s. "+
+			"Keep the deal folder as it is. You can still pay yourself, but this check won't cover it.", e.RecordID, e.Kind, e.DealID, stopped)
 	}
 	if e.Missing {
 		seller := e.Seller

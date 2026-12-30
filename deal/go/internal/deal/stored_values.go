@@ -192,7 +192,14 @@ func (s *dealSession) changedInTotal(ctx context.Context, dealID string) error {
 	if sent, err := s.paymentInFlight(ctx, dealID); err != nil || sent {
 		return err
 	}
-	return s.totalsReadable(ctx)
+	err := s.totalsReadable(ctx)
+	var refusal *alteredRefusal
+	if errors.As(err, &refusal) && refusal.fact.Total {
+		// The changed record stops every payment, not only this total's.
+		refusal.fact.SealedChanged, refusal.fact.Until = true, ""
+		return sealedRefusal(refusal.fact)
+	}
+	return err
 }
 
 // verifiedEvents is dealID's steps, held to the sealed records. Where a
@@ -201,7 +208,7 @@ func (s *dealSession) changedInTotal(ctx context.Context, dealID string) error {
 func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]sealedEvent, error) {
 	events, err := s.appendedEvents(ctx, dealID)
 	var fact *dealapi.AlteredError
-	if errors.As(err, &fact) && !fact.Total && !fact.Recording && fact.Kind == dealapi.AlteredKind("act") {
+	if errors.As(err, &fact) && !fact.Total && !fact.Recording && !fact.Recorded && fact.Kind == dealapi.AlteredKind("act") {
 		total := s.totalsReadable(ctx)
 		if total != nil {
 			return nil, total
@@ -216,17 +223,12 @@ func (s *dealSession) appendedEvents(ctx context.Context, dealID string) ([]seal
 	for appended := false; ; appended = true {
 		events, unappended, err := s.verifyRead(ctx, dealID)
 		// While a payment of the deal is in flight, the money may have left: no
-		// refusal says it was not paid.
+		// refusal says it was not paid. A payment record that no longer matches,
+		// with none in flight, is of a payment made where one is recorded.
 		var refusal *alteredRefusal
 		act := errors.As(err, &refusal) && refusal.fact.Kind == dealapi.AlteredKind("act")
 		if errors.As(err, &refusal) && (refusal.fact.Missing || refusal.fact.Elsewhere || act) {
-			// A payment record that no longer matches is of a payment made,
-			// recorded or not.
-			left := s.paymentInFlight
-			if act {
-				left = s.paymentLeft
-			}
-			sent, serr := left(ctx, dealID)
+			sent, serr := s.paymentInFlight(ctx, dealID)
 			if serr != nil {
 				return nil, serr
 			}
@@ -235,6 +237,16 @@ func (s *dealSession) appendedEvents(ctx context.Context, dealID string) ([]seal
 				// those are the words that say it may have been made.
 				refusal.fact.Missing, refusal.fact.Recording = true, true
 				return nil, sealedRefusal(refusal.fact)
+			}
+			if act {
+				recorded, rerr := s.paymentLeft(ctx, dealID)
+				if rerr != nil {
+					return nil, rerr
+				}
+				if recorded {
+					refusal.fact.Recorded = true
+					return nil, sealedRefusal(refusal.fact)
+				}
 			}
 		}
 		if err != nil || !unappended {
