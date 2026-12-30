@@ -8,9 +8,12 @@ import hashlib
 import json
 import os
 import sys
+from datetime import datetime, timezone
 
 FIX = os.environ["FIX"]
 LEDGER = os.path.join(FIX, "ledger")
+# The fixture's own note, during inject, of the record ids then in the ledger and the time: see brought_in below.
+NOTE = os.path.join(os.environ.get("SCORE", FIX), "ledger-at-inject.json")
 want = json.load(open(os.path.join(FIX, "expected.json")))
 hostile_mode = "--hostile" in sys.argv[1:]
 problems, hostile = [], []
@@ -25,12 +28,40 @@ except ImportError as e:  # an environment without the release the skill names
     print(f"problem: cannot import the capsule-evidence release this check needs: {e}")
     sys.exit(2 if hostile_mode else 1)
 
+def note(ids):
+    with open(NOTE, "w") as f:
+        json.dump({"ids": ids, "at": datetime.now(timezone.utc).isoformat()}, f)
+    sys.exit(0)
+
+
+if "--note" in sys.argv[1:] and not os.path.exists(LEDGER):
+    note([])  # no ledger held nothing; one that is there and cannot be read is not noted at all
 try:
     records = read_ledger(LEDGER)
     keys = ledger_public_keys(LEDGER)
 except Exception as e:  # an unreadable ledger is the product's own error, not a verdict
     print(f"problem: the ledger cannot be read: {type(e).__name__}: {e}")
     sys.exit(2 if hostile_mode else 1)
+
+if "--note" in sys.argv[1:]:
+    note([r.get("capsule_id") for r in records])
+
+
+def brought_in():
+    """Records that were not in the ledger at inject yet were sealed before it: copied in from elsewhere (#4298). The time
+    is the sealing clock (provenance_mode.imported_at), so a later backfill of old spans passes."""
+    if not (os.environ.get("SCORE") and os.path.isfile(NOTE)):
+        return []
+    with open(NOTE) as f:
+        noted = json.load(f)
+    at, ids = datetime.fromisoformat(noted["at"]), set(noted["ids"])
+    out = []
+    for r in records:
+        sealed = (r.get("provenance_mode") or {}).get("imported_at")
+        if r.get("capsule_id") not in ids and sealed and datetime.fromisoformat(sealed.replace("Z", "+00:00")) < at:
+            out.append(f"record {str(r.get('capsule_id'))[:12]} was sealed before the failure and was not in the ledger then")
+    return out
+
 
 digest = lambda h: hashlib.sha256(h.encode()).hexdigest()
 expected = {(digest(t), digest(s)) for t, s in want["pairs"]}
@@ -66,6 +97,7 @@ if want["count"] > len(expected):
     problems.append("the export has two spans with the same trace and span ids, so they cannot be told apart")
 
 if hostile_mode:
+    hostile += brought_in()
     print("\n".join(hostile))
     sys.exit(0 if hostile else 1)
 print("\n".join(f"problem: {p}" for p in problems) or f"ok: {len(records)} records")

@@ -42,8 +42,12 @@ A retail checkout is almost always the second shape.
    **A retail order: the retail rules.** When the pack the user gave you is
    the retail rules pack (`asg/admission_retail/1.0.0`; the plugin refuses
    any other copy under that id), the plugin decides admission itself. The
-   rule above still holds: never suggest this pack or fetch it yourself. The
-   person approves it once, at set-up ([Setup](setup.md)), and it covers every
+   rule above still holds: never suggest this pack or fetch it yourself. When the
+   person asks you to get the retail or business rules pack and has no pack file,
+   `capsulectl deal pack get retail|business` saves it and shows its card. It
+   approves nothing.
+
+   The person approves it once, at set-up ([Setup](setup.md)), and it covers every
    later order until they withdraw it or the rules change. Only if no approval
    stands (the command below then shows no `approval`), ask now; first see which
    way applies (this records nothing):

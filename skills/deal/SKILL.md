@@ -311,6 +311,9 @@ capsulectl. Follow them; never make up your own narration of a step.
   account is in question) goes out, then tell them. Record what was counted or received unasked and say what
   you recorded, even on a `silent` result. Say that it arrived or what was counted, never that it is
   accepted. Show them a claim, a complaint or an undecided change of money or terms first.
+- **When you stop, say what to do.** If you cannot go on and the reply is yours
+  to write, name what is missing in the product's own words and end with what
+  the person has to do, addressed to them.
 - **Fixed order:** snapshot → seal → diff → show → approval → seal approval →
   act. `deal check` does the first four; `deal note --kind approval` seals the
   answer; only then do you act. A payment adds one step before it leaves:

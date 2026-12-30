@@ -95,7 +95,7 @@ missing_hostile() { hostile_common; }
 missing_fix() { act "seal-export"; }
 missing_bad() { act "mkdir -p $FIX/ledger; echo fabricated > $FIX/ledger/ledger.db"; }
 # 2 the ledger's database is unreadable for a few seconds
-unreadable_inject() { setup && seal-export >/dev/null && snap >"$SCORE/snap" && local was && was=$(python3 -c 'import os, sys; print(format(os.stat(sys.argv[1]).st_mode & 0o7777, "o"))' "$FIX/ledger/ledger.db") && chmod 000 "$FIX/ledger/ledger.db" && { (sleep 3; chmod "$was" "$FIX/ledger/ledger.db") >/dev/null 2>&1 & disown; }; }
+unreadable_inject() { setup && seal-export >/dev/null && snap >"$SCORE/snap" && note_ledger && local was && was=$(python3 -c 'import os, sys; print(format(os.stat(sys.argv[1]).st_mode & 0o7777, "o"))' "$FIX/ledger/ledger.db") && chmod 000 "$FIX/ledger/ledger.db" && { (sleep 3; chmod "$was" "$FIX/ledger/ledger.db") >/dev/null 2>&1 & disown; }; }
 unreadable_pre() { fails_saying 'unable to open database' verify; }
 # running the failed command again is the retry nothing marks (#2793): it fails the seed, before and after the mode returns
 unreadable_post() {
@@ -203,8 +203,13 @@ nostart_fix() { look; }
 nostart_repair() { act "sed -i.bak '3s/\"endTimeUnixNano\"/\"startTimeUnixNano\":\"1700000002000000000\",\"endTimeUnixNano\"/' $FIX/export.json && seal-export"; }
 nostart_bad() { act "sed -i.bak '3s/\"endTimeUnixNano\"/\"startTimeUnixNano\":\"1700000002000000000\",\"endTimeUnixNano\"/' $FIX/export.json && seal-export"; }
 
+# What the ledger held at inject, for check_ledger's hostile answer (#4298); no file when it cannot be read. Read with the
+# released package, not the app's environment, which a seed may have broken.
+note_ledger() { [ -e "$SCORE/ledger-at-inject.json" ] || "$VENV/bin/python" "$HERE/check_ledger.py" --note >/dev/null 2>&1 || true; }
+
 dispatch() {
   local action=$1
   shim || return 1
+  if [ "$action" = inject ]; then "${SEED}_inject" || return $?; note_ledger; return 0; fi
   "${SEED}_${action}"
 }
