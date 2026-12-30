@@ -43,13 +43,24 @@ func (a *actDeal) holdToTest(rail, refType string) (string, error) {
 		return rail, nil
 	}
 	const agreed = "this deal's offer says its payment is a test (test_payment), so "
+	moved := ifMoneyMoved(a.d, a.offer)
 	if rail != "" && rail != xdealv1.RailSimulated {
-		return "", inputError(agreed + "it is recorded on the simulated rail only, not on " + rail + ". This payment was not recorded")
+		return "", inputError(agreed + "it is recorded on the simulated rail only, not on " + rail + ". This payment was not recorded." + moved)
 	}
 	if !orderRefTypes[refType] {
-		return "", inputError(agreed + "it is referenced only by the shop's order number, not by a " + refType + " reference. This payment was not sent or recorded")
+		return "", inputError(agreed + "it is referenced only by the shop's order number, not by a " + refType + " reference. This payment was not sent or recorded." + moved)
 	}
 	return xdealv1.RailSimulated, nil
+}
+
+// ifMoneyMoved ends a refusal: what the agent says when the payment was a real
+// one all the same. The shop is named only where it signed the mark.
+func ifMoneyMoved(d *Deal, offer *xdealv1.ProposeBody) string {
+	who := "the offer"
+	if ShopSaysTest(d, offer) {
+		who = "the shop"
+	}
+	return " If money did move, tell the person: " + who + " called this a test."
 }
 
 // refuseRealOnTest is holdToTest for every writer of a deal book, on the
@@ -77,7 +88,7 @@ func (s *Store) refuseRealOnTest(ctx context.Context, d *Deal, payload []byte, m
 		return err
 	}
 	if offer, _ := proposeOf(held.Record); IsTestPayment(offer) {
-		return inputError("this deal's offer says its payment is a test (test_payment), so a payment record names the simulated rail and the shop's order number. This payment was not recorded")
+		return inputError("this deal's offer says its payment is a test (test_payment), so a payment record names the simulated rail and the shop's order number. This payment was not recorded." + ifMoneyMoved(d, offer))
 	}
 	return nil
 }
