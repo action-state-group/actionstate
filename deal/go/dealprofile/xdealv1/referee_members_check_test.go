@@ -104,6 +104,8 @@ func TestOfferDigestsAreComparedInKnownPlaces(t *testing.T) {
 		// The offer of the holder's own copy, which verifying the copy paired.
 		"deal_v1_report.go": 1,
 		// Whether an agreement cites any offer at all: not a pairing.
-		"rules_checker.go": 1,
+		"rules_checker.go": 1, "open.go": 1,
+		// The key of the agreement the deal already holds as the other side's.
+		"deal_admission.go": 1,
 	}, got)
 }
