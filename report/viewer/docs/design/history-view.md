@@ -738,7 +738,7 @@ holder's own book does not carry.
   SH §5.4: disputes on the holder's counted deals that the holder key did not
   raise, each outcome what the resolution found for the holder) in one line,
   read from the card and never computed: "Disputes received from other parties,
-  across all counted deals: 1 (1 ruled against Kestrel Print)." Each outcome
+  across all counted deals: 1 (1 ruled against Kestrelwick Badge Works)." Each outcome
   the tally counts follows in the parentheses, only when it is not zero, the
   adverse one first: ruled against, still open, ruled for, split, no finding,
   withdrawn; with no name for the holder it says "them". The line names no deal
@@ -1006,7 +1006,7 @@ history"; the closing line; the zone line.
   tier", "1,000 sat tier", "$10 tier", "100 msat tier") with the band in its tip, and is sent instead of the row's
   `amount`, never beside it. An owner row carries its exact `amount`, or the band's floor with `amount_is_floor: true` where the book holds only the band; `value_band` is for pages other people see
   (Sherlock2, #713 step 8). A row's optional `counterparty` is the other side's display name, or its key reference where it
-  has none: it is drawn on the row's first line ("Sold · Alder Print Co. · <time>"), only on the owner's own page, never on a
+  has none: it is drawn on the row's first line ("Sold · Aldermoss Badge Works · <time>"), only on the owner's own page, never on a
   sample row, and the shareable card made from the page never carries it (a page that is not the owner's refuses the member,
   like the other owner-only ones above).
 - **Deals**: rows that are `ruled_not_met` first and marked red, then those that
