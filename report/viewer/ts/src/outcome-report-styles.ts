@@ -326,7 +326,6 @@ ${S} .oi table.rules td.n .nof{white-space: nowrap;}
   ${S} tr.rule td[data-column] :is(.convs, .conv-row, details, .cv-ev-body, .cv-ev-body > *){min-width: 0; max-width: 100%; box-sizing: border-box;}
   ${S} tr.rule td[data-column] .conv-row{flex-wrap: wrap; overflow-wrap: anywhere;}
   ${S} tr.rule td.desc .pill, ${S} tr.rule td.desc .tier{display: none;}
-  ${S} .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
   ${S} .oi .ccounts{gap: 0 8px; font-size: 11px;}
   ${S} details.lv2.conv > summary.conv-h{padding: 6px 10px; gap: 4px 8px;}
   /* The conversations table's counts ("48 of 50") stay whole inside the page. */

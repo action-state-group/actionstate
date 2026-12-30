@@ -46,9 +46,10 @@ imported on the report page; with any sale that states neither, the Result carri
 names those sales in x-pack.provenance_unknown), plus two document members: `x-pack` (the pack's id, version, definition
 digest and each row's digest) and, on a rehearsal, `x-rehearsal: true`. The page
 carries result.json's exact bytes in a <script type="application/json">, and
-states their SHA-256 beside them; `terms verify` checks the page against itself
+states their SHA-256 beside them, with a link that saves those bytes; `terms verify` checks the page against itself
 offline.
 """
+import base64
 import pathlib as _pl, sys as _sys
 _sibling_dirs = ('..', '../../judge', '../evaluators',)  # code folders this module imports from; one flat import namespace
 for _rel in _sibling_dirs:
@@ -358,7 +359,9 @@ IMPORTED = ("Imported: the records behind this result were all backfilled after 
 IMPORTED_BEFORE = "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time."
 
 
-def page_html(result, raw, imported_text=IMPORTED):
+def page_html(result, raw, imported_text=IMPORTED, saveable=True):
+    """`saveable=False` draws the page released versions wrote, with no way to save the record: `terms verify`
+    accepts such a page too."""
     pack = result["x-pack"]
     met, total = came_through(result)
     table = by_deal(result)
@@ -377,6 +380,14 @@ def page_html(result, raw, imported_text=IMPORTED):
               if rehearsal else "")
     digest = hashlib.sha256(raw).hexdigest()
     imported = f'<p id="imported" class="stamp">{imported_text}</p>\n' if backfill_only(result) else ""
+    if saveable:
+        saved = base64.b64encode(raw).decode()
+        record_line = (f'The record this page carries is the same bytes as <code>result.json</code>; its SHA-256 is '
+                       f'<code id="result-digest">{digest}</code>. <a id="save-record" download="result.json" '
+                       f'href="data:application/json;base64,{saved}">Save the record</a>.</p>')
+    else:
+        record_line = (f'The record below is the same bytes as <code>result.json</code>; its SHA-256 is '
+                       f'<code id="result-digest">{digest}</code>.</p>')
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(result['view']['title'])}</title>
@@ -390,7 +401,7 @@ code{{overflow-wrap:anywhere}}</style></head><body>
 {imported}<table><tr><th>Term</th><th>{wording_base.title('met')}</th><th>{wording_base.title('not_met')}</th><th>{wording_base.title('not_evaluable')}</th></tr>{cells}</table>
 <h2>{wording_base.title('not_met')}</h2><ul>{missed}</ul>
 <p>Pack digest <code id="pack-digest">{pack['definition_digest']}</code><br>
-The record below is the same bytes as <code>result.json</code>; its SHA-256 is <code id="result-digest">{digest}</code>.</p>
+{record_line}
 <script type="application/json" id="terms-result" data-sha256="{digest}" data-rehearsal="{str(rehearsal).lower()}" data-pack-digest="{pack['definition_digest']}">{raw.decode()}</script>
 </body></html>
 """
@@ -750,7 +761,8 @@ def cmd_verify(args):
     except (ValueError, KeyError, TypeError, AttributeError, result_v0.RollupError) as e:
         return out({"verified": False, "issues": issues + [f"the embedded record is not a Result: {e}"]}, 1)
     try:
-        edited = not issues and text not in (page_html(result, raw), page_html(result, raw, IMPORTED_BEFORE))
+        edited = not issues and text != page_html(result, raw) and text not in (
+            page_html(result, raw, sentence, saveable=False) for sentence in (IMPORTED, IMPORTED_BEFORE))
     except (KeyError, TypeError, AttributeError):
         return out({"verified": False, "issues": issues + ["the embedded record is not a terms Result"]}, 1)
     if edited:
