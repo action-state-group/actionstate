@@ -33,12 +33,12 @@ import (
 // Commit is the capsule-viewer commit the runtime was built from. The page's
 // "Verified by" line names it, so after a squash merge it may name a commit
 // only the pull request's ref still holds, until the next --write.
-const Commit = "861d31f6e7ed9a978eba234a765eaf4f0d851700"
+const Commit = "965e05051d68a644c083b0bff97c1505202b4fcf"
 
 // TsTree is the git tree id of ts/ at Commit. A squash merge keeps the tree
 // but drops Commit, so scripts/pageruntime.sh accepts a Commit that is not an
 // ancestor of HEAD when HEAD's ts/ is this tree.
-const TsTree = "27e56f8b126a68f63001b923097326e381899a6c"
+const TsTree = "92cfca29e613f148354b52c8fc36e9675abc42fd"
 
 // Release is the version the runtime states as released, or "" for any other
 // build. Only the release flow builds with CAPSULE_VIEWER_RELEASE=<version>
@@ -46,7 +46,7 @@ const TsTree = "27e56f8b126a68f63001b923097326e381899a6c"
 // scripts/pageruntime.sh and go-release-check.sh, builds with the recorded
 // value), because the company tag is pushed after the refresh and no
 // ts/v<version> tag exists to say it (docs/design/one-release.md 2.1).
-const Release = "0.52.0"
+const Release = "0.52.2"
 
 var (
 	// IIFE is the runtime's bytes, for go/emitter's runtime argument.
