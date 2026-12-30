@@ -207,6 +207,7 @@ type servedCard struct {
 	// ReadAt orders the cards a shop showed across deals (failedCardHeld).
 	ReadAt time.Time `json:"read_at"`
 
+	bands         []admission.BandCount
 	disputes      *admission.Disputes
 	witness       string
 	witnessedTime time.Time
@@ -304,7 +305,7 @@ func checkServedCard(raw []byte) (servedCard, bool, error) {
 			return failed("the card does not check (" + name + ")")
 		}
 	}
-	if _, card.disputes, err = counts(e.Artifact); err != nil {
+	if card.bands, card.disputes, err = counts(e.Artifact); err != nil {
 		return failed("the card's counts cannot be read")
 	}
 	var names struct {

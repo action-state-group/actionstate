@@ -421,7 +421,11 @@ func TestCheckCardAnswersWithoutADealBook(t *testing.T) {
 	}
 	card := []string{"--card", c.answer, "--card-anchor", c.anchor, "--buyer-agreement", s.agreement}
 
-	out, err := run("5000", card...)
+	// The card shows no deals, so it lifts nothing: $5,000 is over the
+	// no-card amount, and $500 is under it (actionstate#3586).
+	over, err := run("5000", card...)
+	require.ErrorIs(t, err, evidencecli.ErrPaused, over)
+	out, err := run("500", card...)
 	assert.NotContains(t, out, "0001-01-01", "every time the check prints is one it has")
 	require.NoError(t, err, out)
 	assert.Contains(t, out, `"verdict":"GO"`)
@@ -429,7 +433,7 @@ func TestCheckCardAnswersWithoutADealBook(t *testing.T) {
 	assert.Contains(t, out, "not_checked")
 	// A second run a minute later says the same.
 	*c.now = c.now.Add(time.Minute)
-	again, err := run("5000", card...)
+	again, err := run("500", card...)
 	require.NoError(t, err)
 	assert.Equal(t, out, again)
 
