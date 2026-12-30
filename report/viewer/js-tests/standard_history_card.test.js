@@ -474,8 +474,9 @@ describe("what the page claims", () => {
       const sec = disputesSection(p.host);
       expect(sec.textContent).toContain("Disputes not recorded yet");
       expect(sec.querySelector("[data-dispute-side]")).toBeNull();
-      const said = sec.querySelector("[data-sh-disputes-taken-in-only]")?.textContent ?? "";
-      expect(sec.textContent.replace(said, "")).not.toMatch(/raised/i);
+      // Nothing about counting disputes beside "it says nothing about them" (actionstate#4184).
+      expect(sec.querySelector("[data-sh-disputes-taken-in-only]")).toBeNull();
+      expect(sec.textContent).not.toMatch(/raised/i);
     }
     for (const p of counted) {
       const sec = disputesSection(p.host);
@@ -484,7 +485,7 @@ describe("what the page claims", () => {
     }
   });
   it("a disputes tally says they are counted only from files the holder took in (actionstate#3792)", () => {
-    const sentence = "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.";
+    const sentence = "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.";
     const counted = everyPage(l).filter((x) => x.model.state === "card" && disputesSection(x.host)?.querySelector("[data-dispute-side]"));
     expect(counted.length).toBeGreaterThan(0);
     for (const p of counted) expect(disputesSection(p.host).textContent).toContain(sentence);

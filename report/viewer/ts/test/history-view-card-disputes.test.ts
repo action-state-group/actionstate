@@ -319,7 +319,7 @@ describe("the card is the bundle's root record", () => {
 
 describe("the taken-in sentence (actionstate#3792)", () => {
   const SENTENCE =
-    "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.";
+    "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.";
   const said = (p: HTMLElement) =>
     [...p.querySelectorAll('[data-history="disputes-taken-in-only"]')].map(
       (e) => e.textContent?.trim(),

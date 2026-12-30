@@ -114,7 +114,7 @@ describe("the check reports handed over as null", () => {
 
 describe("the taken-in sentence on the counts by kind (actionstate#3792)", () => {
   const SENTENCE =
-    "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.";
+    "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.";
   const said = (div: HTMLElement) =>
     [...div.querySelectorAll('[data-history="disputes-taken-in-only"]')].map(
       (e) => e.textContent,

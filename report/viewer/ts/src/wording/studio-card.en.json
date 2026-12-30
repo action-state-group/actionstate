@@ -44,7 +44,7 @@
     "happened.no_record": "No record",
     "disputes.raised.shared": "The holder raised",
     "disputes.received.shared": "Raised with the holder",
-    "disputes.taken_in_only": "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.",
+    "disputes.taken_in_only": "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.",
     "counts.not_counted.shared": "Not counted: {n} of {of} deals in the window, shop purchases paid up front. They stay in the holder's book.",
     "counts.class_missing": "Kind of other party not stated: {n} of {of} counted deals. A deal that doesn't say is still counted.",
     "card.title": "History card",

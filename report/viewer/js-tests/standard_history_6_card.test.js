@@ -190,12 +190,12 @@ describe("a /6 card in the page", () => {
       return renderAll(l, m).L0;
     };
     const open = (host) => host.querySelector("[data-sh-open-disputes]")?.textContent ?? null;
-    expect(open(at(0, 0))).toBe("No recorded dispute is open.");
-    expect(open(at(1, 0))).toBe("1 dispute is open.");
-    expect(open(at(1, 1))).toBe("2 disputes are open.");
+    expect(open(at(0, 0))).toBe("This card records no open dispute.");
+    expect(open(at(1, 0))).toBe("This card records 1 open dispute.");
+    expect(open(at(1, 1))).toBe("This card records 2 open disputes.");
     expect(open(at(null, null))).toBeNull();
     const legend = (host) => host.querySelector("[data-sh-undecided-legend]");
-    expect(legend(at(0, 0, 1)).textContent).toMatch(/^Not settled yet means: /);
+    expect(legend(at(0, 0, 1)).textContent).toMatch(/^Not settled yet means one of these: /);
     expect(legend(at(0, 0, 0))).toBeNull();
     expect(at(0, 0, 1).querySelector('strong[data-outcome="undecided"]').textContent).toBe("1 is not settled yet.");
   });

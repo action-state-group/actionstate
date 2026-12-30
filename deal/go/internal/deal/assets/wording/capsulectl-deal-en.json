@@ -387,7 +387,7 @@
     "class.verification_code": "verification code",
     "disclosure.held.also": "This also shares {others}.",
     "disclosure.held.unapproved": "You haven't OK'd telling {name} your {what} before.",
-    "disputes.taken_in_only": "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.",
+    "disputes.taken_in_only": "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.",
     "found.refused.currency": "I didn't change what is recorded for this purchase, because this row does not give the same currency.",
     "found.refused.final": "I didn't change what is recorded for this purchase, because it already shows a final outcome.",
     "found.refused.same": "I didn't change what is recorded for this purchase, because this row has no new outcome.",
