@@ -950,8 +950,66 @@ def test_a_signed_in_claude_code_needs_no_login_keychain(mac):
     assert "Claude Code: already signed in" in run.stdout and "cannot read a login keychain" not in run.stderr
 
 
+def _goose(mac, version: str | None) -> Path:
+    """The Goose in the tests' own Applications folder, of this version (None: no Goose at all), and a download that
+    delivers the pinned one."""
+    app = mac.home / "Applications" / "Goose.app"
+    mac.env["ARD_GOOSE_APP"] = str(app)
+    if version is None:
+        app.parent.mkdir(parents=True)
+        (mac.stubs / "goose-version").unlink()
+    else:
+        app.mkdir(parents=True)
+        (app / "which").write_text("the person's own")
+        (mac.stubs / "goose-version").write_text(version + "\n")
+    (mac.stubs / "running").touch()
+    (mac.stubs / "curl").rename(mac.stubs / "curl-release")
+    _exe(mac.stubs / "curl", 'case "${!#}" in *aaif-goose*) while [ $# -gt 0 ]; do [ "$1" != -o ] || : >"$2"; shift; done '
+                             '; exit 0 ;; esac\nexec "$STUB_DIR/curl-release" "$@"')
+    _exe(mac.stubs / "ditto", 'mkdir -p "${!#}/Goose.app"; echo pinned >"${!#}/Goose.app/which"')
+    return app
+
+
+def test_the_pinned_goose_is_asked_nothing(mac):
+    app = _goose(mac, PIN["GOOSE_VERSION"])
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "Replace it?" not in run.stdout and (app / "which").read_text() == "the person's own"
+
+
+@pytest.mark.parametrize("answer", ["n\n", "\n", ""])  # no, just Return, nobody to ask
+def test_a_newer_goose_stays_without_a_yes(mac, answer):
+    app = _goose(mac, "99.0.0")
+    run = mac.run(stdin=answer)
+    assert run.returncode == 1, run.stdout + run.stderr
+    assert f"Applications has Goose 99.0.0. The demo needs Goose {PIN['GOOSE_VERSION']}." in run.stdout
+    assert "Goose was not quit or changed." in run.stderr
+    assert (app / "which").read_text() == "the person's own" and not (mac.home / "ard-goose-before").exists()
+    assert not any(c.startswith("osascript") for c in mac.calls()) and (mac.stubs / "running").exists()
+
+
+def test_a_newer_goose_is_replaced_on_a_yes_and_kept(mac):
+    app = _goose(mac, "99.0.0")
+    run = mac.run(stdin="y\n")
+    assert run.returncode == 0, run.stdout + run.stderr
+    kept = mac.home / "ard-goose-before" / "Goose-99.0.0.app"
+    assert (app / "which").read_text() == "pinned\n" and (kept / "which").read_text() == "the person's own"
+    assert f"Your earlier Goose is in {kept}." in run.stdout
+    assert run.stdout.index("Replace it?") < run.stdout.index("Quitting Goose")
+
+
+def test_no_goose_is_installed_without_a_question(mac):
+    app = _goose(mac, None)
+    # the version is readable once the pinned one is in place
+    _exe(mac.stubs / "ditto", 'mkdir -p "${!#}/Goose.app"; echo pinned >"${!#}/Goose.app/which"')
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "Replace it?" not in run.stdout and (app / "which").read_text() == "pinned\n"
+
+
 def test_a_failed_download_names_the_step_and_keeps_the_details(mac):
     (mac.stubs / "goose-version").write_text("1.58.0\n")
+    mac.env["ARD_GOOSE_APP"] = str(mac.home / "Goose.app")
     run = mac.run()
     assert run.returncode == 1
     m = re.search(r"Set-up stopped while downloading and installing Goose Desktop [0-9.]+\.\nThe details are in (\S+);",
@@ -988,7 +1046,8 @@ def test_the_testbed_takes_the_witness_check_over(mac):
     run = mac.run()
     assert run.returncode == 0, run.stdout + run.stderr
     assert not any(c.startswith("witness-check") for c in mac.calls())
-    assert "Action State's witness: the testbed measures it next." in run.stdout
+    assert "Witness: no test stamp here. The testbed sets up the witness next." in run.stdout
+    assert "Action State's witness" not in run.stdout
     # the testbed brings everything up by itself: no line sends the reader to another page (evidencebook-skills#542)
     assert "Set-up is done" in run.stdout and "Next:" not in run.stdout and "RUNBOOK" not in run.stdout
 

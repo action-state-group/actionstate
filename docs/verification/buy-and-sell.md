@@ -19,6 +19,8 @@ f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/a
 ~/ard-demo/evidencebook-skills/examples/ard/testbed.sh --witness local
 ```
 
+`~/ard-demo` here and below is where the demo's files are unless `ARD_DEMO_DIR` is set: then they are in the folder it names, so read `~/ard-demo` as `$ARD_DEMO_DIR`.
+
 Then follow [The testbed](https://github.com/action-state-group/actionstate/blob/main/examples/ard/RUNBOOK.md#the-testbed-every-role-in-one-step)
 from step 7, and Runs 1 to 16, as written. **Not yet run.** Simulated money only. When done:
 
