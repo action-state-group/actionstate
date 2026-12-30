@@ -73,6 +73,7 @@ func TestAPayCheckStillRefusesWhatIsNotTheShopsInItsRefundTerms(t *testing.T) {
 		"a lookalike domain": {"See kettle.example.other.test to return.", kettlePolicy},
 		"a lookalike link":   {"See https://kettle.example.other.test/r to return.", kettlePolicy},
 		"a link to another host with the domain as its user": {"See https://kettle.example@other.test/r to return.", kettlePolicy},
+		"a link to a host that only starts as the shop's":    {"See https://kettle.example\u0301 today.", kettlePolicy},
 		"a lookalike address":                                {"Write to returns@kettle.example.other.test.", kettlePolicy},
 		"no refund page":                                     {"Write to returns@kettle.example.", ""},
 		"a refund page elsewhere":                            {"Write to returns@kettle.example.", "https://policies.example.net/refunds"},
@@ -132,6 +133,7 @@ func TestWhatThePersonHoldsAsTheirOwn(t *testing.T) {
 	assert.Empty(t, personHeld{values: []string{"ann@kettle.example"}}.ownValuesIn("Write to joann@kettle.example."))
 	assert.True(t, personHeld{values: []string{"Straße"}}.isOwn("STRASSE", false))
 	assert.Empty(t, personHeld{values: []string{"ann@kettle.example"}}.ownValuesIn("Write to returns+ann@kettle.example."))
+	assert.False(t, personHeld{values: []string{"ann@kettle.example"}}.isOwn("Kettle", false), "an address does not hold a name")
 	slash := personHeld{words: []string{"Refunds via kettle.example"}}
 	assert.NotEmpty(t, slash.ownValuesIn("Exchanges/Refunds via kettle.example"))
 	words := personHeld{words: []string{"Return the parcel to kettle.example for a refund"}}

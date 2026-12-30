@@ -177,6 +177,8 @@ func standsWhole(text, value string) bool {
 	if termsEmail.FindString(value) == value {
 		return slices.Contains(termsEmail.FindAllString(text, -1), value)
 	}
+	// A name inside an address is part of that address, not a word of its own.
+	text = termsEmail.ReplaceAllString(text, " ")
 	part := `[^\p{L}\p{N}]`
 	return regexp.MustCompile(`(^|` + part + `)` + regexp.QuoteMeta(value) + `($|` + part + `)`).MatchString(text)
 }
@@ -252,7 +254,7 @@ func cutShopValues(text, domain string, who dealWho, held personHeld) string {
 		out.WriteString(rest(text[from:loc[0]]))
 		link := text[loc[0]:loc[1]]
 		// A sentence's punctuation is no part of the link it ends.
-		bare := strings.TrimRightFunc(link, func(r rune) bool { return r != '/' && !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+		bare := strings.TrimRightFunc(link, func(r rune) bool { return r != '/' && unicode.IsPunct(r) })
 		if origin := ownOrigin(bare, domain); origin != "" {
 			link = "-" + link[len(origin):]
 		}
