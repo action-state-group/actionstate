@@ -1141,8 +1141,10 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     `counterparty_key` the key that signed the holder's own agreement) is not the other side's
     agreement of this deal: nothing of its book starts the deal, is counted or reads as stamped.
     `rests_on.counterparty_refused` then says why, `names_another` or `names_no_one`, and is absent
-    otherwise. A verifier older than this member refuses a report that carries it. The holder
-    cannot agree on such an agreement either.
+    otherwise. When more than one agreement of the other side is held, the first one received
+    decides: if it does not name the holder, a corrected one received later neither counts nor
+    removes the member; if it does, the member is absent. A verifier older than this member
+    refuses a report that carries it. The holder cannot agree on such an agreement either.
   - `rests_on.counterparty_proof` reads the counterparty's layer and the held proof together:
     `held`; `not_yet`, a layered counterparty whose proof has not arrived; or `no_layer`, a
     counterparty that sends no stamp proof, which a page words as
