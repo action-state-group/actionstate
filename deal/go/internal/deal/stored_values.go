@@ -15,13 +15,13 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -141,20 +141,21 @@ func (s *dealSession) storedSteps(ctx context.Context, dealID string) (_ []store
 	return out, rows.Err()
 }
 
-// namedRecords are the record digests every deal's steps name.
-func (s *dealSession) namedRecords(ctx context.Context) (_ map[string]bool, err error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT record_digest FROM deal_v1_events`)
+// namedRecords are the record digests every deal's steps name, each with a
+// deal that names it.
+func (s *dealSession) namedRecords(ctx context.Context) (_ map[string]string, err error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT record_digest, deal_id FROM deal_v1_events ORDER BY deal_id`)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
-	out := map[string]bool{}
+	out := map[string]string{}
 	for rows.Next() {
-		var digest string
-		if err := rows.Scan(&digest); err != nil {
+		var digest, dealID string
+		if err := rows.Scan(&digest, &dealID); err != nil {
 			return nil, err
 		}
-		out[digest] = true
+		out[digest] = dealID
 	}
 	return out, rows.Err()
 }
@@ -182,7 +183,7 @@ func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]seal
 		// Once a payment of the deal was counted as in flight, the money may
 		// have left: no refusal says it was not paid.
 		var refusal *alteredRefusal
-		if errors.As(err, &refusal) && refusal.fact.Missing {
+		if errors.As(err, &refusal) && (refusal.fact.Missing || refusal.fact.Elsewhere) {
 			sent, serr := s.anySend(ctx, dealID)
 			if serr != nil {
 				return nil, serr
@@ -227,7 +228,7 @@ func (s *dealSession) anySend(ctx context.Context, dealID string) (bool, error) 
 // notwithstanding. A removed record no step names, and an intent or approval
 // that belongs to no deal that can be told, are left in s.uncompared: they stop
 // no deal, and the check's card and the agreement name them. It writes nothing.
-func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealedEvent, unappended bool, _ error) {
+func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealedEvent, unappended bool, err error) {
 	s.badRecords, s.uncompared = map[string]bool{}, nil
 	steps, err := s.storedSteps(ctx, dealID)
 	if err != nil || len(steps) == 0 {
@@ -236,6 +237,17 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 	journal, err := s.sealedJournal(ctx)
 	if err != nil {
 		return nil, false, err
+	}
+	// A changed sealed record stops payments on every deal, so this deal's own
+	// refusal does not say the others go on.
+	if slices.ContainsFunc(slices.Collect(maps.Values(journal)), func(r sealedRecord) bool { return r.changed }) {
+		defer func() {
+			var refusal *alteredRefusal
+			if errors.As(err, &refusal) && !refusal.fact.Missing && !refusal.fact.Elsewhere {
+				refusal.fact.SealedChanged = true
+				err = sealedRefusal(refusal.fact)
+			}
+		}()
 	}
 	held := func(st storedStep) bool { _, ok := journal[st.digest]; return ok }
 	var pending []storedStep
@@ -267,16 +279,21 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 	var unlisted []string
 	for _, digest := range slices.Sorted(maps.Keys(journal)) {
 		r := journal[digest]
+		of, isNamed := named[digest]
+		// A changed one is not this deal's here: verifySteps refused those.
+		if r.changed {
+			return nil, false, sealedRefusal(&dealapi.AlteredError{RecordID: r.id, DealID: of, Elsewhere: true})
+		}
 		if r.err != nil {
 			// Whose it is cannot be told, or a total should count it: it
 			// refuses as the read does.
-			if !named[digest] || r.changed || s.totalsRead() {
+			if !isNamed || s.totalsRead() {
 				return nil, false, r.err
 			}
 			s.badRecords[r.id] = true
 		}
 		switch {
-		case named[digest] || r.err != nil:
+		case isNamed || r.err != nil:
 		case r.content == nil:
 			s.uncompared = append(s.uncompared, r.id)
 		case r.dealID == dealID && (r.recordType == xdealv1.TypeCheck || r.recordType == "verdict" || r.recordType == xdealv1.TypeApproval):
@@ -372,7 +389,7 @@ func (s *dealSession) verifySteps(ctx context.Context, dealID string, steps []st
 				return bad()
 			}
 			list := state.limits().OrderedRepresentations
-			if !reflect.DeepEqual(a.Limits.Previous.OrderedRepresentations, list) || !reflect.DeepEqual(a.Limits.New.OrderedRepresentations, list) {
+			if !sameList(a.Limits.Previous.OrderedRepresentations, list) || !sameList(a.Limits.New.OrderedRepresentations, list) {
 				return bad()
 			}
 		}
@@ -389,6 +406,14 @@ func (s *dealSession) verifySteps(ctx context.Context, dealID string, steps []st
 		}
 	}
 	return events, nil
+}
+
+// sameList is that two optional lists are both absent or hold the same.
+func sameList(a, b *[]string) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return slices.Equal(*a, *b)
 }
 
 // approvalAsSealed holds the parts of an answer that no record carries to
@@ -496,23 +521,25 @@ func (s *dealSession) currencyAsOffered(ctx context.Context, dealID, openingID s
 // and every block member but the ones the store sets.
 func sameRecord(dealID string, payload []byte, record *dealapi.JournalRecord, at string) bool {
 	type parts struct {
-		Block map[string]any `json:"x-deal-v1"`
-		Body  map[string]any `json:"body"`
+		Block map[string]json.RawMessage `json:"x-deal-v1"`
+		Body  map[string]json.RawMessage `json:"body"`
 	}
-	decode := func(raw []byte, v *parts) error {
-		d := json.NewDecoder(bytes.NewReader(raw))
-		d.UseNumber()
-		return d.Decode(v)
+	var head struct {
+		Block struct {
+			RecordType string  `json:"record_type"`
+			At         string  `json:"at"`
+			DealID     *string `json:"deal_id"`
+		} `json:"x-deal-v1"`
 	}
 	var sealed, built parts
 	raw, err := json.Marshal(map[string]any{xdealv1.Profile: record.Block, "body": record.Body})
-	if err != nil || decode(raw, &built) != nil || decode(payload, &sealed) != nil {
+	if err != nil || json.Unmarshal(raw, &built) != nil || json.Unmarshal(payload, &sealed) != nil || json.Unmarshal(payload, &head) != nil {
 		return false
 	}
-	if sealed.Block["record_type"] != record.RecordType || sealed.Block["at"] != at {
+	if head.Block.RecordType != record.RecordType || head.Block.At != at {
 		return false
 	}
-	if id, ok := sealed.Block["deal_id"]; ok && id != dealID {
+	if id := head.Block.DealID; id != nil && *id != dealID {
 		return false
 	}
 	for _, k := range []string{"profile", "canonicalization", "record_type", "at", "deal_id"} {
@@ -527,5 +554,21 @@ func sameRecord(dealID string, payload []byte, record *dealapi.JournalRecord, at
 		delete(sealed.Body, "rules_input")
 		delete(built.Body, "rules_input")
 	}
-	return reflect.DeepEqual(sealed.Block, built.Block) && reflect.DeepEqual(sealed.Body, built.Body)
+	// Compared in canonical form, so the order of members says nothing.
+	canon := func(p parts) ([]byte, error) {
+		encoded, err := json.Marshal(p)
+		if err != nil {
+			return nil, err
+		}
+		d := json.NewDecoder(bytes.NewReader(encoded))
+		d.UseNumber()
+		var value any
+		if err := d.Decode(&value); err != nil {
+			return nil, err
+		}
+		return canonical.JCS(value)
+	}
+	a, errA := canon(sealed)
+	b, errB := canon(built)
+	return errA == nil && errB == nil && bytes.Equal(a, b)
 }

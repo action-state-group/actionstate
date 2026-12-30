@@ -23,7 +23,10 @@ import (
 )
 
 const (
-	alteredTail = " no longer match what was sealed. This can't tell you who changed it, when, or whether it was damage. Don't rely on this deal's amounts or terms here. Your other deals are not blocked by this."
+	alteredBody = " no longer match what was sealed. This can't tell you who changed it, when, or whether it was damage. Don't rely on this deal's amounts or terms here. "
+	alteredTail = alteredBody + "Your other deals are not blocked by this."
+	// changedTail ends the refusal where the sealed record itself was changed.
+	changedTail = alteredBody + "Until this is fixed, your agent can't pay on your other deals either."
 	missingTail = " is missing or can't be read on this computer, so your agent can't check this payment against it. This payment was not made. Before you start a new deal, check with your bank or card and with Kettle Shop that this order isn't already paid or on its way."
 )
 
@@ -180,7 +183,7 @@ func TestAnEditedLimitIntentOrApprovalStops(t *testing.T) {
 		}, alteredTail},
 		"the sealed intent's content": {func(t *testing.T, _ string) {
 			execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
-		}, alteredTail},
+		}, changedTail},
 		"the sealed intent purged": {func(t *testing.T, _ string) { purge(t) }, missingTail},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -393,6 +396,54 @@ func TestEveryOtherLossStillRefusesAPayment(t *testing.T) {
 	}
 }
 
+// A changed sealed record stops payments on every deal, and each refusal says
+// so: on its own deal, and on another deal by naming the record and, when it
+// can be told, the deal it is in. A payment already sent is not called unmade.
+func TestAChangedSealedRecordSaysWhatItStops(t *testing.T) {
+	const notMade = " no longer match what was sealed. This payment was not made. Your agent can't make payments while that is so."
+	for name, known := range map[string]bool{"its deal is known": true, "its deal is not known": false} {
+		t.Run(name, func(t *testing.T) {
+			h, _ := checkedStore(t)
+			other := secondDeal(t, h, 4000)
+			sent := dealRun(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))["check_id"].(string)
+			var record string
+			require.NoError(t, openWritableDB(t).QueryRow(`SELECT capsule_id FROM capsule_store_artifacts`+sealedLimit).Scan(&record))
+			execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
+			where := " in another deal (" + h.dealID + ")"
+			if known {
+				msg := v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, storedPay()))
+				assert.True(t, strings.HasSuffix(msg, changedTail), msg)
+			} else {
+				execStore(t, `DELETE FROM deal_v1_events WHERE deal_id=? AND kind='intent'`, h.dealID)
+				where = " in another deal"
+			}
+			_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", other, "--input", writeJSON(t, cardPay))
+			require.Error(t, err)
+			// The class a script reads leads the sentence, as on every such refusal.
+			said := cli.ErrConflict.Error() + ": The contents of record " + record + where + notMade
+			assert.Equal(t, said, cli.SafeError(err))
+
+			send := []string{"settle", "--deal", other, "--check", sent, "--sent", "--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example"}
+			_, err = invoke(t, "", append([]string{"--profile", "deal", "deal"}, send...)...)
+			require.Error(t, err)
+			assert.Equal(t, said, cli.SafeError(err))
+		})
+	}
+}
+
+// Once a payment of the deal is in flight, another deal's changed record does
+// not say it was not made.
+func TestAChangedSealedRecordNeverDeniesASentPayment(t *testing.T) {
+	h, _ := checkedStore(t)
+	other := secondDeal(t, h, 4000)
+	check := dealRun(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))["check_id"].(string)
+	dealRun(t, "settle", "--deal", other, "--check", check, "--sent", "--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
+	execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
+	msg := v1Err(t, "settle", "--deal", other, "--check", check, "--status", "settled", "--payment-ref", "A-1001", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	assert.Contains(t, msg, "The payment may already have been made, but I could not record it here.")
+	assert.NotContains(t, msg, "was not made")
+}
+
 // Where payments are totalled the same hole stops a new deal too.
 func TestALostRecordStopsANewDealWherePaymentsAreTotalled(t *testing.T) {
 	h, check := checkedStore(t)
@@ -561,7 +612,7 @@ func TestARefusalDoesNotRepeatAnAccountNumber(t *testing.T) {
 		"lost": {func(t *testing.T) { purge(t) }, mayBeMade},
 		"changed": {func(t *testing.T) {
 			execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
-		}, alteredTail},
+		}, changedTail},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h, check := checkedStore(t)

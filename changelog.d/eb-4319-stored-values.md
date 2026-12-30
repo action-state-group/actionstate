@@ -8,5 +8,7 @@
   check, your answer, the send, or recording its outcome); the record was lost outside the store
   with no trace, not changed; it is certainly another deal's; and no payments are being totalled.
   Every other use still refuses, and a new deal can't be received or agreed, as before this change.
+  A sealed record that was changed stops payments on every deal until it is fixed, and the refusal
+  says so.
   Not yet covered: a running total (a total of your earlier payments), offers, agreements, the way
   to pay, the shop, and an older copy of your records put back.

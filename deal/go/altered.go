@@ -25,6 +25,12 @@ type AlteredError struct {
 	// reference given with a result, which is kept nowhere else.
 	Recording bool
 	Reference string
+	// SealedChanged, on a deal's own altered record, is that a sealed record on
+	// this computer was itself changed, which stops payments on every deal.
+	SealedChanged bool
+	// Elsewhere is that the changed sealed record is another deal's: DealID is
+	// then that deal, "" when not known, and Kind is not set.
+	Elsewhere bool
 }
 
 func (e *AlteredError) Error() string {
@@ -36,6 +42,17 @@ func (e *AlteredError) Error() string {
 }
 
 func (e *AlteredError) sentence() string {
+	if e.Elsewhere {
+		where := "another deal"
+		if e.DealID != "" {
+			where += " (" + e.DealID + ")"
+		}
+		then := "This payment was not made. Your agent can't make payments while that is so."
+		if e.Recording {
+			then = "The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first."
+		}
+		return fmt.Sprintf("The contents of record %s in %s no longer match what was sealed. %s", e.RecordID, where, then)
+	}
 	if e.Missing && e.Recording {
 		return fmt.Sprintf("Record %s (%s) in deal %s is missing or can't be read on this computer. "+
 			"The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first.",
@@ -50,9 +67,13 @@ func (e *AlteredError) sentence() string {
 			"This payment was not made. Before you start a new deal, check with your bank or card and with %s that this order isn't already paid or on its way.",
 			e.RecordID, e.Kind, e.DealID, seller)
 	}
+	others := "Your other deals are not blocked by this."
+	if e.SealedChanged {
+		others = "Until this is fixed, your agent can't pay on your other deals either."
+	}
 	return fmt.Sprintf("The contents of record %s (%s) in deal %s no longer match what was sealed. "+
 		"This can't tell you who changed it, when, or whether it was damage. "+
-		"Don't rely on this deal's amounts or terms here. Your other deals are not blocked by this.", e.RecordID, e.Kind, e.DealID)
+		"Don't rely on this deal's amounts or terms here. %s", e.RecordID, e.Kind, e.DealID, others)
 }
 
 // AlteredKind is a record type or step kind in the words a person reads.
