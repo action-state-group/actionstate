@@ -246,6 +246,17 @@ pub struct ReceiveProfile {
     state: Mutex<State>,
 }
 
+/// Why the agreement held for the deal from `sender` does not name `holder`,
+/// or "" (Go `CounterpartyRefusal`).
+fn refused(
+    shelf: &Shelf,
+    deal_id: &str,
+    sender: &str,
+    holder: &str,
+) -> Result<&'static str, ShelfError> {
+    Ok(super::shelf_status::naming_holder(shelf.held_by_deal(deal_id)?, sender, holder).1)
+}
+
 /// The deal a first act is of, the record id of the counterparty's
 /// agreement for it, and, when the counterparty has published an evidence
 /// commitment, the shelf log id that commitment names (`""` when none is
@@ -378,6 +389,20 @@ impl ReceiveProfile {
             }
         }
         Ok(o)
+    }
+
+    /// The gate's reason when the other side of the holder's agreement signed
+    /// one that does not name the holder, or "".
+    fn gate_refusal(
+        &self,
+        sender: Option<&String>,
+        deal_id: &str,
+    ) -> Result<&'static str, ShelfError> {
+        let shelf = self.shelf()?;
+        match (sender, self.holder_key(&shelf, deal_id)?) {
+            (Some(sender), Some(mine)) => refused(&shelf, deal_id, sender, &mine),
+            _ => Ok(""),
+        }
     }
 
     /// The key that signed the holder's own agreement of a deal, the first
@@ -693,6 +718,12 @@ impl ReceiveProfile {
                     && ag.counterparty_layer == Some(true)
                     && self.holder_key(&shelf, &input.deal_id)?.as_ref()
                         == ag.counterparty_key.value()
+                    // Nor does a later one that names us replace the first
+                    // received.
+                    && match ag.counterparty_key.value() {
+                        Some(mine) => refused(&shelf, &input.deal_id, sender, mine)?.is_empty(),
+                        None => false,
+                    }
             }
             None => o
                 .offer_by_digest(&ag.offer.digest)
@@ -789,9 +820,10 @@ impl ReceiveProfile {
                 ..Default::default()
             }
         } else {
+            let why = self.gate_refusal(ag.counterparty_key.value(), deal)?;
             ActGate {
                 gated: true,
-                reason: GATE_NO_PROOF.into(),
+                reason: if why.is_empty() { GATE_NO_PROOF } else { why }.into(),
                 ..Default::default()
             }
         })

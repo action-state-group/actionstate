@@ -224,17 +224,22 @@ pub struct CounterpartyChoice {
 /// records of its own, `held` without any agreement log of `sender`, and why.
 /// A later agreement that does name `holder` does not replace it: the first
 /// received still stands (Go `namingHolder`).
-fn naming_holder(
+pub(crate) fn naming_holder(
     held: Vec<HeldRecord>,
     sender: &str,
     holder: &str,
 ) -> (Vec<HeldRecord>, &'static str) {
     let counted = choose_counterparty_log(&held, sender, &[]).log;
-    let mut why = "";
+    // The first received of the log's first records decides: a fork's later
+    // one, naming the holder or not, changes nothing.
+    let mut first: Option<(_, bool, bool)> = None;
     for h in &held {
         if h.received.sender_key != sender
             || Some(&h.received.log_id) != counted.as_ref()
             || h.received.position != 1
+            || first
+                .as_ref()
+                .is_some_and(|(at, _, _)| h.received_at >= *at)
         {
             continue;
         }
@@ -244,17 +249,15 @@ fn naming_holder(
         let Some(a) = b.record.agree().filter(|a| a.kind == KIND_AGREEMENT) else {
             continue;
         };
-        if a.counterparty_layer == Some(true)
-            && a.counterparty_key.value().is_some_and(|k| k == holder)
-        {
-            return (held, "");
-        }
-        why = if a.counterparty_key.value().is_some() {
-            "names_another"
-        } else {
-            "names_no_one"
-        };
+        let names = a.counterparty_layer == Some(true)
+            && a.counterparty_key.value().is_some_and(|k| k == holder);
+        first = Some((h.received_at, names, a.counterparty_key.value().is_some()));
     }
+    let why = match first {
+        Some((_, false, true)) => "names_another",
+        Some((_, false, false)) => "names_no_one",
+        _ => "",
+    };
     if why.is_empty() {
         return (held, why);
     }

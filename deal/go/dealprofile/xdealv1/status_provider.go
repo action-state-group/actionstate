@@ -409,25 +409,29 @@ func RefusedSentence(role, why string) string {
 // as it does for every second agreement.
 func namingHolder(held []evidencebook.HeldRecord, sender, holder string) ([]evidencebook.HeldRecord, string) {
 	counted := ChooseCounterpartyLog(held, sender, nil).Log
-	why := ""
+	// The first received of the log's first records decides: a fork's later
+	// one, naming the holder or not, changes nothing.
+	var first *AgreeBody
+	var at time.Time
 	for _, h := range held {
-		if h.SenderKey != sender || h.LogID != counted || h.Position != 1 {
+		if h.SenderKey != sender || h.LogID != counted || h.Position != 1 || (first != nil && !h.ReceivedAt.Before(at)) {
 			continue
 		}
 		b, err := VerifyBook(h.Record)
 		if err != nil {
 			continue
 		}
-		a, ok := asAgree(b.Record.Body)
-		switch {
-		case !ok || a.Kind != KindAgreement:
-		case namesCounterparty(a, holder):
-			return held, ""
-		case a.CounterpartyKey.V == nil:
-			why = RefusedNamesNoOne
-		default:
-			why = RefusedNamesAnother
+		if a, ok := asAgree(b.Record.Body); ok && a.Kind == KindAgreement {
+			first, at = &a, h.ReceivedAt
 		}
+	}
+	why := ""
+	switch {
+	case first == nil || namesCounterparty(*first, holder):
+	case first.CounterpartyKey.V == nil:
+		why = RefusedNamesNoOne
+	default:
+		why = RefusedNamesAnother
 	}
 	if why == "" {
 		return held, ""

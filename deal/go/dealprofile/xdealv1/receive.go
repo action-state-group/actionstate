@@ -823,6 +823,11 @@ func (p *ReceiveProfile) CanAct(ctx context.Context, in CanActInput) (bool, erro
 		if ag.CounterpartyLayer == nil || !*ag.CounterpartyLayer || ag.CounterpartyKey.V == nil || *ag.CounterpartyKey.V != mine {
 			return false, nil
 		}
+		// Nor does a later one that names us replace the first received.
+		why, err := CounterpartyRefusal(ctx, p.Shelf, in.DealID, h.SenderKey, mine)
+		if err != nil || why != "" {
+			return false, err
+		}
 	} else if of, offer, ok := o.offerByDigest(ag.Offer.Digest); !ok || offer.Block.DealID != in.DealID || of.To.V == nil || *of.To.V != h.SenderKey {
 		return false, nil
 	}

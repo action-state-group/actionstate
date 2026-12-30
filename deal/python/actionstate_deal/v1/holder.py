@@ -467,6 +467,9 @@ class ReceiveProfile:
             mine = self._holder_key(inp.deal_id)
             if ag.get("counterparty_layer") is not True or mine is None or ag.get("counterparty_key") != mine:
                 return False
+            # Nor does a later one that names us replace the first received.
+            if self._refused(inp.deal_id, sender, mine):
+                return False
         else:
             found = o.offer_by_digest(ag["offer"]["digest"])
             if found is None or found[1].block["deal_id"] != inp.deal_id or _to(found[0]) != sender:
@@ -492,6 +495,19 @@ class ReceiveProfile:
             stored = book._stored[recs[0].record_id]
             return verify_book(book_pair(jcs(stored.capsule), stored.envelope, stored.header, encode(rec)[0])).key_id
         return None
+
+    def _refused(self, deal_id: str, sender: str, holder: str) -> str:
+        """Why the agreement held for the deal from ``sender`` does not name ``holder``, or "" (Go
+        ``CounterpartyRefusal``)."""
+        from .status_provider import naming_holder
+
+        return naming_holder(self.shelf.held_by_deal(deal_id), sender, holder)[1]
+
+    def _gate_refusal(self, ag: dict, deal_id: str) -> str:
+        """The gate's reason when the other side of the holder's agreement ``ag`` signed one that does not name
+        the holder, or ""."""
+        sender, mine = ag.get("counterparty_key"), self._holder_key(deal_id)
+        return self._refused(deal_id, sender, mine) if isinstance(sender, str) and mine is not None else ""
 
     def gate_act(self, inp: ActGateInput) -> ActGate:
         """Whether the holder may seal ``inp.act`` (Go ``GateAct``): an act
@@ -527,7 +543,7 @@ class ReceiveProfile:
         if ag["counterparty_layer"] is not True:
             return ActGate(gated=True, allowed=True, unguarded=True, reason=GATE_NO_LAYER)
         if not self.can_act(CanActInput(deal, inp.counterpart_agreement, inp.commitment_shelf_log)):
-            return ActGate(gated=True, reason=GATE_NO_PROOF)
+            return ActGate(gated=True, reason=self._gate_refusal(ag, deal) or GATE_NO_PROOF)
         return ActGate(gated=True, allowed=True)
 
     # -- what the holder holds ---------------------------------------------------------
