@@ -9,6 +9,7 @@ import type { Words } from "./contract-report-wording.js";
 import { tagSource } from "./report-legend.js";
 import {
   judgeNote,
+  isJudgeLine,
   conversationRecordBar,
   recordAddress,
   renderChat,
@@ -176,10 +177,10 @@ function criterion(
  * (`judge.note.sure`), which is not the judge's words (actionstate#3220).
  */
 function summed(r: SpotCheckRule, w: Words): boolean {
-  if (r.rationale === undefined || !/^jev choice:/u.test(r.rationale))
-    return false;
+  if (r.rationale === undefined || !isJudgeLine(r.rationale)) return false;
   if (r.judgePinDigest !== undefined && w.mockPins?.has(r.judgePinDigest))
     return false;
+  if (!/^jev choice:/u.test(r.rationale)) return true;
   const p = parseJudgeProbabilities(r.rationale).probabilities ?? {};
   return Object.hasOwn(p, r.drawnVerdict);
 }
