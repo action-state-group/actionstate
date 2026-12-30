@@ -1051,11 +1051,18 @@ capsulectl --profile deal deal note --deal ID --kind evidence \
 - The bytes stay on this device, in the step's local record in the artifact
   store, at most 4 MiB. No copy carries them, and the share gate refuses a copy
   that quotes them. Only a buyer's deal kept on a book takes one.
-- Of a shop's web page (`shop.page`) the share gate reads what a person sees,
-  what a form field holds and where a link points, not the page's styles and
-  scripts: their numbers, a colour such as `#000000`, are nobody's secret. So a
-  private number that stands only in a page's script, and that nothing else in
-  the deal states, does not stop a copy that repeats it.
+- Of a shop's web page (`shop.page`, declared as HTML) the share gate reads
+  what a person sees, what a form field holds and every other attribute, where a
+  link points included, except what only lays the page out, whose numbers, a
+  colour such as `#000000`, are nobody's secret. Not read are: `style` and
+  `script` elements, with their attributes and so a script's address; a `link`
+  whose `rel` is exactly `stylesheet` or `modulepreload`, with its address; and on any element the
+  attributes `class`, `id`, `for`, `style`, `width`, `height`, `sizes`, `xmlns`,
+  `viewBox`, `d` and `points`. So a private number that stands only in one of
+  these, and that nothing else in the deal states, does not stop a copy that
+  repeats it. A page that breaks off inside a tag, a style or a script is read
+  whole, and so is one where a browser may show part of what stands as a style or
+  script, such as a style inside a drawing (`svg`).
 
 To check later, or to hand the bytes to a tool that checks the object's own
 signature:

@@ -415,20 +415,21 @@ func pageLayout(t html.Token) bool {
 // then no private number. The texts are given three times: run together, for a
 // number split by markup; each apart, for one written with spaces beside another; and
 // each word apart, for one beside another in the same text. nil is an
-// object its shop did not declare a page, or that is none, or one not parsed to
-// its end: all of it is read.
+// object its shop did not declare a page, or that is none, one that breaks off
+// in a tag, a style or a script, or one whose skipped text is not exactly what an
+// HTML parser takes for its styles and scripts: all of it is read.
 func pageTexts(w *dealWrapped) []string {
 	if media, _, err := mime.ParseMediaType(w.Media); err != nil || media != "text/html" || w.Type != shopTypePage ||
 		!strings.HasPrefix(http.DetectContentType(w.Object), "text/html") {
 		return nil
 	}
-	var texts []string
+	var texts, skipped []string
 	z, layout := html.NewTokenizer(bytes.NewReader(w.Object)), ""
 	for {
 		kind := z.Next()
 		if kind == html.ErrorToken {
 			// Bytes left over are a tag that never closed.
-			if z.Err() != io.EOF || layout != "" || len(z.Raw()) != 0 {
+			if z.Err() != io.EOF || layout != "" || len(z.Raw()) != 0 || !pageLayoutIs(w.Object, skipped) {
 				return nil
 			}
 			page := strings.Join(texts, " ")
@@ -438,7 +439,7 @@ func pageTexts(w *dealWrapped) []string {
 		switch kind {
 		case html.StartTagToken, html.SelfClosingTagToken:
 			if t.Data == "script" || t.Data == "style" {
-				layout = t.Data
+				layout, skipped = t.Data, append(skipped, "")
 			}
 			for _, a := range t.Attr {
 				if pageLayout(t) || pageLayoutAttrs[a.Key] {
@@ -456,9 +457,36 @@ func pageTexts(w *dealWrapped) []string {
 		case html.TextToken, html.CommentToken:
 			if layout == "" {
 				texts = append(texts, t.Data)
+			} else {
+				skipped[len(skipped)-1] += t.Data
 			}
 		}
 	}
+}
+
+// pageLayoutIs is whether skipped is, in order, the text of every style and
+// script of the page. The tokenizer alone does not know where one ends: inside
+// svg or math it holds markup, which a browser shows.
+func pageLayoutIs(object []byte, skipped []string) bool {
+	page, err := html.Parse(bytes.NewReader(object))
+	if err != nil {
+		return false
+	}
+	var found []string
+	for n := range page.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "script" && n.Data != "style" {
+			continue
+		}
+		text := ""
+		if n.FirstChild != nil {
+			text = n.FirstChild.Data
+		}
+		if n.Namespace != "" {
+			return false
+		}
+		found = append(found, text)
+	}
+	return slices.Equal(found, skipped)
 }
 
 // blankShownNumbers blanks the JSON values of object that are shown amounts, as
