@@ -18,6 +18,8 @@ var (
 	encodedDigest    = regexp.MustCompile(`^(sha256[:-])?[0-9a-f]{64}$`)
 	encodedSignature = regexp.MustCompile(`^[0-9a-f]{128,}$`)
 	encodedCose      = regexp.MustCompile(`^[A-Za-z0-9+/_-]{100,}={0,2}$`)
+	// A log, book or action id this store makes over random bytes.
+	encodedLogID = regexp.MustCompile(`^((deal|deal-cadence|case)/[0-9a-f]{32}(#[0-9]+)?|deal-history/[0-9a-f]{64})$`)
 )
 
 // encodedPaths are the places the formats put such a value, each a full path
@@ -100,11 +102,98 @@ func buildEncodedPaths() (map[string]*regexp.Regexp, map[string]bool, map[string
 		payload(book + r + "agent_input/")
 		id(book+r, "header/subject_ref")
 	}
+	addFormatValues(add, id, keys, disclosed, book)
 	return paths, ids, keys
 }
 
-// historyDeal is the path to one deal's own bundle in a History.
-var historyDeal = regexp.MustCompile(`^extensions/x-history-selection\|v0/deals/\*/`)
+// addFormatValues lists the further places the formats fill with a digest,
+// a key, a checkpoint proof or an id of their own making. A place a person or
+// an agent writes (a payment reference, a tracking number, a note, a term, a
+// request's nonce) is not here, and neither is an encoded document, which the
+// read decodes and looks into.
+func addFormatValues(add func(string, *regexp.Regexp, ...string), id func(string, ...string), keys map[string]bool, disclosed, book string) {
+	records := []string{"offer/", "agreement/", "relied_on/*/", "records/*/", "received/records/*/", "received_other[]/records/*/"}
+	// A record's header, record and body, wherever a format carries them.
+	sealed, bodies := []string{""}, []string{"", "payload/", disclosed}
+	for _, r := range records {
+		sealed = append(sealed, book+r)
+		bodies = append(bodies, book+r+"payload/", book+r+"agent_input/")
+	}
+	for _, p := range sealed {
+		add(p, encodedDigest, "header/payload_commitments[]", "header/links[]/target", "record/references[]/digest", "record/settlement/terms_ref")
+		id(p, "header/book_id", "record/action_id")
+	}
+	for _, p := range bodies {
+		add(p, encodedDigest, "x-deal-v1/seen", "x-deal-v1/prev/digest", "x-deal-v1/agreement_ref/digest")
+		id(p, "x-deal-v1/deal_id")
+		add(p+"body/", encodedDigest,
+			"adjudicator", "adjudicator/key_id", "adjudicator/rules_digest", "admit/digest", "answers",
+			"authority_basis[]/ref/digest", "bounds_commitment", "card_commitment", "check/digest",
+			"checkpoint_key", "content_commitment", "counterparty_key", "detail_commitment",
+			"evaluation_ref/digest", "intent/bounds_commitment", "intent/digest", "item_ref_commitment",
+			"keys/buyer", "keys/seller", "material_fields_basis", "materiality_digest",
+			"merchant_email/dmarc_record_digest", "merchant_email/key_records_digest",
+			"merchant_email/message_digest", "merchant_email/parsed/order_id_commitment",
+			"names/cancel_request/digest", "names/claim/digest", "names/dispute/digest",
+			"offer/digest", "offer_fields_basis", "pack_digest", "proposed_action_digest",
+			"proposed_action_ref/digest", "read/buyer", "rendering_commitment", "reverses/digest",
+			"rows_digest", "ruleset_digest", "rules_digest", "said_commitment",
+			"sale_authority_commitment", "source_ref_commitment", "statements[]/digest",
+			"task_authority_ref/digest", "text_commitment", "to", "unverified_claims[]/claim/digest",
+			"verbatim_commitment", "witnesses[]/key_id", "wrapped[]/digest")
+		id(p+"body/", "shelf_log_id")
+	}
+	add(disclosed+"body/counterparty/ids/", encodedDigest, "domain", "name")
+
+	// A disclosed record, and a report's own words about records.
+	add(disclosed, encodedDigest, "chain_root/digest", "links[]/target", "payload_commitments[]", "refs[]/digest",
+		"x-deal-v0/baseline_ref/digest", "x-deal-v0/refs[]/digest",
+		"result/claims[]/evidence[]/digest", "result/claims[]/presentation/evidence[]/digest", "result/claims[]/reconcile/peer",
+		"selection[]/bundle_digest", "selection[]/book/agreement_header/payload_commitments[]")
+	id(disclosed, "book_id", "chain_id", "selection[]/book/log_id", "selection[]/book/agreement_header/book_id")
+	for _, p := range []string{"agent_input/", "extensions/x-deal-report|v0/agent_input/", disclosed} {
+		add(p, encodedDigest, "pack_digest", "rests_on/own/last", "rests_on/counterparty/last",
+			"report/anomalies[]/steps[]", "report/did[]/self", "report/did[]/steps[]", "report/merchant[]/steps[]",
+			"report/told[]/steps[]", "report/claim_openings[]/record_digest", "report/claim_openings[]/source/nonce",
+			"report/claim_openings[]/text/nonce", "report/lifecycle/later[]/capsule_id",
+			"report/sale_authority_opening/nonce", "report/sale_authority_opening/record_digest",
+			"rows[]/relied_on[]/record", "rows[]/ruling/digest", "rows[]/ruling/record")
+		id(p, "rests_on/own/log_id", "rests_on/counterparty/log_id")
+	}
+
+	// A bundle and a History.
+	add("", encodedDigest, "checkpoint/prev_root",
+		"completeness_certificate/memberships/*/inclusion_proof/peaks_left[]",
+		"completeness_certificate/memberships/*/inclusion_proof/peaks_right[]",
+		"completeness_certificate/memberships/*/inclusion_proof/witness[]",
+		"records[]/evidence_record_header/links[]/target", "records[]/references[]/digest",
+		"records[]/settlement/delivery/content_digest", "records[]/settlement/terms_ref",
+		"records[]/settlement/wrapped[]/digest", "extensions/producer-key/v1/public_key",
+		"field_openings/*/amount/nonce", "field_openings/*/currency/nonce")
+	id("", "records[]/evidence_record_header/correlation/exchange_id", "request/subject/correlation")
+	history := "extensions/x-history-selection|v0/"
+	add(history, encodedDigest, "selection_record", "selection[]/bundle_digest", "selection[]/book/agreement_header/payload_commitments[]")
+	id(history, "selection[]/book/log_id", "selection[]/book/agreement_header/book_id")
+
+	// What a book proves of another: inclusion proofs and facts.
+	for _, p := range []string{book + "received/proofs[]/", book + "received_other[]/proofs[]/", "facts/facts[]/proof/"} {
+		add(p, encodedDigest, "inclusion/proof/peaks_left[]", "inclusion/proof/peaks_right[]", "inclusion/proof/witness[]",
+			"status_opening/salt", "status_opening/value/adjudicator/key_id", "status_opening/value/adjudicator/rules_digest")
+	}
+	add("facts/", encodedDigest, "consistency[]/proof/proof/new_peaks[]", "consistency[]/proof/proof/old_peaks[]",
+		"consistency[]/proof/proof/witness[][]", "facts[]/link_opening/salt", "facts[]/link_opening/value/last_received/record_digest")
+	id("facts/", "book_id", "consistency[]/log_id", "facts[]/link_opening/value/last_received/log_id")
+	id(book, "received/log_id", "received_other[]/log_id")
+
+	for _, k := range []string{"extensions/evidencebook/payloads", "field_openings", book + "records", book + "relied_on",
+		book + "received/records", book + "received_other[]/records", "extensions/x-history-selection|v0/deals"} {
+		keys[k] = true
+	}
+}
+
+// historyDeal is the path to one deal's own bundle in a History, or to the
+// bundle an answer file carries.
+var historyDeal = regexp.MustCompile(`^(bundle/)?(extensions/x-history-selection\|v0/deals/\*/)?`)
 
 // softwareNamed is a member name the formats make themselves.
 var softwareNamed = regexp.MustCompile(`^(deal-[0-9a-f]{16}|(sha256[:-])?[0-9a-f]{64})$`)
@@ -129,7 +218,7 @@ func pathStep(name string) string {
 // it is named alone, as its book's id or as one of its records. Only the id is
 // left out: a record number after it is read.
 var (
-	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]+)?$`)
+	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]+|/sent|/results)?$`)
 	dealIDWritten = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}`)
 )
 
@@ -209,7 +298,7 @@ func blankEncoded(out []byte, base int, doc []byte) {
 				if top.path != "" {
 					top.key = top.path + "/" + step
 				}
-				if encodedKeyPaths[strings.TrimSuffix(at, "/")] && encodedDigest.MatchString(k) {
+				if encodedKeyPaths[strings.TrimSuffix(at, "/")] && (encodedDigest.MatchString(k) || softwareNamed.MatchString(k)) {
 					keys++
 					blank(k, keys)
 				}
@@ -228,7 +317,9 @@ func blankEncoded(out []byte, base int, doc []byte) {
 			at := historyDeal.ReplaceAllString(path, "")
 			shape := encodedPaths[at]
 			if shape == nil && dealIDPaths[at] {
-				shape = encodedDealID
+				if shape = encodedDealID; encodedLogID.MatchString(t) {
+					shape = encodedLogID
+				}
 			}
 			if shape == encodedDealID {
 				// The id alone is left out.
