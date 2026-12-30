@@ -2,7 +2,7 @@
 
 `capsulectl-book`, the `capsulectl` plugin over evidence books: the book verbs
 (`capsulectl book close`, `reconcile`, `request`, `respond`, `remote`,
-`result`, `report`, `backfill`, `migrate`, `doctor`, `policy`, `bundle-diff`, `card`) and a book profile's log, which the
+`result`, `report`, `backfill`, `migrate`, `doctor`, `policy`, `card`) and a book profile's log, which the
 core hands to this plugin (`publish`, `cll`, `store init`, `bundle`). It lives
 in `report/go` (`report/go/cmd/capsulectl-book`, `report/go/internal/book`),
 while `plugin/go` (`github.com/action-state-group/actionstate/plugin/go`) holds

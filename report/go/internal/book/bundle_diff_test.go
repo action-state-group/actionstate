@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -49,8 +50,8 @@ func twoLevels(t *testing.T) (higher, lower string, key []byte, payloads []strin
 func TestBundleDiffListsWhatTheLowerLevelDrops(t *testing.T) {
 	higher, lower, key, payloads := twoLevels(t)
 	require.NotEmpty(t, payloads)
-	out, err := invoke(t, "", "bundle-diff", "--higher", higher, "--lower", lower, "--checkpoint-key", hex.EncodeToString(key))
-	require.NoError(t, err, out)
+	out, stderr, err := invokeSplit(t, "bundle-diff", "--higher", higher, "--lower", lower, "--checkpoint-key", hex.EncodeToString(key))
+	require.NoError(t, err, stderr)
 	var got bundleDiffResult
 	require.NoError(t, json.Unmarshal([]byte(out), &got))
 	assert.Equal(t, payloads, got.DroppedPayloads)
@@ -60,8 +61,8 @@ func TestBundleDiffListsWhatTheLowerLevelDrops(t *testing.T) {
 
 func TestBundleDiffSameLevelIsEmpty(t *testing.T) {
 	higher, _, _, _ := twoLevels(t)
-	out, err := invoke(t, "", "bundle-diff", "--higher", higher, "--lower", higher)
-	require.NoError(t, err, out)
+	out, stderr, err := invokeSplit(t, "bundle-diff", "--higher", higher, "--lower", higher)
+	require.NoError(t, err, stderr)
 	var got bundleDiffResult
 	require.NoError(t, json.Unmarshal([]byte(out), &got))
 	assert.Contains(t, out, `"dropped_payloads":[]`, "an empty list prints as [], not null")
@@ -94,8 +95,8 @@ func TestBundleDiffListsDroppedRecords(t *testing.T) {
 		return path
 	}
 	higher, lower := cut("higher.json", ids[len(ids)-1], ids), cut("lower.json", ids[0], ids[:1])
-	out, err := invoke(t, "", "bundle-diff", "--higher", higher, "--lower", lower)
-	require.NoError(t, err, out)
+	out, stderr, err := invokeSplit(t, "bundle-diff", "--higher", higher, "--lower", lower)
+	require.NoError(t, err, stderr)
 	var got bundleDiffResult
 	require.NoError(t, json.Unmarshal([]byte(out), &got))
 	assert.Equal(t, sortedIDs(ids[1:]), got.DroppedRecords)
@@ -172,4 +173,16 @@ func sortedIDs(ids []string) []string {
 	out := append([]string(nil), ids...)
 	sort.Strings(out)
 	return out
+}
+
+// bundle-diff is deprecated: it still writes its result, says so once on
+// standard error, and is out of the help.
+func TestBundleDiffIsDeprecated(t *testing.T) {
+	higher, lower, _, _ := twoLevels(t)
+	stdout, stderr, err := invokeSplit(t, "bundle-diff", "--higher", higher, "--lower", lower)
+	require.NoError(t, err, stderr)
+	var got bundleDiffResult
+	require.NoError(t, json.Unmarshal([]byte(stdout), &got))
+	assert.Equal(t, 1, strings.Count(stderr, "capsulectl: `capsulectl book bundle-diff` is deprecated and has no replacement (it will be removed after January 31, 2027)\n"))
+	assert.True(t, bundleDiffCommand().Hidden)
 }

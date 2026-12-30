@@ -31,14 +31,13 @@ var bookHelpGroup = map[string]string{
 
 	// The skill says to stop and ask a human before `remote request`
 	// (skills/deal/SKILL.md:49-50), so `remote` is not under Ask.
-	"remote":      "expert", // remote get, head, list, request
-	"migrate":     "expert",
-	"doctor":      "expert",
-	"bundle-diff": "expert",
-	"backfill":    "expert", // run, status: both expert
-	"policy":      "expert", // adopt, change, show: all expert
-	"window":      "expert", // chain, convert, init, list, publish, roll: all expert
-	"record-key":  "expert", // export
+	"remote":     "expert", // remote get, head, list, request
+	"migrate":    "expert",
+	"doctor":     "expert",
+	"backfill":   "expert", // run, status: both expert
+	"policy":     "expert", // adopt, change, show: all expert
+	"window":     "expert", // chain, convert, init, list, publish, roll: all expert
+	"record-key": "expert", // export
 	// The deprecated `list`, `get` and `head`, now `remote list|get|head`;
 	// `get` would otherwise take the core `get`'s Show, the command it
 	// replaces in this tree.
