@@ -243,8 +243,9 @@ capsulectl. Follow them; never make up your own narration of a step.
     rewrites the same file when run again with the same flags and seals
     nothing new. A command that exits non-zero with
     no `voice` on its output gets the same stop and one plain sentence that
-    the step could not be recorded. A `deal shop` output with a `result` is
-    not that: follow [references/shop.md](references/shop.md).
+    the step could not be recorded. Not so for a `deal shop` output with a `result`, or a
+    `deal settle --sent` at a test shop refused as sent already, with a
+    `Next:`: follow [references/shop.md](references/shop.md).
 - **Files to send are the user's to send.** Every step that writes a file
   for the other side (an offer, an agreement, a payment leg, a statement, a
   dispute) ends with telling the user, in one sentence, to send that file to
@@ -351,8 +352,9 @@ capsulectl. Follow them; never make up your own narration of a step.
   and hold. If it is refused for something only your person can say, such as a
   limit or a currency, ask them at once. Never write a value they did not give.
   This exception is for the intent note only: every other command that exits
-  non-zero holds, as above, except a `deal shop` output with a `result`, which
-  [references/shop.md](references/shop.md) answers.
+  non-zero holds, as above, except a `deal shop` output with a `result`, or a
+  `deal settle --sent` at a test shop refused as sent already, with a `Next:`:
+  [references/shop.md](references/shop.md) answers both.
   **Another exception: a report refused for a missing checkpoint.** Ask your
   person before you run the checkpoint command that refusal names, and tell
   them who it may contact, as the refusal says. On a yes, run that command

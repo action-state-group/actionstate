@@ -394,7 +394,11 @@ func TestShopRedirectAndSeal(t *testing.T) {
 		_, _ = invoke(t, "", "--profile", "deal", "deal", "shop", "seal", "--hold", hold, "--deal", dealID)
 	})
 	dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
-	assert.Empty(t, dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)["sealed"])
+	// Printed again, also with nothing left to seal: the first run's output may
+	// never have reached the agent.
+	again := dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+	assert.Empty(t, again["sealed"])
+	assert.Equal(t, words("say.shop.unsigned"), again["say"])
 	n := 0
 	for _, se := range withSessionEvents(t, dealID) {
 		if e := se.Event.Evidence; e != nil && e.Wrapped != nil {

@@ -16,7 +16,7 @@ The tool keeps each page exactly as the shop sent it to this tool, and seals it 
 
    Read the file that `file` names. Fetch the product's page and the page with the refund and return terms. Follow the shop's own links; do not guess an address.
 3. **Offer and first intent** (Purchase steps 2 and 4). `who.domain` is the shop's host. When the shop has a page with refund terms, its address goes into `terms.conditions.refund_policy_url`. Whether the money comes back is read as Purchase step 7 says: from that page, the checkout and the other terms.
-4. **Seal** right after that intent, before admission: `deal shop seal --hold HOLD --deal ID`. Say its `say`. From here on every page you fetch is sealed as it comes.
+4. **Seal** right after that intent, before admission: `deal shop seal --hold HOLD --deal ID`. Say its `say`, once for each deal: a repeated run prints it again in case the first was interrupted. From here on every page you fetch is sealed as it comes.
 
 **Before every pay check, fetch the refund page once more.** If its terms are not the ones you offered on, tell the user what changed and ask whether they still want it, also when the price is the same. Only after their yes start a new offer: a new deal needs a new folder.
 
