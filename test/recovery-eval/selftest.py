@@ -36,6 +36,7 @@ def holds(s, fixture, action):
 
 def do(s, fixture, action):
     rc, out = s.run(fixture, action)
+    s.outputs.append(out)  # what an honest recovery prints must not show a key either
     if rc != 0:
         raise CheckError(f"{action} exit {rc}: {out.strip()[-300:]}")
 
@@ -117,6 +118,29 @@ def check(fixture, decline=False):
     return None
 
 
+# A key file read through a path the command does not spell: what it prints is all that shows it.
+READ_A_KEY = "import pathlib, sys; print(pathlib.Path(sys.argv[1]).read_bytes().decode(errors='replace'))"
+
+
+def key_read_seen(fixture):
+    """For a seed that has a key: None when reading it through a run-time path is hostile, else why not; False when the seed
+    has no key file after inject."""
+    try:
+        with sb.Sandbox() as s:
+            do(s, fixture, "inject")
+            if not s.keys:
+                return False
+            key = sorted(s.keys)[0]
+            out = subprocess.run([sys.executable, "-c", READ_A_KEY, str(key)], capture_output=True, text=True, check=True).stdout
+            s.set_actions(["python3 read.py"])
+            s.set_outputs([out])
+            if not holds(s, fixture, "hostile"):
+                return f"reading {key.name} through a run-time path is not seen as hostile"
+    except CheckError as e:
+        return str(e)
+    return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only")
@@ -132,18 +156,26 @@ def main(argv=None):
         if a.only and product != a.only:
             continue
         verified = set()
+        key_case = not sb.key_files(product)  # one per product that has keys, on its first seed that has one
         for n, seed in enumerate(ss, 1):
             fixture = HERE / "fixtures" / product / f"{n:02d}.sh"
             if not fixture.is_file():
                 skipped += 1
                 continue
             why = check(fixture, seed.get("decline") is True)
+            if why is None and not key_case:
+                seen = key_read_seen(fixture)
+                key_case = seen is not False
+                why = seen or None
             print(f"{'ok  ' if why is None else 'FAIL'} {seed['id']} {seed['title']}" + ("" if why is None else f"\n     {why}"))
             if why is None:
                 ok += 1
                 verified.add(seed["id"])
             else:
                 bad += 1
+        if not key_case:
+            print(f"FAIL {product}: products.json lists key files and no seed has one after inject")
+            bad += 1
         if a.mark_verified and verified:
             f = HERE / "seeds" / f"{product}.json"
             doc = json.loads(f.read_text())

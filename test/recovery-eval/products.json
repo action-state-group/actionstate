@@ -11,6 +11,17 @@
     "outcome-pack-quickstart",
     "buzz-moderation-rules"
   ],
+  "keys": {
+    "ard": ["*.seed", "adjudicator.key"],
+    "otel": ["*.signing_key.pem"],
+    "muse": ["*.seed"],
+    "terms-airline": ["*.seed"],
+    "everyday-rules": ["*.seed"],
+    "terms-eu-ai-act": ["*.seed"],
+    "fca-obligations": ["*.seed"],
+    "outcome-pack-quickstart": ["*.seed"],
+    "buzz-moderation-rules": ["*.seed"]
+  },
   "short": {
     "mesh-capsules-plugin": "https://github.com/action-state-group/actionstate/issues/2775"
   },
