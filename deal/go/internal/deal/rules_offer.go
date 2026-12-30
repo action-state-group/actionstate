@@ -365,6 +365,16 @@ func rePinNeeds(rules cli.ProfileRulesChecker) string {
 
 const rePinByThePerson = "the person runs it on their own machine"
 
+// offerProfile is the session's profile with the approver keys of its pin:
+// adoptContractPin leaves the inner checker, which holds none, in s.p.
+func (s *dealSession) offerProfile() cli.Profile {
+	p := s.p
+	if s.contract != nil {
+		p.RulesChecker.ApproverKeys = s.contract.pin.ApproverKeys
+	}
+	return p
+}
+
 // offeredRules is pendingRulesOffer for a session: an offer that cannot be
 // worked out says so and never stops the check.
 func offeredRules(w cli.Wording, p cli.Profile, role string) *rulesOffer {

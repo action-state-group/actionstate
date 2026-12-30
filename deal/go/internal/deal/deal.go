@@ -2997,7 +2997,7 @@ func dealCheckCommand() *cobra.Command {
 			out["materiality"] = result.Materiality
 			out["rules"] = rulesShown(words, result.Rules, state, snap, events)
 			// Newer rules than the pinned ones are offered once (rules_offer.go).
-			if offer := offeredRules(words, s.p, dealRole(events)); offer != nil {
+			if offer := offeredRules(words, s.offerProfile(), dealRole(events)); offer != nil {
 				out["rules_offer"] = offer
 			}
 			// The person's own earlier deal a repeat matched: shown, never

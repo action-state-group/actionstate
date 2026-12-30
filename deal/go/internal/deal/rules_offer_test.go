@@ -347,3 +347,18 @@ func TestWhoSetsTheNewPin(t *testing.T) {
 		assert.Equal(t, c.needs, offer.RePin.Needs)
 	}
 }
+
+// A session checks with the adapter's inner pin, which holds no key: the
+// approver keys are the profile's own pin's.
+func TestASessionsOfferKnowsThePinsApproverKey(t *testing.T) {
+	p := cli.Profile{RulesChecker: cli.ProfileRulesChecker{
+		Protocol:     cli.CheckProtocol,
+		Command:      []string{"/opt/capsulectl-deal", checkAdapterName, "--inner-pin", "/nonexistent", "--inner-pin-sha256", strings.Repeat("0", 64)},
+		ApproverKeys: []string{"PERSON_PUBLIC_KEY"},
+	}}
+	s := &dealSession{p: p}
+	s.contract = adoptContractPin(&s.p)
+	require.NotNil(t, s.contract)
+	require.Empty(t, s.p.RulesChecker.ApproverKeys)
+	assert.Equal(t, rePinByThePerson, rePinNeeds(s.offerProfile().RulesChecker))
+}
