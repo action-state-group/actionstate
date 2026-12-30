@@ -780,7 +780,7 @@ func v1ReportError(dealID string, p cli.Profile, err error) error {
 	msg := err.Error()
 	switch {
 	case notCheckpointed(err):
-		return cli.InputError("your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint. If a checkpoint schedule is running, the next one covers them in about " + checkpointInterval(p, spokenInterval) + ". Otherwise run " + tickCommand(p.Name) + ", then the same command again; if it prints not_due, wait until the time it shows. " + tickDiscloses)
+		return cli.InputError("your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint. If a checkpoint schedule is running, the next one covers them in about " + checkpointInterval(p, spokenInterval) + ". Otherwise run " + tickCommand(p.Name) + ", then the same command again; if it prints not_due, wait until the time it shows and run it again first. " + tickDiscloses)
 	case strings.Contains(msg, "after as_of"):
 		return cli.InputError("a record of deal " + dealID + " is timed after now, so no report can be computed: this computer's clock or the time the other side's witness gave is off")
 	}

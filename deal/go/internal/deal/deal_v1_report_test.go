@@ -135,6 +135,18 @@ func TestAV1ReportAfterADueTick(t *testing.T) {
 	assert.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	out := dealRun(t, "report", "--deal", h.dealID)
 	assert.NotNil(t, out["report"], "%v", out)
+
+	// A record right after a tick: the next tick is not due yet, and the
+	// report stays refused until the tick is run again when it is.
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=not_met", "--out", filepath.Join(t.TempDir(), "s2.json"))
+	early := dealRun(t, "tick")
+	require.Equal(t, "not_due", early["state"])
+	require.Contains(t, v1Err(t, "report", "--deal", h.dealID), "run it again first")
+	due, err := time.Parse(time.RFC3339, early["due"].(string))
+	require.NoError(t, err)
+	clockAt(t, due.Add(time.Second))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	assert.NotNil(t, dealRun(t, "report", "--deal", h.dealID)["report"])
 }
 
 // A shared copy is put on record before it is written: the disclosure record

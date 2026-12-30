@@ -589,7 +589,7 @@ func (errCardNotYet) Is(target error) bool { return target == cli.ErrPending }
 // askAgainUnscheduled is what a refusal that waits for a checkpoint says when
 // no time for one is known (Sherlock, actionstate#2980).
 func askAgainUnscheduled(profile string) string {
-	return "If a checkpoint schedule is running, ask again in a few minutes. Otherwise run " + tickCommand(profile) + ", then ask again. " + tickDiscloses
+	return "If a checkpoint schedule is running, ask again in a few minutes. Otherwise run " + tickCommand(profile) + " (if it prints not_due, run it again at the time it shows), then ask again. " + tickDiscloses
 }
 
 // shNoTick is errNoTick said to the operator, wherever it is found.
