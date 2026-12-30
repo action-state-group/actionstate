@@ -701,15 +701,13 @@ func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID str
 			continue
 		}
 		// A line on record is always shown. Without one, the agent was asked
-		// only where the agreed value has an ending to compare with, read as
-		// paidTo reads it.
+		// only where the agreed value has an ending to compare with: an
+		// ending, or what fingerprintAccount makes one of. Read without the
+		// deal's account key: a report makes none.
 		line := events[j].Event.Act.Description
 		if line == "" {
-			if err := s.fingerprintState(ctx, dealID, events[:i], &state); err != nil {
-				return nil, err
-			}
 			agreed := state.agreed.Conditions[bankAccountCondition]
-			if _, ending, _ := compareAccounts(agreed, agreed); ending == "" {
+			if !accountEnding.MatchString(agreed) && !accountFingerprint.MatchString(agreed) && numbersIn(agreed) < accountMinDigits {
 				continue
 			}
 			line = paidAccount{kind: paidNotSaid}.say(w)

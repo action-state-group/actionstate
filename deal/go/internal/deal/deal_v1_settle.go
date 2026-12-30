@@ -868,7 +868,7 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 		}
 		return out, nil
 	}
-	if err := s.fingerprintState(ctx, in.dealID, events[:i], &state); err != nil {
+	if err := s.fingerprintState(ctx, in.dealID, events, &state); err != nil {
 		return out, err
 	}
 	agreed := state.agreed.Conditions[bankAccountCondition]
