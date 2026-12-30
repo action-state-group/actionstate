@@ -4,6 +4,7 @@ package deal
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"testing/cryptotest"
 	"time"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,12 +22,13 @@ import (
 // paths not fixed by existing tests (audit survivors TS02-TS05, TS08-TS10,
 // TS12-TS15, TS18-TS19, TS21-TS26, TS28).
 //
-// Wall-clock note: sealTermsResult (deal_terms_seal.go:208) reads cli.Clock()
+// Wall-clock note: sealTermsResult (deal_terms_seal.go:214) reads cli.Clock()
 // for the sealed Capsule timestamp (affecting record_id / checkpoint size).
-// Tests verify the timestamp parses as RFC3339 inside the call's [before, after]
-// window and cross-check record_id against the stored book row, while pinning
-// the verified payload JCS, Capsule metadata, seal struct fields, witness
-// state maps, and CLI share outputs byte-for-byte against deal/go/v0.51.0.
+// Tests verify the timestamp parses as UTC RFC3339 seconds inside the exact
+// zero-padding [before, after] window, tie book CommittedAt and signed
+// checkpoint time to the shelf clock and generated_at to the case input, and
+// pin exact raw bytes, Capsule metadata, seal struct fields, witness state
+// maps, and complete CLI refusal/success states against deal/go/v0.51.0.
 
 type pg7TermsSealFixture struct {
 	PayloadAndResult []pg7TermsPayloadCase    `json:"payload_and_result"`
@@ -35,53 +38,70 @@ type pg7TermsSealFixture struct {
 }
 
 type pg7TermsPayloadCase struct {
-	Name   string       `json:"name"`
-	JCS    string       `json:"jcs,omitempty"`
-	Digest string       `json:"digest,omitempty"`
-	Err    pg7ErrRecord `json:"err,omitempty"`
+	Name        string            `json:"name"`
+	RawBytes    *pgSharedRawBytes `json:"raw_bytes,omitempty"`
+	JCS         string            `json:"jcs,omitempty"`
+	Digest      string            `json:"digest,omitempty"`
+	ReturnedNil *bool             `json:"returned_nil,omitempty"`
+	ReturnedJCS string            `json:"returned_jcs,omitempty"`
+	Err         *pg7ErrRecord     `json:"err,omitempty"`
 }
 
 type pg7SealTermsCase struct {
-	Name                string       `json:"name"`
-	Seq                 uint64       `json:"seq,omitempty"`
-	LogID               string       `json:"log_id,omitempty"`
-	Retry               bool         `json:"retry,omitempty"`
-	Checkpoint          uint64       `json:"checkpoint,omitempty"`
-	State               string       `json:"state,omitempty"`
-	StoredCount         int          `json:"stored_count"`
-	ActionID            string       `json:"action_id,omitempty"`
-	Developer           string       `json:"developer,omitempty"`
-	Operator            string       `json:"operator,omitempty"`
-	SubjectRef          string       `json:"subject_ref,omitempty"`
-	HeaderStatementNone bool         `json:"header_statement_none,omitempty"`
-	CommittedAt         string       `json:"committed_at,omitempty"`
-	PayloadJCS          string       `json:"payload_jcs,omitempty"`
-	PayloadDigest       string       `json:"payload_digest,omitempty"`
-	ResultGeneratedAt   string       `json:"result_generated_at,omitempty"`
-	Err                 pg7ErrRecord `json:"err,omitempty"`
+	Name                string                `json:"name"`
+	Seq                 uint64                `json:"seq,omitempty"`
+	LogID               string                `json:"log_id,omitempty"`
+	Retry               bool                  `json:"retry,omitempty"`
+	Checkpoint          uint64                `json:"checkpoint,omitempty"`
+	State               string                `json:"state,omitempty"`
+	ResultsBook         pgSharedBookState     `json:"results_book"`
+	ActionID            string                `json:"action_id,omitempty"`
+	Developer           string                `json:"developer,omitempty"`
+	Operator            string                `json:"operator,omitempty"`
+	SubjectRef          string                `json:"subject_ref,omitempty"`
+	HeaderStatementNone bool                  `json:"header_statement_none,omitempty"`
+	CommittedAt         string                `json:"committed_at,omitempty"`
+	PayloadRaw          *pgSharedRawBytes     `json:"payload_raw,omitempty"`
+	PayloadJCS          string                `json:"payload_jcs,omitempty"`
+	PayloadDigest       string                `json:"payload_digest,omitempty"`
+	ResultGeneratedAt   string                `json:"result_generated_at,omitempty"`
+	ReturnedSealJCS     string                `json:"returned_seal_jcs,omitempty"`
+	StoreBefore         *pgSharedStoreSummary `json:"store_before,omitempty"`
+	StoreAfter          *pgSharedStoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged      *bool                 `json:"store_unchanged,omitempty"`
+	Err                 *pg7ErrRecord         `json:"err,omitempty"`
 }
 
 type pg7LogWitnessStateCase struct {
-	Name   string       `json:"name"`
-	JCS    string       `json:"jcs,omitempty"`
-	Digest string       `json:"digest,omitempty"`
-	Err    pg7ErrRecord `json:"err,omitempty"`
+	Name   string        `json:"name"`
+	JCS    string        `json:"jcs,omitempty"`
+	Digest string        `json:"digest,omitempty"`
+	Err    *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7ShareTermsCLICase struct {
-	Name               string       `json:"name"`
-	StdoutJCS          string       `json:"stdout_jcs,omitempty"`
-	Stderr             string       `json:"stderr,omitempty"`
-	DisclosedCount     int          `json:"disclosed_count,omitempty"`
-	RecordCount        int          `json:"record_count,omitempty"`
-	DisclosedPayload   string       `json:"disclosed_payload_jcs,omitempty"`
-	DisclosuresCount   int          `json:"disclosures_count"`
-	RecordedShareMatch bool         `json:"recorded_share_match,omitempty"`
-	FileUnchanged      bool         `json:"file_unchanged,omitempty"`
-	Err                pg7ErrRecord `json:"err,omitempty"`
+	Name               string                `json:"name"`
+	StdoutRaw          *pgSharedRawBytes     `json:"stdout_raw,omitempty"`
+	StdoutJCS          string                `json:"stdout_jcs,omitempty"`
+	Stderr             *string               `json:"stderr,omitempty"`
+	ExitCode           int                   `json:"exit_code"`
+	FilesWritten       []string              `json:"files_written,omitempty"`
+	ResultsBook        *pgSharedBookState    `json:"results_book,omitempty"`
+	DisclosedCount     int                   `json:"disclosed_count,omitempty"`
+	RecordCount        int                   `json:"record_count,omitempty"`
+	BundleCompactMatch bool                  `json:"bundle_compact_match,omitempty"`
+	DisclosedPayload   string                `json:"disclosed_payload_jcs,omitempty"`
+	DisclosuresCount   int                   `json:"disclosures_count"`
+	RecordedShareMatch bool                  `json:"recorded_share_match,omitempty"`
+	FileUnchanged      bool                  `json:"file_unchanged,omitempty"`
+	StoreBefore        *pgSharedStoreSummary `json:"store_before,omitempty"`
+	StoreAfter         *pgSharedStoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged     *bool                 `json:"store_unchanged,omitempty"`
+	Err                *pg7ErrRecord         `json:"err,omitempty"`
 }
 
 func TestPinnedTermsSeal(t *testing.T) {
+	pg7IsolateEnv(t)
 	cryptotest.SetGlobalRandom(t, 7100)
 	ctx := t.Context()
 	ownDig := pg7Hex32("own-half")
@@ -101,17 +121,17 @@ func TestPinnedTermsSeal(t *testing.T) {
 
 	stripped, err := withoutGeneratedAt(doc)
 	require.NoError(t, err)
-	stripJCS, stripDig := pg7RawJCS(t, stripped)
+	stripRaw, stripJCS, stripDig := pgSharedRawJSON(t, stripped)
 	out.PayloadAndResult = append(out.PayloadAndResult, pg7TermsPayloadCase{
-		Name: "without_generated_at", JCS: stripJCS, Digest: stripDig,
+		Name: "without_generated_at", RawBytes: &stripRaw, JCS: stripJCS, Digest: stripDig,
 	})
 
 	cryptotest.SetGlobalRandom(t, 7101)
 	payload, err := termsPayload(pg7DealID, doc)
 	require.NoError(t, err)
-	payJCS, payDig := pg7RawJCS(t, payload)
+	payRaw, payJCS, payDig := pgSharedRawJSON(t, payload)
 	out.PayloadAndResult = append(out.PayloadAndResult, pg7TermsPayloadCase{
-		Name: "terms_payload_deterministic", JCS: payJCS, Digest: payDig,
+		Name: "terms_payload_deterministic", RawBytes: &payRaw, JCS: payJCS, Digest: payDig,
 	})
 
 	roundDoc, err := termsPayloadResult(payload)
@@ -130,10 +150,12 @@ func TestPinnedTermsSeal(t *testing.T) {
 		{"terms_payload_result_non_object_result", `{"type":"deal_terms_result","result":"not-an-object"}`},
 		{"terms_payload_result_bad_json", `{not-json`},
 	} {
-		_, rErr := termsPayloadResult([]byte(bad.raw))
+		retMap, rErr := termsPayloadResult([]byte(bad.raw))
 		require.Error(t, rErr, bad.name)
+		isNil := retMap == nil
+		retJCS, _ := pg7JCS(t, retMap)
 		out.PayloadAndResult = append(out.PayloadAndResult, pg7TermsPayloadCase{
-			Name: bad.name, Err: pg7ErrOf(rErr, ""),
+			Name: bad.name, ReturnedNil: &isNil, ReturnedJCS: retJCS, Err: pg7ErrOf(rErr, ""),
 		})
 	}
 
@@ -145,64 +167,55 @@ func TestPinnedTermsSeal(t *testing.T) {
 		party.openV0Deal(pg7DealID)
 		halves := map[string]bool{ownDig: true, peerDig: true}
 		strangerDig := pg7Hex32("stranger-half")
+		dbPath := party.session.p.Connection.Database
 
-		resultsBookCount := func() int {
-			books, bErr := party.session.shelf.Books(ctx)
-			require.NoError(t, bErr)
-			for _, b := range books {
-				if b == dealResultsLogID(pg7DealID) {
-					book, oErr := party.session.shelf.Open(ctx, b)
-					require.NoError(t, oErr)
-					recs, qErr := book.Query(ctx, evidencebook.Filter{RecordType: evidencebook.RecordTypeEvidenceResult})
-					require.NoError(t, qErr)
-					return len(recs)
-				}
-			}
-			return 0
+		resultsBookState := func() pgSharedBookState {
+			return pgSharedResultsBookState(t, party.session.shelf, dealResultsLogID(pg7DealID))
+		}
+		recordSealRefusal := func(name string, res *evidencebook.DealReconcileResult) {
+			stBefore, snapBefore := pgSharedCaptureStore(t, dbPath)
+			retSeal, rErr := party.session.sealTermsResult(ctx, pg7DealID, res, halves)
+			require.Error(t, rErr, name)
+			stAfter, snapAfter := pgSharedCaptureStore(t, dbPath)
+			unchanged := snapBefore == snapAfter
+			retSealJCS, _ := pg7JCS(t, retSeal)
+			out.SealResults = append(out.SealResults, pg7SealTermsCase{
+				Name:            name,
+				ResultsBook:     resultsBookState(),
+				ReturnedSealJCS: retSealJCS,
+				StoreBefore:     &stBefore,
+				StoreAfter:      &stAfter,
+				StoreUnchanged:  &unchanged,
+				Err:             pg7ErrOf(rErr, party.dir),
+			})
 		}
 
 		// Refusal 1: claim.Evidence cites unadmitted half.
 		badEv := pg7MakeReconcileResult(pg7DealID, peerPub, ownDig, strangerDig, "2026-11-02T10:10:00Z", 1)
 		badEv.Claims[0].Presentation.Evidence = []evidencebook.EvidenceRef{{Digest: ownDig, DigestAlg: "SHA-256"}}
-		_, rErr := party.session.sealTermsResult(ctx, pg7DealID, &badEv, halves)
-		require.Error(t, rErr)
-		out.SealResults = append(out.SealResults, pg7SealTermsCase{
-			Name: "refuse_unadmitted_claim_evidence", StoredCount: resultsBookCount(), Err: pg7ErrOf(rErr, party.dir),
-		})
+		recordSealRefusal("refuse_unadmitted_claim_evidence", &badEv)
 
 		// Refusal 2: claim.Presentation.Evidence cites unadmitted half while claim.Evidence is valid.
 		badPres := pg7MakeReconcileResult(pg7DealID, peerPub, ownDig, peerDig, "2026-11-02T10:10:00Z", 1)
 		badPres.Claims[0].Presentation.Evidence = append(badPres.Claims[0].Presentation.Evidence, evidencebook.EvidenceRef{Digest: strangerDig, DigestAlg: "SHA-256"})
-		_, rErr = party.session.sealTermsResult(ctx, pg7DealID, &badPres, halves)
-		require.Error(t, rErr)
-		out.SealResults = append(out.SealResults, pg7SealTermsCase{
-			Name: "refuse_unadmitted_presentation_evidence", StoredCount: resultsBookCount(), Err: pg7ErrOf(rErr, party.dir),
-		})
+		recordSealRefusal("refuse_unadmitted_presentation_evidence", &badPres)
 
 		// Refusal 3: claim.Proofs cites unadmitted half while Evidence & Presentation are valid.
 		badProof := pg7MakeReconcileResult(pg7DealID, peerPub, ownDig, peerDig, "2026-11-02T10:10:00Z", 1)
 		badProof.Claims[1].Proofs = []evidencebook.EvidenceRef{{Digest: strangerDig, DigestAlg: "SHA-256"}}
-		_, rErr = party.session.sealTermsResult(ctx, pg7DealID, &badProof, halves)
-		require.Error(t, rErr)
-		out.SealResults = append(out.SealResults, pg7SealTermsCase{
-			Name: "refuse_unadmitted_claim_proofs", StoredCount: resultsBookCount(), Err: pg7ErrOf(rErr, party.dir),
-		})
+		recordSealRefusal("refuse_unadmitted_claim_proofs", &badProof)
 
 		// Refusal 4: CheckResult rejects malformed Result schema (invalid result_version).
 		badSchema := pg7MakeReconcileResult(pg7DealID, peerPub, ownDig, peerDig, "2026-11-02T10:10:00Z", 1)
 		badSchema.ResultVersion = "999"
-		_, rErr = party.session.sealTermsResult(ctx, pg7DealID, &badSchema, halves)
-		require.Error(t, rErr)
-		out.SealResults = append(out.SealResults, pg7SealTermsCase{
-			Name: "refuse_invalid_result_schema", StoredCount: resultsBookCount(), Err: pg7ErrOf(rErr, party.dir),
-		})
+		recordSealRefusal("refuse_invalid_result_schema", &badSchema)
 
 		// Success 1: first seal on results book (no witness -> state "sealed").
 		res1 := pg7MakeReconcileResult(pg7DealID, peerPub, ownDig, peerDig, "2026-11-02T10:10:00Z", 1)
-		before := time.Now().UTC().Truncate(time.Second)
+		before := time.Now()
 		cryptotest.SetGlobalRandom(t, 7102)
 		seal1, sErr := party.session.sealTermsResult(ctx, pg7DealID, &res1, halves)
-		after := time.Now().UTC().Add(2 * time.Second)
+		after := time.Now()
 		require.NoError(t, sErr)
 		require.NotEmpty(t, seal1.RecordID)
 
@@ -217,10 +230,15 @@ func TestPinnedTermsSeal(t *testing.T) {
 
 		vp1, vErr := party.session.verifiedPayload(ctx, recs[0].RecordID)
 		require.NoError(t, vErr)
-		vp1JCS, vp1Dig := pg7RawJCS(t, vp1)
+		vp1Raw, vp1JCS, vp1Dig := pgSharedRawJSON(t, vp1)
+		vp1Doc, dErr := termsPayloadResult(vp1)
+		require.NoError(t, dErr)
+		require.Equal(t, res1.GeneratedAt, vp1Doc["generated_at"], "stored payload generated_at must equal case input")
 
 		rb1, _, rbErr := party.session.resultsBundle(ctx, pg7DealID, seal1.RecordID, nil)
 		require.NoError(t, rbErr)
+		require.True(t, pgSharedCheckBundleCheckpointTimes(t, rb1).Equal(pg7BaseTime),
+			"results bundle signed checkpoint time must equal shelf clock and JSON time")
 		rawRecs, ok := rb1["records"].([]interface{})
 		require.True(t, ok)
 		require.Len(t, rawRecs, 1)
@@ -239,13 +257,14 @@ func TestPinnedTermsSeal(t *testing.T) {
 			Retry:               seal1.Retry,
 			Checkpoint:          seal1.Checkpoint,
 			State:               seal1.State,
-			StoredCount:         len(recs),
+			ResultsBook:         resultsBookState(),
 			ActionID:            capActionID,
 			Developer:           capDev,
 			Operator:            capOp,
 			SubjectRef:          recs[0].Header.SubjectRef,
 			HeaderStatementNone: len(recs[0].Header.Statement) == 0,
 			CommittedAt:         recs[0].Header.CommittedAt,
+			PayloadRaw:          &vp1Raw,
 			PayloadJCS:          vp1JCS,
 			PayloadDigest:       vp1Dig,
 			ResultGeneratedAt:   res1.GeneratedAt,
@@ -263,19 +282,33 @@ func TestPinnedTermsSeal(t *testing.T) {
 			Retry:             sealRetry.Retry,
 			Checkpoint:        sealRetry.Checkpoint,
 			State:             sealRetry.State,
-			StoredCount:       resultsBookCount(),
+			ResultsBook:       resultsBookState(),
 			ResultGeneratedAt: resRetry.GeneratedAt,
 		})
 
 		// Success 3: second distinct issuance (matched=0) seals seq 2.
 		res2 := pg7MakeReconcileResult(pg7DealID, peerPub, ownDig, peerDig, "2026-11-02T10:20:00Z", 0)
+		before2 := time.Now()
 		cryptotest.SetGlobalRandom(t, 7103)
 		seal2, sErr := party.session.sealTermsResult(ctx, pg7DealID, &res2, halves)
+		after2 := time.Now()
 		require.NoError(t, sErr)
 		require.NotEqual(t, seal1.RecordID, seal2.RecordID)
 		vp2, vErr := party.session.verifiedPayload(ctx, seal2.RecordID)
 		require.NoError(t, vErr)
-		vp2JCS, vp2Dig := pg7RawJCS(t, vp2)
+		vp2Raw, vp2JCS, vp2Dig := pgSharedRawJSON(t, vp2)
+		vp2Doc, dErr := termsPayloadResult(vp2)
+		require.NoError(t, dErr)
+		require.Equal(t, res2.GeneratedAt, vp2Doc["generated_at"], "stored 2nd payload generated_at must equal case input")
+		rb2, _, rbErr := party.session.resultsBundle(ctx, pg7DealID, seal2.RecordID, nil)
+		require.NoError(t, rbErr)
+		require.True(t, pgSharedCheckBundleCheckpointTimes(t, rb2).Equal(pg7BaseTime))
+		rawRecs2, ok := rb2["records"].([]interface{})
+		require.True(t, ok && len(rawRecs2) == 2)
+		cap2, ok := rawRecs2[1].(map[string]interface{})
+		require.True(t, ok)
+		cap2TS, _ := cap2["timestamp"].(string)
+		pg7CheckRFC3339InWindow(t, cap2TS, before2, after2)
 		out.SealResults = append(out.SealResults, pg7SealTermsCase{
 			Name:              "seal_second_distinct_issuance",
 			Seq:               seal2.Seq,
@@ -283,7 +316,8 @@ func TestPinnedTermsSeal(t *testing.T) {
 			Retry:             seal2.Retry,
 			Checkpoint:        seal2.Checkpoint,
 			State:             seal2.State,
-			StoredCount:       resultsBookCount(),
+			ResultsBook:       resultsBookState(),
+			PayloadRaw:        &vp2Raw,
 			PayloadJCS:        vp2JCS,
 			PayloadDigest:     vp2Dig,
 			ResultGeneratedAt: res2.GeneratedAt,
@@ -393,6 +427,26 @@ func TestPinnedTermsSeal(t *testing.T) {
 		out.LogWitnessStates = append(out.LogWitnessStates, pg7LogWitnessStateCase{
 			Name: "witnessed_part_rest_pending", JCS: jcs, Digest: dig,
 		})
+
+		// Point 11: Tick 2 with a bad receipt signed by strangerKey -> extent "part" with rest="unverified"!
+		witPartBad := newPG7V0Party(t, "pg7-lws-part-bad", true)
+		eventsPartBad := witPartBad.openV0Deal(pg7DealID)
+		bookPartBad, oErr := witPartBad.session.shelf.Open(ctx, dealLogID(pg7DealID))
+		require.NoError(t, oErr)
+		witPartBad.tickAndDeliver(time.Hour, witPartBad.witnessKey, pg7BaseTime.Add(65*time.Minute), true, true)
+		witPartBad.now = witPartBad.now.Add(10 * time.Minute)
+		_ = witPartBad.sealV0Step(pg7DealID, eventsPartBad, dealEvent{
+			Kind:    "message",
+			Message: &dealMessage{From: "counterparty", Channel: "web", Text: "Order shipped"},
+		}, false)
+		cpPartBad2 := latestCP(bookPartBad)
+		witPartBad.tickAndDeliver(time.Hour, strangerKey, witPartBad.now.Add(5*time.Minute), true, false)
+		stPartUnver, lErr := witPartBad.session.logWitnessState(ctx, dealLogID(pg7DealID), cpPartBad2.Statement)
+		require.NoError(t, lErr)
+		jcs, dig = pg7JCS(t, stPartUnver)
+		out.LogWitnessStates = append(out.LogWitnessStates, pg7LogWitnessStateCase{
+			Name: "witnessed_part_rest_unverified", JCS: jcs, Digest: dig,
+		})
 		_ = events
 	}
 
@@ -404,27 +458,99 @@ func TestPinnedTermsSeal(t *testing.T) {
 		// 4a: legacy deal (!s.onBook) refusal via direct method call.
 		legParty := newPG7V0Party(t, "pg7-share-legacy", false)
 		legEvents := legParty.openV0Deal(pg7DealID)
+		legDB := legParty.session.p.Connection.Database
+		legDirSnap := pgSharedDirSnapshot(t, legParty.dir)
+		legBefore, snapLegBefore := pgSharedCaptureStore(t, legDB)
 		legParty.session.onBook = false
 		cmd := dealTermsResultCommand()
+		var legOutBuf, legErrBuf bytes.Buffer
+		cmd.SetOut(&legOutBuf)
+		cmd.SetErr(&legErrBuf)
 		cmd.SetContext(ctx)
 		lErr := legParty.session.shareTermsResult(cmd, pg7DealID, legEvents, "", "the seller", filepath.Join(legParty.dir, "leg.json"))
 		require.Error(t, lErr)
-		out.ShareCLI = append(out.ShareCLI, pg7ShareTermsCLICase{
-			Name: "refuse_legacy_deal", Err: pg7ErrOf(lErr, legParty.dir),
-		})
 		legParty.session.onBook = true
+		legAfter, snapLegAfter := pgSharedCaptureStore(t, legDB)
+		legUnchanged := snapLegBefore == snapLegAfter
+		legOutRaw := pgSharedRawBytesOf(legOutBuf.Bytes())
+		out.ShareCLI = append(out.ShareCLI, pg7ShareTermsCLICase{
+			Name:           "refuse_legacy_deal",
+			StdoutRaw:      &legOutRaw,
+			Stderr:         pgSharedStrPtr(pg7NormPath(legErrBuf.String(), legParty.dir)),
+			ExitCode:       cli.ExitCode(lErr),
+			FilesWritten:   pgSharedDirChanges(t, legParty.dir, legDirSnap),
+			StoreBefore:    &legBefore,
+			StoreAfter:     &legAfter,
+			StoreUnchanged: &legUnchanged,
+			Err:            pg7ErrOf(lErr, legParty.dir),
+		})
 
 		// 4b: CLI on a fresh deal with no results book yet (starts from a deal with nothing noted).
 		pShare := newPG7V0Party(t, "pg7-share-cli", false)
 		pShare.openV0Deal(pg7DealID)
+		shareDB := pShare.session.p.Connection.Database
+		noBookState := pgSharedResultsBookState(t, pShare.session.shelf, dealResultsLogID(pg7DealID))
+		require.False(t, noBookState.Exists, "fresh deal must have no results book")
 		noBookOut := filepath.Join(pShare.dir, "no-book.json")
+		noBookSnap := pgSharedDirSnapshot(t, pShare.dir)
+		nbBefore, snapNBBefore := pgSharedCaptureStore(t, shareDB)
 		stdout, stderr, cliErr := pShare.runCLI("terms-result", "--deal", pg7DealID, "--share", "counterparty", "--recipient", "the seller", "--out", noBookOut)
 		require.Error(t, cliErr)
 		assert.NoFileExists(t, noBookOut)
+		nbAfter, snapNBAfter := pgSharedCaptureStore(t, shareDB)
+		nbUnchanged := snapNBBefore == snapNBAfter
+		nbOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, pShare.dir)))
 		out.ShareCLI = append(out.ShareCLI, pg7ShareTermsCLICase{
-			Name: "cli_refuse_no_results_book", Stderr: pg7NormPath(stderr, pShare.dir), Err: pg7ErrOf(cliErr, pShare.dir),
+			Name:           "cli_refuse_no_results_book",
+			StdoutRaw:      &nbOutRaw,
+			Stderr:         pgSharedStrPtr(pg7NormPath(stderr, pShare.dir)),
+			ExitCode:       cli.ExitCode(cliErr),
+			FilesWritten:   pgSharedDirChanges(t, pShare.dir, noBookSnap),
+			ResultsBook:    &noBookState,
+			StoreBefore:    &nbBefore,
+			StoreAfter:     &nbAfter,
+			StoreUnchanged: &nbUnchanged,
+			Err:            pg7ErrOf(cliErr, pShare.dir),
 		})
-		require.Empty(t, stdout)
+
+		// 4b2 (Points 2 & 11): CLI on a deal whose results book EXISTS in
+		// shelf.Books (holding a non-result observation record) but has 0
+		// EvidenceResult records, exercising deal_terms_seal.go:424 and
+		// proving no-book (`exists: false`) and empty-of-results book
+		// (`exists: true, records: 0`) read distinctly.
+		pEmptyBook := newPG7V0Party(t, "pg7-share-empty-book", false)
+		pEmptyBook.openV0Deal(pg7DealID)
+		emptyBook, openEmptyErr := pEmptyBook.session.shelf.Open(ctx, dealResultsLogID(pg7DealID))
+		require.NoError(t, openEmptyErr)
+		_, appendEmptyErr := emptyBook.Append(ctx, evidencebook.Entry{
+			RecordType:    "observation",
+			EpistemicType: evidencebook.ObservedEvent,
+		})
+		require.NoError(t, appendEmptyErr)
+		emptyBookState := pgSharedResultsBookState(t, pEmptyBook.session.shelf, dealResultsLogID(pg7DealID))
+		require.True(t, emptyBookState.Exists && emptyBookState.Records == 0, "empty results book must exist with 0 EvidenceResult records")
+		emptyBookDB := pEmptyBook.session.p.Connection.Database
+		emptyBookOut := filepath.Join(pEmptyBook.dir, "empty-book.json")
+		emptySnap := pgSharedDirSnapshot(t, pEmptyBook.dir)
+		ebBefore, snapEBBefore := pgSharedCaptureStore(t, emptyBookDB)
+		stdout, stderr, cliErr = pEmptyBook.runCLI("terms-result", "--deal", pg7DealID, "--share", "counterparty", "--recipient", "the seller", "--out", emptyBookOut)
+		require.Error(t, cliErr)
+		assert.NoFileExists(t, emptyBookOut)
+		ebAfter, snapEBAfter := pgSharedCaptureStore(t, emptyBookDB)
+		ebUnchanged := snapEBBefore == snapEBAfter
+		ebOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, pEmptyBook.dir)))
+		out.ShareCLI = append(out.ShareCLI, pg7ShareTermsCLICase{
+			Name:           "cli_refuse_empty_results_book",
+			StdoutRaw:      &ebOutRaw,
+			Stderr:         pgSharedStrPtr(pg7NormPath(stderr, pEmptyBook.dir)),
+			ExitCode:       cli.ExitCode(cliErr),
+			FilesWritten:   pgSharedDirChanges(t, pEmptyBook.dir, emptySnap),
+			ResultsBook:    &emptyBookState,
+			StoreBefore:    &ebBefore,
+			StoreAfter:     &ebAfter,
+			StoreUnchanged: &ebUnchanged,
+			Err:            pg7ErrOf(cliErr, pEmptyBook.dir),
+		})
 
 		// 4c: Seal 2 distinct results (seq 1 matched=1, seq 2 matched=0) then run CLI.
 		pShare.reopen()
@@ -445,14 +571,29 @@ func TestPinnedTermsSeal(t *testing.T) {
 		vp2, err := pShare.session.verifiedPayload(ctx, s2.RecordID)
 		require.NoError(t, err)
 		vp2JCS, _ := pg7RawJCS(t, vp2)
+		twoRecsState := pgSharedResultsBookState(t, pShare.session.shelf, dealResultsLogID(pg7DealID))
 
 		// Refusal: unknown --record.
 		badRecOut := filepath.Join(pShare.dir, "bad-rec.json")
-		_, stderr, cliErr = pShare.runCLI("terms-result", "--deal", pg7DealID, "--share", "counterparty", "--recipient", "the seller", "--record", "rec-does-not-exist", "--out", badRecOut)
+		badRecSnap := pgSharedDirSnapshot(t, pShare.dir)
+		brBefore, snapBRBefore := pgSharedCaptureStore(t, shareDB)
+		stdout, stderr, cliErr = pShare.runCLI("terms-result", "--deal", pg7DealID, "--share", "counterparty", "--recipient", "the seller", "--record", "rec-does-not-exist", "--out", badRecOut)
 		require.Error(t, cliErr)
 		assert.NoFileExists(t, badRecOut)
+		brAfter, snapBRAfter := pgSharedCaptureStore(t, shareDB)
+		brUnchanged := snapBRBefore == snapBRAfter
+		brOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, pShare.dir)))
 		out.ShareCLI = append(out.ShareCLI, pg7ShareTermsCLICase{
-			Name: "cli_refuse_unknown_record", Stderr: pg7NormPath(stderr, pShare.dir), Err: pg7ErrOf(cliErr, pShare.dir),
+			Name:           "cli_refuse_unknown_record",
+			StdoutRaw:      &brOutRaw,
+			Stderr:         pgSharedStrPtr(pg7NormPath(stderr, pShare.dir)),
+			ExitCode:       cli.ExitCode(cliErr),
+			FilesWritten:   pgSharedDirChanges(t, pShare.dir, badRecSnap),
+			ResultsBook:    &twoRecsState,
+			StoreBefore:    &brBefore,
+			StoreAfter:     &brAfter,
+			StoreUnchanged: &brUnchanged,
+			Err:            pg7ErrOf(cliErr, pShare.dir),
 		})
 
 		// Refusal: existing output file with different content is refused and untouched.
@@ -460,18 +601,30 @@ func TestPinnedTermsSeal(t *testing.T) {
 		sentinel := []byte("preexisting-content-must-not-change\n")
 		require.NoError(t, os.WriteFile(existingOut, sentinel, 0o600))
 		pShare.reopen()
-		_, stderr, cliErr = pShare.runCLI("terms-result", "--deal", pg7DealID, "--share", "counterparty", "--recipient", "the seller", "--out", existingOut)
+		exSnap := pgSharedDirSnapshot(t, pShare.dir)
+		exBefore, snapExBefore := pgSharedCaptureStore(t, shareDB)
+		stdout, stderr, cliErr = pShare.runCLI("terms-result", "--deal", pg7DealID, "--share", "counterparty", "--recipient", "the seller", "--out", existingOut)
 		require.Error(t, cliErr)
 		gotExisting, rErr := os.ReadFile(existingOut)
 		require.NoError(t, rErr)
+		exAfter, snapExAfter := pgSharedCaptureStore(t, shareDB)
+		exUnchanged := snapExBefore == snapExAfter
+		exOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, pShare.dir)))
 		pShare.reopen()
 		var discAfterRefusal int
 		require.NoError(t, pShare.session.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deal_disclosures WHERE deal_id=?`, pg7DealID).Scan(&discAfterRefusal))
 		out.ShareCLI = append(out.ShareCLI, pg7ShareTermsCLICase{
 			Name:             "cli_refuse_existing_file",
-			Stderr:           pg7NormPath(stderr, pShare.dir),
+			StdoutRaw:        &exOutRaw,
+			Stderr:           pgSharedStrPtr(pg7NormPath(stderr, pShare.dir)),
+			ExitCode:         cli.ExitCode(cliErr),
+			FilesWritten:     pgSharedDirChanges(t, pShare.dir, exSnap),
+			ResultsBook:      &twoRecsState,
 			FileUnchanged:    bytes.Equal(sentinel, gotExisting),
 			DisclosuresCount: discAfterRefusal,
+			StoreBefore:      &exBefore,
+			StoreAfter:       &exAfter,
+			StoreUnchanged:   &exUnchanged,
 			Err:              pg7ErrOf(cliErr, pShare.dir),
 		})
 
@@ -493,6 +646,12 @@ func TestPinnedTermsSeal(t *testing.T) {
 		require.NoError(t, rErr)
 		var bMap map[string]any
 		pg7UnmarshalStrict(t, bundleBytes, &bMap)
+		require.True(t, pgSharedCheckBundleCheckpointTimes(t, bMap).Equal(pg7BaseTime))
+		compactBundle, cErr := json.Marshal(bMap)
+		require.NoError(t, cErr)
+		bundleCompactMatch := bytes.Equal(compactBundle, bundleBytes)
+		require.True(t, bundleCompactMatch, "written bundle bytes must match exact compact json.Marshal output (no trailing newline/whitespace)")
+
 		discs, ok := bMap["disclosures"].(map[string]any)
 		require.True(t, ok)
 		recsList, ok := bMap["records"].([]any)
@@ -518,13 +677,17 @@ func TestPinnedTermsSeal(t *testing.T) {
 		normOut := strings.ReplaceAll(stdout, s2.RecordID, "<newest-record-id>")
 		normOut = strings.ReplaceAll(normOut, shareDigest, "<disclosure-digest>")
 		normOut = pg7NormPath(normOut, pShare.dir)
-		normJCS, _ := pg7RawJCS(t, []byte(normOut))
+		normRaw, normJCS, _ := pgSharedRawJSON(t, []byte(normOut))
 		out.ShareCLI = append(out.ShareCLI, pg7ShareTermsCLICase{
 			Name:               "cli_share_default_picks_newest",
+			StdoutRaw:          &normRaw,
 			StdoutJCS:          normJCS,
-			Stderr:             pg7NormPath(stderr, pShare.dir),
+			Stderr:             pgSharedStrPtr(pg7NormPath(stderr, pShare.dir)),
+			ExitCode:           0,
+			ResultsBook:        &twoRecsState,
 			DisclosedCount:     len(discs),
 			RecordCount:        len(recsList),
+			BundleCompactMatch: bundleCompactMatch,
 			DisclosedPayload:   disclosedJCS,
 			DisclosuresCount:   discCount1,
 			RecordedShareMatch: recorded,
@@ -547,6 +710,12 @@ func TestPinnedTermsSeal(t *testing.T) {
 		require.NoError(t, rErr)
 		var bMap1 map[string]any
 		pg7UnmarshalStrict(t, bundleBytes1, &bMap1)
+		require.True(t, pgSharedCheckBundleCheckpointTimes(t, bMap1).Equal(pg7BaseTime))
+		compactBundle1, cErr := json.Marshal(bMap1)
+		require.NoError(t, cErr)
+		bundleCompactMatch1 := bytes.Equal(compactBundle1, bundleBytes1)
+		require.True(t, bundleCompactMatch1, "written bundle bytes must match exact compact json.Marshal output")
+
 		discs1, ok := bMap1["disclosures"].(map[string]any)
 		require.True(t, ok)
 		recsList1, ok := bMap1["records"].([]any)
@@ -567,17 +736,22 @@ func TestPinnedTermsSeal(t *testing.T) {
 		require.NoError(t, pShare.session.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deal_disclosures WHERE deal_id=?`, pg7DealID).Scan(&discCount2))
 		require.NoError(t, pShare.session.db.QueryRowContext(ctx, `SELECT record_digest FROM deal_disclosures WHERE deal_id=? ORDER BY n DESC LIMIT 1`, pg7DealID).Scan(&storedDigest1))
 		require.Equal(t, storedDigest1, shareDigest1, "printed disclosure_record must equal stored row")
+		pShare.close()
 
 		normOut1 := strings.ReplaceAll(stdout, s1.RecordID, "<first-record-id>")
 		normOut1 = strings.ReplaceAll(normOut1, shareDigest1, "<disclosure-digest>")
 		normOut1 = pg7NormPath(normOut1, pShare.dir)
-		normJCS1, _ := pg7RawJCS(t, []byte(normOut1))
+		normRaw1, normJCS1, _ := pgSharedRawJSON(t, []byte(normOut1))
 		out.ShareCLI = append(out.ShareCLI, pg7ShareTermsCLICase{
 			Name:               "cli_share_explicit_record_first",
+			StdoutRaw:          &normRaw1,
 			StdoutJCS:          normJCS1,
-			Stderr:             pg7NormPath(stderr, pShare.dir),
+			Stderr:             pgSharedStrPtr(pg7NormPath(stderr, pShare.dir)),
+			ExitCode:           0,
+			ResultsBook:        &twoRecsState,
 			DisclosedCount:     len(discs1),
 			RecordCount:        len(recsList1),
+			BundleCompactMatch: bundleCompactMatch1,
 			DisclosedPayload:   disclosedJCS1,
 			DisclosuresCount:   discCount2,
 			RecordedShareMatch: recorded1,

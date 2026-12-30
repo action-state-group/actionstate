@@ -10,19 +10,16 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"io"
 	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
-	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -42,6 +39,9 @@ import (
 // Every expected file under testdata/pinned/group7/ is generated from the
 // released deal/go/v0.51.0 tag (see testdata/pinned/group7/README.md).
 // No network, no unpinned randomness, and no patched package functions are used.
+// Wall-clock reads that cannot be injected through existing parameters
+// (deal_terms_seal.go:214, deal_share.go:2042, deal_verifier_statement.go:251)
+// are checked against exact zero-padding call windows via pgSharedCheckWallClock.
 
 const (
 	pg7Dir          = "testdata/pinned/group7"
@@ -60,7 +60,6 @@ var (
 		Version: "0.51.0",
 		Commit:  "0000000000000000000000000000000000000000",
 	}
-	pg7AtomicTmpRE = regexp.MustCompile(`\.capsule-[0-9]+`)
 )
 
 type pg7CounterReader struct {
@@ -123,10 +122,7 @@ func pg7Int64(v int64) *int64 { return &v }
 func pg7Bool(v bool) *bool    { return &v }
 
 func pg7NormPath(s, dir string) string {
-	if dir != "" {
-		s = strings.ReplaceAll(s, dir, "<tmp>")
-	}
-	return pg7AtomicTmpRE.ReplaceAllString(s, ".capsule-<tmp>")
+	return pgSharedNormPath(s, dir)
 }
 
 func pg7Marshal(t *testing.T, v any) []byte {
@@ -141,116 +137,35 @@ func pg7Marshal(t *testing.T, v any) []byte {
 
 func pg7RequireUniqueJSONKeys(t *testing.T, raw []byte) {
 	t.Helper()
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	pg7CheckJSONValueUniqueKeys(t, dec)
-	_, err := dec.Token()
-	require.ErrorIs(t, err, io.EOF, "unexpected trailing tokens in JSON")
-}
-
-func pg7CheckJSONValueUniqueKeys(t *testing.T, dec *json.Decoder) {
-	t.Helper()
-	tok, err := dec.Token()
-	require.NoError(t, err)
-	delim, ok := tok.(json.Delim)
-	if !ok {
-		return
-	}
-	switch delim {
-	case '{':
-		seen := map[string]bool{}
-		for dec.More() {
-			kTok, kErr := dec.Token()
-			require.NoError(t, kErr)
-			key, ok := kTok.(string)
-			require.True(t, ok, "expected JSON object key string")
-			require.False(t, seen[key], "duplicate JSON object key %q", key)
-			seen[key] = true
-			pg7CheckJSONValueUniqueKeys(t, dec)
-		}
-		endTok, endErr := dec.Token()
-		require.NoError(t, endErr)
-		require.Equal(t, json.Delim('}'), endTok)
-	case '[':
-		for dec.More() {
-			pg7CheckJSONValueUniqueKeys(t, dec)
-		}
-		endTok, endErr := dec.Token()
-		require.NoError(t, endErr)
-		require.Equal(t, json.Delim(']'), endTok)
-	}
+	pgSharedRequireUniqueJSONKeys(t, raw)
 }
 
 func pg7RawJCS(t *testing.T, raw []byte) (string, string) {
 	t.Helper()
-	pg7RequireUniqueJSONKeys(t, raw)
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	var generic any
-	require.NoError(t, dec.Decode(&generic))
-	var trailing any
-	require.ErrorIs(t, dec.Decode(&trailing), io.EOF, "unexpected trailing bytes after JSON value")
-	jcs, err := canonical.JCS(generic)
-	require.NoError(t, err)
-	return string(jcs), cli.BytesDigest(jcs)
+	return pgSharedStrictJCS(t, raw)
 }
 
 func pg7JCS(t *testing.T, v any) (string, string) {
 	t.Helper()
 	raw, err := json.Marshal(v)
 	require.NoError(t, err)
-	return pg7RawJCS(t, raw)
+	return pgSharedStrictJCS(t, raw)
+}
+
+func pg7IsolateEnv(t *testing.T) {
+	t.Helper()
+	pgSharedIsolateEnv(t, pg7AllowGenerate)
 }
 
 func pg7Compare(t *testing.T, name string, got []byte) {
 	t.Helper()
-	fixturePath := filepath.Join(pg7Dir, name)
-	if outDir := os.Getenv("PINNED_GROUP7_OUT"); outDir != "" {
-		outInfo, err := os.Stat(outDir)
-		require.NoError(t, err)
-		if fixInfo, err := os.Stat(pg7Dir); err == nil {
-			require.False(t, os.SameFile(outInfo, fixInfo), "PINNED_GROUP7_OUT must not point to %s", pg7Dir)
-		}
-		require.NoError(t, os.WriteFile(filepath.Join(outDir, name), got, 0o644))
-		return
-	}
-	want, err := os.ReadFile(fixturePath)
-	require.NoError(t, err, "missing expected file %s", fixturePath)
-	assert.Equal(t, string(want), string(got), name)
+	pgSharedCompare(t, pg7AllowGenerate, "PINNED_GROUP7_OUT", pg7Dir, name, got)
 }
 
-type pg7ErrRecord struct {
-	Kind string `json:"kind,omitempty"`
-	Text string `json:"text,omitempty"`
-	Safe string `json:"safe,omitempty"`
-}
+type pg7ErrRecord = pgSharedErr
 
-func pg7ErrOf(err error, normDir string) pg7ErrRecord {
-	if err == nil {
-		return pg7ErrRecord{}
-	}
-	var kind string
-	switch {
-	case errors.Is(err, cli.ErrInput):
-		kind = "ErrInput"
-	case errors.Is(err, cli.ErrConflict):
-		kind = "ErrConflict"
-	case errors.Is(err, cli.ErrStatementInvalid):
-		kind = "ErrStatementInvalid"
-	case errors.Is(err, cli.ErrBundleInvalid):
-		kind = "ErrBundleInvalid"
-	case errors.Is(err, evidencebook.ErrCorrupt):
-		kind = "ErrCorrupt"
-	case errors.Is(err, evidencebook.ErrRefused):
-		kind = "ErrRefused"
-	default:
-		kind = "other"
-	}
-	return pg7ErrRecord{
-		Kind: kind,
-		Text: pg7NormPath(err.Error(), normDir),
-		Safe: pg7NormPath(cli.SafeError(err), normDir),
-	}
+func pg7ErrOf(err error, normDir string) *pg7ErrRecord {
+	return pgSharedErrVal(err, normDir)
 }
 
 // pg7V0Party is a deterministic local v0 deal shelf + cadence store with fixed
@@ -370,9 +285,9 @@ func newPG7V0Party(t *testing.T, label string, withWitness bool) *pg7V0Party {
 	party.session = s
 
 	t.Cleanup(func() {
-		if !party.closed {
+		if !party.closed && party.session != nil {
 			party.closed = true
-			assert.NoError(t, s.close())
+			assert.NoError(t, party.session.close())
 		}
 	})
 	return party
@@ -444,6 +359,9 @@ func (p *pg7V0Party) runCLI(args ...string) (stdout, stderr string, err error) {
 	p.close()
 	cfgDir := p.t.TempDir()
 	p.t.Setenv("XDG_CONFIG_HOME", cfgDir)
+	p.t.Setenv("CAPSULECTL_PROFILE", "")
+	p.t.Setenv("CAPSULECTL_PLUGIN_API", "")
+	p.t.Setenv("CAPSULECTL_JSON", "1")
 	prof := p.session.p
 	require.NoError(p.t, cli.SaveProfile(prof, false))
 
@@ -462,6 +380,9 @@ func (p *pg7V0Party) runCLI(args ...string) (stdout, stderr string, err error) {
 func pg7RunStandaloneCLI(t *testing.T, args ...string) (stdout, stderr string, err error) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("CAPSULECTL_PROFILE", "")
+	t.Setenv("CAPSULECTL_PLUGIN_API", "")
+	t.Setenv("CAPSULECTL_JSON", "1")
 	root := cli.NewCommandWith(dealCommands())
 	var outBuf, errBuf bytes.Buffer
 	root.SetOut(&outBuf)
@@ -831,11 +752,7 @@ func pg7MakeReconcileResult(dealID, peerKeyHex, ownDigest, peerDigest, generated
 
 func pg7CheckRFC3339InWindow(t *testing.T, ts string, before, after time.Time) time.Time {
 	t.Helper()
-	parsed, err := time.Parse(time.RFC3339, ts)
-	require.NoError(t, err, "timestamp %q must be RFC3339", ts)
-	require.False(t, parsed.Before(before), "timestamp %s before window start %s", parsed, before)
-	require.False(t, parsed.After(after), "timestamp %s after window end %s", parsed, after)
-	return parsed
+	return pgSharedCheckWallClock(t, ts, before, after, true)
 }
 
 func pg7UnmarshalStrict(t *testing.T, raw []byte, dst any) {
@@ -846,4 +763,57 @@ func pg7UnmarshalStrict(t *testing.T, raw []byte, dst any) {
 	require.NoError(t, dec.Decode(dst))
 	var trailing any
 	require.ErrorIs(t, dec.Decode(&trailing), io.EOF, "unexpected trailing bytes after JSON value")
+}
+
+// TestPinnedGroup7Guards checks Point 8 (inherited PINNED_GROUP7_OUT errors
+// instead of skipping comparison, and staging refuses symlinks and hardlinks)
+// and Point 11 (README accurately describes scope and wall-clock sites).
+func TestPinnedGroup7Guards(t *testing.T) {
+	pg7IsolateEnv(t)
+
+	if !pg7AllowGenerate {
+		t.Run("inherited_PINNED_GROUP7_OUT_errors", func(t *testing.T) {
+			t.Setenv("PINNED_GROUP7_OUT", t.TempDir())
+			_, checkErr := pgSharedCheckGenEnv(pg7AllowGenerate, "PINNED_GROUP7_OUT")
+			require.Error(t, checkErr)
+			require.Contains(t, checkErr.Error(), "PINNED_GROUP7_OUT")
+		})
+	}
+
+	t.Run("symlink_and_hardlink_staging_refused", func(t *testing.T) {
+		absFix, err := filepath.Abs(pg7Dir)
+		require.NoError(t, err)
+		baseTmp := t.TempDir()
+
+		// 1. Directory symlink pointing directly to testdata/pinned/group7.
+		dirLink := filepath.Join(baseTmp, "dir-link")
+		require.NoError(t, os.Symlink(absFix, dirLink))
+		require.ErrorContains(t, pgSharedWriteStaged(dirLink, pg7Dir, "terms_seal.json", []byte("{}")), "symlink")
+
+		// 2. Ancestor directory symlink resolving into testdata/pinned/group7.
+		parentLink := filepath.Join(baseTmp, "parent-link")
+		require.NoError(t, os.Symlink(filepath.Dir(absFix), parentLink))
+		require.Error(t, pgSharedWriteStaged(filepath.Join(parentLink, "group7"), pg7Dir, "terms_seal.json", []byte("{}")))
+
+		// 3. Real temp directory containing a file symlink pointing at the repo fixture.
+		fileDir := filepath.Join(baseTmp, "real-dir")
+		require.NoError(t, os.Mkdir(fileDir, 0o700))
+		require.NoError(t, os.Symlink(filepath.Join(absFix, "terms_seal.json"), filepath.Join(fileDir, "terms_seal.json")))
+		require.ErrorContains(t, pgSharedWriteStaged(fileDir, pg7Dir, "terms_seal.json", []byte("{}")), "symlink")
+	})
+
+	t.Run("readme_documents_gen_tag_and_wall_clock_sites", func(t *testing.T) {
+		raw, err := os.ReadFile(filepath.Join(pg7Dir, "README.md"))
+		require.NoError(t, err)
+		readme := string(raw)
+		for _, needle := range []string{
+			"-tags=pinned_group7_gen",
+			"pinned_shared_helpers_test.go",
+			"deal_terms_seal.go:214",
+			"deal_verifier_statement.go:251",
+			"symlink",
+		} {
+			require.Contains(t, readme, needle)
+		}
+	})
 }

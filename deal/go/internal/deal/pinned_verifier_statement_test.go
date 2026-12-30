@@ -14,6 +14,7 @@ import (
 	"testing/cryptotest"
 	"time"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -21,10 +22,11 @@ import (
 // Group 7 (2/5): pinned-bytes tests for deal_verifier_statement.go, targeting
 // the paths not fixed by existing tests (audit survivors VS01-VS12, VS14-VS16).
 //
-// Wall-clock note: dealVerifierStatementCommand (deal_verifier_statement.go:252)
+// Wall-clock note: dealVerifierStatementCommand (deal_verifier_statement.go:251)
 // passes cli.Clock() to issueVerifierStatement. The CLI success cases verify
-// checked_at is RFC3339 inside the call's [before, after] window, verify the
-// unmodified file with verifyStatement, cross-check says/key_id, and normalize
+// checked_at is UTC RFC3339 seconds inside the exact zero-padding [before, after]
+// window, verify the unmodified file with verifyStatement, cross-check
+// says/key_id/message_date, and pin raw stdout/file bytes after normalizing
 // only checked_at/signature while issueVerifierStatement itself is pinned
 // directly at a fixed timestamp.
 
@@ -44,23 +46,27 @@ type pg7DateSignedCase struct {
 }
 
 type pg7SignedDateCase struct {
-	Name string       `json:"name"`
-	Date string       `json:"date,omitempty"`
-	Err  pg7ErrRecord `json:"err,omitempty"`
+	Name string        `json:"name"`
+	Date string        `json:"date"`
+	Err  *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7IssueStatementCase struct {
-	Name   string       `json:"name"`
-	JCS    string       `json:"jcs,omitempty"`
-	Digest string       `json:"digest,omitempty"`
-	Err    pg7ErrRecord `json:"err,omitempty"`
+	Name        string        `json:"name"`
+	JCS         string        `json:"jcs,omitempty"`
+	Digest      string        `json:"digest,omitempty"`
+	ReturnedNil *bool         `json:"returned_nil,omitempty"`
+	ReturnedJCS string        `json:"returned_jcs,omitempty"`
+	Err         *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7VerifyStatementCase struct {
-	Name   string       `json:"name"`
-	JCS    string       `json:"jcs,omitempty"`
-	Digest string       `json:"digest,omitempty"`
-	Err    pg7ErrRecord `json:"err,omitempty"`
+	Name        string        `json:"name"`
+	JCS         string        `json:"jcs,omitempty"`
+	Digest      string        `json:"digest,omitempty"`
+	ReturnedNil *bool         `json:"returned_nil,omitempty"`
+	ReturnedJCS string        `json:"returned_jcs,omitempty"`
+	Err         *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7StatementWordsCase struct {
@@ -69,16 +75,24 @@ type pg7StatementWordsCase struct {
 }
 
 type pg7VerifierCLICase struct {
-	Name          string       `json:"name"`
-	StdoutJCS     string       `json:"stdout_jcs,omitempty"`
-	Stderr        string       `json:"stderr,omitempty"`
-	FileVerified  bool         `json:"file_verified,omitempty"`
-	FileJCS       string       `json:"file_jcs,omitempty"`
-	FileUnchanged bool         `json:"file_unchanged,omitempty"`
-	Err           pg7ErrRecord `json:"err,omitempty"`
+	Name           string                `json:"name"`
+	StdoutRaw      *pgSharedRawBytes     `json:"stdout_raw,omitempty"`
+	StdoutJCS      string                `json:"stdout_jcs,omitempty"`
+	Stderr         *string               `json:"stderr,omitempty"`
+	ExitCode       int                   `json:"exit_code"`
+	FilesWritten   []string              `json:"files_written,omitempty"`
+	FileVerified   bool                  `json:"file_verified,omitempty"`
+	FileRaw        *pgSharedRawBytes     `json:"file_raw,omitempty"`
+	FileJCS        string                `json:"file_jcs,omitempty"`
+	FileUnchanged  bool                  `json:"file_unchanged,omitempty"`
+	StoreBefore    *pgSharedStoreSummary `json:"store_before,omitempty"`
+	StoreAfter     *pgSharedStoreSummary `json:"store_after,omitempty"`
+	StoreUnchanged *bool                 `json:"store_unchanged,omitempty"`
+	Err            *pg7ErrRecord         `json:"err,omitempty"`
 }
 
 func TestPinnedVerifierStatement(t *testing.T) {
+	pg7IsolateEnv(t)
 	cryptotest.SetGlobalRandom(t, 7200)
 	holderKey := pg7Key("vs-holder")
 	otherKey := pg7Key("vs-other")
@@ -156,10 +170,12 @@ func TestPinnedVerifierStatement(t *testing.T) {
 		"Order 103", "Body\r\n",
 		[]string{"From", "Date", "Subject"}, "file",
 	)
-	_, err = issueVerifierStatement(emailSupplied, holderKey, fixedNow)
+	retSup, err := issueVerifierStatement(emailSupplied, holderKey, fixedNow)
 	require.Error(t, err)
+	supNil := retSup == nil
+	supJCS, _ := pg7JCS(t, retSup)
 	out.Issue = append(out.Issue, pg7IssueStatementCase{
-		Name: "refuse_non_dns_key", Err: pg7ErrOf(err, ""),
+		Name: "refuse_non_dns_key", ReturnedNil: &supNil, ReturnedJCS: supJCS, Err: pg7ErrOf(err, ""),
 	})
 
 	emailTampered := pg7MakeDKIMEmail(
@@ -169,10 +185,12 @@ func TestPinnedVerifierStatement(t *testing.T) {
 		[]string{"From", "Date", "Subject"}, "dns",
 	)
 	emailTampered.Raw = bytes.Replace(emailTampered.Raw, []byte("$45.00"), []byte("$4.50"), 1)
-	_, err = issueVerifierStatement(emailTampered, holderKey, fixedNow)
+	retTamp, err := issueVerifierStatement(emailTampered, holderKey, fixedNow)
 	require.Error(t, err)
+	tampNil := retTamp == nil
+	tampJCS, _ := pg7JCS(t, retTamp)
 	out.Issue = append(out.Issue, pg7IssueStatementCase{
-		Name: "refuse_dkim_fail", Err: pg7ErrOf(err, ""),
+		Name: "refuse_dkim_fail", ReturnedNil: &tampNil, ReturnedJCS: tampJCS, Err: pg7ErrOf(err, ""),
 	})
 
 	emailUnsigned := pg7MakeDKIMEmail(
@@ -180,10 +198,12 @@ func TestPinnedVerifierStatement(t *testing.T) {
 		"orders@shop.example", "Mon, 02 Nov 2026 12:15:30 +0000",
 		"Order 105", "Body\r\n", nil, "dns",
 	)
-	_, err = issueVerifierStatement(emailUnsigned, holderKey, fixedNow)
+	retUns, err := issueVerifierStatement(emailUnsigned, holderKey, fixedNow)
 	require.Error(t, err)
+	unsNil := retUns == nil
+	unsJCS, _ := pg7JCS(t, retUns)
 	out.Issue = append(out.Issue, pg7IssueStatementCase{
-		Name: "refuse_dkim_none", Err: pg7ErrOf(err, ""),
+		Name: "refuse_dkim_none", ReturnedNil: &unsNil, ReturnedJCS: unsJCS, Err: pg7ErrOf(err, ""),
 	})
 
 	// 4. verifyStatement: valid, key_id != public_key exact refusal (closes VS09),
@@ -208,23 +228,29 @@ func TestPinnedVerifierStatement(t *testing.T) {
 	mismatchMap["signature"] = hex.EncodeToString(ed25519.Sign(holderKey, sigIn))
 	mismatchBytes, err := json.Marshal(mismatchMap)
 	require.NoError(t, err)
-	_, err = verifyStatement(mismatchBytes)
+	retMM, err := verifyStatement(mismatchBytes)
 	require.Error(t, err)
+	mmNil := retMM == nil
+	mmJCS, _ := pg7JCS(t, retMM)
 	out.Verify = append(out.Verify, pg7VerifyStatementCase{
-		Name: "refuse_key_id_mismatch", Err: pg7ErrOf(err, ""),
+		Name: "refuse_key_id_mismatch", ReturnedNil: &mmNil, ReturnedJCS: mmJCS, Err: pg7ErrOf(err, ""),
 	})
 
 	tamperedBytes := bytes.Replace(goodBytes, []byte(`"shop.example"`), []byte(`"shop.exampl9"`), 1)
-	_, err = verifyStatement(tamperedBytes)
+	retBadSig, err := verifyStatement(tamperedBytes)
 	require.Error(t, err)
+	bsNil := retBadSig == nil
+	bsJCS, _ := pg7JCS(t, retBadSig)
 	out.Verify = append(out.Verify, pg7VerifyStatementCase{
-		Name: "refuse_bad_signature", Err: pg7ErrOf(err, ""),
+		Name: "refuse_bad_signature", ReturnedNil: &bsNil, ReturnedJCS: bsJCS, Err: pg7ErrOf(err, ""),
 	})
 
-	_, err = verifyStatement([]byte(`{"statement_type":"dkim-verification"}`))
+	retSch, err := verifyStatement([]byte(`{"statement_type":"dkim-verification"}`))
 	require.Error(t, err)
+	schNil := retSch == nil
+	schJCS, _ := pg7JCS(t, retSch)
 	out.Verify = append(out.Verify, pg7VerifyStatementCase{
-		Name: "refuse_schema_mismatch", Err: pg7ErrOf(err, ""),
+		Name: "refuse_schema_mismatch", ReturnedNil: &schNil, ReturnedJCS: schJCS, Err: pg7ErrOf(err, ""),
 	})
 
 	// 5. statementWords: with and without message_date.
@@ -237,22 +263,49 @@ func TestPinnedVerifierStatement(t *testing.T) {
 	{
 		party := newPG7V0Party(t, "pg7-vs-cli", false)
 		events := party.openV0Deal(pg7DealID)
+		partyDB := party.session.p.Connection.Database
 
 		// Refusal: missing --out.
-		_, stderr, cliErr := party.runCLI("verifier-statement", "--deal", pg7DealID)
+		missDirSnap := pgSharedDirSnapshot(t, party.dir)
+		moBefore, snapMOBefore := pgSharedCaptureStore(t, partyDB)
+		stdout, stderr, cliErr := party.runCLI("verifier-statement", "--deal", pg7DealID)
 		require.Error(t, cliErr)
+		moAfter, snapMOAfter := pgSharedCaptureStore(t, partyDB)
+		moUnchanged := snapMOBefore == snapMOAfter
+		moOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, party.dir)))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name: "issue_refuse_missing_out", Stderr: pg7NormPath(stderr, party.dir), Err: pg7ErrOf(cliErr, party.dir),
+			Name:           "issue_refuse_missing_out",
+			StdoutRaw:      &moOutRaw,
+			Stderr:         pgSharedStrPtr(pg7NormPath(stderr, party.dir)),
+			ExitCode:       cli.ExitCode(cliErr),
+			FilesWritten:   pgSharedDirChanges(t, party.dir, missDirSnap),
+			StoreBefore:    &moBefore,
+			StoreAfter:     &moAfter,
+			StoreUnchanged: &moUnchanged,
+			Err:            pg7ErrOf(cliErr, party.dir),
 		})
 
 		// Refusal: deal with nothing noted on it (0 sealed emails).
 		noEmailOut := filepath.Join(party.dir, "no-email.json")
 		party.reopen()
-		_, stderr, cliErr = party.runCLI("verifier-statement", "--deal", pg7DealID, "--out", noEmailOut)
+		neDirSnap := pgSharedDirSnapshot(t, party.dir)
+		neBefore, snapNEBefore := pgSharedCaptureStore(t, partyDB)
+		stdout, stderr, cliErr = party.runCLI("verifier-statement", "--deal", pg7DealID, "--out", noEmailOut)
 		require.Error(t, cliErr)
 		assert.NoFileExists(t, noEmailOut)
+		neAfter, snapNEAfter := pgSharedCaptureStore(t, partyDB)
+		neUnchanged := snapNEBefore == snapNEAfter
+		neOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, party.dir)))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name: "issue_refuse_no_sealed_email", Stderr: pg7NormPath(stderr, party.dir), Err: pg7ErrOf(cliErr, party.dir),
+			Name:           "issue_refuse_no_sealed_email",
+			StdoutRaw:      &neOutRaw,
+			Stderr:         pgSharedStrPtr(pg7NormPath(stderr, party.dir)),
+			ExitCode:       cli.ExitCode(cliErr),
+			FilesWritten:   pgSharedDirChanges(t, party.dir, neDirSnap),
+			StoreBefore:    &neBefore,
+			StoreAfter:     &neAfter,
+			StoreUnchanged: &neUnchanged,
+			Err:            pg7ErrOf(cliErr, party.dir),
 		})
 
 		// Seal 1 email (step 2), test existing-file refusal & success path.
@@ -273,23 +326,34 @@ func TestPinnedVerifierStatement(t *testing.T) {
 		existingOut := filepath.Join(party.dir, "existing-stmt.json")
 		sentinel := []byte("keep-this-untouched\n")
 		require.NoError(t, os.WriteFile(existingOut, sentinel, 0o600))
-		_, stderr, cliErr = party.runCLI("verifier-statement", "--deal", pg7DealID, "--out", existingOut)
+		exDirSnap := pgSharedDirSnapshot(t, party.dir)
+		exBefore, snapExBefore := pgSharedCaptureStore(t, partyDB)
+		stdout, stderr, cliErr = party.runCLI("verifier-statement", "--deal", pg7DealID, "--out", existingOut)
 		require.Error(t, cliErr)
 		gotExisting, rErr := os.ReadFile(existingOut)
 		require.NoError(t, rErr)
+		exAfter, snapExAfter := pgSharedCaptureStore(t, partyDB)
+		exUnchanged := snapExBefore == snapExAfter
+		exOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, party.dir)))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name:          "issue_refuse_existing_file",
-			Stderr:        pg7NormPath(stderr, party.dir),
-			FileUnchanged: bytes.Equal(sentinel, gotExisting),
-			Err:           pg7ErrOf(cliErr, party.dir),
+			Name:           "issue_refuse_existing_file",
+			StdoutRaw:      &exOutRaw,
+			Stderr:         pgSharedStrPtr(pg7NormPath(stderr, party.dir)),
+			ExitCode:       cli.ExitCode(cliErr),
+			FilesWritten:   pgSharedDirChanges(t, party.dir, exDirSnap),
+			FileUnchanged:  bytes.Equal(sentinel, gotExisting),
+			StoreBefore:    &exBefore,
+			StoreAfter:     &exAfter,
+			StoreUnchanged: &exUnchanged,
+			Err:            pg7ErrOf(cliErr, party.dir),
 		})
 
 		// Success: 1 sealed email writes valid statement file & prints all 5 CLI fields.
 		stmtOut1 := filepath.Join(party.dir, "stmt-1.json")
-		before := time.Now().UTC().Truncate(time.Second)
 		party.reopen()
-		stdout, stderr, cliErr := party.runCLI("verifier-statement", "--deal", pg7DealID, "--out", stmtOut1)
-		after := time.Now().UTC().Add(2 * time.Second)
+		before := time.Now()
+		stdout, stderr, cliErr = party.runCLI("verifier-statement", "--deal", pg7DealID, "--out", stmtOut1)
+		after := time.Now()
 		require.NoError(t, cliErr, stdout+stderr)
 		rawWritten, rErr := os.ReadFile(stmtOut1)
 		require.NoError(t, rErr)
@@ -298,21 +362,26 @@ func TestPinnedVerifierStatement(t *testing.T) {
 		checkedAt, ok := verifiedWritten["checked_at"].(string)
 		require.True(t, ok)
 		pg7CheckRFC3339InWindow(t, checkedAt, before, after)
+		require.Equal(t, "2026-11-02T12:15:30Z", verifiedWritten["message_date"], "message_date must equal email Date header in UTC")
+		require.Contains(t, stdout, checkedAt, "stdout says must carry exact file checked_at")
 		writtenSig, ok := verifiedWritten["signature"].(string)
 		require.True(t, ok)
 		require.Len(t, writtenSig, 128)
 
 		normStdout := strings.ReplaceAll(stdout, checkedAt, "<checked-at>")
 		normStdout = pg7NormPath(normStdout, party.dir)
-		normStdoutJCS, _ := pg7RawJCS(t, []byte(normStdout))
+		normStdoutRaw, normStdoutJCS, _ := pgSharedRawJSON(t, []byte(normStdout))
 		normFile := strings.ReplaceAll(string(rawWritten), checkedAt, "<checked-at>")
 		normFile = strings.ReplaceAll(normFile, writtenSig, "<sig>")
-		normFileJCS, _ := pg7RawJCS(t, []byte(normFile))
+		normFileRaw, normFileJCS, _ := pgSharedRawJSON(t, []byte(normFile))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
 			Name:         "issue_success_single_email",
+			StdoutRaw:    &normStdoutRaw,
 			StdoutJCS:    normStdoutJCS,
-			Stderr:       pg7NormPath(stderr, party.dir),
+			Stderr:       pgSharedStrPtr(pg7NormPath(stderr, party.dir)),
+			ExitCode:     0,
 			FileVerified: true,
+			FileRaw:      &normFileRaw,
 			FileJCS:      normFileJCS,
 		})
 
@@ -331,18 +400,31 @@ func TestPinnedVerifierStatement(t *testing.T) {
 		events = append(events, se2)
 
 		multiOut := filepath.Join(party.dir, "multi.json")
-		_, stderr, cliErr = party.runCLI("verifier-statement", "--deal", pg7DealID, "--out", multiOut)
+		mDirSnap := pgSharedDirSnapshot(t, party.dir)
+		mBefore, snapMBefore := pgSharedCaptureStore(t, partyDB)
+		stdout, stderr, cliErr = party.runCLI("verifier-statement", "--deal", pg7DealID, "--out", multiOut)
 		require.Error(t, cliErr)
 		assert.NoFileExists(t, multiOut)
+		mAfter, snapMAfter := pgSharedCaptureStore(t, partyDB)
+		mUnchanged := snapMBefore == snapMAfter
+		mOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, party.dir)))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name: "issue_refuse_multiple_emails_without_step", Stderr: pg7NormPath(stderr, party.dir), Err: pg7ErrOf(cliErr, party.dir),
+			Name:           "issue_refuse_multiple_emails_without_step",
+			StdoutRaw:      &mOutRaw,
+			Stderr:         pgSharedStrPtr(pg7NormPath(stderr, party.dir)),
+			ExitCode:       cli.ExitCode(cliErr),
+			FilesWritten:   pgSharedDirChanges(t, party.dir, mDirSnap),
+			StoreBefore:    &mBefore,
+			StoreAfter:     &mAfter,
+			StoreUnchanged: &mUnchanged,
+			Err:            pg7ErrOf(cliErr, party.dir),
 		})
 
 		stmtOut3 := filepath.Join(party.dir, "stmt-step3.json")
-		before3 := time.Now().UTC().Truncate(time.Second)
 		party.reopen()
+		before3 := time.Now()
 		stdout, stderr, cliErr = party.runCLI("verifier-statement", "--deal", pg7DealID, "--step", "3", "--out", stmtOut3)
-		after3 := time.Now().UTC().Add(2 * time.Second)
+		after3 := time.Now()
 		require.NoError(t, cliErr, stdout+stderr)
 		rawWritten3, rErr := os.ReadFile(stmtOut3)
 		require.NoError(t, rErr)
@@ -351,20 +433,24 @@ func TestPinnedVerifierStatement(t *testing.T) {
 		checkedAt3, ok := verifiedWritten3["checked_at"].(string)
 		require.True(t, ok)
 		pg7CheckRFC3339InWindow(t, checkedAt3, before3, after3)
+		require.Contains(t, stdout, checkedAt3)
 		writtenSig3, ok := verifiedWritten3["signature"].(string)
 		require.True(t, ok)
 
 		normStdout3 := strings.ReplaceAll(stdout, checkedAt3, "<checked-at>")
 		normStdout3 = pg7NormPath(normStdout3, party.dir)
-		normStdoutJCS3, _ := pg7RawJCS(t, []byte(normStdout3))
+		normStdoutRaw3, normStdoutJCS3, _ := pgSharedRawJSON(t, []byte(normStdout3))
 		normFile3 := strings.ReplaceAll(string(rawWritten3), checkedAt3, "<checked-at>")
 		normFile3 = strings.ReplaceAll(normFile3, writtenSig3, "<sig>")
-		normFileJCS3, _ := pg7RawJCS(t, []byte(normFile3))
+		normFileRaw3, normFileJCS3, _ := pgSharedRawJSON(t, []byte(normFile3))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
 			Name:         "issue_success_step_selected",
+			StdoutRaw:    &normStdoutRaw3,
 			StdoutJCS:    normStdoutJCS3,
-			Stderr:       pg7NormPath(stderr, party.dir),
+			Stderr:       pgSharedStrPtr(pg7NormPath(stderr, party.dir)),
+			ExitCode:     0,
 			FileVerified: true,
+			FileRaw:      &normFileRaw3,
 			FileJCS:      normFileJCS3,
 		})
 
@@ -377,42 +463,48 @@ func TestPinnedVerifierStatement(t *testing.T) {
 		// Without --key.
 		stdout, stderr, cliErr = pg7RunStandaloneCLI(t, "verify-statement", fixedFile)
 		require.NoError(t, cliErr)
-		vOutJCS, _ := pg7RawJCS(t, []byte(stdout))
+		vOutRaw, vOutJCS, _ := pgSharedRawJSON(t, []byte(stdout))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name: "verify_cli_no_key", StdoutJCS: vOutJCS, Stderr: stderr,
+			Name: "verify_cli_no_key", StdoutRaw: &vOutRaw, StdoutJCS: vOutJCS, Stderr: pgSharedStrPtr(stderr), ExitCode: 0,
 		})
 
 		// With uppercase --key matching holder.
 		stdout, stderr, cliErr = pg7RunStandaloneCLI(t, "verify-statement", fixedFile, "--key", strings.ToUpper(pg7PubHex(holderKey)))
 		require.NoError(t, cliErr)
-		vOutJCS, _ = pg7RawJCS(t, []byte(stdout))
+		vOutRaw, vOutJCS, _ = pgSharedRawJSON(t, []byte(stdout))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name: "verify_cli_matching_uppercase_key", StdoutJCS: vOutJCS, Stderr: stderr,
+			Name: "verify_cli_matching_uppercase_key", StdoutRaw: &vOutRaw, StdoutJCS: vOutJCS, Stderr: pgSharedStrPtr(stderr), ExitCode: 0,
 		})
 
-		// With non-matching --key -> ErrStatementInvalid + exact reason & JSON fields.
+		// With non-matching --key -> ErrStatementInvalid + exact raw stdout, exit code, and files unchanged.
+		wkSnap := pgSharedDirSnapshot(t, party.dir)
 		stdout, stderr, cliErr = pg7RunStandaloneCLI(t, "verify-statement", fixedFile, "--key", pg7PubHex(otherKey))
 		require.Error(t, cliErr)
-		vOutJCS, _ = pg7RawJCS(t, []byte(stdout))
+		vOutRaw, vOutJCS, _ = pgSharedRawJSON(t, []byte(stdout))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name: "verify_cli_wrong_key", StdoutJCS: vOutJCS, Stderr: stderr, Err: pg7ErrOf(cliErr, party.dir),
+			Name: "verify_cli_wrong_key", StdoutRaw: &vOutRaw, StdoutJCS: vOutJCS, Stderr: pgSharedStrPtr(stderr),
+			ExitCode: cli.ExitCode(cliErr), FilesWritten: pgSharedDirChanges(t, party.dir, wkSnap), Err: pg7ErrOf(cliErr, party.dir),
 		})
 
-		// Tampered statement file -> ErrStatementInvalid + exact reason & JSON fields.
+		// Tampered statement file -> ErrStatementInvalid + exact raw stdout, exit code, and files unchanged.
+		tampSnap := pgSharedDirSnapshot(t, party.dir)
 		stdout, stderr, cliErr = pg7RunStandaloneCLI(t, "verify-statement", fixedBadFile)
 		require.Error(t, cliErr)
-		vOutJCS, _ = pg7RawJCS(t, []byte(stdout))
+		vOutRaw, vOutJCS, _ = pgSharedRawJSON(t, []byte(stdout))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name: "verify_cli_tampered", StdoutJCS: vOutJCS, Stderr: stderr, Err: pg7ErrOf(cliErr, party.dir),
+			Name: "verify_cli_tampered", StdoutRaw: &vOutRaw, StdoutJCS: vOutJCS, Stderr: pgSharedStrPtr(stderr),
+			ExitCode: cli.ExitCode(cliErr), FilesWritten: pgSharedDirChanges(t, party.dir, tampSnap), Err: pg7ErrOf(cliErr, party.dir),
 		})
 
 		// Missing input file.
 		missingFile := filepath.Join(party.dir, "missing-stmt.json")
+		mfSnap := pgSharedDirSnapshot(t, party.dir)
 		stdout, stderr, cliErr = pg7RunStandaloneCLI(t, "verify-statement", missingFile)
 		require.Error(t, cliErr)
-		require.Empty(t, stdout)
+		mfOutRaw := pgSharedRawBytesOf([]byte(pg7NormPath(stdout, party.dir)))
 		out.CLI = append(out.CLI, pg7VerifierCLICase{
-			Name: "verify_cli_missing_file", Stderr: pg7NormPath(stderr, party.dir), Err: pg7ErrOf(cliErr, party.dir),
+			Name: "verify_cli_missing_file", StdoutRaw: &mfOutRaw, Stderr: pgSharedStrPtr(pg7NormPath(stderr, party.dir)),
+			ExitCode: cli.ExitCode(cliErr), FilesWritten: pgSharedDirChanges(t, party.dir, mfSnap), Err: pg7ErrOf(cliErr, party.dir),
 		})
 		_ = events
 	}

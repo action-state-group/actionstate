@@ -51,30 +51,32 @@ type pg7StringCase struct {
 }
 
 type pg7RecordCase struct {
-	Name   string       `json:"name"`
-	JCS    string       `json:"jcs,omitempty"`
-	Digest string       `json:"digest,omitempty"`
-	Err    pg7ErrRecord `json:"err,omitempty"`
+	Name     string           `json:"name"`
+	RawBytes pgSharedRawBytes `json:"raw_bytes"`
+	JCS      string           `json:"jcs,omitempty"`
+	Digest   string           `json:"digest"`
+	Err      *pg7ErrRecord    `json:"err,omitempty"`
 }
 
 type pg7SealableCase struct {
-	Name string       `json:"name"`
-	Err  pg7ErrRecord `json:"err,omitempty"`
+	Name string        `json:"name"`
+	Err  *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7TokenCase struct {
-	Name string       `json:"name"`
-	Got  string       `json:"got,omitempty"`
-	Err  pg7ErrRecord `json:"err,omitempty"`
+	Name string        `json:"name"`
+	Got  string        `json:"got"`
+	Err  *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7NormalizeCase struct {
-	Name string       `json:"name"`
-	JCS  string       `json:"jcs,omitempty"`
-	Err  pg7ErrRecord `json:"err,omitempty"`
+	Name string        `json:"name"`
+	JCS  string        `json:"jcs,omitempty"`
+	Err  *pg7ErrRecord `json:"err,omitempty"`
 }
 
 func TestPinnedProfileGaps(t *testing.T) {
+	pg7IsolateEnv(t)
 	key := pg7Secret32("profile-gaps-key")
 	at := "2026-11-02T10:00:00Z"
 	nonces := func(names ...string) map[string]string {
@@ -327,11 +329,15 @@ func TestPinnedProfileGaps(t *testing.T) {
 	addRec := func(name string, ev dealEvent, evs []sealedEvent) {
 		raw, dig, err := encodeDealRecord(ev, evs, key)
 		if err != nil {
-			out.BuildDealRecord = append(out.BuildDealRecord, pg7RecordCase{Name: name, Err: pg7ErrOf(err, "")})
+			out.BuildDealRecord = append(out.BuildDealRecord, pg7RecordCase{
+				Name: name, RawBytes: pgSharedRawBytesOf(raw), Digest: dig, Err: pg7ErrOf(err, ""),
+			})
 			return
 		}
-		jcs, _ := pg7RawJCS(t, raw)
-		out.BuildDealRecord = append(out.BuildDealRecord, pg7RecordCase{Name: name, JCS: jcs, Digest: dig})
+		rb, jcs, _ := pgSharedRawJSON(t, raw)
+		out.BuildDealRecord = append(out.BuildDealRecord, pg7RecordCase{
+			Name: name, RawBytes: rb, JCS: jcs, Digest: dig,
+		})
 	}
 
 	// Uncovered step kinds (successes).

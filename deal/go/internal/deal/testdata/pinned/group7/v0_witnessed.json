@@ -4,63 +4,84 @@
       "name": "witnessed_renames_cadence_to_parent",
       "ext_name": "parent-log-witness/v1",
       "ok": true,
+      "block_nil": false,
       "jcs": "{\"extent\":\"all\",\"leaf\":{\"size\":1},\"parent\":{\"checkpoint\":{\"cose\":\"AAAA\"}},\"state\":\"witnessed\"}"
     },
     {
       "name": "scheduled_with_cadence_object_rejected",
-      "ok": false
+      "ext_name": "",
+      "ok": false,
+      "block_nil": true
     },
     {
       "name": "pending_with_cadence_object_rejected",
-      "ok": false
+      "ext_name": "",
+      "ok": false,
+      "block_nil": true
     },
     {
       "name": "unverified_with_cadence_object_rejected",
-      "ok": false
+      "ext_name": "",
+      "ok": false,
+      "block_nil": true
     },
     {
       "name": "not_configured_rejected",
-      "ok": false
+      "ext_name": "",
+      "ok": false,
+      "block_nil": true
     },
     {
       "name": "witnessed_without_cadence_object_rejected",
-      "ok": false
+      "ext_name": "",
+      "ok": false,
+      "block_nil": true
     }
   ],
   "read_verify_proof": [
     {
       "name": "valid_v0_chain_proof",
+      "has_v1": false,
       "has_v0": true,
       "v0_kind": "capsulectl-deal/x-deal-v0-cadence-chain",
-      "v0_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}",
-      "err": {}
+      "v0_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}"
     },
     {
       "name": "valid_v1_stamp_proof_fallback",
       "has_v1": true,
-      "v1_log_id": "{\"book\":\"deal/deal-7011223344556677\"}",
-      "err": {}
+      "has_v0": false,
+      "v1_jcs": "{\"stamp_proof\":{\"book_checkpoint\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV/bv09z/vxGargQ+iAXgaZGVhbC9kZWFsLTcwMTEyMjMzNDQ1NTY2NzcCeBpkZWFsL2RlYWwtNzAxMTIyMzM0NDU1NjY3N6BYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMTEtMDJUMTA6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggj0iXShg9L0L0HxannvO3YudVlzzjb09mQwA4mYtV7ptvcHJldl9jb21taXRtZW50QFhAMDL3drXhMce+cmVC0atR8PGB7OxPtHyUjkkaxeoY1n//htK2pdFgDFyKJozxPExpQ8DRLUjI6R9x510JiRLSDQ==\",\"fact\":\"eyJib29rIjoiZGVhbC9kZWFsLTcwMTEyMjMzNDQ1NTY2NzcifQ==\",\"inclusion\":{\"kind\":\"mmr\",\"proof\":{\"leaf_index\":0,\"size\":1},\"seq\":1},\"shelf_checkpoint\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV/bv09z/vxGargQ+iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy+uBssOx5v79U3wMYckAiZwnBGiyaOBQJ/dZp0+avw8Buenjx8H\"},\"witness_receipts\":[{\"entry_hash\":\"abefd86d2ee4790c29e1aeb8f9e4e29e99ee8d9768ec3a9d9597d5591a31598e\",\"leaf_index\":0,\"receipt\":\"c3ludGhldGljLXYxLXJlY2VpcHQ=\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]}",
+      "v1_digest": "e09116d7a6bfcf3633a4b19cbc0545759d6c0d1a93591e47a125c4013a288d75"
     },
     {
       "name": "refuse_unreadable_file",
+      "has_v1": false,
+      "has_v0": false,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "cannot read --stamp-proof <tmp>/missing.proof.json",
         "safe": "cannot read --stamp-proof <tmp>/missing.proof.json"
       }
     },
     {
       "name": "refuse_v0_nil_chain",
+      "has_v1": false,
+      "has_v0": false,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--stamp-proof <tmp>/nil-chain.proof.json names no cadence chain",
         "safe": "--stamp-proof <tmp>/nil-chain.proof.json names no cadence chain"
       }
     },
     {
       "name": "refuse_not_a_proof_file",
+      "has_v1": false,
+      "has_v0": false,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--stamp-proof <tmp>/not-a-proof.json is not a proof file (deal checkpoint proof --out)",
         "safe": "--stamp-proof <tmp>/not-a-proof.json is not a proof file (deal checkpoint proof --out)"
       }
@@ -127,20 +148,22 @@
     {
       "name": "witnessed_all_ok",
       "ok": true,
+      "proof_nil": false,
       "jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}",
-      "digest": "f75788d50844186b1b9676ece58671e8578aea6ebe64add0ecf1459020c9e40f",
-      "err": {}
+      "digest": "f75788d50844186b1b9676ece58671e8578aea6ebe64add0ecf1459020c9e40f"
     },
     {
       "name": "unwitnessed_returns_false",
       "ok": false,
-      "err": {}
+      "proof_nil": true
     },
     {
       "name": "refuse_missing_checkpoint_cose",
       "ok": false,
+      "proof_nil": true,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "the copy carries no signed checkpoint",
         "safe": "the copy carries no signed checkpoint"
       }
@@ -148,8 +171,10 @@
     {
       "name": "refuse_invalid_base64_cose",
       "ok": false,
+      "proof_nil": true,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "the copy carries no signed checkpoint",
         "safe": "the copy carries no signed checkpoint"
       }
@@ -158,39 +183,354 @@
   "checkpoint_cli": [
     {
       "name": "cli_extent_all",
+      "stdout_raw": {
+        "nil": false,
+        "raw": "{\"deal_id\":\"deal-7011223344556677\",\"extent\":\"all\",\"file\":\"<tmp>/out-all.proof.json\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}\n",
+        "sha256": "89edb56eddce014105e55b2f74ef2ab756662c407f50d24f02dc2f410e2afe94",
+        "len": 141
+      },
       "stdout_jcs": "{\"deal_id\":\"deal-7011223344556677\",\"extent\":\"all\",\"file\":\"<tmp>/out-all.proof.json\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stderr": "",
+      "exit_code": 0,
+      "proof_raw": {
+        "nil": false,
+        "raw": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}\n",
+        "sha256": "7d77670967312532ab897f83e3594708c9baa55d7fe42d96b9980980d1cb063a",
+        "len": 2375
+      },
       "proof_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}",
-      "proof_digest": "f75788d50844186b1b9676ece58671e8578aea6ebe64add0ecf1459020c9e40f",
-      "err": {}
+      "proof_digest": "f75788d50844186b1b9676ece58671e8578aea6ebe64add0ecf1459020c9e40f"
     },
     {
       "name": "cli_extent_part_with_note",
+      "stdout_raw": {
+        "nil": false,
+        "raw": "{\"deal_id\":\"deal-7011223344556677\",\"extent\":\"part\",\"file\":\"<tmp>/out-part.proof.json\",\"note\":\"the chain is witnessed for an earlier checkpoint of this deal: deal verify reads it as withheld for this copy until a later chain covers its checkpoint\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}\n",
+        "sha256": "ce0ed6546dea6ef16a804a1a1a4f6089b56618123ac5433cc37b67c7b14f6958",
+        "len": 304
+      },
       "stdout_jcs": "{\"deal_id\":\"deal-7011223344556677\",\"extent\":\"part\",\"file\":\"<tmp>/out-part.proof.json\",\"note\":\"the chain is witnessed for an earlier checkpoint of this deal: deal verify reads it as withheld for this copy until a later chain covers its checkpoint\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stderr": "",
+      "exit_code": 0,
+      "proof_raw": {
+        "nil": false,
+        "raw": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"earlier\":{\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXgaZGVhbC9kZWFsLTcwMTEyMjMzNDQ1NTY2NzcCeBpkZWFsL2RlYWwtNzAxMTIyMzM0NDU1NjY3N6BYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMTEtMDJUMTA6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggj0iXShg9L0L0HxannvO3YudVlzzjb09mQwA4mYtV7ptvcHJldl9jb21taXRtZW50QFhAMDL3drXhMce-cmVC0atR8PGB7OxPtHyUjkkaxeoY1n__htK2pdFgDFyKJozxPExpQ8DRLUjI6R9x510JiRLSDQ\"},\"consistency_proof\":{\"kind\":\"consistency\",\"new_peaks\":[\"fb65b23d049f79c9228049d228c3a48deb26295cf8806ce657c1f96147fe372f\"],\"new_size\":3,\"old_peaks\":[\"8f48974a183d2f42f41f16a79ef3b762e755973ce36f4f66430038998b55ee9b\"],\"old_size\":1,\"v\":1,\"witness\":[[\"1e2e533d5cfbee0e4a419ea4209952bbc7d290a6ac470b84a67deb4fbf64bece\"]]}},\"extent\":\"part\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"rest\":{\"cadence\":\"every 1h\",\"due\":\"2026-11-02T12:00:00Z\",\"state\":\"scheduled\"},\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\",\"steps\":2,\"steps_witnessed\":1}}\n",
+        "sha256": "20d92b0c5e649c706424b54b21953c4af1cd0c5ae5732e21c83487e0c82cf3af",
+        "len": 3294
+      },
       "proof_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"earlier\":{\"checkpoint\":{\"cose\":\"0oRYhKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXgaZGVhbC9kZWFsLTcwMTEyMjMzNDQ1NTY2NzcCeBpkZWFsL2RlYWwtNzAxMTIyMzM0NDU1NjY3N6BYh6Zka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQFpaXNzdWVkX2F0dDIwMjYtMTEtMDJUMTA6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFggj0iXShg9L0L0HxannvO3YudVlzzjb09mQwA4mYtV7ptvcHJldl9jb21taXRtZW50QFhAMDL3drXhMce-cmVC0atR8PGB7OxPtHyUjkkaxeoY1n__htK2pdFgDFyKJozxPExpQ8DRLUjI6R9x510JiRLSDQ\"},\"consistency_proof\":{\"kind\":\"consistency\",\"new_peaks\":[\"fb65b23d049f79c9228049d228c3a48deb26295cf8806ce657c1f96147fe372f\"],\"new_size\":3,\"old_peaks\":[\"8f48974a183d2f42f41f16a79ef3b762e755973ce36f4f66430038998b55ee9b\"],\"old_size\":1,\"v\":1,\"witness\":[[\"1e2e533d5cfbee0e4a419ea4209952bbc7d290a6ac470b84a67deb4fbf64bece\"]]}},\"extent\":\"part\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"rest\":{\"cadence\":\"every 1h\",\"due\":\"2026-11-02T12:00:00Z\",\"state\":\"scheduled\"},\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\",\"steps\":2,\"steps_witnessed\":1}}",
-      "proof_digest": "02b379316173fee058696b2d1b47968d24d6bd2c8c82b07d534aee0a8f351bbb",
-      "err": {}
+      "proof_digest": "02b379316173fee058696b2d1b47968d24d6bd2c8c82b07d534aee0a8f351bbb"
     },
     {
       "name": "cli_refuse_existing_non_proof_file",
+      "stdout_raw": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
+      "stderr": "",
+      "exit_code": 2,
       "file_unchanged": true,
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 2,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 1,
+          "cadence_witnessed": 1,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 2,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 2,
+          "cll_nodes": 4,
+          "cll_witnesses": 1,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 1,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 2,
+          "book_records": 2,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 1,
+          "cadence_witnessed": 1,
+          "capsule_store_artifacts": 4,
+          "capsule_store_capsules": 2,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 3,
+          "cll_meta": 2,
+          "cll_nodes": 4,
+          "cll_witnesses": 1,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 1,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": true,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--out <tmp>/existing.txt exists and is not a proof file: choose another --out",
         "safe": "--out <tmp>/existing.txt exists and is not a proof file: choose another --out"
       }
     },
     {
       "name": "cli_refuse_wrong_deal_copy",
+      "stdout_raw": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
+      "stderr": "",
+      "exit_code": 2,
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 3,
+          "book_records": 3,
+          "cadence_live": 2,
+          "cadence_logs": 2,
+          "cadence_ticks": 1,
+          "cadence_witnessed": 1,
+          "capsule_store_artifacts": 6,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 4,
+          "cll_meta": 3,
+          "cll_nodes": 5,
+          "cll_witnesses": 1,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 2,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 2,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 1,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 3,
+          "book_records": 3,
+          "cadence_live": 2,
+          "cadence_logs": 2,
+          "cadence_ticks": 1,
+          "cadence_witnessed": 1,
+          "capsule_store_artifacts": 6,
+          "capsule_store_capsules": 3,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 4,
+          "cll_meta": 3,
+          "cll_nodes": 5,
+          "cll_witnesses": 1,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 2,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 2,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 1,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": false,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--copy is not a copy of deal deal-7766554433221100: its log is not this deal's",
         "safe": "--copy is not a copy of deal deal-7766554433221100: its log is not this deal's"
       }
     },
     {
       "name": "cli_refuse_no_witnessed_chain_yet",
+      "stdout_raw": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
+      "stderr": "",
+      "exit_code": 2,
+      "store_before": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 2,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_after": {
+        "table_counts": {
+          "book_checkpoints": 1,
+          "book_records": 1,
+          "cadence_live": 1,
+          "cadence_logs": 1,
+          "cadence_ticks": 0,
+          "cadence_witnessed": 0,
+          "capsule_store_artifacts": 2,
+          "capsule_store_capsules": 1,
+          "capsule_store_index": 0,
+          "capsule_store_index_paths": 0,
+          "capsule_store_index_records": 0,
+          "cll_entries": 1,
+          "cll_meta": 2,
+          "cll_nodes": 1,
+          "cll_witnesses": 0,
+          "deal_account_keys": 0,
+          "deal_cadence": 0,
+          "deal_countersignatures": 0,
+          "deal_deferred_emails": 0,
+          "deal_disclosures": 0,
+          "deal_keys": 1,
+          "deal_reports": 0,
+          "deal_requests": 0,
+          "deal_shelf": 1,
+          "deal_steps": 0,
+          "deal_store": 1,
+          "plugin_owned": 1,
+          "shelf_entries": 0,
+          "shelf_evidence": 0,
+          "shelf_logs": 1,
+          "shelf_meta": 1,
+          "shelf_migration": 0,
+          "shelf_mutations": 1,
+          "shelf_prune": 1,
+          "shelf_receipts": 0,
+          "shelf_received": 0,
+          "shelf_received_conflicts": 0,
+          "shelf_received_proofs": 0,
+          "shelf_received_tombstones": 0,
+          "shelf_received_vacated": 0
+        }
+      },
+      "store_unchanged": false,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "no witnessed cadence chain covers the checkpoint your copy rests on yet: run deal tick once the witness has answered, then this again",
         "safe": "no witnessed cadence chain covers the checkpoint your copy rests on yet: run deal tick once the witness has answered, then this again"
       }
@@ -201,19 +541,18 @@
       "name": "keep_with_witnessed_chain",
       "has_result": true,
       "dir_norm": "<tmp>/page-dir.json",
-      "proof_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}",
-      "err": {}
+      "proof_jcs": "{\"kind\":\"capsulectl-deal/x-deal-v0-cadence-chain\",\"parent_log_witness\":{\"checkpoint_at\":\"2026-11-02T11:00:00Z\",\"extent\":\"all\",\"index\":41845,\"log_id\":\"deal/deal-7011223344556677\",\"parent\":{\"checkpoint\":{\"cose\":\"0oRYbqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCVQ4YpedMOizaVIczyaggrmKTuZpUV_bv09z_vxGargQ-iAXBkZWFsL2NhZGVuY2UvcGc3AnBkZWFsL2NhZGVuY2UvcGc3oFiHpmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplAWlpc3N1ZWRfYXR0MjAyNi0xMS0wMlQxMTowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WCCK1dNlSJJZRA4aS9h8q2jJkNuF9LiB24c50VxhS7KIHG9wcmV2X2NvbW1pdG1lbnRAWECFWii4IEt6zkk5xN2QjL1PnyFpW4XJUVNYvy-uBssOx5v79U3wMYckAiZwnBGiyaOBQJ_dZp0-avw8Buenjx8H\"},\"entry_index\":0,\"inclusion_proof\":{\"kind\":\"inclusion\",\"leaf_index\":0,\"peaks_left\":[],\"peaks_right\":[],\"size\":1,\"v\":1,\"witness\":[]},\"leaf\":\"mmr-profile-01\",\"log_id\":\"deal/cadence/pg7\",\"witnesses\":[{\"entry_hash\":\"7b84911a7a7e184846cbfbf0e3918016a16b40030d697d8011e8e61b2cde9b6d\",\"leaf_index\":0,\"receipt_b64\":\"0oRYOKQBJw+hBhpq6G5cGQGLAToAAQABggFYIHthuyVEDAIYGi8PyDWmbTLYcM4SnYDDpfZFEvXQJDbCoRkBjKEggUSDAQCA9lhA84H5y5gqqdhK411yUKxl13tEi0j3UcImkkiXNQtLufiwrqGsWeeQoF0Ruu2vxhxnAbfnv/beoarnYyod/CtABA==\",\"tree_size\":1,\"ts_url\":\"https://witness-g7.example\"}]},\"path\":[\"dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986\",\"fc39420ec3a5cda3666578b55cce1d2cbf7f11bb1a4dc73b3bc28610bf869462\",\"9772f48aff8b373774ee468bb189debe4b25a4a2cd8358d6a46a6b5884e7aa8d\",\"14ddf1abc3a00cf0d5d85af4d5c3ff1f9287d63c8b9af657f17c50ff3385541a\",\"f6be5c8edc11ddba2efcc25c9a56d22912bc91f67123204c82dd24dd90f02e70\",\"34a589fef00c70c291189b6fe1583de2614ad85c74c60b3f24d73147abb35365\",\"9c67cd23cb5f87e62dc58ecb40486b964e98a1fabda73596365c02744042dd17\",\"d8f7b6e6e5066868980b1f7c6260bfe6cd2e53029ae4023117966dff57225fad\",\"0e82a2595873ac3a6d55c78fe43ed29e66e887f4ec0408010d71d20b165c729e\",\"f2065ea6b38e3d767b8713f4b7602e019bd527a67377961198afbcdbc13f8175\",\"0459a66c67d79ee84ddbc651e3d64be23ec0c0d305ea15d2ddea3d2e4d34d29a\",\"e83af41262547fd1524c561e1c949bbe30638852ccb7a7c9ce9cec757d6ca853\",\"f56ddb24a3153d1a0d2da9a4a59e504999c85e67972743e0b511be2ba815e09d\",\"874ea9bb32a18caf1f957eee4f383fdd324f365fb2f33c5d29246434154ada5a\",\"136829899feb5d4c245261752e4f10932d501054de1e4942a8acc434b0638c32\",\"dcec51cef775cd36459ac32fb65a1c29fb3237291c7a3315b751a83001d90e16\"],\"salt\":\"1f1cdd86fd25538ce07c3e8e991d464f4ae730fdb54bccebc81266f5feb55e2a\",\"size\":1,\"state\":\"witnessed\"}}"
     },
     {
       "name": "keep_without_chain_returns_nil",
-      "has_result": false,
-      "err": {}
+      "has_result": false
     },
     {
       "name": "refuse_shared_copy",
       "has_result": false,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--witness-directory needs --html on your own copy: it puts your book's witness time on your own page, and a shared copy carries none",
         "safe": "--witness-directory needs --html on your own copy: it puts your book's witness time on your own page, and a shared copy carries none"
       }
@@ -223,6 +562,7 @@
       "has_result": false,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "cannot read --witness-directory <tmp>/missing-dir.json",
         "safe": "cannot read --witness-directory <tmp>/missing-dir.json"
       }
@@ -232,6 +572,7 @@
       "has_result": false,
       "err": {
         "kind": "ErrInput",
+        "exit_code": 2,
         "text": "--witness-directory <tmp>/bad-dir.json is not a witness directory: witness directory is not JSON: invalid character 'n' looking for beginning of object key string",
         "safe": "--witness-directory <tmp>/bad-dir.json is not a witness directory: witness directory is not JSON: invalid character 'n' looking for beginning of object key string"
       }

@@ -32,29 +32,31 @@ type pg7BoolCase struct {
 }
 
 type pg7RegisteredOnlyCase struct {
-	Name   string       `json:"name"`
-	JCS    string       `json:"jcs,omitempty"`
-	Digest string       `json:"digest,omitempty"`
-	Err    pg7ErrRecord `json:"err,omitempty"`
+	Name   string        `json:"name"`
+	JCS    string        `json:"jcs,omitempty"`
+	Digest string        `json:"digest,omitempty"`
+	Err    *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7MarkCopyReceiptsRow struct {
-	Name              string       `json:"name"`
-	Marked            bool         `json:"marked"`
-	State             string       `json:"state,omitempty"`
-	ChainCount        int          `json:"chain_count"`
-	OwnCount          int          `json:"own_count"`
-	ChainEntriesJCS   string       `json:"chain_entries_jcs,omitempty"`
-	OwnEntriesJCS     string       `json:"own_entries_jcs,omitempty"`
-	ProducerExtrasJCS string       `json:"producer_extras_jcs,omitempty"`
-	Err               pg7ErrRecord `json:"err,omitempty"`
+	Name              string        `json:"name"`
+	Marked            bool          `json:"marked"`
+	State             string        `json:"state,omitempty"`
+	ChainCount        int           `json:"chain_count"`
+	OwnCount          int           `json:"own_count"`
+	ChainEntriesJCS   string        `json:"chain_entries_jcs,omitempty"`
+	OwnEntriesJCS     string        `json:"own_entries_jcs,omitempty"`
+	ProducerExtrasJCS string        `json:"producer_extras_jcs,omitempty"`
+	Err               *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7UseNumberCase struct {
-	Name      string `json:"name"`
-	IsNumber  bool   `json:"is_number"`
-	NumString string `json:"num_string,omitempty"`
-	Err       string `json:"err,omitempty"`
+	Name        string        `json:"name"`
+	IsNumber    bool          `json:"is_number"`
+	NumString   string        `json:"num_string,omitempty"`
+	ReturnedNil *bool         `json:"returned_nil,omitempty"`
+	ReturnedJCS string        `json:"returned_jcs,omitempty"`
+	Err         *pg7ErrRecord `json:"err,omitempty"`
 }
 
 type pg7ROReceiptEntry struct {
@@ -66,6 +68,7 @@ type pg7ROReceiptEntry struct {
 }
 
 func TestPinnedRegisteredOnly(t *testing.T) {
+	pg7IsolateEnv(t)
 	cryptotest.SetGlobalRandom(t, 7400)
 	ctx := t.Context()
 	var out pg7RegisteredOnlyFixture
@@ -75,6 +78,7 @@ func TestPinnedRegisteredOnly(t *testing.T) {
 	keepRaw := party.buildKeepBundle(pg7DealID, events)
 	var keepMap map[string]any
 	pg7UnmarshalStrict(t, keepRaw, &keepMap)
+	require.True(t, pgSharedCheckBundleCheckpointTimes(t, keepMap).Equal(pg7BaseTime))
 
 	cpObj, ok := keepMap["checkpoint"].(map[string]any)
 	require.True(t, ok)
@@ -276,8 +280,10 @@ func TestPinnedRegisteredOnly(t *testing.T) {
 		var bad any
 		err = unmarshalUseNumber([]byte(`{invalid`), &bad)
 		require.Error(t, err)
+		badNil := bad == nil
+		badJCS, _ := pg7JCS(t, bad)
 		out.UnmarshalUseNumber = append(out.UnmarshalUseNumber, pg7UseNumberCase{
-			Name: "invalid_json_error", Err: err.Error(),
+			Name: "invalid_json_error", ReturnedNil: &badNil, ReturnedJCS: badJCS, Err: pg7ErrOf(err, ""),
 		})
 	}
 
