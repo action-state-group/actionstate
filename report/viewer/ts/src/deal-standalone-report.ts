@@ -116,13 +116,14 @@ export async function dealStandaloneReportFailures(
 ): Promise<StandaloneReportFailure[] | null> {
   const value = obj(bundle);
   const extensions = obj(value["extensions"]);
-  if (DEAL_V1 in extensions) return null;
+  // Go verifies a sale's records whatever else the file carries, so this runs
+  // before the x-deal-v1 early return.
+  const unmatched = await saleThreadsUnmatched(value, extensions);
+  if (DEAL_V1 in extensions) return unmatched ? ["threads"] : null;
   const found = await (STANDALONE in extensions
     ? standaloneReportFailures(value, extensions)
     : unnamedReportFailures(value, extensions));
-  return (await saleThreadsUnmatched(value, extensions))
-    ? [...(found ?? []), "threads"]
-    : found;
+  return unmatched ? [...(found ?? []), "threads"] : found;
 }
 
 /**

@@ -158,6 +158,15 @@ const unmatched: [string, () => Obj][] = [
     },
   ],
   [
+    "the carried threads emptied beside an x-deal-v1 entry",
+    () => {
+      const b = sale();
+      b["extensions"]["x-deal-sale/v0"].threads = {};
+      b["extensions"]["x-deal-v1"] = {};
+      return b;
+    },
+  ],
+  [
     "the list of threads removed",
     () => {
       const b = sale();
