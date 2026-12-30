@@ -1,0 +1,66 @@
+package deal
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// Writes the buyer's store of a paid deal whose shop agreement names another
+// key (make.sh).
+func TestMakeOtherNameStore(t *testing.T) {
+	out := os.Getenv("FIXTURE_OUT")
+	if out == "" {
+		t.Skip("FIXTURE_OUT is not set")
+	}
+	shopDir := dealFixture(t)
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	shop := v1Side{party: thisDealParty(t)}
+	buyerDir := dealFixture(t)
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	buyer := v1Side{party: thisDealParty(t)}
+	tmp := t.TempDir()
+	offerFile, buyerAgr, shopAgr := filepath.Join(tmp, "offer.json"), filepath.Join(tmp, "buyer.json"), filepath.Join(tmp, "shop.json")
+
+	shop.act(t)
+	in := strings.Replace(disputeOffer(buyer.party.signer, "auto:twin"), `"role": "buyer"`, `"role": "seller"`, 1)
+	res := dealRun(t, "offer", "--input", writeJSON(t, in), "--out", offerFile)
+	dealID, offer := res["deal_id"].(string), res["offer"].(string)
+	buyer.act(t)
+	dealRun(t, "receive", offerFile)
+	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", buyerAgr)
+	shop.act(t)
+	dealRun(t, "receive", buyerAgr)
+	db, err := sql.Open("sqlite", filepath.Join(shopDir, "deal.db"))
+	require.NoError(t, err)
+	_, err = db.Exec(`UPDATE deal_v1 SET counterparty_key=? WHERE deal_id=?`, strings.Repeat("5a", 32), dealID)
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+	shop.act(t)
+	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", shopAgr)
+	buyer.act(t)
+	dealRun(t, "receive", shopAgr)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+strings.Repeat("ab", 32)+`"`)))
+	dealRun(t, "settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+
+	require.NoError(t, os.MkdirAll(filepath.Join(out, "store"), 0o700))
+	for _, f := range []string{"deal.db", "signing.seed", "checkpoint.seed"} {
+		raw, err := os.ReadFile(filepath.Join(buyerDir, f))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(out, "store", f), raw, 0o600))
+	}
+	yaml, err := os.ReadFile(filepath.Join(buyer.party.config, "capsule", "profiles", "deal.yaml"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(out, "deal.yaml"), []byte(strings.ReplaceAll(string(yaml), buyerDir, "@STORE@")), 0o600))
+	ids, err := json.Marshal(map[string]string{"Deal": dealID})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(out, "ids.json"), append(ids, '\n'), 0o600))
+}
