@@ -15,9 +15,9 @@ import (
 
 // The words, pinned once: a change of text changes the constants and these.
 const (
-	agentSignedNote   = "The buyer's agent signed this. Nothing here shows that a person approved it."
+	agentSignedNote   = "The buyer's agent signed this agreement. Nothing here shows that a person approved it."
 	notFromBuyerNote  = "The seller says both sides signed. This copy does not carry the buyer's signature on the agreement. Nothing here shows that a person approved it."
-	notFromSellerNote = "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this. Nothing here shows that a person approved it."
+	notFromSellerNote = "The buyer says both sides signed. This copy does not carry the seller's signature on the agreement. The buyer's agent signed this agreement. Nothing here shows that a person approved it."
 )
 
 // Every command answer that tells the seller about the signatures says the

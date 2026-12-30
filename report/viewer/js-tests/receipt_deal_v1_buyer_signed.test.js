@@ -79,7 +79,7 @@ function notCarried(got, sentences, state = "reported") {
 
 describe("#4284: what a copy says of the signatures is decided by what it carries", () => {
   it("says it in these words", () => {
-    expect(AGENT).toBe("The buyer's agent signed this. Nothing here shows that a person approved it.");
+    expect(AGENT).toBe("The buyer's agent signed this agreement. Nothing here shows that a person approved it.");
     expect(UNCHECKED).toBe("This page did not check the signatures. Nothing here shows that a person approved it.");
     expect(say("row.counterparty_half.unchecked")).toBe("Whether both halves match");
     expect(NOT_FROM_BUYER).toBe("The seller says both sides signed. This copy does not carry the buyer's signature on the agreement. Nothing here shows that a person approved it.");
@@ -135,6 +135,9 @@ describe("#4284: what a copy says of the signatures is decided by what it carrie
       const got = await page({ verification, assurance: { own_agreement_page: "fail" }, model: both(asBuyer, holdersAgreement, audience("counterparty")) });
       notCarried(got, notFromSeller("signature.buyer_agent.failed"), "failed");
       expect(got.row).not.toMatch(/did not check/i);
+      expect(got.row).toContain("It carries a signature given as the buyer's agent's, but that signature failed this page's check.");
+      // The section's summary does not read as all well either.
+      expect(got.text).toContain(say("proof.lede.answers.failed"));
     }
   });
 

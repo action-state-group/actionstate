@@ -64,7 +64,7 @@ func dealV1CounterpartyHalf(section map[string]interface{}, audience string, ext
 // (actionstate#4284), by what a copy carries. The page says the same
 // (receipt_core.js, P.signatures).
 const (
-	buyerAgentSignedSentence = "The buyer's agent signed this."
+	buyerAgentSignedSentence = "The buyer's agent signed this agreement."
 	noPersonSentence         = "Nothing here shows that a person approved it."
 	sellerSaysSignedSentence = "The seller says both sides signed."
 	buyerSaysSignedSentence  = "The buyer says both sides signed."

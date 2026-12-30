@@ -163,7 +163,7 @@
       "receive",
       "\u003ctmp\u003e/011/buyer-agreement.json"
     ],
-    "out": "{\"deal_id\":\"deal-a835b0a508ba0269\",\"record\":\"kept, and counted\",\"record_type\":\"agree\",\"signature_note\":\"The buyer's agent signed this. Nothing here shows that a person approved it.\",\"spec_version\":\"capsule-cli-result/v1\",\"stamp_proof\":\"kept\",\"voice\":\"silent\"}\n",
+    "out": "{\"deal_id\":\"deal-a835b0a508ba0269\",\"record\":\"kept, and counted\",\"record_type\":\"agree\",\"signature_note\":\"The buyer's agent signed this agreement. Nothing here shows that a person approved it.\",\"spec_version\":\"capsule-cli-result/v1\",\"stamp_proof\":\"kept\",\"voice\":\"silent\"}\n",
     "exit": 0
   },
   {
