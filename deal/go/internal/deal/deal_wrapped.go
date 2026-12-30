@@ -275,16 +275,17 @@ func wrappedNoteInput(c *cobra.Command) (*dealWrapped, error) {
 		}
 		w.Headers = headers
 	}
-	if err := checkWrappedRule(w); err != nil {
-		return nil, err
-	}
-	if w.Object != nil {
-		var err error
-		if w.Digest, err = wrappedDigest(w.Object, rule); err != nil {
-			return nil, cli.InputError("--octets jcs: --object " + err.Error())
+	return w, w.fix()
+}
+
+// fix checks a held object against its type's rule and sets its digest.
+func (w *dealWrapped) fix() (err error) {
+	if err = checkWrappedRule(w); err == nil && w.Object != nil {
+		if w.Digest, err = wrappedDigest(w.Object, w.Octets); err != nil {
+			return cli.InputError("--octets jcs: --object " + err.Error())
 		}
 	}
-	return w, nil
+	return err
 }
 
 func readCapped(path, name string, limit int) ([]byte, error) {
@@ -330,6 +331,15 @@ func checkWrappedNote(s *dealSession, events []sealedEvent) error {
 		return cli.InputError("a held object is recorded on a deal where the user buys; where the user sells, payment_received and delivered wrap the rail's objects")
 	}
 	return nil
+}
+
+// checkEvidenceNote holds an evidence note, and the object it may hold, to the
+// deal it is sealed on: for `deal note` and `deal shop` alike.
+func checkEvidenceNote(s *dealSession, events []sealedEvent, ev *dealEvent) error {
+	if err := evidenceAgainst(events, ev); err != nil || ev.Evidence.Wrapped == nil {
+		return err
+	}
+	return checkWrappedNote(s, events)
 }
 
 // headerValues are the values of a held object's header lines, trimmed and

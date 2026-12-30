@@ -36,6 +36,7 @@ var dealHelpGroup = map[string]string{
 	"agree":              "record",
 	"pack":               "record", // pack approve, withdraw, deny: each seals a record of the person's retail rules
 	"settle":             "record",
+	"shop":               "record", // each keeps, or seals in the deal, what a shop sent
 	"perform":            "record",
 	"statement":          "record",
 	"dispute":            "record",

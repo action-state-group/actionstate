@@ -1,0 +1,391 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"context"
+	"fmt"
+	"html"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
+)
+
+// `deal shop` (actionstate#4340): this tool itself reads an ordinary web shop,
+// keeps what the shop sent exactly as received, seals it in the buyer's deal,
+// and at a test shop fills the cart and places one simulated order. Nothing
+// here says what a person saw: a read at a real shop carries no cookies, so
+// they may have been shown another price or language.
+
+// shopScope is what a kept answer is, beside every output.
+const shopScope = "what the shop sent to this tool at this time"
+
+const shopLong = `Read one ordinary web shop, keep what it sent to this tool exactly as received,
+and seal it in your deal.
+
+  deal shop open --origin https://shop.example   a private folder for this shop
+  deal shop fetch --hold HOLD /product/mug/      read a page and keep it
+  deal shop cart --hold HOLD --add 12            fill the cart (test shop only)
+  deal shop seal --hold HOLD --deal DEAL         after the first deal note --kind intent
+  deal shop order --hold HOLD --check CHECK --input order.json   after deal settle --sent (test shop only)
+
+At a real shop this tool reads pages and changes nothing. It fills a cart and
+places an order only at a test shop: one whose host is localhost or ends in
+.localhost, on this machine, with a simulated payment. It never takes a payment
+method or payment data.
+
+A folder with no deal is deleted after a day. One tied to a deal is deleted once
+its payment settled and every answer is sealed, or 30 days after its last
+answer; never while a payment is open.`
+
+func dealShopCommand() *cobra.Command {
+	cmd := &cobra.Command{Use: "shop", Short: "Keep what an ordinary web shop sends to this tool, seal it in your deal, and order at a test shop", Long: shopLong}
+	leaf := func(use, short string, args cobra.PositionalArgs, run func(context.Context, *cobra.Command, *dealSession, []string) error) *cobra.Command {
+		sub := &cobra.Command{Use: use, Short: short, Args: args, RunE: func(c *cobra.Command, args []string) error {
+			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+				s = s.root()
+				s.cleanShopHolds(ctx, c.ErrOrStderr())
+				return run(ctx, c, s, args)
+			})
+		}}
+		if use != "open" {
+			sub.Flags().String("hold", "", "The folder's id, as deal shop open printed it (required)")
+		}
+		cmd.AddCommand(sub)
+		return sub
+	}
+	open := leaf("open", "Make a private folder for one shop", cli.NoArgs, shopOpen)
+	open.Flags().String("origin", "", "The shop's scheme and host, such as https://shop.example (required)")
+	leaf("fetch PATH", "Read one address of the shop and keep the answer", cobra.ExactArgs(1), shopFetch)
+	cart := leaf("cart", "Test shop only: add an item, read the cart, and compare it with a check", cli.NoArgs, shopCart)
+	cart.Flags().Int64("add", 0, "The shop's id of a product to add first")
+	cart.Flags().Int64("quantity", 1, "With --add: how many")
+	cart.Flags().String("check", "", "Compare the cart with this pay check: the check_id deal check printed")
+	seal := leaf("seal", "Tie the folder to a deal and seal every kept answer in it", cli.NoArgs, shopSeal)
+	seal.Flags().String("deal", "", dealFlagHelp)
+	order := leaf("order", "Test shop only: place the approved order once, after deal settle --sent, and compare it", cli.NoArgs, shopOrder)
+	order.Flags().String("check", "", "The pay check the payment was sent on: the check_id deal check printed (required)")
+	order.Flags().String("input", "", "JSON with billing_address and shipping_address, as the shop's Store API names them (required)")
+	return cmd
+}
+
+func shopOpen(_ context.Context, c *cobra.Command, s *dealSession, _ []string) error {
+	raw, _ := c.Flags().GetString("origin")
+	origin, err := shopOrigin(raw)
+	if err != nil {
+		return err
+	}
+	h, err := s.newShopHold(origin)
+	if err != nil {
+		return err
+	}
+	return cli.Output(c, map[string]any{"hold": h.id, "origin": origin, "test_shop": h.test(),
+		"note": "a private folder on this device for this one shop. With no deal it is deleted after a day"})
+}
+
+// shopSession is the folder a command names and, once it is tied to a deal,
+// the session of the store that holds the deal, with the deal's steps.
+func shopSession(ctx context.Context, c *cobra.Command, s *dealSession) (h *shopHold, ds *dealSession, events []sealedEvent, err error) {
+	id, _ := c.Flags().GetString("hold")
+	if h, err = s.shopHoldOf(id); err != nil || h.Deal == "" {
+		return h, nil, nil, err
+	}
+	ds, events, err = s.shopDeal(ctx, h.Deal)
+	return h, ds, events, err
+}
+
+func (s *dealSession) shopDeal(ctx context.Context, dealID string) (*dealSession, []sealedEvent, error) {
+	ds, err := s.storeOfDeal(ctx, dealID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if v1, err := ds.isV1Deal(ctx, dealID); err != nil {
+		return nil, nil, err
+	} else if !v1 {
+		return nil, nil, cli.InputError("deal " + dealID + " is not an x-deal-v1 deal this profile holds")
+	}
+	events, _, err := ds.useV1Note(ctx, dealID, "evidence", nil, nil)
+	return ds, events, err
+}
+
+// sameShopHost is whether a party's website is the folder's shop; www. is not
+// another shop.
+func sameShopHost(domain, origin string) bool {
+	d := strings.ToLower(strings.TrimSpace(domain))
+	d = strings.TrimPrefix(strings.TrimPrefix(d, "https://"), "http://")
+	named, err := shopOrigin("https://" + d)
+	return d != "" && err == nil && strings.TrimPrefix(shopHost(named), "www.") == strings.TrimPrefix(shopHost(origin), "www.")
+}
+
+// shopSealed is whether a step of the deal holds this answer: the same words,
+// type, rule and digest, and the bytes themselves. A note made by hand with
+// only a digest is not that.
+func shopSealed(events []sealedEvent, a *shopAnswer) bool {
+	return slices.ContainsFunc(events, func(se sealedEvent) bool {
+		e := se.Event.Evidence
+		return e != nil && e.Wrapped != nil && e.About == a.about() && e.Wrapped.Type == a.Type && e.Wrapped.Octets == wrappedAsTransmitted &&
+			e.Wrapped.Digest == a.SHA256 && e.Wrapped.held() == wrappedHeldOctets
+	})
+}
+
+// sealShopAnswers seals, in order, every kept answer the deal does not hold.
+// What is sealed is read from the deal, never from the folder, so a run that
+// stopped anywhere is finished by the next.
+func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events []sealedEvent) ([]sealedEvent, []int, error) {
+	kept, damaged, err := h.answers()
+	if err != nil {
+		return events, nil, err
+	}
+	for _, a := range kept {
+		if shopSealed(events, a) {
+			continue
+		}
+		w := &dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Object: a.body}
+		if err := w.fix(); err != nil {
+			return events, damaged, err
+		}
+		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Source: wrappedSource, Wrapped: w}}
+		if err := checkEvidenceNote(s, events, &ev); err != nil {
+			return events, damaged, err
+		}
+		se, err := s.seal(ctx, h.Deal, events, ev)
+		if err != nil {
+			return events, damaged, err
+		}
+		events = append(events, se)
+		shopStop("answer sealed")
+	}
+	return events, damaged, nil
+}
+
+// shopKept is what a command prints of a kept answer, sealing it first when
+// the folder is tied to a deal.
+func shopKept(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, r *shopReply) (map[string]any, []sealedEvent, error) {
+	file, err := h.bodyFile(r.shopAnswer)
+	if err != nil {
+		return nil, events, err
+	}
+	out := map[string]any{"hold": h.id, "test_shop": h.test(), "answer": r.N, "status": r.Status, "content_type": r.ContentType, "digest": r.SHA256,
+		"received_at": r.ReceivedAt, "file": file, "scope": shopScope, "sealed": ds != nil}
+	if r.location != "" {
+		out["location"] = r.location
+		out["note"] = "the shop sends the reader on to location; this tool does not follow by itself"
+	}
+	if ds != nil {
+		out["deal_id"] = h.Deal
+		events, _, err = ds.sealShopAnswers(ctx, h, events)
+	}
+	return out, events, err
+}
+
+func shopFetch(ctx context.Context, c *cobra.Command, s *dealSession, args []string) error {
+	h, ds, events, err := shopSession(ctx, c, s)
+	if err != nil {
+		return err
+	}
+	address, err := h.readAddress(args[0])
+	if err != nil {
+		return err
+	}
+	r, err := h.ask(ctx, shopTypePage, address, nil, 0)
+	if err != nil {
+		return err
+	}
+	out, _, err := shopKept(ctx, h, ds, events, r)
+	if err != nil {
+		return err
+	}
+	return cli.Output(c, out)
+}
+
+func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string) error {
+	h, ds, events, err := shopSession(ctx, c, s)
+	if err != nil {
+		return err
+	}
+	add, _ := c.Flags().GetInt64("add")
+	quantity, _ := c.Flags().GetInt64("quantity")
+	check, _ := c.Flags().GetString("check")
+	switch {
+	case !h.test():
+		return cli.InputError(h.Origin + " is not a test shop: at a real shop this tool reads pages only and fills no cart. Nothing was sent to the shop")
+	case add < 0 || quantity < 1 || c.Flags().Changed("add") && add == 0 || c.Flags().Changed("quantity") && add == 0:
+		return cli.InputError("--add is a product's id in the shop, and --quantity, which goes with it, is 1 or more")
+	case check != "" && ds == nil:
+		return cli.InputError("--check compares with a check of the folder's deal, and this folder is tied to none: run deal shop seal first")
+	}
+	var want approvedOrder
+	if check != "" {
+		if want, err = ds.shopApproved(ctx, h.Deal, check); err != nil {
+			return err
+		}
+	}
+	// The cart is read first: it gives the nonce every POST needs.
+	r, err := h.ask(ctx, shopTypeCart, h.Origin+wooCart, nil, 0)
+	if err == nil && r.Status == 200 && add != 0 {
+		r, err = h.ask(ctx, shopTypeCart, h.Origin+wooAddItem, map[string]any{"id": add, "quantity": quantity}, 0)
+	}
+	if err != nil {
+		return err
+	}
+	out, _, err := shopKept(ctx, h, ds, events, r)
+	if err != nil {
+		return err
+	}
+	doc, err := readWoo(r.shopAnswer)
+	if err != nil {
+		return err
+	}
+	if r.Status/100 != 2 {
+		return fmt.Errorf("the shop did not give its cart (HTTP %d %s); its answer is kept as answer %d", r.Status, wooCode(doc), r.N)
+	}
+	scale, known := dealprofile.MinorUnits(doc.Totals.Currency)
+	total, terr := strconv.ParseInt(doc.Totals.Price, 10, 64)
+	if !known || terr != nil || doc.Totals.Decimals == nil || *doc.Totals.Decimals != scale {
+		return fmt.Errorf("the cart's total is not in the smallest unit of its currency, so it cannot be compared with an approval; the answer is kept as answer %d", r.N)
+	}
+	items := make([]map[string]any, len(doc.Items))
+	for i, l := range doc.Items {
+		items[i] = map[string]any{"id": l.ID, "item": html.UnescapeString(l.Name), "article_number": html.UnescapeString(l.SKU), "quantity": l.Quantity, "price_minor": l.Prices.Price}
+	}
+	out["items"], out["total_minor"], out["currency"] = items, total, doc.Totals.Currency
+	if check == "" {
+		out["next"] = "in the offer and in the pay check, give item, quantity and currency as printed, the total as the amount, and the article number as terms.conditions." + shopSKUCondition
+		return cli.Output(c, out)
+	}
+	parts := compareShop(doc, want)
+	out["compared"], out["check"] = parts, check
+	if shopPartsSame(parts) {
+		out["result"], out["next"] = "same", "the cart is what was approved: run deal settle --sent"
+		return cli.Output(c, out)
+	}
+	out["result"] = shopDifferent
+	out["next"] = "the cart is not what was approved. Nothing was ordered or paid. Tell the person which part, and run deal check again for a new approval"
+	if err := cli.Output(c, out); err != nil {
+		return err
+	}
+	return cli.ErrPaused
+}
+
+// shopApproved is what the person approved in a pay check of the deal.
+func (s *dealSession) shopApproved(ctx context.Context, dealID, check string) (approvedOrder, error) {
+	digest, err := s.shopCheck(ctx, dealID, check)
+	if err != nil {
+		return approvedOrder{}, err
+	}
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return approvedOrder{}, err
+	}
+	cb, err := st.CheckRecord(ctx, dealID, digest)
+	if err != nil {
+		return approvedOrder{}, libErr(err)
+	}
+	if cb.Action != "pay" {
+		return approvedOrder{}, cli.InputError("--check is not a pay check")
+	}
+	return approvedIn(cb)
+}
+
+func (s *dealSession) shopCheck(ctx context.Context, dealID, check string) (string, error) {
+	if !cli.Hex64.MatchString(check) {
+		return "", cli.InputError("--check is the check_id deal check printed: 64 lowercase hex characters")
+	}
+	return s.resolveV1Check(ctx, dealID, check)
+}
+
+func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string) error {
+	id, _ := c.Flags().GetString("hold")
+	h, err := s.shopHoldOf(id)
+	if err != nil {
+		return err
+	}
+	dealID, _ := c.Flags().GetString("deal")
+	if !dealIDPattern.MatchString(dealID) {
+		return cli.InputError("--deal must be " + dealIDHint + ": deal- followed by 16 hex characters")
+	}
+	if h.Deal != "" && h.Deal != dealID {
+		return cli.InputError("this folder belongs to deal " + h.Deal + ": one folder is for one deal")
+	}
+	ds, events, err := s.shopDeal(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	if h.Deal == "" {
+		other, err := s.shopHoldOfDeal(dealID)
+		if err != nil {
+			return err
+		}
+		if other != nil {
+			return cli.InputError("deal " + dealID + " already has the holding folder " + other.id + ": one deal has one folder")
+		}
+		if err := checkWrappedNote(ds, events); err != nil {
+			return err
+		}
+		if who := events[0].Event.Open.Who.Domain; !sameShopHost(who, h.Origin) {
+			return cli.InputError(fmt.Sprintf("deal %s is with %q, and this folder holds what %s sent: nothing was sealed", dealID, who, shopHost(h.Origin)))
+		}
+		h.Deal = dealID
+		if err := h.save(); err != nil {
+			return err
+		}
+	}
+	before := len(events)
+	events, damaged, err := ds.sealShopAnswers(ctx, h, events)
+	if err != nil {
+		return err
+	}
+	sealed := []map[string]any{}
+	for _, se := range events[before:] {
+		sealed = append(sealed, map[string]any{"step": se.Event.N, "about": se.Event.Evidence.About, "type": se.Event.Evidence.Wrapped.Type, "digest": se.Event.Evidence.Wrapped.Digest})
+	}
+	out := map[string]any{"hold": h.id, "deal_id": dealID, "sealed": sealed, "scope": shopScope,
+		"note": "from here on every answer of this shop is sealed in the deal as it comes"}
+	if len(damaged) > 0 {
+		out["damaged"] = damaged
+		out["note"] = "the kept files of the damaged answers are not what the shop sent, and were not sealed: read those pages again"
+	}
+	return cli.Output(c, out)
+}
+
+func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string) error {
+	h, ds, events, err := shopSession(ctx, c, s)
+	if err != nil {
+		return err
+	}
+	if ds == nil {
+		return cli.InputError("no order was sent: this folder is tied to no deal. Run deal shop seal first")
+	}
+	path, _ := c.Flags().GetString("input")
+	b := &shopBuy{s: ds, h: h, events: events}
+	if b.in, err = readShopOrderInput(path); err != nil {
+		return err
+	}
+	check, _ := c.Flags().GetString("check")
+	if b.check, err = ds.shopCheck(ctx, h.Deal, check); err != nil {
+		return err
+	}
+	if err := b.mayOrder(ctx); err != nil {
+		return err
+	}
+	// What an earlier run received and did not seal comes first.
+	if b.events, _, err = ds.sealShopAnswers(ctx, h, b.events); err != nil {
+		return err
+	}
+	out, err := b.run(ctx)
+	if err != nil {
+		return err
+	}
+	out["hold"], out["test_shop"] = h.id, true
+	if err := cli.Output(c, out); err != nil {
+		return err
+	}
+	if out["result"] != shopPlaced {
+		return cli.ErrPaused
+	}
+	return nil
+}

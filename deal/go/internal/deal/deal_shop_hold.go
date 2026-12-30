@@ -1,0 +1,582 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/tls"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// The holding folder of one ordinary web shop (actionstate#4340): what the
+// shop sent to this tool, exactly as received, from before a deal exists until
+// it is sealed in one. Every command that reads or writes a folder holds the
+// deal store's writer lock (openDealSession), so two runs never share one.
+//
+//	shop/HOLD/shop.json          the shop, its deal, the test shop's session
+//	shop/HOLD/N.answer           a line of JSON (shopAnswer), then the body
+//	shop/HOLD/N.body             the body alone, made again from N.answer
+//	shop/HOLD/go-CHECK           deal settle --sent gave the go on this check
+//	shop/HOLD/order-CHECK.json   the one order request of this check
+const (
+	shopDir       = "shop"
+	shopStateFile = "shop.json"
+	shopAnswerExt = ".answer"
+	// shopHoldUntied and shopHoldTied are how long a folder stays with no
+	// deal, and after its last answer with a deal that has no open payment.
+	shopHoldUntied = 24 * time.Hour
+	shopHoldTied   = 30 * 24 * time.Hour
+	shopTimeout    = 60 * time.Second
+)
+
+// The types a kept answer is sealed under: the request it answers, and nothing
+// about whether an order exists.
+const (
+	shopTypePage  = "shop.page"
+	shopTypeCart  = "shop.cart"
+	shopTypeOrder = "shop.order"
+)
+
+var shopHoldPattern = regexp.MustCompile(`^[0-9a-f]{16}$`)
+
+// shopStop is a seam for tests: it ends a run at a named point.
+var shopStop = func(string) {}
+
+// shopState is shop.json. The session (cookies, nonce) is a test shop's only.
+type shopState struct {
+	Origin    string            `json:"origin"`
+	CreatedAt time.Time         `json:"created_at"`
+	Deal      string            `json:"deal,omitempty"`
+	Cookies   map[string]string `json:"cookies,omitempty"`
+	Nonce     string            `json:"nonce,omitempty"`
+}
+
+type shopHold struct {
+	shopState
+	id, dir string
+}
+
+// shopAnswer is a kept answer's first line, and its body beside it. Address
+// has no query: an order's holds its access key.
+type shopAnswer struct {
+	N           int       `json:"n"`
+	Type        string    `json:"type"`
+	Method      string    `json:"method"`
+	Address     string    `json:"address"`
+	Status      int       `json:"status"`
+	ContentType string    `json:"content_type"`
+	ReceivedAt  time.Time `json:"received_at"`
+	Length      int       `json:"length"`
+	SHA256      string    `json:"sha256"`
+	body        []byte
+}
+
+// about names the answer in the deal: its number is unique in the folder, and
+// a deal has one folder.
+func (a *shopAnswer) about() string {
+	return fmt.Sprintf("answer %d: %s %s, HTTP %d, received %s", a.N, a.Method, a.Address, a.Status, a.ReceivedAt.Format(time.RFC3339))
+}
+
+// writeShopFile replaces a file whole, so a stopped run leaves the old one or
+// the new one and never a part.
+func writeShopFile(path string, data []byte) error {
+	tmp := filepath.Join(filepath.Dir(path), ".new")
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
+		return err
+	}
+	shopStop("before rename " + filepath.Base(path))
+	if err = os.Rename(tmp, path); err != nil {
+		return err
+	}
+	return syncDir(filepath.Dir(path))
+}
+
+func (s *dealSession) shopRoot() string { return filepath.Join(s.root().storeDir(), shopDir) }
+
+func (h *shopHold) save() error {
+	raw, err := json.Marshal(h.shopState)
+	if err != nil {
+		return err
+	}
+	return writeShopFile(filepath.Join(h.dir, shopStateFile), raw)
+}
+
+// newShopHold makes a folder for one shop. It is filled under another name, so
+// a folder with an id always holds its state.
+func (s *dealSession) newShopHold(origin string) (*shopHold, error) {
+	id := make([]byte, 8)
+	if _, err := rand.Read(id); err != nil {
+		return nil, err
+	}
+	h := &shopHold{id: hex.EncodeToString(id), shopState: shopState{Origin: origin, CreatedAt: cli.Clock().UTC()}}
+	root := s.shopRoot()
+	h.dir = filepath.Join(root, "."+h.id)
+	if err := os.MkdirAll(h.dir, 0o700); err != nil {
+		return nil, err
+	}
+	if err := h.save(); err != nil {
+		return nil, err
+	}
+	dir := filepath.Join(root, h.id)
+	if err := os.Rename(h.dir, dir); err != nil {
+		return nil, err
+	}
+	h.dir = dir
+	return h, syncDir(root)
+}
+
+func (s *dealSession) shopHoldOf(id string) (*shopHold, error) {
+	if !shopHoldPattern.MatchString(id) {
+		return nil, cli.InputError("--hold is the id deal shop open printed: 16 lowercase hex characters")
+	}
+	h := &shopHold{id: id, dir: filepath.Join(s.shopRoot(), id)}
+	raw, err := os.ReadFile(filepath.Join(h.dir, shopStateFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, cli.InputError("no holding folder " + id + " here: it was deleted, or deal shop open never made it")
+	}
+	if err == nil {
+		err = json.Unmarshal(raw, &h.shopState)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("the holding folder %s cannot be read: %w", id, err)
+	}
+	return h, nil
+}
+
+// shopHolds are the ids of the folders here.
+func (s *dealSession) shopHolds() ([]string, error) {
+	entries, err := os.ReadDir(s.shopRoot())
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	var ids []string
+	for _, e := range entries {
+		if shopHoldPattern.MatchString(e.Name()) {
+			ids = append(ids, e.Name())
+		}
+	}
+	return ids, err
+}
+
+// shopHoldOfDeal is the folder tied to a deal, nil when there is none.
+func (s *dealSession) shopHoldOfDeal(dealID string) (*shopHold, error) {
+	ids, err := s.shopHolds()
+	for _, id := range ids {
+		h, herr := s.shopHoldOf(id)
+		if herr == nil && h.Deal == dealID {
+			return h, nil
+		}
+		err = errors.Join(err, herr)
+	}
+	return nil, err
+}
+
+// readAnswer is a kept answer. A file whose length or digest does not fit is
+// not one.
+func (h *shopHold) readAnswer(n int) (*shopAnswer, error) {
+	raw, err := os.ReadFile(filepath.Join(h.dir, strconv.Itoa(n)+shopAnswerExt))
+	if err != nil {
+		return nil, err
+	}
+	head, body, _ := bytes.Cut(raw, []byte("\n"))
+	a := &shopAnswer{body: body}
+	if err := json.Unmarshal(head, a); err != nil || a.N != n || a.Length != len(body) || a.SHA256 != digestBytesHex(body) {
+		return nil, fmt.Errorf("the kept file of answer %d is damaged: it is not what the shop sent", n)
+	}
+	return a, nil
+}
+
+// answers are the kept answers in order, and the numbers of the damaged ones.
+func (h *shopHold) answers() (kept []*shopAnswer, damaged []int, err error) {
+	numbers, err := h.numbers(shopAnswerExt)
+	for _, n := range numbers {
+		if a, rerr := h.readAnswer(n); rerr == nil {
+			kept = append(kept, a)
+		} else {
+			damaged = append(damaged, n)
+		}
+	}
+	return kept, damaged, err
+}
+
+func (h *shopHold) numbers(ext string) ([]int, error) {
+	entries, err := os.ReadDir(h.dir)
+	var out []int
+	for _, e := range entries {
+		if n, nerr := strconv.Atoi(strings.TrimSuffix(e.Name(), ext)); nerr == nil && strings.HasSuffix(e.Name(), ext) {
+			out = append(out, n)
+		}
+	}
+	slices.Sort(out)
+	return out, err
+}
+
+// nextNumber is the number of the next answer: never one an order request
+// reserved, whose answer may be lost.
+func (h *shopHold) nextNumber() (int, error) {
+	used, err := h.numbers(shopAnswerExt)
+	if err != nil {
+		return 0, err
+	}
+	orders, err := filepath.Glob(filepath.Join(h.dir, "order-*.json"))
+	if err != nil {
+		return 0, err
+	}
+	for _, path := range orders {
+		st, err := readShopOrder(path)
+		if err != nil {
+			return 0, err
+		}
+		used = append(used, st.N)
+	}
+	return slices.Max(append(used, 0)) + 1, nil
+}
+
+func (h *shopHold) keep(a *shopAnswer) error {
+	head, err := json.Marshal(a)
+	if err != nil {
+		return err
+	}
+	return writeShopFile(filepath.Join(h.dir, strconv.Itoa(a.N)+shopAnswerExt), slices.Concat(head, []byte("\n"), a.body))
+}
+
+// bodyFile is the path of an answer's body alone, for the agent to read.
+func (h *shopHold) bodyFile(a *shopAnswer) (string, error) {
+	path := filepath.Join(h.dir, strconv.Itoa(a.N)+".body")
+	if held, err := os.ReadFile(path); err == nil && bytes.Equal(held, a.body) {
+		return path, nil
+	}
+	return path, writeShopFile(path, a.body)
+}
+
+func (h *shopHold) goFile(check string) string { return filepath.Join(h.dir, "go-"+check) }
+
+// markShopGo records, in the folder tied to the deal, that `deal settle
+// --sent` gave the go on check: `deal shop order` needs it, since a send alone
+// also stands after a run that only completed an earlier send's check record.
+// The send stands whatever happens here, so a failure is a warning.
+func (s *dealSession) markShopGo(dealID, check string, warn io.Writer) {
+	h, err := s.shopHoldOfDeal(dealID)
+	if h != nil {
+		err = writeShopFile(h.goFile(check), []byte(cli.Clock().UTC().Format(time.RFC3339)+"\n"))
+	}
+	if err != nil {
+		fmt.Fprintln(warn, "warning: the payment is recorded as sent and counts as in flight, but the shop's holding folder could not take the go for its order: deal shop order will refuse it. Tell the person")
+	}
+}
+
+// cleanShopHolds deletes the folders whose time is over and says what it did.
+// One whose payment is open, or whose deal cannot be read, always stays: its
+// order file is what keeps a second order from going out.
+func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
+	root := s.shopRoot()
+	// A folder still under its first name is what a stopped open left.
+	left, _ := filepath.Glob(filepath.Join(root, ".*"))
+	for _, dir := range left {
+		_ = os.RemoveAll(dir)
+	}
+	ids, err := s.shopHolds()
+	if err != nil {
+		fmt.Fprintln(say, "warning: the shop holding folders could not be listed for clean-up")
+	}
+	for _, id := range ids {
+		h, err := s.shopHoldOf(id)
+		if err != nil {
+			fmt.Fprintln(say, "warning:", err)
+			continue
+		}
+		over, unsealed, err := s.shopHoldOver(ctx, h)
+		if err != nil {
+			fmt.Fprintln(say, "warning: the holding folder "+id+" is kept: the payments of its deal "+h.Deal+" could not be read")
+			continue
+		}
+		if !over {
+			continue
+		}
+		if len(unsealed) > 0 {
+			fmt.Fprintf(say, "warning: the holding folder %s of deal %s is deleted after 30 days, and these answers of it were never sealed in the deal: %s\n", id, h.Deal, joinNumbers(unsealed))
+		}
+		if err := os.RemoveAll(h.dir); err != nil {
+			fmt.Fprintln(say, "warning: the holding folder "+id+" could not be deleted: remove "+h.dir)
+		}
+	}
+}
+
+func joinNumbers(ns []int) string {
+	out := make([]string, len(ns))
+	for i, n := range ns {
+		out[i] = strconv.Itoa(n)
+	}
+	return strings.Join(out, ", ")
+}
+
+// shopHoldOver is whether a folder's time is over, and its answers no step of
+// the deal holds.
+func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over bool, unsealed []int, err error) {
+	now := cli.Clock()
+	if h.Deal == "" {
+		return now.Sub(h.CreatedAt) > shopHoldUntied, nil, nil
+	}
+	ds, err := s.root().storeOfDeal(ctx, h.Deal)
+	if err != nil {
+		return false, nil, err
+	}
+	events, err := ds.v1Events(ctx, h.Deal)
+	if err != nil {
+		return false, nil, err
+	}
+	if len(events) == 0 {
+		return false, nil, errors.New("the deal is not here")
+	}
+	open, settled, err := ds.shopPayments(ctx, h.Deal, events)
+	if err != nil || open {
+		return false, nil, err
+	}
+	kept, damaged, err := h.answers()
+	if err != nil {
+		return false, nil, err
+	}
+	last := h.CreatedAt
+	unsealed = damaged
+	for _, a := range kept {
+		if a.ReceivedAt.After(last) {
+			last = a.ReceivedAt
+		}
+		if !shopSealed(events, a) {
+			unsealed = append(unsealed, a.N)
+		}
+	}
+	return settled && len(unsealed) == 0 || now.Sub(last) > shopHoldTied, unsealed, nil
+}
+
+// shopPayments is whether one of the deal's payments is open, and whether one
+// settled. A failed payment's act counts no amount (failedActStep).
+func (s *dealSession) shopPayments(ctx context.Context, dealID string, events []sealedEvent) (open, settled bool, err error) {
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return false, false, err
+	}
+	for _, se := range events {
+		if se.Event.Snapshot == nil || se.Event.Snapshot.Action != "pay" {
+			continue
+		}
+		send, err := st.SendOf(ctx, dealID, se.Digest)
+		if err != nil {
+			return false, false, err
+		}
+		if send == nil {
+			continue
+		}
+		if send.Leg == "" {
+			return true, settled, nil
+		}
+		i := slices.IndexFunc(events, func(e sealedEvent) bool { return e.Event.N == send.N && e.Event.Act != nil })
+		settled = settled || i >= 0 && events[i].Event.Act.AmountMinor != nil
+	}
+	return false, settled, nil
+}
+
+// shopOrigin is a shop's origin in normal form: https, or http at a test shop.
+func shopOrigin(raw string) (origin string, err error) {
+	if origin, err = xdealv1.NormalOrigin(raw); err != nil {
+		return "", cli.InputError(err.Error())
+	}
+	if strings.HasPrefix(origin, "http://") && !isTestShop(origin) {
+		return "", cli.InputError(origin + " is not https: this tool reads a shop over https only")
+	}
+	return origin, nil
+}
+
+func shopHost(origin string) string {
+	_, host, _ := strings.Cut(origin, "://")
+	return host
+}
+
+// isTestShop is whether a shop's host is a name reserved for this machine (RFC
+// 6761): localhost, or one ending in .localhost.
+func isTestShop(origin string) bool {
+	host := shopHost(origin)
+	return host == "localhost" || strings.HasSuffix(host, ".localhost")
+}
+
+func (h *shopHold) test() bool { return isTestShop(h.Origin) }
+
+// shopDial connects to a shop: a test shop on this machine whatever its name
+// resolves to, any other at a public address only, checked at the dial.
+func shopDial(ctx context.Context, origin, network, addr string) (net.Conn, error) {
+	if isTestShop(origin) {
+		_, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp4", net.JoinHostPort("127.0.0.1", port))
+	}
+	return (&net.Dialer{Timeout: 5 * time.Second, Control: publicAddressOnly}).DialContext(ctx, network, addr)
+}
+
+// shopConnect and shopTLS are seams for tests, which stand a server in for a
+// shop. No proxy is used: it would hide the address dialled.
+var (
+	shopConnect = shopDial
+	shopTLS     *tls.Config
+)
+
+// shopReadNames are the query names a read may carry. WooCommerce changes a
+// cart on a GET too (add-to-cart, wc-ajax), so any other name is refused.
+var shopReadNames = []string{"p", "page_id", "product", "slug", "search", "page", "per_page"}
+
+// readAddress is an address of this shop as a read may ask for it.
+func (h *shopHold) readAddress(path string) (string, error) {
+	base, err := url.Parse(h.Origin + "/")
+	if err != nil {
+		return "", err
+	}
+	u, err := base.Parse(path)
+	if err != nil || path == "" {
+		return "", cli.InputError("give one address of the shop, such as /product/mug/")
+	}
+	if u.User != nil || u.Scheme != base.Scheme || u.Host != base.Host {
+		return "", cli.InputError("this folder is for one shop, " + h.Origin + ": open another folder for another shop (deal shop open)")
+	}
+	q, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return "", cli.InputError("the address's query cannot be read")
+	}
+	for _, name := range slices.Sorted(maps.Keys(q)) {
+		if !slices.Contains(shopReadNames, name) {
+			return "", cli.InputError(fmt.Sprintf("a read does not ask for %q: such an address can change the shop's cart. A read may carry %s", name, strings.Join(shopReadNames, ", ")))
+		}
+	}
+	u.RawQuery, u.Fragment, u.RawFragment = q.Encode(), "", ""
+	return u.String(), nil
+}
+
+// shopReply is what one request brought: the kept answer, and where the shop
+// sent the reader on to, without its query.
+type shopReply struct {
+	*shopAnswer
+	location string
+}
+
+// ask sends one request to the folder's shop and keeps the answer exactly as
+// received under number n (0: the next one). body nil is a GET. The errors
+// name no address with its query, no cookie and no key.
+func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n int) (*shopReply, error) {
+	if n == 0 {
+		var err error
+		if n, err = h.nextNumber(); err != nil {
+			return nil, err
+		}
+	}
+	method, payload := http.MethodGet, io.Reader(http.NoBody)
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		method, payload = http.MethodPost, bytes.NewReader(raw)
+	}
+	shown, _, _ := strings.Cut(address, "?")
+	failed := func(why string) error {
+		return fmt.Errorf("%s %s: %s. Nothing of it was kept", method, shown, why)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, address, payload)
+	if err != nil {
+		return nil, failed("the address cannot be asked")
+	}
+	p := currentProducer()
+	req.Header.Set("User-Agent", p.Name+"/"+p.Version)
+	req.Header.Set("Accept-Encoding", "identity")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Nonce", h.Nonce)
+	}
+	if h.test() {
+		for _, name := range slices.Sorted(maps.Keys(h.Cookies)) {
+			req.AddCookie(&http.Cookie{Name: name, Value: h.Cookies[name]})
+		}
+	}
+	client := &http.Client{Timeout: shopTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Transport: &http.Transport{DisableCompression: true, DisableKeepAlives: true, TLSHandshakeTimeout: 10 * time.Second, TLSClientConfig: shopTLS,
+			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+				return shopConnect(ctx, h.Origin, network, addr)
+			}}}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, failed("no answer came from the shop")
+	}
+	defer func() { _ = resp.Body.Close() }()
+	got, err := io.ReadAll(io.LimitReader(resp.Body, maxWrappedObject+1))
+	shopStop("answer received")
+	location := ""
+	if u, lerr := resp.Location(); lerr == nil {
+		u.RawQuery, u.ForceQuery, u.Fragment, u.User = "", false, "", nil
+		location = u.String()
+	}
+	switch {
+	case err != nil:
+		return nil, failed("the shop's answer broke off")
+	case len(got) > maxWrappedObject:
+		return nil, failed("the shop's answer is over 4 MiB")
+	case !slices.Contains([]string{"", "identity"}, strings.ToLower(resp.Header.Get("Content-Encoding"))):
+		return nil, failed("the shop's answer is compressed, which this tool did not ask for")
+	}
+	if h.test() {
+		if err := h.keepSession(resp); err != nil {
+			return nil, err
+		}
+	}
+	if len(got) == 0 {
+		why := fmt.Sprintf("the shop's answer is empty (HTTP %d)", resp.StatusCode)
+		if location != "" {
+			why += " and sends the reader on to " + location
+		}
+		return nil, failed(why)
+	}
+	a := &shopAnswer{N: n, Type: kind, Method: method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
+		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got}
+	return &shopReply{a, location}, h.keep(a)
+}
+
+// keepSession keeps the newest cookies and nonce a test shop gave.
+func (h *shopHold) keepSession(resp *http.Response) error {
+	if nonce := resp.Header.Get("Nonce"); nonce != "" {
+		h.Nonce = nonce
+	}
+	if h.Cookies == nil {
+		h.Cookies = map[string]string{}
+	}
+	for _, c := range resp.Cookies() {
+		if c.MaxAge < 0 || !c.Expires.IsZero() && c.Expires.Before(time.Now()) {
+			delete(h.Cookies, c.Name)
+		} else {
+			h.Cookies[c.Name] = c.Value
+		}
+	}
+	return h.save()
+}
