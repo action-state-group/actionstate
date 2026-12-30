@@ -133,7 +133,7 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		// The order's line has an id of its own, not the product's.
 		w.say(rw, 200, fmt.Sprintf(`{"id":%d,"status":%q,%s}`, w.orderID, w.orderStatus, w.lines(501, total)))
 	case strings.HasPrefix(path, "/product/"), path == "/refund_returns/":
-		w.say(rw, 200, "<html>"+r.Host+path+"</html>")
+		w.say(rw, 200, fmt.Sprintf(shopStockPage, r.Host+path))
 	case path == "/moved/":
 		http.Redirect(rw, r, "https://elsewhere.example/x?token=1", http.StatusFound)
 	default:
@@ -173,6 +173,18 @@ const (
 	shopPay    = `{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,` + shopTerms + `},"payment_ref_after_payment":true,"recourse":{"rail":"simulated","refundable":true},"who":{"name":"Kettle Shop","domain":"store-a.localhost"}}`
 	shopPeople = `{"billing_address":{"first_name":"Pat","last_name":"Buyer","address_1":"12 Made Up Street","city":"Springfield","state":"IL","postcode":"62701","country":"US","phone":"","email":"` + shopBuyerEmail + `"},"shipping_address":{"first_name":"Pat","last_name":"Buyer","address_1":"12 Made Up Street","city":"Springfield","state":"IL","postcode":"62701","country":"US"}}`
 )
+
+// shopStockPage lays a page out as a stock WooCommerce shop does: the numbers
+// of its style, scripts, resources and pictures are the ones such a page holds.
+const shopStockPage = `<!DOCTYPE html>
+<html lang="en-US"><head><meta charset="UTF-8"><title>Lamp</title>
+<link rel="stylesheet" href="/style.css?ver=838873"><script src="/view.js?ver=9436983528994"></script>
+<style id="global-styles">:root{--wp--preset--color--black: #000000;--wp--preset--shadow: 6px 6px 9px rgba(0, 0, 0, 0.2);}
+.wrap{max-width:1500px;z-index:9999;width:2000px;line-height:1.1875}</style></head>
+<body class="wp-block-521362"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 11.8l6.1-6.3-1.1-1-6.1 6.2"/></svg>
+<p data-notice-id="0567">%s</p><img src="/lamp-1024x1024.png" srcset="/lamp-1200.png 1200w" width="1024" alt="Lamp">
+<form><input type="hidden" name="add-to-cart" value="12"></form>
+<script>var s={"expires":604800,"max":9999};</script></body></html>`
 
 func shopOpened(t *testing.T, origin string) string {
 	t.Helper()

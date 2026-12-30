@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,6 +25,8 @@ import (
 	aacsettlement "github.com/action-state-group/agent-action-capsule/go/settlement"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
+
+	"golang.org/x/net/html"
 )
 
 // A held object on a buyer's deal (capsule-cli#250; design note on the
@@ -366,7 +370,8 @@ func wrappedHeaderValues(w *dealWrapped) []string {
 
 // wrappedTexts are a held object's private texts for the share gate: the
 // object, when it is text, and its header values. The gate mines them for
-// identifiers as it mines a sealed email's text; capsule-cli does not read
+// identifiers as it mines a sealed email's text, of a shop's web page only what
+// pageTexts gives; capsule-cli does not read
 // the object's fields. A JSON number value in the object equal to an amount
 // the deal's copies show anyway (shown, in minor units) is not mined, and
 // neither is a string value that is exactly that number ("5400", as some shops
@@ -376,9 +381,73 @@ func wrappedHeaderValues(w *dealWrapped) []string {
 func wrappedTexts(w *dealWrapped, shown map[int64]bool) []string {
 	var out []string
 	if w.Object != nil && utf8.Valid(w.Object) {
-		out = append(out, string(blankShownNumbers(w.Object, shown)))
+		if page := pageTexts(w); page != nil {
+			out = append(out, page...)
+		} else {
+			out = append(out, string(blankShownNumbers(w.Object, shown)))
+		}
 	}
 	return append(out, headerValues(w)...)
+}
+
+// Of a web page, only what lays it out is not text: these elements whole, and
+// these attributes of any other.
+var (
+	pageLayoutTags  = map[string]bool{"script": true, "style": true, "link": true}
+	pageLayoutAttrs = map[string]bool{"class": true, "id": true, "for": true, "style": true, "width": true, "height": true,
+		"sizes": true, "srcset": true, "xmlns": true, "viewbox": true, "d": true, "points": true}
+)
+
+// pageTexts are the private texts of a held web page: what a reader sees, and
+// every attribute but the layout's, so a form field's value, a hidden one's
+// too, and a link's address are read. A colour in a style sheet (#000000) is
+// then no private number. The texts are given twice, run together, for a number
+// split by markup, and apart, for one that stands beside another. nil is an
+// object that is no page or is not parsed to its end: all of it is read.
+func pageTexts(w *dealWrapped) []string {
+	if w.Type != shopTypePage || !strings.HasPrefix(http.DetectContentType(w.Object), "text/html") {
+		return nil
+	}
+	var texts []string
+	z, layout := html.NewTokenizer(bytes.NewReader(w.Object)), ""
+	for {
+		kind := z.Next()
+		if kind == html.ErrorToken {
+			// Bytes left over are a tag that never closed.
+			if z.Err() != io.EOF || layout != "" || len(z.Raw()) != 0 {
+				return nil
+			}
+			return []string{strings.Join(texts, " "), strings.Join(texts, "|")}
+		}
+		t := z.Token()
+		switch kind {
+		case html.StartTagToken, html.SelfClosingTagToken:
+			if t.Data == "script" || t.Data == "style" {
+				layout = t.Data
+			}
+			for _, a := range t.Attr {
+				v := a.Val
+				if a.Key == "src" { // a picture's address: what it was asked with
+					_, v, _ = strings.Cut(v, "?")
+				}
+				if pageLayoutTags[t.Data] || pageLayoutAttrs[a.Key] || v == "" {
+					continue
+				}
+				texts = append(texts, v)
+				if plain, err := url.QueryUnescape(v); err == nil && plain != v {
+					texts = append(texts, plain)
+				}
+			}
+		case html.EndTagToken:
+			if t.Data == layout {
+				layout = ""
+			}
+		case html.TextToken, html.CommentToken:
+			if layout == "" {
+				texts = append(texts, t.Data)
+			}
+		}
+	}
 }
 
 // blankShownNumbers blanks the JSON values of object that are shown amounts, as
