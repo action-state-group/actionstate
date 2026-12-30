@@ -279,7 +279,7 @@ Show me the case.
 - "Ruled without a person: Marlowick Refurb stated in its own signed record that the battery warranty was not met. Against Marlowick Refurb. It orders Marlowick Refurb to make a repair by <date and time 14 days on>. …"
 - Both sides answered with their own book.
 - "Marlowick Refurb's own signed delivery record: 1 used laptop, battery at 91%" (`--rail fake` only: an order on `--rail ucp` creates no ARD delivery record, so this line is absent there)
-- "Sent to both parties; each enters it in its own records."
+- "Sent to both parties; each enters it in its own records." Asked within a few seconds of the ruling, it may instead say "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent." That is not a failure: keep this window open and ask "Show me the case." again.
 
 **In Marlowick's window**, on its own, as it keeps watching: "the adjudicator's ruling on deal <8 characters> entered in your records", then "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."
 
