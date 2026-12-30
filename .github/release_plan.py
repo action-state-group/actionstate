@@ -1129,7 +1129,7 @@ def tags_elsewhere(repo: Path, packages: dict, version: str, commit: str, rc: in
 ENGINE_PROGRAM_MODULES = ("plugin/go", "deal/go", "report/go")
 
 
-def check_engine_pins(repo: Path, commit: str) -> list[str]:
+def check_engine_pins(repo: Path, packages: dict, commit: str) -> list[str]:
     """Why a program of this release would be built with another engine than the release commit holds. v0.52.0 shipped
     with engine/go v0.50.1 while engine/go at its commit had moved on: nothing compared the two before the tag."""
     engine = "github.com/action-state-group/actionstate/engine/go"
@@ -1140,22 +1140,24 @@ def check_engine_pins(repo: Path, commit: str) -> list[str]:
             return None
         return {line.split("\t", 1)[1]: line.split()[2] for line in listing.stdout.split("\0") if line}
 
+    if "engine/go" not in packages:  # a release without the engine module (a test's) builds no program with it
+        return []
     released = tree(commit)
+    if released is None:
+        return [f"cannot read engine/go at {commit[:12]}, so no program's engine pin can be checked"]
     problems = []
     pins = {}
     for module in ENGINE_PROGRAM_MODULES:
         gomod = release.git(repo, "show", f"{commit}:{module}/go.mod")
-        if gomod.returncode != 0:
-            continue
         # Go also reads a quoted module path.
-        pin = {required.strip('"'): at for required, at in go_requires(gomod.stdout)}.get(engine)
+        requires = go_requires(gomod.stdout) if gomod.returncode == 0 else []
+        pin = {required.strip('"'): at for required, at in requires}.get(engine)
         if pin is None:
-            if engine in gomod.stdout:
-                problems.append(f"{module}/go.mod names engine/go, but its required version cannot be read")
+            problems.append(f"{module}/go.mod at {commit[:12]} has no engine/go pin that can be read")
             continue
         pins[module] = pin
         tagged = tree(f"refs/tags/engine/go/{pin}")
-        if tagged is None or released is None:
+        if tagged is None:
             problems.append(f"{module} pins engine/go {pin}: cannot read engine/go at that tag and at {commit[:12]}")
             continue
         differs = release_set_cut.engine_differences(tagged, released)
@@ -1402,7 +1404,7 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here
             problems += tags_elsewhere(repo, packages, version, commit, rc)
             if not names:  # a rehearsal builds no program
-                problems += check_engine_pins(repo, commit)
+                problems += check_engine_pins(repo, packages, commit)
         if args.state or args.verify:
             states = package_states(repo, packages, version, commit, regs, args.artifacts if args.verify else None, names, rc)
             print(format_states(states))
