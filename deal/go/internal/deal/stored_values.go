@@ -208,7 +208,7 @@ func (s *dealSession) changedInTotal(ctx context.Context, dealID string) error {
 func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]sealedEvent, error) {
 	events, err := s.appendedEvents(ctx, dealID)
 	var fact *dealapi.AlteredError
-	if errors.As(err, &fact) && !fact.Total && !fact.Recording && !fact.Recorded && fact.Kind == dealapi.AlteredKind("act") {
+	if errors.As(err, &fact) && !fact.Total && !fact.Recording && !fact.Recorded && !fact.Failed && fact.Kind == dealapi.AlteredKind("act") {
 		total := s.totalsReadable(ctx)
 		if total != nil {
 			return nil, total
@@ -237,12 +237,10 @@ func (s *dealSession) appendedEvents(ctx context.Context, dealID string) ([]seal
 				return nil, sealedRefusal(refusal.fact)
 			}
 			if act {
-				recorded, rerr := s.paymentLeft(ctx, dealID)
-				if rerr != nil {
-					return nil, rerr
+				if perr := s.sayPaid(ctx, dealID, refusal.fact); perr != nil {
+					return nil, perr
 				}
-				if recorded {
-					refusal.fact.Recorded = true
+				if refusal.fact.Recorded || refusal.fact.Failed || refusal.fact.Recording {
 					return nil, sealedRefusal(refusal.fact)
 				}
 			}

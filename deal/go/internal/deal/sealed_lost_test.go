@@ -36,7 +36,7 @@ func TestALostRecordSaysANewDealCannotBeReceived(t *testing.T) {
 	purge(t)
 	var lost string
 	require.NoError(t, openWritableDB(t).QueryRow(`SELECT capsule_id FROM capsule_store_artifacts WHERE retention_state='purged'`).Scan(&lost))
-	said := "Your agent can't receive a new deal: the contents of an earlier record are missing on this computer (" + lost +
+	said := "Your agent can't receive or agree to a new deal: the contents of an earlier record are missing on this computer (" + lost +
 		"). There may be others. There is no repair for this yet. Don't replace your records with an older copy: it could hide a payment."
 	for name, args := range map[string][]string{
 		"receive": {"receive", agreement},

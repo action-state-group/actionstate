@@ -270,7 +270,7 @@ func (s *dealSession) askOfAmount(ctx context.Context, snapshot string, events [
 		}
 		rules := runRulesChecker(ctx, s.p, dealRole(events), input, history, false)
 		if rules.Status != "evaluated" {
-			return nil, cli.InputError("your rules checker could not answer (" + rules.Reason + "), so the deal's payments together could not be held to your limit. Nothing was sent: run it again once the checker answers")
+			return nil, cli.InputError("your rules checker could not answer (" + rules.Reason + "), so the deal's payments together could not be held to your limit. Nothing was sent")
 		}
 		return perOrderFindings(&rules), nil
 	}
@@ -282,7 +282,11 @@ func (o *sentOver) line(w cli.Wording, limits []limitSaid, money func(int64) str
 	v := limitValues(limits)
 	// The order alone is over: nothing sent is what takes it there.
 	if !o.together() {
-		return w.Line("card.why.over_limit", v)
+		if o.order <= o.limit {
+			return w.Line("card.why.over_limit", v)
+		}
+		v["order"] = money(o.order)
+		return w.Line("card.why.over_limit_order", v)
 	}
 	v["sent"], v["total"] = money(o.sent.total()), money(o.total)
 	s := o.sent

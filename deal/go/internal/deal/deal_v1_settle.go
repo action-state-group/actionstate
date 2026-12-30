@@ -428,19 +428,74 @@ func dealSettleCommand() *cobra.Command {
 }
 
 // sayOutcome sets on fact what is known of the payment whose result is being
-// recorded: in flight, recorded as sent, or neither.
+// recorded: in flight, recorded as sent or failed, or none.
 func (s *dealSession) sayOutcome(ctx context.Context, dealID string, fact *dealapi.AlteredError) error {
 	inFlight, err := s.paymentInFlight(ctx, dealID)
 	if err != nil {
 		return err
 	}
-	fact.Recording, fact.Recorded, fact.Unsent = inFlight, false, false
+	fact.Recording, fact.Recorded, fact.Failed, fact.Unsent = inFlight, false, false, false
 	if inFlight {
 		return nil
 	}
-	fact.Recorded, err = s.paymentLeft(ctx, dealID)
-	fact.Unsent = !fact.Recorded
+	err = s.sayPaid(ctx, dealID, fact)
+	fact.Unsent = !fact.Recording && !fact.Recorded && !fact.Failed
 	return err
+}
+
+// sayPaid sets on fact what is known of dealID's payments once none is in
+// flight, nothing where none was ever counted as sent. One is said to be
+// recorded as sent only where a readable "payment sent" record shows it and no
+// failure is recorded of it; where only the store's own count says one left,
+// it is said that it may have been made.
+func (s *dealSession) sayPaid(ctx context.Context, dealID string, fact *dealapi.AlteredError) error {
+	left, err := s.paymentLeft(ctx, dealID)
+	if err != nil || !left {
+		return err
+	}
+	sent := 0
+	if s.shelf != nil {
+		h, err := s.readHistory(ctx)
+		if err != nil {
+			return err
+		}
+		for _, r := range h.journal {
+			if _, _, ok := paymentSentBody(r); ok && r.dealID == dealID && r.err == nil && !r.changed {
+				sent++
+			}
+		}
+	}
+	failed := s.failedSends(ctx, dealID)
+	switch {
+	case sent > failed:
+		fact.Recorded = true
+	case failed > 0:
+		fact.Failed = true
+	default:
+		fact.Recording = true
+	}
+	return nil
+}
+
+// failedSends is how many of dealID's payments its sealed book records as
+// failed.
+func (s *dealSession) failedSends(ctx context.Context, dealID string) int {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil {
+		return 0
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return 0
+	}
+	failed := map[string]bool{}
+	for _, r := range book {
+		b, ok := settleOf(r)
+		if ok && b.Leg == xdealv1.LegPayer && b.Check != nil && s.sealedFailed(ctx, dealID, b.Check.Digest) {
+			failed[b.Check.Digest] = true
+		}
+	}
+	return len(failed)
 }
 
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
@@ -463,6 +518,12 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 				if err := s.sayOutcome(ctx, in.dealID, refusal.fact); err != nil {
 					return err
 				}
+				// A leg that cites no check is what was received.
+				d, err := s.v1DealOf(ctx, in.dealID)
+				if err != nil {
+					return err
+				}
+				refusal.fact.Receiving = in.check == "" && d != nil && d.Role == dealRoleSeller
 			}
 			if v := in.ref.Value; v != "" && v != in.preimage {
 				refusal.fact.Reference = s.shownReference(ctx, in.dealID, in.ref.Type, v)

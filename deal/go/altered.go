@@ -31,6 +31,12 @@ type AlteredError struct {
 	// Unsent is that a result was given for a payment that is recorded as
 	// sent nowhere, so the message says neither that it was made nor not.
 	Unsent bool
+	// Failed is that the payments recorded as sent are recorded as failed,
+	// which does not show that no money left.
+	Failed bool
+	// Receiving is that a seller was recording money received: what is said
+	// of a payment then asks whether it arrived, and never to not pay again.
+	Receiving bool
 	// SealedChanged, on a deal's own altered record, is that a sealed record on
 	// this computer was itself changed, which stops payments on every deal.
 	SealedChanged bool
@@ -115,10 +121,14 @@ func (e *AlteredError) sentence() string {
 // where it says the payment was not made.
 func (e *AlteredError) outcome() string {
 	switch {
+	case e.Receiving:
+		return "I could not record this result. Check whether the money arrived before you record it again."
 	case e.Recording:
 		return "The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first."
 	case e.Recorded:
 		return "A payment of this deal is recorded as sent. Don't pay again. Check your bank or card first."
+	case e.Failed:
+		return "A payment on this deal is recorded as failed, but the money may still have gone out. Check your bank or card before you pay again."
 	case e.Unsent:
 		return "No payment is recorded as sent here, and I could not record this result. Check your bank or card before you pay again."
 	}

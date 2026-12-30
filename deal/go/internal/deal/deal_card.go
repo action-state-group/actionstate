@@ -1662,9 +1662,9 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		// is never said when a limit of the user's rules failed: the deal's
 		// own cap is not the limit that asked.
 		switch {
-		case state.sentOver != nil:
+		case state.sentOver != nil && state.sentOver.together():
 			v := limitValues(append([]limitSaid{{limitPhrase(limitMoney(*m), perOrderKind), capMine}}, broken...))
-			v["total"] = money(state.sentOver.onOrder())
+			v["total"] = money(state.sentOver.total)
 			parts = append(parts, w.Line("card.facts.over_sent", v))
 		case hasRule(r, "over_limit"):
 			over := append([]limitSaid{{limitPhrase(limitMoney(*m), perOrderKind), capMine}}, broken...)

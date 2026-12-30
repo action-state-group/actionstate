@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -1357,48 +1356,27 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 		// The pack admits a payment that is not a refundable card only
 		// under $10 in USD and under 10,000 sat in BTC; in any other
 		// currency, never (design section 3).
-		threshold, atMost := "", ""
+		threshold := ""
 		switch checkout.Currency {
 		case "USD":
-			threshold, atMost = "$10", "10"
+			threshold = "$10"
 		case "BTC":
-			threshold, atMost = "10,000 sat", "0.0001"
+			threshold = "10,000 sat"
 		}
-		if threshold == "" {
+		switch {
+		case threshold == "":
 			cov.hold(w, "retail.change.refundable_card_in", map[string]string{"currency": checkout.Currency}, "retail.next.card")
-		} else {
-			// With what was already sent, the total is named against that
-			// bound: "above" it, or, at it exactly, reaching it, which the
-			// rule's own sentence then follows, to say what it needs.
-			over, at := false, false
-			if cov.sent != "" && !failed["buyer-limit"] {
-				c, ok := decimalCmp(checkout.Amount, atMost)
-				over, at = ok && c > 0, ok && c == 0
-			}
-			v := map[string]string{"sent": cov.sent, "amount": checkout.Amount + " " + checkout.Currency, "limit": threshold}
-			if over {
-				cov.hold(w, "retail.change.total_sent", v, "retail.next.card")
-			} else {
-				if at {
-					cov.hold(w, "retail.change.total_sent_reaches", v, "retail.next.card")
-				}
-				cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": threshold}, "retail.next.card")
-			}
+		// With what was already sent, the total is named beside the rule's
+		// bound, which is no limit the person gave.
+		case cov.sent != "" && !failed["buyer-limit"]:
+			cov.hold(w, "retail.change.cap_sent", map[string]string{"sent": cov.sent, "amount": checkout.Amount + " " + checkout.Currency, "threshold": threshold}, "retail.next.card")
+		default:
+			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": threshold}, "retail.next.card")
 		}
 	}
 	if len(cov.changes) == 0 {
 		cov.hold(w, "retail.change.rules", nil, "retail.next.other")
 	}
-}
-
-// decimalCmp compares two decimal amounts; false when either is not one.
-func decimalCmp(a, b string) (int, bool) {
-	x, ok := new(big.Rat).SetString(a)
-	y, okb := new(big.Rat).SetString(b)
-	if !ok || !okb {
-		return 0, false
-	}
-	return x.Cmp(y), true
 }
 
 // business is whether the admission ran under the business rules.

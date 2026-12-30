@@ -149,7 +149,19 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	// the deal's own narrowed by a later note or the rules' as they are now.
 	words, _ := cli.ActiveWording(s.p)
 	limits := orig.Rules
-	if snap.Action == "pay" && len(s.p.RulesChecker.Command) > 0 {
+	refresh := snap.Action == "pay" && len(s.p.RulesChecker.Command) > 0
+	if refresh && s.contract != nil {
+		// A check plugin runs once at a send, in its gate, and judges this
+		// payment alone there. It is asked here too only where more than that
+		// is held to a limit, or the check was already over one.
+		amount := paymentAmount(state.terms, snap)
+		more, err := s.perOrderOver(ctx, amount, state, snap, events, nil, checkDigest, nil)
+		if err != nil {
+			return err
+		}
+		refresh = more != nil || slices.ContainsFunc(perOrderFindings(orig.Rules), func(f dealRulesFinding) bool { return f.Verdict == "fail" })
+	}
+	if refresh {
 		input, history, err := s.rulesInput(ctx, events[si].CapsuleID, base)
 		if err != nil {
 			return err

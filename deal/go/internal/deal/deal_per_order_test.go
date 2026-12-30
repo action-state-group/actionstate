@@ -4,7 +4,6 @@ package deal
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -33,7 +32,7 @@ func TestThePerOrderLimitThatBindsIsSaidWithItsOwnerAndTotal(t *testing.T) {
 	sentAs := map[string]string{
 		"":        "I already sent $20 on this deal, and it isn't confirmed yet. ",
 		"settled": "You've already paid $20 on this deal. ",
-		"failed":  "A payment of $20 on this deal was recorded as failed, but I can't be sure no money left, so it still counts. ",
+		"failed":  "A payment of $20 on this deal was recorded as failed, but the money may still have gone out, so it counts. ",
 	}
 	for _, c := range []struct {
 		limits    string
@@ -68,11 +67,18 @@ func TestThePerOrderLimitThatBindsIsSaidWithItsOwnerAndTotal(t *testing.T) {
 				limit := "your " + c.binds + " per-order limit"
 				if c.together {
 					assert.Contains(t, card, sent+"With this payment it comes to $60.01, over "+limit+".")
-					assert.Contains(t, card, "$60.01 on this order, over "+limit)
+					assert.Contains(t, card, "$60.01 in total on this deal, over "+limit)
 					assert.NotContains(t, card, "An earlier payment of")
 				} else {
-					assert.Contains(t, card, "t's over "+limit)
-					assert.Regexp(t, `(\$60 on this order|the order comes to \$60), over `+regexp.QuoteMeta(limit), card)
+					// The deal's own limit over the order alone is said by the
+					// check as before; a rules limit the payment passes by
+					// this sentence.
+					said := "he whole order is $60, over "
+					if c.pack == 0 {
+						said = "t's over "
+					}
+					assert.Contains(t, card, said+limit)
+					assert.NotContains(t, card, "in total on this deal")
 					assert.NotContains(t, card, "With this payment")
 					// The warning of a failed payment is not swallowed.
 					assert.Equal(t, status == "failed", strings.Contains(card, "An earlier payment of"), card)
@@ -90,7 +96,7 @@ func TestAnOwnLimitNarrowedAfterTheCheckHoldsTheSend(t *testing.T) {
 		want    string
 	}{
 		"together": {4000, "With this payment it comes to $70, over your $60 per-order limit."},
-		"order":    {0, "it's over your $50 per-order limit"},
+		"order":    {0, "the whole order is $60, over your $50 per-order limit"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := perOrderBuyer(t, 8000, 0)
@@ -119,7 +125,7 @@ func TestARulesLimitAddedAfterTheCheckIsReadAtTheSend(t *testing.T) {
 	sayYes(t, h.dealID, check)
 	pinEverydayLimits(t, 5000, 1000000)
 	err := v1Err(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
-	assert.Contains(t, err, "it's over your $50 per-order limit")
+	assert.Contains(t, err, "the whole order is $60, over your $50 per-order limit")
 }
 
 // A payment approved although it is over the rules' limit all by itself was
@@ -131,7 +137,7 @@ func TestAYesToAPaymentOverTheLimitDoesNotCoverALowerLimit(t *testing.T) {
 	sayYes(t, h.dealID, check)
 	pinEverydayLimits(t, 4000, 1000000)
 	err := v1Err(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
-	assert.Contains(t, err, "it's over your $40 per-order limit")
+	assert.Contains(t, err, "the whole order is $60, over your $40 per-order limit")
 	assert.Contains(t, err, "Nothing was sent")
 
 	again := orderPayCheck(t, h.dealID, 6000, "d9")

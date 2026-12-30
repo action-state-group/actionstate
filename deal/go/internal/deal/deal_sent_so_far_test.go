@@ -60,7 +60,7 @@ func TestPaymentsOnOneDealTogetherAreHeldToThePerOrderLimit(t *testing.T) {
 	said := map[string]string{
 		"":        "I already sent $20 on this deal, and it isn't confirmed yet. With this payment it comes to $60.01, over ",
 		"settled": "You've already paid $20 on this deal. With this payment it comes to $60.01, over ",
-		"failed":  "A payment of $20 on this deal was recorded as failed, but I can't be sure no money left, so it still counts. With this payment it comes to $60.01, over ",
+		"failed":  "A payment of $20 on this deal was recorded as failed, but the money may still have gone out, so it counts. With this payment it comes to $60.01, over ",
 	}
 	for _, which := range []string{"intent", "pack"} {
 		for status, want := range said {
@@ -87,7 +87,7 @@ func TestPaymentsOnOneDealTogetherAreHeldToThePerOrderLimit(t *testing.T) {
 				card := more["card"].(string)
 				assert.Contains(t, card, want)
 				assert.Contains(t, card, "per-order limit.")
-				assert.Contains(t, card, "$60.01 on this order, over ")
+				assert.Contains(t, card, "$60.01 in total on this deal, over ")
 				assert.NotContains(t, card, "within your")
 				assert.NotContains(t, card, "An earlier payment of")
 				if status == "failed" {
@@ -123,14 +123,14 @@ func TestMixedPaymentsNameTheFailedPart(t *testing.T) {
 	}
 	card := orderPayCheck(t, h.dealID, 5000, "c3")["card"].(string)
 	assert.Contains(t, card, "Payments on this deal already come to $20.01. With this one it comes to $70.01, over your $60 per-order limit. That includes $10 recorded as failed on ")
-	assert.Contains(t, card, ". Check that it did not go through before you pay again.")
+	assert.Contains(t, card, ". It counts, because the money may still have gone out. Check that it did not go through before you pay again.")
 	assert.NotContains(t, card, "An earlier payment of")
 
 	failed := orderPayCheck(t, h.dealID, 500, "c4")
 	payOn(t, h.dealID, failed)
 	settleAs(t, h.dealID, failed, "failed")
 	card = orderPayCheck(t, h.dealID, 5000, "c5")["card"].(string)
-	assert.Contains(t, card, "That includes $15 recorded as failed. Check that they did not go through before you pay again.")
+	assert.Contains(t, card, "That includes $15 recorded as failed. They count, because the money may still have gone out. Check that none of them went through before you pay again.")
 }
 
 // sayYes records the person's yes to check's card, when it asked.
@@ -300,17 +300,16 @@ func TestARetailAdmissionHoldsTheDealsPaymentsTogether(t *testing.T) {
 }
 
 // The retail rules' $10 bound on a payment with no refund is on the deal's
-// payments together. Above it the refusal names what was sent, in one
-// sentence; at exactly $10 the total reaches it, and the rule's own sentence
-// says what that needs.
+// payments together. At it and above it one sentence names what was sent, the
+// total and what the rule needs.
 func TestARetailRefundableCardRuleCountsWhatWasSent(t *testing.T) {
 	for _, c := range []struct {
 		name  string
 		each  int
 		reads string
 	}{
-		{"above", 800, "with the 8.00 USD already sent on this deal, the total is 16.00 USD, above your $10 limit"},
-		{"at", 500, "with the 5.00 USD already sent on this deal, the total reaches your $10 limit; orders of $10 or more need a refundable card payment"},
+		{"above", 800, "with the 8.00 USD already sent on this deal, the total is 16.00 USD; orders of $10 or more need a refundable card payment"},
+		{"at", 500, "with the 5.00 USD already sent on this deal, the total is 10.00 USD; orders of $10 or more need a refundable card payment"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dealID := retailAgreed(t, int64(c.each), 5000)
@@ -347,8 +346,8 @@ func TestARetailRefundableCardRuleInBTCSaysWhatWasSent(t *testing.T) {
 		sent, amount string
 		reads        []string
 	}{
-		"at":           {"0.00005 BTC", "0.00010000", []string{"with the 0.00005 BTC already sent on this deal, the total reaches your 10,000 sat limit", rule}},
-		"above":        {"0.00005 BTC", "0.00010001", []string{"with the 0.00005 BTC already sent on this deal, the total is 0.00010001 BTC, above your 10,000 sat limit"}},
+		"at":           {"0.00005 BTC", "0.00010000", []string{"with the 0.00005 BTC already sent on this deal, the total is 0.00010000 BTC; " + rule}},
+		"above":        {"0.00005 BTC", "0.00010001", []string{"with the 0.00005 BTC already sent on this deal, the total is 0.00010001 BTC; " + rule}},
 		"nothing sent": {"", "0.0001", []string{rule}},
 	} {
 		cov := &retailCoverage{sent: c.sent}
@@ -367,9 +366,9 @@ func TestAnOrderOverThePackLimitAsksWhateverThePaymentIs(t *testing.T) {
 		check := orderPayCheck(t, h.dealID, amount, fmt.Sprintf("b%d", i+3))
 		require.Equal(t, "pause", check["verdict"], "%v", check)
 		card := check["card"].(string)
-		assert.Contains(t, card, "it's over your $50 per-order limit")
-		assert.Contains(t, card, "$60 on this order, over your $50 per-order limit")
-		assert.NotContains(t, card, "comes to")
+		assert.Contains(t, card, "the whole order is $60, over your $50 per-order limit")
+		assert.Contains(t, card, "over your $50 per-order limit")
+		assert.NotContains(t, card, "With this payment")
 		payOn(t, h.dealID, check) // the yes passes the send
 	}
 }
@@ -413,6 +412,6 @@ func TestSeveralFailedPaymentsAreSaidAsSeveral(t *testing.T) {
 		settleAs(t, h.dealID, check, "failed")
 	}
 	card := orderPayCheck(t, h.dealID, 4000, "e9")["card"].(string)
-	assert.Contains(t, card, "2 payments on this deal, $25 in total, were recorded as failed, but I can't be sure no money left, so they still count. With this payment it comes to $65, over your $60 per-order limit. Check that they did not go through before you pay again.")
+	assert.Contains(t, card, "2 payments on this deal, $25 in total, were recorded as failed, but the money may still have gone out, so they count. With this payment it comes to $65, over your $60 per-order limit. Check that none of them went through before you pay again.")
 	assert.NotContains(t, card, "A payment of $25")
 }
