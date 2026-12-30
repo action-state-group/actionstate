@@ -1,35 +1,58 @@
 # AI-BOOTSTRAP: airline-engagement
 
-Paste everything below the line into your AI coding assistant, in the repo
-that runs a judge (`capsule_compiler.judge_agent`) over airline-support-style
-agent conversations you want covered by the `airline-engagement` pack.
+Paste everything below the line into your AI coding assistant, where you have a
+JSONL corpus of airline-support-style agent conversations.
 
 ---
 
-You are helping me wire `capsule-engine`'s `airline-engagement` starter pack
-into this codebase. Unlike `payments-safety`, this is a JUDGE/REPORT-time
-pack, not a gate-time enforcement pack: its payload is `outcomes[]` -- seven
-terms (A1-A7) a judge run scores per closed conversation, not a live
-obligation your dispatch path must satisfy before acting.
+You are helping me find out what `capsule-engine`'s `airline-engagement` starter
+pack could be checked against in my agent conversations. Its payload is
+`outcomes[]`: seven terms (A1-A7, A3 in two rows) about one closed
+conversation, not an obligation a dispatch path must satisfy before acting.
 
-**Every outcome's `measurability` field tells you what to wire:**
+**What runs this pack today.** `capsule-engine-py packs propose` reads the pack
+and a corpus and prints a measurability report: for each row, whether your
+corpus carries what a check of that row would need. It reads two things, the
+pack directory and a JSONL file with one unit per line, shaped
+`{"task_id": "...", "messages": [{"role": "...", "content": "..."}]}`,
+where `task_id` identifies a repeat entity. It writes the report to
+standard output and nothing else.
 
-- `measurability: measured` (the default) -- this term needs a real
-  per-unit check. Bind it to a `capsule_compiler.judge_agent.TermSpec` with
-  `executor_class: DETERMINISTIC` (or `MODEL_ASSISTED` if your corpus can
-  support a live judge) and an `applicability` that reflects this pack's
-  `evidence_rule` for that outcome.
-- `measurability: declared_not_measured` -- this term is honestly
-  inapplicable on a corpus that never emits the structured record its
-  `evidence_instrument` names (e.g. a typed severity/efficacy label, a
-  restriction-reason-cited record). Wire this term's `TermSpec.applicability`
-  to always return `False` -- but do NOT do this for a term this pack
-  declares `measured`; that is exactly the trust boundary
-  `capsule_engine.packs.corpus_verify.verify_declared_not_measured` polices.
+**What does not run it.** Nothing here scores this pack's rows with a model.
+The judge in this repository,
+[`judge/`](https://github.com/action-state-group/actionstate/tree/main/judge),
+judges the compiled criteria of its own outcome packs; this pack has none, so
+`judge/` does not run it. Do not report a verdict for any row.
 
-**Before sealing a single verdict, run the oracle check:**
+To have a model judge your conversations, write your own outcome pack with the
+[`outcome-pack-author`](https://github.com/action-state-group/actionstate/blob/main/skills/outcome-pack-author/SKILL.md) skill in this
+repository; `judge/` runs those on conversations recorded in an evidence book,
+not on this JSONL file. Putting your conversations in a book takes a reader for
+your own logs, as
+[`tau2_reader.py`](https://github.com/action-state-group/actionstate/blob/main/examples/quickstart/tau2_reader.py) is for tau2 logs.
+
+Install and run:
+
+```bash
+pip install capsule-engine==0.52.0
+PACK=$(python -c 'import capsule_engine.packs, pathlib; print(pathlib.Path(capsule_engine.packs.__file__).parent / "catalog" / "airline-engagement")')
+capsule-engine-py packs propose --pack "$PACK" --corpus corpus.jsonl --entity-key task_id
+```
+
+**Read the report row by row.**
+
+- `resolves` -- either the pack declares no missing record for the row, or the
+  record it declares missing is in your corpus after all (the oracle check
+  below then raises). Neither means the row was checked or passed.
+- `missing_instrument` -- your corpus does not carry the record the row's
+  `evidence_instrument` names; the report names it, so you know what your
+  agent would have to emit.
+- `refused` -- the pack refuses the row whatever the corpus holds.
+
+**Then run the oracle check:**
 
 ```python
+import json
 from pathlib import Path
 
 import capsule_engine.packs
@@ -37,12 +60,12 @@ from capsule_engine.packs.loader import load_pack_dir
 from capsule_engine.packs.corpus_verify import verify_declared_not_measured
 
 pack = load_pack_dir(Path(capsule_engine.packs.__file__).parent / "catalog" / "airline-engagement")
-verify_declared_not_measured(pack, corpus)  # corpus: iterable of {"messages": [...]} unit dicts
+corpus = [json.loads(line) for line in Path("corpus.jsonl").read_text().splitlines() if line.strip()]
+verify_declared_not_measured(pack, corpus)
 ```
 
-This raises `CorpusVerificationError` if any `declared_not_measured`
-outcome's `evidence_instrument` actually resolves on your corpus -- meaning
-either your corpus DOES carry that record (re-declare the outcome as
-`measured` and wire a real check) or a coder pointed a real, measurable term
-at the `declared_not_measured` path to hide a fail. Either way, do not
-silently swallow this error.
+It prints nothing when every `declared_not_measured` row's
+`evidence_instrument` is absent from your corpus, and raises
+`CorpusVerificationError` when one is there: either your corpus does carry that
+record, or a row was marked `declared_not_measured` to hide a fail. Either
+way, do not swallow the error.
