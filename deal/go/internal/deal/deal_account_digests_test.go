@@ -32,6 +32,7 @@ func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	require(false, `{"book_id":"deal/deal-482913aaaaaaaaaa","action_id":"deal-482913aaaaaaaaaa/1"}`)
 	require(true, `{"records":[{"capsule_id":"`+digest+`"}],"note":"see \"`+digest+`\""}`)
 	require(true, `{"note":"refdeal-482913aaaaaaaaaax"}`)
+	require(false, `{"action_id":"deal-482913aaaaaaaaaa/1000"}`)
 	require(true, `{"note":"deal-482913aaaaaaaaaa/482913"}`)
 	require(true, `{"deal_id":"deal-482913aaaaaaaaaa","note":"deal-aaaaaaaaaaaaa482/913"}`)
 	// The same value as a member's and as free text: the text is read.
@@ -84,12 +85,22 @@ func TestTheAccountReadRefusesEveryPlaceACopyShowsIt(t *testing.T) {
 		"a subject beside a deal id": `{"deal_id":"deal-aaaaaaaaaaaaaaaa","subject_ref":"deal-aaaaaaaaaaaaaaaa/` + account + `"}`,
 	}
 	for name := range encodedMembers {
-		parent, member, _ := strings.Cut(strings.ReplaceAll(name, "[]", ""), ".")
-		if member == "*" {
-			member = "any"
+		parent, member, _ := strings.Cut(name, ".")
+		if parent == "" {
+			continue
 		}
-		if parent != "" {
-			places["under "+name] = `{"` + parent + `":{"` + member + `":"` + account + `"}}`
+		value, inner := `"`+account+`"`, strings.TrimSuffix(member, "[]")
+		if inner != member {
+			value = `[` + value + `]`
+		}
+		if inner == "*" {
+			inner = "any"
+		}
+		doc := `{"` + inner + `":` + value + `}`
+		if list := strings.TrimSuffix(parent, "[]"); list != parent {
+			places["under "+name] = `{"` + list + `":[` + doc + `]}`
+		} else {
+			places["under "+name] = `{"` + parent + `":` + doc + `}`
 		}
 	}
 	for place, doc := range places {

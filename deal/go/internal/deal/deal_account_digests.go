@@ -42,10 +42,11 @@ var encodedMembers = map[string]*regexp.Regexp{
 }
 
 // A deal's id is random hex too. These members name it, alone, as its book's
-// id or as one of its records: a record number there is at most three digits,
-// one fewer than an account has.
+// id or as one of its records. Only the id is left out: a record number after
+// it is read.
 var (
-	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]{1,3})?$`)
+	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]+)?$`)
+	dealIDWritten = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}`)
 	dealIDMembers = map[string]bool{"deal_id": true, "action_id": true, "subject_ref": true, "book_id": true, "log_id": true}
 )
 
@@ -82,6 +83,14 @@ func blankEncoded(out []byte, base int, doc []byte) {
 	// A blanked key stays its map's own: its last bytes count in two
 	// characters that are no part of any number.
 	keys := 0
+	// blankAt blanks the first n bytes of the string value just read, size
+	// bytes long.
+	blankAt := func(size, n int) {
+		start := int(dec.InputOffset()) - 1 - size
+		for i := start; start > 0 && doc[start-1] == '"' && i < start+n; i++ {
+			out[base+i] = '~'
+		}
+	}
 	blank := func(value string, n int) {
 		end := int(dec.InputOffset()) - 1
 		start := end - len(value)
@@ -134,7 +143,13 @@ func blankEncoded(out []byte, base int, doc []byte) {
 			if shape == nil && dealIDMembers[name] {
 				shape = encodedDealID
 			}
-			if shape != nil && shape.MatchString(t) {
+			if shape == encodedDealID {
+				// The id alone is left out.
+				if shape.MatchString(t) {
+					id := dealIDWritten.FindString(t)
+					blankAt(len(t), len(id))
+				}
+			} else if shape != nil && shape.MatchString(t) {
 				blank(t, 0)
 			}
 		}
