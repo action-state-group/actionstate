@@ -35,6 +35,13 @@ and seal it in your deal.
   deal shop seal --hold HOLD --deal DEAL         after the first deal note --kind intent
   deal shop order --hold HOLD --check CHECK --input order.json   after deal settle --sent (test shop only)
 
+At a test shop whose page offers its checkout as tools to an agent (WebMCP):
+
+  deal shop browser --hold HOLD --chrome PATH    start a browser with its recorder, and leave it running
+  deal shop page --hold HOLD                     read the checkout through the page's tool and keep it
+  deal shop submit --hold HOLD --check CHECK     after deal settle --sent: submit the checkout
+  deal shop submit ... --yes "WORDS"             after the shop's review step and the person's yes
+
 At a real shop this tool reads pages and changes nothing. It fills a cart and
 places an order only at a test shop: one whose host is localhost or ends in
 .localhost, on this machine, with a simulated payment. It never takes a payment
@@ -42,7 +49,8 @@ method or payment data.
 
 A folder with no deal is deleted after a day. One tied to a deal is deleted once
 its payment settled and every answer is sealed, or 30 days after its last
-answer; never while a payment is open.`
+answer; never while a payment is open or its browser runs. A browser's profile
+is deleted as soon as the payment is closed and the browser is shut.`
 
 func dealShopCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "shop", Short: "Keep what an ordinary web shop sends to this tool, seal it in your deal, and order at a test shop", Long: shopLong}
@@ -72,6 +80,20 @@ func dealShopCommand() *cobra.Command {
 	order := leaf("order", "Test shop only: place the approved order once, after deal settle --sent, and compare it", cli.NoArgs, shopOrder)
 	order.Flags().String("check", "", "The pay check the payment was sent on: the check_id deal check printed (required)")
 	order.Flags().String("input", "", "JSON with billing_address and shipping_address, as the shop's Store API names them (required)")
+	page := leaf("page", "Test shop only: read the checkout through the page's own tool and keep the answer", cli.NoArgs, shopPageCmd)
+	page.Flags().String("check", "", "Compare the checkout with this pay check: the check_id deal check printed")
+	submit := leaf("submit", "Test shop only: submit the approved checkout through the page's own tool, after deal settle --sent", cli.NoArgs, shopSubmit)
+	submit.Flags().String("check", "", "The pay check the payment was sent on: the check_id deal check printed (required)")
+	submit.Flags().String("yes", "", "At the shop's review step: the person's own words after they saw the comparison")
+	for _, sub := range []*cobra.Command{page, submit} {
+		sub.Flags().String("tab", "", "The tab's id, when more than one shows the shop")
+	}
+	browser := &cobra.Command{Use: "browser", Short: "Test shop only: start a browser for one purchase and record its tabs and submits until it closes", Long: shopBrowserLong, Args: cli.NoArgs, RunE: shopBrowse}
+	browser.Flags().String("hold", "", "The folder's id, as deal shop open printed it (required)")
+	browser.Flags().String("chrome", "", "The path of Chrome or Chromium (required)")
+	browser.Flags().Bool("headless", false, "Show no window")
+	browser.Flags().Int("shop-port", 80, "The port on this machine where the test shop listens")
+	cmd.AddCommand(browser)
 	return cmd
 }
 
@@ -136,11 +158,22 @@ func sameShopHost(domain, origin string) bool {
 // type, rule and digest, and the bytes themselves. A note made by hand with
 // only a digest is not that.
 func shopSealed(events []sealedEvent, a *shopAnswer) bool {
-	return slices.ContainsFunc(events, func(se sealedEvent) bool {
+	w, err := a.held()
+	return err == nil && slices.ContainsFunc(events, func(se sealedEvent) bool {
 		e := se.Event.Evidence
-		return e != nil && e.Wrapped != nil && e.About == a.about() && e.Wrapped.Type == a.Type && e.Wrapped.Octets == wrappedAsTransmitted &&
-			e.Wrapped.Digest == a.SHA256 && e.Wrapped.held() == wrappedHeldOctets
+		return e != nil && e.Wrapped != nil && e.About == a.about() && e.Wrapped.Type == w.Type && e.Wrapped.Octets == w.Octets &&
+			e.Wrapped.Digest == w.Digest && e.Wrapped.held() == wrappedHeldOctets
 	})
+}
+
+// held is the answer as the object the deal holds: a shop's bytes as received,
+// or what a page's tool returned.
+func (a *shopAnswer) held() (*dealWrapped, error) {
+	if a.Tool != "" {
+		return (&pageAnswer{pageCall: pageCall{Tool: a.Tool, Origin: a.Address, URL: a.Page}, Object: a.body}).held()
+	}
+	w := &dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Object: a.body, Media: a.ContentType}
+	return w, w.fix()
 }
 
 // sealShopAnswers seals, in order, every kept answer the deal does not hold.
@@ -155,8 +188,8 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		if shopSealed(events, a) {
 			continue
 		}
-		w := &dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Object: a.body, Media: a.ContentType}
-		if err := w.fix(); err != nil {
+		w, err := a.held()
+		if err != nil {
 			return events, damaged, err
 		}
 		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Source: wrappedSource, Wrapped: w}}
@@ -170,7 +203,8 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		events = append(events, se)
 		shopSeamsOf(ctx).stop("answer sealed")
 	}
-	return events, damaged, nil
+	events, err = s.sealDropped(ctx, h, events)
+	return events, damaged, err
 }
 
 // shopKeptOut is what a command prints of a kept answer.
@@ -394,10 +428,22 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	}
 	sealed := []map[string]any{}
 	for _, se := range events[before:] {
-		sealed = append(sealed, map[string]any{"step": se.Event.N, "about": se.Event.Evidence.About, "type": se.Event.Evidence.Wrapped.Type, "digest": se.Event.Evidence.Wrapped.Digest})
+		line := map[string]any{"step": se.Event.N, "about": se.Event.Evidence.About}
+		if w := se.Event.Evidence.Wrapped; w != nil {
+			line["type"], line["digest"] = w.Type, w.Digest
+		} else {
+			line["not_kept"] = se.Event.Evidence.Detail
+		}
+		sealed = append(sealed, line)
 	}
 	out := map[string]any{"hold": h.id, "deal_id": dealID, "sealed": sealed, "scope": shopScope,
 		"note": "from here on every answer of this shop is sealed in the deal as it comes"}
+	if p, err := h.page(); err != nil {
+		return err
+	} else if p != nil {
+		out["scope"] = pageScope
+		out["note"] = "from here on every answer of the page's tools is sealed in the deal as it comes. One that holds payment data is not kept, and the deal says so"
+	}
 	if len(damaged) > 0 {
 		out["damaged"] = damaged
 		out["note"] = "the kept files of the damaged answers are not what the shop sent, and were not sealed: read those pages again"
@@ -412,6 +458,11 @@ func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string
 	}
 	if ds == nil {
 		return cli.InputError("no order was sent: this folder is tied to no deal yet (deal shop seal ties it)")
+	}
+	if p, err := h.page(); err != nil {
+		return err
+	} else if p != nil {
+		return cli.InputError("no order was sent: this folder's checkout is a page's, and deal shop submit orders there")
 	}
 	path, _ := c.Flags().GetString("input")
 	b := &shopBuy{s: ds, h: h, events: events}

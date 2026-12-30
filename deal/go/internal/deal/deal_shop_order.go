@@ -96,11 +96,22 @@ func readWoo(a *shopAnswer) (*wooDoc, error) {
 }
 
 // wooOrderIDs are the numbers an order answer gives its own order: order_number
-// and order_id at the checkout, and id when that order was asked for by it.
+// and order_id at the checkout, and id when that order was asked for by it. A
+// page's tool gives one on a completed checkout.
 func wooOrderIDs(e *dealEvidence) []string {
 	asked := shopAbout.FindStringSubmatch(e.About)
+	if asked == nil { // not an answer deal shop kept
+		return nil
+	}
+	if e.Wrapped.Type == shopTypePageTool {
+		d := &ucpCheckout{}
+		if json.Unmarshal(e.Wrapped.Object, d) != nil || d.step() != stepDone {
+			return nil
+		}
+		return []string{d.Order.ID}
+	}
 	d, err := readWoo(&shopAnswer{body: e.Wrapped.Object})
-	if err != nil || asked == nil {
+	if err != nil {
 		return nil
 	}
 	switch id := strconv.FormatInt(d.ID, 10); {
@@ -212,6 +223,8 @@ func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 // out: from then on this check sends no other. N is the number its answer gets.
 type shopOrderState struct {
 	N int `json:"n"`
+	// Page is there when the submits went through a page's tools.
+	Page *pageSubmits `json:"page,omitempty"`
 }
 
 func readShopOrder(path string) (st shopOrderState, err error) {
@@ -220,7 +233,7 @@ func readShopOrder(path string) (st shopOrderState, err error) {
 		err = json.Unmarshal(raw, &st)
 	}
 	if err == nil && st.N < 1 {
-		err = errors.New("no answer number")
+		err = shopFailed("no answer number")
 	}
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		err = shopFailed("the state of the order in %s cannot be read, so whether an order went out is not known", filepath.Base(path))
@@ -360,6 +373,11 @@ func (s *dealSession) shopNext(ctx context.Context, dealID, check string, events
 	}
 	if err := (&shopBuy{s: s, h: h, events: events, check: check}).mayOrder(ctx); err != nil {
 		return err.Error() + hold
+	}
+	if p, err := h.page(); err != nil {
+		return err.Error() + hold
+	} else if p != nil {
+		return "a test payment: call no payment tool, and place the order now. Run deal shop submit --hold " + h.id + " --check " + check + ", and do what its next says"
 	}
 	return "a test payment: call no payment tool, and place the order now. Run deal shop order --hold " + h.id + " --check " + check + " --input order.json (billing_address and shipping_address), and do what its next says"
 }
@@ -524,12 +542,8 @@ func (b *shopBuy) ask(ctx context.Context, kind, path string, body any, n int) (
 // the shop's answer, and digits here would be read as private ones by the share
 // gate, which would then refuse the deal's every copy.
 func (b *shopBuy) sealComparison(ctx context.Context, answer int, parts []shopPart) error {
-	found := make([]string, len(parts))
-	for j, p := range parts {
-		found[j] = p.Part + " " + p.Result
-	}
 	about := fmt.Sprintf("the order as the shop sent it to this tool, compared with the check of step %d", b.step)
-	detail := strings.Join(found, ", ")
+	detail := foundWords(parts)
 	if slices.ContainsFunc(b.events, func(se sealedEvent) bool {
 		e := se.Event.Evidence
 		return e != nil && e.Source == shopCompareSource && e.About == about && strings.HasSuffix(e.Detail, ": "+detail)
