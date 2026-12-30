@@ -1364,15 +1364,26 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 		case "BTC":
 			threshold, atMost = "10,000 sat", "0.0001"
 		}
-		switch {
-		case threshold == "":
+		if threshold == "" {
 			cov.hold(w, "retail.change.refundable_card_in", map[string]string{"currency": checkout.Currency}, "retail.next.card")
-		// With what was already sent, the total is named against that
-		// bound, when it is above it: at the bound it is not "above".
-		case cov.sent != "" && !failed["buyer-limit"] && decimalAbove(checkout.Amount, atMost):
-			cov.hold(w, "retail.change.total_sent", map[string]string{"sent": cov.sent, "amount": checkout.Amount + " " + checkout.Currency, "limit": threshold}, "retail.next.card")
-		default:
-			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": threshold}, "retail.next.card")
+		} else {
+			// With what was already sent, the total is named against that
+			// bound: "above" it, or, at it exactly, reaching it, which the
+			// rule's own sentence then follows, to say what it needs.
+			over, at := false, false
+			if cov.sent != "" && !failed["buyer-limit"] {
+				c, ok := decimalCmp(checkout.Amount, atMost)
+				over, at = ok && c > 0, ok && c == 0
+			}
+			v := map[string]string{"sent": cov.sent, "amount": checkout.Amount + " " + checkout.Currency, "limit": threshold}
+			if over {
+				cov.hold(w, "retail.change.total_sent", v, "retail.next.card")
+			} else {
+				if at {
+					cov.hold(w, "retail.change.total_sent_reaches", v, "retail.next.card")
+				}
+				cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": threshold}, "retail.next.card")
+			}
 		}
 	}
 	if len(cov.changes) == 0 {
@@ -1380,11 +1391,14 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 	}
 }
 
-// decimalAbove is whether the decimal amount a is more than b.
-func decimalAbove(a, b string) bool {
+// decimalCmp compares two decimal amounts; false when either is not one.
+func decimalCmp(a, b string) (int, bool) {
 	x, ok := new(big.Rat).SetString(a)
 	y, okb := new(big.Rat).SetString(b)
-	return ok && okb && x.Cmp(y) > 0
+	if !ok || !okb {
+		return 0, false
+	}
+	return x.Cmp(y), true
 }
 
 // business is whether the admission ran under the business rules.

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/engine/go/admission"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -299,7 +300,8 @@ func TestARetailAdmissionHoldsTheDealsPaymentsTogether(t *testing.T) {
 
 // The retail rules' $10 bound on a payment with no refund is on the deal's
 // payments together. Above it the refusal names what was sent, in one
-// sentence; at exactly $10 the total is not "above" it.
+// sentence; at exactly $10 the total reaches it, and the rule's own sentence
+// says what that needs.
 func TestARetailRefundableCardRuleCountsWhatWasSent(t *testing.T) {
 	for _, c := range []struct {
 		name  string
@@ -307,7 +309,7 @@ func TestARetailRefundableCardRuleCountsWhatWasSent(t *testing.T) {
 		reads string
 	}{
 		{"above", 800, "with the 8.00 USD already sent on this deal, the total is 16.00 USD, above your $10 limit"},
-		{"at", 500, "orders of $10 or more need a refundable card payment"},
+		{"at", 500, "with the 5.00 USD already sent on this deal, the total reaches your $10 limit; orders of $10 or more need a refundable card payment"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dealID := retailAgreed(t, int64(c.each), 5000)
@@ -330,5 +332,26 @@ func TestARetailRefundableCardRuleCountsWhatWasSent(t *testing.T) {
 			assert.Contains(t, held["card"], c.reads)
 			assert.NotContains(t, held["card"], "was already sent on this deal")
 		})
+	}
+}
+
+// The same in BTC, at and above its 10,000 sat bound; with nothing sent, only
+// the rule's own sentence.
+func TestARetailRefundableCardRuleInBTCSaysWhatWasSent(t *testing.T) {
+	everydayBuyer(t) // the profile whose wording is read
+	var w cli.Wording
+	withSession(t, func(s *dealSession) { w, _ = cli.ActiveWording(s.p) })
+	const rule = "orders of 10,000 sat or more need a refundable card payment"
+	for name, c := range map[string]struct {
+		sent, amount string
+		reads        []string
+	}{
+		"at":           {"0.00005 BTC", "0.00010000", []string{"with the 0.00005 BTC already sent on this deal, the total reaches your 10,000 sat limit", rule}},
+		"above":        {"0.00005 BTC", "0.00010001", []string{"with the 0.00005 BTC already sent on this deal, the total is 0.00010001 BTC, above your 10,000 sat limit"}},
+		"nothing sent": {"", "0.0001", []string{rule}},
+	} {
+		cov := &retailCoverage{sent: c.sent}
+		cov.checkoutCauses(w, admission.Decision{Rows: []admission.RowResult{{Row: "refundable-card", Effect: "deny"}}}, retailWire{Amount: c.amount, Currency: "BTC"})
+		assert.Equal(t, c.reads, cov.changes, name)
 	}
 }

@@ -471,6 +471,7 @@
     "retail.change.rules": "your retail rules do not admit it",
     "retail.change.total": "the total is {amount}, above your {limit} limit",
     "retail.change.total_sent": "with the {sent} already sent on this deal, the total is {amount}, above your {limit} limit",
+    "retail.change.total_sent_reaches": "with the {sent} already sent on this deal, the total reaches your {limit} limit",
     "retail.change.unreadable": "the admission this deal was admitted under cannot be read again",
     "retail.hold": "What changed: {changes}. You can't pay this checkout. {next}",
     "retail.hold.no_rail": "I can't pay here yet, because the checkout doesn't show how it is paid. Nothing was paid. Tell me how you pay here, and I'll check it again.",
