@@ -18,7 +18,7 @@
       "files": {
         "AI-BOOTSTRAP.md": "69e4489ee84bb5491ee4f24953b71a538a9dc20ff7f694c703ed620b49b675d5",
         "fixtures/decision_table.yaml": "b3eef8b3cae6514a8ab3b053373911a3229c25348bd529f8be492aff08319113",
-        "fixtures/gold_labels.yaml": "8e3b9dd2b2e9f38dc32f2119252f61a06af9f44fd254d224979057997e97f3c0",
+        "fixtures/gold_labels.yaml": "ffcfcb29240f18139d1433f225c6b0516019e9cbd1f199a02ea83d5ed912556a",
         "fixtures/mini_ledger.jsonl": "a050dbb887ae51a8648d9d0527e821c1a21923b22f5c6dc004ccf873829aadf1",
         "pack-source.yaml": "8a8d867ecb575e488cbfda9d1ef2dff120acf37290a0744e56d31a957126bb0a"
       }
@@ -49,8 +49,8 @@
       "definition_digest": "5e112a7f5136e2193adb177605dfad10b7b0753a2de93ed72e446695b7acc56a",
       "files": {
         "fixtures/decision_table.yaml": "95929883a6c3d4c8408628122098557615c5fde8968bb5f597ca12f950fabc9b",
-        "fixtures/gold_labels.yaml": "7f71c41ad9f97f656263aef0b3265ef65a4de4185827847eea2b8d1d23983678",
-        "fixtures/mini_ledger.jsonl": "554722aad843317ec02eded6d973c73c4c94ba9916fe382f6b04316c45e03205",
+        "fixtures/gold_labels.yaml": "a6de1a6888079fd773c9e372cac4e561caf3412883395569f8c0da871346ed0f",
+        "fixtures/mini_ledger.jsonl": "59d50ffaec12d93278277b2ab786a31e43a045c7d7f2cef20360879e6fb7e06e",
         "pack-source.yaml": "53fe4fd908e26c933d4617b8e9b7da3988a6c46c147342f13e24120b441a1948"
       }
     },
