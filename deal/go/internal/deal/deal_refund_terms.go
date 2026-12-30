@@ -33,6 +33,38 @@ var (
 	termsDate  = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
 )
 
+// recipientLines are the values of every To, Cc and Delivered-To line of a
+// message or a header block, its folded lines joined. A first line that is no
+// header, such as a request's, is read past.
+func recipientLines(raw []byte) []string {
+	var lines []string
+	for line := range strings.SplitSeq(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n") {
+		switch {
+		case line == "" && len(lines) > 0:
+			return recipientValues(lines)
+		case line != "" && (line[0] == ' ' || line[0] == '\t') && len(lines) > 0:
+			lines[len(lines)-1] += line
+		case line != "":
+			lines = append(lines, line)
+		}
+	}
+	return recipientValues(lines)
+}
+
+func recipientValues(lines []string) []string {
+	var out []string
+	for _, line := range lines {
+		name, value, ok := strings.Cut(line, ":")
+		switch strings.ToLower(name) {
+		case "to", "cc", "delivered-to":
+			if ok {
+				out = append(out, strings.TrimSpace(value))
+			}
+		}
+	}
+	return out
+}
+
 // personHeld is what the person holds as their own, from every place a deal
 // keeps it: what they disclosed, what they said, and the recipients of the
 // emails the deal holds.
@@ -45,10 +77,11 @@ type personHeld struct {
 
 func heldByThePerson(events []sealedEvent, ev dealEvent) personHeld {
 	var h personHeld
-	recipients := func(m *mail.Message) {
-		for _, name := range []string{"To", "Cc", "Delivered-To"} {
-			list, err := mail.ParseAddressList(m.Header.Get(name))
+	recipients := func(headers []byte) {
+		for _, line := range recipientLines(headers) {
+			list, err := mail.ParseAddressList(line)
 			if err != nil {
+				h.values = append(h.values, line)
 				continue
 			}
 			for _, a := range list {
@@ -74,14 +107,10 @@ func heldByThePerson(events []sealedEvent, ev dealEvent) personHeld {
 			return
 		}
 		if m := e.Evidence.Email; m != nil {
-			if msg, _ := emailText(m.Raw); msg != nil {
-				recipients(msg)
-			}
+			recipients(m.Raw)
 		}
-		if w := e.Evidence.Wrapped; w != nil && w.Headers != nil {
-			if msg, err := mail.ReadMessage(bytes.NewReader(append(bytes.Clone(w.Headers), "\r\n\r\n"...))); err == nil {
-				recipients(msg)
-			}
+		if w := e.Evidence.Wrapped; w != nil {
+			recipients(w.Headers)
 		}
 	}
 	for _, se := range events {
@@ -137,6 +166,12 @@ func cutWhole(text, value string) string {
 	return text
 }
 
+// standsWhole is whether value stands whole in text, both folded as the
+// record scan folds them.
+func standsWhole(text, value string) bool {
+	return len(wholeAt(itemFold.String(text), itemFold.String(strings.TrimSpace(value)))) > 0
+}
+
 // isOwn is whether value is one the person also holds as their own. A phone
 // number is compared by its last nine digits, so a country code does not hide
 // it, and an email address or a name whole.
@@ -146,7 +181,7 @@ func (h personHeld) isOwn(value string, phone bool) bool {
 		d = d[len(d)-9:]
 	}
 	for _, o := range slices.Concat(h.values, h.words) {
-		if phone && len(d) >= 7 && strings.Contains(digitsOf(o), d) || !phone && len(wholeAt(o, strings.TrimSpace(value))) > 0 {
+		if phone && len(d) >= 7 && strings.Contains(digitsOf(o), d) || !phone && standsWhole(o, value) {
 			return true
 		}
 	}
@@ -167,13 +202,12 @@ func (h personHeld) ownValuesIn(text string) []string {
 			out = append(out, m)
 		}
 	}
-	lower := strings.ToLower(text)
 	for i, o := range slices.Concat(h.values, h.words) {
-		least := 5
+		least := 3
 		if i >= len(h.values) {
 			least = 24
 		}
-		if o = strings.TrimSpace(o); len(o) >= least && strings.Contains(lower, strings.ToLower(o)) {
+		if o = strings.TrimSpace(o); len(o) >= least && standsWhole(text, o) {
 			out = append(out, o)
 		}
 	}
@@ -206,7 +240,8 @@ func cutShopValues(text, domain string, who dealWho, held personHeld) string {
 	for _, loc := range termsLink.FindAllStringIndex(text, -1) {
 		out.WriteString(rest(text[from:loc[0]]))
 		link := text[loc[0]:loc[1]]
-		if origin := ownOrigin(link, domain); origin != "" {
+		// A sentence's punctuation is no part of the link it ends.
+		if origin := ownOrigin(strings.TrimRight(link, ".,;:!?)'"), domain); origin != "" {
 			link = "-" + link[len(origin):]
 		}
 		out.WriteString(link)

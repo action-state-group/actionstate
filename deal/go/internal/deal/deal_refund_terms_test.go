@@ -51,6 +51,8 @@ func TestAPayCheckTakesTheShopsOwnValuesInItsRefundTerms(t *testing.T) {
 		"an address at the domain":        "Write to returns@kettle.example.",
 		"the number typed at the opening": "Call +1 415 555 0134 to return.",
 		"the domain twice":                "kettle.example. kettle.example takes returns.",
+		"a link ending a sentence":        "See https://kettle.example.",
+		"a shop's return address":         "Send returns to 9 Dock Road, Leeds.",
 		"the name":                        "Kettle Shop takes returns in 30 days.",
 		"another number":                  "Call +1 212 555 0199 to return.",
 		"a banned word":                   "Refunds are refused for fraudulent orders.",
@@ -99,6 +101,7 @@ func TestThePersonsOwnValuesNeverPassInRefundTerms(t *testing.T) {
 		"their email at the shop's domain": {terms: "Write to ann@kettle.example.", class: "email", told: "ann@kettle.example"},
 		"their number typed as the shop's": {terms: "Call +1 415 555 0134 to return.", class: "phone", told: "415 555 0134"},
 		"their email at another domain":    {terms: "Write to ann@mail.example.", class: "email", told: "ann@mail.example"},
+		"their delivery address":           {terms: "Send it back to 5 Elm Street, Springfield.", class: "home_address", told: "5 Elm Street, Springfield"},
 		"their street address":             {terms: "Send it back to 5 Elm Street, Springfield.", class: "address", told: "5 Elm Street, Springfield"},
 		"their email in their own words":   {terms: "Write to ann@kettle.example.", said: "my address for replies is ann@kettle.example"},
 	} {
@@ -121,6 +124,12 @@ func TestWhatThePersonHoldsAsTheirOwn(t *testing.T) {
 	assert.True(t, held.isOwn("joann@kettle.example", false))
 	assert.False(t, held.isOwn("ann@kettle.example", false), "part of the person's address is not it")
 	assert.NotEmpty(t, held.ownValuesIn("Write to Ann Lee."))
+	two := heldByThePerson(nil, dealEvent{Evidence: &dealEvidence{Email: &merchantEmail{Raw: []byte("HTTP/1.1 200 OK\r\nDelivered-To: a@x.example\r\nDelivered-To: Ann\r\n <second@x.example>\r\n\r\nTo: not@a.header\r\n")}}})
+	assert.True(t, two.isOwn("second@x.example", false))
+	assert.False(t, two.isOwn("not@a.header", false))
+	assert.NotEmpty(t, personHeld{values: []string{"Ann"}}.ownValuesIn("Sold by Ann Lee."))
+	assert.Empty(t, personHeld{values: []string{"ann@kettle.example"}}.ownValuesIn("Write to joann@kettle.example."))
+	assert.True(t, personHeld{values: []string{"Straße"}}.isOwn("STRASSE", false))
 	words := personHeld{words: []string{"Return the parcel to kettle.example for a refund"}}
 	assert.NotEmpty(t, words.ownValuesIn("Return the parcel to kettle.example for a refund"))
 	assert.Empty(t, words.ownValuesIn("Returns go to kettle.example."))
