@@ -2401,8 +2401,9 @@ count. A statement never changes a count, and no reader says of it that the disp
 - **Only sales this witness was told of.** A sale whose registration nobody sent, or whose
   agreement names no witness or another one, is not counted in this statement. A shop chooses with
   each buyer which witness an agreement names, so one witness's statement says nothing of the sales
-  that name another. A buyer that wants its sale counted can name a witness it trusts in the
-  agreement, and sends the registration to that witness.
+  that name another. Where the shop showed no statement the buyer's software accepted, a buyer that
+  wants its sale counted can name a witness it trusts in the agreement, and sends the registration
+  to that witness.
 - **Disputes.** The statement covers sales: a sale on the card can still have its dispute left
   off (§20.7, actionstate#3792). Closing that is a later piece, a way to see the disputes a holder
   left out, which actionstate#3792's ruling put off; nothing here does it.
