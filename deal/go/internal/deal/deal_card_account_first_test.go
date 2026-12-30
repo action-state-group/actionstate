@@ -365,7 +365,7 @@ func TestASettledPaymentWithNoAnswerIsNotSilent(t *testing.T) {
 	for _, c := range []struct {
 		status, offered string
 		want            bool
-	}{{"settled", agreed, true}, {"failed", agreed, false}, {"settled", "primary", false}} {
+	}{{"settled", agreed, true}, {"failed", agreed, false}, {"settled", "primary", false}, {"settled", "A:1234", true}} {
 		dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+c.offered+`"}`)).dealID
 		in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
 		in = strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":""},`, 1)
@@ -373,8 +373,12 @@ func TestASettledPaymentWithNoAnswerIsNotSilent(t *testing.T) {
 		id := check["check_id"].(string)
 		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", id, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
 		send := []string{"settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"}
-		if c.offered == agreed {
-			send = append(send, "--paid-account", agreed)
+		if c.offered != "primary" {
+			account := c.offered
+			if c.offered != agreed {
+				account = "ending 1234"
+			}
+			send = append(send, "--paid-account", account)
 		}
 		dealRun(t, send...)
 		dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", c.status, "--payment-ref", "E2E-9", "--out", filepath.Join(t.TempDir(), "leg.json"))

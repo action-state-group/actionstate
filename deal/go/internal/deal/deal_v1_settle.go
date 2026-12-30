@@ -802,7 +802,7 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if paid.asked && in.status == legSettled && paid.kind == paidNotSaid {
 		result["next"] = paidQuestion
 	}
-	if paid.unreadable {
+	if paid.unreadable && note != "" {
 		words, _ := cli.ActiveWording(s.p)
 		if note == (paidAccount{kind: paidNotSaid}).say(words) {
 			result["next"] = paidUnreadable

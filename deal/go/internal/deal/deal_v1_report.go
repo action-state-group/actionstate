@@ -680,11 +680,7 @@ func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID str
 		if err != nil {
 			return nil, err
 		}
-		// Asked only where the agreed value is an account to compare with.
-		agreed := state.agreed.Conditions[bankAccountCondition]
-		_, number := normalizedAccount(agreed)
-		account := number || accountEnding.MatchString(agreed) || accountFingerprint.MatchString(agreed)
-		if !account || !accountNotCompared(state, *se.Event.Snapshot) {
+		if !accountNotCompared(state, *se.Event.Snapshot) {
 			continue
 		}
 		if st == nil {
@@ -704,8 +700,18 @@ func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID str
 			// A failed payment counts no amount: nothing was paid.
 			continue
 		}
+		// A line on record is always shown. Without one, the agent was asked
+		// only where the agreed value has an ending to compare with, read as
+		// paidTo reads it.
 		line := events[j].Event.Act.Description
 		if line == "" {
+			if err := s.fingerprintState(ctx, dealID, events[:i], &state); err != nil {
+				return nil, err
+			}
+			agreed := state.agreed.Conditions[bankAccountCondition]
+			if _, ending, _ := compareAccounts(agreed, agreed); ending == "" {
+				continue
+			}
 			line = paidAccount{kind: paidNotSaid}.say(w)
 		}
 		lines = append(lines, line)
