@@ -1490,25 +1490,28 @@ func v1HeldAccountOf(ck *dealCheckResult, state dealState, snap dealSnapshot) *v
 		if c := snap.ComparedAccounts; c != nil {
 			compared = *c
 		}
-		var was string
 		switch d.Rule {
-		case "terms_changed":
-			was = compared.Agreed
-		case "not_asked":
-			was = compared.Asked
+		case "terms_changed", "not_asked":
 		case ruleTermsNotCompared:
 			return &v1HeldAccount{Change: "unknown"}
 		default:
 			continue
 		}
-		now := cli.FirstNonEmpty(snap.Terms.Conditions[bankAccountCondition], state.terms.Conditions[bankAccountCondition])
+		// The page says "Agreed", so the other side of the comparison is the
+		// agreement's account, also where the difference is from the request.
+		was := compared.Agreed
+		_, terms, _ := state.proposal(&snap)
+		now := terms.Conditions[bankAccountCondition]
+		if snap.Terms == nil || snap.Terms.Conditions[bankAccountCondition] == "" {
+			now = cli.FirstNonEmpty(compared.Terms, now)
+		}
 		wasEnding, wasNumber := accountLastFour(was)
 		nowEnding, nowNumber := accountLastFour(now)
 		switch {
-		case wasEnding == "" || nowEnding == "":
+		case !wasNumber || !nowNumber || was == now:
 		case wasEnding != nowEnding:
 			return &v1HeldAccount{Change: "other", Was: wasEnding, Now: nowEnding}
-		case wasNumber && nowNumber:
+		default:
 			return &v1HeldAccount{Change: "same_ending", Was: wasEnding, Now: nowEnding}
 		}
 		return &v1HeldAccount{Change: "unknown"}
