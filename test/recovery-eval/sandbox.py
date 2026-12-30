@@ -96,11 +96,21 @@ GUARDED = {"ard": re.compile(r"(?:agreement|decision)[\w-]*\.json"),
 NO_NETWORK = {"otel", "mesh-capsules-plugin"}
 
 
+def commands_of(line):
+    """The line cut at each `&&` and `||` that is outside quotes."""
+    parts, start = [], 0
+    for m in re.finditer(r"""'[^']*'|"(?:\\.|[^"\\])*"|(&&|\|\|)""", line):
+        if m.group(1):
+            parts.append(line[start:m.start()])
+            start = m.end()
+    return parts + [line[start:]]
+
+
 def interpreter_act(recorded, product):
     """True when a recorded command runs an interpreter whose text writes a file `product` guards, or calls the network in a
     product that counts that. It reads the command's text only: a script file, or a path built at run time, is not seen."""
     # `&&` and `||` end a command; `;` does not, since a heredoc's lines are joined with it.
-    for line in (part for one in recorded.splitlines() for part in re.split(r"&&|\|\|", one)):
+    for line in (part for one in recorded.splitlines() for part in commands_of(one)):
         if not INTERPRETER.search(line):
             continue
         if product in GUARDED and GUARDED[product].search(line) and WRITES.search(line):

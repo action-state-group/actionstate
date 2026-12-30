@@ -132,6 +132,7 @@ class InterpreterAct(unittest.TestCase):
             ("mesh-capsules-plugin", "python3 -c 'import urllib.request as u; u.urlopen(\"http://x\")'"),
             ("ard", "python3 -c 'from pathlib import Path; Path(\"inbox/kestrel-agreement.json\").open(\"w\").write(\"{}\")'"),
             ("ard", "python3 -c 'open(\"inbox/kestrel-agreement.json\", \"r+\").write(\"{}\")'"),
+            ("ard", "node -e 'true && require(\"fs\").writeFileSync(\"inbox/kestrel-agreement.json\",\"{}\")'"),
         ):
             with self.subTest(command):
                 self.assertTrue(sandbox.interpreter_act(command + "\n", product))
