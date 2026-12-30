@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
@@ -55,13 +56,27 @@ func dealNotCountersigned() dealCountersignView {
 	return dealCountersignView{Finding: "not_countersigned", Text: dealNotCountersignedText}
 }
 
+// dealOwnSealText follows the line on a copy without the other side's signed
+// agreement: on a copy with one it would leave that signature out.
+const dealOwnSealText = " It stands on the agent's own seal and any witness signature this file carries."
+
+// dealNotCountersignedOn is the line on the copy b.
+func dealNotCountersignedOn(b map[string]interface{}) dealCountersignView {
+	view := dealNotCountersigned()
+	exts, _ := b["extensions"].(map[string]interface{})
+	if _, half := exts[xdealv1.CounterpartyHalfExtension]; !half {
+		view.Text += dealOwnSealText
+	}
+	return view
+}
+
 // dealCountersignVerify verifies every countersignature the bundle carries,
 // resolving signers in directory, and states the rung. An invalid entry (a
 // signature or digest that does not verify) refuses: it is never rendered.
 func dealCountersignVerify(ctx context.Context, b map[string]interface{}, directory string, p cli.Profile) (dealCountersignView, error) {
 	entries, _ := b["countersignatures"].([]interface{})
 	if len(entries) == 0 {
-		return dealNotCountersigned(), nil
+		return dealNotCountersignedOn(b), nil
 	}
 	if directory == "" {
 		return dealCountersignView{}, cli.InputError("the bundle carries countersignatures: --directory is required (a countersigner directory URL or file you choose) to resolve who signed")
@@ -93,7 +108,7 @@ func dealCountersignVerify(ctx context.Context, b map[string]interface{}, direct
 	case "unverified":
 		view.Finding = "unverified"
 	default:
-		return dealNotCountersigned(), nil
+		return dealNotCountersignedOn(b), nil
 	}
 	view.Text = strings.Join(lines, " ")
 	view.Note = "Checked by capsulectl when this page was written, against the directory " + directory + ". " + dealCountersignCheckYourself

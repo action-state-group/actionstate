@@ -6,6 +6,9 @@ countersignature it says:
 
 > Not countersigned: this copy carries no separate signature by a third party over the whole copy.
 
+A copy without the other side's signed agreement adds that it stands on the
+agent's own seal and any witness signature the file carries.
+
 ## What a countersignature is here
 
 A countersignature is a signature by another party over the digest of one

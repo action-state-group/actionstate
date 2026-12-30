@@ -3438,7 +3438,7 @@ func dealReportCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			countersign := dealNotCountersigned()
+			countersign := dealNotCountersignedOn(b)
 			if fromBundle != "" {
 				if countersign, err = dealCountersignVerify(ctx, b, directory, s.p); err != nil {
 					return err

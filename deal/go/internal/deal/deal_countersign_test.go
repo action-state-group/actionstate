@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
@@ -112,6 +113,14 @@ func TestDealReceiptIsNotCountersignedByDefault(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(email), "Not countersigned: this copy carries no separate signature")
 	assert.Contains(t, out["email"].(map[string]any)["text"], dealNotCountersignedText)
+}
+
+// The second sentence is left out on a copy that carries the other side's
+// signed agreement (actionstate#4305).
+func TestNotCountersignedLeavesOutTheOwnSealBesideTheOtherHalf(t *testing.T) {
+	assert.Equal(t, dealNotCountersignedText+dealOwnSealText, dealNotCountersignedOn(map[string]interface{}{}).Text)
+	two := map[string]interface{}{"extensions": map[string]interface{}{xdealv1.CounterpartyHalfExtension: map[string]interface{}{}}}
+	assert.Equal(t, dealNotCountersignedText, dealNotCountersignedOn(two).Text)
 }
 
 // TestDealCountersignAttachesAndRendersTheSigner: an existing countersignature
