@@ -297,6 +297,12 @@ deal_browser_tests='^(TestV1ReportPage|TestSentCopyPagePrintsTheSendersTimes|(Te
 if touches '^(deal/go/(internal/deal/|go\.(mod|sum)$)|plugin/go/testdata/presentation/)'; then
   step "deal browser tests" "CAPSULECTL_CHROME=\$(bash scripts/find-chrome.sh) || exit 1; export CAPSULECTL_CHROME; echo \"Chrome: \$CAPSULECTL_CHROME (\$(\"\$CAPSULECTL_CHROME\" --version 2> /dev/null))\" && cd deal/go && go test -count=1 -p 1 -run '$deal_browser_tests' ./internal/deal"
 fi
+# report/go's tests skip what only a browser shows when EVIDENCEBOOK_CHROME is unset (actionstate#3462), so the report
+# package and the book run whole with one, and no list of test names can drift. EVIDENCEBOOK_CHROME may be a name on
+# PATH (report.yml's google-chrome). With no Chrome the step says what it did not check, and the summary repeats it.
+if touches '^(report/go/(.*\.go|go\.(mod|sum)|.*/testdata/.*)|plugin/go/testdata/presentation/.*)$'; then
+  step "report browser tests" "e=\${EVIDENCEBOOK_CHROME:-\${CAPSULECTL_CHROME:-}}; [[ -z \$e ]] || e=\$(command -v \"\$e\" || printf %s \"\$e\"); if ! c=\$(CAPSULECTL_CHROME=\$e bash scripts/find-chrome.sh 2> /dev/null); then echo 'SKIPPED: report/go browser assertions (the report package and internal/book): no Chrome for Testing found (scripts/find-chrome.sh)'; exit 0; fi; export EVIDENCEBOOK_CHROME=\$c; echo \"Chrome: \$c\"; cd report/go && GOFLAGS=' ' go test -count=1 . ./internal/book"
+fi
 
 # Rust: the workspace's lint and format, and the touched crates' tests (the
 # whole workspace when a workspace file changed).
@@ -479,7 +485,7 @@ exec 9< "$tmp/.lease.new"
 { python3 scripts/run-tmp.py mark "$tmp" 9 && python3 scripts/run-tmp.py sweep "${tmp%/*}"; } ||
   echo "left-over work folders were not swept" >&2
 
-results=() failing=() status=0 start_all=$SECONDS
+results=() failing=() skipped=() status=0 start_all=$SECONDS
 for ((i = 0; i < ${#names[@]}; i++)); do
   printf '\n== %s ==\n' "${names[i]}"
   start=$SECONDS st=0
@@ -490,6 +496,7 @@ for ((i = 0; i < ${#names[@]}; i++)); do
   wait "$pid" || st=$?
   pid=""
   results+=("$(printf '%-24s %-4s %5ss' "${names[i]}" "$([[ $st == 0 ]] && echo ok || echo FAIL)" $((SECONDS - start)))")
+  while IFS= read -r line; do skipped+=("$line"); done < <(grep '^SKIPPED: ' "$tmp/step.log")
   if ((st != 0)); then
     status=1
     failing+=("-- ${names[i]}:")
@@ -503,6 +510,7 @@ done
 printf '\n== summary ==\n'
 if ((${#results[@]})); then printf '%s\n' "${results[@]}"; else echo "no local step for these changes; the pull request's CI checks them"; fi
 ((words)) || echo "word check not run: no list on this machine"
+((${#skipped[@]} == 0)) || printf '%s\n' "${skipped[@]}"
 printf '%-24s %9ss\n' total $((SECONDS - start_all))
 if ((${#failing[@]})); then
   printf '\n== failing ==\n'

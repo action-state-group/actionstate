@@ -44,7 +44,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import release
+try:
+    import release
+except ModuleNotFoundError as err:  # release.py needs tomllib (3.11) or the tomli package (actionstate#3315)
+    if err.name != "tomli":
+        raise
+    sys.exit(f"release_plan.py needs Python 3.11 or later, or the tomli package; this is Python {sys.version.split()[0]}")
 
 PACKAGES = Path(".github/company-packages.json")
 UNRELEASED_PINS = Path(".github/python-interop-3.txt")  # the commits CI installs until the packages with evidence-interop/3 are released
