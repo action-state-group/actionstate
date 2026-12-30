@@ -90,19 +90,25 @@ func TestPinnedVerifyHelpers(t *testing.T) {
 		})
 	}
 
-	// 2. sameJSONValue.
+	// 2. sameJSONValue (including empty strings and int64 values > 2^53 where
+	// float64 rounds distinct integers to the same value).
 	for _, tc := range []struct {
 		name string
 		a, b any
 	}{
 		{"number_int_equal", json.Number("42"), json.Number("42")},
 		{"number_int_unequal", json.Number("42"), json.Number("43")},
+		{"number_int64_above_float64_precision_equal", json.Number("9007199254740993"), json.Number("9007199254740993")},
+		{"number_int64_above_float64_precision_unequal", json.Number("9007199254740992"), json.Number("9007199254740993")},
+		{"number_int64_overflow_falls_back_to_float_equal", json.Number("18446744073709551616"), json.Number("1.8446744073709552e19")},
 		{"number_int_vs_float_equal", json.Number("1"), json.Number("1.0")},
+		{"number_negative_zero_vs_zero", json.Number("-0.0"), json.Number("0")},
 		{"number_float_equal", json.Number("1.50"), json.Number("1.5")},
 		{"number_float_unequal", json.Number("1.5"), json.Number("2.5")},
 		{"number_vs_string", json.Number("42"), "42"},
 		{"number_vs_int", json.Number("42"), 42},
 		{"number_invalid_false", json.Number("not-a-num"), json.Number("not-a-num")},
+		{"string_empty_equal", "", ""},
 		{"string_equal", "hello", "hello"},
 		{"string_unequal", "hello", "world"},
 		{"string_vs_int", "1", 1},
@@ -172,13 +178,14 @@ func TestPinnedVerifyHelpers(t *testing.T) {
 	}{
 		{"pass_single_no_via", []any{rcpt1}, stmt, &dir1, ""},
 		{"pass_single_with_via_cadence", []any{rcpt1}, stmt, &dir1, "cadence"},
+		{"pass_single_with_via_card_anchor", []any{rcpt1}, stmt, &dir1, "card_anchor"},
 		{"pass_without_iat", []any{rcpt1NoIat}, stmt, &dir1, ""},
 		{"withheld_nil_directory", []any{rcpt1}, stmt, nil, ""},
 		{"fail_stranger_key", []any{rcptStranger}, stmt, &dir1, "cadence"},
 		{"pass_two_trusted_receipts", []any{rcpt1, rcpt2}, stmt, &dirBoth, "cadence"},
 		{"fail_second_receipt_stranger", []any{rcpt1, rcptStranger}, stmt, &dir1, ""},
 		{"withheld_empty_entries", []any{}, stmt, &dir1, ""},
-		{"fail_malformed_entries_not_slice", "bad-entries", stmt, &dir1, ""},
+		{"withheld_malformed_entries_not_slice", "bad-entries", stmt, &dir1, ""},
 		{"nil_statement_with_entry", []any{rcpt1}, nil, &dir1, ""},
 		{"malformed_statement_bytes", []any{rcpt1}, []byte("not-cbor"), &dir1, ""},
 	} {
@@ -225,7 +232,7 @@ func TestPinnedVerifyHelpers(t *testing.T) {
 		pg5BaseTime.Add(1*time.Minute), nil, "all",
 	)
 
-	// Tampered bundle (alter capsule_id).
+	// Tampered bundle (alter action_id so the signed record no longer matches its capsule_id).
 	tamperedBundle := pg5CloneMap(t, buyerBundle)
 	recs, ok := tamperedBundle["records"].([]any)
 	require.True(t, ok)
@@ -246,7 +253,7 @@ func TestPinnedVerifyHelpers(t *testing.T) {
 		{"valid_with_cadence_and_trusted_directory", cadBundle, &dir1, nil, "VALID", "pass"},
 		{"valid_with_cadence_without_directory", cadBundle, nil, nil, "VALID", "withheld"},
 		{"valid_mldsa65_with_key", mldsaBundle, nil, []cosekey.Key{mldsaKey}, "VALID", ""},
-		{"invalid_mldsa65_without_key", mldsaBundle, nil, nil, "INCOMPLETE", ""},
+		{"incomplete_mldsa65_without_key", mldsaBundle, nil, nil, "INCOMPLETE", ""},
 		{"invalid_tampered_record", tamperedBundle, nil, nil, "INVALID", ""},
 		{"invalid_non_bundle", map[string]any{"bundle_kind": "not-a-bundle"}, nil, nil, "INVALID", ""},
 	} {
@@ -295,16 +302,19 @@ func TestPinnedVerifyHelpers(t *testing.T) {
 	}
 
 	for _, tc := range []struct {
-		name   string
-		bundle map[string]any
+		name    string
+		bundle  map[string]any
+		wantErr bool
 	}{
-		{"without_standalone_report", plainBundle},
-		{"with_standalone_report", withStandalone},
-		{"with_empty_standalone_capsule_id", withEmptyReportID},
-		{"with_uncanonicalizable_standalone_input_error", withBadAgentInput},
-		{"invalid_bundle_propagates_error", map[string]any{"records": "not-a-list"}},
+		{"without_standalone_report", plainBundle, false},
+		{"with_standalone_report", withStandalone, false},
+		{"with_empty_standalone_capsule_id", withEmptyReportID, false},
+		{"with_uncanonicalizable_standalone_input_error", withBadAgentInput, true},
+		{"uncanonicalizable_disclosed_payload_propagates_error", map[string]any{"disclosures": map[string]any{"c1": map[string]any{"agent_input": math.NaN()}}}, true},
+		{"non_list_records_returns_empty_disclosure_record", map[string]any{"records": "not-a-list"}, false},
 	} {
 		rec, err := dealDisclosureRecord(tc.bundle)
+		require.Equal(t, tc.wantErr, err != nil, tc.name+": err=%v", err)
 		row := pg5DisclosureRecordCase{Name: tc.name}
 		if err != nil {
 			row.ErrorKind, row.Error, _ = pg3ErrInfo(err)

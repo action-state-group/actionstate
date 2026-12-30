@@ -1,6 +1,6 @@
 # Pinned fixed-byte expected files — Group 5 (issue #4054)
 
-These files pin the exact canonical JSON (RFC 8785 JCS, after rejecting trailing JSON tokens and duplicate object keys), SHA-256 digests, stored database rows, written files, and refusal texts for five files in `deal/go/internal/deal`:
+These files pin the exact canonical JSON (RFC 8785 JCS, after rejecting trailing JSON tokens and duplicate object keys), SHA-256 digests, numeric CLI exit codes (`cli.ExitCode`), refusal texts, and stored-file / database invariants for five files in `deal/go/internal/deal`:
 
 1. `deal_verify_helpers.go`
 2. `deal_verify_cadence.go`
@@ -8,7 +8,7 @@ These files pin the exact canonical JSON (RFC 8785 JCS, after rejecting trailing
 4. `deal_verify_sale.go`
 5. `deal_page_keys.go`
 
-No other verification files (`deal_verify_reader.go`, `deal_verify_entry.go`, `deal_verify_names.go`, `deal_verify_report.go`, or the card files) are covered here. Where tests invoke `deal verify --bundle`, they pin only the exit status, refusal text, and the specific report members produced by these five files (`reader_witnesses`, `x-history-selection/v0`, `x-deal-sale/v0`), never the whole verify report.
+No other verification files (`deal_verify_reader.go`, `deal_verify_entry.go`, `deal_verify_names.go`, `deal_verify_report.go`, or the card files) are covered here. Where tests invoke `deal verify --bundle`, they pin only the numeric exit code, refusal text, and the specific report members produced by these five files (`reader_witnesses`, `x-history-selection/v0`, `x-deal-sale/v0`), never the whole verify report. Where CLI commands embed wall-clock timestamps (`deal history` and `deal report --html`), the tests assert structural invariants, extracted embedded key payloads, full SQLite table preservation on refusal, stored disclosure row values on success, refusal texts, and numeric exit codes rather than raw wall-clock-bearing bytes.
 
 ## Expected files and sources
 
@@ -30,7 +30,7 @@ One intentional behavior change landed on `main` after `deal/go/v0.51.0` across 
 
 ## Regenerating expected files
 
-Tests only read expected files during `go test`. Writing expected files is a separate command.
+During normal `go test` runs (with `PINNED_GROUP5_OUT` and `PINNED_GROUP5_MAIN_OUT` unset), the tests only read the expected files and compare against them. Setting `PINNED_GROUP5_OUT` or `PINNED_GROUP5_MAIN_OUT` writes generated files to that external directory (refusing `testdata/pinned/group5`) and skips comparison against the checked-in files during the regeneration run.
 
 To regenerate the five `deal/go/v0.51.0` expected files from the tag archive:
 
@@ -64,4 +64,6 @@ cp /tmp/pg5-main-out/*.json deal/go/internal/deal/testdata/pinned/group5/
 - All keys (Ed25519, ML-DSA-65, ML-DSA-87), witness receipts, checkpoints, deal IDs, sale IDs, and bundles are synthetic test values derived deterministically via `testing/cryptotest.SetGlobalRandom` and fixed SHA-256 seeds. No real key or real settlement preimage appears anywhere.
 - No package function variable is patched (`nomonkeypatch` clean) and no network request is made.
 - In `pg5AssembleDeterministicBundle`, input bundles cut checkpoints via `checkpoint.NewRunner` with `checkpoint.NewEd25519Signer` and explicit `mmr.LeafFormatCLL02` so the input bundles fed to the verifiers are bit-for-bit identical between `deal/go/v0.51.0` (`capsulectl@v0.1.29`) and `main` (`capsulectl@v0.1.32`, which switched `cli.CutCheckpointAt` from draft -01 legacy checkpoints to current-form checkpoints).
-- None of the five target files read the wall clock directly; CLI `deal history` and `deal report --html` runs use temporary profiles (`XDG_CONFIG_HOME`) and assert structural invariants, stored DB rows, refusal texts, and file preservation without depending on wall-clock timestamps.
+- Input commitments, canonical digests, cadence leaves/folds, and last-record digests used to build test fixtures are computed by independent `pg5*` test helpers using explicit wire literals rather than calling `JCSDigest`, `LastRecordDigest`, or `CadenceLeaf` under test.
+- None of the five target files read the wall clock directly. `pg5BaseTime` is fixed at `2026-02-10T12:00:00Z` (in the past); CLI `deal history` and `deal report --html` runs isolate `HOME`, `XDG_*`, and `CAPSULECTL_*` / `CAPSULE_DEAL_*` environment variables and check structural invariants, embedded `candidateKeys` JSON, SQLite rows/snapshots, refusal texts, and numeric exit codes because those outer commands stamp `as_of` / `ranAt` from the wall clock.
+- In `deal_verify_helpers.go`, the defensive `if err != nil` (`reader_error`) fallback in `nestedBundleVerdict` is only reachable if `dealReader` panics or violates the `ExtensionReader` contract inside `bundlecore.AssessBundleWithKeys`; because `nestedBundleVerdict` hardcodes `dealReaderWith(keys)`, that branch cannot be triggered without changing product code or monkey-patching.

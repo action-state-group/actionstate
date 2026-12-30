@@ -13,9 +13,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -45,7 +48,7 @@ const (
 	pg5SaleID     = "sale-1234567890abcdef"
 )
 
-var pg5BaseTime = time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC)
+var pg5BaseTime = time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 
 func pg5Seed(label string) uint64 {
 	sum := sha256.Sum256([]byte("pinned-g5-seed:" + label))
@@ -209,6 +212,108 @@ func pg5WitnessDirectory(t *testing.T, rows ...pg5WitnessRow) (witness.Directory
 	return dir, b
 }
 
+// pg5CanonicalDigest computes lowercase-hex SHA-256 of v's RFC 8785 canonical
+// JSON directly via canonical.JCS, independent of JCSOf/JCSDigest under test.
+func pg5CanonicalDigest(t *testing.T, v any) string {
+	t.Helper()
+	raw, err := json.Marshal(v)
+	require.NoError(t, err)
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var generic any
+	require.NoError(t, dec.Decode(&generic))
+	jcs, err := canonical.JCS(generic)
+	require.NoError(t, err)
+	sum := sha256.Sum256(jcs)
+	return hex.EncodeToString(sum[:])
+}
+
+// pg5CadenceLeaf computes the cadence leaf hash directly via canonical.JCS +
+// SHA-256, independent of CadenceLeaf/cadenceFold in the package under test.
+func pg5CadenceLeaf(t *testing.T, logID string, size uint64, checkpointSHA256, salt string) []byte {
+	t.Helper()
+	jcs, err := canonical.JCS(map[string]any{
+		"checkpoint_sha256": checkpointSHA256,
+		"log_id":            logID,
+		"salt":              salt,
+		"size":              cli.Integer(size),
+	})
+	require.NoError(t, err)
+	h := sha256.Sum256(append([]byte{0x00}, jcs...))
+	return h[:]
+}
+
+// pg5CadenceFold folds a cadence leaf up path at index directly via SHA-256,
+// independent of cadenceFold/CadenceNode in the package under test.
+func pg5CadenceFold(leaf []byte, index uint64, path [][]byte) []byte {
+	h := append([]byte(nil), leaf...)
+	for level, sibling := range path {
+		sum := sha256.New()
+		sum.Write([]byte{0x01})
+		if (index>>level)&1 == 0 {
+			sum.Write(h)
+			sum.Write(sibling)
+		} else {
+			sum.Write(sibling)
+			sum.Write(h)
+		}
+		h = sum.Sum(nil)
+	}
+	return h
+}
+
+// pg5LastSealedDigest reads agent_input_digest from the record matching the
+// last capsule ID in capsuleIDs, independent of LastRecordDigest under test.
+func pg5LastSealedDigest(t *testing.T, tb map[string]any, capsuleIDs []string) string {
+	t.Helper()
+	require.NotEmpty(t, capsuleIDs)
+	wantID := capsuleIDs[len(capsuleIDs)-1]
+	recs, ok := tb["records"].([]any)
+	require.True(t, ok)
+	for _, raw := range recs {
+		r, ok := raw.(map[string]any)
+		if !ok || r["capsule_id"] != wantID {
+			continue
+		}
+		ma, ok := r["model_attestation"].(map[string]any)
+		require.True(t, ok)
+		ca, ok := ma["compute_attestation"].(map[string]any)
+		require.True(t, ok)
+		dig, ok := ca["agent_input_digest"].(string)
+		require.True(t, ok)
+		require.NotEmpty(t, dig)
+		return dig
+	}
+	t.Fatalf("last capsule %s not found in bundle records", wantID)
+	return ""
+}
+
+// pg5StripRecordKeys removes the core-emitted record-keys/v1 extension from a
+// bundle clone so ML-DSA signature verification requires caller-supplied keys
+// (matching bundles emitted by `deal report --bundle`).
+func pg5StripRecordKeys(t *testing.T, b map[string]any) map[string]any {
+	t.Helper()
+	out := pg5CloneMap(t, b)
+	if exts, ok := out["extensions"].(map[string]any); ok {
+		delete(exts, "record-keys/v1")
+	}
+	return out
+}
+
+// pg5ExtractBootstrapOptions parses the offline HTML viewer bootstrap options
+// JSON object embedded in a generated deal page.
+func pg5ExtractBootstrapOptions(t *testing.T, page string) map[string]any {
+	t.Helper()
+	const start = `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, `
+	at := strings.LastIndex(page, start)
+	require.GreaterOrEqual(t, at, 0, "expected viewer bootstrap options marker in generated HTML page")
+	dec := json.NewDecoder(strings.NewReader(page[at+len(start):]))
+	dec.UseNumber()
+	var opts map[string]any
+	require.NoError(t, dec.Decode(&opts))
+	return opts
+}
+
 // pg5SignedCheckpoint builds a real deterministic MMR tree from leaves under
 // format and signs a current-form CLL checkpoint statement at at.
 func pg5SignedCheckpoint(t *testing.T, logID string, key ed25519.PrivateKey, leaves [][]byte, format mmr.LeafFormat, at time.Time) ([]byte, *mmr.Tree, uint64) {
@@ -287,15 +392,7 @@ func pg5ConsistencyProofMap(p mmr.ConsistencyProof) map[string]any {
 }
 
 func pg5UintStr(v uint64) string {
-	return json.Number(bytes.TrimSpace(mustJSONUint(v))).String()
-}
-
-func mustJSONUint(v uint64) []byte {
-	b, err := json.Marshal(v)
-	if err != nil {
-		panic(err)
-	}
-	return b
+	return strconv.FormatUint(v, 10)
 }
 
 // pg5CadenceFixture holds a deterministic valid cadence chain (both extent=all
@@ -333,8 +430,7 @@ func pg5BuildCadenceChain(
 
 	salt := pg3Hex32("cadence-salt:" + label)
 	cpSum := sha256.Sum256(targetStmt)
-	leaf, err := CadenceLeaf(targetRec.LogID, targetRec.MMRSize, hex.EncodeToString(cpSum[:]), salt)
-	require.NoError(t, err)
+	leaf := pg5CadenceLeaf(t, targetRec.LogID, targetRec.MMRSize, hex.EncodeToString(cpSum[:]), salt)
 
 	pathHex := make([]any, DealCadenceDepth)
 	pathBytes := make([][]byte, DealCadenceDepth)
@@ -343,7 +439,7 @@ func pg5BuildCadenceChain(
 		pathBytes[i] = h[:]
 		pathHex[i] = hex.EncodeToString(h[:])
 	}
-	foldedRoot := cadenceFold(leaf, dealPos, pathBytes)
+	foldedRoot := pg5CadenceFold(leaf, dealPos, pathBytes)
 
 	var cadLeaves [][]byte
 	entryIdx := uint64(0)
@@ -447,13 +543,25 @@ func pg5MLDSACOSEKeyHex(t *testing.T, alg int, pubBytes []byte) string {
 }
 
 // pg5RunVerifyCLI executes `capsulectl [--profile ...] <args...>` through
-// WithDealVerify(cli.NewCommandWith(dealCommands())) with an isolated
-// XDG_CONFIG_HOME directory.
+// WithDealVerify(cli.NewCommandWith(dealCommands())) with isolated config,
+// state, home, and plugin/profile environment variables.
 func pg5RunVerifyCLI(t *testing.T, prof *cli.Profile, args ...string) (stdout, stderr string, err error) {
 	t.Helper()
 	cfgDir := t.TempDir()
+	t.Setenv("HOME", cfgDir)
 	t.Setenv("XDG_CONFIG_HOME", cfgDir)
+	t.Setenv("XDG_STATE_HOME", filepath.Join(cfgDir, "state"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(cfgDir, "data"))
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(cfgDir, "cache"))
 	t.Setenv("CAPSULECTL_JSON", "1")
+	t.Setenv("CAPSULECTL_PROFILE", "")
+	t.Setenv("CAPSULECTL_PAGE_LINE", "")
+	t.Setenv("CAPSULECTL_PLUGIN_API", "")
+	t.Setenv("CAPSULECTL_PLUGIN_ROOTS", "")
+	t.Setenv("CAPSULECTL_BIN", "")
+	t.Setenv("CAPSULE_DEAL_CHECK_URL", "")
+	t.Setenv("CAPSULE_DEAL_CHECK_TOKEN", "")
+	t.Setenv("CAPSULECTL_DOH", "off")
 	var fullArgs []string
 	if prof != nil {
 		require.NoError(t, cli.SaveProfile(*prof, false))
@@ -481,9 +589,11 @@ type pg5LogRecordSpec struct {
 }
 
 // pg5AssembleDeterministicBundle seals specs onto an isolated SQLite CLL log
-// under logID using identity (Ed25519 or ML-DSA) and cpKey, cuts a checkpoint
-// at cpAt via cli.CutCheckpointAt (zero wall clock), and returns the decoded
-// Evidence Bundle plus the raw checkpoint statement and per-record capsule IDs.
+// under logID using identity (Ed25519 or ML-DSA) and cpKey, cuts a current-form
+// checkpoint at cpAt via checkpoint.NewRunner with mmr.LeafFormatCLL02 (zero
+// wall clock, identical across deal/go/v0.51.0 and main), and returns the
+// decoded Evidence Bundle plus the raw checkpoint statement and per-record
+// capsule IDs.
 func pg5AssembleDeterministicBundle(
 	t *testing.T,
 	label string,
@@ -635,7 +745,7 @@ func pg5ExtractClaim(report map[string]any, key string) map[string]any {
 	return m
 }
 
-// pg5ParseDirJSON writes dirBytes to a temp file and returns its path.
+// pg5WriteDirFile writes dirBytes to a temp file and returns its path.
 func pg5WriteDirFile(t *testing.T, dirBytes []byte) string {
 	t.Helper()
 	return pg5WriteFile(t, t.TempDir(), "witnesses.json", dirBytes)
@@ -689,7 +799,7 @@ func pg5V0BundleForAudience(
 		exts = map[string]any{}
 		b["extensions"] = exts
 	}
-	exts[DealProfile] = map[string]any{
+	exts["x-deal-v0"] = map[string]any{
 		"audience": audience,
 		"role":     role,
 		"deal_id":  dealID,

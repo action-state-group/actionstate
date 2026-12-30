@@ -5,15 +5,15 @@
       "name": "earlier_form_pass_no_via",
       "claim_jcs": "{\"Findings\":[\"checkpoint_earlier_form\"],\"Status\":\"pass\"}",
       "claim_sha256": "6ff42b4f1bac1592223b62809928bb2b4645d8d1ba73fdb52464f74b293b1c55",
-      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"266657647e0ac4bcdc758e78b930d5a4f0bf4ca1539a7d7c3a4139e025200d61\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1794312060,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-11-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\"}]",
-      "receipts_sha256": "72310a35723d66844ef5f891154da6b0a1d573b98fa9e3e1f4770c99bb0e32ac"
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"266657647e0ac4bcdc758e78b930d5a4f0bf4ca1539a7d7c3a4139e025200d61\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724860,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\"}]",
+      "receipts_sha256": "999e5d1ce81b849980a3b82780828146a7466f8c451b03a9c9ab97a407993c19"
     },
     {
       "name": "earlier_form_pass_via_cadence",
       "claim_jcs": "{\"Findings\":[\"checkpoint_earlier_form\"],\"Status\":\"pass\"}",
       "claim_sha256": "6ff42b4f1bac1592223b62809928bb2b4645d8d1ba73fdb52464f74b293b1c55",
-      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"266657647e0ac4bcdc758e78b930d5a4f0bf4ca1539a7d7c3a4139e025200d61\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1794312060,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-11-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
-      "receipts_sha256": "994edec53bb87e8590a814d98d62ac333a31c4dfe3f12e7c9b809685196197e0"
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"266657647e0ac4bcdc758e78b930d5a4f0bf4ca1539a7d7c3a4139e025200d61\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724860,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "50e7ce76ca4b6544b0cd8fc1b4a39c4b7bd6425564dba9f7f75f7ee52cbc2a61"
     },
     {
       "name": "earlier_form_fail_stranger_no_finding",
@@ -33,8 +33,8 @@
       "name": "current_form_pass_no_earlier_finding",
       "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
       "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
-      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"266657647e0ac4bcdc758e78b930d5a4f0bf4ca1539a7d7c3a4139e025200d61\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1794312060,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-11-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\"}]",
-      "receipts_sha256": "72310a35723d66844ef5f891154da6b0a1d573b98fa9e3e1f4770c99bb0e32ac"
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"266657647e0ac4bcdc758e78b930d5a4f0bf4ca1539a7d7c3a4139e025200d61\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724860,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\"}]",
+      "receipts_sha256": "999e5d1ce81b849980a3b82780828146a7466f8c451b03a9c9ab97a407993c19"
     }
   ]
 }

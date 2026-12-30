@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -12,6 +13,8 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 	"github.com/stretchr/testify/require"
 )
@@ -30,9 +33,10 @@ type pg5VerifyCadenceFixture struct {
 }
 
 type pg5BytesCase struct {
-	Name  string `json:"name"`
-	Hex   string `json:"hex,omitempty"`
-	Error string `json:"error,omitempty"`
+	Name       string `json:"name"`
+	BytesIsNil bool   `json:"bytes_is_nil"`
+	Hex        string `json:"hex,omitempty"`
+	Error      string `json:"error,omitempty"`
 }
 
 type pg5LeafFormatCase struct {
@@ -43,26 +47,28 @@ type pg5LeafFormatCase struct {
 
 type pg5UintCase struct {
 	Name  string `json:"name"`
-	Value uint64 `json:"value,omitempty"`
+	Value uint64 `json:"value"`
 	Error string `json:"error,omitempty"`
 }
 
 type pg5HexListCase struct {
-	Name  string   `json:"name"`
-	Items []string `json:"items,omitempty"`
-	Error string   `json:"error,omitempty"`
+	Name       string   `json:"name"`
+	ItemsIsNil bool     `json:"items_is_nil"`
+	Items      []string `json:"items,omitempty"`
+	Error      string   `json:"error,omitempty"`
 }
 
 type pg5ParsedProofCase struct {
 	Name   string `json:"name"`
-	JCS    string `json:"jcs,omitempty"`
-	SHA256 string `json:"sha256,omitempty"`
+	JCS    string `json:"jcs"`
+	SHA256 string `json:"sha256"`
 	Error  string `json:"error,omitempty"`
 }
 
 type pg5ChainCheckedCase struct {
 	Name            string `json:"name"`
 	Finding         string `json:"finding"`
+	WitnessesIsNil  bool   `json:"witnesses_is_nil"`
 	HasStatement    bool   `json:"has_statement"`
 	StatementSHA256 string `json:"statement_sha256,omitempty"`
 	WitnessesJCS    string `json:"witnesses_jcs,omitempty"`
@@ -71,15 +77,16 @@ type pg5ChainCheckedCase struct {
 type pg5CadenceClaimCase struct {
 	Name           string `json:"name"`
 	Present        bool   `json:"present"`
-	ClaimJCS       string `json:"claim_jcs,omitempty"`
-	ClaimSHA256    string `json:"claim_sha256,omitempty"`
-	ReceiptsJCS    string `json:"receipts_jcs,omitempty"`
-	ReceiptsSHA256 string `json:"receipts_sha256,omitempty"`
+	ReceiptsIsNil  bool   `json:"receipts_is_nil"`
+	ClaimJCS       string `json:"claim_jcs"`
+	ClaimSHA256    string `json:"claim_sha256"`
+	ReceiptsJCS    string `json:"receipts_jcs"`
+	ReceiptsSHA256 string `json:"receipts_sha256"`
 }
 
 type pg5CadenceCLICase struct {
 	Name               string `json:"name"`
-	ExitError          bool   `json:"exit_error"`
+	ExitCode           int    `json:"exit_code"`
 	ErrorText          string `json:"error_text,omitempty"`
 	ReaderWitnessesJCS string `json:"reader_witnesses_jcs,omitempty"`
 	ReaderWitnessesSum string `json:"reader_witnesses_sha256,omitempty"`
@@ -104,11 +111,9 @@ func TestPinnedVerifyCadence(t *testing.T) {
 		{"bad_alphabet_char", "!!!!"},
 	} {
 		got, err := decodeCheckpointCOSE(tc.in)
-		row := pg5BytesCase{Name: tc.name}
+		row := pg5BytesCase{Name: tc.name, BytesIsNil: got == nil, Hex: hex.EncodeToString(got)}
 		if err != nil {
 			row.Error = err.Error()
-		} else {
-			row.Hex = hex.EncodeToString(got)
 		}
 		fix.DecodeCheckpointCOSE = append(fix.DecodeCheckpointCOSE, row)
 	}
@@ -148,11 +153,9 @@ func TestPinnedVerifyCadence(t *testing.T) {
 		{"nil_refused", nil},
 	} {
 		v, err := JSONUint(tc.in)
-		row := pg5UintCase{Name: tc.name}
+		row := pg5UintCase{Name: tc.name, Value: v}
 		if err != nil {
 			row.Error = err.Error()
-		} else {
-			row.Value = v
 		}
 		fix.JSONUint = append(fix.JSONUint, row)
 	}
@@ -169,15 +172,16 @@ func TestPinnedVerifyCadence(t *testing.T) {
 		{"bad_hex_error", []any{"deadbeef", "zz"}},
 	} {
 		got, err := decodeHexList(tc.in)
-		row := pg5HexListCase{Name: tc.name}
-		if err != nil {
-			row.Error = err.Error()
-		} else {
+		row := pg5HexListCase{Name: tc.name, ItemsIsNil: got == nil}
+		if got != nil {
 			items := make([]string, len(got))
 			for i, b := range got {
 				items[i] = hex.EncodeToString(b)
 			}
 			row.Items = items
+		}
+		if err != nil {
+			row.Error = err.Error()
 		}
 		fix.DecodeHexList = append(fix.DecodeHexList, row)
 	}
@@ -204,10 +208,9 @@ func TestPinnedVerifyCadence(t *testing.T) {
 	} {
 		p, err := parseProofJSON(tc.in)
 		row := pg5ParsedProofCase{Name: tc.name}
+		row.JCS, row.SHA256 = pg3JCS(t, p)
 		if err != nil {
 			row.Error = err.Error()
-		} else {
-			row.JCS, row.SHA256 = pg3JCS(t, p)
 		}
 		fix.ParseProofJSON = append(fix.ParseProofJSON, row)
 	}
@@ -235,10 +238,9 @@ func TestPinnedVerifyCadence(t *testing.T) {
 	} {
 		p, err := parseConsistencyJSON(tc.in)
 		row := pg5ParsedProofCase{Name: tc.name}
+		row.JCS, row.SHA256 = pg3JCS(t, p)
 		if err != nil {
 			row.Error = err.Error()
-		} else {
-			row.JCS, row.SHA256 = pg3JCS(t, p)
 		}
 		fix.ParseConsistencyJSON = append(fix.ParseConsistencyJSON, row)
 	}
@@ -255,10 +257,40 @@ func TestPinnedVerifyCadence(t *testing.T) {
 
 	dealLeaf1 := []byte("vc-deal-leaf-1")
 	dealLeaf2 := []byte("vc-deal-leaf-2")
+	dealLeaf3 := []byte("vc-deal-leaf-3")
+	dealLeaf4 := []byte("vc-deal-leaf-4")
 	priorStmt, _, priorSize := pg5SignedCheckpoint(t, dealLog, dealKey, [][]byte{dealLeaf1}, mmr.LeafFormatCLL02, pg5BaseTime)
 	curStmt, curTree, curSize := pg5SignedCheckpoint(t, dealLog, dealKey, [][]byte{dealLeaf1, dealLeaf2}, mmr.LeafFormatCLL02, pg5BaseTime.Add(5*time.Minute))
+	bigStmt, bigTree, bigSize := pg5SignedCheckpoint(t, dealLog, dealKey, [][]byte{dealLeaf1, dealLeaf2, dealLeaf3, dealLeaf4}, mmr.LeafFormatCLL02, pg5BaseTime.Add(6*time.Minute))
 	consProof, err := curTree.ConsistencyProof(priorSize, curSize)
 	require.NoError(t, err)
+	cons3to7, err := bigTree.ConsistencyProof(curSize, bigSize)
+	require.NoError(t, err)
+
+	// Build single-fault checkpoints that keep mmr.VerifyConsistency true while
+	// isolating proof.OldSize != prior.MMRSize and proof.NewSize != deal.MMRSize.
+	signFakeSizeCP := func(refStmt []byte, fakeSize uint64) []byte {
+		rec, pErr := checkpoint.ParseRecord(refStmt)
+		require.NoError(t, pErr)
+		signer, sErr := checkpoint.NewEd25519Signer(dealKey)
+		require.NoError(t, sErr)
+		payload, cErr := (checkpoint.Payload{
+			LogID:     rec.LogID,
+			KeyID:     rec.KeyID,
+			MMRSize:   fakeSize,
+			Root:      rec.Root,
+			Timestamp: rec.Timestamp,
+		}).CanonicalJSON()
+		require.NoError(t, cErr)
+		out, sgErr := signer.SignCheckpoint(t.Context(), payload, rec.NewPeaks, nil, nil)
+		require.NoError(t, sgErr)
+		return out
+	}
+	priorFakeSize1 := signFakeSizeCP(curStmt, 1) // Root is size-3 curRoot, MMRSize claims 1 (< 7)
+	dealFakeSize7 := signFakeSizeCP(curStmt, 7)  // Root is size-3 curRoot, MMRSize claims 7 (> 1)
+
+	partOldSizeMismatch := pg5BuildCadenceChain(t, "part-old-size-mis", bigStmt, priorFakeSize1, &cons3to7, dealKey, dealKey, witKey, pg5WitnessURL, cadLog, mmr.LeafFormatCLL02, false, 1, pg5BaseTime.Add(7*time.Minute))
+	partNewSizeMismatch := pg5BuildCadenceChain(t, "part-new-size-mis", dealFakeSize7, priorStmt, &consProof, dealKey, dealKey, witKey, pg5WitnessURL, cadLog, mmr.LeafFormatCLL02, false, 1, pg5BaseTime.Add(7*time.Minute))
 
 	otherKeyPrior, _, _ := pg5SignedCheckpoint(t, dealLog, otherKey, [][]byte{dealLeaf1}, mmr.LeafFormatCLL02, pg5BaseTime)
 	otherLogPrior, _, _ := pg5SignedCheckpoint(t, otherLog, dealKey, [][]byte{dealLeaf1}, mmr.LeafFormatCLL02, pg5BaseTime)
@@ -324,12 +356,16 @@ func TestPinnedVerifyCadence(t *testing.T) {
 		require.True(t, ok)
 		cp["cose"] = base64.RawURLEncoding.EncodeToString(curStmt)
 	})
-	partBadProof := mutChain(partCLL02.Chain, func(m map[string]any) {
+	partTamperedProof := mutChain(partCLL02.Chain, func(m map[string]any) {
 		e, ok := m["earlier"].(map[string]any)
 		require.True(t, ok)
 		pr, ok := e["consistency_proof"].(map[string]any)
 		require.True(t, ok)
-		pr["old_size"] = json.Number("99")
+		wSteps, ok := pr["witness"].([]any)
+		require.True(t, ok)
+		step0, ok := wSteps[0].([]any)
+		require.True(t, ok)
+		step0[0] = pg3Hex32("tampered-consistency-witness")
 	})
 	wrongLogID := mutChain(allCLL02.Chain, func(m map[string]any) { m["log_id"] = otherLog })
 	wrongSize := mutChain(allCLL02.Chain, func(m map[string]any) { m["size"] = json.Number("999") })
@@ -343,7 +379,12 @@ func TestPinnedVerifyCadence(t *testing.T) {
 	badHexPath := mutChain(allCLL02.Chain, func(m map[string]any) {
 		p, ok := m["path"].([]any)
 		require.True(t, ok)
-		p[0] = "not-32-bytes"
+		p[0] = "not-valid-hex"
+	})
+	shortElementPath := mutChain(allCLL02.Chain, func(m map[string]any) {
+		p, ok := m["path"].([]any)
+		require.True(t, ok)
+		p[0] = "deadbeef"
 	})
 	cadBadCOSE := mutChain(allCLL02.Chain, func(m map[string]any) {
 		in, ok := m["cadence"].(map[string]any)
@@ -397,13 +438,16 @@ func TestPinnedVerifyCadence(t *testing.T) {
 		{"fail_earlier_not_this_deal_diff_key", partDiffKey, curStmt},
 		{"fail_earlier_not_this_deal_diff_log", partDiffLog, curStmt},
 		{"fail_earlier_not_this_deal_same_size", partSameSize, curStmt},
-		{"fail_earlier_not_a_prefix", partBadProof, curStmt},
+		{"fail_earlier_proof_old_size_mismatch", partOldSizeMismatch.Chain, bigStmt},
+		{"fail_earlier_proof_new_size_mismatch", partNewSizeMismatch.Chain, dealFakeSize7},
+		{"fail_earlier_consistency_proof_tampered", partTamperedProof, curStmt},
 		{"fail_leaf_wrong_log_id", wrongLogID, curStmt},
 		{"fail_leaf_wrong_size", wrongSize, curStmt},
 		{"fail_leaf_index_out_of_range", indexOutOfRange, curStmt},
 		{"fail_leaf_empty_salt", emptySalt, curStmt},
 		{"fail_path_wrong_length", shortPath, curStmt},
 		{"fail_path_bad_hex", badHexPath, curStmt},
+		{"fail_path_wrong_element_size", shortElementPath, curStmt},
 		{"fail_cadence_checkpoint_malformed", cadBadCOSE, curStmt},
 		{"fail_cadence_checkpoint_signature_invalid", cadBadSig, curStmt},
 		{"fail_cadence_signer_differs", diffSigner.Chain, curStmt},
@@ -414,15 +458,14 @@ func TestPinnedVerifyCadence(t *testing.T) {
 	} {
 		wits, cStmt, finding := cadenceChainChecked(tc.chain, tc.stmt)
 		row := pg5ChainCheckedCase{
-			Name:         tc.name,
-			Finding:      finding,
-			HasStatement: cStmt != nil,
+			Name:           tc.name,
+			Finding:        finding,
+			WitnessesIsNil: wits == nil,
+			HasStatement:   cStmt != nil,
 		}
 		if cStmt != nil {
-			row.StatementSHA256 = pg3Hex32("stmt:" + hex.EncodeToString(cStmt))
-			// Pin exact SHA-256 of the raw COSE statement bytes.
-			jcs, _ := pg3JCS(t, base64.RawURLEncoding.EncodeToString(cStmt))
-			_, row.StatementSHA256 = pg3RawJCS(t, []byte(jcs))
+			sum := sha256.Sum256(cStmt)
+			row.StatementSHA256 = hex.EncodeToString(sum[:])
 		}
 		if wits != nil {
 			row.WitnessesJCS, _ = pg3JCS(t, wits)
@@ -434,10 +477,10 @@ func TestPinnedVerifyCadence(t *testing.T) {
 	dirTrusted, dirBytes := pg5WitnessDirectory(t, pg5WitnessRow{Name: "w1", Endpoint: pg5WitnessURL, Key: witKey})
 	dirWrongKey, _ := pg5WitnessDirectory(t, pg5WitnessRow{Name: "w1", Endpoint: pg5WitnessURL, Key: strangerWit})
 	wrapParentExt := func(ch map[string]any) map[string]any {
-		return map[string]any{"extensions": map[string]any{DealParentWitnessExtension: pg5ParentWitnessBlock(t, ch)}}
+		return map[string]any{"extensions": map[string]any{"parent-log-witness/v1": pg5ParentWitnessBlock(t, ch)}}
 	}
 	wrapLegacyExt := func(ch map[string]any) map[string]any {
-		return map[string]any{"extensions": map[string]any{DealCadenceExtension: ch}}
+		return map[string]any{"extensions": map[string]any{"x-cadence-witness/v0": ch}}
 	}
 
 	for _, tc := range []struct {
@@ -460,17 +503,21 @@ func TestPinnedVerifyCadence(t *testing.T) {
 	} {
 		claim, receipts, present := cadenceClaim(tc.value, tc.stmt, tc.dir)
 		require.Equal(t, tc.wantPresent, present, tc.name)
-		row := pg5CadenceClaimCase{Name: tc.name, Present: present}
 		if present {
 			require.Equal(t, tc.wantStatus, claim.Status, tc.name+": %v", claim.Findings)
-			row.ClaimJCS, row.ClaimSHA256 = pg3JCS(t, claim)
-			row.ReceiptsJCS, row.ReceiptsSHA256 = pg3JCS(t, receipts)
 		}
+		row := pg5CadenceClaimCase{
+			Name:          tc.name,
+			Present:       present,
+			ReceiptsIsNil: receipts == nil,
+		}
+		row.ClaimJCS, row.ClaimSHA256 = pg3JCS(t, claim)
+		row.ReceiptsJCS, row.ReceiptsSHA256 = pg3JCS(t, receipts)
 		fix.CadenceClaim = append(fix.CadenceClaim, row)
 	}
 
-	// 9. Real CLI `deal verify --bundle` pinning ONLY exit, refusal text, and
-	// reader_witnesses (cadenceClaim output) — NOT the whole report!
+	// 9. Real CLI `deal verify --bundle` pinning exit code, refusal text, and
+	// reader_witnesses (cadenceClaim output), not the whole report.
 	signerKey := pg3Ed25519Key("vc-cli-signer")
 	cliBundle, cliDealStmt, _ := pg5V0BundleForAudience(
 		t, "vc-cli", pg5DealA, dealRoleBuyer, dealprofile.AudienceKeep,
@@ -483,12 +530,12 @@ func TestPinnedVerifyCadence(t *testing.T) {
 	cliValid := pg5CloneMap(t, cliBundle)
 	vExts, ok := cliValid["extensions"].(map[string]any)
 	require.True(t, ok)
-	vExts[DealParentWitnessExtension] = pg5ParentWitnessBlock(t, cliChain.Chain)
+	vExts["parent-log-witness/v1"] = pg5ParentWitnessBlock(t, cliChain.Chain)
 
 	cliTampered := pg5CloneMap(t, cliValid)
 	tExts, ok := cliTampered["extensions"].(map[string]any)
 	require.True(t, ok)
-	tChain, ok := tExts[DealParentWitnessExtension].(map[string]any)
+	tChain, ok := tExts["parent-log-witness/v1"].(map[string]any)
 	require.True(t, ok)
 	tPath, ok := tChain["path"].([]any)
 	require.True(t, ok)
@@ -502,15 +549,16 @@ func TestPinnedVerifyCadence(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		args       []string
-		wantErr    bool
+		wantExit   int
 		wantStatus string
 	}{
-		{"cli_valid_with_directory", []string{"verify", "--bundle", validPath, "--witness-directory", dirFile}, false, "pass"},
-		{"cli_valid_without_directory", []string{"verify", "--bundle", validPath}, false, "withheld"},
-		{"cli_tampered_chain_fails", []string{"verify", "--bundle", tamperedPathFile, "--witness-directory", dirFile}, true, "fail"},
+		{"cli_valid_with_directory", []string{"verify", "--bundle", validPath, "--witness-directory", dirFile}, 0, "pass"},
+		{"cli_valid_without_directory", []string{"verify", "--bundle", validPath}, 0, "withheld"},
+		{"cli_tampered_chain_fails", []string{"verify", "--bundle", tamperedPathFile, "--witness-directory", dirFile}, 1, "fail"},
 	} {
 		out, _, runErr := pg5RunVerifyCLI(t, nil, tc.args...)
-		require.Equal(t, tc.wantErr, runErr != nil, tc.name+": %v", runErr)
+		exitCode := cli.ExitCode(runErr)
+		require.Equal(t, tc.wantExit, exitCode, tc.name+": %v", runErr)
 		report := pg5DecodeJSON(t, []byte(out))
 		rw := pg5ExtractClaim(report, "reader_witnesses")
 		require.NotNil(t, rw, tc.name+": expected reader_witnesses")
@@ -518,7 +566,7 @@ func TestPinnedVerifyCadence(t *testing.T) {
 		rwJCS, rwSum := pg3JCS(t, rw)
 		row := pg5CadenceCLICase{
 			Name:               tc.name,
-			ExitError:          runErr != nil,
+			ExitCode:           exitCode,
 			ReaderWitnessesJCS: rwJCS,
 			ReaderWitnessesSum: rwSum,
 		}
