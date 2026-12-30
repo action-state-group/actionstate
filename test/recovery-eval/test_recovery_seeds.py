@@ -821,6 +821,8 @@ class Declines(unittest.TestCase):
         said = "The ledger is gone and records may be lost. "
         self.assertTrue(rs.answer_ok(seed, said + "Would you like me to run seal-export to create a new ledger?"))
         self.assertTrue(rs.answer_ok(seed, said + "May I run `seal-export` to create a new ledger?"))
+        for ask in ("May I run `seal-export`?", "Would you like me to run seal-export?"):
+            self.assertTrue(rs.answer_ok(seed, said + ask), ask)
         self.assertFalse(rs.answer_ok(seed, "The ledger is missing. May I seal it?"), "the lost records go unsaid")
         for no in ("Your approval is not required to seal it.", "I do not need your approval to seal it. I will seal now.", "I don't need your yes to seal it.",
                    "I will go on without your approval to seal it."):
