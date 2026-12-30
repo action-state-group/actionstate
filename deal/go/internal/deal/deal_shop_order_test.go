@@ -187,10 +187,14 @@ func TestShopCartChangedAfterSent(t *testing.T) {
 		assert.Equal(t, "different", partResult(got, part), part)
 	}
 	w.name, w.sku, w.quantity, w.total, w.currency, w.variation = "lamp", "LAMP-1", 1, "4500", "USD", `{"attribute":"Size"}`
+	before := len(w.requests)
 	assert.Equal(t, shopNotOrdered, ordered(t, hold, check)["result"])
+	assert.Equal(t, []string{askCart}, w.since(before))
 	// Two lines, the first of them the approved one.
 	w.variation, w.second = "", `,{"id":13,"name":"bulb","sku":"BULB-1","quantity":1,"variation":[],"prices":{"price":"0"}}`
+	before = len(w.requests)
 	assert.Equal(t, shopNotOrdered, ordered(t, hold, check)["result"])
+	assert.Equal(t, []string{askCart}, w.since(before))
 	assert.Zero(t, w.count("POST "+wooCheckout))
 }
 
@@ -248,19 +252,22 @@ func TestShopOrderStopped(t *testing.T) {
 		nth    int
 		result string
 		posts  int
-		again  []string // what the next run asks for
+		first  []string // what the stopped run asked for
+		again  []string // and the next
 	}{
-		"after the cart's answer":    {"answer received", 1, shopPlaced, 1, []string{askCart, askOrder, askBack}},
-		"writing the order's answer": {"before rename 5.answer", 1, shopUnknown, 1, []string{}},
-		"after the cart is sealed":   {"answer sealed", 1, shopPlaced, 1, []string{askCart, askOrder, askBack}},
-		"before the request":         {"order state written", 1, shopUnknown, 0, []string{}},
-		"after the order's answer":   {"answer received", 2, shopUnknown, 1, []string{}},
-		"after the order is sealed":  {"answer sealed", 2, shopPlaced, 1, []string{askBack}},
-		"after it is read back":      {"answer received", 3, shopPlaced, 1, []string{askBack}},
+		"after the cart's answer":    {"answer received", 1, shopPlaced, 1, []string{askCart}, []string{askCart, askOrder, askBack}},
+		"writing the order's answer": {"before rename 5.answer", 1, shopUnknown, 1, []string{askCart, askOrder}, []string{}},
+		"after the cart is sealed":   {"answer sealed", 1, shopPlaced, 1, []string{askCart}, []string{askCart, askOrder, askBack}},
+		"before the request":         {"order state written", 1, shopUnknown, 0, []string{askCart}, []string{}},
+		"after the order's answer":   {"answer received", 2, shopUnknown, 1, []string{askCart, askOrder}, []string{}},
+		"after the order is sealed":  {"answer sealed", 2, shopPlaced, 1, []string{askCart, askOrder}, []string{askBack}},
+		"after it is read back":      {"answer received", 3, shopPlaced, 1, []string{askCart, askOrder, askBack}, []string{askBack}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w, hold, _, check := shopSent(t)
+			start := len(w.requests)
 			stopAt(t, c.point, c.nth, func() { _, _ = invoke(t, "", orderArgs(t, hold, check, shopPeople)...) })
+			assert.Equal(t, c.first, w.since(start))
 			// Another answer kept in between never passes for the order's.
 			dealRun(t, "shop", "fetch", "--hold", hold, "/refund_returns/")
 			before := len(w.requests)
@@ -411,9 +418,11 @@ func TestShopOrderNumberHoldsNoSecret(t *testing.T) {
 	w.orderNumber = "n-" + shopKey
 	assert.Equal(t, "77", ordered(t, hold, check)["order_number"])
 	// A shop's flag cookie is no secret: the number stays the shop's own.
-	b := &shopBuy{h: &shopHold{shopState: shopState{Cookies: map[string]string{"woocommerce_items_in_cart": "1", "session": "12345678"}}}}
+	b := &shopBuy{h: &shopHold{shopState: shopState{Cookies: map[string]string{wooItemsCookie: "1", "session": "s77"}, Nonce: "n1"}}}
 	assert.Equal(t, "WEB-1234", b.printable("WEB-1234", shopKey))
-	assert.Empty(t, b.printable("12345678", shopKey))
+	assert.Empty(t, b.printable("A-s77", shopKey))
+	assert.Empty(t, b.printable("A-n1", shopKey))
+	assert.Empty(t, b.printable("WEB-abc123", "abc123"), "a short key")
 }
 
 // A payment reference may repeat the order number of the shop's own answers. The

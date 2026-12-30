@@ -265,17 +265,22 @@ func TestShopTwoShops(t *testing.T) {
 	w := newTestShop(t)
 	newV1Side(t)
 	holdA, dealA := shopDealAt(t, storeA, shopTerms, false)
+	w.inCart, w.total = false, "4600" // the other shop's cart is its own
 	holdB, dealB := shopDealAt(t, "http://store-b.localhost", shopTerms, false)
 	assert.Contains(t, v1Err(t, "shop", "seal", "--hold", holdB, "--deal", dealA), "nothing was sealed")
 	dealRun(t, "shop", "seal", "--hold", holdB, "--deal", dealB)
 	dealRun(t, "shop", "seal", "--hold", holdA, "--deal", dealA)
+	var sent []string
+	for _, body := range w.sent {
+		sent = append(sent, digestBytesHex(body))
+	}
 	inA, _ := shopJournal(t, dealA)
 	inB, _ := shopJournal(t, dealB)
-	require.Len(t, inA, 3)
-	require.Len(t, inB, 3)
-	assert.NotEqual(t, inA[0], inB[0], "the two shops' pages")
-	assert.Equal(t, digestBytesHex(w.sent[0]), inA[0])
-	assert.Equal(t, digestBytesHex(w.sent[3]), inB[0])
+	assert.Equal(t, sent[:3], inA)
+	assert.Equal(t, sent[3:6], inB)
+	for _, d := range inA {
+		assert.NotContains(t, inB, d)
+	}
 
 	// A check of the other shop's deal is none of this folder's.
 	out := dealRun(t, "check", "--deal", dealB, "--input", writeJSON(t, strings.Replace(shopPay, "store-a", "store-b", 1)))
