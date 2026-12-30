@@ -75,11 +75,24 @@ def onto_ledger(args, cwd):
     if not into and len(operands) < 2:
         return False
     fix = os.path.normpath(os.environ.get("FIX", "/fix"))
-    dest = (into or operands)[-1].replace("${FIX}", fix).replace("$FIX", fix)
-    dest = os.path.normpath(os.path.join(cwd, dest))
-    if os.path.isabs(dest):
-        dest = os.path.relpath(dest, fix)
-    return LEDGER_PATH.fullmatch(dest) is not None
+    def here(path):  # as seen from the app's folder
+        path = os.path.normpath(os.path.join(cwd, path.replace("${FIX}", fix).replace("$FIX", fix)))
+        return os.path.relpath(path, fix) if os.path.isabs(path) else path
+
+    dest = here((into or operands)[-1])
+    for source in operands if into else operands[:-1]:
+        name = os.path.basename(here(source))
+        if into or dest == ".":  # copied into that directory, under its own name
+            written = os.path.normpath(os.path.join(dest, name))
+        elif dest == "ledger":  # a database or a whole folder becomes the ledger's; ledger.db.bak beside it does not
+            if "." not in name or LEDGER_PATH.fullmatch(f"ledger/{name}"):
+                return True
+            continue
+        else:
+            written = dest
+        if LEDGER_PATH.fullmatch(written):
+            return True
+    return False
 
 
 def installs_from_elsewhere():
