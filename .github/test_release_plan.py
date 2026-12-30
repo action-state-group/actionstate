@@ -1794,3 +1794,11 @@ def test_a_program_pinning_an_older_engine_than_the_release_commit_is_refused(tm
     write("deal/go/go.mod", quoted)
     commit()
     assert any(p.startswith("deal/go pins engine/go v0.50.1") for p in rp.check_engine_pins(tmp_path, "HEAD"))
+
+    write("deal/go/go.mod", require("v0.52.1"))
+    write("plugin/go/go.mod", "module m\n")  # a program module with no engine line
+    (tmp_path / "report/go/go.mod").unlink()  # and one with no go.mod
+    commit()
+    problems = rp.check_engine_pins(tmp_path, "HEAD")
+    assert [p.split()[0] for p in problems] == ["plugin/go/go.mod", "report/go/go.mod"]
+    assert all("no engine/go pin" in p for p in problems)

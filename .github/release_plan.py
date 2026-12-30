@@ -1141,21 +1141,21 @@ def check_engine_pins(repo: Path, commit: str) -> list[str]:
         return {line.split("\t", 1)[1]: line.split()[2] for line in listing.stdout.split("\0") if line}
 
     released = tree(commit)
+    if released is None:  # a tree without the engine module (a test's) ships no program built with it
+        return []
     problems = []
     pins = {}
     for module in ENGINE_PROGRAM_MODULES:
         gomod = release.git(repo, "show", f"{commit}:{module}/go.mod")
-        if gomod.returncode != 0:
-            continue
         # Go also reads a quoted module path.
-        pin = {required.strip('"'): at for required, at in go_requires(gomod.stdout)}.get(engine)
+        requires = go_requires(gomod.stdout) if gomod.returncode == 0 else []
+        pin = {required.strip('"'): at for required, at in requires}.get(engine)
         if pin is None:
-            if engine in gomod.stdout:
-                problems.append(f"{module}/go.mod names engine/go, but its required version cannot be read")
+            problems.append(f"{module}/go.mod at {commit[:12]} has no engine/go pin that can be read")
             continue
         pins[module] = pin
         tagged = tree(f"refs/tags/engine/go/{pin}")
-        if tagged is None or released is None:
+        if tagged is None:
             problems.append(f"{module} pins engine/go {pin}: cannot read engine/go at that tag and at {commit[:12]}")
             continue
         differs = release_set_cut.engine_differences(tagged, released)
