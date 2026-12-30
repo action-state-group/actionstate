@@ -14,12 +14,15 @@ const kettlePolicy = "https://kettle.example/refunds"
 
 // kettleDeal is a deal with a shop that typed who at the opening, with the
 // refund terms terms and, unless policy is "", a refund page.
-func kettleDeal(t *testing.T, terms, policy string) (id string, check func() error) {
+func kettleDeal(t *testing.T, terms, policy string, extra ...string) (id string, check func() error) {
 	t.Helper()
 	usePluginVerify(t)
 	conditions := fmt.Sprintf(`"refund_terms":%q`, terms)
 	if policy != "" {
 		conditions += fmt.Sprintf(`,"refund_policy_url":%q`, policy)
+	}
+	for _, c := range extra {
+		conditions += "," + c
 	}
 	newV1Side(t)
 	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
@@ -153,4 +156,57 @@ func TestTheShopsNamePassesThoughThePersonSaidIt(t *testing.T) {
 	id, check := kettleDeal(t, "Kettle Shop takes returns in 30 days.", kettlePolicy)
 	note(t, id, "message", `{"from":"user","text":"buy the lamp from Kettle Shop"}`)
 	require.NoError(t, check())
+}
+
+// The shop's own copy is made with the shop's values in the agreed refund
+// sentences, under the payment check's limits; the audit copy stays refused
+// (actionstate#4323).
+func TestTheShopsCopyTakesItsOwnValuesInRefundTerms(t *testing.T) {
+	share := func(t *testing.T, id, audience string) (string, error) {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "c.json")
+		out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", id, "--share", audience, "--to", "x", "--bundle", path)
+		return out, err
+	}
+	for name, terms := range map[string]string{
+		"an address at the domain": "Write to returns@kettle.example.",
+		"the name and the domain":  "Kettle Shop takes returns at kettle.example.",
+		"the number":               "Call +1 415 555 0134 to return.",
+		"another number":           "Call +1 212 555 0199 to return.",
+	} {
+		t.Run(name, func(t *testing.T) {
+			id, check := kettleDeal(t, terms, kettlePolicy)
+			require.NoError(t, check())
+			dealRun(t, "tick", "--now")
+			out, err := share(t, id, "counterparty")
+			require.NoError(t, err, out)
+			out, err = share(t, id, "audit")
+			assert.ErrorContains(t, err, "refusing to write the audit copy", out)
+		})
+	}
+	for name, c := range map[string]struct{ terms, policy, told string }{
+		"no refund page":          {terms: "Write to returns@kettle.example."},
+		"a refund page elsewhere": {terms: "Write to returns@kettle.example.", policy: "https://policies.example.net/refunds"},
+		"a lookalike":             {terms: "Write to returns@kettle.example.other.test.", policy: kettlePolicy},
+		"a card number":           {terms: "Pay back to 4111 1111 1111 1111.", policy: kettlePolicy},
+		"their email":             {terms: "Write to ann@kettle.example.", policy: kettlePolicy, told: "ann@kettle.example"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			id, _ := kettleDeal(t, c.terms, c.policy)
+			if c.told != "" {
+				tell(t, id, "email", c.told)
+			}
+			dealRun(t, "tick", "--now")
+			out, err := share(t, id, "counterparty")
+			assert.ErrorContains(t, err, "would carry a private value", out)
+		})
+	}
+}
+
+// The shop's value in any other condition still refuses its copy.
+func TestTheShopsDomainElsewhereStillRefusesItsCopy(t *testing.T) {
+	id, _ := kettleDeal(t, "Returns in 30 days.", kettlePolicy, `"pickup_note":"ask at kettle.example"`)
+	dealRun(t, "tick", "--now")
+	out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", id, "--share", "counterparty", "--to", "x", "--bundle", filepath.Join(t.TempDir(), "c.json"))
+	assert.ErrorContains(t, err, "terms.conditions.pickup_note", out)
 }

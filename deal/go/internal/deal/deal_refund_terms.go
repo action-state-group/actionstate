@@ -13,6 +13,7 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 )
 
@@ -318,6 +319,43 @@ func shopRefundTerms(payload []byte, events []sealedEvent, ev dealEvent) (cut []
 	}
 	cut, err = canonical.JCS(doc)
 	return cut, true, own, err
+}
+
+// cutPhones is text without its phone numbers, which the copy's gate refuses
+// whoever's they are. It is used on sentences that hold none of the person's
+// own; a run that reads as a card number, or is too long for a phone, stays.
+func cutPhones(text string) string {
+	return termsPhone.ReplaceAllStringFunc(text, func(m string) string {
+		if termsDate.MatchString(m) || len(digitsOf(m)) > 15 || gateCardNumber([]byte(m)) {
+			return m
+		}
+		return "-"
+	})
+}
+
+// v1WithoutShopTerms is the counterparty's copy as the share gate reads it:
+// the shop's own values are cut from the agreed offer's refund sentences, as
+// in a payment check. Where those sentences hold one of the person's own,
+// nothing is cut. The file written is the copy as it is.
+func v1WithoutShopTerms(data []byte, book xdealv1.ReportBook, events []sealedEvent) []byte {
+	prop, ok := v1AgreedOffer(book)
+	domain := onlyDomain(events)
+	if !ok || ownOrigin(prop.Terms.Conditions[refundPolicyCondition], domain) == "" {
+		return data
+	}
+	text := prop.Terms.Conditions[refundTermsCondition]
+	held := heldByThePerson(events, dealEvent{})
+	if text == "" || len(held.ownValuesIn(text)) > 0 {
+		return data
+	}
+	return v1EditOfferTerms(data, func(terms map[string]any) bool { //nolint:antislop // v1EditOfferTerms edits the signed offer as a document
+		conditions, _ := terms["conditions"].(map[string]any)
+		if v, _ := conditions[refundTermsCondition].(string); v != text {
+			return false
+		}
+		conditions[refundTermsCondition] = cutPhones(cutShopValues(text, domain, legWho(events), held))
+		return true
+	})
 }
 
 // checkOwnValues refuses a record whose refund sentences hold the person's own
