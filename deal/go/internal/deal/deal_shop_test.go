@@ -520,3 +520,13 @@ func TestShopSealNeedsTheIntentAndTheBytes(t *testing.T) {
 	assert.False(t, shopSealed(note(&dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Digest: a.SHA256}), a))
 	assert.True(t, shopSealed(note(&dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Digest: a.SHA256, Object: a.body}), a))
 }
+
+// With a store per seller on, an address to read is not looked up as an offer.
+func TestShopFetchWithSellersOn(t *testing.T) {
+	w := newTestShop(t)
+	newV1Side(t)
+	dealRun(t, "seller", "on")
+	hold := shopOpened(t, storeA)
+	assert.Equal(t, false, dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")["sealed"])
+	assert.Equal(t, []string{"GET /product/lamp/"}, w.since(0))
+}
