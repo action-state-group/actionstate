@@ -760,7 +760,8 @@ func itemsIn(text string) (items []merchantEmailItem, unclear bool) {
 		}
 		items = append(items, merchantEmailItem{Text: name, Quantity: q})
 	}
-	return items, unclear
+	// The two forms together: more lines than are read of either is not added up.
+	return items, unclear || len(items) > maxItemLines
 }
 
 // partBytes is a part's body with its transfer encoding undone, as far as it

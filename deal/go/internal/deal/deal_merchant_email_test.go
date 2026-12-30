@@ -1762,7 +1762,8 @@ func TestMoreLinesThanAreReadAreNotAddedUp(t *testing.T) {
 		"row 21 repeats a row": attachedMessage(textPart("plain", widgetLines(20)+"Widget 1 qty 1")),
 		"copies differ at row 21": attachedMessage(textPart("plain", widgetLines(20)+"Gadget qty 1"),
 			attachedPart("plain", widgetLines(20)+"Gadget qty 7")),
-		"21 lines of the other form": attachedMessage(textPart("plain", strings.Repeat("1 x Widget\r\n", 21))),
+		"21 lines of the other form":                attachedMessage(textPart("plain", strings.Repeat("1 x Widget\r\n", 21))),
+		"20 lines of one form and one of the other": attachedMessage(textPart("plain", widgetLines(20)+"1 x Gadget")),
 	} {
 		assert.Zero(t, quantityRead(raw), name)
 	}
