@@ -539,6 +539,15 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		same := w.Line("card.why.terms_not_compared", cli.V{"what": agreedWords(bankAccountCondition)})
 		ask.Why = slices.DeleteFunc(ask.Why, func(why string) bool { return why == same })
 	}
+	// Where only the ending was agreed, the card cannot tell that anything
+	// changed, so it does not say so unless another term did.
+	unknown := a.change == accountFullNumber
+	if unknown && !slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+		return d.Rule == "terms_changed" && d.Field != "conditions."+bankAccountCondition
+	}) {
+		changed := w.Line("card.why.terms_changed", nil)
+		ask.Why = slices.DeleteFunc(ask.Why, func(why string) bool { return why == changed })
+	}
 	join := func(more ...string) { ask.Question = strings.Join(append(lines, more...), "\n") }
 	switch {
 	case !slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" }):
@@ -566,7 +575,9 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 	}
 	ask.Question = strings.Join(append(lines, w.Line("card.account.call", cli.V{"payee": payee}), question), "\n")
 	ask.Facts = leadFacts(ask.Facts, item)
-	ask.Next = strings.TrimSpace(ask.Next + " " + w.Line("card.account.replaces", nil))
+	if !unknown {
+		ask.Next = strings.TrimSpace(ask.Next + " " + w.Line("card.account.replaces", nil))
+	}
 }
 
 // leadFacts is facts with what is bought, and from whom, ahead of it.

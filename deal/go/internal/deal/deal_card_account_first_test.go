@@ -57,7 +57,15 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 				assert.True(t, strings.HasPrefix(ask.Question, c.lines+"\nBefore you pay, call "), ask.Question)
 				assert.True(t, strings.HasSuffix(ask.Question, " on a number you already had. Do not use a number from this invoice or from the message it came with.\n"+c.question), ask.Question)
 				assert.True(t, strings.HasPrefix(ask.Facts, "lamp · "), ask.Facts)
-				assert.True(t, strings.HasSuffix(ask.Next, "If you pay, this account replaces the agreed one for this order."), ask.Next)
+				// Where only the ending was agreed, nothing is known to have
+				// changed (the other cases say both).
+				if c.was == "ending 6819" {
+					assert.NotContains(t, ask.Next, "replaces the agreed one")
+					assert.NotContains(t, strings.Join(ask.Why, " "), "terms changed")
+				} else {
+					assert.True(t, strings.HasSuffix(ask.Next, "If you pay, this account replaces the agreed one for this order."), ask.Next)
+					assert.Contains(t, strings.Join(ask.Why, " "), "the terms changed since you agreed")
+				}
 				assert.NotContains(t, ask.Terms, "account")
 				assert.NotContains(t, ask.GoodToKnow, "account", "not said as the agent's pick")
 				require.Len(t, ask.Options, 2)
@@ -66,6 +74,12 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("only the ending was agreed and another term changed", func(t *testing.T) {
+		dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "ending 6819", "gift_wrap": "yes"}`)).dealID
+		check := dealRun(t, "check", "--deal", dealID, "--input", pay(t, "bank_transfer", `"`+agreed+`","gift_wrap":"no"`))
+		assert.Contains(t, strings.Join(card(t, check).Why, " "), "the terms changed since you agreed")
+	})
 
 	t.Run("a payment that states no amount", func(t *testing.T) {
 		dealID := deal(t, agreed)
