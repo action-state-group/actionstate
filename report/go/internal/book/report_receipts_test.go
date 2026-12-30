@@ -15,6 +15,7 @@ import (
 	"time"
 
 	viewerreceipt "github.com/action-state-group/actionstate/report/viewer/go/receipt"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -39,6 +40,21 @@ func settlementExchange(t *testing.T) string {
 	return root.Root
 }
 
+// dealExchangeBundle is a Result whose claim d1:: cites the id dealReceipt is
+// rooted at, the exchange that receipt names (and the book's own exchange
+// record).
+const dealExchangeBundle = "testdata/deal-exchange/bundle.json"
+
+// dealExchange is that id.
+func dealExchange(t *testing.T) string {
+	t.Helper()
+	var root struct {
+		Root string `json:"root"`
+	}
+	require.NoError(t, json.Unmarshal(mustRead(t, dealReceipt), &root))
+	return root.Root
+}
+
 // receiptsFile writes a --receipts file of entries and returns its path.
 func receiptsFile(t *testing.T, entries any) string {
 	t.Helper()
@@ -49,7 +65,8 @@ func receiptsFile(t *testing.T, entries any) string {
 	return path
 }
 
-// buildSettlement runs `report build` on the settlement bundle with args and
+// buildSettlement runs `report build` on a settlement bundle (one of
+// settlementDir's, or dealExchangeBundle) with args and
 // returns the page and the command's output.
 func buildSettlement(t *testing.T, bundle string, args ...string) ([]byte, string, error) {
 	t.Helper()
@@ -58,7 +75,10 @@ func buildSettlement(t *testing.T, bundle string, args ...string) ([]byte, strin
 	// launched the book plugin.
 	t.Setenv("CAPSULECTL_BIN", filepath.Join(installedCapsulectl(t), "capsulectl"))
 	out := filepath.Join(t.TempDir(), "page.html")
-	full := []string{"report", "build", "--bundle", filepath.Join(settlementDir, bundle), "--card", "settlement", "--out", out}
+	if bundle != dealExchangeBundle {
+		bundle = filepath.Join(settlementDir, bundle)
+	}
+	full := []string{"report", "build", "--bundle", bundle, "--card", "settlement", "--out", out}
 	output, err := invoke(t, "", append(full, args...)...)
 	if err != nil {
 		return nil, output, err
@@ -81,7 +101,7 @@ func TestACarriedDealReceiptReachesTheSettlementPage(t *testing.T) {
 	// The bundle is written as an object in the file; the page carries its
 	// text as written.
 	var object json.RawMessage = receipt
-	page, _, err := buildSettlement(t, "bundle.json", "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "receipt": object}}))
+	page, _, err := buildSettlement(t, dealExchangeBundle, "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": dealExchange(t), "receipt": object}}))
 	require.NoError(t, err)
 	receipts, ok := pageOptions(t, page)["receipts"].(map[string]any)
 	require.True(t, ok)
@@ -112,7 +132,7 @@ func TestACarriedDealReceiptReachesTheSettlementPage(t *testing.T) {
 	text, err := json.Marshal(string(receipt))
 	require.NoError(t, err)
 	var asString json.RawMessage = text
-	again, _, err := buildSettlement(t, "bundle.json", "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "receipt": asString}}))
+	again, _, err := buildSettlement(t, dealExchangeBundle, "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": dealExchange(t), "receipt": asString}}))
 	require.NoError(t, err)
 	assert.Equal(t, string(receipts["d1"].(string)), pageOptions(t, again)["receipts"].(map[string]any)["d1"])
 }
@@ -130,10 +150,48 @@ func TestAReceiptWhoseDealSectionFailsIsRefused(t *testing.T) {
 	report, _ := input["report"].(map[string]any)
 	require.NotNil(t, report, "the fixture carries a sealed standalone report")
 	report["did_line"] = "A line nobody sealed."
-	_, out, err := buildSettlement(t, "bundle.json", "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "receipt": bundle}}))
+	_, out, err := buildSettlement(t, dealExchangeBundle, "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": dealExchange(t), "receipt": bundle}}))
 	require.Error(t, err)
 	assert.Contains(t, out+err.Error(), "deal verify --bundle calls it INVALID")
 	assert.Contains(t, out+err.Error(), "sealed_report_unverified")
+}
+
+// A copy that names no exchange is left off the page: the page is written,
+// the summary names the deal and says why, and the command exits 11. The
+// command the sentence names passes on that same copy, for every kind of
+// copy here.
+func TestACopyThatNamesNoExchangeExitsCheckedInPart(t *testing.T) {
+	const presentation = "../../../../plugin/go/testdata/presentation/"
+	for _, copyPath := range []string{
+		dealReceipt,
+		presentation + "7-receipt-declared-rules/bundle.json",
+		presentation + "8-seller-buyer-copy/bundle.json",
+		presentation + "9-seller-later-evidence/bundle.json",
+		"../../testdata/viewer-receipts/seller-keep.bundle.json",
+	} {
+		t.Run(filepath.Base(filepath.Dir(copyPath))+"/"+filepath.Base(copyPath), func(t *testing.T) {
+			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+			capsulectl := filepath.Join(installedCapsulectl(t), "capsulectl")
+			t.Setenv("CAPSULECTL_BIN", capsulectl)
+			entry := []map[string]any{{"exchange_capsule_id": settlementExchange(t), "receipt": json.RawMessage(mustRead(t, copyPath))}}
+			page := filepath.Join(t.TempDir(), "page.html")
+			stdout, stderr, err := invokeSplit(t, "report", "build", "--bundle", filepath.Join(settlementDir, "bundle.json"), "--card", "settlement", "--out", page,
+				"--receipts", receiptsFile(t, entry), "--require-receipt-state")
+			require.Error(t, err)
+			assert.Equal(t, 11, cli.ExitCode(err), err.Error())
+			const sentence = "this older receipt cannot be carried in a report; saved to a file, it still verifies by itself with `capsulectl deal verify --bundle FILE`"
+			assert.Contains(t, stderr, "Receipt not carried for deal d1 (claims[0]), exchange "+settlementExchange(t)+": "+sentence+".")
+			var result reportBuildResult
+			require.NoError(t, json.Unmarshal([]byte(stdout), &result))
+			assert.Equal(t, "written", result.Page)
+			require.Len(t, result.ReceiptsNotCarried, 1)
+			assert.Equal(t, sentence, result.ReceiptsNotCarried[0].Reason)
+			assert.Equal(t, map[string]any{}, pageOptions(t, mustRead(t, page))["receipts"])
+			out, err := exec.Command(capsulectl, "deal", "verify", "--bundle", copyPath).CombinedOutput()
+			require.NoError(t, err, string(out))
+			assert.Contains(t, string(out), `"verdict":"VALID"`)
+		})
+	}
 }
 
 // Without the deal plugin's verify (here a capsulectl that does not exist),
@@ -242,7 +300,7 @@ func TestWithoutReceiptsThePageCarriesNone(t *testing.T) {
 
 func TestReceiptsFlagRefusals(t *testing.T) {
 	good := mustRead(t, dealReceipt)
-	entry := map[string]any{"exchange_capsule_id": settlementExchange(t), "receipt": json.RawMessage(good)}
+	entry := map[string]any{"exchange_capsule_id": dealExchange(t), "receipt": json.RawMessage(good)}
 	refused := func(bundle, file, want string, extra ...string) {
 		t.Helper()
 		_, output, err := buildSettlement(t, bundle, append([]string{"--receipts", file}, extra...)...)
@@ -267,13 +325,13 @@ func TestReceiptsFlagRefusals(t *testing.T) {
 	refused("bundle.json", text(`[{"exchange_capsule_id":"A","exchange_cap\u017fule_id":"B","held":true}]`), "is not one of")
 	refused("bundle.json", text(`[{"exchange_capsule_id":"a","exchange_capsule_id":"b","held":true}]`), "is written twice")
 	refused("bundle.json", text(`[null]`), "it is not an object")
-	refused("bundle.json", receiptsFile(t, []map[string]any{entry, entry}), "is given more than once")
+	refused(dealExchangeBundle, receiptsFile(t, []map[string]any{entry, entry}), "is given more than once")
 	refused("bundle.json", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t)}}), "exactly one of them")
-	refused("shared-bundle.json", receiptsFile(t, []map[string]any{entry}), "more than one deal cite")
+	refused("shared-bundle.json", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "held": true}}), "more than one deal cite")
 	// A bundle that is no deal receipt is refused: no receipt module would draw it.
 	refused("bundle.json", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "receipt": json.RawMessage(mustRead(t, filepath.Join(settlementDir, "receipt.json")))}}), "is not one the page's receipt modules")
-	refused("bundle.json", receiptsFile(t, []map[string]any{entry}), "--permalink cannot be used with --receipts", "--permalink")
-	refused("bundle.json", receiptsFile(t, []map[string]any{entry}), "--diagnostic cannot be used with --receipts", "--diagnostic")
+	refused(dealExchangeBundle, receiptsFile(t, []map[string]any{entry}), "--permalink cannot be used with --receipts", "--permalink")
+	refused(dealExchangeBundle, receiptsFile(t, []map[string]any{entry}), "--diagnostic cannot be used with --receipts", "--diagnostic")
 }
 
 // An x-deal-v1 deal's bundle seals no Result, so `book report build` refuses
@@ -356,7 +414,7 @@ func clickedReceiptText(t *testing.T, page []byte) string {
 // share policy holds reads as held: Sherlock2's settled sentence, not "no
 // record".
 func TestTheBrowserOpensACarriedReceiptAndReadsAHeldOne(t *testing.T) {
-	carried, _, err := buildSettlement(t, "bundle.json", "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "receipt": json.RawMessage(mustRead(t, dealReceipt))}}))
+	carried, _, err := buildSettlement(t, dealExchangeBundle, "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": dealExchange(t), "receipt": json.RawMessage(mustRead(t, dealReceipt))}}))
 	require.NoError(t, err)
 	text := clickedReceiptText(t, carried)
 	assert.Contains(t, text, "Close receipt", "the control opened")
@@ -366,20 +424,21 @@ func TestTheBrowserOpensACarriedReceiptAndReadsAHeldOne(t *testing.T) {
 	assert.NotContains(t, text, "This page has no viewer for this kind of receipt")
 	assert.Contains(t, text, "This page checked it itself: signed by the deal's last step, matching its Capsule, and made at this deal's checkpoint.", "the page says it checked the copy's standalone report itself (capsule-viewer#410)")
 	assert.NotContains(t, text, "This page did not check the signature itself", "no line credits capsulectl with a check the page made")
-	assert.Contains(t, text, "10 of 10 checks passed · 6 top-level records", "the page verified the receipt bundle it carries")
+	// Nine, not ten: the bundle digest is shown as a value and not counted as passed (actionstate#4013).
+	assert.Contains(t, text, "9 of 9 checks passed · 6 top-level records", "the page verified the receipt bundle it carries")
 	assert.NotContains(t, text, "Receipt not carried with this page")
 
-	held, _, err := buildSettlement(t, "bundle.json", "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "held": true}}))
+	held, _, err := buildSettlement(t, dealExchangeBundle, "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": dealExchange(t), "held": true}}))
 	require.NoError(t, err)
 	assert.Contains(t, clickedReceiptText(t, held), "The holder's disclosure policy keeps this receipt off this page.")
 
-	notClosed, _, err := buildSettlement(t, "bundle.json", "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t), "not_closed": true}}))
+	notClosed, _, err := buildSettlement(t, dealExchangeBundle, "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": dealExchange(t), "not_closed": true}}))
 	require.NoError(t, err)
 	closedText := clickedReceiptText(t, notClosed)
 	assert.Contains(t, closedText, "No receipt: this deal had not closed when this page was built.", "Sherlock2's locked line (capsule-viewer#358), not the built-wrong one")
 	assert.NotContains(t, closedText, "Receipt not carried with this page")
 
-	none, _, err := buildSettlement(t, "bundle.json", "--receipts", receiptsFile(t, []map[string]any{}))
+	none, _, err := buildSettlement(t, dealExchangeBundle, "--receipts", receiptsFile(t, []map[string]any{}))
 	require.NoError(t, err)
 	assert.Contains(t, clickedReceiptText(t, none), "Receipt not carried with this page.")
 }
@@ -396,11 +455,18 @@ func TestDealVerifyAdmitsOnlyAProducerSelection(t *testing.T) {
 		return r
 	}
 	assert.True(t, base().producerSelection())
+	earlier := base()
+	earlier.IntervalCoverage.Findings = []string{"selection_not_checkable", "checkpoint_earlier_form"}
+	earlier.PerRecordMembership.Findings = []string{"checkpoint_earlier_form"}
+	earlier.Checkpoint.Findings = []string{"checkpoint_earlier_form"}
+	earlier.Extensions = append(earlier.Extensions, dealVerifyExtension{Kind: "x-cadence-witness/v0", Status: "pass", Findings: []string{"checkpoint_earlier_form"}})
+	assert.True(t, earlier.producerSelection(), "an older log's receipt")
 
 	cases := map[string]func(*dealVerifyResult){
 		"INVALID":                func(r *dealVerifyResult) { r.Verdict = "INVALID" },
 		"other coverage finding": func(r *dealVerifyResult) { r.IntervalCoverage.Findings = []string{"range_proof_missing"} },
 		"two coverage findings":  func(r *dealVerifyResult) { r.IntervalCoverage.Findings = []string{"selection_not_checkable", "x"} },
+		"only the earlier form":  func(r *dealVerifyResult) { r.IntervalCoverage.Findings = []string{"checkpoint_earlier_form"} },
 		"graph closure":          func(r *dealVerifyResult) { r.GraphClosure.Status = "fail" },
 		"membership":             func(r *dealVerifyResult) { r.PerRecordMembership.Status = "fail" },
 		"checkpoint":             func(r *dealVerifyResult) { r.Checkpoint.Status = "fail" },

@@ -31,14 +31,14 @@ request merged in between declared fails it.
 | receipt-unilateral | `tests/testdata/receipt/keep.{bundle,verify}.json` | same | `...receipt.unilateral/v0` | light, dark |
 | history-owner | `vectors/history-view/cases.json` `owner-deals-v5` | `historyViewDocument` | `[data-history="view"][data-layout="deals"]` | light, dark |
 | history-card | `vectors/history-view/cases.json` `card-yours` | `historyViewDocument` | `[data-history="view"][data-layout="card"]` | light, dark |
-| report-eu | `vectors/contract-report-page/cases.json` `eu-groups` | emitted page, no module, depth L0 | `[data-page="compliance"][data-level="L0"]` | light |
-| report-outcomes | `ts/test/testdata/outcome-report-bundle.json`, sealed unsigned | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light |
-| report-airline-week | `ts/test/testdata/airline-case-set-week.{bundle,options}.json`: the quickstart airline-week page (evidencebook-skills `tests/quickstart_guide.sh`, book plugin from evidencebook main), its bundle and its `caseDays` and `charts` options | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` and the drawn calendar `figure[data-view="calendar"] table.cv-cal` (a refused calendar never becomes a golden) | light |
-| report-airline-week-case-set | the same quickstart week with evidencebook's case-set notice (`div.aac-banner[data-case-set]`) after `#app`, which scopes the case-set report look (capsule-viewer#963) | emitted page, no module, depth L0 | as report-airline-week | light |
+| report-eu | `vectors/contract-report-page/cases.json` `eu-groups` | emitted page, no module, depth L0 | `[data-page="compliance"][data-level="L0"]` | light, dark |
+| report-outcomes | `ts/test/testdata/outcome-report-bundle.json`, sealed unsigned | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light, dark |
+| report-airline-week | `ts/test/testdata/airline-case-set-week.{bundle,options}.json`: the quickstart airline-week page (evidencebook-skills `tests/quickstart_guide.sh`, book plugin from evidencebook main), its bundle and its `caseDays` and `charts` options | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` and the drawn calendar `figure[data-view="calendar"] table.cv-cal` (a refused calendar never becomes a golden) | light, dark |
+| report-airline-week-case-set | the same quickstart week with evidencebook's case-set notice (`div.aac-banner[data-case-set]`) after `#app`, which scopes the case-set report look (capsule-viewer#963) | emitted page, no module, depth L0 | as report-airline-week | light, dark |
 | report-airline-week-all | the case-set page with All obligations picked, where the case cards live once (capsule-viewer#1281) | the report-airline-week-case-set page | as report-airline-week | light |
-| report-eu-week | `ts/test/testdata/eu-case-set-week.{bundle,options}.json`: the quickstart EU AI Act week page, its bundle and its `caseDays` and `charts` options, with evidencebook's case-set notice after `#app` (capsule-viewer#956) | emitted page, no module, depth L0 | `[data-page="compliance"][data-level="L0"]`, the drawn calendar `figure[data-view="calendar"] table.cv-cal` and its legend `figure[data-view="calendar"] .cv-legend` | light |
-| report-airline-week-notice-first | the same quickstart week with the case-set notice before `#app`, the layout of the #963 mockup, where the notice sits directly above the title band (capsule-viewer#1078) | the report-airline-week page with `div.aac-banner[data-case-set]` before `#app` | `[data-page="outcome-report"][data-level="L0"]` | light |
-| report-outcomes-witnessed | `ts/test/testdata/outcome-report-bundle.json` sealed with a signed checkpoint and no witness receipt, with the case-set notice after `#app`: the seal bar draws its detail line and the not-witnessed notice (capsule-viewer#1078) | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light |
+| report-eu-week | `ts/test/testdata/eu-case-set-week.{bundle,options}.json`: the quickstart EU AI Act week page, its bundle and its `caseDays` and `charts` options, with evidencebook's case-set notice after `#app` (capsule-viewer#956) | emitted page, no module, depth L0 | `[data-page="compliance"][data-level="L0"]`, the drawn calendar `figure[data-view="calendar"] table.cv-cal` and its legend `figure[data-view="calendar"] .cv-legend` | light, dark |
+| report-airline-week-notice-first | the same quickstart week with the case-set notice before `#app`, the layout of the #963 mockup, where the notice sits directly above the title band (capsule-viewer#1078) | the report-airline-week page with `div.aac-banner[data-case-set]` before `#app` | `[data-page="outcome-report"][data-level="L0"]` | light, dark |
+| report-outcomes-witnessed | `ts/test/testdata/outcome-report-bundle.json` sealed with a signed checkpoint and no witness receipt, with the case-set notice after `#app`: the seal bar draws its detail line and the not-witnessed notice (capsule-viewer#1078) | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light, dark |
 | history-card-standalone | `tests/testdata/standard-history/person-shared.{bundle,verify}.json` | the standalone `standard_history_card.js` module on a bare kit page, the host of `js-tests/standard_history_card.test.js` | `[data-level="L0"] .cv-sh` | light |
 | history-card-v6 | `vectors/history-view/cases.json` `card-theirs-v6`: a `standard_history/6` card someone was sent (the sealed bundle of evidencebook's vector `counts-by-kind`, capsule-viewer#1561, #1569) | `historyViewDocument` | `[data-history="view"][data-layout="card"]` | light, dark |
 | history-card-standalone-v6 | the same `/6` card in the sealed bundle `tests/testdata/standard-history/v6-counts-by-kind-shared.{bundle,verify}.json` (a real capsulectl cut) | the standalone `standard_history_card.js` module on a bare kit page, the host of `js-tests/standard_history_6_card.test.js` | `[data-level="L0"] .cv-sh` | light |
@@ -47,13 +47,14 @@ Each is drawn at 393 and 1280 px, and a report at 1440 px too, the design
 target's wide screen (capsule-viewer#942), full page, every toggle closed, to
 `ts/test/visual/drawn/<page>-<width>-<scheme>.png`. A page's
 widths are one list (`widths` in `ts/test/helpers/visual-pages.ts`) for its
-goldens and its geometry rules alike. A receipt is dark only in
-a host that declares `color-scheme: light dark` (the Mesh saved page does), so
-its dark page is the emitted page with a host theme declaring it
-(`LIGHT_DARK_HOST` in `ts/test/helpers/visual-pages.ts`); History follows the
-reader's scheme itself; the reports declare none and are drawn light. Before
-each screenshot the suite checks that the page's module drew and, for a dark
-page, that the scheme really switched.
+goldens and its geometry rules alike. A receipt follows the reader's
+scheme, or the one its host declares; its dark page is the emitted page with a
+host theme declaring `color-scheme: light dark` (the Mesh saved page does)
+(`LIGHT_DARK_HOST` in `ts/test/helpers/visual-pages.ts`); History and the
+reports follow the reader's scheme themselves (`report-airline-week-all` is
+drawn light only). Before each screenshot the suite checks that the page's
+module drew and, for a dark receipt or History page, that the scheme really
+switched.
 
 ## The block-gap guard
 

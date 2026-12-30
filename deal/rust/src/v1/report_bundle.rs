@@ -996,13 +996,13 @@ fn words_inclusion(
         &["leaf"],
         "inclusion proof",
     )?;
-    // The default leaf format is the only one this reader takes.
-    if !matches!(
-        o.get("leaf").map(|l| l.as_str()),
-        None | Some(Some("cll-02"))
-    ) {
-        return Err(NOT_INCLUDED.into());
-    }
+    // A proof that names no leaf format is a cll-02 one; a journal whose log
+    // has the mmr-profile-01 leaf names it.
+    let format = match o.get("leaf").map(|l| l.as_str()) {
+        None | Some(Some("cll-02")) => cll::mmr::LeafFormat::Cll02,
+        Some(Some("mmr-profile-01")) => cll::mmr::LeafFormat::Mmr01,
+        _ => return Err(NOT_INCLUDED.into()),
+    };
     // Lowercase hex only, as the other readers take a proof's hashes.
     let list = |name: &str| -> Result<Vec<String>, String> {
         serde_json::from_value::<Vec<String>>(o[name].clone())
@@ -1027,7 +1027,8 @@ fn words_inclusion(
             .and_then(|b| b.try_into().ok())
             .ok_or_else(|| NOT_INCLUDED.into())
     };
-    if !cll::mmr::verify_inclusion(
+    if !cll::mmr::verify_inclusion_with_format(
+        format,
         &hash(&checkpoint.root)?,
         checkpoint.mmr_size,
         built.leaf_index,

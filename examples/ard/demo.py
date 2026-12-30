@@ -34,9 +34,15 @@ DEFAULT_HOME = folders.HOME_DEFAULT
 
 
 def resolve_rail(args) -> str:
-    """The run's rail: the one named, else ``ucp`` (the main run, in dollars); the hosted sellers take the simulated msat rail only
-    (evidencebook#2133), so ``--hosted`` with no rail named is ``fake``."""
-    return args.rail or ("fake" if args.hosted else "ucp")
+    """The run's rail: the one named, else ``ucp`` (in dollars, payment simulated): the main run, and the only rail the hosted
+    sellers take (evidencebook#2133)."""
+    return args.rail or "ucp"
+
+
+def takes_hosted_sellers(args) -> bool:
+    """Whether this command goes to the hosted sellers: ``--hosted``, or, for ``run``, an ``ARD_SELLERS`` left in the shell
+    (dnsaid.sellers). They price in dollars, so both take only ``ucp`` (evidencebook#2133)."""
+    return args.hosted or (args.command == "run" and os.environ.get("ARD_SELLERS", "").strip().lower() == "hosted")
 
 
 def parser() -> argparse.ArgumentParser:
@@ -48,7 +54,7 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--end-of-run", action="store_true", help="reset only: shutting a run down, so main is not refreshed")
     ap.add_argument("--rail", choices=["ucp", "fake", "lightning", "local"], default=None,
                     help="ucp (the default): the main run, in US dollars, payment simulated; fake, lightning and local are the older msat runs "
-                    "(--hosted takes fake when none is named)")
+                    "(--hosted takes ucp only)")
     ap.add_argument("--auto", action="store_true", help="no pauses; every question answered yes (simulated rail only)")
     ap.add_argument("--hosted", action="store_true", help="the hosted-sellers path (RUNBOOK-DNS.md). seed: make Maya's profile only "
                     "(the hosted sellers' sample history is their own). run: in this terminal, Maya finds "
@@ -69,6 +75,12 @@ if __name__ == "__main__":
     # run never decides, the flag does
     _args.rail = resolve_rail(_args)
     os.environ["ARD_RAIL"] = _args.rail
+    if _args.command in ("seed", "run") and takes_hosted_sellers(_args) and _args.rail != "ucp":  # before the environment's gaps: a rail it never takes
+        import wording  # noqa: E402
+
+        print(wording.HOSTED_DOLLARS_ONLY)
+        r1.say("input")
+        sys.exit(2)
     if _gap := envhelp.message(_args.command, _args.rail):
         r1.say("not_set_up")
         sys.exit(_gap + "\n(demo.py --help lists every variable.)")
@@ -362,6 +374,10 @@ def hosted_entries(script: "Script", deal: buyer.Deal, before: int) -> bool:
 def cmd_seed(args) -> int:
     home = folders.home(args.home)
     if args.hosted:
+        if resolve_rail(args) != "ucp":  # before anything is looked up or made
+            print(wording.HOSTED_DOLLARS_ONLY)
+            r1.say("input")
+            return 2
         os.environ["ARD_SELLERS"] = "hosted"  # as cmd_run: the build check looks the hosted sellers up (dnsaid.sellers)
         if problem := finder.hosted_build_problem():  # before anything is made: a payment would be refused (#566)
             print(problem)
@@ -388,8 +404,8 @@ def cmd_run(args) -> int:
         return 2
     failed = ""  # the R1 cause, printed after the run is closed: closing may print lines of its own
     wait = True  # whether closing the stage waits for and takes rulings
-    if args.hosted and args.rail != "fake":
-        print(wording.HOSTED_FAKE_RAIL_ONLY)
+    if takes_hosted_sellers(args) and args.rail != "ucp":
+        print(wording.HOSTED_DOLLARS_ONLY)
         r1.say("input")
         return 2
     dns = None

@@ -30,11 +30,15 @@
     "switch.bundle_digest": "bundle digest",
     "switch.result_sha256": "result SHA-256",
     "switch.report": "Open report",
-    "snapshot.label": "Workspace snapshot, not sealed evidence. SHA-256",
+    "snapshot.label": "Workspace snapshot, not sealed evidence. It shows your own files as they were when this page was made, and proves nothing to anyone else. SHA-256",
     "switch.plan_ref": "plan digest",
     "switch.dataset_ref": "dataset digest",
     "loop.published": "Published",
     "loop.not_recorded": "not recorded",
-    "loop.published_note": "Published terms do not check actions until they are installed on the profile."
+    "loop.published_note": "Published terms do not check actions until they are installed on the profile.",
+    "loop.publish_next": "When you want these terms checked on your next sales, publish writes them out (terms publish). Published terms do not check actions until they are installed on the profile.",
+    "loop.try_next": "Next: try these terms on your past records (terms run).",
+    "loop.rehearsal_next": "This was a rehearsal, which is not published. Next: try these terms on your own past records.",
+    "switch.digests": "Digests: what this report was made from"
   }
 }

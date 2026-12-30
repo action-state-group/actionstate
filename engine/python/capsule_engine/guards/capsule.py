@@ -42,6 +42,7 @@ null) when no manifest is configured, same as every other optional
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import TypedDict
@@ -222,6 +223,22 @@ def not_applicable_evidence(
     return NotApplicableEvidence(constraint_id=constraint_id, in_scope=in_scope, missing_field=missing_field)
 
 
+# The names agent-action-capsule 0.30 builds a constraint with (contracts._CONSTRAINT_NAME): snake_case, a URI,
+# or a dotted (reverse-DNS) name.
+_METHOD_NAME_RE = re.compile(
+    r"[a-z][a-z0-9]*(_[a-z0-9]+)*|[A-Za-z][A-Za-z0-9+.-]*:\S+|[a-z][a-z0-9_-]*(\.[A-Za-z0-9_-]+)+([/:]\S+)?"
+)
+
+
+def _method_name(method: str | None) -> str | None:
+    """``method`` as the library takes it. A fold id is the usual method, and one
+    without a dot (``spend/1.0.0``) is none of those forms: it is written as
+    ``fold:spend/1.0.0``."""
+    if method is None or _METHOD_NAME_RE.fullmatch(method):
+        return method
+    return f"fold:{method}"
+
+
 def _to_constraint_record(outcome: ConstraintOutcome) -> ConstraintRecord:
     evidence_digest = json_digest(outcome.evidence) if outcome.evidence is not None else None
     return ConstraintRecord(
@@ -230,7 +247,7 @@ def _to_constraint_record(outcome: ConstraintOutcome) -> ConstraintRecord:
         severity=outcome.severity,
         blocking=outcome.blocking,
         check_type=outcome.check_type,
-        method=outcome.method,
+        method=_method_name(outcome.method),
         evidence_digest=evidence_digest,
     )
 

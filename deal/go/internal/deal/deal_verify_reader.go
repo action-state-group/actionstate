@@ -154,12 +154,23 @@ func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]an
 			entry["as_of"] = dealReportAsOf(ctx.Value, witnesses, r.anchored, r.registeredOnly)
 		}
 		var claims []aacbundle.ClaimResult
-		if findings, ok := entry["findings"].([]string); ok && (entry["status"] == "fail" || entry["status"] == "pass") {
+		if findings, ok := entry["findings"].([]string); ok && entry["status"] == "incomplete" {
+			// A report this version cannot check is not shown: INCOMPLETE.
+			claims = append(claims, aacbundle.ClaimResult{Status: "not_shown", Findings: findings})
+		} else if ok && (entry["status"] == "fail" || entry["status"] == "pass") {
 			// A pass that names an unchecked finding keeps the verdict from
 			// reading VALID (INCOMPLETE).
 			claims = append(claims, aacbundle.ClaimResult{Status: entry["status"].(string), Findings: findings})
 		}
 		return entry, claims, true
+	case DealReportExtension:
+		// The deal section reads this report, so the kind says how that went
+		// (#4131). Its claim is the deal entry's; none here, or it would count
+		// twice. A report the section did not decide stays uninterpreted.
+		// What "pass" says of it is in standaloneReportHelp.
+		if status := DealReportEntry(ctx.Value, ctx.Result)["status"]; status == "pass" || status == "fail" {
+			return map[string]any{"kind": kind, "status": status, "report": "standalone"}, nil, true
+		}
 	case DealSaleExtension:
 		entry, claim := saleBundleEntry(ctx.Value, ctx.Result, ctx.Directory, r.keys...)
 		return entry, []aacbundle.ClaimResult{claim}, true
@@ -237,6 +248,9 @@ const cardAnchorVerifyHelp = "On a History card bundle (deal standard-history ca
 // cannot be read.
 var errSentFileInvalid = errors.New("sent file verification failed")
 
+// standaloneReportHelp is what verify adds to its help for a copy's report.
+const standaloneReportHelp = "A deal copy's report reads \"report\": \"standalone\": the party signed it, but it is not fixed in the deal's log, so the same key could sign a different report for the same deal. \"pass\" says this report is whole and theirs, not that it is the only one."
+
 // sentVerifyHelp is what verify adds to its help for a sent record.
 const sentVerifyHelp = "With --capsule, verify also reads the file that `deal offer`, `deal offer decline` or `deal offer cancel` writes, and checks it offline, as `deal receive` does before keeping it: the signature, and that the record in the file is the one that was signed. With no input on a deal profile, verify says what to run: a deal profile keeps a separate log for each deal, so there is nothing to check as a whole."
 
@@ -253,7 +267,7 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			continue
 		}
 		core := c.RunE
-		c.Long = strings.TrimSpace(c.Long + "\n\n" + cardAnchorVerifyHelp + "\n\n" + sentVerifyHelp)
+		c.Long = strings.TrimSpace(c.Long + "\n\n" + cardAnchorVerifyHelp + "\n\n" + standaloneReportHelp + "\n\n" + sentVerifyHelp)
 		c.Example = strings.TrimRight(c.Example, "\n") + "\n  capsulectl deal verify --capsule offer.sent.json"
 		c.Flags().String(countersignDirectoryFlag, "", "With --bundle on an x-deal-v0 copy that carries countersignatures: the countersigner directory (HTTPS URL or file) that resolves who countersigned; the copy's x-deal-v0 entry reports countersign (each countersignature's state, as capsulectl countersign verify reports it), which never changes the verdict")
 		c.Flags().StringArray(producerKeyFlag, nil, "With --"+countersignDirectoryFlag+": a key of the copy's producer, as 64 lowercase hex characters (repeat for each); a countersignature by it is reported not independent")
@@ -323,10 +337,31 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			reader := func() cli.ExtensionReader {
 				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice}
 			}
-			return cli.VerifyBundleFileWith(c, bundle, reader)
+			// The core's sentence for the outcome, as `verify --bundle` ends with.
+			// This RunE replaces the core's, so its narration is added here.
+			said := cli.NarrateByOutcome(&cobra.Command{RunE: func(c *cobra.Command, _ []string) error {
+				return cli.VerifyBundleFileWith(c, bundle, reader)
+			}}, dealVerifyNarration)
+			return said.RunE(c, args)
 		}
 	}
 	return root
+}
+
+// dealVerifyNarration is the core's verify sentence, with what a changed file
+// needs said after it.
+func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli.Narration { //nolint:antislop // the signature cli.NarrateByOutcome takes
+	n := cli.VerifyNarration(c, result, err)
+	// A newcomer reads say or reason, not the findings (#4130).
+	if err != nil && result["verdict"] == "INVALID" {
+		const warn = " Do not rely on this file."
+		// The core leaves a line its pinned pack cannot fill out; the warning is still said.
+		n.Say = strings.TrimSpace(n.Say + warn)
+		if n.Reason != "" {
+			n.Reason += warn
+		}
+	}
+	return n
 }
 
 // otherVerifyInput says whether verify was given another input or a flag of

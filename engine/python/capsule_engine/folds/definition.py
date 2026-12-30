@@ -250,7 +250,7 @@ def parse_definition(data: Any) -> FoldDefinition:
         raise FoldDefinitionError(MALFORMED_DEFINITION, "definition must be a mapping")
 
     fold_id = data.get("fold_id")
-    if not isinstance(fold_id, str) or not FOLD_ID_RE.match(fold_id):
+    if not isinstance(fold_id, str) or not FOLD_ID_RE.fullmatch(fold_id):
         raise FoldDefinitionError(
             INVALID_FOLD_ID,
             f"fold_id {fold_id!r} must match '<namespace>[.<namespace>...]/<major>.<minor>.<patch>' "

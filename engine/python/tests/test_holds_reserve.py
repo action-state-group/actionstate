@@ -8,6 +8,7 @@ from __future__ import annotations
 import shutil
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,9 @@ from capsule_engine.folds.engine import evaluate_one
 from capsule_engine.guards import Action, LocalSigner
 from capsule_engine.guards.history import MemoryHistory, verify_record
 from capsule_engine.holds import HoldEngine, HoldStatus
+from capsule_engine.holds import engine as holds_engine_module
+from capsule_engine.holds.errors import HoldError
+from capsule_engine.holds.scope import history_lock
 
 DEVELOPER = "procurement-agent@v1"
 OPERATOR = "acme-research"
@@ -244,3 +248,65 @@ def test_replay_reproduces_cited_aggregate_byte_exactly(hold_engine, store, hold
     prefix_records = records[:-1]
     prefix_trace = evaluate_one(hold_fold, prefix_records, key_value=DEVELOPER, as_of=prefix_records[-1]["timestamp"])
     assert prefix_trace.result == cited_aggregate
+
+
+# -- engines that share a history but no ScopeLocks ---------------------------
+
+
+@pytest.mark.parametrize("engines", [2, 4])
+def test_engines_sharing_no_locks_admit_exactly_the_cap(engines, hold_fold, signer, monkeypatch):
+    store = MemoryHistory()
+    real = holds_engine_module.check_caps
+
+    def slow(*args, **kwargs):
+        result = real(*args, **kwargs)
+        time.sleep(0.1)  # every unserialized reader would be inside at once
+        return result
+
+    monkeypatch.setattr(holds_engine_module, "check_caps", slow)
+    outcomes: list[str] = []
+
+    def reserve(i):
+        engine = HoldEngine(
+            history=store, hold_fold=hold_fold, fold_digest=hold_fold.definition_digest(),
+            signer_provider=lambda: signer, cap_minor={"money.transfer": 100},
+        )
+        outcomes.append(engine.evaluate_and_reserve(_action(amount_minor=100, target=f"t{i}")).outcome)
+
+    threads = [threading.Thread(target=reserve, args=(i,)) for i in range(engines)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+    assert sorted(outcomes) == ["allow"] + ["escalate"] * (engines - 1)
+
+
+def test_a_thread_that_holds_the_history_is_refused():
+    store = MemoryHistory()
+    with history_lock(store), pytest.raises(OSError, match="already holds"), history_lock(store):
+        pass
+
+
+def test_the_lock_is_the_history_object_s_own():
+    class Equal:
+        __slots__ = ()  # no weak reference either
+
+        def __eq__(self, other):
+            return True
+
+        __hash__ = None
+
+    with history_lock(Equal()), history_lock(Equal()):
+        pass
+    first, second = Equal(), Equal()
+    with history_lock(first), history_lock(second):
+        pass
+
+
+def test_a_negative_result_is_refused(hold_engine):
+    held = hold_engine.evaluate_and_reserve(_action(amount_minor=100, target="a"))
+    with pytest.raises(HoldError, match="negative_hold_amount"):
+        hold_engine.reconcile(
+            held.capsule["capsule_id"], executed_amount_minor=-100, action_class="money.transfer",
+        )
+    assert hold_engine.hold_status(held.capsule["capsule_id"])[0] is HoldStatus.ACTIVE

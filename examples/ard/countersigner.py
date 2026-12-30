@@ -6,7 +6,7 @@
     python countersigner.py up      # after seed: start it for the demo home's parties, print where it listens
     python countersigner.py down    # stop it (reset also stops it)
 
-It is capsule-anchor at :data:`ANCHOR_REF` (capsule-anchor#123) with its countersign surface on (``CAPSULE_ANCHOR_REGISTRATION_POLICY=strict``
+It is capsule-anchor at :data:`ANCHOR_REF` with its countersign surface on (``CAPSULE_ANCHOR_REGISTRATION_POLICY=strict``
 and ``CAPSULE_ANCHOR_COUNTERSIGN=1``, capsule-anchor ``COUNTERSIGN.md`` §4) and an issuer allowlist of the demo parties
 only (§5-6): each row pins a party's log id, which ``capsulectl countersign request`` sends as ``requester.id``, to its
 record signing key (capsule-cli ``cli/countersign.go``). Anyone else is refused. It serves HTTPS on a free localhost
@@ -39,11 +39,9 @@ from pathlib import Path
 
 import folders
 
-#: The capsule-anchor commit a person's ``countersigner.py up`` installs: capsule-anchor main at capsule-anchor#123
-#: (v0.1.4 refuses the withheld copy capsulectl writes, payloads_mode "selected"; #123 accepts it when the bundle
-#: discloses nothing). CI and scripts/skills-check.sh do not install it: they pass ARD_COUNTERSIGN_PYTHON, a fresh install of
+#: The capsule-anchor release a person's ``countersigner.py up`` installs, by its commit; the testbed's local witness runs it too. CI and scripts/skills-check.sh do not install it: they pass ARD_COUNTERSIGN_PYTHON, a fresh install of
 #: capsule-anchor main resolved once per run (evidencebook-skills#892).
-ANCHOR_REF = "e117b23b5592e9a9badea22de5ab6ae7929e97d5"
+ANCHOR_VERSION, ANCHOR_REF = "v0.4.0", "d034212a843a4e3095357d12b3ce978272833315"
 ANCHOR_PIP = f"capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@{ANCHOR_REF}"
 #: Its name in the demo's countersigner directory, as the receipt says it (Sherlock2 on #383).
 NAME = "the demo's countersigner"

@@ -38,7 +38,7 @@ type Report struct {
 	// Capsule's digest confirms no guess at the text.
 	Nonce string
 	// Body is the copy's deal text, already cut for its audience.
-	Body map[string]any
+	Body map[string]any //nolint:antislop // exported; the copy's deal text as its builder cut it, whose members differ by audience
 	// Checkpoint is set for a standalone report only.
 	Checkpoint *Checkpoint
 	// Referee is the referee an adjudicator's copy is handed to, as the

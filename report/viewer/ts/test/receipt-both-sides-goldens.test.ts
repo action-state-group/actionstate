@@ -107,7 +107,7 @@ describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () =>
         ?.textContent,
     ).toBe("No countersignature");
     // One trust statement (AAC 0.18.0, #1320): the unwitnessed log is said once, never as "none failed, but some were not run" beside a full check count.
-    const trust = root.querySelector(".cv-pill")!.textContent;
+    const trust = root.querySelector("[data-banner-witness-line]")!.textContent;
     // The holder's verifier checked the witness's stamp, so the statement says so (#1299).
     expect(trust).toBe(
       "A witness vouched for this log; your verifier checked it, not this page",

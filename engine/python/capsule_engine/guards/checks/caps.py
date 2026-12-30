@@ -285,6 +285,55 @@ def _unreadable_in_window(definition: FoldDefinition, records: list[dict], key_v
     )
 
 
+def _undecided_in_window(definition: FoldDefinition, records: list[dict], key_value: str | None,
+                         as_of: str) -> tuple[int, int]:
+    """The ledger records with no recorded decision in ``definition``'s window,
+    which the fold never sums: ``(spend, unreadable)``. One with a
+    ``spend_minor`` counts it; one with only an ``amount_minor`` leaves the
+    total unknown, since whether that money was spent is not recorded. A dry
+    run, money received, an act the fold's reversal clause names, and an act
+    the fold already counts add nothing. Each act counts once."""
+    reversal = definition.reversal.classes if definition.reversal is not None else ()
+    seen: set[tuple[str, str]] = set()
+
+    def keys(capsule: dict) -> list[tuple[str, str]]:
+        return [(name, capsule[name]) for name in ("capsule_id", "action_id") if capsule.get(name)]
+
+    for capsule in records:
+        dry = ((capsule.get("asg_payload") or {}).get("checkpoint") or {}).get("dry_run") is True
+        # Only one the fold can sum: with no amount it stands for no other record.
+        if ((capsule.get("disposition") or {}).get("decision") in ("accept", EXECUTED_DECISION) and not dry
+                and type((capsule.get("asg_payload") or {}).get("amount_minor")) is int):
+            seen.update(keys(capsule))
+    spend = unreadable = 0
+    for capsule in records:
+        payload = capsule.get("asg_payload") or {}
+        if ((capsule.get("disposition") or {}).get("decision") is not None
+                or (payload.get("checkpoint") or {}).get("dry_run") is True
+                or payload.get("live_history") is not None  # the engine's copy; its executed record counts
+                or payload.get("stated") is not None):  # a claim, not an act
+            continue
+        sealed = payload.get("spend_minor")
+        counts = type(sealed) is int and sealed >= 0
+        amount = payload.get("amount_minor")
+        # As Go: money received, and a reversal with a spend, add nothing but
+        # stand for their act; a copy is dropped before the window is read.
+        money_in = payload.get("direction") == "in"
+        reverses = payload.get("action_class") in reversal
+        if not money_in and not counts and (reverses or not (type(amount) is int and amount > 0)):
+            continue
+        if seen.intersection(keys(capsule)):
+            continue
+        seen.update(keys(capsule))
+        if money_in or reverses or not in_window_count(definition, [capsule], key_value, as_of):
+            continue
+        if counts:
+            spend += sealed
+        else:
+            unreadable += 1
+    return spend, unreadable
+
+
 def in_window_count(definition: FoldDefinition, records: list[dict], key_value: str | None, as_of: str) -> int:
     """How many of ``records`` the window would count by their key and time
     alone: under ``key_value`` for ``definition``'s key, in its window as of
@@ -380,12 +429,16 @@ def check_caps(
     anchor = as_of or action.resolved_timestamp()
     trace = evaluate_one(definition, records, key_value=key_value, as_of=anchor)
     unreadable = _unreadable_in_window(definition, records, key_value, anchor) if counts_executed_acts(definition) else 0
+    undecided_spend, undecided_unreadable = (
+        _undecided_in_window(definition, records, key_value, anchor) if counts_executed_acts(definition) else (0, 0)
+    )
+    unreadable += undecided_unreadable
     # Under a fold keyed by operator the records read already hold the operator's marker.
     incomplete = (any(history_state(capsule) == INCOMPLETE for capsule in records) if definition.key == "operator"
                   else _operator_history_incomplete(history, action))
     held = _window_held(records if definition.key == "operator"
                         else [r.capsule for r in history.find(Query(where={"operator": action.operator}))])
-    weekly_spend = trace.result or 0
+    weekly_spend = (trace.result or 0) + undecided_spend
     projected = weekly_spend + action.amount_minor
     envelope = trace.to_envelope()
     evidence = CapsEvidence(

@@ -1,0 +1,213 @@
+{
+  "target": "deal/go/internal/deal/deal_countersign.go",
+  "deal_not_countersigned_jcs": "{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no other party has signed this record. It stands on the agent's own seal and any witness signature this file carries.\"}",
+  "short": [
+    {
+      "input": "",
+      "output": ""
+    },
+    {
+      "input": "0123456789abcdef",
+      "output": "0123456789abcdef"
+    },
+    {
+      "input": "0123456789abcdef0",
+      "output": "0123456789abcdef…"
+    },
+    {
+      "input": "e6802cb75aa26d4424dd00ced9b4d993216a2a7cacac41d5cfdbb24608797e8a",
+      "output": "e6802cb75aa26d44…"
+    }
+  ],
+  "deal_countersign_line": [
+    {
+      "name": "resolved_no_checks_verified_receipt",
+      "line": "Countersigned by Example Signer, a signer listed in the directory you chose: it signed this exact bundle. It vouches only as far as you trust that directory. Its log signature verifies."
+    },
+    {
+      "name": "resolved_with_checks_absent_receipt",
+      "line": "Countersigned by Example Signer, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range membership: established, closure: pass). It vouches only as far as you trust that directory. It carries no log signature."
+    },
+    {
+      "name": "resolved_unverified_receipt",
+      "line": "Countersigned by Example Signer, a signer listed in the directory you chose: it signed this exact bundle. It vouches only as far as you trust that directory. Its log signature does not verify."
+    },
+    {
+      "name": "not_independent",
+      "line": "NOT INDEPENDENT: countersigned by a key that signs a record in this Bundle, or by one named as its producer's. A self-countersignature is not a check by anyone else."
+    },
+    {
+      "name": "unresolved_signer_absent_receipt",
+      "line": "Countersigned by a key the directory you chose does not list (37a8904f105aa476…): its signer is unknown. It carries no log signature."
+    },
+    {
+      "name": "unresolved_signer_no_receipt_field",
+      "line": "Countersigned by a key the directory you chose does not list (shortkey): its signer is unknown."
+    },
+    {
+      "name": "unknown_state_default",
+      "line": "A countersignature of a type capsulectl does not check is attached; it is not counted."
+    }
+  ],
+  "decode_countersign_entries": [
+    {
+      "name": "single_object",
+      "count": 1,
+      "entries_jcs": "[{\"over\":\"3b81f7eff1baf630cf4509b311b68ad4946cee99a245be20988b2076d3aed203\",\"signature\":\"04cfb3e27775827161c46c451539e721753320b6bd8e432faf503a219933b2651d46a79c873fa9d09598a6e5ec17742fc81a600820a1411a6a1ac359cf9f840d\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"statement\":{\"checks\":[{\"name\":\"range\",\"result\":\"established\"}],\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"scope\":{\"closure_depth\":2,\"ledger_id\":\"deal-log\"}},\"type\":\"countersign/v1\"}]"
+    },
+    {
+      "name": "array_of_one",
+      "count": 1,
+      "entries_jcs": "[{\"over\":\"3b81f7eff1baf630cf4509b311b68ad4946cee99a245be20988b2076d3aed203\",\"signature\":\"04cfb3e27775827161c46c451539e721753320b6bd8e432faf503a219933b2651d46a79c873fa9d09598a6e5ec17742fc81a600820a1411a6a1ac359cf9f840d\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"statement\":{\"checks\":[{\"name\":\"range\",\"result\":\"established\"}],\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"scope\":{\"closure_depth\":2,\"ledger_id\":\"deal-log\"}},\"type\":\"countersign/v1\"}]"
+    },
+    {
+      "name": "refuse_empty_array",
+      "count": 0,
+      "error_kind": "ErrInput",
+      "error": "--entry <tmp>/empty-array.json must hold a countersign/v1 entry ({type, signer, over, statement, signature, receipt?}) or an array of them",
+      "safe_error": "--entry <tmp>/empty-array.json must hold a countersign/v1 entry ({type, signer, over, statement, signature, receipt?}) or an array of them"
+    },
+    {
+      "name": "refuse_bad_json",
+      "count": 0,
+      "error_kind": "ErrInput",
+      "error": "--entry <tmp>/bad.json must hold a countersign/v1 entry ({type, signer, over, statement, signature, receipt?}) or an array of them",
+      "safe_error": "--entry <tmp>/bad.json must hold a countersign/v1 entry ({type, signer, over, statement, signature, receipt?}) or an array of them"
+    },
+    {
+      "name": "refuse_missing_file",
+      "count": 0,
+      "error_kind": "ErrInput",
+      "error": "invalid input or profile configuration\ninput file not found: <tmp>/missing.json",
+      "safe_error": "input file not found: <tmp>/missing.json"
+    }
+  ],
+  "deal_countersign_verify": [
+    {
+      "name": "no_countersignatures",
+      "view_jcs": "{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no other party has signed this record. It stands on the agent's own seal and any witness signature this file carries.\"}",
+      "view_jcs_sha256": "57eb3f7be9b7520afecb2b650fa7b9379db2c7758ea4c5eeef134c37475b073c"
+    },
+    {
+      "name": "refuse_empty_directory",
+      "error_kind": "ErrInput",
+      "error": "the bundle carries countersignatures: --directory is required (a countersigner directory URL or file you choose) to resolve who signed",
+      "safe_error": "the bundle carries countersignatures: --directory is required (a countersigner directory URL or file you choose) to resolve who signed"
+    },
+    {
+      "name": "refuse_wrong_digest_signature",
+      "error_kind": "ErrInput",
+      "error": "refusing to show a countersignature that does not verify: countersignatures[0] is invalid: signs a different bundle digest",
+      "safe_error": "refusing to show a countersignature that does not verify: countersignatures[0] is invalid: signs a different bundle digest"
+    },
+    {
+      "name": "valid_resolved_countersigner",
+      "view_jcs": "{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"range membership\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"signer_name\":\"Example Independent Countersigner\",\"state\":\"resolved\"}],\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"rung\":\"countersigned\",\"text\":\"Countersigned by Example Independent Countersigner, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range membership: established). It vouches only as far as you trust that directory. It carries no log signature.\"}",
+      "view_jcs_sha256": "cfd56aedfc7c72cf63e93bbe5377a4f085b8d49db78e75b2e3e109c7c8f80939"
+    },
+    {
+      "name": "self_countersigned_not_independent",
+      "view_jcs": "{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"everything\",\"result\":\"established\"}],\"independent\":false,\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"self.example\",\"key_id\":\"2e398abdcc8862c27e641dae26259751529834e96f5d6d8b80d702d570aae7c8\"},\"state\":\"not_independent\"}],\"finding\":\"self_countersigned\",\"flag\":true,\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"text\":\"NOT INDEPENDENT: countersigned by a key that signs a record in this Bundle, or by one named as its producer's. A self-countersignature is not a check by anyone else.\"}",
+      "view_jcs_sha256": "2586c806c479fb938ea8636c9302134a24b1a511b9a86385e8c589fea8cd8a47"
+    },
+    {
+      "name": "unresolved_signer",
+      "view_jcs": "{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"unlisted.example\",\"key_id\":\"064368449aabeb2a9e60c3e31e7feb8da2d446824b9e62e9de2e259bd6ab1df9\"},\"state\":\"unresolved_signer\"}],\"finding\":\"unresolved_signer\",\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"text\":\"Countersigned by a key the directory you chose does not list (064368449aabeb2a…): its signer is unknown. It carries no log signature.\"}",
+      "view_jcs_sha256": "488dbfeec77b953449ab61e88750d97de30d0ace70a9aa4aa0ae49fe5d698bc1"
+    }
+  ],
+  "deal_bundle_of_and_check": [
+    {
+      "name": "dealBundleOf_valid",
+      "root": "eca55b64e16a87030c86727060f23b0e4da94b616b42b31a1294bd383666d78a",
+      "bundle_jcs_sha256": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0"
+    },
+    {
+      "name": "dealBundleCheck_valid",
+      "root": "eca55b64e16a87030c86727060f23b0e4da94b616b42b31a1294bd383666d78a",
+      "bundle_jcs_sha256": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0"
+    },
+    {
+      "name": "dealBundleCheck_refuse_other_deal_id",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: a stored countersigned bundle is not this deal's report bundle: its x-deal-v0 extension names another deal",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "dealBundleCheck_refuse_root_not_in_events",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: a stored countersigned bundle is not this deal's report bundle: its root is not a step of this deal",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "dealBundleCheck_refuse_tampered",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: a stored countersigned bundle is not this deal's report bundle: it does not verify",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "dealBundleCheck_refuse_other_log",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: a stored countersigned bundle is not this deal's report bundle: its log is not this deal's",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "dealBundleCheck_refuse_wrong_checkpoint_key",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: a stored countersigned bundle is not this deal's report bundle: its checkpoint is not signed by this profile's checkpoint key",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "dealBundleOf_refuse_missing_file",
+      "error_kind": "ErrInput",
+      "error": "invalid input or profile configuration\ninput file not found: <tmp>/missing.json",
+      "safe_error": "input file not found: <tmp>/missing.json"
+    }
+  ],
+  "countersign_bundle": [
+    {
+      "name": "verify_not_countersigned_stores_nothing",
+      "output_jcs": "{\"bundle\":\"<tmp>/cs-target-bundle.json\",\"countersign\":{\"finding\":\"not_countersigned\",\"text\":\"Not countersigned: no other party has signed this record. It stands on the agent's own seal and any witness signature this file carries.\"},\"deal_id\":\"deal-1122334455667788\",\"say\":\"The countersignature did not check out.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "file_sha256": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0",
+      "stored_count": 0
+    },
+    {
+      "name": "attach_valid_entry",
+      "output_jcs": "{\"attached\":true,\"bundle\":\"<tmp>/cs-target-bundle.json\",\"countersign\":{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"range membership\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"signer_name\":\"Example Independent Countersigner\",\"state\":\"resolved\"}],\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"rung\":\"countersigned\",\"text\":\"Countersigned by Example Independent Countersigner, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range membership: established). It vouches only as far as you trust that directory. It carries no log signature.\"},\"deal_id\":\"deal-1122334455667788\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"say\":\"Countersigned by Example Independent Countersigner.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "file_sha256": "9e28ffaa09df3491d16e3f3c0159bdf71f555d10fe0a51cf911f4084963b7207",
+      "stored_count": 1,
+      "stored_digest": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0",
+      "stored_bundle_sha256": "9e28ffaa09df3491d16e3f3c0159bdf71f555d10fe0a51cf911f4084963b7207"
+    },
+    {
+      "name": "verify_attached_without_entry",
+      "output_jcs": "{\"bundle\":\"<tmp>/cs-target-bundle.json\",\"countersign\":{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"range membership\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"signer_name\":\"Example Independent Countersigner\",\"state\":\"resolved\"}],\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"rung\":\"countersigned\",\"text\":\"Countersigned by Example Independent Countersigner, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range membership: established). It vouches only as far as you trust that directory. It carries no log signature.\"},\"deal_id\":\"deal-1122334455667788\",\"say\":\"Countersigned by Example Independent Countersigner.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "file_sha256": "9e28ffaa09df3491d16e3f3c0159bdf71f555d10fe0a51cf911f4084963b7207",
+      "stored_count": 1,
+      "stored_digest": "ab51ae980c9b043ce9fc4c3de8ad4cd0aa09b7163c67a36c6ebcbbf4e26936a0",
+      "stored_bundle_sha256": "9e28ffaa09df3491d16e3f3c0159bdf71f555d10fe0a51cf911f4084963b7207"
+    }
+  ],
+  "command_cli_cases": [
+    {
+      "name": "cli_v0_refuse_no_directory",
+      "stored_count": 0,
+      "error_kind": "ErrInput",
+      "error": "--directory is required when the profile names no countersigner directory (profile update --countersign-directory): a countersigner directory URL or file you choose, to resolve who signed"
+    },
+    {
+      "name": "cli_v0_attach_verify_and_store",
+      "output_jcs": "{\"attached\":true,\"bundle\":\"<tmp>/cli-v0-bundle.json\",\"countersign\":{\"directory\":\"testdata/pinned/group3/countersign_directory.json\",\"entries\":[{\"checks\":[{\"name\":\"range membership\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"countersign.example\",\"key_id\":\"579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7\"},\"signer_name\":\"Example Independent Countersigner\",\"state\":\"resolved\"}],\"note\":\"Checked by capsulectl when this page was written, against the directory testdata/pinned/group3/countersign_directory.json. Check it yourself with capsulectl countersign verify FILE --directory DIRECTORY, using a directory you trust.\",\"rung\":\"countersigned\",\"text\":\"Countersigned by Example Independent Countersigner, a signer listed in the directory you chose: it signed this exact bundle, with its own results (range membership: established). It vouches only as far as you trust that directory. It carries no log signature.\"},\"deal_id\":\"deal-1122334455667788\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"say\":\"Countersigned by Example Independent Countersigner.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "file_sha256": "f58fbc229b2ea74b716c994acdcb4e6e14a74929e761242a135840ff887454c5",
+      "stored_count": 1,
+      "stored_digest": "f8ccb3a2acfd79be7b6e5c7b277ef34e7a7f739d4a29893d4da0a01c312d35f5",
+      "stored_bundle_sha256": "f58fbc229b2ea74b716c994acdcb4e6e14a74929e761242a135840ff887454c5"
+    }
+  ],
+  "command_missing_bundle_refusal": {
+    "name": "refuse_missing_bundle_flag",
+    "error_kind": "ErrInput",
+    "error": "--bundle is required: this deal's report bundle file, from `deal report --bundle`",
+    "safe_error": "--bundle is required: this deal's report bundle file, from `deal report --bundle`"
+  }
+}

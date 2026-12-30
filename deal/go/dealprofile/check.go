@@ -5,10 +5,11 @@ package dealprofile
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -142,9 +143,9 @@ func CheckDigest(record any, claimed string) error {
 // (json.Number), as a verifier reads the sealed bytes. JSON text must be
 // valid UTF-8 with no lone surrogate escape, which a decoder would replace
 // unseen; such text is refused at the canonicalization stage.
-func decode(record any) (any, error) {
+func decode(record any) (any, error) { //nolint:antislop // it reads any record form into decoded JSON, which the schema validator and the chain rules take
 	var raw []byte
-	switch r := record.(type) {
+	switch r := record.(type) { //nolint:antislop // a record is its JSON bytes or any value that marshals to them
 	case []byte:
 		raw = r
 	case json.RawMessage:
@@ -216,7 +217,7 @@ func checkDoc(doc any, localValues []string) error {
 	return stageSchema(doc)
 }
 
-func isTyped(rec map[string]any) bool {
+func isTyped(rec map[string]any) bool { //nolint:antislop // a record as received, before any stage has held it to a type
 	_, hasType := rec["type"].(string)
 	_, hasBlock := rec[Profile]
 	return hasType && !hasBlock
@@ -248,13 +249,13 @@ func stageCanonicalization(doc any) error {
 }
 
 func noFloats(v any, path string) error {
-	switch x := v.(type) {
+	switch x := v.(type) { //nolint:antislop // it walks every value of a record, whatever JSON it holds
 	case json.Number:
 		if strings.ContainsAny(string(x), ".eE") {
 			return stageErr(StageCanonicalization, "floating-point value at %s; money is integer minor units", path)
 		}
 	case map[string]any:
-		for _, k := range sortedKeys(x) {
+		for _, k := range slices.Sorted(maps.Keys(x)) {
 			if err := noFloats(x[k], path+"."+k); err != nil {
 				return err
 			}
@@ -274,28 +275,25 @@ func noFloats(v any, path string) error {
 type recordString struct{ path, s string }
 
 func recordStrings(v any, path string, out *[]recordString) {
-	switch x := v.(type) {
+	switch x := v.(type) { //nolint:antislop // it walks every value of a record, whatever JSON it holds
 	case string:
 		*out = append(*out, recordString{path, x})
 	case map[string]any:
-		for _, k := range sortedKeys(x) {
+		for _, k := range slices.Sorted(maps.Keys(x)) {
 			*out = append(*out, recordString{path + ".<key>", k})
-			recordStrings(x[k], path+"."+k, out)
+			// A name holding "." or "[" is bracketed, so it never reads
+			// as the path of a nested member.
+			member := path + "." + k
+			if strings.ContainsAny(k, ".[") {
+				member = path + `["` + k + `"]`
+			}
+			recordStrings(x[k], member, out)
 		}
 	case []any:
 		for i, e := range x {
 			recordStrings(e, fmt.Sprintf("%s[%d]", path, i), out)
 		}
 	}
-}
-
-func sortedKeys(m map[string]any) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 // The scans read digits and white space as the reference checker's Python
@@ -334,6 +332,32 @@ var (
 	}
 )
 
+// versionPaths hold a build's own version, and paymentRefPaths the other
+// payment system's reference: a run of digits there is no phone number
+// (actionstate#4158). A path is matched whole, so a member of the same name
+// elsewhere is scanned as free text.
+var (
+	versionPaths    = map[string]bool{"$.x-deal-v0.producer.version": true, "$.x-deal-v1.producer.version": true, "$.producer.version": true, "$.block.producer.version": true}
+	paymentRefPaths = map[string]bool{"$.body.payment_ref": true, "$.settlement.payment_ref.value": true}
+	// An identifier is one token; a telephone URI is not one.
+	scanToken  = regexp.MustCompile(`^[A-Za-z0-9._:/#-]+$`)
+	scanLetter = regexp.MustCompile(`[A-Za-z]`)
+	scanDigit  = regexp.MustCompile(`[0-9]`)
+	// scanTelephone is a telephone URI, or "tel" set straight before digits.
+	scanTelephone = regexp.MustCompile(`^[Tt][Ee][Ll][._:/#-]?[0-9]`)
+)
+
+// isIdentifierAt reports whether the phone test is not run over s: a build's
+// version, or a payment reference that is plainly an identifier, letters and
+// digits mixed. Digits alone there are tested as anywhere else.
+func isIdentifierAt(path, s string) bool {
+	if versionPaths[path] {
+		return true
+	}
+	return paymentRefPaths[path] && scanToken.MatchString(s) && scanLetter.MatchString(s) && scanDigit.MatchString(s) &&
+		!scanTelephone.MatchString(s)
+}
+
 // stagePersonalData refuses a raw phone number, email address or local-store
 // value anywhere in the record, a member name included.
 func stagePersonalData(doc any, localValues []string) error {
@@ -345,7 +369,11 @@ func stagePersonalData(doc any, localValues []string) error {
 			continue
 		}
 		hidden, refs := hideDigests(s), refCursor{spans: modelRefSpans(s)}
-		for _, loc := range scanPhone.FindAllStringIndex(hidden, -1) {
+		var phones [][]int
+		if !isIdentifierAt(rs.path, s) {
+			phones = scanPhone.FindAllStringIndex(hidden, -1)
+		}
+		for _, loc := range phones {
 			if refs.inside(loc) {
 				continue
 			}
@@ -469,6 +497,7 @@ func stageSchema(doc any) error {
 	rec, _ := doc.(map[string]any)
 	schema, err := profileSchema()
 	if rec != nil && isTyped(rec) {
+		// isTyped holds only for a record whose type is a string.
 		t := rec["type"].(string)
 		if _, ok := typedActionTypes[t]; !ok {
 			return stageErr(StageSchema, "type: %q is not a typed action record", t)
@@ -479,8 +508,8 @@ func stageSchema(doc any) error {
 		return err
 	}
 	if err := schema.Validate(doc); err != nil {
-		v, ok := err.(*jsonschema.ValidationError)
-		if !ok {
+		var v *jsonschema.ValidationError
+		if !errors.As(err, &v) {
 			return err
 		}
 		var leaves []string

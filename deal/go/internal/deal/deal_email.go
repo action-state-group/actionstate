@@ -446,7 +446,8 @@ var dealEmailHTML = template.Must(template.New("email").Parse(`<!DOCTYPE html>
 {{if .Approved}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">You approved{{if .ApprovedBasis}} ({{.ApprovedBasis}}){{end}}</th><td>{{.Approved}}</td></tr>{{end}}
 {{if .AgentReported}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">The agent reported paying</th><td>{{.AgentReported}}</td></tr>{{end}}
 {{if .Charged}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">The merchant's email says (read from the email)</th><td>{{.Charged}}</td></tr>{{end}}
-{{if .ChargedOn}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Charged on (the email's date)</th><td>{{.ChargedOn}}</td></tr>{{end}}
+{{if .ChargedOn}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Charged on (as the email states)</th><td>{{.ChargedOn}}</td></tr>{{end}}
+{{if .EmailDated}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Email dated</th><td>{{.EmailDated}}</td></tr>{{end}}
 {{if .CancelBy}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Cancel by (read from the email)</th><td>{{.CancelBy}}</td></tr>{{end}}
 {{if .Domains}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Signing domain</th><td>{{.Domains}}</td></tr>{{end}}
 {{if .KeySize}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Signing domain's key</th><td>{{.KeySize}}, sealed when the email was sealed</td></tr>{{end}}
@@ -569,7 +570,8 @@ func dealEmail(view dealEmailView, page, bundle []byte, at time.Time) (eml []byt
 				{approved, m.Approved},
 				{"The agent reported paying", m.AgentReported},
 				{"The merchant's email says (read from the email)", m.Charged},
-				{"Charged on (the email's date)", m.ChargedOn},
+				{"Charged on (as the email states)", m.ChargedOn},
+				{"Email dated", m.EmailDated},
 				{"Cancel by (read from the email)", m.CancelBy},
 				{"Signing domain", m.Domains},
 				{"Signing domain's key", key},

@@ -52,6 +52,7 @@ job_unit() {
     def setUp(self):
         super().setUp()
         self.deps = self.dir / "deps"
+        self.env.pop("ASG_GATE_TICKET", None)  # these tests may themselves run under the gate
 
     def seed(self, seconds, root=None):
         """A complete src/ checkout and bin/ binary, last used SECONDS ago."""
@@ -258,6 +259,29 @@ job_unit() {
         self.assertIn("check.sh: the cache was not pruned", run.stderr)
         self.assertIn("check.sh: all jobs passed", run.stdout)
 
+    def test_a_gated_runs_prune_runs_outside_its_process_group(self):
+        src, out = self.seed(OLD)
+        log = self.deps / "prune.log"
+        with open(self.deps / ".lock", "a") as lock:  # holds the prune back until the run has ended
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            proc = subprocess.Popen([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo,
+                                    env={**self.env, "ASG_GATE_TICKET": "1"}, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, start_new_session=True)
+            said, _ = proc.communicate(timeout=60)
+            self.assertEqual(proc.returncode, 0, said)
+            self.assertIn(f"check.sh: the cache is pruned after this run (log: {log})", said)
+            with self.assertRaises(ProcessLookupError):  # what the gate asks before it frees the run's place
+                os.killpg(proc.pid, 0)
+            self.assert_kept(src / ".pinned", out)
+        deadline = time.monotonic() + 30
+        while src.exists() or out.exists():
+            self.assertLess(time.monotonic(), deadline, log.read_text())
+            time.sleep(0.05)
+        self.wait_for(log)
+        while f"pruned {out}" not in log.read_text():
+            self.assertLess(time.monotonic(), deadline, log.read_text())
+            time.sleep(0.05)
+
     def test_the_file_system_root_is_refused_as_the_cache(self):
         for root in ("/", "///", "/./", "/..", "/tmp/../.."):
             self.env["CHECK_DEPS"] = root
@@ -353,6 +377,8 @@ job_unit() {
             self.env["CHECK_DEPS"] = root
             self.run_check()
             self.assert_kept(target / ".pinned", binary)
+        self.run_check(ASG_GATE_TICKET="1")
+        self.assertFalse((away / "prune.log").exists(), "a gated run wrote its log through the link")
         self.assertFalse((away / ".lock").exists() or (away / ".use").exists(), "the prune wrote through the link")
         self.assert_left_alone(target, binary)
 
@@ -461,7 +487,7 @@ class PrePushSweep(unittest.TestCase):
     def test_it_removes_a_gone_runs_marked_folder(self):
         repo = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, repo, True)
-        for name in ("scripts/pre-push.sh", "scripts/run-tmp.py", ".github/scripts/race-packages.sh"):
+        for name in ("scripts/pre-push.sh", "scripts/run-tmp.py", "scripts/go-test-reads.py", ".github/scripts/race-packages.sh"):
             (repo / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, repo / name)
         for module in ("test/interop", "plugin/go", "deal/go", "report/go"):  # race-packages.sh looks into each

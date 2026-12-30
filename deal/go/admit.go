@@ -215,6 +215,8 @@ func (s *Store) bindAdmit(ctx context.Context, dealID string, payload []byte, re
 	if err != nil {
 		return "", err
 	}
+	// Every payload bound here is an admit's: ParseAdmission encodes only an
+	// admit record, and deal_v1_admits holds only what was bound.
 	nonce := rec.Body.(*xdealv1.AdmitBody).Nonce
 	if other, err := s.admitWithNonce(ctx, nonce); err != nil {
 		return "", err

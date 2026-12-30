@@ -215,6 +215,8 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
       // A command a row of the trust list or of the rows after it gives (v14/v11 mocks, #691) is that row's own, drawn
       // closed: it is not first-screen text.
       if (parent.closest("[data-command]") !== null) continue;
+      // The banner's ruled sentence, where `markRuledSentence` found it exactly (actionstate#4117).
+      if (parent.closest("[data-ruled-sentence]") !== null) continue;
       if (b.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING) {
         const t = (n.textContent ?? "").trim();
         if (t !== "") out.push(t);
@@ -389,8 +391,8 @@ export function violations(
       /checked by your verifier|or your verifier/giu,
       "checked",
     );
-    const near = (m0: RegExpMatchArray): string =>
-      aboveText
+    const near = (m0: RegExpMatchArray, text = aboveText): string =>
+      text
         .slice(
           Math.max(0, (m0.index ?? 0) - 30),
           (m0.index ?? 0) + m0[0].length + 20,
@@ -406,7 +408,8 @@ export function violations(
       out.push(`tool-name-above-for-checkers:${name} (…${near(t)}…)`);
     }
     const hex = LONG_HEX.exec(m.above);
-    if (hex !== null) out.push(`long-hex-above-for-checkers (…${near(hex)}…)`);
+    if (hex !== null)
+      out.push(`long-hex-above-for-checkers (…${near(hex, m.above)}…)`);
   }
   for (const c of headlineContradictions(m.headline))
     out.push(`headline-contradicts-a-row:${c}`);

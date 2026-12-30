@@ -491,8 +491,10 @@ def _hashes(value) -> list:
 
 def _included(proof, checkpoint, capsule_id: str) -> bool:
     _object(proof, _PROOF, "inclusion proof", {"leaf"})
-    # The default leaf format is the only one this reader takes.
-    if "leaf" in proof and proof["leaf"] != "cll-02":
+    # A proof that names no leaf format is a cll-02 one; a journal whose log has
+    # the mmr-profile-01 leaf names it.
+    leaf = proof.get("leaf", "cll-02")
+    if leaf not in ("cll-02", "mmr-profile-01"):
         return False
     if any(type(proof[name]) is not int for name in ("v", "size", "leaf_index")) or type(proof["kind"]) is not str:
         return False
@@ -500,7 +502,8 @@ def _included(proof, checkpoint, capsule_id: str) -> bool:
                            witness=_hashes(proof["witness"]), peaks_left=_hashes(proof["peaks_left"]),
                            peaks_right=_hashes(proof["peaks_right"]))
     return proof["size"] == checkpoint.tree_size and verify_inclusion(
-        bytes.fromhex(checkpoint.root), checkpoint.tree_size, proof["leaf_index"], bytes.fromhex(capsule_id), built)
+        bytes.fromhex(checkpoint.root), checkpoint.tree_size, proof["leaf_index"], bytes.fromhex(capsule_id), built,
+        leaf_format=leaf)
 
 
 def verify_words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent: str) -> None:

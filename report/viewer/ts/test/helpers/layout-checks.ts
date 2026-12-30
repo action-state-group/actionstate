@@ -602,6 +602,51 @@ export function openAll(): { closed: number; pending: number } {
 }
 
 /**
+ * Runs in the page: how many panels a reader opens by something other than a
+ * `<details>` (#2311): the seal hints (a button each) and the counterparty
+ * half pages (shown by `:target`). One hides the others, so they are measured
+ * one at a time, through `showPanel`.
+ */
+export function panelCount(): number {
+  return document.querySelectorAll(
+    ".cv-rcpt-circle__button, section.cv-rcpt-halfpage[id]",
+  ).length;
+}
+
+/**
+ * Runs in the page: opens panel `index` of `panelCount` (`hidden` false) or
+ * closes it again, and returns what it is and whether it is on the screen,
+ * with any sideways scroll of its own (a fixed half page scrolls inside itself,
+ * which the document's width does not show).
+ */
+export function showPanel([index, hidden]: [number, boolean]): {
+  name: string;
+  shown: boolean;
+  overflow: number;
+} {
+  const el = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      ".cv-rcpt-circle__button, section.cv-rcpt-halfpage[id]",
+    ),
+  )[index]!;
+  let panel: HTMLElement = el;
+  let name = el.id;
+  if (el.tagName === "BUTTON") {
+    name = el.getAttribute("aria-controls")!;
+    panel = document.getElementById(name)!;
+    if ((el.getAttribute("aria-expanded") === "true") === hidden) el.click();
+  } else {
+    location.hash = hidden ? "" : el.id;
+  }
+  const box = panel.getBoundingClientRect();
+  return {
+    name,
+    shown: getComputedStyle(panel).display !== "none" && box.width > 0,
+    overflow: Math.max(0, panel.scrollWidth - panel.clientWidth),
+  };
+}
+
+/**
  * The geometry violations, each `<rule>:<what>` with its measured detail in
  * parentheses; a KNOWN entry names the part before the parenthesis, so the
  * detail (a pixel offset, a ratio) never decides which entry covers it.

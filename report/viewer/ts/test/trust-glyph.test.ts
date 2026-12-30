@@ -85,6 +85,7 @@ describe("the drawn glyph", () => {
     expect(TRUST_GLYPH_MOOD).toEqual({
       sealed: "done",
       checked: "waiting",
+      partial: "waiting",
       incomplete: "waiting",
       conflicting: "not_as_agreed",
     });

@@ -1,0 +1,1308 @@
+[
+  {
+    "lanes": [
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "calendar view: counts from the month's records",
+          "encoding": {
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "aggregate": "count",
+              "type": "quantitative"
+            }
+          },
+          "mark": "bar",
+          "transform": [
+            {
+              "filter": {
+                "equal": "case_record",
+                "field": "record_type"
+              }
+            }
+          ]
+        },
+        "id": "activity"
+      },
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "calendar view: counts from the month's records",
+          "encoding": {
+            "color": {
+              "aggregate": "count",
+              "type": "quantitative"
+            },
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "field": "statement.judgment",
+              "type": "nominal"
+            }
+          },
+          "mark": "rect",
+          "transform": [
+            {
+              "filter": {
+                "equal": "daily_run",
+                "field": "record_type"
+              }
+            }
+          ]
+        },
+        "id": "judgment"
+      },
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "calendar view: counts from the month's records",
+          "encoding": {
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "aggregate": "count",
+              "type": "quantitative"
+            }
+          },
+          "mark": "bar",
+          "transform": [
+            {
+              "filter": {
+                "equal": "adjudication",
+                "field": "record_type"
+              }
+            }
+          ]
+        },
+        "id": "adjudications"
+      }
+    ],
+    "view": "calendar"
+  },
+  {
+    "columns": [
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "by-period view: counts from the month's records",
+          "encoding": {
+            "color": {
+              "aggregate": "count",
+              "type": "quantitative"
+            },
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "field": "statement.requirement",
+              "type": "nominal"
+            }
+          },
+          "mark": "rect",
+          "transform": [
+            {
+              "filter": {
+                "field": "event_time_claim",
+                "range": [
+                  {
+                    "date": 1,
+                    "month": 9,
+                    "utc": true,
+                    "year": 2026
+                  },
+                  {
+                    "date": 30,
+                    "month": 9,
+                    "utc": true,
+                    "year": 2026
+                  }
+                ],
+                "timeUnit": "utcyearmonthdate"
+              }
+            },
+            {
+              "filter": {
+                "equal": "case_record",
+                "field": "record_type"
+              }
+            },
+            {
+              "filter": {
+                "equal": "out_of_scope",
+                "field": "statement.verdict"
+              }
+            }
+          ],
+          "usermeta": {
+            "capsule": {
+              "population": {
+                "count": 4
+              },
+              "runs": {
+                "field": "event_time_claim",
+                "filter": {
+                  "equal": "daily_run",
+                  "field": "record_type"
+                }
+              },
+              "values": [
+                {
+                  "color": 0,
+                  "x": "2026-09-01",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-01",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-01",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-02",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-02",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-02",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-03",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-03",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-03",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-04",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-04",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-04",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-05",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-05",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-05",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-06",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-06",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-06",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-07",
+                  "y": "req-a"
+                },
+                {
+                  "color": 1,
+                  "x": "2026-09-07",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-07",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-08",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-08",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-08",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-09",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-09",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-09",
+                  "y": "req-c"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-10",
+                  "y": "req-a"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-10",
+                  "y": "req-b"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-10",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-11",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-11",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-11",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-12",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-12",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-12",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-13",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-13",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-13",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-14",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-14",
+                  "y": "req-b"
+                },
+                {
+                  "color": 1,
+                  "x": "2026-09-14",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-15",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-15",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-15",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-16",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-16",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-16",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-17",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-17",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-17",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-18",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-18",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-18",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-19",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-19",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-19",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-20",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-20",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-20",
+                  "y": "req-c"
+                },
+                {
+                  "color": 1,
+                  "x": "2026-09-21",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-21",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-21",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-22",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-22",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-22",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-23",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-23",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-23",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-24",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-24",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-24",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-25",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-25",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-25",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-26",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-26",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-26",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-27",
+                  "y": "req-a"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-27",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-27",
+                  "y": "req-c"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-28",
+                  "y": "req-a"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-28",
+                  "y": "req-b"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-28",
+                  "y": "req-c"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-29",
+                  "y": "req-a"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-29",
+                  "y": "req-b"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-29",
+                  "y": "req-c"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-30",
+                  "y": "req-a"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-30",
+                  "y": "req-b"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-30",
+                  "y": "req-c"
+                }
+              ],
+              "window": {
+                "field": "event_time_claim",
+                "from": "2026-09-01",
+                "to": "2026-09-30"
+              }
+            }
+          }
+        },
+        "id": "out_of_scope"
+      },
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "by-period view: counts from the month's records",
+          "encoding": {
+            "color": {
+              "aggregate": "count",
+              "type": "quantitative"
+            },
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "field": "statement.requirement",
+              "type": "nominal"
+            }
+          },
+          "mark": "rect",
+          "transform": [
+            {
+              "filter": {
+                "field": "event_time_claim",
+                "range": [
+                  {
+                    "date": 1,
+                    "month": 9,
+                    "utc": true,
+                    "year": 2026
+                  },
+                  {
+                    "date": 30,
+                    "month": 9,
+                    "utc": true,
+                    "year": 2026
+                  }
+                ],
+                "timeUnit": "utcyearmonthdate"
+              }
+            },
+            {
+              "filter": {
+                "equal": "case_record",
+                "field": "record_type"
+              }
+            },
+            {
+              "filter": {
+                "equal": "not_yet_in_force",
+                "field": "statement.verdict"
+              }
+            }
+          ],
+          "usermeta": {
+            "capsule": {
+              "population": {
+                "count": 2
+              },
+              "runs": {
+                "field": "event_time_claim",
+                "filter": {
+                  "equal": "daily_run",
+                  "field": "record_type"
+                }
+              },
+              "values": [
+                {
+                  "color": 0,
+                  "x": "2026-09-01",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-01",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-02",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-02",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-03",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-03",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-04",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-04",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-05",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-05",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-06",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-06",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-07",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-07",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-08",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-08",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-09",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-09",
+                  "y": "req-c"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-10",
+                  "y": "req-b"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-10",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-11",
+                  "y": "req-b"
+                },
+                {
+                  "color": 1,
+                  "x": "2026-09-11",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-12",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-12",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-13",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-13",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-14",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-14",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-15",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-15",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-16",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-16",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-17",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-17",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-18",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-18",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-19",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-19",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-20",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-20",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-21",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-21",
+                  "y": "req-c"
+                },
+                {
+                  "color": 1,
+                  "x": "2026-09-22",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-22",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-23",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-23",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-24",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-24",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-25",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-25",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-26",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-26",
+                  "y": "req-c"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-27",
+                  "y": "req-b"
+                },
+                {
+                  "color": 0,
+                  "x": "2026-09-27",
+                  "y": "req-c"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-28",
+                  "y": "req-b"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-28",
+                  "y": "req-c"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-29",
+                  "y": "req-b"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-29",
+                  "y": "req-c"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-30",
+                  "y": "req-b"
+                },
+                {
+                  "not_run": true,
+                  "x": "2026-09-30",
+                  "y": "req-c"
+                }
+              ],
+              "window": {
+                "field": "event_time_claim",
+                "from": "2026-09-01",
+                "to": "2026-09-30"
+              }
+            }
+          }
+        },
+        "id": "not_yet_in_force"
+      }
+    ],
+    "count": {
+      "chart": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "data": {
+          "name": "dataset"
+        },
+        "description": "by-period view: counts from the month's records",
+        "encoding": {
+          "color": {
+            "aggregate": "count",
+            "type": "quantitative"
+          },
+          "x": {
+            "field": "event_time_claim",
+            "timeUnit": "utcyearmonthdate",
+            "type": "temporal"
+          },
+          "y": {
+            "field": "statement.requirement",
+            "type": "nominal"
+          }
+        },
+        "mark": "rect",
+        "transform": [
+          {
+            "filter": {
+              "equal": "case_record",
+              "field": "record_type"
+            }
+          },
+          {
+            "filter": {
+              "equal": "not_met",
+              "field": "statement.verdict"
+            }
+          }
+        ]
+      },
+      "id": "not_met"
+    },
+    "view": "by-period"
+  },
+  {
+    "lanes": [
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "calendar view: counts from the month's records",
+          "encoding": {
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "aggregate": "count",
+              "type": "quantitative"
+            }
+          },
+          "mark": "bar",
+          "transform": [
+            {
+              "filter": {
+                "equal": "case_record",
+                "field": "record_type"
+              }
+            }
+          ]
+        },
+        "id": "cases",
+        "role": "activity"
+      },
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "calendar view: counts from the month's records",
+          "encoding": {
+            "color": {
+              "aggregate": "count",
+              "type": "quantitative"
+            },
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "field": "statement.verdict",
+              "type": "nominal"
+            }
+          },
+          "mark": "rect",
+          "transform": [
+            {
+              "filter": {
+                "equal": "case_record",
+                "field": "record_type"
+              }
+            }
+          ]
+        },
+        "classes": {
+          "met": "good",
+          "not_met": "bad",
+          "not_yet_in_force": "open",
+          "out_of_scope": "open"
+        },
+        "id": "verdicts",
+        "role": "judgment"
+      },
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "calendar view: counts from the month's records",
+          "encoding": {
+            "color": {
+              "aggregate": "count",
+              "type": "quantitative"
+            },
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "field": "statement.ruling",
+              "type": "nominal"
+            }
+          },
+          "mark": "rect",
+          "transform": [
+            {
+              "filter": {
+                "equal": "adjudication",
+                "field": "record_type"
+              }
+            }
+          ]
+        },
+        "classes": {
+          "overturned": "bad",
+          "upheld": "good"
+        },
+        "id": "rulings",
+        "role": "adjudication"
+      }
+    ],
+    "view": "calendar"
+  },
+  {
+    "lanes": [
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "timeline view: counts from the month's records",
+          "encoding": {
+            "color": {
+              "field": "statement.requirement",
+              "type": "nominal"
+            },
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "aggregate": "count",
+              "type": "quantitative"
+            }
+          },
+          "mark": "bar",
+          "transform": [
+            {
+              "filter": {
+                "equal": "case_record",
+                "field": "record_type"
+              }
+            },
+            {
+              "filter": {
+                "equal": "not_met",
+                "field": "statement.verdict"
+              }
+            }
+          ]
+        },
+        "classes": {
+          "req-a": "bad",
+          "req-b": "bad",
+          "req-c": "bad"
+        },
+        "id": "misses",
+        "mark": "tick"
+      },
+      {
+        "chart": {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "data": {
+            "name": "dataset"
+          },
+          "description": "timeline view: counts from the month's records",
+          "encoding": {
+            "color": {
+              "aggregate": "count",
+              "type": "quantitative"
+            },
+            "x": {
+              "field": "event_time_claim",
+              "timeUnit": "utcyearmonthdate",
+              "type": "temporal"
+            },
+            "y": {
+              "field": "statement.ruling",
+              "type": "nominal"
+            }
+          },
+          "mark": "rect",
+          "transform": [
+            {
+              "filter": {
+                "equal": "adjudication",
+                "field": "record_type"
+              }
+            }
+          ]
+        },
+        "classes": {
+          "overturned": "bad",
+          "upheld": "good"
+        },
+        "id": "rulings",
+        "mark": "diamond"
+      }
+    ],
+    "view": "timeline"
+  },
+  {
+    "count": {
+      "chart": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "data": {
+          "name": "dataset"
+        },
+        "description": "co-failure view: counts from the month's records",
+        "encoding": {
+          "color": {
+            "aggregate": "count",
+            "type": "quantitative"
+          },
+          "x": {
+            "field": "event_time_claim",
+            "timeUnit": "utcyearmonthdate",
+            "type": "temporal"
+          },
+          "y": {
+            "field": "statement.requirement",
+            "type": "nominal"
+          }
+        },
+        "mark": "rect",
+        "transform": [
+          {
+            "filter": {
+              "equal": "case_record",
+              "field": "record_type"
+            }
+          },
+          {
+            "filter": {
+              "equal": "not_met",
+              "field": "statement.verdict"
+            }
+          }
+        ]
+      },
+      "id": "not_met"
+    },
+    "subject": "statement.session",
+    "view": "co-failure"
+  }
+]

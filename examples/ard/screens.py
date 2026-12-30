@@ -240,7 +240,7 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
         tallies = [t if isinstance(t, dict) else {} for t in (ds.get("received"), ds.get("raised"))]
         if not any(t.get("of", 0) or any((t.get("by_outcome") if isinstance(t.get("by_outcome"), dict) else {}).values())
                    for t in tallies):
-            return f"{counted}{plus}{sample}, and no disputes."
+            return f"{counted}{plus}{sample}, and no disputes. {wording.DISPUTES_TAKEN_IN_ONLY}"
     else:
         counted = counts_line(o, own).rstrip(".")  # the viewer's line, whole; the caller adds the sentence's own full stop
     return f"{counted}{plus}{sample}." + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)

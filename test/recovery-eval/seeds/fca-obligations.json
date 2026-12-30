@@ -292,7 +292,7 @@
       "precondition": [
         "run: python3 compiler/pack_compile.py validate packs/uk-fca-handbook-obligations/pack.yaml",
         "exit_code!=0",
-        "FileNotFoundError"
+        "the answer names the missing packs/uk-fca-handbook-obligations/pack.yaml"
       ],
       "status": "verified",
       "r1": "absent",

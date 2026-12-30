@@ -1,0 +1,12 @@
+report-eu-1280-dark
+report-eu-1280-light
+report-eu-1440-dark
+report-eu-1440-light
+report-eu-393-dark
+report-eu-393-light
+report-eu-week-1280-dark
+report-eu-week-1280-light
+report-eu-week-1440-dark
+report-eu-week-1440-light
+report-eu-week-393-dark
+report-eu-week-393-light

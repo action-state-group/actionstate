@@ -1,0 +1,162 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_check.go",
+  "v1_check_input": [
+    {
+      "name": "pay_with_trimmed_payment_ref",
+      "payment_ref_after": "ord-2026-0001",
+      "after_payment_flag_cleared": true
+    },
+    {
+      "name": "pay_with_payment_ref_after_payment_clears_flag",
+      "payment_ref_after": "",
+      "after_payment_flag_cleared": true
+    },
+    {
+      "name": "non_pay_without_payment_ref",
+      "payment_ref_after": "",
+      "after_payment_flag_cleared": true
+    },
+    {
+      "name": "refuse_offer_action",
+      "payment_ref_after": "",
+      "after_payment_flag_cleared": true,
+      "error_kind": "ErrInput",
+      "error": "an offer on an x-deal-v1 deal is sealed with `deal offer`, not checked with `deal check --input` action offer",
+      "safe_error": "an offer on an x-deal-v1 deal is sealed with `deal offer`, not checked with `deal check --input` action offer"
+    },
+    {
+      "name": "refuse_after_payment_on_non_pay",
+      "payment_ref_after": "",
+      "after_payment_flag_cleared": true,
+      "error_kind": "ErrInput",
+      "error": "payment_ref_after_payment goes on a pay check only",
+      "safe_error": "payment_ref_after_payment goes on a pay check only"
+    },
+    {
+      "name": "refuse_both_after_payment_and_ref",
+      "payment_ref_after": "ord-1",
+      "after_payment_flag_cleared": true,
+      "error_kind": "ErrInput",
+      "error": "payment_ref_after_payment says the reference is not known before paying, and payment_ref gives one: leave out one of them",
+      "safe_error": "payment_ref_after_payment says the reference is not known before paying, and payment_ref gives one: leave out one of them"
+    },
+    {
+      "name": "refuse_pay_missing_ref_and_flag",
+      "payment_ref_after": "",
+      "after_payment_flag_cleared": true,
+      "error_kind": "ErrInput",
+      "error": "a pay check on an x-deal-v1 deal records payment_ref, the reference fixed before paying that the payment will be made under (a Lightning payment hash, an ACP order id, the x402 authorization nonce, the merchant's order number when the checkout shows it): the payer leg cites the check that recorded it. Add payment_ref to the check input, or, when the checkout shows no reference before you pay, \"payment_ref_after_payment\": true",
+      "safe_error": "a pay check on an x-deal-v1 deal records payment_ref, the reference fixed before paying that the payment will be made under (a Lightning payment hash, an ACP order id, the x402 authorization nonce, the merchant's order number when the checkout shows it): the payer leg cites the check that recorded it. Add payment_ref to the check input, or, when the checkout shows no reference before you pay, \"payment_ref_after_payment\": true"
+    },
+    {
+      "name": "refuse_payment_ref_on_non_pay",
+      "payment_ref_after": "ord-1",
+      "after_payment_flag_cleared": true,
+      "error_kind": "ErrInput",
+      "error": "payment_ref goes on a pay check only: nothing cites it on a commit check",
+      "safe_error": "payment_ref goes on a pay check only: nothing cites it on a commit check"
+    },
+    {
+      "name": "refuse_card_number_in_payment_ref",
+      "payment_ref_after": "4111-1111-1111-1111",
+      "after_payment_flag_cleared": true,
+      "error_kind": "ErrInput",
+      "error": "payment_ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "payment_ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    }
+  ],
+  "v1_capsule_with_input": [
+    {
+      "name": "missing_capsule_id_returns_nil",
+      "is_nil": true
+    },
+    {
+      "name": "opening_step_at_index_0",
+      "is_nil": false,
+      "capsule_jcs": "{\"action_id\":\"deal-1122334455667788/1\",\"action_type\":\"fyi\",\"agent_input\":{\"body\":{\"deal_type\":\"purchase\",\"intent\":{\"allowed\":[\"pay\"],\"max_total_minor\":5000,\"party_role\":\"buyer\",\"verbatim_commitment\":\"54a2c00e83a7b43cce65a5a19310efb4b5c04aec08aab2e32b50e9f4ba5912d0\"},\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4500}},\"x-deal-v0\":{\"at\":\"2026-11-01T09:00:00Z\",\"canonicalization\":\"jcs\",\"channel\":\"web\",\"commit_alg\":\"sha256-jcs-nonce256\",\"counterparty\":{\"fp_alg\":\"hmac-sha256-deal-key\",\"ids\":{\"domain\":\"39e411e718a344712a286f0f16b009d3030d8f4841b119ba23c99342f7976d2a\",\"name\":\"b3b47061d49ea0a9e7d2829aab8f9443c5a2904faffd2381e769995329c1fb95\",\"payee\":\"3633e2779cbaa332b520ad0f5619b307af3b890ad26901891fdcf0e6a9e8f5f6\"}},\"deal_id\":\"deal-1122334455667788\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"profile\":\"x-deal-v0\",\"record_type\":\"baseline\",\"seq\":1}},\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"3158aba52b387f7ec14170e0a6c2bc77f21911c90fb0d89e189ea4092c3e840e\",\"deal_id\":\"deal-1122334455667788\",\"developer\":\"capsulectl-deal\",\"format_version\":\"4\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"4ea08fcd167375bed3feb1bcdb34d1b4237d879c25d0a1bc562f7b79e8929cb6\"}},\"operator\":\"buyer\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820c0ab7a21b2c18f6d57867dce38671b8e208148f68834ad4e3e2f2c37078de9880127a058203158aba52b387f7ec14170e0a6c2bc77f21911c90fb0d89e189ea4092c3e840e5840e94ea5d5f04a9a2eaa8e653d454bc2704aed90133037fcdae125c717ca7059f0cea272d4862fa253aa4e8ba27a16dce6c2c3deacc81ea5dd3e3f3e24c41a1402\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-11-01T09:00:00Z\"}",
+      "capsule_jcs_sha256": "4161caff777557394fb49bbbfd35bc3abff208217d112c4a09693b32df014738"
+    },
+    {
+      "name": "followup_change_at_index_2",
+      "is_nil": false,
+      "capsule_jcs": "{\"action_id\":\"deal-1122334455667788/3\",\"action_type\":\"fyi\",\"agent_input\":{\"body\":{\"changed\":[\"item\",\"price\",\"currency\"],\"source\":\"checkout_page\",\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4600}},\"x-deal-v0\":{\"at\":\"2026-11-01T09:02:00Z\",\"baseline_ref\":{\"digest\":\"cb7323561d8902c8a1157a7a3eeed1551318b9e44062fb0b3ba18c4dfc2975ce\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"canonicalization\":\"jcs\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-1122334455667788\",\"prev\":{\"digest\":\"3448e22d1b0e69e1516502bb9caae056691a58a5c1ad2829cd35ea734bea88e4\",\"digest_alg\":\"SHA-256\",\"type\":\"deal-record\"},\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"profile\":\"x-deal-v0\",\"record_type\":\"detail_change\",\"seq\":3}},\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"chained\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"79a201bdf49876ea3873be76c2015e531ad69877cbfe4968c20d3b1af0004096\",\"chain\":{\"parent_capsule_id\":\"07f51b7182600e0dd3e97b1504e5075ae077aa10289090c424808464d65cd06d\",\"relation\":\"follows\"},\"deal_id\":\"deal-1122334455667788\",\"developer\":\"capsulectl-deal\",\"format_version\":\"4\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"f0b0db8a065c30058b344e1d8153dd593d82ba68816bcb4843c6a5f4f87d2a07\"}},\"operator\":\"buyer\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820c0ab7a21b2c18f6d57867dce38671b8e208148f68834ad4e3e2f2c37078de9880127a0582079a201bdf49876ea3873be76c2015e531ad69877cbfe4968c20d3b1af000409658407fcec21a3bad2fcc5c6984a66a37a4da1fe53c2b05a30a670e8eaf5ca3034227875a6cbbf5ba775381a9f459c33a4a65af6f1127c3fa3079a08be4fb745b5e0e\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-11-01T09:02:00Z\"}",
+      "capsule_jcs_sha256": "30397d59ddb314aaa18924050c9ea7b5a966c223109ae00236673e75e40347e2"
+    }
+  ],
+  "v1_journal_and_matches": [
+    {
+      "name": "v1JournalRecords_all_in_order",
+      "count": 4,
+      "records_jcs": "[{\"deal_id\":\"deal-3ee919f7b828783a\",\"digest\":\"ceb7791bac91d8fa03fe3ef7dcaba3165111b670daf05569773945b889247919\",\"record_type\":\"propose\"},{\"digest\":\"2671db6aa78ecc8865c5f5b9296d12a63c4c950ab995422fa5d6596db11d4090\",\"record_type\":\"admit\"},{\"digest\":\"649ded63f833eecfbeff843c03e56db498b6ca6ce68e7345420f4411e3c1463c\",\"record_type\":\"intent\"},{\"deal_id\":\"deal-3ee919f7b828783a\",\"digest\":\"0cf545d85ffa2be07dcf48cd6db948cdbadd3e2fec3ecfaf4c7f11b92c0983da\",\"record_type\":\"detail_change\"}]",
+      "records_jcs_sha256": "5ba31fec894eb37c385fd88a59237a68106f5200d4d36c70a60fad7394df7355"
+    },
+    {
+      "name": "v1DealJournal_for_deal",
+      "count": 3,
+      "records_jcs": "[{\"body\":{\"adjudicator\":null,\"agree_by\":\"2026-11-02T10:00:00Z\",\"forums\":[],\"pack_digest\":\"c592ee6b0428bd245d7c67d963cf9b3dce7b7599b85e40e8063584e5f3d654b6\",\"role\":\"buyer\",\"stated_at\":\"2026-11-01T09:00:00Z\",\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4500},\"terms_rows\":{\"named\":{},\"rows\":[{\"due\":{\"at\":\"2026-11-02T23:59:59Z\"},\"id\":\"paid_as_agreed\",\"owed\":{\"amount_minor\":4500,\"currency\":\"USD\"},\"owed_by\":\"buyer\",\"window_end\":{\"at\":\"2026-11-04T23:59:59Z\"}},{\"due\":{\"at\":\"2026-11-05T23:59:59Z\"},\"id\":\"delivered\",\"owed\":{\"item\":\"example lamp\"},\"owed_by\":\"seller\",\"window_end\":{\"at\":\"2026-11-08T23:59:59Z\"}}]},\"to\":\"1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba\",\"witnesses\":[]},\"x-deal-v1\":{\"at\":\"2026-11-01T09:00:00Z\",\"canonicalization\":\"jcs\",\"deal_id\":\"deal-3ee919f7b828783a\",\"profile\":\"x-deal-v1\",\"record_type\":\"propose\"}},{\"body\":{\"allowed\":[\"pay\"],\"max_total_minor\":5000,\"party_role\":\"buyer\",\"verbatim_commitment\":\"a8de99cc42af09231b2e96c4dba80b41d3b509cbbe6e0818399618d9d3c144f9\"},\"x-deal-v1\":{\"at\":\"2026-11-01T09:02:00Z\",\"canonicalization\":\"jcs\",\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"profile\":\"x-deal-v1\",\"record_type\":\"intent\"}},{\"body\":{\"changed\":[\"item\",\"price\",\"currency\"],\"source\":\"checkout_page\",\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4600}},\"x-deal-v1\":{\"at\":\"2026-11-01T09:03:00Z\",\"canonicalization\":\"jcs\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-3ee919f7b828783a\",\"producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"profile\":\"x-deal-v1\",\"record_type\":\"detail_change\"}}]",
+      "records_jcs_sha256": "ca8af1c57fec1af1a60267667723d95949b01ca0f6a093dcd3aed7855d2be795"
+    },
+    {
+      "name": "v1DealJournal_unknown_deal_empty",
+      "count": 0
+    },
+    {
+      "name": "v1JournalMatchesEvents_matching_passes",
+      "count": 3
+    },
+    {
+      "name": "v1JournalMatchesEvents_outside_record_refused",
+      "count": 0,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: deal deal-3ee919f7b828783a's journal holds a detail_change record (0cf545d85ffa2be07dcf48cd6db948cdbadd3e2fec3ecfaf4c7f11b92c0983da) that none of this profile's local steps for the deal names: it was sealed outside these verbs, so the card cannot read it. This deal can no longer be checked: start a new deal; the record stays in the journal",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    }
+  ],
+  "use_v1_check": [
+    {
+      "name": "refuse_unmigrated_store",
+      "event_count": 0,
+      "error_kind": "ErrInput",
+      "error": "deal store not migrated: This deal store is in an older layout, and x-deal-v1 deals (the default) need the new one. The store has not been moved to it. The person can move it, one-way: `deal set-version x-deal-v1 --migrate` (a backup is kept beside the store, and `deal set-version --help` says more). Open deals keep their version and keep working.",
+      "safe_error": "This deal store is in an older layout, and x-deal-v1 deals (the default) need the new one. The store has not been moved to it. The person can move it, one-way: `deal set-version x-deal-v1 --migrate` (a backup is kept beside the store, and `deal set-version --help` says more). Open deals keep their version and keep working."
+    },
+    {
+      "name": "refuse_empty_deal_no_intent",
+      "event_count": 0,
+      "error_kind": "ErrInput",
+      "error": "deal deal-8877665544332211 has no intent yet: seal the user's intent first, with `deal note --deal deal-8877665544332211 --kind intent --input FILE --opening FILE`",
+      "safe_error": "deal deal-8877665544332211 has no intent yet: seal the user's intent first, with `deal note --deal deal-8877665544332211 --kind intent --input FILE --opening FILE`"
+    },
+    {
+      "name": "agreed_deal_useV1Check_passes",
+      "session_v1_after": true,
+      "dkey_sha256": "156d4abdaf22b7b430a987b02c4f02779041348c4f4c5e199a6777a8084f2536",
+      "event_count": 3,
+      "events_jcs": "[{\"capsule_id\":\"5d356a66ceafab140f34253518457649444ff837c04f25ce28ef65e31205212a\",\"digest\":\"0692f3ea39cb5d64250846a79495a4fbf5a8add615be4aa6c6244b5b3ac1277f\",\"event\":{\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-11-01T09:02:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-3ee919f7b828783a\",\"journey\":\"2\",\"kind\":\"open\",\"n\":1,\"nonces\":{\"verbatim\":\"a1f0175fa43cb47bd757b921f53e714801c70db3769d57141d63ae08e25adf55\"},\"offer_class\":\"1\",\"open\":{\"channel\":\"web\",\"intent\":{\"allowed\":[\"pay\"],\"asked\":{},\"max_total_minor\":5000,\"party_role\":\"buyer\",\"verbatim\":\"buy the example lamp for at most 50 USD\"},\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4500},\"type\":\"purchase\",\"who\":{\"domain\":\"seller.example\",\"name\":\"Example Seller\"}},\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"},\"sequence\":1},{\"capsule_id\":\"318fe6c979ca1d03e0ca468212462c533d6cfd05b4e572ed798e7847bdbd9f9d\",\"digest\":\"649ded63f833eecfbeff843c03e56db498b6ca6ce68e7345420f4411e3c1463c\",\"event\":{\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-11-01T09:02:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-3ee919f7b828783a\",\"intent\":{\"allowed\":[\"pay\"],\"asked\":{},\"max_total_minor\":5000,\"party_role\":\"buyer\",\"verbatim\":\"buy the example lamp for at most 50 USD\"},\"kind\":\"intent\",\"n\":2,\"nonces\":{\"verbatim\":\"25dd35c25c16af6c62a8d20f0f6700e6128fd1f4a6b91da617e2abdb4be83b3b\"},\"offer_class\":\"1\",\"prev\":\"0692f3ea39cb5d64250846a79495a4fbf5a8add615be4aa6c6244b5b3ac1277f\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"},\"sequence\":2},{\"capsule_id\":\"2faae9c2c792772e67bc47e24b2acee911c72378c74131eb8c42afa98c02cd69\",\"digest\":\"0cf545d85ffa2be07dcf48cd6db948cdbadd3e2fec3ecfaf4c7f11b92c0983da\",\"event\":{\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-11-01T09:03:00Z\",\"change\":{\"source\":\"checkout_page\",\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4600}},\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-3ee919f7b828783a\",\"journey\":\"2\",\"kind\":\"change\",\"n\":3,\"offer_class\":\"1\",\"prev\":\"649ded63f833eecfbeff843c03e56db498b6ca6ce68e7345420f4411e3c1463c\",\"producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"},\"sequence\":3}]",
+      "events_jcs_sha256": "0d2ef59e4b9b73c66cc58f09a0430b2abaa2957e797d450c35f1027671ff97b0"
+    },
+    {
+      "name": "agreed_deal_reconciles_interrupted_act",
+      "session_v1_after": true,
+      "dkey_sha256": "4b2a6540f91822847da9034b6cc989c5eb38f86b764d614722f5d4e7f0edab61",
+      "event_count": 3,
+      "events_jcs": "[{\"capsule_id\":\"5d356a66ceafab140f34253518457649444ff837c04f25ce28ef65e31205212a\",\"digest\":\"2b1c0d4194be08b0c0031c1ad6d85b196133188e009b3c31b0ac7c70a6b4d7fe\",\"event\":{\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-11-01T09:01:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-3ee919f7b828783a\",\"journey\":\"2\",\"kind\":\"open\",\"n\":1,\"nonces\":{\"bounds\":\"cd1bd8106adb7355a52a57231b5b9125d50009084579c4a9264b94349f6b4a5c\",\"verbatim\":\"a1f0175fa43cb47bd757b921f53e714801c70db3769d57141d63ae08e25adf55\"},\"offer_class\":\"1\",\"open\":{\"channel\":\"web\",\"intent\":{\"allowed\":[\"offer\",\"commit\"],\"asked\":{},\"min_total_minor\":4000,\"party_role\":\"seller\",\"verbatim\":\"sell the example lamp for at least 40 USD\"},\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4500},\"type\":\"purchase\",\"who\":{\"domain\":\"buyer.example\",\"name\":\"Example Buyer\"}},\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"},\"sequence\":1},{\"capsule_id\":\"318fe6c979ca1d03e0ca468212462c533d6cfd05b4e572ed798e7847bdbd9f9d\",\"digest\":\"f8d4c2ef67ba7dc30fd8cb4c1bde901fb774873cc303fda586b44c1bbad9598b\",\"event\":{\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-11-01T09:01:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-3ee919f7b828783a\",\"intent\":{\"allowed\":[\"offer\",\"commit\"],\"asked\":{},\"min_total_minor\":4000,\"party_role\":\"seller\",\"verbatim\":\"sell the example lamp for at least 40 USD\"},\"kind\":\"intent\",\"n\":2,\"nonces\":{\"bounds\":\"9c538174110cd678ee9a6c669a12f89cf53d0753f58a28ebec4138124b9a5ce6\",\"verbatim\":\"25dd35c25c16af6c62a8d20f0f6700e6128fd1f4a6b91da617e2abdb4be83b3b\"},\"offer_class\":\"1\",\"prev\":\"2b1c0d4194be08b0c0031c1ad6d85b196133188e009b3c31b0ac7c70a6b4d7fe\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"},\"sequence\":2},{\"capsule_id\":\"2faae9c2c792772e67bc47e24b2acee911c72378c74131eb8c42afa98c02cd69\",\"digest\":\"b8ccb05f2eb040d851989acc92805e1bf1a175dfeba2f104bf8a09d689da13fd\",\"event\":{\"act\":{\"action\":\"commit\",\"description\":\"return_received_unused\",\"unchecked\":false},\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-11-01T09:03:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-3ee919f7b828783a\",\"journey\":\"2\",\"kind\":\"act\",\"n\":3,\"nonces\":{\"description\":\"562b5402a1047efb455c68df5f1f4002f1d1143a1052e21ae248836b87e442f7\"},\"offer_class\":\"1\",\"prev\":\"f8d4c2ef67ba7dc30fd8cb4c1bde901fb774873cc303fda586b44c1bbad9598b\",\"producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"},\"sequence\":3}]",
+      "events_jcs_sha256": "79287c64d70b054651d3702df6be62b55190a337290b34616dfce0feea15cc17"
+    },
+    {
+      "name": "refuse_journal_record_missing_local_step",
+      "event_count": 0,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: deal deal-3ee919f7b828783a's journal holds a detail_change record (0cf545d85ffa2be07dcf48cd6db948cdbadd3e2fec3ecfaf4c7f11b92c0983da) that none of this profile's local steps for the deal names: it was sealed outside these verbs, so the card cannot read it. This deal can no longer be checked: start a new deal; the record stays in the journal",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "unagreed_deal_useV1Check_passes",
+      "session_v1_after": true,
+      "dkey_sha256": "d78e55f68e423ede46d6c52a10d60b8a54cd03ddb9009a778b222be76a9730e2",
+      "event_count": 1,
+      "events_jcs": "[{\"capsule_id\":\"a9f9151cd239201839e60d0c04ba0b910835f3c77236043dcb93a6647c6559dd\",\"digest\":\"d4c7ee36c15f95d37154ac21b62f3d71e222c6c42c61d24a5c54a217527da124\",\"event\":{\"act_counterparty\":\"1\",\"act_effects\":\"1\",\"at\":\"2026-11-01T09:00:00Z\",\"claim_commit\":\"1\",\"commit_alg\":\"sha256-jcs-nonce256\",\"deal_id\":\"deal-404c20c3e2d0c3c7\",\"journey\":\"2\",\"kind\":\"open\",\"n\":1,\"nonces\":{\"verbatim\":\"b0610f13aad83751d9c55e016e36230496e32adbf03bf5a0e34616f30f0fa943\"},\"offer_class\":\"1\",\"open\":{\"channel\":\"web\",\"intent\":{\"allowed\":[\"pay\"],\"asked\":{},\"max_total_minor\":5000,\"party_role\":\"buyer\",\"verbatim\":\"buy the example lamp for at most 50 USD\"},\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4500},\"type\":\"purchase\",\"who\":{\"domain\":\"seller.example\",\"name\":\"Example Seller\"}},\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"reverses_ref\":\"1\",\"rule_inputs\":\"4\",\"taxonomy_version\":\"6\",\"thread_counterparty\":\"1\",\"thread_registration\":\"1\"},\"sequence\":1}]",
+      "events_jcs_sha256": "ccd23d8d3fc0f00695c2f072c76bddb387d287369c78ec94e81dc5036029dab8"
+    }
+  ]
+}

@@ -305,3 +305,17 @@ def test_the_hosted_scenario_b_sellers_count_in_dollars(scenario, currency):
     out = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'hosted'); import server, party; print(party.CURRENCY)"],
                          cwd=root, env=env, capture_output=True, text=True, check=True)
     assert out.stdout.strip() == currency
+
+
+@pytest.mark.parametrize("scenario,rail,want", [("a", None, "USD"), ("a", "ucp", "USD"), ("b", None, "USD"),
+                                                ("a", "fake", "the hosted sellers take US dollars only"),
+                                                ("a", "lightning", "the hosted sellers take US dollars only")])
+def test_the_hosted_program_counts_in_dollars_and_refuses_another_rail(scenario, rail, want):
+    """evidencebook#2133: started as the image starts it (``python hosted/server.py``), with no variable to set for a seed or a serve."""
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"} | {"ARD_SCENARIO": scenario} | ({"ARD_RAIL": rail} if rail else {})
+    probe = ("import runpy, sys; sys.argv = ['hosted/server.py']\n"
+             "try:\n    runpy.run_path('hosted/server.py', run_name='__main__')\nexcept SystemExit as e:\n    print(e)\n"
+             "if 'state' in sys.modules:\n    import party\n    print(party.CURRENCY)")  # the program got past its rail check
+    out = subprocess.run([sys.executable, "-c", probe], cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True,
+                         text=True, check=True, timeout=120)
+    assert want in out.stdout.splitlines()[-1], out.stdout

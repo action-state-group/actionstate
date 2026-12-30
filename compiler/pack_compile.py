@@ -1228,6 +1228,8 @@ def main(argv):
     except PermissionError:  # another process may hold the file: the same command again is safe (#2950)
         print(json.dumps(unreadable_source(args.cmd), indent=2))
         return 1
+    except (FileNotFoundError, IsADirectoryError, NotADirectoryError):  # a wrong path: the answer an invalid source gets
+        return failure_exit.refused([f"there is no pack source file at {args.source}"])
     source = load_source(text)
     issues = validate_source(source, args.source.parent)
     if admission_pack.is_admission(source):

@@ -11,19 +11,18 @@ pack_id: ard-demo-disclosure
 pack_version: 0.1.0
 title: ARD demo disclosure (placeholder)
 statement: >-
-  Placeholder settings for the demo only. Anyone may ask for the seller's History
-  card; the other party to a deal may also ask for the seller's own records of
-  that deal.
-# The stranger budget counts other asks only: a tier's listed answers, here the
-# History card, are never counted (disclosure pack profile, section 4).
+  What may be asked for is listed in the seller's signed commitment,
+  published with its card.
+# No tier lists an answer or claims a limit: nothing counts asks. The commitment
+# names what may be asked for.
 tiers:
   stranger:
-    answers: [history_card/2]
-    budget: {asks: 3, per: P7D}
+    answers: []
+    budget: {asks: null, per: P7D}
   identified:
     answers: []
     budget: {asks: null, per: P7D}
   counterparty:
-    answers: [deal_half]
+    answers: []
     budget: {asks: null, per: P7D}
 max_request_bytes: 65536

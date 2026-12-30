@@ -62,9 +62,7 @@ BOTH_ACCEPT: dict[str, str] = {
     "protected-cwt-iss-not-identifier": "§4.6: a verifier refuses no checkpoint for the characters in iss and sub",
 }
 #: Cases of BOTH_ACCEPT that Go still refuses, with what ends it.
-GO_STILL_REFUSES: dict[str, str] = {
-    "protected-cwt-iss-not-identifier": "until the Go modules require checkpointed-local-log/go v0.17.0 (actionstate#3902)",
-}
+GO_STILL_REFUSES: dict[str, str] = {}
 
 
 def required(name: str) -> tuple[str, str] | None:

@@ -75,7 +75,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from rollup import CASE_SEPARATOR, RollupError, all_required_met, refuse_unknown_verdicts  # noqa: E402
-from day_record import merge_day_records  # noqa: E402
+from day_record import date_time_match, merge_day_records  # noqa: E402
 # resolve_contract_ref lives with the published contracts it names (compiler/published_contracts.py) and is
 # re-exported here for the Result producers that import it from this module.
 from published_contracts import (PublishedContractError, is_published, requirement_dates,  # noqa: E402,F401
@@ -108,8 +108,6 @@ def _digest_ref(hex_digest):
 
 
 _DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
-_DATE_TIME = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.[0-9]+)?"
-                        r"(?:([Zz])|([+-])([0-9]{2}):([0-9]{2}))")
 
 
 def applies_from_date(value, where="applies_from"):
@@ -124,18 +122,22 @@ def applies_from_date(value, where="applies_from"):
     return value
 
 
+def sealed_spelling(generated_at):
+    """`generated_at` as a Result carries it: section 4.3 allows `t` and `z`, but `capsulectl book result
+    build` reads it with Go's time.RFC3339, which takes only the capitals (#1797, #863)."""
+    return generated_at.upper() if isinstance(generated_at, str) else generated_at
+
+
 def as_of_date(generated_at):
     """The UTC calendar date (YYYY-MM-DD) of `generated_at`, read by section 4.3's grammar as AAC's
     checker reads it (schemas/check_evidence_result_examples.py `_utc_date`): an RFC 3339 date-time
     with an offset (`T` and `Z` in either case), ASCII digits, a real local date and time (no leap
     second, hour and offset hours at most 23, local year from 0001), its UTC date in years 0001 to
     9999. RollupError otherwise."""
-    match = _DATE_TIME.fullmatch(generated_at) if isinstance(generated_at, str) else None
+    match = date_time_match(generated_at)
     try:
         y, mo, d, h, mi, s = (int(g) for g in match.groups()[:6])
         sign, oh, om = match.group(8), int(match.group(9) or 0), int(match.group(10) or 0)
-        if h > 23 or mi > 59 or s > 59 or oh > 23 or om > 59:
-            raise ValueError
         offset = datetime.timedelta(hours=oh, minutes=om)
         return (datetime.datetime(y, mo, d, h, mi, s) - (-offset if sign == "-" else offset)).date().isoformat()
     except (AttributeError, ValueError, OverflowError):
@@ -503,7 +505,7 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     _refuse_no_claims(claims, f"case {case_id!r}")
     document = {
         "result_version": "evidence-result-v0",
-        "generated_at": generated_at,
+        "generated_at": sealed_spelling(generated_at),
         "claims": claims,
         "aggregate": aggregate_of(claims, excluded, generated_at),
         "view": {
@@ -674,7 +676,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
     _refuse_no_claims(claims, f"period {period!r}")
     document = {
         "result_version": "evidence-result-v0",
-        "generated_at": generated_at,
+        "generated_at": sealed_spelling(generated_at),
         "claims": claims,
         "aggregate": aggregate_of(claims, excluded_not_applicable, generated_at),
         "view": {
@@ -793,7 +795,7 @@ def merge_result_v0_documents(docs, title, generated_at):
     excluded_not_applicable = sum(d["aggregate"]["coverage"]["excluded_not_applicable"] for d in docs)
     merged = {
         "result_version": "evidence-result-v0",
-        "generated_at": generated_at,
+        "generated_at": sealed_spelling(generated_at),
         "claims": claims,
         "aggregate": aggregate_of(claims, excluded_not_applicable, generated_at),
         "view": {

@@ -45,7 +45,7 @@ listed above.
 |---|---|---|
 | everything not listed below, including `go/`, `ts/`, `src/`, `tests/`, `js-tests/`, `schemas/`, `spec/`, `scripts/`, `ci/`, `tokens/`, `vectors/`, `examples/`, `docs/`, `changelog.d/`, `.github/`, and every root file | `report/viewer/<same path>` | history follows each file |
 | `docs/design/sources/Evidence Layer Library.html` | `report/viewer/docs/design/sources/viewer-design-reference.html` | the renamed design file; content unchanged, so its sha256 stays what `js-tests/seal-design-markup.json` cites |
-| `.github/workflows/*.yml` | `report/viewer/.github/workflows/*.yml` in history; the import PR then adds the root workflows described under CI and removes only `ci.yml`, `ts-full.yml` and `leak-lint.yml` of this copy in its own commit; the four release workflows (`publish-ts.yml`, `release-go.yml`, `tag-release.yml`, `prepare-release.yml`) stay, inert | GitHub runs only root workflows |
+| `.github/workflows/*.yml` | `report/viewer/.github/workflows/*.yml` in history; the import PR then adds the root workflows described under CI and removes only `ci.yml`, `ts-full.yml` and `leak-lint.yml` of this copy in its own commit; the four release workflows (`publish-ts.yml`, `release-go.yml`, `tag-release.yml`, `prepare-release.yml`) stayed, inert, until #1628 moved `publish-ts.yml` to the root and removed the others | GitHub runs only root workflows |
 
 The rename is part of the filter so `git log --follow` and the commit map see one
 path. After the filter, one ordinary commit updates the references to the old
@@ -159,7 +159,8 @@ Other CI-side changes in step 2:
   directories under the prefix.
 - The viewer's release workflows (`publish-ts.yml`, `release-go.yml`,
   `tag-release.yml`, `prepare-release.yml`) are **not** activated by the import.
-  They stay under `report/viewer/.github/` inert. #1628 owns the unified
+  They stayed under `report/viewer/.github/` inert until #1628 moved
+  `publish-ts.yml` to the root and removed the others. #1628 owns the unified
   release and moves the npm trusted publisher to the new repository and
   workflow; a Go release at the new path also needs #1294's module path, since
   a module in `report/viewer/go` is tagged `report/viewer/go/v*`. Until both

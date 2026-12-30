@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+import json
 import logging
 import os
 from pathlib import Path
@@ -156,3 +157,112 @@ def test_the_bucket_calls_are_bounded_and_keep_the_librarys_retries(monkeypatch)
     with pytest.raises(state.Conflict):
         store.put("x", b"{}", 6)
     assert len(calls) == 5 and all(kw["timeout"] == state.GCS_TIMEOUT_S and "retry" not in kw for kw in calls)
+
+
+def _stored(tmp_path, name, rail, seller="alder", key="k1"):
+    make_home(tmp_path / name, seller)
+    (tmp_path / name / "stage" / "commitments" / f"{seller}.json").write_text(json.dumps({"key_id": key}))
+    if rail is not None:
+        (tmp_path / name / seller / "rail").write_text(rail)
+    return state.pack(tmp_path / name, state.seller_paths(seller))
+
+
+def _serve(tmp_path, monkeypatch, store, seller="alder"):
+    """``server.py serve`` as the image runs it, up to the listener; the stores it built its app on (none: it stopped before)."""
+    import adjudicator
+    import server
+    import uvicorn
+    built = []
+    monkeypatch.setenv("ARD_HOSTED_ROOT", str(tmp_path / "srv"))
+    monkeypatch.setenv("ARD_HOSTED_ORIGIN", "http://127.0.0.1:1")
+    monkeypatch.delenv("ARD_HOSTED_BOOK", raising=False)
+    monkeypatch.setattr(server, "store_from_env", lambda: store)
+    monkeypatch.setattr(server, "build_app", lambda name, st, *a: built.append(st))
+    monkeypatch.setattr(uvicorn, "run", lambda *a, **k: None)
+    for name, value in (("enable", None), ("public_url", None)):
+        monkeypatch.setattr(adjudicator, name, lambda value=value: value)
+    try:
+        server.main(["server.py", "serve", seller])
+    except SystemExit as exc:
+        return built, str(exc)
+    return built, None
+
+
+OLD = "was not seeded in US dollars"
+
+
+@pytest.mark.parametrize("base,live,refused", [
+    (("ucp", "k1"), None, None), (("ucp", "k1"), ("ucp", "k1"), None), ((None, "k1"), None, f"base/alder.tar {OLD}"),
+    (("fake", "k1"), None, f"base/alder.tar {OLD}"), (("ucp", "k1"), (None, "k0"), f"live/alder.tar {OLD}"),
+    ((None, "k1"), ("ucp", "k1"), f"base/alder.tar {OLD}"), (("ucp", "k2"), ("ucp", "k1"), "live/alder.tar holds another identity")])
+def test_only_a_book_seeded_in_dollars_under_the_bases_key_is_served(tmp_path, monkeypatch, base, live, refused):
+    """evidencebook#2133: an old msat book, either mix of an old and a new one, and the live book of the seller before a replacement
+    each stop the start before the app is built, and nothing is written."""
+    monkeypatch.delenv("ARD_SCENARIO", raising=False)
+    store = state.LocalStore(tmp_path / "bucket")
+    for which, book in (("base", base), ("live", live)):
+        if book:
+            store.put(f"{which}/alder.tar", _stored(tmp_path, which, book[0], key=book[1]), 0)
+    before = {o: store.generation(o) for o in ("base/alder.tar", "live/alder.tar")}
+    built, said = _serve(tmp_path, monkeypatch, store)
+    assert (said is None and len(built) == 1) if refused is None else (refused in said and not built)
+    assert {o: store.generation(o) for o in before} == before
+
+
+def test_an_old_book_put_back_while_the_server_runs_is_not_restored(tmp_path, monkeypatch):
+    import server
+    monkeypatch.delenv("ARD_SCENARIO", raising=False)
+    store = state.LocalStore(tmp_path / "bucket")
+    store.put("base/alder.tar", _stored(tmp_path, "b", "ucp"), 0)
+    (served,), _ = _serve(tmp_path, monkeypatch, store)
+    book = state.Book(served, "alder", tmp_path / "home")
+    assert book.restore() == "base" and book.snapshot() == store.generation("live/alder.tar")
+    store.put("live/alder.tar", _stored(tmp_path, "l", None), store.generation("live/alder.tar"))
+    with pytest.raises(server.WrongBook, match=OLD):
+        book.restore()
+    assert (tmp_path / "home" / "alder" / "rail").read_text() == "ucp"  # refused before the files were replaced
+
+
+def test_a_scenario_b_book_from_before_the_mark_is_still_served(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_SCENARIO", "b")
+    store = state.LocalStore(tmp_path / "bucket")
+    store.put("base/sparrow.tar", _stored(tmp_path, "b", None, "sparrow"), 0)
+    assert _serve(tmp_path, monkeypatch, store, "sparrow") == ([store], None)
+
+
+@pytest.mark.parametrize("rail,served", [("ucp", True), ("fake", False)])
+def test_what_the_seed_publishes_carries_the_rail_it_was_seeded_on(tmp_path, monkeypatch, rail, served):
+    """The real ``seed_one`` and ``serve``, with the parties, their deals and the witness stood in for."""
+    import types
+
+    import adjudicator
+    import party
+    import seed
+    import server
+    monkeypatch.delenv("ARD_SCENARIO", raising=False)
+    monkeypatch.setenv("ARD_RAIL", rail)
+
+    class Party:
+        def __init__(self, home, name):
+            self.home, self.name = home, name
+
+        def create(self, *a, **k):
+            if self.name == "alder":  # the sample buyer's files are never packed
+                make_home(self.home, self.name)
+            return self
+
+        def add_witness(self):
+            pass
+
+    def agent(home, seller, **k):
+        (home / "stage" / "commitments" / f"{seller}.json").write_text(json.dumps({"key_id": "k1"}))
+        return types.SimpleNamespace(stop=lambda: None)
+    monkeypatch.setattr(party, "Party", Party)
+    monkeypatch.setattr(party, "witnessed", lambda: False)
+    monkeypatch.setattr(adjudicator, "Adjudicator", lambda home: types.SimpleNamespace(create=lambda: types.SimpleNamespace(named=dict)))
+    monkeypatch.setattr(seed, "sample_deal", lambda *a: None)
+    monkeypatch.setattr(server, "seller_agent_class", lambda: agent)
+    store = state.LocalStore(tmp_path / "bucket")
+    server.seed_one("alder", tmp_path / "seedhome", store, say=lambda line: None)
+    built, said = _serve(tmp_path, monkeypatch, store)
+    assert (bool(built), said is None) == (served, served)

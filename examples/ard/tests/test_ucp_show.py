@@ -254,7 +254,17 @@ def test_logging_never_changes_an_ard_read(tmp_path, monkeypatch):
     from ucp import exchange
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     deep = b"[" * 20000 + b"]" * 20000
-    exchange.fetched("http://127.0.0.1:1/x", None, deep, None)  # no exception
+    real = json.loads
+
+    def refusing(text, *args, **kwargs):
+        # How deep a reader goes differs by Python version (3.15 reads these), so the refusal is made here.
+        if text.startswith("[[["):
+            raise RecursionError("too deep")
+        return real(text, *args, **kwargs)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(exchange.json, "loads", refusing)
+        exchange.fetched("http://127.0.0.1:1/x", None, deep, None)  # no exception
     assert exchange.read()[0]["response"].startswith("[[[")
 
 

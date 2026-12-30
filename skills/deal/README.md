@@ -250,9 +250,9 @@ hashes, once a tick.
   "Witness cadence" below, and [ASSURANCE.md](ASSURANCE.md) for how it differs
   from a countersignature. The witness sees hashes, a checkpoint size and a
   time, never content. The size of each send shows how many parts of your
-  record changed since the one before, and each deal is its own part, so the
-  witness can tell that something was recorded in those minutes, and roughly
-  how many deals it touched, but not what it was. A few steps also add a stamp
+  record changed since the one before, and each deal is one part or more, so the
+  witness can tell that something was recorded in those minutes, and how many
+  of your deals it touched, but not what it was. A few steps also add a stamp
   with its own time, off the schedule: agreeing a deal with someone who keeps
   signed records too, ruling on a dispute, and completing a purchase while the
   scheduled task isn't running. The stamp goes to the witness with the next
@@ -315,7 +315,7 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
   for each record book or journal that changed since the last one, plus the
   stamp's own.
 - So in an x-deal-v1 store the size of each send shows how many parts of your
-  record changed since the one before, and each deal is its own part
+  record changed since the one before, and each deal is one part or more
   ([capsule-evidence#1206](https://github.com/action-state-group/capsule-evidence/issues/1206)
   asks for padding). A legacy store's log grows by one entry per tick. Padding
   or not, it does not remove what the cadence itself shows (that the

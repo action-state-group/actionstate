@@ -103,3 +103,11 @@ def test_the_last_line_needs_every_record_signed(change):
     }[change]
     page = evidence_report._page(bundle, dataclasses.replace(check, records=type(check.records)(records)), SOURCE, witnesses)
     assert _UNCONFIRMED in page and _CONFIRMED not in page
+
+
+def test_every_record_is_said_signed_only_when_every_signature_checks():
+    # the same key id on a record is not a signature that checked (actionstate#3993's review)
+    bundle, check, _ = load("tampered-record")
+    assert check.signer_matches_checkpoint and any(r.signature != "authored" for r in check.records)
+    page = evidence_report.render_report_html(bundle, check, source=SOURCE)
+    assert "signed the checkpoint and every record" not in page and "not every record is confirmed as signed by this key" in page

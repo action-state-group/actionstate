@@ -286,10 +286,10 @@ export function spotCheckEmpty(s: SpotCheck): boolean {
 export function spotCheckGaps(w: Words, regraded = false): HTMLElement {
   const gaps = el("div", "sc-gaps");
   gaps.dataset.spotGaps = "";
-  gaps.append(
-    el("p", "sc-gap", w.t("spot.gap.produced")),
-    el("p", "sc-gap", w.t("spot.gap.when")),
-  );
+  gaps.append(el("p", "sc-gap", w.t("spot.gap.produced")));
+  // The EU page defines "met" itself, and a line about what the cards leave out tells its reader nothing (actionstate#3614).
+  if (w.grouping !== "groups")
+    gaps.append(el("p", "sc-gap", w.t("spot.gap.when")));
   // Said only where the page shows no re-grade: beside counted re-grades it
   // read as denying them (capsule-viewer#1346).
   if (!regraded) gaps.append(el("p", "sc-gap", w.t("spot.gap.adjudication")));

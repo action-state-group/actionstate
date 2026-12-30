@@ -1,0 +1,508 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_receive.go",
+  "shown_names": [
+    {
+      "name": "empty_slice",
+      "input": null,
+      "output": " ()"
+    },
+    {
+      "name": "single_valid",
+      "input": [
+        "new_field"
+      ],
+      "output": " (new_field)"
+    },
+    {
+      "name": "five_valid",
+      "input": [
+        "a",
+        "b_1",
+        "c-2",
+        "d.3",
+        "E4"
+      ],
+      "output": " (a, b_1, c-2, d.3, E4)"
+    },
+    {
+      "name": "six_valid_truncated_count",
+      "input": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5",
+        "f6"
+      ],
+      "output": " (f1, f2, f3, f4, f5, and 1 more)"
+    },
+    {
+      "name": "eight_valid_truncated_count",
+      "input": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5",
+        "f6",
+        "f7",
+        "f8"
+      ],
+      "output": " (f1, f2, f3, f4, f5, and 3 more)"
+    },
+    {
+      "name": "name_over_40_chars_truncated",
+      "input": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "output": " (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…)"
+    },
+    {
+      "name": "invalid_char_space_blanks_all",
+      "input": [
+        "ok",
+        "bad name"
+      ],
+      "output": ""
+    },
+    {
+      "name": "invalid_char_on_sixth_blanks_all",
+      "input": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5",
+        "bad<tag>"
+      ],
+      "output": ""
+    }
+  ],
+  "received_refusal": [
+    {
+      "name": "plain_error",
+      "error_kind": "ErrInput",
+      "error": "the sent record does not verify: bad sig",
+      "safe_error": "the sent record does not verify: bad sig"
+    },
+    {
+      "name": "stage_error_no_unknowns",
+      "error_kind": "ErrInput",
+      "error": "the deal-book record does not verify: [schema] missing field",
+      "safe_error": "the deal-book record does not verify: [schema] missing field"
+    },
+    {
+      "name": "stage_error_with_unknowns",
+      "error_kind": "ErrInput",
+      "error": "This version can't read this file: it holds something this version doesn't know (future_field, extra_v2). It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded.",
+      "safe_error": "This version can't read this file: it holds something this version doesn't know (future_field, extra_v2). It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded."
+    },
+    {
+      "name": "stage_error_with_unsafe_unknown",
+      "error_kind": "ErrInput",
+      "error": "This version can't read this file: it holds something this version doesn't know. It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded.",
+      "safe_error": "This version can't read this file: it holds something this version doesn't know. It was probably made with a newer version. Update capsulectl and its plugins, then receive it again. Nothing was recorded."
+    }
+  ],
+  "replaces": [
+    {
+      "name": "challenge_replaced",
+      "result": true
+    },
+    {
+      "name": "challenge_upheld",
+      "result": false
+    },
+    {
+      "name": "ruling_body",
+      "result": false
+    },
+    {
+      "name": "nil_body",
+      "result": false
+    }
+  ],
+  "record_words": [
+    {
+      "name": "refused",
+      "output": "refused: wrong key"
+    },
+    {
+      "name": "duplicate",
+      "output": "already kept"
+    },
+    {
+      "name": "deleted",
+      "output": "kept once, since deleted under your retention"
+    },
+    {
+      "name": "stored_and_counted",
+      "output": "kept, and counted"
+    },
+    {
+      "name": "stored_ask_for_book",
+      "output": "kept, but an earlier record from the other side has not arrived: keep any other files from them first, and ask them to send it again only if it is still missing after that"
+    },
+    {
+      "name": "stored_only",
+      "output": "kept"
+    },
+    {
+      "name": "empty_outcome_store_fault",
+      "output": "not kept: the store returned no outcome, which is a fault; report it"
+    }
+  ],
+  "proof_words": [
+    {
+      "name": "refused",
+      "output": "refused: bad proof"
+    },
+    {
+      "name": "duplicate",
+      "output": "already kept"
+    },
+    {
+      "name": "accepted",
+      "output": "kept"
+    },
+    {
+      "name": "empty_outcome_store_fault",
+      "output": "not kept: the store returned no outcome, which is a fault; report it"
+    }
+  ],
+  "map_values_jcs": "[1,2,3]",
+  "received_statement": [
+    {
+      "name": "nil_info",
+      "result": false
+    },
+    {
+      "name": "pointer_statement",
+      "result": true
+    },
+    {
+      "name": "value_statement",
+      "result": true
+    },
+    {
+      "name": "non_statement_ruling",
+      "result": false
+    }
+  ],
+  "buyers_offer": [
+    {
+      "name": "nil_info",
+      "result": false
+    },
+    {
+      "name": "non_propose",
+      "result": false
+    },
+    {
+      "name": "buyer_propose",
+      "result": true
+    },
+    {
+      "name": "seller_propose",
+      "result": false
+    }
+  ],
+  "read_received": [
+    {
+      "name": "refuse_invalid_json",
+      "error_kind": "ErrInput",
+      "error": "the record is not a JSON object: invalid character 'b' looking for beginning of object key string",
+      "safe_error": "the record is not a JSON object: invalid character 'b' looking for beginning of object key string"
+    },
+    {
+      "name": "refuse_unrecognized_object",
+      "error_kind": "ErrInput",
+      "error": "the file holds no record this profile reads: expected a sent record (agent_input) or a deal-book record (payload)",
+      "safe_error": "the file holds no record this profile reads: expected a sent record (agent_input) or a deal-book record (payload)"
+    },
+    {
+      "name": "valid_sent_offer",
+      "kind": "propose",
+      "deal_id": "deal-43fdfe188facde63",
+      "has_sent": true
+    },
+    {
+      "name": "refuse_tampered_sent_offer",
+      "error_kind": "ErrInput",
+      "error": "the sent record does not verify: [sent] agent_input is not the record the Capsule commits (agent_input_digest)",
+      "safe_error": "the sent record does not verify: [sent] agent_input is not the record the Capsule commits (agent_input_digest)"
+    },
+    {
+      "name": "refuse_tampered_book_record",
+      "error_kind": "ErrInput",
+      "error": "the deal-book record does not verify: [book] not a book pair {record, header, payload}: <nil>",
+      "safe_error": "the deal-book record does not verify: [book] not a book pair {record, header, payload}: <nil>"
+    },
+    {
+      "name": "valid_decline_verified_against_held_offer",
+      "kind": "agree",
+      "deal_id": "deal-83d08c4a3662a609",
+      "has_sent": true
+    }
+  ],
+  "refuse_own_deal": [
+    {
+      "name": "buyer_refuses_own_offer",
+      "error_kind": "ErrInput",
+      "error": "this profile already holds deal deal-43fdfe188facde63: an offer for a deal id it holds is refused",
+      "safe_error": "this profile already holds deal deal-43fdfe188facde63: an offer for a deal id it holds is refused"
+    },
+    {
+      "name": "non_propose_allowed",
+      "error_kind": "",
+      "error": "",
+      "safe_error": ""
+    }
+  ],
+  "receive_v1": [
+    {
+      "name": "refuse_empty_push",
+      "error_kind": "ErrInput",
+      "error": "the file holds neither a record nor a stamp proof",
+      "safe_error": "the file holds neither a record nor a stamp proof"
+    },
+    {
+      "name": "refuse_no_layer_offer",
+      "error_kind": "ErrInput",
+      "error": "this offer names no key (to is null): it is an offer to a party that keeps no signed records of its own, and it stays with whoever made it, so it is not kept: ask them for an offer to your key",
+      "safe_error": "this offer names no key (to is null): it is an offer to a party that keeps no signed records of its own, and it stays with whoever made it, so it is not kept: ask them for an offer to your key"
+    },
+    {
+      "name": "seller_receives_offer_with_item_ref",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"propose\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "d5d7b5fd4ede10388e15bce9576d21dab512b6938ab155e584aa24d1fe335f79"
+    },
+    {
+      "name": "seller_receives_duplicate_offer",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"already kept\",\"record_type\":\"propose\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "fc752d96497ad48f64c4f3f1ed94c876293c31f892979490fd8fc7247795f7b9"
+    },
+    {
+      "name": "refuse_different_item_ref",
+      "error_kind": "ErrInput",
+      "error": "deal deal-43fdfe188facde63 already has another item reference, which cannot be changed",
+      "safe_error": "deal deal-43fdfe188facde63 already has another item reference, which cannot be changed"
+    },
+    {
+      "name": "refuse_record_before_their_agreement_offerer",
+      "output_jcs": "{\"claim\":\"5e6d9cbdbfca156878978f3ed8c6eb3918c49ad0ae72900dce4bce7eb63fcd03\",\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"refused: evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "b24c6e9d5af2c96ab33ac0879f2594787273f6484ce8a4ab7a868d2067c904db",
+      "error_kind": "ErrRefused",
+      "error": "evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "refuse_item_ref_on_agreement",
+      "error_kind": "ErrInput",
+      "error": "--item-ref is only for a buyer's offer to you, when you are the seller",
+      "safe_error": "--item-ref is only for a buyer's offer to you, when you are the seller"
+    },
+    {
+      "name": "buyer_receives_seller_agreement_and_proof",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"agree\",\"spec_version\":\"capsule-cli-result/v1\",\"stamp_proof\":\"kept\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "621e964ba4cdde2fb8ccbdf0b82a5b47ada73ed57bc7a6d5b9ec68a01cb7fd78"
+    },
+    {
+      "name": "refuse_out_on_non_ruling",
+      "error_kind": "ErrInput",
+      "error": "--out goes with a ruling: it writes the statement that names it",
+      "safe_error": "--out goes with a ruling: it writes the statement that names it"
+    },
+    {
+      "name": "refuse_binding_on_non_ruling",
+      "error_kind": "ErrInput",
+      "error": "--binding and --revocation go with a ruling: they are checked against its adjudicator's key",
+      "safe_error": "--binding and --revocation go with a ruling: they are checked against its adjudicator's key"
+    },
+    {
+      "name": "seller_receives_buyer_agreement_and_proof",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"agree\",\"spec_version\":\"capsule-cli-result/v1\",\"stamp_proof\":\"kept\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "621e964ba4cdde2fb8ccbdf0b82a5b47ada73ed57bc7a6d5b9ec68a01cb7fd78"
+    },
+    {
+      "name": "buyer_receives_seller_claim_statement",
+      "output_jcs": "{\"claim\":\"5e6d9cbdbfca156878978f3ed8c6eb3918c49ad0ae72900dce4bce7eb63fcd03\",\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"statement\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "529a23bd5e5fa2d3c88fe9bc2c7c7043a2451920e037af2d503305d39a7101fa"
+    },
+    {
+      "name": "seller_receives_claim_answer",
+      "output_jcs": "{\"answers_claim\":\"5e6d9cbdbfca156878978f3ed8c6eb3918c49ad0ae72900dce4bce7eb63fcd03\",\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"statement\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "04e47abde0329bf62028e901863a672c07e9300185fa1dc4f3781ff9974c5d7b"
+    },
+    {
+      "name": "refuse_record_before_their_agreement_acceptor",
+      "error_kind": "ErrInput",
+      "error": "not kept: their agreement, an earlier record from the other side, has not arrived: keep their other files first, then keep this one again; ask them to send the agreement only if it is still missing after that",
+      "safe_error": "not kept: their agreement, an earlier record from the other side, has not arrived: keep their other files first, then keep this one again; ask them to send the agreement only if it is still missing after that"
+    },
+    {
+      "name": "seller_receives_cancel_request",
+      "output_jcs": "{\"cancel_request\":\"93afda3deeadd77094972e08dc682f08809c3c605fa0726b1baa887c72b27265\",\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"statement\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "23dcde3736dc36ab4035073716742ecbc4dc980ced97072b3a5efed7d758cb95"
+    },
+    {
+      "name": "buyer_receives_cancel_answer",
+      "output_jcs": "{\"answer\":\"refused\",\"answers_cancel_request\":\"93afda3deeadd77094972e08dc682f08809c3c605fa0726b1baa887c72b27265\",\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"statement\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "fbadde83fc925f539d540adf12e374b3141200e9a941b179e41f0870cf3b40df"
+    },
+    {
+      "name": "seller_receives_dispute",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"dispute\":\"e963773a8cd4d9e20fd56477f7d270ef5ed1cd087cae866f6fb9f5d6a483d703\",\"record\":\"kept, and counted\",\"record_type\":\"dispute\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "59fb1c7e0719a222e0a06031c2bb98f2e490f09ec1b086c81c8cb4e523f64a87"
+    },
+    {
+      "name": "buyer_receives_dispute_answer",
+      "output_jcs": "{\"answers_dispute\":\"e963773a8cd4d9e20fd56477f7d270ef5ed1cd087cae866f6fb9f5d6a483d703\",\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"statement\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "715c306f5dca30798555fdbcc9294130154205ba42c09d6e069eb155ee359f43"
+    },
+    {
+      "name": "buyer_receives_ruling_and_writes_naming_statement",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"file\":\"<tmp>/naming.json\",\"naming_statement\":5,\"record\":\"kept, and counted\",\"record_type\":\"ruling\",\"ruling\":\"44e298e9a97c725aed1ccee309ce0f52fff0c6dfd9427c90a773a4fa132d073f\",\"sources\":{\"buyer\":{\"held_by_seller\":\"f15b914035d88f9e4ecd11a61b3b63ea50efcba70e34798d55dce8f1ac993c63\",\"own\":\"f15b914035d88f9e4ecd11a61b3b63ea50efcba70e34798d55dce8f1ac993c63\"},\"seller\":{\"held_by_buyer\":\"e21ceaf60df0003bf649f90d360d8e48696c77c71f2ab7c81dbdd7b6d62888fe\",\"own\":\"e21ceaf60df0003bf649f90d360d8e48696c77c71f2ab7c81dbdd7b6d62888fe\"}},\"spec_version\":\"capsule-cli-result/v1\",\"stamped_at\":\"unknown (no receipt from a witness the agreement names)\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "0d3e284022946810ecfd4e985df603b1b6b9062a049a63cb9db669a6f20768bb",
+      "out_file_sha256": "1800185dfff0d6c65e1151aecaec38cca94e346b8e0a88afce1f49eb9dafeb0d"
+    },
+    {
+      "name": "buyer_receives_ruling_idempotent_same_out_file",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"file\":\"<tmp>/naming.json\",\"naming_statement\":5,\"record\":\"already kept\",\"record_type\":\"ruling\",\"ruling\":\"44e298e9a97c725aed1ccee309ce0f52fff0c6dfd9427c90a773a4fa132d073f\",\"sources\":{\"buyer\":{\"held_by_seller\":\"f15b914035d88f9e4ecd11a61b3b63ea50efcba70e34798d55dce8f1ac993c63\",\"own\":\"f15b914035d88f9e4ecd11a61b3b63ea50efcba70e34798d55dce8f1ac993c63\"},\"seller\":{\"held_by_buyer\":\"e21ceaf60df0003bf649f90d360d8e48696c77c71f2ab7c81dbdd7b6d62888fe\",\"own\":\"e21ceaf60df0003bf649f90d360d8e48696c77c71f2ab7c81dbdd7b6d62888fe\"}},\"spec_version\":\"capsule-cli-result/v1\",\"stamped_at\":\"unknown (no receipt from a witness the agreement names)\",\"voice\":\"silent\"}"
+    },
+    {
+      "name": "refuse_overwrite_different_naming_file",
+      "out_file_sha256": "e3b1c363f00a5199d80b9de871030fb3e7711255be54329bfeea806af222b216",
+      "error_kind": "other",
+      "error": "link <tmp>/.capsule-<tmp> <tmp>/existing-different.json: file exists",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "buyer_receives_replaced_challenge_decision_speaks_notice",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"challenge_decision\",\"say\":\"The referee decided to replace its ruling. This version doesn't apply a replacement, so the earlier ruling still stands as it was. This doesn't confirm it.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"line\"}",
+      "output_jcs_sha256": "cb773472a641ee069125536714207e974bbe8f129de4ad4cc0ebc989df14b2df"
+    },
+    {
+      "name": "fork_first_seq2_counted",
+      "output_jcs": "{\"claim\":\"3507cf8860f831044c9d9e54ca0611efcf193c97567969d6a4dfe9c5da7dd7ba\",\"deal_id\":\"deal-d88384b3f1b56eeb\",\"record\":\"kept, and counted\",\"record_type\":\"statement\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "fd68b8b8ea94d206417dd964aa627c21ba23b29e6485b31dae4dfa5d335b4ddf"
+    },
+    {
+      "name": "fork_second_seq2_conflicting_record_kept",
+      "output_jcs": "{\"deal_id\":\"deal-d88384b3f1b56eeb\",\"record\":\"kept, but not counted: the other side has signed two different records for this place in their book; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee\",\"record_type\":\"statement\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "92f05b7371ce2e3e29d930757eb7fd29c2c9a9021c0df4ccb12bb432e84b50e0"
+    },
+    {
+      "name": "fork_seq3_after_conflict_kept",
+      "output_jcs": "{\"deal_id\":\"deal-d88384b3f1b56eeb\",\"record\":\"kept, but not counted: the other side signed two different records for place 2 in their book, and nothing after it is counted; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee\",\"record_type\":\"statement\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "074c0ae5360db33d4450331aa401dcfc04faad5f7ab482249144b0ef664002b7"
+    }
+  ],
+  "conflict_words": [
+    {
+      "name": "clean_agreement_empty",
+      "words": ""
+    },
+    {
+      "name": "nil_info_empty",
+      "words": ""
+    },
+    {
+      "name": "deleted_outcome_empty",
+      "words": ""
+    },
+    {
+      "name": "second_agreement_not_counted",
+      "words": "kept, but not counted: the other side has signed a second agreement for this offer, and your report keeps reading the agreement it already counts; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"
+    },
+    {
+      "name": "first_agreement_notes_second_exists",
+      "words": "kept, and counted; the other side has also signed a second agreement for this offer, which is kept and not counted; keep both files, and if there is a dispute, show both to the referee"
+    },
+    {
+      "name": "same_book_fork_at_seq_2",
+      "words": "kept, but not counted: the other side has signed two different records for this place in their book; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"
+    },
+    {
+      "name": "same_book_after_fork_at_seq_3",
+      "words": "kept, but not counted: the other side signed two different records for place 2 in their book, and nothing after it is counted; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"
+    }
+  ],
+  "receive_copy": [
+    {
+      "name": "refuse_invalid_bundle",
+      "error_kind": "ErrInput",
+      "error": "the copy does not verify: evidencerequest: invalid: bundle verification failed: [records_malformed bundle_version_or_kind_invalid root_not_supplied_with_matching_identity]",
+      "safe_error": "the copy does not verify: evidencerequest: invalid: bundle verification failed: [records_malformed bundle_version_or_kind_invalid root_not_supplied_with_matching_identity]"
+    },
+    {
+      "name": "refuse_non_xdealv1_bundle",
+      "error_kind": "ErrInput",
+      "error": "the bundle is not an x-deal-v1 copy (deal report --share counterparty --bundle)",
+      "safe_error": "the bundle is not an x-deal-v1 copy (deal report --share counterparty --bundle)"
+    },
+    {
+      "name": "seller_receives_buyer_counterparty_copy",
+      "output_jcs": "{\"records\":[{\"record\":\"already kept\",\"record_type\":\"agree\",\"seq\":1},{\"record\":\"kept, and counted\",\"record_type\":\"ruling\",\"ruling\":\"44e298e9a97c725aed1ccee309ce0f52fff0c6dfd9427c90a773a4fa132d073f\",\"seq\":1},{\"record\":\"already kept\",\"record_type\":\"statement\",\"seq\":2},{\"record\":\"already kept\",\"record_type\":\"dispute\",\"seq\":4},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"seq\":2},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"seq\":4}],\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "ad0c022a98e25ed527875b4ba4095151e7d96938091b3d3437e2c1a4b546c6a9",
+      "counterparty_log_id": "deal/38d1701f56b2ea3eb9e581676f7794b1",
+      "counterparty_agreement": "036991d823bfb88459768c20b59826cd977b4a869c2f1005219d036dbb86fb25"
+    },
+    {
+      "name": "seller_fresh_agreed_receives_copy_notes_counterparty",
+      "output_jcs": "{\"records\":[{\"record\":\"kept, and counted\",\"record_type\":\"agree\",\"seq\":1},{\"record\":\"kept, and counted\",\"record_type\":\"ruling\",\"ruling\":\"44e298e9a97c725aed1ccee309ce0f52fff0c6dfd9427c90a773a4fa132d073f\",\"seq\":1},{\"record\":\"kept, and counted\",\"record_type\":\"statement\",\"seq\":2},{\"record\":\"kept, but an earlier record from the other side has not arrived: keep any other files from them first, and ask them to send it again only if it is still missing after that\",\"record_type\":\"dispute\",\"seq\":4},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"seq\":2},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"seq\":4}],\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "b50743218a4dae9299a4dcdea52a9fbd77c2b60e2af09262bf957de881501ec1",
+      "counterparty_log_id": "deal/38d1701f56b2ea3eb9e581676f7794b1",
+      "counterparty_agreement": "036991d823bfb88459768c20b59826cd977b4a869c2f1005219d036dbb86fb25"
+    },
+    {
+      "name": "seller_without_own_agreement_refuses_ruling_in_copy",
+      "output_jcs": "{\"records\":[{\"record_type\":\"agree\",\"refused\":\"evidencebook: refused: c0ab7a21b2c18f6d57867dce38671b8e208148f68834ad4e3e2f2c37078de988 may not push this record\",\"seq\":1},{\"record_type\":\"ruling\",\"refused\":\"evidencebook: refused: e2bfd779f70e4aa7d48059ff9390c435ce9962ebb2e166574e9c9e23890532e9 may not push this record\",\"ruling\":\"44e298e9a97c725aed1ccee309ce0f52fff0c6dfd9427c90a773a4fa132d073f\",\"seq\":1},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: c0ab7a21b2c18f6d57867dce38671b8e208148f68834ad4e3e2f2c37078de988 may not push this record\",\"seq\":2},{\"record_type\":\"dispute\",\"refused\":\"evidencebook: refused: c0ab7a21b2c18f6d57867dce38671b8e208148f68834ad4e3e2f2c37078de988 may not push this record\",\"seq\":4},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"seq\":2},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"seq\":4}],\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "8b1cac79d167fdd1640ed28413baf8c6a83cca8e35de8008be504049e01531be",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: a ruling the copy carries was refused; see its row",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    }
+  ],
+  "command_cli_cases": [
+    {
+      "name": "cli_refuse_non_json_file",
+      "error_kind": "ErrInput",
+      "error": "the file is not a JSON object: invalid character 'o' in literal null (expecting 'u')",
+      "safe_error": "the file is not a JSON object: invalid character 'o' in literal null (expecting 'u')"
+    },
+    {
+      "name": "cli_refuse_copy_with_out_flag",
+      "error_kind": "ErrInput",
+      "error": "--out goes with a ruling file, not a copy: receive the ruling itself with --out to write the statement naming it",
+      "safe_error": "--out goes with a ruling file, not a copy: receive the ruling itself with --out to write the statement naming it"
+    },
+    {
+      "name": "cli_refuse_copy_with_binding_flag",
+      "error_kind": "ErrInput",
+      "error": "--binding and --revocation go with a ruling file, not a copy",
+      "safe_error": "--binding and --revocation go with a ruling file, not a copy"
+    },
+    {
+      "name": "cli_refuse_copy_with_item_ref_flag",
+      "error_kind": "ErrInput",
+      "error": "--item-ref is only for a buyer's offer to you, not for a copy of a deal",
+      "safe_error": "--item-ref is only for a buyer's offer to you, not for a copy of a deal"
+    },
+    {
+      "name": "cli_seller_receives_bare_offer_with_item_ref",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"propose\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "d5d7b5fd4ede10388e15bce9576d21dab512b6938ab155e584aa24d1fe335f79"
+    },
+    {
+      "name": "cli_buyer_receives_push_agreement_and_proof",
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"agree\",\"spec_version\":\"capsule-cli-result/v1\",\"stamp_proof\":\"kept\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "621e964ba4cdde2fb8ccbdf0b82a5b47ada73ed57bc7a6d5b9ec68a01cb7fd78"
+    },
+    {
+      "name": "cli_seller_receives_counterparty_copy",
+      "output_jcs": "{\"records\":[{\"record\":\"already kept\",\"record_type\":\"agree\",\"seq\":1},{\"record\":\"already kept\",\"record_type\":\"ruling\",\"ruling\":\"44e298e9a97c725aed1ccee309ce0f52fff0c6dfd9427c90a773a4fa132d073f\",\"seq\":1},{\"record\":\"already kept\",\"record_type\":\"statement\",\"seq\":2},{\"record\":\"already kept\",\"record_type\":\"dispute\",\"seq\":4},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"seq\":2},{\"record_type\":\"statement\",\"refused\":\"evidencebook: refused: 1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba may not push this record\",\"seq\":4}],\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "bddb454c0f51651bb1a2fe5a45693646ebd374a3f91edf07688a90672f83eb55"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -232,6 +233,9 @@ type reportBuildResult struct {
 	// deal of the report cites: neither carried, held nor not closed, listed so a
 	// mis-keyed id does not pass unnoticed.
 	IgnoredReceipts []string `json:"ignored_receipts,omitempty"`
+	// ReceiptsNotCarried are the --receipts entries the page was written
+	// without; the command then exits checked in part.
+	ReceiptsNotCarried []report.UncarriedReceipt `json:"receipts_not_carried,omitempty"`
 	// Diagnostic is true for a page written under --diagnostic from a bundle
 	// that does not verify; the command then still ends in the failure the
 	// bundle earns, and DiagnosticReasons says what failed.
@@ -240,6 +244,31 @@ type reportBuildResult struct {
 	// PageSeal is the record sealing the page's bytes (--seal).
 	PageSeal *report.Seal `json:"page_seal,omitempty"`
 }
+
+// verifiesByItself ends the reason of a left-off receipt that the command it
+// names passes: --receipts has run deal verify on it, and the core page gate
+// calls it VALID, not a producer selection.
+const verifiesByItself = "; saved to a file, it still verifies by itself with `capsulectl deal verify --bundle FILE`"
+
+// sayHowToCheck is left with that ending on each reason it is true of.
+func sayHowToCheck(left []report.UncarriedReceipt, receipts *report.Receipts) []report.UncarriedReceipt {
+	out := slices.Clone(left)
+	for i := range out {
+		for _, r := range receipts.Deals {
+			if r.Exchange != out[i].Exchange || r.Bundle == "" {
+				continue
+			}
+			if value, err := cli.DecodeBundleJSON([]byte(r.Bundle)); err == nil && cli.PageGate(value) == nil {
+				out[i].Reason += verifiesByItself
+			}
+		}
+	}
+	return out
+}
+
+// exitCheckedInPart is the exit status of a page written without one of its
+// receipts: neither success nor a failed report.
+const exitCheckedInPart = 11
 
 func reportCommands() *cobra.Command {
 	group := &cobra.Command{Use: "report", Short: "Render a verified Result-root Evidence Bundle into an offline report"}
@@ -411,6 +440,7 @@ func reportCommands() *cobra.Command {
 		result.Records, result.RecordsVerified, result.ClaimsNotEvaluable, result.StatusLine = page.Records, page.RecordsVerified, page.UnsupportedClaims, page.StatusLine()
 		result.Diagnostic, result.DiagnosticReasons = page.Diagnostic, page.DiagnosticReasons
 		result.IgnoredReceipts, result.CasesNotSizeChecked = page.IgnoredReceipts, unsized
+		result.ReceiptsNotCarried = sayHowToCheck(page.UncarriedReceipts, view.Receipts)
 		if page.Diagnostic {
 			result.Page = "diagnostic"
 		}
@@ -435,7 +465,11 @@ func reportCommands() *cobra.Command {
 		// An invalid bundle's diagnostic page gets no notice: it would say the
 		// file is not invalid.
 		if page.Verdict != "INVALID" {
-			result.ReaderNotice = sayOlderReaders(c, append([][]byte{raw}, carriedReceipts(view.Receipts, page.IgnoredReceipts)...)...)
+			left := slices.Clone(page.IgnoredReceipts)
+			for _, r := range page.UncarriedReceipts {
+				left = append(left, r.Exchange)
+			}
+			result.ReaderNotice = sayOlderReaders(c, append([][]byte{raw}, carriedReceipts(view.Receipts, left)...)...)
 		}
 		if sealProfile != nil {
 			// The page is on disk from here on: a failure sealing it still
@@ -449,7 +483,13 @@ func reportCommands() *cobra.Command {
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
-		return page.Failure()
+		if len(page.UncarriedReceipts) == 0 {
+			return page.Failure()
+		}
+		for _, r := range result.ReceiptsNotCarried {
+			fmt.Fprintf(c.ErrOrStderr(), "Receipt not carried for %s, exchange %s: %s.\n", r.Deal, r.Exchange, r.Reason)
+		}
+		return errors.Join(page.Failure(), &cli.PluginExit{Code: exitCheckedInPart})
 	}}
 	build.Flags().String("bundle", "", "A held, disclosed Evidence Bundle whose root is a sealed Result v0")
 	build.Flags().String("card", "", "Renderer card: "+strings.Join(report.Cards(), ", ")+" (recorded in the report's report-card/v1 block)")

@@ -128,10 +128,21 @@ def test_a_producer_selected_bundle_is_incomplete_not_failed():
     assert context.verification.outcome == "incomplete"
 
 
+def test_a_selection_from_an_older_log_is_incomplete_too():
+    """The verifier names the checkpoint's earlier form beside the selection; that changes no status."""
+    bundle, output = _selected()
+    output = copy.deepcopy(output)
+    output["interval_coverage"].update(findings=["selection_not_checkable", "checkpoint_earlier_form"])
+    output["checkpoint"].update(findings=["checkpoint_earlier_form"])
+    context, _ = context_from_capsulectl(bundle, output)
+    assert context.verification.outcome == "incomplete"
+
+
 @pytest.mark.parametrize(
     "edit",
     [
         lambda o: o["interval_coverage"].update(findings=["other_reason"]),
+        lambda o: o["interval_coverage"].update(findings=["checkpoint_earlier_form"]),
         lambda o: o["interval_coverage"].update(findings=["selection_not_checkable", "other_reason"]),
         lambda o: o["per_record_membership"].update(status="withheld"),
         lambda o: o["graph_closure"].update(status="fail"),

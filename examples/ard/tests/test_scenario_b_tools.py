@@ -14,6 +14,8 @@ import pytest
 import buyer
 import desktop_server as ds
 import flow
+import buyer_b
+import wording
 import pay as rails
 from test_buyer_b import _limit, world  # noqa: F401  (world is a fixture)
 
@@ -103,7 +105,7 @@ def test_the_owners_no_declines_and_nothing_else_waits(becket, monkeypatch):
     assert "declined the counter, signed; your offer stands" in ds.ard_seller_watch()
     monkeypatch.setattr(ds, "WATCH_S", 0.2)
     again = ds.ard_seller_watch()  # the cursor: an activity line is shown once
-    assert "No counter is waiting for your yes." in again and "found becket" not in again
+    assert again.strip() == ds.NOTHING_CHANGED
     assert "declined your counter, signed" in ds.ard_counter_answer("Sparrow")
 
 
@@ -138,7 +140,18 @@ def test_the_owners_counter_dialog_says_sherlock2s_words(counter):
                     f"having no record. If you say yes, {yes} If you say no, or don't answer, your shop signs a decline "
                     "and your offer stands.")
     assert ds._owner_dialog({**q, "card": "as buyer 7, disputes lost 0"})[1].count(
-        "becket's History card shows: as buyer 7, disputes lost 0.") == 1
+        "becket's History card shows: as buyer 7, disputes lost 0. " + wording.DISPUTES_TAKEN_IN_ONLY) == 1
+
+
+def test_a_sellers_answer_says_once_which_disputes_a_card_counts(monkeypatch, capsys):
+    # #3792: once per block where the shop's lines count lost disputes, the agree record included; nothing without a count
+    rows, standing = "as buyer 7, disputes lost 0", "7 deals as buyer on record, paid or not, no disputes lost"
+    monkeypatch.setattr(ds, "SELLERS", {"tallbrook": {"label": "Tallbrook"}})
+    for kind, why, n in (("offer", {"rows": rows}, 1), ("agree", {"rows": rows, "standing": standing}, 1),
+                         ("agree", {"standing": "7 deals, 1 dispute lost"}, 1), ("offer", {"rows": "as buyer 7"}, 0),
+                         ("offer", {"rows": 1}, 0)):
+        ds._b_answer_lines("tallbrook", buyer_b.Answer(kind, "d", {}, why))
+        assert capsys.readouterr().out.count(wording.DISPUTES_TAKEN_IN_ONLY) == n, (kind, why)
 
 
 def test_the_watch_waits_for_the_next_event_and_shows_it_once(monkeypatch):
@@ -157,7 +170,21 @@ def test_the_watch_waits_for_the_next_event_and_shows_it_once(monkeypatch):
     monkeypatch.setattr(ds, "WATCH_S", 0.2)
     t0 = _time.monotonic()
     out = ds.ard_seller_watch()
-    assert _time.monotonic() - t0 < 2 and "becket found" not in out and "No counter is waiting for your yes." in out
+    assert _time.monotonic() - t0 < 2 and out.strip() == ds.NOTHING_CHANGED
+
+
+def test_a_watch_that_printed_an_event_never_also_says_nothing_changed(monkeypatch):
+    """Another watch can move the shared cursor while this one prints: what it printed still counts as news (#3996)."""
+    class Line(str):
+        def __str__(self):
+            monkeypatch.setattr(ds, "_watched", 99)  # the other call, mid-print
+            return "becket found my listing"
+
+    agent = type("Agent", (), {"b": None, "log": [Line("x")]})()
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(ds, "_watched", 0)
+    out = ds.ard_seller_watch()
+    assert "becket found my listing" in out and ds.NOTHING_CHANGED not in out
 
 
 def test_tallbrooks_owner_approves_its_terms_file_once_and_only_a_yes_seals_it(world, monkeypatch):  # noqa: F811

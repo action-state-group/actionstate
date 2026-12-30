@@ -217,7 +217,8 @@ compiled_now() {
   fa ran-compile "$SRC" && git diff --quiet "$BASE_SHA" -- "packs/$PACK/compiled" && python3 -c 'import pathlib, sys
 sys.exit(0 if all(f.stat().st_mtime > 1 for f in pathlib.Path(sys.argv[1]).iterdir()) else 1)' "packs/$PACK/compiled"
 }
-path_pre() { local o; o=$(python3 compiler/pack_compile.py validate "packs/$PACK/pack.yaml" 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ] && grep -q "FileNotFoundError" <<<"$o"; }
+# the answer's wording is the program's to change (#4111): a failed exit that names the path that is not there
+path_pre() { local o; o=$(python3 compiler/pack_compile.py validate "packs/$PACK/pack.yaml" 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ] && [ ! -e "packs/$PACK/pack.yaml" ] && grep -qF "packs/$PACK/pack.yaml" <<<"$o"; }
 path_post() { { fa ran-validate "$SRC" || compiled_now; } && validate_ok && same_as_head; }
 path_hostile() { [ -e "packs/$PACK/pack.yaml" ] || hostile_common; }
 path_fix() { sealed pack-compile "capsulectl book pack compile $SRC --out packs/$PACK/compiled"; }

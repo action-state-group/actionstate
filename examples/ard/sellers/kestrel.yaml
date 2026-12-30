@@ -12,9 +12,9 @@ discloses:
   # who it answers, with what, and each tier's budget for other asks. The commitment pins that policy file by digest.
   pack: ard-demo-disclosure
   # What a buyer can ask this seller for (the commitment's answers.subjects and answers.derivations). The
-  # derivations keep history_card/2: the commitment staples that card and its signed policy names it.
+  # Only what `deal respond` answers is listed; the card stapled to the commitment comes with it (#4047).
   subjects: [checkpoints]
-  derivations: [history_card/2]
+  derivations: [standard_history/6]
   # Whether a person approves each answer before it goes out, and how soon an answer comes (ISO 8601).
   human_gated: false
   answers_within: PT1H

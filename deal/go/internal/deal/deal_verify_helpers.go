@@ -18,7 +18,13 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 )
+
+// checkpointEarlierForm is the finding of a claim that rests on a checkpoint
+// in the earlier claims form of draft -01.
+const checkpointEarlierForm = "checkpoint_earlier_form"
 
 // nestedBundleVerdict is a nested bundle's verdict and report (a sale's
 // thread, a History's deal) as rc47's BundleVerdict gave it: the core's
@@ -32,10 +38,12 @@ func nestedBundleVerdict(value map[string]interface{}, directory *witness.Direct
 	return verdict, report
 }
 
+// receiptsClaim checks a checkpoint's receipts. As in the core's own witness
+// claim, a pass over a checkpoint in the earlier form says so.
 func receiptsClaim(entries interface{}, statement []byte, trusted *witness.Directory, via string) (aacbundle.ClaimResult, []map[string]any) {
 	var signed *witness.SignedCheckpoint
 	if statement != nil {
-		if parsed, err := witness.ParseSignedCheckpoint(statement); err == nil {
+		if parsed, err := evidencebook.ParseSignedCheckpoint(statement); err == nil {
 			signed = &parsed
 		}
 	}
@@ -55,6 +63,11 @@ func receiptsClaim(entries interface{}, statement []byte, trusted *witness.Direc
 			receipt["via"] = via
 		}
 		receipts = append(receipts, receipt)
+	}
+	if status == witness.StatusPass {
+		if record, err := checkpoint.ParseRecord(statement); err == nil && record.EarlierForm() {
+			findings = append(findings, checkpointEarlierForm)
+		}
 	}
 	return aacbundle.ClaimResult{Status: status, Findings: findings}, receipts
 }

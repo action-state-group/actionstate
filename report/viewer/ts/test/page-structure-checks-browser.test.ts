@@ -31,6 +31,10 @@ import {
   v10Withheld,
   type PageSnapshot,
 } from "./helpers/page-structure-checks.js";
+import {
+  markRuledSentence,
+  RULED_BANNER,
+} from "./helpers/ruled-partial-sentence.js";
 
 const executablePath = [
   process.env.AAC_CHROMIUM_PATH,
@@ -218,6 +222,7 @@ async function snapshotOf(
           d.dispatchEvent(new Event("toggle"));
         }
     });
+    await page.evaluate(markRuledSentence, RULED_BANNER);
     const read = await page.evaluate(readSnapshot, html);
     return { ...read, fileBytes: html, requests: [...new Set(requests)] };
   } finally {
@@ -253,6 +258,14 @@ describe.skipIf(executablePath === undefined)(
       snapshotOf(browser, directory, "synthetic", html, false);
 
     describe("each check fires on a page built to break it, and passes its good twin", () => {
+      it("a mark the page carries itself hides nothing", async () => {
+        const marked = await open(
+          synthetic("<p data-ruled-sentence>capsulectl</p>"),
+        );
+        const plain = await open(synthetic("<p>capsulectl</p>"));
+        expect(violationsOf(marked)).toEqual(violationsOf(plain));
+      });
+
       it("V13: the closing line is the last text on the page", async () => {
         const ok = await open(
           synthetic(

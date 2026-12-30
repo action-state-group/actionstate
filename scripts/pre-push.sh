@@ -34,6 +34,11 @@
 #   - rust/ and deal/rust/: the vocabulary gate, rustfmt, Clippy, the touched crates' tests;
 #   - what the x-deal-v1 report code in Go, Rust or Python reads, or its vectors: the Go, Rust and Python differential
 #     (actionstate#3903);
+#   - a file a Go test reads in another module by a relative path selects that test's package
+#     (scripts/go-test-reads.py, actionstate#3933);
+#   - every push, first: the word check of .github/leak_lint.py over the tree and the pushed commits' added lines and
+#     messages, when LEAK_LINT_TERMS or LEAK_LINT_TERMS_FILE (a file outside the repository) gives the list; without
+#     one the summary says it did not run (actionstate#3872);
 #   - a go.mod: the library version check and the release-set drift tests (actionstate#3907);
 #   - python/ and deal/python/ (not the Goose loop, which CI's goose job owns): the touched
 #     distribution's tests, in a throwaway clone of HEAD so nothing is written
@@ -208,13 +213,23 @@ capsulectl_pkgs=$(touched capsulectl) || { echo "race-packages.sh capsulectl fai
 deal_pkgs=$(touched deal-go) || { echo "race-packages.sh deal-go failed" >&2; exit 2; }
 report_pkgs=$(touched report-go) || { echo "race-packages.sh report-go failed" >&2; exit 2; }
 gomod='(\.go|(^|/)go\.(mod|sum))$'
+# A test that reads another module's file by a relative path is not in the import graph (actionstate#3933).
+reads=$(python3 scripts/go-test-reads.py < "$changed") || { echo "go-test-reads.py failed" >&2; exit 2; }
+also_read() { # module, its packages so far
+  { printf '%s\n' $2; awk -v m="$1" '$1 == m { print $2 }' <<<"$reads"; } | awk 'NF && !seen[$0]++' | paste -sd ' ' -
+}
+root_pkgs=$(also_read test/interop "$root_pkgs")
+capsulectl_pkgs=$(also_read plugin/go "$capsulectl_pkgs")
+deal_pkgs=$(also_read deal/go "$deal_pkgs")
+report_pkgs=$(also_read report/go "$report_pkgs")
+plugin_read=$(also_read internal/plugin "") judge_read=$(also_read judge/go "")
 # A module's checks also run for a change that only selects its tests (a fixture).
 if touches '^test/interop/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$root_pkgs" ]]; then go_checks test/interop; fi
 if touches '^plugin/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkgs" ]]; then go_checks plugin/go; fi
 if touches '^deal/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$deal_pkgs" ]]; then go_checks deal/go; fi
 if touches '^report/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$report_pkgs" ]]; then go_checks report/go; fi
-if touches '^internal/plugin/'; then go_checks internal/plugin; fi
-if touches '^judge/go/'; then go_checks judge/go; fi
+if touches '^internal/plugin/' || [[ -n "$plugin_read" ]]; then go_checks internal/plugin; fi
+if touches '^judge/go/' || [[ -n "$judge_read" ]]; then go_checks judge/go; fi
 if [[ -n "$root_pkgs" ]]; then
   step "interop go test" "cd test/interop && go test -count=1 $root_pkgs"
   step "interop go test -race" "cd test/interop && bash ../../.github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race --jobs $cpus -- $root_pkgs"
@@ -263,10 +278,10 @@ fi
 if touches '^report/go/internal/book/' && [[ " $report_pkgs " != *" ./cmd "* ]]; then
   step "report cmd tests" "$(module_test report/go ./cmd 1/1 plain)"
 fi
-if touches '^internal/plugin/'; then
+if touches '^internal/plugin/' || [[ -n "$plugin_read" ]]; then
   step "internal/plugin tests" "$(module_test internal/plugin ./... 1/1)"
 fi
-if touches '^judge/go/'; then
+if touches '^judge/go/' || [[ -n "$judge_read" ]]; then
   step "judge/go tests" "$(module_test judge/go ./... 1/1)"
 fi
 if ((deal)); then
@@ -308,7 +323,7 @@ core_py=$(grep -E '^python/' "$changed" | grep -vE '^python/examples/goose/|\.md
 # derivation into deal/python/tests.
 deal_py=$(grep -E '^(deal/python/|python/scripts/generate_standard_history_(v0|reader)_vectors\.py$)' "$changed" | grep -vE '\.md$' || true)
 # the versions .github/workflows/ci.yml installs
-pins=" agent-action-capsule==0.28.0 checkpointed-local-log==0.23.0 capsule-evidence==0.28.0 capsule-evidence-store==0.0.13 cbor2==6.1.5"
+pins=" agent-action-capsule==0.30.0 checkpointed-local-log==0.24.0 capsule-evidence==0.31.0 capsule-evidence-store==0.0.16 cbor2==6.1.5"
 if [[ -n "$core_py" || -n "$deal_py" ]]; then
   installs=""
   tests=""
@@ -442,6 +457,15 @@ done
 names=(${first_names[@]+"${first_names[@]}"} ${later_names[@]+"${later_names[@]}"})
 cmds=(${first_cmds[@]+"${first_cmds[@]}"} ${later_cmds[@]+"${later_cmds[@]}"})
 
+# The word check (actionstate#3872) runs on every push, first: a listed word is public once pushed. The list never
+# comes from the repository; a machine without one says so instead of reporting a result.
+words=0
+[[ -z "${LEAK_LINT_TERMS:-}" && -z "${LEAK_LINT_TERMS_FILE:-}" ]] || words=1
+if ((words)); then
+  names=("word check" ${names[@]+"${names[@]}"})
+  cmds=("python3 .github/leak_lint_push.py origin/main" ${cmds[@]+"${cmds[@]}"})
+fi
+
 if ((plan)); then
   for ((i = 0; i < ${#names[@]}; i++)); do printf '%s: %s\n' "${names[i]}" "${cmds[i]}"; done
   exit 0
@@ -478,6 +502,7 @@ for ((i = 0; i < ${#names[@]}; i++)); do
 done
 printf '\n== summary ==\n'
 if ((${#results[@]})); then printf '%s\n' "${results[@]}"; else echo "no local step for these changes; the pull request's CI checks them"; fi
+((words)) || echo "word check not run: no list on this machine"
 printf '%-24s %9ss\n' total $((SECONDS - start_all))
 if ((${#failing[@]})); then
   printf '\n== failing ==\n'

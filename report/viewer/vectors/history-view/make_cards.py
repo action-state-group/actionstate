@@ -143,6 +143,9 @@ def main() -> None:
         "machine": {"file": "maya-history-card.json", "text": own_text, "verify": verify(own_digest, witness=witness)},
         "deals": extras}
     cases["card-yours"] = yours
+    # The same History with every deal settled: each row also names its settling record.
+    cases["card-yours-settled"] = yours | {"deals": {
+        i: extras.get(i, {}) | {"settle": {"record": f"settle-{i}", "digest": "ab" * 32}} for i in dict.fromkeys([*extras, *ids])}}
     # Your History with sample deals (#597, V1 and V9 in owner mode): the page counts the real deals alone and the
     # sample tile holds the rest; without the split it shows no outcome split at all.
     cases["card-yours-sample"] = yours | {
@@ -204,15 +207,18 @@ def main() -> None:
 
     path = HERE / "cases.json"
     doc = json.loads(path.read_text())
-    doc["cases"] = {k: v for k, v in doc["cases"].items() if not k.startswith("card-")} | cases
+    # A card case keeps its place and a new one goes last, so a rerun changes only what a value changed.
+    kept = {k: cases.get(k, v) for k, v in doc["cases"].items() if k in cases or not k.startswith("card-")}
+    doc["cases"] = kept | {k: v for k, v in cases.items() if k not in kept}
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
     # A refusal's reasons are the view's own; fill_card_reasons.mjs writes them from the TypeScript view,
     # and the view is then held to them.
     path = HERE / "refusals.json"
     doc = json.loads(path.read_text())
     old = {c["name"]: c.get("reasons") for c in doc["cases"]}
-    doc["cases"] = [c for c in doc["cases"] if not c["name"].startswith("card-")] + [
-        {"name": k, "input": v, "reasons": old.get(k) or []} for k, v in refusals.items()]
+    new = {k: {"name": k, "input": v, "reasons": old.get(k) or []} for k, v in refusals.items()}
+    doc["cases"] = [new.get(c["name"], c) for c in doc["cases"] if c["name"] in new or not c["name"].startswith("card-")]
+    doc["cases"] += [c for k, c in new.items() if k not in old]
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
 
 

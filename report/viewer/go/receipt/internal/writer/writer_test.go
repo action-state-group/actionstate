@@ -152,3 +152,10 @@ func TestOutputsRefusesADuplicateKeyInAWordingPack(t *testing.T) {
 	_, err = Outputs(src)
 	assert.EqualError(t, err, `dealing.en.json: duplicate key "noun.deal"`)
 }
+
+// Every kind of JSON value is written back as it was read, numbers with their text.
+func TestEveryKindOfValueIsWrittenBack(t *testing.T) {
+	v, err := decode([]byte(`{"a":[1.50,-2e3,true,false,null,"<é>"],"b":{},"c":[]}`))
+	require.NoError(t, err)
+	assert.Equal(t, `{"a": [1.50, -2e3, true, false, null, "<é>"], "b": {}, "c": []}`, inline(v))
+}

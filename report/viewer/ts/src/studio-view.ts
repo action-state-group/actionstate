@@ -495,26 +495,52 @@ function loop(input: Input): string {
         `<li data-stage="${id}" data-state="${state}"><strong>${esc(word(`loop.${id}`))}</strong> <span>${esc(word(STAGE_WORD[state]))}</span></li>`,
     )
     .join("");
-  const note =
-    published && inForce !== "done"
-      ? `<p data-loop-note>${esc(word("loop.published_note"))}</p>`
-      : "";
+  // What comes next follows from what the runs were: a rehearsal is never published
+  // (skills/terms-pack-author SKILL.md), and a run that does not say is not guessed at.
+  const runs = entries.filter((e) => e.run !== null);
+  const next = published
+    ? inForce !== "done"
+      ? "loop.published_note"
+      : null
+    : runs.length === 0
+      ? "loop.try_next"
+      : runs.some((e) => e.rehearsal === false)
+        ? "loop.publish_next"
+        : runs.some((e) => e.rehearsal === true)
+          ? "loop.rehearsal_next"
+          : null;
+  const note = next === null ? "" : `<p data-loop-note>${esc(word(next))}</p>`;
   return `<section data-view="loop"><h2>${esc(word("loop.title"))}</h2><ol class="cv-studio-loop">${items}</ol>${note}</section>`;
 }
 
 function desk(input: Input): string {
   const { terms } = input.readiness;
+  // A column with nothing in any row says nothing.
+  const lacking = terms.some((t) => t.missing_fields.length > 0);
+  const columns = ["term", "status", "detail", "reads", "lacks"].filter(
+    (c) => c !== "lacks" || lacking,
+  );
   const rows = terms
-    .map(
-      (t) =>
-        `<tr data-term="${esc(t.term)}" data-status="${STATUS_TOKEN[t.status]}" data-in-pack="${String(t.in_pack)}"><td>${esc(t.statement)}${t.in_pack ? "" : ` <em>${esc(word("desk.idea"))}</em>`}</td><td><span class="cv-chip">${esc(word(`status.${STATUS_TOKEN[t.status]}`))}</span></td><td>${esc(t.detail)}</td><td>${esc(t.reads.join(", "))}</td><td>${esc(t.missing_fields.join(", "))}</td></tr>`,
-    )
+    .map((t) => {
+      const cells: Record<string, string> = {
+        term: `${esc(t.statement)}${t.in_pack ? "" : ` <em>${esc(word("desk.idea"))}</em>`}`,
+        status: `<span class="cv-chip">${esc(word(`status.${STATUS_TOKEN[t.status]}`))}</span>`,
+        detail: esc(t.detail),
+        reads: esc(t.reads.join(", ")),
+        lacks: esc(t.missing_fields.join(", ")),
+      };
+      return `<tr data-term="${esc(t.term)}" data-status="${STATUS_TOKEN[t.status]}" data-in-pack="${String(t.in_pack)}">${columns.map((c) => `<td data-col="${c}" data-head="${esc(word(`desk.${c}`))}">${cells[c]}</td>`).join("")}</tr>`;
+    })
     .join("");
-  const line = READINESS_STATUSES.map(
-    (s) =>
-      `${esc(word(`status.${STATUS_TOKEN[s]}`))} ${terms.filter((t) => t.status === s).length}`,
-  ).join(" · ");
-  return `<section data-view="readiness"><h2>${esc(word("desk.title"))}</h2><p data-counts>${line}</p><div class="cv-scroll"><table><thead><tr><th>${esc(word("desk.term"))}</th><th>${esc(word("desk.status"))}</th><th>${esc(word("desk.detail"))}</th><th>${esc(word("desk.reads"))}</th><th>${esc(word("desk.lacks"))}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  const line = READINESS_STATUSES.filter((s) =>
+    terms.some((t) => t.status === s),
+  )
+    .map(
+      (s) =>
+        `${esc(word(`status.${STATUS_TOKEN[s]}`))} ${terms.filter((t) => t.status === s).length}`,
+    )
+    .join(" · ");
+  return `<section data-view="readiness"><h2>${esc(word("desk.title"))}</h2><p data-counts>${line}</p><div class="cv-scroll"><table><thead><tr>${columns.map((c) => `<th>${esc(word(`desk.${c}`))}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 function termMap(input: Input): string {
@@ -524,7 +550,7 @@ function termMap(input: Input): string {
     const items = ts
       .map(
         (t) =>
-          `<li data-term="${esc(t.term)}" data-in-pack="${String(t.in_pack)}">${esc(t.statement)}${t.in_pack ? "" : ` <em>${esc(word("desk.idea"))}</em>`} <small>${esc(word("map.reads"))} ${esc(t.reads.join(", "))}</small></li>`,
+          `<li data-term="${esc(t.term)}" data-in-pack="${String(t.in_pack)}">${esc(t.statement)}${t.in_pack ? "" : ` <em>${esc(word("desk.idea"))}</em>`}${t.reads.length === 0 ? "" : ` <small>${esc(word("map.reads"))} ${esc(t.reads.join(", "))}</small>`}</li>`,
       )
       .join("");
     return `<details data-status="${STATUS_TOKEN[s]}"><summary>${esc(word(`status.${STATUS_TOKEN[s]}`))} (${ts.length})</summary><ul>${items}</ul></details>`;
@@ -540,11 +566,11 @@ function switcher(input: Input): string {
       const link = here
         ? `<strong>${label}</strong>`
         : `<a href="${esc(p.page)}">${label}</a>`;
-      return `<li data-pack="${esc(p.pack_id)}" data-format="${p.format}"${here ? ' aria-current="page"' : ""}>${link} <small>${esc(word("switch.pack_digest"))} <code>${p.pack_digest}</code> · ${esc(word(p.bundle_digest === undefined ? "switch.result_sha256" : "switch.bundle_digest"))} <code>${p.bundle_digest ?? p.result_sha256}</code>${p.judge === undefined ? "" : ` · ${esc(word("switch.judge"))} ${esc(p.judge)}`} ${
+      return `<li data-pack="${esc(p.pack_id)}" data-format="${p.format}"${here ? ' aria-current="page"' : ""}>${link} <a href="${esc(p.page)}">${esc(word("switch.report"))}</a><details data-digests><summary>${esc(word("switch.digests"))}</summary><small>${esc(word("switch.pack_digest"))} <code>${p.pack_digest}</code> · ${esc(word(p.bundle_digest === undefined ? "switch.result_sha256" : "switch.bundle_digest"))} <code>${p.bundle_digest ?? p.result_sha256}</code>${p.judge === undefined ? "" : ` · ${esc(word("switch.judge"))} ${esc(p.judge)}`} ${
         p.shared === undefined
           ? ""
           : ` · ${esc(word("switch.dataset_ref"))} <code>${p.shared.dataset_ref}</code> · ${esc(word("switch.plan_ref"))} <code>${p.shared.plan_ref}</code>`
-      }</small> <a href="${esc(p.page)}">${esc(word("switch.report"))}</a></li>`;
+      }</small></details></li>`;
     })
     .join("");
   return `<nav data-view="switch"><h2>${esc(word("switch.title"))}</h2><ul>${items}</ul></nav>`;
@@ -554,16 +580,19 @@ export const studioViewStyles = `.cv-studio{font:16px/1.45 system-ui,sans-serif;
 .cv-studio table{border-collapse:collapse;width:100%}.cv-studio td,.cv-studio th{border-bottom:1px solid #e3ded3;padding:6px 8px;text-align:left;vertical-align:top}
 .cv-chip{display:inline-block;border:1px solid #e3ded3;border-radius:6px;padding:1px 8px;font-size:13px}
 [data-status=checkable] .cv-chip{background:#e3f1ea}[data-status=field] .cv-chip{background:#fbefd9}
-.cv-studio-loop{display:flex;flex-wrap:wrap;gap:16px;list-style:none;padding:0}.cv-studio-loop li{border:1px solid #e3ded3;border-radius:8px;padding:8px 12px}
+.cv-studio-loop{display:flex;flex-wrap:wrap;gap:16px;list-style:none;padding:0}.cv-studio-loop li{border-left:3px solid #e3ded3;padding:2px 10px}.cv-studio h1{font-size:22px;margin:0}
 .cv-studio-loop [data-state=not-yet]{color:#6b7482}.cv-snapshot{color:#6b7482;font-size:13px}
 code{overflow-wrap:anywhere}.cv-snapshot{padding:0 16px 16px}.cv-scroll{overflow-x:auto}.cv-studio main,.cv-studio section,.cv-studio nav{min-width:0}
+.cv-snapshot{font-family:system-ui,sans-serif;max-width:1120px;margin:0 auto}
+@media (max-width:600px){.cv-studio table,.cv-studio tbody,.cv-studio tr,.cv-studio td{display:block}.cv-studio thead{display:none}.cv-studio tr{border-bottom:1px solid #e3ded3;padding:8px 0}.cv-studio td{border:0;padding:2px 0;overflow-wrap:anywhere}.cv-studio td:not([data-col=term]):not(:empty)::before{content:attr(data-head) ": ";color:#6b7482}.cv-studio td:empty{display:none}}
+@media (prefers-color-scheme:dark){body{background:#14181f;color:#e6e8ec}.cv-studio td,.cv-studio th,.cv-studio tr,.cv-chip,.cv-studio-loop li{border-color:#333a46}.cv-studio{color:#e6e8ec}.cv-studio a{color:#8ab4f8}[data-status=checkable] .cv-chip{background:#1d3b2f}[data-status=field] .cv-chip{background:#44361a}.cv-studio-loop [data-state=not-yet],.cv-snapshot,.cv-studio td::before{color:#9aa3b2}}
 @media print{.cv-studio{max-width:none}.cv-scroll{overflow:visible}}
 `;
 
 /** The Studio home as an HTML fragment; throws StudioViewRefused on a refused input. */
 export function studioViewHtml(input: unknown): string {
   const v = read(input);
-  return `<main class="cv-studio" data-studio="home">${loop(v)}${switcher(v)}${desk(v)}${termMap(v)}${(v.backfill ?? []).map((b) => backfillTimelineHtml(b.record, b.checkpoints, b.form)).join("")}</main>`;
+  return `<main class="cv-studio" data-studio="home"><h1>${esc(word("page.title"))}</h1>${loop(v)}${switcher(v)}${desk(v)}${termMap(v)}${(v.backfill ?? []).map((b) => backfillTimelineHtml(b.record, b.checkpoints, b.form)).join("")}</main>`;
 }
 
 /**

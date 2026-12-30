@@ -11,6 +11,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	legs "github.com/action-state-group/actionstate/deal/go/settlement"
 	"github.com/action-state-group/agent-action-capsule/go/settlement"
 )
 
@@ -190,19 +191,20 @@ func (s *Store) loadPayerLeg(ctx context.Context, dealID, check, row, reverses s
 }
 
 // payerMember is a payer leg's settlement member.
-func (s *Store) payerMember(termsRef string, amount int64, currency string, ref map[string]any, status string, routingFee *int64) (json.RawMessage, error) {
+func (s *Store) payerMember(termsRef string, amount int64, currency string, ref legs.LegPaymentRef, status string, routingFee *int64) (json.RawMessage, error) {
 	amt, err := legAmount(amount, currency)
 	if err != nil {
 		return nil, err
 	}
-	m := map[string]any{"version": settlement.Version, "leg": "payer_observed", "sealer_role": "payer", "terms_ref": termsRef,
-		"amount": amt, "payment_ref": ref, "status": status, "observed_at": s.nowText()}
+	observed := s.nowText()
+	m := legs.LegMember{Version: settlement.Version, Leg: "payer_observed", SealerRole: "payer", TermsRef: &termsRef,
+		Amount: amt, PaymentRef: &ref, Status: &status, ObservedAt: &observed}
 	if routingFee != nil {
 		fee, err := legAmount(*routingFee, currency)
 		if err != nil {
 			return nil, err
 		}
-		m["routing_fee"] = fee
+		m.RoutingFee = fee
 	}
 	return settlementMember(m)
 }
@@ -217,6 +219,9 @@ type PaymentSent struct {
 	Currency      string
 	Gate          xdealv1.ActGate
 	Authorization *xdealv1.ActAuthorization
+	// Test is whether the deal's offer says its payment is a test: nothing
+	// is handed to a rail, and the leg names the simulated one.
+	Test bool
 }
 
 // SendIn is a payment's send: the check it rests on (a pay check, or a
@@ -265,6 +270,11 @@ type SendIn struct {
 // bound) are stored in one transaction, and the evidence is appended. A
 // check authorizes one payment: a second send on it is refused.
 func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (PaymentSent, error) {
+	// Settle would refuse this leg after the rail has the money
+	// (errRefundMark), so the send refuses it first.
+	if in.Reverses != "" && len(in.Marks) > 0 {
+		return PaymentSent{}, errRefundMark()
+	}
 	p, err := s.loadPayerLeg(ctx, dealID, in.Check, in.Row, in.Reverses, in.Statements, in.Marks, in.RemedyRow, true)
 	if err != nil {
 		return PaymentSent{}, err
@@ -300,6 +310,10 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	if err != nil {
 		return PaymentSent{}, err
 	}
+	rail, err := p.a.holdToTest("", ref.Type)
+	if err != nil {
+		return PaymentSent{}, err
+	}
 	member, err := s.payerMember(p.termsRef, p.amount, p.currency, ref, LegSettled, nil)
 	if err != nil {
 		return PaymentSent{}, err
@@ -326,8 +340,6 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 			return PaymentSent{}, err
 		}
 	}
-	refType, _ := ref["type"].(string)
-	refValue, _ := ref["value"].(string)
 	refJSON, err := json.Marshal(ref)
 	if err != nil {
 		return PaymentSent{}, err
@@ -338,7 +350,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 			return PaymentSent{}, err
 		}
 	}
-	evidence, err := s.storeSend(ctx, dealID, in.Producer, Send{DealID: dealID, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, RefType: refType, Ref: refValue, RefJSON: refJSON, Reverses: in.Reverses, Binding: binding},
+	evidence, err := s.storeSend(ctx, dealID, in.Producer, Send{DealID: dealID, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, RefType: ref.Type, Ref: ref.Value, RefJSON: refJSON, Reverses: in.Reverses, Binding: binding},
 		func(f StepFacts) (json.RawMessage, string, error) {
 			if in.Step == nil {
 				return nil, "", nil
@@ -348,7 +360,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	if err != nil {
 		return PaymentSent{}, err
 	}
-	return PaymentSent{Evidence: evidence, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, Gate: gate, Authorization: auth}, nil
+	return PaymentSent{Evidence: evidence, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, Gate: gate, Authorization: auth, Test: rail == xdealv1.RailSimulated}, nil
 }
 
 // afterSendStoredHook lets a test stop a run as a dying process would,
@@ -505,9 +517,6 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 	if in.Status != LegSettled && in.Status != LegFailed {
 		return Acted{}, inputError("a payer leg's status is settled or failed, when the rail answers")
 	}
-	// The rail is known when the rail answers: it is sealed here, not on the
-	// send, which is a local event and seals no record.
-	p.body.Rail = in.Rail
 	send, err := s.SendOf(ctx, dealID, in.Check)
 	if err != nil {
 		return Acted{}, err
@@ -529,6 +538,11 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 	}
 	ref, err := checkPaymentRef(rawRef, in.Status == LegFailed || send.RefType == xdealv1.MerchantOrderType, false)
 	if err != nil {
+		return Acted{}, err
+	}
+	// The rail is known when the rail answers: it is sealed here, not on the
+	// send, which is a local event and seals no record.
+	if p.body.Rail, err = p.a.holdToTest(in.Rail, ref.Type); err != nil {
 		return Acted{}, err
 	}
 	member, err := s.payerMember(p.termsRef, send.AmountMinor, p.currency, ref, in.Status, in.RoutingFee)

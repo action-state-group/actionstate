@@ -100,6 +100,14 @@ A retail checkout is almost always the second shape.
    included: one left out is reported as not compared, and at payment the check
    asks. A payment under these rules is referenced only by the seller's order
    number.
+
+   **A shop that says its payment is a test.** Put it in the offer, where both
+   sides sign it: `"conditions": {"test_payment": "yes"}` in `terms`, and again
+   in the terms of every check. State the rail and `refundable` as the shop
+   does, since the rules read those. The card then says it as the shop's word.
+   Call no payment tool for such a deal: `deal settle` records it on the
+   `simulated` rail, under the shop's order number, and refuses anything else.
+   Never add the condition yourself when the shop did not say it.
 2. **The offer.** Write the offer's members to a file (the role, the other
    side's key in `to`, the terms, the admission pack's digest, `agree_by`,
    the rows each side owes, who referees a dispute and where). The terms of a
@@ -309,6 +317,9 @@ A retail checkout is almost always the second shape.
    capsulectl --profile deal deal settle --deal ID --sent --check CHECK_ID --payment-ref-type TYPE
    ```
 
+   A test payment (step 1) has no button and no payment tool: after this
+   succeeds, go straight to `--status settled`.
+
    Only once that succeeds (a run whose output has `"recovered": true` and no
    `sent` only sealed an earlier send's check record, and is not this go), make
    the payment (press the button, or tell the
@@ -346,7 +357,8 @@ A retail checkout is almost always the second shape.
 
    `--rail card` goes on the second call only when the checkout was paid by
    card. A payment on another rail names that rail (`--rail lightning`), one
-   where no money moved `--rail simulated`, and one whose method you do not
+   where no money moved `--rail simulated` (set for you when the offer says
+   `test_payment`), and one whose method you do not
    know takes no `--rail`. It is what [Before a
    dispute](../SKILL.md#before-a-dispute) reads.
 

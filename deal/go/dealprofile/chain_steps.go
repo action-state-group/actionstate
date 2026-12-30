@@ -3,6 +3,7 @@
 package dealprofile
 
 import (
+	"maps"
 	"slices"
 	"strings"
 )
@@ -303,7 +304,7 @@ func (c *dealChain) step(typed bool) {
 				want[s] = true
 			}
 		}
-		if !same(kinds, want) {
+		if !maps.Equal(kinds, want) {
 			c.fail("counterparty.ids kinds must equal the identifier kinds listed in changed")
 		}
 	case t == TypeVerdict:
@@ -472,7 +473,7 @@ func anyNotIn(list, in any) bool {
 // exactly one of authority_basis or unchecked, and an authorized one rests on
 // a represent check of the claim's exact words. at is the claim's time, ""
 // when the verdict is on the claim.
-func (c *dealChain) represented(verdict, claim obj, at string) {
+func (c *dealChain) represented(verdict, claim obj, at string) { //nolint:antislop // two bodies as received; claim's members are compared by same as any JSON value
 	if has(verdict, "authority_basis") == (verdict["unchecked"] == true) {
 		c.fail("a seller's representation carries exactly one of authority_basis or unchecked")
 	}
@@ -525,7 +526,7 @@ func (c *dealChain) confirmLimits(j int) {
 	}
 	inForce := c.limitsInForce()
 	limits := mp(body["limits"])
-	if !same(c.withoutUnknownBounds(limits["previous"]), any(inForce)) {
+	if !c.limitsAre(limits["previous"], inForce) {
 		c.fail("limits.previous is not the limits in force")
 	}
 	next := obj{}
@@ -546,11 +547,11 @@ func (c *dealChain) confirmLimits(j int) {
 	if len(added) > 0 {
 		next["delegated"] = append(append([]any{}, c.delegated...), added...)
 	}
-	var got any = limits["new"]
+	proposed := same(limits["new"], next)
 	if !has(prop, "bounds_commitment") {
-		got = c.withoutUnknownBounds(limits["new"])
+		proposed = c.limitsAre(limits["new"], next)
 	}
-	if !same(got, any(next)) {
+	if !proposed {
 		c.fail("limits.new is not what the intent proposed")
 	}
 	// A floor cannot be compared (only its commitment is sealed): a proposal that states a
@@ -599,7 +600,7 @@ func (c *dealChain) action(typed bool) {
 			for _, f := range sl(mp(body["disclosed"])["fields"]) {
 				actions[disclosureAction[str(mp(f)["class"])]] = true
 			}
-			if !same(actions, map[string]bool{str(body["action"]): true}) {
+			if !maps.Equal(actions, map[string]bool{str(body["action"]): true}) {
 				c.fail("the disclosed classes are not the ones this action covers")
 			}
 		}

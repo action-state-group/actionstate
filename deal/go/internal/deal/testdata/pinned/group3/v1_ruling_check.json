@@ -1,0 +1,364 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_ruling_check.go",
+  "read_case_inputs": [
+    {
+      "name": "refuse_missing_dispute_file",
+      "copy_count": 0,
+      "error_kind": "ErrInput",
+      "error": "cannot read --dispute <tmp>/missing-dispute.json",
+      "safe_error": "cannot read --dispute <tmp>/missing-dispute.json"
+    },
+    {
+      "name": "refuse_not_push_file",
+      "copy_count": 0,
+      "error_kind": "ErrInput",
+      "error": "--dispute <tmp>/bad-dispute.json is not a file deal dispute wrote",
+      "safe_error": "--dispute <tmp>/bad-dispute.json is not a file deal dispute wrote"
+    },
+    {
+      "name": "valid_dispute_no_copies",
+      "copy_count": 0,
+      "record_sha256": "b7f97a64924fffbd112f209599eb5fb82f4e12ffa668c77f0dcb9eb7a3f94e95"
+    },
+    {
+      "name": "valid_dispute_with_valid_copy",
+      "copy_count": 1,
+      "record_sha256": "b7f97a64924fffbd112f209599eb5fb82f4e12ffa668c77f0dcb9eb7a3f94e95",
+      "copies_sha256": "ee9add905862adf8f0a5c072fcd02de4bf79184797e7ca5240c50f92084dcb71"
+    },
+    {
+      "name": "refuse_missing_copy_file",
+      "copy_count": 0,
+      "error_kind": "ErrInput",
+      "error": "cannot read --copy <tmp>/missing-copy.json",
+      "safe_error": "cannot read --copy <tmp>/missing-copy.json"
+    }
+  ],
+  "sources_agree": [
+    {
+      "name": "both_nil_buyer",
+      "side": "buyer",
+      "result": true
+    },
+    {
+      "name": "both_nil_seller",
+      "side": "seller",
+      "result": true
+    },
+    {
+      "name": "g_nil_body_non_nil",
+      "side": "buyer",
+      "result": false
+    },
+    {
+      "name": "g_non_nil_body_nil",
+      "side": "seller",
+      "result": false
+    },
+    {
+      "name": "buyer_exact_match",
+      "side": "buyer",
+      "result": true
+    },
+    {
+      "name": "buyer_same_presence_different_ids_still_agree",
+      "side": "buyer",
+      "result": true
+    },
+    {
+      "name": "buyer_own_null_vs_present_disagree",
+      "side": "buyer",
+      "result": false
+    },
+    {
+      "name": "buyer_held_by_seller_disagree",
+      "side": "buyer",
+      "result": false
+    },
+    {
+      "name": "buyer_fork_at_disagree",
+      "side": "buyer",
+      "result": false
+    },
+    {
+      "name": "buyer_ignores_seller_diff",
+      "side": "buyer",
+      "result": true
+    },
+    {
+      "name": "seller_exact_match",
+      "side": "seller",
+      "result": true
+    },
+    {
+      "name": "seller_own_absent_vs_present_disagree",
+      "side": "seller",
+      "result": false
+    },
+    {
+      "name": "seller_held_by_buyer_disagree",
+      "side": "seller",
+      "result": false
+    },
+    {
+      "name": "seller_fork_at_disagree",
+      "side": "seller",
+      "result": false
+    },
+    {
+      "name": "seller_ignores_buyer_diff",
+      "side": "seller",
+      "result": true
+    }
+  ],
+  "gather_and_decide": [
+    {
+      "name": "seller_silent_needs_person",
+      "deal_id": "deal-603d651bb92a86e7",
+      "row": "delivered",
+      "log_id": "case/3bb793c0c9a6f913cd3916e038e57d98",
+      "decision_jcs": "{\"against\":\"seller\",\"needs_person\":\"the seller stated nothing on row delivered in a record it signed\",\"row\":\"delivered\"}",
+      "decision_jcs_sha256": "d6b68cdc9f5350c422452016edc126cf854af067f79171856d23a40d701c926c"
+    },
+    {
+      "name": "seller_not_met_decisive",
+      "deal_id": "deal-603d651bb92a86e7",
+      "row": "delivered",
+      "log_id": "case/3bb793c0c9a6f913cd3916e038e57d98",
+      "decision_jcs": "{\"against\":\"seller\",\"decisive\":{\"against\":\"seller\",\"at\":\"\",\"record\":\"96a7e97390377f47ed2b561df42c41b4688740c40cd534784dbd4da9971854b5\",\"record_id\":\"667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6\",\"seq\":2,\"timed_by\":\"\",\"value\":\"not_met\"},\"row\":\"delivered\"}",
+      "decision_jcs_sha256": "e204b6f714931f42fe63a9d2cdbbe682179e4bf4cb5edb37777c114bceccbef6"
+    },
+    {
+      "name": "seller_later_met_unbounded_needs_person",
+      "deal_id": "deal-603d651bb92a86e7",
+      "row": "delivered",
+      "log_id": "case/3bb793c0c9a6f913cd3916e038e57d98",
+      "decision_jcs": "{\"against\":\"seller\",\"needs_person\":\"the seller's latest statement on row delivered, in a record it signed, says met\",\"row\":\"delivered\"}",
+      "decision_jcs_sha256": "f159eb45b0c87d856d9c123a1ff9afd80c77c154c851f7efaaad04d7ac25b3da"
+    },
+    {
+      "name": "seller_later_met_bounded_by_ruling_stays_decisive",
+      "deal_id": "deal-603d651bb92a86e7",
+      "row": "delivered",
+      "log_id": "case/3bb793c0c9a6f913cd3916e038e57d98",
+      "decision_jcs": "{\"against\":\"seller\",\"decisive\":{\"against\":\"seller\",\"at\":\"\",\"record\":\"96a7e97390377f47ed2b561df42c41b4688740c40cd534784dbd4da9971854b5\",\"record_id\":\"667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6\",\"seq\":2,\"timed_by\":\"\",\"value\":\"not_met\"},\"row\":\"delivered\"}",
+      "decision_jcs_sha256": "e204b6f714931f42fe63a9d2cdbbe682179e4bf4cb5edb37777c114bceccbef6"
+    },
+    {
+      "name": "refuse_wrong_adjudicator_key",
+      "error_kind": "ErrInput",
+      "error": "the dispute, the copies and the answers are not a case for you: [case] the copy's agreement does not name this adjudicator",
+      "safe_error": "the dispute, the copies and the answers are not a case for you: [case] the copy's agreement does not name this adjudicator"
+    },
+    {
+      "name": "refuse_missing_answer_file",
+      "error_kind": "ErrInput",
+      "error": "cannot read --answer <tmp>/missing-answer.json",
+      "safe_error": "cannot read --answer <tmp>/missing-answer.json"
+    },
+    {
+      "name": "refuse_duplicate_opening_copy",
+      "error_kind": "ErrInput",
+      "error": "the dispute, the copies and the answers are not a case for you: [case] two opening copies of the buyer",
+      "safe_error": "the dispute, the copies and the answers are not a case for you: [case] two opening copies of the buyer"
+    }
+  ],
+  "sealed_ruling_of": [
+    {
+      "name": "valid_ruling",
+      "body_jcs": "{\"against\":\"seller\",\"final\":true,\"forum\":\"auto:twin\",\"keys\":{\"buyer\":\"c0ab7a21b2c18f6d57867dce38671b8e208148f68834ad4e3e2f2c37078de988\",\"seller\":\"1ea52ab087837897c6d8a452f81b59bab9fae2deb8a680e603d104467675cfba\"},\"read\":{\"buyer\":\"e1eb2359b95c189cac2f0016fbdf4d492f65c114a7d8ee3139e25a8e0d1f0c64\",\"seller\":\"667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6\"},\"row\":\"delivered\",\"rules_digest\":\"c955d43ba99aa8317758fe4f873780495a2a406ccc97e3c68d74e7521d93b863\",\"sources\":{\"buyer\":{\"fork_at\":0,\"held_by_seller\":\"de99f8bafa6034942724a3c46b3e201599c9d073bde59cd06d88088b7efb6d3f\",\"own\":\"e1eb2359b95c189cac2f0016fbdf4d492f65c114a7d8ee3139e25a8e0d1f0c64\"},\"seller\":{\"fork_at\":0,\"held_by_buyer\":\"9975015b785f2c3486542bb0c1b10500547cea7803ff049e79fb8fc28d921fc9\",\"own\":\"667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6\"}},\"value\":\"not_met\"}",
+      "body_jcs_sha256": "cc836e44aab785276826a6152c67d3945df5f79ce40997e2162cd68418d4d5ab"
+    },
+    {
+      "name": "refuse_missing_file",
+      "error_kind": "ErrInput",
+      "error": "cannot read --ruling <tmp>/missing-ruling.json",
+      "safe_error": "cannot read --ruling <tmp>/missing-ruling.json"
+    },
+    {
+      "name": "refuse_not_push_file",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/not-push.json is not a file deal ruling wrote",
+      "safe_error": "--ruling <tmp>/not-push.json is not a file deal ruling wrote"
+    },
+    {
+      "name": "refuse_does_not_verify",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/bad-sig-ruling.json does not verify: [book] not a book pair {record, header, payload}: <nil>",
+      "safe_error": "--ruling <tmp>/bad-sig-ruling.json does not verify: [book] not a book pair {record, header, payload}: <nil>"
+    },
+    {
+      "name": "refuse_non_ruling_dispute_file",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/dispute.json holds a dispute record, not a ruling",
+      "safe_error": "--ruling <tmp>/dispute.json holds a dispute record, not a ruling"
+    },
+    {
+      "name": "refuse_wrong_adjudicator_key",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/ruling.json is not signed by your key, the adjudicator's",
+      "safe_error": "--ruling <tmp>/ruling.json is not signed by your key, the adjudicator's"
+    },
+    {
+      "name": "refuse_wrong_case_book_log_id",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/ruling.json is not in this deal's case book",
+      "safe_error": "--ruling <tmp>/ruling.json is not in this deal's case book"
+    },
+    {
+      "name": "refuse_wrong_deal_id",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/ruling.json is not a ruling on this case's deal and row",
+      "safe_error": "--ruling <tmp>/ruling.json is not a ruling on this case's deal and row"
+    },
+    {
+      "name": "refuse_wrong_row",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/ruling.json is not a ruling on this case's deal and row",
+      "safe_error": "--ruling <tmp>/ruling.json is not a ruling on this case's deal and row"
+    },
+    {
+      "name": "refuse_wrong_keys",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/ruling.json is not a ruling on this case's deal and row",
+      "safe_error": "--ruling <tmp>/ruling.json is not a ruling on this case's deal and row"
+    }
+  ],
+  "check_decided_by": [
+    {
+      "name": "valid_decided_by_passes",
+      "ok": true
+    },
+    {
+      "name": "refuse_needs_person",
+      "ok": false,
+      "error_kind": "ErrInput",
+      "error": "--decided-by 667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6: the case needs a person: the seller stated nothing on row delivered in a record it signed",
+      "safe_error": "--decided-by 667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6: the case needs a person: the seller stated nothing on row delivered in a record it signed"
+    },
+    {
+      "name": "refuse_wrong_record_id",
+      "ok": false,
+      "error_kind": "ErrInput",
+      "error": "--decided-by rec-wrong: the check decides on record 667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6, not this one",
+      "safe_error": "--decided-by rec-wrong: the check decides on record 667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6, not this one"
+    },
+    {
+      "name": "refuse_wrong_value",
+      "ok": false,
+      "error_kind": "ErrInput",
+      "error": "--decided-by: the check finds not_met, not met",
+      "safe_error": "--decided-by: the check finds not_met, not met"
+    },
+    {
+      "name": "refuse_wrong_against_buyer",
+      "ok": false,
+      "error_kind": "ErrInput",
+      "error": "--decided-by: the check goes against the seller, so --against must be seller",
+      "safe_error": "--decided-by: the check goes against the seller, so --against must be seller"
+    },
+    {
+      "name": "refuse_null_against",
+      "ok": false,
+      "error_kind": "ErrInput",
+      "error": "--decided-by: the check goes against the seller, so --against must be seller",
+      "safe_error": "--decided-by: the check goes against the seller, so --against must be seller"
+    }
+  ],
+  "command_flag_refusals": [
+    {
+      "name": "refuse_bad_deal_id",
+      "error_kind": "ErrInput",
+      "error": "--deal must be a deal id: deal- followed by 16 hex characters",
+      "safe_error": "--deal must be a deal id: deal- followed by 16 hex characters"
+    },
+    {
+      "name": "refuse_missing_row",
+      "error_kind": "ErrInput",
+      "error": "--row is required: the row the dispute is on",
+      "safe_error": "--row is required: the row the dispute is on"
+    },
+    {
+      "name": "refuse_missing_dispute",
+      "error_kind": "ErrInput",
+      "error": "--dispute is required: the dispute file you were sent (`deal dispute --out`)",
+      "safe_error": "--dispute is required: the dispute file you were sent (`deal dispute --out`)"
+    },
+    {
+      "name": "refuse_missing_offer",
+      "error_kind": "ErrInput",
+      "error": "--offer is required: give --offer FILE, the signed offer of this deal as `deal offer --out` wrote it (either party holds it)",
+      "safe_error": "--offer is required: give --offer FILE, the signed offer of this deal as `deal offer --out` wrote it (either party holds it)"
+    },
+    {
+      "name": "refuse_zero_answers",
+      "error_kind": "ErrInput",
+      "error": "give one or two --answer files: each party's answer to your request (`deal respond`)",
+      "safe_error": "give one or two --answer files: each party's answer to your request (`deal respond`)"
+    },
+    {
+      "name": "refuse_three_answers",
+      "error_kind": "ErrInput",
+      "error": "give one or two --answer files: each party's answer to your request (`deal respond`)",
+      "safe_error": "give one or two --answer files: each party's answer to your request (`deal respond`)"
+    },
+    {
+      "name": "refuse_three_copies",
+      "error_kind": "ErrInput",
+      "error": "give at most two --copy files: each party's `deal report --share adjudicator` copy that opened the case",
+      "safe_error": "give at most two --copy files: each party's `deal report --share adjudicator` copy that opened the case"
+    },
+    {
+      "name": "refuse_empty_ruling_flag",
+      "error_kind": "ErrInput",
+      "error": "--ruling is empty: give the ruling file you sealed, or leave the flag out",
+      "safe_error": "--ruling is empty: give the ruling file you sealed, or leave the flag out"
+    }
+  ],
+  "command_cli_cases": [
+    {
+      "name": "cmd_seller_later_met_unbounded_needs_person",
+      "output_jcs": "{\"against\":\"seller\",\"needs_person\":\"the seller's latest statement on row delivered, in a record it signed, says met\",\"row\":\"delivered\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "0767baf56e560c8a1acdd34a59236bd9ab6fb585530a8450cf415e833c7be98b"
+    },
+    {
+      "name": "cmd_seller_later_met_with_ruling_decisive",
+      "output_jcs": "{\"against\":\"seller\",\"decisive\":{\"against\":\"seller\",\"at\":\"\",\"record\":\"96a7e97390377f47ed2b561df42c41b4688740c40cd534784dbd4da9971854b5\",\"record_id\":\"667846b43c8dd1189241b9c45fc6e08a6559b1374b1f912e89c33b27a3a4e9a6\",\"seq\":2,\"timed_by\":\"\",\"value\":\"not_met\"},\"row\":\"delivered\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "dc49d37a5592f9bc9054ceb40156f1989a4282021d53f9cfedd9f752b12dbfc1"
+    },
+    {
+      "name": "cmd_refuse_wrong_deal_flag",
+      "error_kind": "ErrInput",
+      "error": "--answer <tmp>/buyer-ans-1.json answers a request for another deal than deal-8877665544332211",
+      "safe_error": "--answer <tmp>/buyer-ans-1.json answers a request for another deal than deal-8877665544332211"
+    },
+    {
+      "name": "cmd_refuse_wrong_row_flag",
+      "error_kind": "ErrInput",
+      "error": "the dispute is on row delivered, not paid_as_agreed",
+      "safe_error": "the dispute is on row delivered, not paid_as_agreed"
+    },
+    {
+      "name": "cmd_refuse_ruling_other_sources",
+      "error_kind": "ErrInput",
+      "error": "--ruling <tmp>/ruling.json read the seller's book from other sources than these answers give: give the answers the ruling was made on",
+      "safe_error": "--ruling <tmp>/ruling.json read the seller's book from other sources than these answers give: give the answers the ruling was made on"
+    },
+    {
+      "name": "cmd_refuse_duplicate_opening_copy",
+      "error_kind": "ErrInput",
+      "error": "the dispute, the copies and the answers are not a case for you: [case] two opening copies of the buyer",
+      "safe_error": "the dispute, the copies and the answers are not a case for you: [case] two opening copies of the buyer"
+    },
+    {
+      "name": "cmd_buyer_owed_later_met_unbounded_needs_person",
+      "output_jcs": "{\"against\":\"buyer\",\"needs_person\":\"the buyer's latest statement on row paid_as_agreed, in a record it signed, says met\",\"row\":\"paid_as_agreed\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "30941144d1478435bf305e2365d5502b0956be7b63179de594e376c69651e04e"
+    },
+    {
+      "name": "cmd_buyer_owed_later_met_with_ruling_decisive",
+      "output_jcs": "{\"against\":\"buyer\",\"decisive\":{\"against\":\"buyer\",\"at\":\"\",\"record\":\"eb92c85b31a15f34476723b018c8eb3f4cbf8fc19b2a87b2f0cdb63e55a97215\",\"record_id\":\"fd149ca50a7da11eea53dcc0ee93e600388af4e43773f1cdc5e5d11197c11db3\",\"seq\":2,\"timed_by\":\"\",\"value\":\"not_met\"},\"row\":\"paid_as_agreed\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "51df6c3cf72d2699299ba8b2f201986e302ec8044ae2a541ea3fb9e230d2f108"
+    }
+  ]
+}

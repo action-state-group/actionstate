@@ -78,9 +78,15 @@ registry). The old names get a final pointer release each (see "Final releases o
 7. **A crate's first publish.** While a crate is not on crates.io at all, the approved run stops in phase 2 and
    names it: its owner publishes the first version (see "First publish of a crate"), then the failed jobs are re-run.
    Publishing before the tag skips that stop.
-8. **Confirm.** Read the run summary (each package's tag and publisher run), install from a clean machine
+8. **Move the install page.** Open the actionstate-site pull request that moves actionstate.ai/install to the
+    release (`scripts/install-fill.sh`; the Mac block's values by hand until actionstate-site#486) and deploy it.
+    The release is not done while that repository's `install-latest` check is red (actionstate#4066).
+9. **Confirm.** Read the run summary (each package's tag and publisher run), install from a clean machine
    from the install page's text, and check that `pairing.json` names the core you meant. Post the transcript
    on evidencebook#1628 before the release is announced.
+10. **Write what changed.** The run's release body holds only what is true for every release: the introduction and
+   the install steps. Edit the published release and add its own sections above them (what to do first, what is new,
+   what is fixed, known limits).
 
 ### What the run does
 
@@ -186,8 +192,8 @@ pseudo-version is refused on every run and cannot be moved.
 The pins move in one pull request: the requirement of `capsule-evidence/capsulectl` to `$CORE` in `plugin/go/go.mod`,
 `deal/go/go.mod`, `report/go/go.mod`, `internal/plugin/go.mod` and `judge/go/go.mod`. [`scripts/check-core-pins.sh`](plugin/go/scripts/check-core-pins.sh) checks that the
 modules agree on `$CORE`. The viewer's pin (the pages, `github.com/action-state-group/actionstate/report/viewer/go`)
-is in `deal/go/go.mod` and `report/go/go.mod` (this check does not read it) and also in `internal/plugin/go.mod` and
-`capsule-cli/go.mod` (only skillgen remains there), at their own, older pseudo-versions. The History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
+is in `deal/go/go.mod` and `report/go/go.mod` (this check does not read it) and also in `internal/plugin/go.mod`, at
+its own, older pseudo-version. The History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
 `release-build.sh` copies as it is, so when the viewer pin is bumped rebuild the module from the pinned commit
 (`PYTHONPATH=src python3 -m capsule_viewer.standard_history.module_slot --bundle FILE` in `report/viewer`) and refresh
 the files, and `SOURCE.txt` there, if any of the six files in the bundle differs byte for byte from the vendored copy.

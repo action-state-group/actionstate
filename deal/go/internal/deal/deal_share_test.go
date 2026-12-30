@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -133,19 +134,55 @@ var carriesNoneNeedles = sync.OnceValue(func() []string {
 
 var verifyCodeRun = regexp.MustCompile(`(^|[^0-9A-Za-z+/_-])` + verifyCode + `([^0-9A-Za-z+/_-]|$)`)
 
+// needlesByStart are carriesNoneNeedles by their first two bytes.
+var needlesByStart = sync.OnceValue(func() *[1 << 16][]string {
+	out := new([1 << 16][]string)
+	for _, n := range carriesNoneNeedles() {
+		k := int(n[0])<<8 | int(n[1])
+		out[k] = append(out[k], n)
+	}
+	return out
+})
+
+// foundNeedles reads the page once and returns each needle it holds.
+func foundNeedles(low string) []string {
+	table := needlesByStart()
+	var found []string
+	for i := 0; i+1 < len(low); i++ {
+		for _, n := range table[int(low[i])<<8|int(low[i+1])] {
+			if strings.HasPrefix(low[i:], n) && !slices.Contains(found, n) {
+				found = append(found, n)
+			}
+		}
+	}
+	return found
+}
+
+// Every needle is found wherever it stands, alone or beside others: a scan
+// that missed one would pass every page.
+func TestFoundNeedlesFindsEveryNeedle(t *testing.T) {
+	needles := carriesNoneNeedles()
+	require.NotEmpty(t, needles)
+	for _, n := range needles {
+		for _, page := range []string{n, "<p>" + n, n + "</p>", "<p>" + n + "</p>"} {
+			assert.Contains(t, foundNeedles(page), n)
+		}
+	}
+	assert.Subset(t, foundNeedles(strings.Join(needles, " ")), needles)
+	assert.Empty(t, foundNeedles("a clean page"))
+}
+
 // assertCarriesNone asserts the page carries none of the prohibited values,
 // as written or in an obvious encoding.
 func assertCarriesNone(t *testing.T, page string) {
 	t.Helper()
 	low := strings.ToLower(page)
-	for _, enc := range carriesNoneNeedles() {
-		if strings.Contains(low, enc) {
-			assert.Fail(t, "the shared copy carries a prohibited value", "found %q", enc)
-		}
+	for _, enc := range foundNeedles(low) {
+		assert.Fail(t, "the shared copy carries a prohibited value", "found %q", enc)
 	}
 	// The code is six digits: hex digests and base64 signatures can hold that
 	// run by chance, so it must not stand alone (bounded by non-token characters).
-	assert.False(t, verifyCodeRun.MatchString(page), "the shared copy carries the verification code")
+	assert.False(t, strings.Contains(page, verifyCode) && verifyCodeRun.MatchString(page), "the shared copy carries the verification code")
 	for _, enc := range []string{hex.EncodeToString([]byte(verifyCode)), base64.StdEncoding.EncodeToString([]byte(verifyCode))} {
 		assert.NotContains(t, page, enc)
 	}

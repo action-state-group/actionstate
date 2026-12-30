@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""`capsule-engine referee judge`: the contract-named referee over one deal (``capsule_engine.referee``).
+"""`capsule-engine-py referee judge`: the contract-named referee over one deal (``capsule_engine.referee``).
 
 The dispute file is JSON::
 

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "actionstate-deal"
-version = "0.51.0"
+version = "0.52.0"
 description = "The x-deal-v0 and x-deal-v1 deal record profiles over capsule-evidence's store package, byte for byte with the Go packages dealprofile and dealprofile/xdealv1."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,9 +21,9 @@ classifiers = [
 dependencies = [
     # The store (capsule-evidence) and the Capsule libraries the profiles read; the same
     # ranges python/pyproject.toml gave capsule-evidencebook, which this package no longer needs.
-    "capsule-evidence-store>=0.0.13,<0.1",
-    "agent-action-capsule>=0.28,<0.29",
-    "capsule-evidence>=0.28,<0.30",
+    "capsule-evidence-store>=0.0.15,<0.1",
+    "agent-action-capsule>=0.29,<0.31",
+    "capsule-evidence>=0.30,<0.32",
     # jsonschema's wording is the reference checker's, which the profile's
     # negative fixtures quote, and idna's UTS 46 tables are what Go's
     # idna.Lookup maps a domain with.

@@ -126,6 +126,8 @@ func (c Compiled) Write(dir, rel string) (CompileSummary, error) {
 		return c.writeAdmission(dir, rel)
 	case "negotiation":
 		return c.writeNegotiation(dir, rel)
+	case "disclosure":
+		return c.writeDisclosure(dir, rel)
 	}
 	var compiled *pyMap
 	type file struct {

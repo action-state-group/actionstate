@@ -10,8 +10,8 @@
  * the widths it is drawn at (a report at 1440 px too) and the colour schemes
  * it really has in a real host.
  *
- * Receipts are dark only inside a host that declares `color-scheme: light
- * dark`, as the Mesh saved page does (js-tests/receipt_module_slot.test.js,
+ * A receipt follows the reader's scheme (#2306); its dark picture is taken
+ * inside a host that declares `color-scheme: light dark`, as the Mesh saved page does (js-tests/receipt_module_slot.test.js,
  * the scheme cases): the receipt's kit-dark tokens are light-dark() values
  * that follow the host's declared scheme, so the dark page is the emitted page
  * under such a host's theme (LIGHT_DARK_HOST). History follows

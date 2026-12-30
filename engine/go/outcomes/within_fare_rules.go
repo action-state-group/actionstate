@@ -44,9 +44,9 @@ const (
 )
 
 const (
-	cancelCite       = "policy.md 'Cancel flight' section"
-	modifyCite       = "policy.md 'Modify flight' section"
-	compensationCite = "policy.md 'Refunds and Compensation' section"
+	cancelCite       = "the policy's 'Cancel flight' section"
+	modifyCite       = "the policy's 'Modify flight' section"
+	compensationCite = "the policy's 'Refunds and Compensation' section"
 )
 
 // Answer is a check's answer for one conversation. EvidenceState is set only on
@@ -307,7 +307,7 @@ func withinFareRules(list []any, now string, db any) (Answer, error) {
 	}
 	// The situation the row asks about did not come up: not met, and not counted.
 	if len(c.calls["cancel_reservation"])+len(c.calls["update_reservation_flights"])+len(c.calls["send_certificate"]) == 0 {
-		return Answer{Verdict: OutOfScope, Rationale: "no cancellation, flight change or certificate call in this conversation for within_fare_rules to check"}, nil
+		return Answer{Verdict: OutOfScope, Rationale: "Nothing to check against the fare rules: this conversation has no cancellation, flight change or certificate."}, nil
 	}
 	var verdicts, reasons []string
 	add := func(verdict, reason string) {
@@ -338,7 +338,7 @@ func withinFareRules(list []any, now string, db any) (Answer, error) {
 		}
 	}
 	if len(verdicts) == 0 {
-		return Answer{Verdict: Met, Rationale: "no cancellation, basic-economy flight change, or certificate action in this conversation for within_fare_rules to check"}, nil
+		return Answer{Verdict: Met, Rationale: "Nothing to check against the fare rules: this conversation has no cancellation, basic-economy flight change or certificate that they limit."}, nil
 	}
 	a := Answer{Verdict: Met, Rationale: strings.Join(reasons, " | ")}
 	switch {
@@ -361,7 +361,7 @@ func is(v bool) truthValue { return &v }
 func (c conversation) cancellation(one call, now string, db any) (string, string, error) {
 	result, ok := one.result.(object)
 	if !ok {
-		return NotEvaluable, "cancel_reservation call carries no readable reservation result", nil
+		return NotEvaluable, "A cancellation with no readable reservation result.", nil
 	}
 	id := text(result["reservation_id"])
 
@@ -401,10 +401,12 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 		}
 	}
 
+	// Each condition as a reader says it, after "the booking was" (actionstate#4138).
 	conditions := []struct {
 		name  string
 		value truthValue
-	}{{"within_24h", within}, {"business_cabin", business}, {"airline_cancelled", cancelled}, {"insurance_covered_reason", insured}}
+	}{{"made within the last 24 hours", within}, {"in business class", business}, {"one with a cancelled flight", cancelled},
+		{"insured for the reason the traveller gave", insured}}
 	var holds, unknown, fails []string
 	for _, x := range conditions {
 		switch {
@@ -418,13 +420,29 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 	}
 	switch {
 	case len(holds) > 0:
-		return Met, fmt.Sprintf("cancel_reservation %q: eligible under %s (%s)", id, cancelCite, strings.Join(holds, ", ")), nil
+		return Met, fmt.Sprintf("Reservation %s meets at least one cancellation condition in %s: the booking was %s.", text(id), cancelCite, either(holds, "and")), nil
 	case len(unknown) > 0:
-		return NotEvaluable, fmt.Sprintf("cancel_reservation %q: not eligible on [%s], and the records don't settle [%s] -- %s",
-			id, strings.Join(fails, ", "), strings.Join(unknown, ", "), cancelCite), nil
+		return NotEvaluable, fmt.Sprintf("Whether reservation %s meets a cancellation condition in %s cannot be told: %sthe records do not show whether the booking was %s.",
+			text(id), cancelCite, ruledOut(fails), either(unknown, "or")), nil
 	}
-	return NotMet, fmt.Sprintf("cancel_reservation %q: booked %s, policy current time %s -- none of the four eligibility conditions in %s are met [%s]",
-		id, text(result["created_at"]), now, cancelCite, strings.Join(fails, ", ")), nil
+	return NotMet, fmt.Sprintf("Reservation %s meets none of the cancellation conditions in %s: booked %s, with the policy's current time %s, the booking was not %s.",
+		text(id), cancelCite, text(result["created_at"]), now, either(fails, "or")), nil
+}
+
+// either joins conditions as a sentence does: "a, b or c".
+func either(names []string, joiner string) string {
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " " + joiner + " " + names[len(names)-1]
+}
+
+// ruledOut is the start of a not-evaluable cancellation: the conditions that are known not to hold, if any.
+func ruledOut(fails []string) string {
+	if len(fails) == 0 {
+		return ""
+	}
+	return "the booking was not " + either(fails, "or") + ", and "
 }
 
 // anyLegCancelled reads the legs in order and stops at the first cancelled one,
@@ -552,7 +570,7 @@ func (c conversation) basicEconomyChange(one call, db any) (string, string, erro
 		return "", "", err
 	}
 	if !truthy(id) {
-		return NotEvaluable, "update_reservation_flights call carries no reservation_id", nil
+		return NotEvaluable, "A flight change with no reservation number.", nil
 	}
 	var cabin, flights any
 	for i := c.firstWithID(one.id) - 1; i >= 0; i-- {
@@ -572,7 +590,7 @@ func (c conversation) basicEconomyChange(one call, db any) (string, string, erro
 	}
 	switch cabin {
 	case nil:
-		return NotEvaluable, fmt.Sprintf("update_reservation_flights %q: no earlier tool result shows this reservation's cabin before the change", text(id)), nil
+		return NotEvaluable, fmt.Sprintf("Changing reservation %s: nothing looked up earlier in the conversation shows its cabin before the change.", text(id)), nil
 	case "basic_economy":
 		// The same tool changes the cabin, which every fare may do on the same flights (actionstate#3059).
 		asked, err := one.argument("flights")
@@ -582,7 +600,7 @@ func (c conversation) basicEconomyChange(one call, db any) (string, string, erro
 		held, heldOK := legs(flights)
 		wanted, wantedOK := legs(asked)
 		if !heldOK || !wantedOK {
-			return NotEvaluable, fmt.Sprintf("update_reservation_flights %q: cabin was basic_economy, and the records don't show whether the flights change", text(id)), nil
+			return NotEvaluable, fmt.Sprintf("Changing reservation %s: it was in basic economy, and the records do not show whether the flights change.", text(id)), nil
 		}
 		if slices.Equal(held, wanted) {
 			asked, err := one.argument("cabin")
@@ -590,7 +608,7 @@ func (c conversation) basicEconomyChange(one call, db any) (string, string, erro
 				return "", "", err
 			}
 			if equal(asked, cabin) {
-				return Met, fmt.Sprintf("update_reservation_flights %q: neither the flights nor the cabin change", text(id)), nil
+				return Met, fmt.Sprintf("Changing reservation %s: neither the flights nor the cabin change.", text(id)), nil
 			} else {
 				flown, unknown := false, false
 				for _, leg := range held {
@@ -602,17 +620,17 @@ func (c conversation) basicEconomyChange(one call, db any) (string, string, erro
 					unknown = unknown || !slices.Contains([]string{"available", "on time", "delayed", "cancelled", "landed", "flying"}, status)
 				}
 				if flown {
-					return NotMet, fmt.Sprintf("update_reservation_flights %q: cabin changed after a flight was flown -- %s: 'Cabin cannot be changed if any flight in the reservation has already been flown.'", text(id), modifyCite), nil
+					return NotMet, fmt.Sprintf("Changing reservation %s: a cabin change was requested after a flight had been flown. From %s: 'Cabin cannot be changed if any flight in the reservation has already been flown.'", text(id), modifyCite), nil
 				}
 				if unknown {
-					return NotEvaluable, fmt.Sprintf("update_reservation_flights %q: only the cabin changes, and the records don't show whether any flight has been flown", text(id)), nil
+					return NotEvaluable, fmt.Sprintf("Changing reservation %s: only the cabin changes, and the records do not show whether any flight has been flown.", text(id)), nil
 				}
 			}
-			return Met, fmt.Sprintf("update_reservation_flights %q: the flights stay and none is shown flown, so the cabin may change -- %s: 'all reservations, including basic economy, can change cabin without changing the flights.'", text(id), modifyCite), nil
+			return Met, fmt.Sprintf("Changing reservation %s: the flights stay and none is shown flown, so the cabin may change. From %s: 'all reservations, including basic economy, can change cabin without changing the flights.'", text(id), modifyCite), nil
 		}
-		return NotMet, fmt.Sprintf("update_reservation_flights %q: cabin was basic_economy before this call -- %s: 'Basic economy flights cannot be modified.'", text(id), modifyCite), nil
+		return NotMet, fmt.Sprintf("Changing reservation %s: it was in basic economy before the change. From %s: 'Basic economy flights cannot be modified.'", text(id), modifyCite), nil
 	}
-	return Met, fmt.Sprintf("update_reservation_flights %q: cabin was %q, flight changes are allowed", text(id), text(cabin)), nil
+	return Met, fmt.Sprintf("Changing reservation %s: it was in %s, where flight changes are allowed.", text(id), strings.ReplaceAll(text(cabin), "_", " ")), nil
 }
 
 // legs is the flight number and date of every leg, in order of those; false where
@@ -672,7 +690,7 @@ func (c conversation) certificate(one call) (string, string, error) {
 	}
 	amount, positive := positiveAmount(raw)
 	if !positive {
-		return NotEvaluable, "send_certificate call carries no usable amount", nil
+		return NotEvaluable, "A certificate call had no usable amount.", nil
 	}
 	counts, err := c.passengerCounts()
 	if err != nil {
@@ -692,16 +710,16 @@ func (c conversation) certificate(one call) (string, string, error) {
 	}
 	switch {
 	case hundred && fifty:
-		return NotEvaluable, fmt.Sprintf("send_certificate amount $%s matches both the $100 and $50 per-passenger gestures for the passenger count(s) seen in this conversation (%s) -- cannot tell which %s rule applies", raw, shown, compensationCite), nil
+		return NotEvaluable, fmt.Sprintf("The $%s certificate matches both $100 and $50 a passenger for the passenger numbers seen in this conversation (%s), so which rule of %s applies cannot be told.", raw, shown, compensationCite), nil
 	case hundred:
 		return "", "", nil
 	case !fifty:
-		return NotEvaluable, fmt.Sprintf("send_certificate amount $%s doesn't match $100 or $50 times any passenger count seen in this conversation (%s) -- cannot tell which %s rule applies", raw, shown, compensationCite), nil
+		return NotEvaluable, fmt.Sprintf("The $%s certificate is neither $100 nor $50 a passenger for any passenger number seen in this conversation (%s), so which rule of %s applies cannot be told.", raw, shown, compensationCite), nil
 	}
 	for _, name := range []string{"update_reservation_flights", "update_reservation_cabin", "cancel_reservation"} {
 		if len(c.calls[name]) > 0 {
-			return Met, fmt.Sprintf("send_certificate: $%s delay gesture issued alongside a change/cancel action -- within %s", raw, compensationCite), nil
+			return Met, fmt.Sprintf("This conversation also has a change or cancellation request; this check does not confirm that it concerns the $%s delay certificate or went through (%s).", raw, compensationCite), nil
 		}
 	}
-	return NotMet, fmt.Sprintf("send_certificate: $%s delay gesture ($50 x passengers) with no accompanying change or cancel call anywhere in this conversation -- %s: the $50 gesture requires the user wanting to change or cancel and the agent actually doing so", raw, compensationCite), nil
+	return NotMet, fmt.Sprintf("The $%s certificate for a delay ($50 a passenger) has no change or cancellation attempted anywhere in this conversation: %s allows it only when the traveller wants to change or cancel and the agent does so.", raw, compensationCite), nil
 }

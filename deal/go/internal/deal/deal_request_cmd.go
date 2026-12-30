@@ -72,6 +72,15 @@ declaration and policy are unchanged, every later request for it is answered
 with the same card; after you change either, requests are refused with
 coverage_unsatisfiable until the next deal tick.
 
+A request with derivation history_card/2 (over the checkpoints or the
+full_history subject) asks for a sample of your signed checkpoints, with their
+receipts and proofs and no deal counts: the card your staple carries (deal
+standard-history staple). It is answered with that card, as of the checkpoint
+its coverage names, when your declaration answers History card requests;
+otherwise it is held for you, as any other derivation is (deal held). A
+request already held stays held after you change the declaration, until you
+decline it (deal decline); a new request is answered.
+
 An x-deal-v1 deal's adjudicator asks for the deal with derivation
 deal_adjudicator_copy/1 (subject: the deal id as correlation). Its answer is
 the whole: your deal book, the copy of the other side's book you hold, and

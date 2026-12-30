@@ -27,7 +27,7 @@ holds that layout.
 | 12 | `airline-support` | [`airline-support/SKILL.md`](airline-support/SKILL.md) | pack-author skill: the airline support outcomes pack and its demo-only admission pack |
 | 13 | `tau2-live` | [`tau2-live/SKILL.md`](tau2-live/SKILL.md) | pack-author skill: run and check `examples/tau2-live`, the live airline support demo |
 | 14 | `ard-operator` | [`ard-operator/SKILL.md`](ard-operator/SKILL.md) | operator skill: set up, seed, open and reset the ARD demo (`examples/ard/setup.sh`, `demo.py`, `countersigner.py`, `goose/open-windows.py`, `testbed.sh`), with each command's failure |
-| 4 | `capsulectl` (thin verb skill) | **not here** | ships with `capsule-cli` at `skills/capsulectl/`, generated from `spec.yaml` |
+| 4 | `capsulectl` (thin verb skill) | **not here** | ships with capsule-evidence at `capsulectl/skills/capsulectl/`, generated from `spec.yaml` |
 
 ## Two kinds of skill: agent skills and pack-author skills
 
@@ -57,7 +57,7 @@ files here would create a second copy that drifts from the binary it describes.
 
 ## Why skills 0, 2 and 3 are not `spec.yaml`-rendered
 
-`capsule-cli` renders skills from a `skill-spec/v0` document (`skills/SKILL-SPEC.md` there), so
+capsule-evidence renders skills from a `skill-spec/v0` document (`capsulectl/skills/SKILL-SPEC.md` there), so
 that `SKILL.md` and `AGENTS.md` come out byte-identical from one source. That format is scoped,
 by its own text, to thin tool-calling skills:
 

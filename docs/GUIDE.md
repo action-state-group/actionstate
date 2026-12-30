@@ -39,14 +39,14 @@ the same files.
 Requires Go 1.27.5 or newer. In an existing Go module, or a new one (`go mod init example.com/demo`):
 
 ```bash
-go get github.com/action-state-group/capsule-evidence/go/store@v0.16.0
+go get github.com/action-state-group/capsule-evidence/go/store@v0.19.0
 ```
 
 The report builder is its own module, so the store module does not depend on
 capsule-cli or the viewer. Add it only for path 2:
 
 ```bash
-go get github.com/action-state-group/actionstate/report/go@v0.51.0
+go get github.com/action-state-group/actionstate/report/go@v0.52.0
 ```
 
 ## Start here: three calls
@@ -57,7 +57,7 @@ deal. This section only points to them; each is described where it lives.
 `agentact.RecordAct` and `agentact.EvaluatePack` are in the `deal/go` module. To install the package:
 
 ```bash
-go get github.com/action-state-group/actionstate/deal/go/agentact@v0.51.0
+go get github.com/action-state-group/actionstate/deal/go/agentact@v0.52.0
 ```
 
 | Call | What it does | Where |

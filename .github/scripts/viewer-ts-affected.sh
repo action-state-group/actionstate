@@ -50,12 +50,13 @@ classify() {
   local p any=false
   while IFS= read -r p; do
     [[ -n "$p" ]] || continue
-    # No ts test reads a file outside report/viewer except viewer.yml (test/shards.test.ts),
-    # so other paths never reach them; the workflow, the scripts that decide this and their
-    # tests are the exceptions that run everything.
+    # Outside report/viewer the ts tests read viewer.yml (test/shards.test.ts) and the
+    # deal vectors and goldens of test/deal-book-check.test.ts, so other paths never reach
+    # them. Those, the scripts that decide this and their tests run everything.
     case "$p" in
       "$viewer"/*) ;;
       .github/workflows/viewer.yml | .github/scripts/paths-changed.sh | .github/scripts/viewer-ts-affected.sh | .github/scripts/test_viewer_ts_affected.py) echo full; return ;;
+      testdata/deal-v1/* | testdata/x-deal-v1-mldsa/* | deal/go/testdata/deal-v1-report-bundle/* | deal/go/internal/deal/testdata/deal-verify/*) echo full; return ;;
       *) continue ;;
     esac
     any=true

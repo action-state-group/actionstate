@@ -38,6 +38,10 @@ import (
 // not a choice, so the card that cannot be built at the anchor is
 // coverage_unsatisfiable. The coverage is a cadence anchor: a tick's
 // checkpoint. None is issued here, since `deal tick` cuts them.
+//
+// A holder that answers card requests by itself also answers history_card/2
+// here (answersHistoryCard2), over the checkpoints and the full_history
+// subjects (ER §8.1), with the card its staple carries.
 func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencerequest.RequestCheck, raw []byte, requester, path string, signer evidencebook.Signer) error {
 	octets, answered, anchor, err := s.answerStandardHistory(c.Context(), check, raw, requester, signer)
 	if err != nil {
@@ -135,7 +139,8 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	if !settings.answers() {
 		return refuse(evidencebook.ReasonPolicyDeclined)
 	}
-	if req.Subject.Kind != evidencerequest.SubjectFullHistory {
+	sampled := req.Derivation == evidencebook.DerivationHistoryCard2
+	if req.Subject.Kind != evidencerequest.SubjectFullHistory && (!sampled || req.Subject.Kind != evidencerequest.SubjectCheckpoints) {
 		// Another subject form is no form this derivation is registered for
 		// (ER §3.3). It is said after who is answered, so a holder that
 		// declines does not say which forms it serves.
@@ -201,7 +206,9 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		return refuse(evidencebook.ReasonCoverageUnsatisfiable)
 	}
 	var h standardHistoryCard
-	if keptCard(req.Derivation) {
+	if sampled {
+		h, err = historyCard2At(ctx, cadence, tick, req.Subject)
+	} else if keptCard(req.Derivation) {
 		// SH §14 or §15 over x-deal-v1 deals. The card is as of the newest
 		// checkpoint only (standardHistoryV1 says so): a pin on an older one,
 		// a tick that supersedes the anchor while the card is built, a store
@@ -279,6 +286,10 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		return nil, nil, nil, err
 	}
 	answered["outcome"], answered["anchor"], answered["artifact_digest"] = evidencebook.OutcomeArtifact, envelope.Anchor.Digest, envelope.ArtifactDigest
+	if sampled {
+		// The card lists its anchor's checkpoint and receipts itself.
+		return reply.Octets, answered, nil, nil
+	}
 	witnesses, err := pinnedWitnessDirectory(s.p)
 	if err != nil {
 		return nil, nil, nil, err
@@ -289,6 +300,64 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	}
 	answered["note"] = note
 	return reply.Octets, answered, anchor, nil
+}
+
+// answersHistoryCard2 is whether a history_card/2 request is answered now: by
+// a holder that answers card requests by itself, since the card says less than
+// the standard one (checkpoints, receipts and proofs, no counts). Any other
+// holder is asked, as for every derivation above the standard card. A request
+// held before stays the holder's to decide, and one answered before is
+// answered or refused again, never held: `deal decline` could not end that
+// hold, since the earlier answer reads as its decision (decidedHold).
+func (s *dealSession) answersHistoryCard2(ctx context.Context, requester, digest string) (bool, error) {
+	for _, before := range []struct {
+		kind  string
+		route bool
+	}{{dealExchangeHeld, false}, {dealExchangeAnswered, true}} {
+		rows, err := s.exchangeRows(ctx, `kind=? AND deal_id=?`, before.kind, "")
+		if err != nil {
+			return false, err
+		}
+		if slices.ContainsFunc(rows, func(r dealExchangeRow) bool {
+			return keyOf(r) == holdKey{requester: requester, digest: digest}
+		}) {
+			return before.route, nil
+		}
+	}
+	settings, declared, err := readSHSettings(s.p)
+	return declared && settings.answers(), err
+}
+
+// historyCard2At is the history_card/2 a staple carries, as of tick, for the
+// subject asked over.
+func historyCard2At(ctx context.Context, cadence *evidencebook.Cadence, tick evidencebook.CadenceTick, subject evidencerequest.Subject) (standardHistoryCard, error) {
+	st, err := cadence.HistoryCard2(ctx, tick.N, 0)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	decoded, err := evidencerequest.DecodeJSON(st.Reply.Envelope.Artifact)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	card, ok := decoded.(map[string]any)
+	if !ok {
+		return standardHistoryCard{}, fmt.Errorf("%w: the history_card/2 is not an object", evidencebook.ErrCorrupt)
+	}
+	card["subject"] = subject.Value()
+	octets, err := evidencerequest.EncodeJCS(card)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	signed, err := cli.SignedCheckpoint(tick.Checkpoint)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	at, err := time.Parse(time.RFC3339Nano, fmt.Sprint(signed["timestamp"]))
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	asOf := standardhistory.AsOf{Anchor: st.Reply.Envelope.Anchor.Digest, AnchorTime: evidencerequest.ProfileTime(at)}
+	return standardHistoryCard{Card: octets, AsOf: asOf, Tick: tick, Derivation: evidencebook.DerivationHistoryCard2}, nil
 }
 
 // v1CardRefusal is the signed refusal a /5 card that cannot be built is

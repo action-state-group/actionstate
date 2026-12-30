@@ -6769,6 +6769,332 @@
   "ok": false
  },
  {
+  "name": "an mmr-profile-01 proof",
+  "audience": "keep",
+  "deal_id": "deal-6a1f0c93b27d4e58",
+  "checkpoint_key": "1632c0bad59527ac452166e2d5c01ebdf2646569dc2d56d5b9393f3964a591eb",
+  "intent": "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262",
+  "words": {
+   "checkpoints": [
+    {
+     "kind": "cll",
+     "log_id": "journal",
+     "id": "483d4e7065b93ca2d6165249ac3aa9d6f18dcc2b57b2338e9898b1df7c342128:3",
+     "entries": 2,
+     "root": "483d4e7065b93ca2d6165249ac3aa9d6f18dcc2b57b2338e9898b1df7c342128",
+     "tree_size": 3,
+     "key_id": "1632c0bad59527ac452166e2d5c01ebdf2646569dc2d56d5b9393f3964a591eb",
+     "issued_at": "2026-11-01T09:07:00Z",
+     "statement": "0oRYXKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCAWMsC61ZUnrEUhZuLVwB698mRladwtVtW5OT85ZKWR6w+iAWdqb3VybmFsAmdqb3VybmFsoFjkp2RraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplA2lpc3N1ZWRfYXR0MjAyNi0xMS0wMVQwOTowNzowMFppcHJldl9zaXplAWpjb21taXRtZW50WCBIPU5wZbk8otYWUkmsOqnW8Y3MK1eyM46YmLHffDQhKG9wcmV2X2NvbW1pdG1lbnRYIDvCNNZPEYICJEd937dpvzJo7sPL4GrQxyG3RWpudxt7cWNvbnNpc3RlbmN5X3Byb29mWCiEAQOBgVgglBTuYMat5OblHW2w31FiC3GklpaOEnSFuabZswHDgneAWECaPi0LD1g5hSOS2O+7O0bW1KxY+SskLl+arCaOpdrgqR3GQjDoGVjjod7hsa5Yb9Qa92A+6XzRQvPZ6BAOSpcD"
+    }
+   ],
+   "lines": [
+    {
+     "checkpoint": 0,
+     "record_id": "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262",
+     "record": {
+      "body": {
+       "max_total_minor": 5000,
+       "party_role": "buyer",
+       "seller": {
+        "domain_commitment": "46631b7e2f0e741e516f8f49f68d0c9163af8cc90129f23fe1954c8f9ae2d391",
+        "key": "a69a90e58786649d358d5d34318a18f17ffa5dc4f7105254521cac827a22ad46",
+        "name_commitment": "9b8295eaf2f08d2056606ecffcc809d4c1d19a2f63aa5b69e1dbacc1b9f510c5"
+       },
+       "verbatim_commitment": "c55bb22ed644f41da6910e41fe31c568508d6ed503eb4adddb20e9086d8b6850"
+      },
+      "x-deal-v1": {
+       "at": "2026-09-27T18:00:00Z",
+       "canonicalization": "jcs",
+       "commit_alg": "sha256-jcs-nonce256",
+       "producer": {
+        "commit": "unknown",
+        "name": "capsulectl",
+        "version": "0.1.0-dev"
+       },
+       "profile": "x-deal-v1",
+       "record_type": "intent"
+      }
+     },
+     "header": {
+      "book_id": "journal",
+      "committed_at": "2026-11-01T09:06:00Z",
+      "epistemic_type": "producer_claim",
+      "links": [],
+      "payload_commitments": [
+       "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262"
+      ],
+      "record_type": "deal_step",
+      "retention_state": "AVAILABLE",
+      "seq": 2,
+      "v": 1
+     },
+     "capsule": {
+      "action_id": "journal#2",
+      "action_type": "fyi",
+      "assurance": {
+       "attestation_mode": "self_attested",
+       "effect_mode": "not_applicable",
+       "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "3ce73b7d89fb5f134f95891dc1c3533d1c445334fc2bf1b19e5dc4eb659db100",
+      "developer": "evidencebook",
+      "evidence_time_marker": {
+       "rule": 1
+      },
+      "format_version": "4",
+      "model_attestation": {
+       "compute_attestation": {
+        "agent_input_digest": "b261b22e1fdb3759803f8428557aec7bb9ff02fc5349323fa88d018f418954a4"
+       }
+      },
+      "operator": "buyer",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-11-01T09:06:00Z"
+     },
+     "inclusion": {
+      "v": 1,
+      "kind": "inclusion",
+      "size": 3,
+      "leaf_index": 1,
+      "witness": [
+       "3bc234d64f11820224477ddfb769bf3268eec3cbe06ad0c721b7456a6e771b7b"
+      ],
+      "peaks_left": [],
+      "peaks_right": [],
+      "leaf": "mmr-profile-01"
+     },
+     "openings": [
+      {
+       "member": "verbatim_commitment",
+       "nonce": "cdd2c18dbf3e9cb3c336ddaed4eb866e59d7f460bb43bd7431343002b9885e8e",
+       "text": "buy the lamp, at most 50 dollars"
+      }
+     ]
+    }
+   ]
+  },
+  "ok": true
+ },
+ {
+  "name": "an mmr-profile-01 proof that names no leaf",
+  "audience": "keep",
+  "deal_id": "deal-6a1f0c93b27d4e58",
+  "checkpoint_key": "1632c0bad59527ac452166e2d5c01ebdf2646569dc2d56d5b9393f3964a591eb",
+  "intent": "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262",
+  "words": {
+   "checkpoints": [
+    {
+     "kind": "cll",
+     "log_id": "journal",
+     "id": "483d4e7065b93ca2d6165249ac3aa9d6f18dcc2b57b2338e9898b1df7c342128:3",
+     "entries": 2,
+     "root": "483d4e7065b93ca2d6165249ac3aa9d6f18dcc2b57b2338e9898b1df7c342128",
+     "tree_size": 3,
+     "key_id": "1632c0bad59527ac452166e2d5c01ebdf2646569dc2d56d5b9393f3964a591eb",
+     "issued_at": "2026-11-01T09:07:00Z",
+     "statement": "0oRYXKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCAWMsC61ZUnrEUhZuLVwB698mRladwtVtW5OT85ZKWR6w+iAWdqb3VybmFsAmdqb3VybmFsoFjkp2RraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplA2lpc3N1ZWRfYXR0MjAyNi0xMS0wMVQwOTowNzowMFppcHJldl9zaXplAWpjb21taXRtZW50WCBIPU5wZbk8otYWUkmsOqnW8Y3MK1eyM46YmLHffDQhKG9wcmV2X2NvbW1pdG1lbnRYIDvCNNZPEYICJEd937dpvzJo7sPL4GrQxyG3RWpudxt7cWNvbnNpc3RlbmN5X3Byb29mWCiEAQOBgVgglBTuYMat5OblHW2w31FiC3GklpaOEnSFuabZswHDgneAWECaPi0LD1g5hSOS2O+7O0bW1KxY+SskLl+arCaOpdrgqR3GQjDoGVjjod7hsa5Yb9Qa92A+6XzRQvPZ6BAOSpcD"
+    }
+   ],
+   "lines": [
+    {
+     "checkpoint": 0,
+     "record_id": "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262",
+     "record": {
+      "body": {
+       "max_total_minor": 5000,
+       "party_role": "buyer",
+       "seller": {
+        "domain_commitment": "46631b7e2f0e741e516f8f49f68d0c9163af8cc90129f23fe1954c8f9ae2d391",
+        "key": "a69a90e58786649d358d5d34318a18f17ffa5dc4f7105254521cac827a22ad46",
+        "name_commitment": "9b8295eaf2f08d2056606ecffcc809d4c1d19a2f63aa5b69e1dbacc1b9f510c5"
+       },
+       "verbatim_commitment": "c55bb22ed644f41da6910e41fe31c568508d6ed503eb4adddb20e9086d8b6850"
+      },
+      "x-deal-v1": {
+       "at": "2026-09-27T18:00:00Z",
+       "canonicalization": "jcs",
+       "commit_alg": "sha256-jcs-nonce256",
+       "producer": {
+        "commit": "unknown",
+        "name": "capsulectl",
+        "version": "0.1.0-dev"
+       },
+       "profile": "x-deal-v1",
+       "record_type": "intent"
+      }
+     },
+     "header": {
+      "book_id": "journal",
+      "committed_at": "2026-11-01T09:06:00Z",
+      "epistemic_type": "producer_claim",
+      "links": [],
+      "payload_commitments": [
+       "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262"
+      ],
+      "record_type": "deal_step",
+      "retention_state": "AVAILABLE",
+      "seq": 2,
+      "v": 1
+     },
+     "capsule": {
+      "action_id": "journal#2",
+      "action_type": "fyi",
+      "assurance": {
+       "attestation_mode": "self_attested",
+       "effect_mode": "not_applicable",
+       "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "3ce73b7d89fb5f134f95891dc1c3533d1c445334fc2bf1b19e5dc4eb659db100",
+      "developer": "evidencebook",
+      "evidence_time_marker": {
+       "rule": 1
+      },
+      "format_version": "4",
+      "model_attestation": {
+       "compute_attestation": {
+        "agent_input_digest": "b261b22e1fdb3759803f8428557aec7bb9ff02fc5349323fa88d018f418954a4"
+       }
+      },
+      "operator": "buyer",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-11-01T09:06:00Z"
+     },
+     "inclusion": {
+      "v": 1,
+      "kind": "inclusion",
+      "size": 3,
+      "leaf_index": 1,
+      "witness": [
+       "3bc234d64f11820224477ddfb769bf3268eec3cbe06ad0c721b7456a6e771b7b"
+      ],
+      "peaks_left": [],
+      "peaks_right": []
+     },
+     "openings": [
+      {
+       "member": "verbatim_commitment",
+       "nonce": "cdd2c18dbf3e9cb3c336ddaed4eb866e59d7f460bb43bd7431343002b9885e8e",
+       "text": "buy the lamp, at most 50 dollars"
+      }
+     ]
+    }
+   ]
+  },
+  "ok": false
+ },
+ {
+  "name": "a leaf format no reader takes",
+  "audience": "keep",
+  "deal_id": "deal-6a1f0c93b27d4e58",
+  "checkpoint_key": "1632c0bad59527ac452166e2d5c01ebdf2646569dc2d56d5b9393f3964a591eb",
+  "intent": "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262",
+  "words": {
+   "checkpoints": [
+    {
+     "kind": "cll",
+     "log_id": "journal",
+     "id": "483d4e7065b93ca2d6165249ac3aa9d6f18dcc2b57b2338e9898b1df7c342128:3",
+     "entries": 2,
+     "root": "483d4e7065b93ca2d6165249ac3aa9d6f18dcc2b57b2338e9898b1df7c342128",
+     "tree_size": 3,
+     "key_id": "1632c0bad59527ac452166e2d5c01ebdf2646569dc2d56d5b9393f3964a591eb",
+     "issued_at": "2026-11-01T09:07:00Z",
+     "statement": "0oRYXKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCAWMsC61ZUnrEUhZuLVwB698mRladwtVtW5OT85ZKWR6w+iAWdqb3VybmFsAmdqb3VybmFsoFjkp2RraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplA2lpc3N1ZWRfYXR0MjAyNi0xMS0wMVQwOTowNzowMFppcHJldl9zaXplAWpjb21taXRtZW50WCBIPU5wZbk8otYWUkmsOqnW8Y3MK1eyM46YmLHffDQhKG9wcmV2X2NvbW1pdG1lbnRYIDvCNNZPEYICJEd937dpvzJo7sPL4GrQxyG3RWpudxt7cWNvbnNpc3RlbmN5X3Byb29mWCiEAQOBgVgglBTuYMat5OblHW2w31FiC3GklpaOEnSFuabZswHDgneAWECaPi0LD1g5hSOS2O+7O0bW1KxY+SskLl+arCaOpdrgqR3GQjDoGVjjod7hsa5Yb9Qa92A+6XzRQvPZ6BAOSpcD"
+    }
+   ],
+   "lines": [
+    {
+     "checkpoint": 0,
+     "record_id": "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262",
+     "record": {
+      "body": {
+       "max_total_minor": 5000,
+       "party_role": "buyer",
+       "seller": {
+        "domain_commitment": "46631b7e2f0e741e516f8f49f68d0c9163af8cc90129f23fe1954c8f9ae2d391",
+        "key": "a69a90e58786649d358d5d34318a18f17ffa5dc4f7105254521cac827a22ad46",
+        "name_commitment": "9b8295eaf2f08d2056606ecffcc809d4c1d19a2f63aa5b69e1dbacc1b9f510c5"
+       },
+       "verbatim_commitment": "c55bb22ed644f41da6910e41fe31c568508d6ed503eb4adddb20e9086d8b6850"
+      },
+      "x-deal-v1": {
+       "at": "2026-09-27T18:00:00Z",
+       "canonicalization": "jcs",
+       "commit_alg": "sha256-jcs-nonce256",
+       "producer": {
+        "commit": "unknown",
+        "name": "capsulectl",
+        "version": "0.1.0-dev"
+       },
+       "profile": "x-deal-v1",
+       "record_type": "intent"
+      }
+     },
+     "header": {
+      "book_id": "journal",
+      "committed_at": "2026-11-01T09:06:00Z",
+      "epistemic_type": "producer_claim",
+      "links": [],
+      "payload_commitments": [
+       "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262"
+      ],
+      "record_type": "deal_step",
+      "retention_state": "AVAILABLE",
+      "seq": 2,
+      "v": 1
+     },
+     "capsule": {
+      "action_id": "journal#2",
+      "action_type": "fyi",
+      "assurance": {
+       "attestation_mode": "self_attested",
+       "effect_mode": "not_applicable",
+       "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "3ce73b7d89fb5f134f95891dc1c3533d1c445334fc2bf1b19e5dc4eb659db100",
+      "developer": "evidencebook",
+      "evidence_time_marker": {
+       "rule": 1
+      },
+      "format_version": "4",
+      "model_attestation": {
+       "compute_attestation": {
+        "agent_input_digest": "b261b22e1fdb3759803f8428557aec7bb9ff02fc5349323fa88d018f418954a4"
+       }
+      },
+      "operator": "buyer",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-11-01T09:06:00Z"
+     },
+     "inclusion": {
+      "v": 1,
+      "kind": "inclusion",
+      "size": 3,
+      "leaf_index": 1,
+      "witness": [
+       "3bc234d64f11820224477ddfb769bf3268eec3cbe06ad0c721b7456a6e771b7b"
+      ],
+      "peaks_left": [],
+      "peaks_right": [],
+      "leaf": "cll-03"
+     },
+     "openings": [
+      {
+       "member": "verbatim_commitment",
+       "nonce": "cdd2c18dbf3e9cb3c336ddaed4eb866e59d7f460bb43bd7431343002b9885e8e",
+       "text": "buy the lamp, at most 50 dollars"
+      }
+     ]
+    }
+   ]
+  },
+  "ok": false
+ },
+ {
   "name": "a Capsule that carries a signature",
   "audience": "keep",
   "deal_id": "deal-1dde3d7364b807d4",

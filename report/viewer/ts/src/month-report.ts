@@ -1,3 +1,4 @@
+import type { SpecApproval } from "./report-provenance.js";
 // SPDX-License-Identifier: Apache-2.0
 /**
  * The month page (actionstate#3655): the header, tiles, limits, counts and
@@ -32,6 +33,10 @@ export interface ReportChecks {
   readonly notChecked: number;
   readonly failedNames: readonly string[];
   readonly notRunNames: readonly string[];
+  /** Ran, but hold only against a checkpoint the page could not authenticate. */
+  readonly unanchoredNames?: readonly string[];
+  /** Passed for only some of what they cover. */
+  readonly partialNames?: readonly string[];
 }
 
 export interface MonthReportModel {
@@ -46,6 +51,8 @@ export interface MonthReportModel {
   readonly judge?: string;
   /** `judge` rests in part on the producer's own `x-judge-pin`. */
   readonly judgeStated?: boolean;
+  /** `x-spec-approval` of the judged claims; anything short of "approved" is said beside the judge. */
+  readonly judgeApproval?: SpecApproval;
   readonly cases: number;
   readonly records: number;
   readonly checks?: ReportChecks;
@@ -127,6 +134,19 @@ function countLine(
 }
 
 /** With four or more states in force, one short sentence (actionstate#3647). */
+/** The judge's value, followed by what is short of a yes to its criteria. */
+function approvalNoted(
+  model: { readonly judgeApproval?: SpecApproval },
+  judge: string | undefined,
+): string | undefined {
+  const approval = model.judgeApproval;
+
+  if (approval === undefined || approval === "approved") return judge;
+  const note = monthWord(`meta.judge.approval.${approval}`);
+  // No one model to name (two judge pins) still says it.
+  return judge === undefined ? note : `${judge}. ${note}`;
+}
+
 export function monthHeadline(counts: Counts): string | undefined {
   const present = STATES.filter((s) => s !== "later" && counts[s] > 0);
   if (present.length < 4) return undefined;
@@ -194,6 +214,8 @@ function checkLines(
   for (const [key, names] of [
     ["check.failed", checks.failedNames],
     ["check.not-run", checks.notRunNames],
+    ["check.unanchored", checks.unanchoredNames ?? []],
+    ["check.in-part", checks.partialNames ?? []],
   ] as const)
     if (names.length > 0)
       box.append(
@@ -329,9 +351,12 @@ export function renderMonthReport(
     ["meta.rules", model.frozenRules],
     [
       "meta.judge",
-      model.judge !== undefined && model.judgeStated === true
-        ? monthWord("meta.judge.stated", { model: model.judge })
-        : model.judge,
+      approvalNoted(
+        model,
+        model.judge !== undefined && model.judgeStated === true
+          ? monthWord("meta.judge.stated", { model: model.judge })
+          : model.judge,
+      ),
     ],
   ] as const)
     if (value !== undefined)

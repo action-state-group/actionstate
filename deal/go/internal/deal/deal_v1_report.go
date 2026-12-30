@@ -1454,6 +1454,10 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 		reasons = append(reasons, d.Text)
 	}
 	if !evaluated {
+		mask := accountMask(w, state, snap, events)
+		for i := range reasons {
+			reasons[i] = mask.Replace(reasons[i])
+		}
 		return reasons
 	}
 	var failing, unchecked []string
@@ -1478,7 +1482,12 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 	} else if slices.Contains(ofRules, historyAloneText) {
 		reasons = append(reasons, historyAloneText)
 	}
-	return append(append(reasons, failing...), unchecked...)
+	mask := accountMask(w, state, snap, events)
+	held := append(append(reasons, failing...), unchecked...)
+	for i := range held {
+		held[i] = mask.Replace(held[i])
+	}
+	return held
 }
 
 // withReportCopy adds `deal report --copy` to the report command: the receipt

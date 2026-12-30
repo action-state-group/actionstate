@@ -30,6 +30,7 @@ def test_a_missing_case_is_an_input_failure(script, tmp_path):
     code, said, stderr = failed(script, tmp_path / "no-case")
     assert (code, said["error_class"]) == (1, "invalid_input"), stderr
     assert "no-case" in stderr
+    assert "Traceback" not in stderr
 
 
 @pytest.mark.parametrize("script", ["evaluate.py", "deal_report.py", "export_walkthrough.py"])
@@ -113,3 +114,54 @@ def test_the_range_check_fails_the_same_way_on_a_python_without_the_demos_depend
 def test_an_unknown_task_is_refused():
     code, said, stderr = failed("roleplay.py", "--task", "no-such-task", "--state", "/nonexistent/state")
     assert code == 1, stderr
+
+
+def test_a_missing_file_of_the_programs_own_keeps_its_traceback(capsys):
+    sys.path.insert(0, str(DEMO))
+    import r1_exit
+
+    def main():
+        raise FileNotFoundError(2, "No such file or directory", "/opt/nothing/of-yours")
+
+    with pytest.raises(SystemExit):
+        r1_exit.run(main)
+    out = capsys.readouterr()
+    assert "Traceback" in out.err and json.loads(out.out)["error_class"] == "operation_failed"
+
+
+def test_a_missing_case_with_a_newline_in_its_name_is_still_one_line(tmp_path):
+    _, _, stderr = failed("deal_report.py", tmp_path / "no\ncase")
+    assert stderr.count("\n") == 1 and "no\\ncase" in stderr
+
+
+def test_ctrl_c_in_the_checkpoint_wait_is_one_line_and_exit_130(capsys):
+    sys.path.insert(0, str(DEMO))
+    import deal_report
+    import r1_exit
+
+    class Stopped:
+        def run(self, *args, **kwargs):
+            raise KeyboardInterrupt
+
+    with pytest.raises(SystemExit) as stop:
+        r1_exit.run(lambda: deal_report.checkpoint_now(Stopped(), "book"))
+    assert stop.value.code == 130
+    said = capsys.readouterr()
+    assert said.out == ""
+    assert said.err == "stopped while waiting for the checkpoint; no report was sealed. Run it again.\n"
+
+
+def test_a_missing_case_with_a_leading_dash_after_the_separator_is_still_theirs(capsys, monkeypatch, tmp_path):
+    sys.path.insert(0, str(DEMO))
+    import r1_exit
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["deal_report.py", "--", "-no-case"])
+
+    def main():
+        raise FileNotFoundError(2, "No such file or directory", str(tmp_path / "-no-case" / "conversation.json"))
+
+    with pytest.raises(SystemExit):
+        r1_exit.run(main)
+    said = capsys.readouterr()
+    assert json.loads(said.out)["error_class"] == "invalid_input" and "Traceback" not in said.err

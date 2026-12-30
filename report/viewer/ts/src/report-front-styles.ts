@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+/** The two counts lines under the records row, one to a line. Apart from `frontCss`: the checkup page has no trust rows. */
+export function countLinesCss(s: string): string {
+  return `${s} .trust-count-lines,${s} .trust-count-lines>span{display:block}\n`;
+}
+
 /**
  * Styles for the pieces report-front.ts draws (the footnotes, the folded
  * provenance line, rows that

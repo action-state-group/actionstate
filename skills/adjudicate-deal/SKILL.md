@@ -14,6 +14,12 @@ record it signed, that the row was not met, and has not stated otherwise since. 
 and nothing is ruled. You show what the case holds and what the adjudicator ruled and why. You never decide a ruling,
 suggest one, or record one.
 
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. It
+matters when your tool runs a command in a terminal: a `capsulectl` that prints
+plain lines there prints its JSON object instead, and an older one ignores the
+variable. Output that is piped or captured is the same with or without it. A
+command that prints text unless given `--json` still needs `--json`.
+
 ## Steps
 
 1. **Show the case.** Which deal and which row; that each side was asked for its books, and which side answered and
@@ -35,7 +41,7 @@ suggest one, or record one.
   time-stamp or the independence line in your own words, in any step: when
   the person asks about independence, call the ruling tool. Never say or suggest that this does not matter, and draw no
   conclusion of your own about the adjudicator, the witness or the time-stamps.
-- A ruling against a side rests only on records that side signed itself (Steven, ops u211). A side that did not
+- A ruling against a side rests only on records that side signed itself (Steven's ruling, 2026-11-24). A side that did not
   answer is read from the records it signed that the other side holds; when none of its records was read, the ruling
   cannot go against it, and capsulectl refuses one that would.
 - Never call a party dishonest or say it failed. Say what the ruling found: the row was not met, against that side.

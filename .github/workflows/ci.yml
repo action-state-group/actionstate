@@ -363,7 +363,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Python CLL, the AAC bundle verifier and capsule-evidence
-        run: python -m pip install "agent-action-capsule==0.28.0" "checkpointed-local-log==0.23.0" "capsule-evidence==0.28.0"
+        run: python -m pip install "agent-action-capsule==0.30.0" "checkpointed-local-log==0.24.0" "capsule-evidence==0.31.0"
       - name: Verify a Go-produced bundle with the Python reference
         shell: bash
         run: |
@@ -778,7 +778,7 @@ jobs:
           ln -s "$PWD/testdata" "$RUNNER_TEMP/shelf-cwd/go/store/testdata"
           printf '#!/bin/sh\ncd "%s/shelf-cwd" && exec "%s/shelf-go-bin" "$@"\n' "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/shelf-go"
           chmod +x "$RUNNER_TEMP/shelf-go"
-          python -m pip install ./python ./deal/python "agent-action-capsule==0.28.0" "checkpointed-local-log==0.23.0" "capsule-evidence==0.28.0" "capsule-evidence-store==0.0.13" "cbor2==6.1.5"
+          python -m pip install ./python ./deal/python "agent-action-capsule==0.30.0" "checkpointed-local-log==0.24.0" "capsule-evidence==0.31.0" "capsule-evidence-store==0.0.16" "cbor2==6.1.5"
           printf '#!/bin/sh\nexec python "%s/test/interop/python-evidencebook/shelf.py" "$@"\n' "$PWD" > "$RUNNER_TEMP/shelf-py"
           chmod +x "$RUNNER_TEMP/shelf-py"
       - name: Write, continue and compare, in every pair of languages
@@ -1066,7 +1066,7 @@ jobs:
       - name: Build the Go and Rust sides, install the Python side
         run: |
           go -C deal/go build -o "$RUNNER_TEMP/row-status-go" ./test/interop/row-status
-          python -m pip install ./deal/python "agent-action-capsule==0.28.0" "checkpointed-local-log==0.23.0" "capsule-evidence==0.28.0" "capsule-evidence-store==0.0.13" "cbor2==6.1.5"
+          python -m pip install ./deal/python "agent-action-capsule==0.30.0" "checkpointed-local-log==0.24.0" "capsule-evidence==0.31.0" "capsule-evidence-store==0.0.16" "cbor2==6.1.5"
       - name: Compare on random inputs
         run: |
           for seed in 1 2 3 4 5; do
@@ -1138,7 +1138,7 @@ jobs:
         run: |
           go -C deal/go build -o "$RUNNER_TEMP/deal-v1-go" ./test/interop/deal-v1
       - name: Install the Python side
-        run: python -m pip install ./python ./deal/python "agent-action-capsule==0.28.0" "checkpointed-local-log==0.23.0" "capsule-evidence==0.28.0" "capsule-evidence-store==0.0.13" "cbor2==6.1.5"
+        run: python -m pip install ./python ./deal/python "agent-action-capsule==0.30.0" "checkpointed-local-log==0.24.0" "capsule-evidence==0.31.0" "capsule-evidence-store==0.0.16" "cbor2==6.1.5"
       - name: Compare on random inputs
         # Python is compared with Go on every kind it answers
         # (python_side.py).
@@ -1156,7 +1156,8 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.root == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # A green run takes up to 18 minutes, nearly all of it the random inputs; a slow checkout has taken 14 more.
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1206,7 +1207,7 @@ jobs:
         run: |
           go -C test/interop build -o "$RUNNER_TEMP/subject-go" ./subject
       - name: Install the Python side
-        run: python -m pip install ./python "agent-action-capsule==0.28.0" "checkpointed-local-log==0.23.0" "capsule-evidence==0.28.0" "capsule-evidence-store==0.0.13" "cbor2==6.1.5"
+        run: python -m pip install ./python "agent-action-capsule==0.30.0" "checkpointed-local-log==0.24.0" "capsule-evidence==0.31.0" "capsule-evidence-store==0.0.16" "cbor2==6.1.5"
       - name: Test the parallel runner
         run: python test/interop/test_parallel.py
       - name: Compare on random inputs
@@ -1394,7 +1395,7 @@ jobs:
       # The core package alone first: its tests run with neither the deal
       # profiles nor their dependencies installed (evidencebook#1282).
       - name: Install the package and its pinned dependencies
-        run: python -m pip install "./evidencebook/python[test]" "agent-action-capsule==0.28.0" "checkpointed-local-log==0.23.0" "capsule-evidence==0.28.0" "capsule-evidence-store==0.0.13" "cbor2==6.1.5"
+        run: python -m pip install "./evidencebook/python[test]" "agent-action-capsule==0.30.0" "checkpointed-local-log==0.24.0" "capsule-evidence==0.31.0" "capsule-evidence-store==0.0.16" "cbor2==6.1.5"
       - name: The core package needs no deal profile, jsonschema or idna
         run: |
           python - <<'EOF'
@@ -1529,7 +1530,7 @@ jobs:
           cache: npm
           cache-dependency-path: agent-action-capsule/ts/package-lock.json
       - name: Install the dependencies
-        run: python -m pip install "./evidencebook/python[test]" "./evidencebook/deal/python[test]" "agent-action-capsule==0.28.0" "checkpointed-local-log==0.23.0" "capsule-evidence==0.28.0" "capsule-evidence-store==0.0.13" "cbor2==6.1.5" rfc8785 jsonschema
+        run: python -m pip install "./evidencebook/python[test]" "./evidencebook/deal/python[test]" "agent-action-capsule==0.30.0" "checkpointed-local-log==0.24.0" "capsule-evidence==0.31.0" "capsule-evidence-store==0.0.16" "cbor2==6.1.5" rfc8785 jsonschema
       - name: The installed distribution holds actionstate_deal.standard_history_card (a fresh install, not a checkout path)
         run: cd "$RUNNER_TEMP" && python -c "import actionstate_deal.standard_history_card as m, sys; assert 'site-packages' in m.__file__, m.__file__; print(m.__file__)"
       - name: Every set's checksums, case count and VECTORS.md row

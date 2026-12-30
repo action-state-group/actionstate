@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capsule-engine"
-version = "0.51.0"
+version = "0.52.0"
 description = "The thin single-node engine: guard, append-only fold compute, packs, policy activation, and the report computation for AI agent actions."
 readme = "README.md"
 # typing.NotRequired (PEP 655) is 3.11 and later.
@@ -24,12 +24,12 @@ classifiers = [
 # checkpointed-local-log (cll). This package's registry/ is the interim
 # vendor-of-record copy of the action-class and field conventions.
 dependencies = [
-    # Below 0.29: capsule-evidence 0.29.1 writes some records that 0.29
-    # then fails (its changelog, 0.30.0). Raised together with capsule-evidence.
-    "agent-action-capsule>=0.21.0,<0.29",
+    # 0.29 refuses a record that declares a digest_alg (actionstate#4092);
+    # raised together with capsule-evidence.
+    "agent-action-capsule>=0.29,<0.31",
     # cll.log: the CLL entry log a store directory keeps (guards/history.py),
     # with its entry count (checkpointed-local-log#98, in 0.8.0).
-    "checkpointed-local-log>=0.23,<0.24",
+    "checkpointed-local-log>=0.23,<0.25",
     # capsule_engine/schemas/evidence-contract-v0.json's validator entry point
     # (packs/contract_validate.py).
     "jsonschema>=4.18",
@@ -37,7 +37,7 @@ dependencies = [
     # capsule_emit.produce (the producer envelope a stored record carries),
     # .period and .evidence_file (--period sugar and the thread-bundle check).
     # The index and produce (capsule-emit#381, #382) landed in capsule-emit 0.14.0.
-    "capsule-evidence>=0.28,<0.30",
+    "capsule-evidence>=0.30,<0.32",
     "pyyaml>=6.0",
 ]
 
@@ -60,6 +60,8 @@ mcp = ["mcp>=1.0,<2.0"]
 trace = ["agentrust-trace>=0.10.0"]
 
 [project.scripts]
+# The Python program. `capsule-engine` is the Go program's name; this one drops it no sooner than 0.54.0 (#3886).
+capsule-engine-py = "capsule_engine.cli:main"
 capsule-engine = "capsule_engine.cli:main"
 # A capsulectl plugin (cli-plugin/v1): `capsulectl engine check --ruleset FILE`.
 capsulectl-engine = "capsule_engine.cli.engine_plugin:main"

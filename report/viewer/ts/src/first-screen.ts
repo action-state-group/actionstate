@@ -11,7 +11,7 @@ import { copyTile } from "./technical-details-tree.js";
 import { trustSeal, type TrustGlyphState } from "./trust-glyph.js";
 
 /** The closed set of limit types. Any other state keeps the page's own words. */
-export type LimitKind = "failed" | "not-run" | "missing";
+export type LimitKind = "failed" | "not-run" | "missing" | "approval";
 
 export interface FirstScreenLimit {
   readonly kind: LimitKind;

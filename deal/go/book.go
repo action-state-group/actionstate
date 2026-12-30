@@ -97,10 +97,15 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 		}
 		// The log id is stored before the book exists: a run that stops after
 		// the record is appended finds the book, never makes a second one.
-		if _, err = s.cfg.DB.ExecContext(ctx, `UPDATE deal_versions SET own_log_id=?, state='agreeing' WHERE deal_id=?`, logID, dealID); err != nil {
+		// Of two calls at once, the first names the book and both use it, so
+		// only one of them can open it.
+		if _, err = s.cfg.DB.ExecContext(ctx, `UPDATE deal_versions SET own_log_id=CASE own_log_id WHEN '' THEN ? ELSE own_log_id END, state=CASE state WHEN 'agreed' THEN state ELSE 'agreeing' END WHERE deal_id=?`, logID, dealID); err != nil {
 			return Sealed{}, err
 		}
-		d.OwnLogID = logID
+		if d, err = s.Deal(ctx, dealID); err != nil {
+			return Sealed{}, err
+		}
+		logID = d.OwnLogID
 	}
 	book, err := s.cfg.Shelf.Open(ctx, logID)
 	if err != nil {
@@ -208,6 +213,12 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 		if err := s.refuseOrderRecord(ctx, d, entry.Payloads[0]); err != nil {
 			return placeappend.Try{}, err
 		}
+		if err := refundTakesNoMark(entry.Payloads[0]); err != nil {
+			return placeappend.Try{}, err
+		}
+		if err := s.refuseRealOnTest(ctx, d, entry.Payloads[0], in.Members["settlement"]); err != nil {
+			return placeappend.Try{}, err
+		}
 		entry.Members = in.Members
 		bookAppendHook()
 		try := placeappend.Try{Entry: entry, Done: func(stored evidencebook.Record) error {
@@ -220,7 +231,11 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 				return err
 			}
 			if opening {
-				if _, err = s.cfg.DB.ExecContext(ctx, `UPDATE deal_v1 SET own_agreement_id=?, own_agreement_digest=? WHERE deal_id=?`, stored.RecordID, digest, dealID); err != nil {
+				offer, err := citedOffer(rec)
+				if err != nil {
+					return err
+				}
+				if err = s.recordAgreement(ctx, dealID, stored.RecordID, digest, offer); err != nil {
 					return err
 				}
 				if _, err = s.cfg.DB.ExecContext(ctx, `UPDATE deal_versions SET state='agreed' WHERE deal_id=?`, dealID); err != nil {
@@ -264,6 +279,14 @@ var bookAppendTries = placeappend.Tries
 // before it is appended, where a write from elsewhere can land.
 var bookAppendHook = func() {}
 
+// recordAgreement puts the deal book's first record on the deal's row, in one
+// statement with the offer it cites: the row then names the offer agreed to,
+// which need not be the first one received.
+func (s *Store) recordAgreement(ctx context.Context, dealID, recordID, digest, offer string) error {
+	_, err := s.cfg.DB.ExecContext(ctx, `UPDATE deal_v1 SET own_agreement_id=?, own_agreement_digest=?, offer_digest=? WHERE deal_id=?`, recordID, digest, offer, dealID)
+	return err
+}
+
 // repairOpening records the agreement a stopped run appended but did not
 // record: the first record of the deal book, from its header.
 func (s *Store) repairOpening(ctx context.Context, d *Deal, book *evidencebook.Book) error {
@@ -275,7 +298,12 @@ func (s *Store) repairOpening(ctx context.Context, d *Deal, book *evidencebook.B
 		return conflictf("the deal book's first record has no record digest")
 	}
 	d.OwnAgreementID, d.OwnAgreementDigest = first[0].RecordID, first[0].Header.PayloadCommitments[0]
-	if _, err = s.cfg.DB.ExecContext(ctx, `UPDATE deal_v1 SET own_agreement_id=?, own_agreement_digest=? WHERE deal_id=?`, d.OwnAgreementID, d.OwnAgreementDigest, d.DealID); err != nil {
+	offer, err := s.agreedOffer(ctx, d.OwnLogID, d.OwnAgreementID, d.OwnAgreementDigest)
+	if err != nil {
+		return err
+	}
+	d.OfferDigest = offer
+	if err = s.recordAgreement(ctx, d.DealID, d.OwnAgreementID, d.OwnAgreementDigest, offer); err != nil {
 		return err
 	}
 	_, err = s.cfg.DB.ExecContext(ctx, `UPDATE deal_versions SET state='agreed' WHERE deal_id=?`, d.DealID)

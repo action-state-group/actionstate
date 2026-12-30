@@ -9,6 +9,7 @@ at 91c6df7f, "HTTP API" and "Requester Authentication"). The tests need capsulec
 test is no check of the API. Tests stay on the folder transport (``ARD_TRANSPORT=wire``): this is a separate door."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import http.client
 import json
@@ -61,7 +62,8 @@ class FakeAgent:
 class Seller:
     """A local hosted seller: the book restored from a published base, the evidence API on a real port."""
 
-    def __init__(self, tmp_path: Path, monkeypatch):
+    def __init__(self, tmp_path: Path, monkeypatch, with_deal: bool = False):
+        import flow
         import party as pt
         for name in ("CAPSULECTL", "CAPSULECTL_DEAL", "ARD_EVIDENCEBOOK"):
             _need(name)
@@ -69,7 +71,14 @@ class Seller:
         self.tmp, self.monkeypatch = tmp_path, monkeypatch
         seed = tmp_path / "seed"
         party = pt.Party(seed, SELLER).create("node", neutral=True, witness=False)
+        self.deal_id = self._sample_deal(seed, party) if with_deal else ""
         party.run("tick", "--now")  # a finished checkpoint, so the card request below is answered with an artifact
+        # the signed commitment the API reads what it lists from, written where a seed writes it
+        party.note(flow.JOINED, {"operator": party.profile, "key_id": party.key_id})
+        doc, policy = flow.cm.build(party.node, settings=flow.seller_settings(SELLER))
+        out = flow.stage_dir(seed) / "commitments"
+        flow.wire.write_atomic(out / doc["lcap"]["policy_uri"], policy)
+        flow.wire.write_atomic(out / f"{SELLER}.json", flow.ard.commitment_octets(doc))
         self.store = state.LocalStore(tmp_path / "bucket")
         state.Book(self.store, SELLER, seed).publish_base()
         self.seed_text = (seed / SELLER / "deal" / "signing.seed").read_text().strip()
@@ -79,6 +88,16 @@ class Seller:
         self.clock = time.time
         self.start("inst1")
 
+    @staticmethod
+    def _sample_deal(seed: Path, seller) -> str:
+        import adjudicator as adj
+        import party as pt
+        import seed as sd
+        from cast import SELLERS, sample_buyer
+        named = adj.Adjudicator(seed).create().named()
+        buyer = pt.Party(seed, sample_buyer(SELLER)).create("person", neutral=True, witness=False)
+        return sd.sample_deal(buyer, seller, SELLERS[SELLER]["price_msat"], named, int(time.time()) + sd.MAKE_S)
+
     def start(self, instance: str) -> None:
         """A server instance (its own disk) over the same bucket: what a restart or a second Cloud Run instance is."""
         root = self.tmp / instance
@@ -87,7 +106,11 @@ class Seller:
         self.provider = bk.BookProvider(self.store, SELLER, root, FakeAgent, mode="shared")
         self.provider.reserve = eh.reserve_for(SELLER, lambda: self.clock())  # as server.build_app wires it
         signer = eh.Signer(root / "base" / SELLER / "deal" / "signing.seed")
-        self.handler = eh.EvidenceHttp(self.provider, SELLER, self.origin, signer, clock=lambda: self.clock())
+        # The held path needs a listed derivation that the program holds; no seller file lists one (#4047).
+        real = eh.listed_derivations(root / "base" / "stage" / "commitments" / f"{SELLER}.json")
+        self.commitment = real
+        self.handler = eh.EvidenceHttp(self.provider, SELLER, self.origin, signer, clock=lambda: self.clock(),
+                                       listed=lambda: real() | {HELD_REQUEST["derivation"]})
 
         async def other(scope, receive, send):  # everything outside the API (the MCP app, the public pages) is not under test
             await send({"type": "http.response.start", "status": 404, "headers": []})
@@ -185,6 +208,69 @@ def verify_refusal(reply: bytes, request: bytes, key_id: str, reason: str) -> di
 
 def no_store(headers: dict) -> None:
     assert headers.get("cache-control") == "no-store", headers
+
+
+# -- what the commitment lists (#4047) ------------------------------------------------------------------------------------------------
+
+
+def test_a_key_never_met_gets_each_derivation_the_commitment_lists(seller, tmp_path):
+    seller.handler.listed = seller.commitment
+    _, key = requester(tmp_path)
+    assert seller.commitment()
+    for derivation in seller.commitment():
+        status, _, reply = seller.post(json.dumps(req(CARD_REQUEST, derivation=derivation)).encode(), key)
+        assert status == 200 and "artifact_digest" in json.loads(reply), (derivation, status, reply)
+
+
+def test_a_derivation_the_commitment_does_not_list_is_refused_and_not_held(seller, tmp_path):
+    seller.handler.listed = seller.commitment
+    _, key = requester(tmp_path)
+    body = json.dumps(req(CARD_REQUEST, derivation="history_card/2")).encode()
+    status, _, reply = seller.post(body, key)
+    assert status == 200
+    verify_refusal(reply, body, seller.key_id, "derivation_unsupported")
+
+
+def test_a_listed_history_card_2_is_answered_with_the_staples_card_and_the_buyers_book_takes_it(seller, tmp_path):
+    """``deal respond`` answers ``history_card/2`` once a commitment lists it (no seller file does): the store's own reader, in the
+    buyer's book, checks the answer and records it, and the card is the one the seller's staple carries."""
+    import flow
+    import party as pt
+    seller.handler.listed = lambda: seller.commitment() | {"history_card/2"}
+    _, key = requester(tmp_path)
+    buyer = pt.Party(tmp_path / "buyer", "maya").create("person", neutral=True, witness=False)
+    source, sent, answer = (tmp_path / f"hc2.{n}" for n in ("source", "request", "reply"))
+    source.write_text(json.dumps(req({"coverage": {"min_freshness": 1}, "derivation": "history_card/2", "subject": {"full_history": None}})))
+    asked = buyer.run("node", "request", "--book", flow.ASK_BOOK, "--request", str(source), "--responder", seller.key_id, "--output", str(sent))
+    status, _, reply = seller.post(sent.read_bytes(), key)
+    assert status == 200 and "artifact_digest" in json.loads(reply), reply
+    answer.write_bytes(reply)
+    shop = pt.Party(seller.tmp / "seed", SELLER)
+    got = buyer.run("node", "request", "--book", flow.ASK_BOOK, "--response", str(answer), "--for", asked["record_id"],
+                    "--responder-key", seller.key_id, "--responder-checkpoint-key", shop.checkpoint_key_id)
+    assert got["outcome"] == "artifact", got
+    staple = shop.run("standard-history", "staple")["staple"]["reply"]
+    card, stapled = (json.loads(base64.urlsafe_b64decode(a + "=" * (-len(a) % 4))) for a in (json.loads(reply)["artifact"], staple["artifact"]))
+    assert card.pop("subject") == {"full_history": None} and stapled.pop("subject") == {"checkpoints": None}
+    assert card["history"] and card == stapled
+
+
+def test_only_the_subject_forms_the_manifest_lists_are_answered(tmp_path, monkeypatch):
+    s = Seller(tmp_path, monkeypatch, with_deal=True)
+    try:
+        _, key = requester(tmp_path)
+        said = []
+        for deal_id in (s.deal_id, "deal-0000000000000000"):
+            body = json.dumps(req({"coverage": {"min_freshness": {"size": 1}}, "subject": {"correlation": deal_id}})).encode()
+            status, _, reply = s.post(body, key)
+            assert status == 200
+            doc = verify_refusal(reply, body, s.key_id, "no_such_subject")
+            said.append({k: v for k, v in doc.items() if k not in ("issued_at", "request_digest", "sig")})
+        assert said[0] == said[1]
+        status, _, reply = s.post(req(CARD_REQUEST), key)
+        assert status == 200 and "artifact_digest" in json.loads(reply)
+    finally:
+        s.stop()
 
 
 # -- the manifest ------------------------------------------------------------------------------------------------------------------------
@@ -672,7 +758,7 @@ def test_an_answer_leaves_no_file_in_the_sellers_snapshot(tmp_path):
     api = eh.EvidenceHttp.__new__(eh.EvidenceHttp)
     api.seller, api._party = SELLER, lambda _home: Party()
     for _ in range(2):
-        assert api._respond(tmp_path, b"{}", "r1") == ({}, b"answer")
+        assert api._respond(tmp_path, b"{}", "r1") == ({}, b"answer", b"{}")
     assert [f for f in tmp_path.rglob("*") if f.is_file()] == []
 
 
@@ -777,3 +863,115 @@ def test_the_full_set_of_kept_refusals_leaves_the_store_room_for_asks(tmp_path):
         store.add(rec)
         store.finish(rec, signer_reply)
     assert store.used() < (eh.MAX_STORED_BYTES - eh.MAX_REPLY) // 4
+
+
+def _get(port: int, path: str, method: str = "GET"):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+    try:
+        conn.request(method, path)
+        r = conn.getresponse()
+        return r.status, dict(r.getheaders()), r.read()
+    finally:
+        conn.close()
+
+
+def test_the_file_beside_a_card_is_served_to_anyone(seller, tmp_path):
+    """`deal admit --card` reads a card's age from the file `deal respond` writes beside it, which the answer never carries (#4161)."""
+    seedfile, _ = requester(tmp_path)
+    code, report, reply, _ = ask(seller, tmp_path, req(CARD_REQUEST), seedfile)
+    assert code == 0 and report["outcome"] == "envelope", report
+    digest = eh.anchor_of(reply)
+    status, _, body = _get(seller.port, f"{eh.ANCHOR_PATH}{digest}.json")
+    assert status == 200
+    checkpoint = json.loads(body)["x-standard-history/v0"]["as_of"]["checkpoint"]
+    assert hashlib.sha256(bytes.fromhex(checkpoint)).hexdigest() == digest  # the checkpoint the card is as of
+    seller.start("inst2")  # another instance has it too
+    assert _get(seller.port, f"{eh.ANCHOR_PATH}{digest}.json")[2] == body
+    for path in (f"{digest}", f"{'0' * 64}.json", "../base/kestrel.tar", f"{digest}.json/x"):
+        assert _get(seller.port, eh.ANCHOR_PATH + path)[0] == 404, path
+    assert _get(seller.port, f"{eh.ANCHOR_PATH}{digest}.json", "POST")[0] == 405
+
+
+def _anchor_api(store):
+    api = eh.EvidenceHttp.__new__(eh.EvidenceHttp)
+    api.seller, api.origin, api.provider = SELLER, "https://s.example", type("P", (), {"store": store})()
+    return api
+
+
+DIGEST = "a" * 64
+ANCHORED = json.dumps({"anchor": {"digest": DIGEST}}).encode()
+BARE = json.dumps({"x-standard-history/v0": {"as_of": {}}}).encode()
+STAMPED = json.dumps({"x-standard-history-anchor-witness/v0": {}}).encode()
+
+
+def test_a_receipt_that_comes_later_replaces_the_bare_checkpoint_and_nothing_replaces_a_receipt(tmp_path):
+    api = _anchor_api(state.LocalStore(tmp_path))
+    seen = []
+    for anchor in (BARE, STAMPED, BARE, json.dumps({"x-standard-history-anchor-witness/v0": {"b": 1}}).encode()):
+        assert api._keep_anchor(ANCHORED, anchor)
+        seen.append(api.anchor(f"{DIGEST}.json").body)
+    assert seen == [BARE, STAMPED, STAMPED, STAMPED]
+
+
+def test_a_receipt_is_not_lost_to_an_instance_that_wrote_the_bare_checkpoint_first(tmp_path):
+    class Raced(state.LocalStore):
+        def put(self, name, data, if_generation_match):
+            if data == STAMPED and self.generation(name) == 0:  # the other instance is in between the read and this write
+                super().put(name, BARE, 0)
+            return super().put(name, data, if_generation_match)
+
+    api = _anchor_api(Raced(tmp_path))
+    assert api._keep_anchor(ANCHORED, STAMPED)
+    assert api.anchor(f"{DIGEST}.json").body == STAMPED
+
+
+def test_a_file_the_bucket_did_not_take_is_tried_again_with_the_stored_reply(tmp_path, capsys):
+    class Flaky(state.LocalStore):
+        down = True
+
+        def get(self, name):
+            if self.down:
+                raise RuntimeError("bucket down at /secret/path")
+            return super().get(name)
+
+    bucket = Flaky(tmp_path)
+    api = _anchor_api(bucket)
+    stored = eh._reply(200, ANCHORED)._replace(anchor=STAMPED)
+    first = api._published(stored)
+    assert (first.status, first.body) == (200, ANCHORED) and "Link" not in first.headers  # no address that serves nothing
+    assert api.anchor(f"{DIGEST}.json").status == 503
+    assert capsys.readouterr().out == "anchor not kept: RuntimeError\n"
+    bucket.down = False
+    again = api._published(stored)
+    assert again.headers["Link"] == f'<https://s.example/evidence/anchors/{DIGEST}.json>; rel="related"'
+    assert api.anchor(f"{DIGEST}.json").body == STAMPED
+    assert "Link" not in api._published(eh._reply(200, ANCHORED)).headers  # a card with no file beside it
+
+
+def test_a_slow_bucket_does_not_hold_the_answer_back(monkeypatch):
+    go = threading.Event()
+    api = _anchor_api(None)
+    api._keep_anchor = lambda _reply, _anchor: go.wait(20)
+    monkeypatch.setattr(eh, "ANCHOR_WAIT_S", 0.05)
+    out = api._published(eh._reply(200, ANCHORED)._replace(anchor=STAMPED))
+    go.set()
+    assert out.body == ANCHORED and "Link" not in out.headers
+
+
+def test_the_file_is_put_in_the_bucket_after_the_book_is_let_go(seller, tmp_path):
+    """A slow bucket never holds the book: other requests are answered meanwhile."""
+    held = []
+    keep = seller.handler._keep_anchor
+
+    def look(reply, anchor):
+        held.extend(e.lock.locked() for e in seller.provider._loaded.values())
+        return keep(reply, anchor)
+
+    seller.handler._keep_anchor = look
+    seedfile, _ = requester(tmp_path)
+    request = req(CARD_REQUEST)
+    code, _, reply, _ = ask(seller, tmp_path, request, seedfile)
+    assert code == 0 and held == [False]
+    (Path(seller.store.root) / f"anchors__{SELLER}__{eh.anchor_of(reply)}.json").unlink()
+    code, _, again, _ = ask(seller, tmp_path, request, seedfile, name="b")  # the stored reply, asked for again, puts it back
+    assert code == 0 and again == reply

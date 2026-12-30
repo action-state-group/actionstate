@@ -337,7 +337,7 @@ def test_hosted_flag_opens_only_maya_and_hands_the_choice_to_her_recipe(calls, m
     monkeypatch.setenv("ARD_SELLERS", "local")  # registers the restore: main() sets the variable in this process
     monkeypatch.delenv("ARD_SELLERS")
     monkeypatch.setattr(ow, "hosted_problem", lambda home: None)  # Maya's profile and the build: test_seed_hosted.py (#566)
-    assert ow.main(["--rail", "fake", "--hosted"]) == 0
+    assert ow.main(["--hosted"]) == 0
     assert os.environ["ARD_SELLERS"] == "hosted"
     real = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location(
         "open_windows_real", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py"))
@@ -349,7 +349,7 @@ def test_hosted_flag_opens_only_maya_and_hands_the_choice_to_her_recipe(calls, m
     ow.main(["--rail", "fake", "--print"])
     assert os.environ["ARD_SELLERS"] == "local"
     with pytest.raises(SystemExit):
-        ow.main(["--rail", "fake", "--hosted", "--only", "alder"])
+        ow.main(["--hosted", "--only", "alder"])
 
 
 def test_a_tile_on_a_locked_screen_says_so_and_not_accessibility(calls, capsys, monkeypatch):
@@ -385,7 +385,7 @@ def test_a_zone_override_is_in_the_hosted_recipe_and_the_opening_line(calls, mon
     """One zone, dnsaid's (#788): the recipe's facts and the opening line never name different ones."""
     monkeypatch.setattr(ow, "hosted_problem", lambda home: None)
     monkeypatch.setenv("ARD_DNSAID_DOMAIN", "example.org")
-    assert ow.main(["--rail", "fake", "--hosted"]) == 0
+    assert ow.main(["--hosted"]) == 0
     said = capsys.readouterr().out
     assert "(example.org)" in said and "yzhang.io" not in said
     spec = importlib.util.spec_from_file_location("ow_zone", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py")
@@ -414,11 +414,11 @@ def test_tile_note_is_none_without_an_overlap():
 
 
 def test_the_hosted_line_states_the_per_buyer_limit_and_a_real_rail_is_refused(calls, monkeypatch, capsys):
-    """#757: the hosted sellers take 3 deals in 24 hours from one buyer, on the simulated rail only."""
+    """#757, #2133: the hosted sellers take 3 deals in 24 hours from one buyer, in US dollars, payment simulated."""
     monkeypatch.setenv("ARD_SELLERS", "local")
     monkeypatch.setenv("ARD_RAIL", "x")  # main sets it: register it first so the teardown restores it
     monkeypatch.setattr(ow, "hosted_problem", lambda home: None)
-    assert ow.main(["--rail", "fake", "--hosted"]) == 0
+    assert ow.main(["--hosted"]) == 0
     said = capsys.readouterr().out
     assert "Each seller takes 3 deals in 24 hours from one buyer. You cannot dispute a deal in the guest run." in said
     assert "buys one deal" not in said
@@ -426,10 +426,10 @@ def test_the_hosted_line_states_the_per_buyer_limit_and_a_real_rail_is_refused(c
     spec = importlib.util.spec_from_file_location("ow_real", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py")
     spec.loader.exec_module(real := importlib.util.module_from_spec(spec))
     assert "ARD_DNSAID_DOMAIN=example.org" in repr(real.recipe("maya", "fake", environ=env))
-    for rail in ("lightning", "local", "ucp"):
+    for rail in ("lightning", "local", "fake"):  # the msat rails
         with pytest.raises(SystemExit):
             ow.main(["--rail", rail, "--hosted"])
-        assert ow.wording.HOSTED_FAKE_RAIL_ONLY in capsys.readouterr().err
+        assert ow.wording.HOSTED_DOLLARS_ONLY in capsys.readouterr().err
 
 
 def test_a_failed_click_with_the_windows_already_in_quarters_is_tiled(calls, capsys, monkeypatch):

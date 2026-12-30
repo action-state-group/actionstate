@@ -8,6 +8,6 @@ terms_pack: ard-demo-deal-terms
 discloses:
   pack: ard-demo-disclosure
   subjects: [checkpoints]
-  derivations: [history_card/2]
+  derivations: [standard_history/6]
   human_gated: false
   answers_within: PT1H

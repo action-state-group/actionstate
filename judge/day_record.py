@@ -28,20 +28,33 @@ LANES = ("routed_action", "incident_flag")
 REQUIREMENT_TIERS = ("must_have", "informational")
 
 
-# The hour, minute, second and offset fields are range-checked here, not left to fromisoformat: some Python
-# versions read `T24:00:00` as the next day or `+00:99` as `+01:39`, both of which Go's time.Parse refuses,
-# so a value this accepts could fail only when capsulectl seals it (#863).
-_RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)")
+# Evidence Result v0 section 4.3's date-time grammar (result_v0.as_of_date reads it too): `T` and `Z` in either
+# case, ASCII digits. The hour, minute, second and offset fields are range-checked, not left to fromisoformat: some
+# Python versions read `T24:00:00` as the next day or `+00:99` as `+01:39`, both of which Go's time.Parse refuses (#863).
+DATE_TIME = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.[0-9]+)?"
+                       r"(?:([Zz])|([+-])([0-9]{2}):([0-9]{2}))")
+
+
+def date_time_match(value):
+    """The DATE_TIME match of `value` with its hour, minute, second and offset in range, else None."""
+    match = DATE_TIME.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        return None
+    h, mi, s, oh, om = (int(match.group(i) or 0) for i in (4, 5, 6, 9, 10))
+    return match if h <= 23 and mi <= 59 and s <= 59 and oh <= 23 and om <= 59 else None
 
 
 def rfc3339(value, what):
     """The parsed instant of an RFC 3339 timestamp (a UTC offset is required); RollupError otherwise."""
-    if not isinstance(value, str) or not _RFC3339.fullmatch(value):
-        raise RollupError(f"{what} must be an RFC 3339 timestamp with a UTC offset, got {value!r}")
-    try:
-        return datetime.datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
-    except ValueError:
-        raise RollupError(f"{what} must be an RFC 3339 timestamp with a UTC offset, got {value!r}") from None
+    if date_time_match(value):
+        upper = value.upper()
+        try:
+            at = datetime.datetime.fromisoformat(upper[:-1] + "+00:00" if upper.endswith("Z") else upper)
+            at.astimezone(datetime.timezone.utc)  # its UTC date is in years 0001 to 9999, as as_of_date requires
+            return at
+        except (ValueError, OverflowError):
+            pass
+    raise RollupError(f"{what} must be an RFC 3339 timestamp with a UTC offset, got {value!r}")
 
 
 def check_spans(spans, known_cases):

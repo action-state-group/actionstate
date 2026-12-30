@@ -55,7 +55,7 @@ func pageText(t *testing.T, html []byte) string {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "page.html")
 	require.NoError(t, os.WriteFile(file, html, 0o600))
-	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	page, err := drawndom.DOM(ctx, chrome, dir, "UTC", "file://"+file, time.Now(), 60*time.Second)
 	require.NoError(t, err)

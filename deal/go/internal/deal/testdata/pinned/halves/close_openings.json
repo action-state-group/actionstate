@@ -1,0 +1,114 @@
+{
+  "target": "deal/go/internal/deal.(*dealSession).closeOpenings",
+  "cases": [
+    {
+      "name": "carried_matching_bundle",
+      "has_openings": true,
+      "why": "carried: the final close's amount and currency openings",
+      "openings_jcs": "{\"0a01c2988409a67e9391b34845ecb03bdd5027e2021c22e76a299302bd87cc5f\":{\"amount\":{\"nonce\":\"804ef8b0ee04d26499c9d6435926cc6a8816967215d523acd2efad39968b54fb\",\"text\":\"190000\"},\"currency\":{\"nonce\":\"198a0cb681d11c67a010a3d1133cc3d1c8cb098452cce43e3920b749243d2608\",\"text\":\"USD\"}}}",
+      "openings_jcs_sha256": "585021879c96b92a5adf3a0b2306b849f87375031796590290a29536eb8c4cd2"
+    },
+    {
+      "name": "carried_non_jcs_reordered_bundle",
+      "has_openings": true,
+      "why": "carried: the final close's amount and currency openings",
+      "openings_jcs": "{\"0a01c2988409a67e9391b34845ecb03bdd5027e2021c22e76a299302bd87cc5f\":{\"amount\":{\"nonce\":\"804ef8b0ee04d26499c9d6435926cc6a8816967215d523acd2efad39968b54fb\",\"text\":\"190000\"},\"currency\":{\"nonce\":\"198a0cb681d11c67a010a3d1133cc3d1c8cb098452cce43e3920b749243d2608\",\"text\":\"USD\"}}}",
+      "openings_jcs_sha256": "585021879c96b92a5adf3a0b2306b849f87375031796590290a29536eb8c4cd2"
+    },
+    {
+      "name": "carried_delivered_override_with_later_evidence",
+      "has_openings": true,
+      "why": "carried: the final close's amount and currency openings",
+      "openings_jcs": "{\"75a96af6cf1227ddcfbb1797d8e7f46d891bdc358434d1840de1f5c1e0f66e40\":{\"amount\":{\"nonce\":\"2fd988dc587fbcdc2beaebaf949e4874b0f7cf388fe2763e6f3a2c9aedaf96cb\",\"text\":\"185000\"},\"currency\":{\"nonce\":\"5f36aceffecb5391d763c959da3cd2dea8f5b59e8651fb751b22873066ad88c3\",\"text\":\"EUR\"}}}",
+      "openings_jcs_sha256": "dafa953a30c71c3d640d5875b7530bdb1da9ee9a914435728885ed811e56847b"
+    },
+    {
+      "name": "none_legacy_deal",
+      "has_openings": false,
+      "why": "none: a deal opened before the shelf has no openings"
+    },
+    {
+      "name": "none_no_final_close",
+      "has_openings": false,
+      "why": "none: the deal has no final close yet"
+    },
+    {
+      "name": "none_uncovered_by_checkpoint",
+      "has_openings": false,
+      "why": "none: the deal's final close is not under a checkpoint yet: run `deal checkpoint` first"
+    },
+    {
+      "name": "none_unknown_deal",
+      "has_openings": false,
+      "why": "none: unknown deal: deal-fedcba9876543210"
+    },
+    {
+      "name": "none_not_received_empty_money",
+      "has_openings": false,
+      "why": "none: the final close commits no money terms (it was not received, or names no price or currency)"
+    },
+    {
+      "name": "refuse_read_only_nil_book",
+      "has_openings": false,
+      "error_kind": "ErrReadOnlyCLL",
+      "error": "operation requires writes; profile is read-only",
+      "safe_error": "operation requires writes; profile is read-only"
+    },
+    {
+      "name": "refuse_missing_opening",
+      "has_openings": false,
+      "error_kind": "other",
+      "error": "record 299bff9c908c21b5591eee7341337f57880c50f3efc47091ef1c24691cbc756e of deal deal-0123456789abcdef cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: 299bff9c908c21b5591eee7341337f57880c50f3efc47091ef1c24691cbc756e",
+      "safe_error": "stored record integrity failure: record 299bff9c908c21b5591eee7341337f57880c50f3efc47091ef1c24691cbc756e of deal deal-0123456789abcdef cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: 299bff9c908c21b5591eee7341337f57880c50f3efc47091ef1c24691cbc756e"
+    },
+    {
+      "name": "refuse_opening_artifact_absent",
+      "has_openings": false,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: the artifact store holds no amount opening of record 36bf58060904baf9a10043b895134d6e0ffd325c053486330ecddf423062951b",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_non_integer_amount",
+      "has_openings": false,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_bundle_missing_record",
+      "has_openings": false,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_bundle_nil",
+      "has_openings": false,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_bundle_record_no_header",
+      "has_openings": false,
+      "error_kind": "ErrInput",
+      "error": "record ee43ce6ef5a4d979f2f3d4064ed02466b0a524735b432043e0548d8e70de4840 carries no record header",
+      "safe_error": "record ee43ce6ef5a4d979f2f3d4064ed02466b0a524735b432043e0548d8e70de4840 carries no record header"
+    },
+    {
+      "name": "refuse_bundle_record_bad_committed_at",
+      "has_openings": false,
+      "error_kind": "ErrInput",
+      "error": "record 75070395d66cf37297dd1f8083fe969078df6f7141fa499ad2ef496aaf82fa8f carries no committed_at",
+      "safe_error": "record 75070395d66cf37297dd1f8083fe969078df6f7141fa499ad2ef496aaf82fa8f carries no committed_at"
+    },
+    {
+      "name": "refuse_bundle_record_digest_mismatch",
+      "has_openings": false,
+      "error_kind": "ErrConflict",
+      "error": "the copy's record of the final close is not the one the store holds",
+      "safe_error": "stored state conflicts with the selected target or identity: the copy's record of the final close is not the one the store holds"
+    }
+  ]
+}

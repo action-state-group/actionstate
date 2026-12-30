@@ -188,10 +188,6 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
         ok = False
     if not ok:
         raise ValueError(f"{f}: needs label, offer (product), terms_pack and discloses ({', '.join(DISCLOSES)}) only")
-    if "history_card/2" not in discloses["derivations"]:
-        # the card stapled to the commitment is always history_card/2 (evidencebook commitment.build): a list without it
-        # would contradict it
-        raise ValueError(f"{f}: discloses.derivations keeps history_card/2, the card the commitment staples")
     policy = disclosure_policy(discloses["pack"], f)
     unlisted = [a for a in policy["tiers"]["stranger"]["answers"] if a not in discloses["subjects"] + discloses["derivations"]]
     if unlisted:

@@ -9,7 +9,12 @@
 import { levelCss } from "./report-levels.js";
 import { legendCss } from "./report-legend.js";
 import { COMPLIANCE_FRAME_VARS } from "./frame-tokens.generated.js";
-import { caseSetFrontCss, frontCss, scrollCss } from "./report-front-styles.js";
+import {
+  caseSetFrontCss,
+  countLinesCss,
+  frontCss,
+  scrollCss,
+} from "./report-front-styles.js";
 import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 
 /**
@@ -112,6 +117,7 @@ export const COMPLIANCE_CSS =
   levelCss("cc") +
   legendCss("cc") +
   frontCss(".cc") +
+  countLinesCss(".cc") +
   scrollCss(".cc") +
   // The page layout (one left edge, bordered cards 16px apart, the header
   // on white like the Outcomes report's): last, so it wins over the rules

@@ -106,6 +106,8 @@ def validate_deal(source):
         issues += [f"{where}.{k} is not a row member (only {sorted(row_keys)})" for k in sorted(set(row) - row_keys, key=str)]
         if not _nonempty(row.get("id")) or not _ID.match(row["id"]):
             issues.append(f"{where}.id must be lowercase letters, digits and _")
+        elif source.get("evaluator") == DISPUTE and row["id"].endswith("_one_answer"):
+            issues.append(f"{where}.id must not end in _one_answer")  # the contract's own required rows
         elif row["id"] in seen:
             issues.append(f"{where}.id is used twice")
         else:
@@ -261,6 +263,26 @@ def compiled(source):
     }
 
 
+def one_answer_requirements(source):
+    """One required row per reason and side that has alternative answers: its
+    own rows are informational, so without it the side would count nothing
+    (actionstate#3465). deal/go/readiness decides it (Answer.OneAnswer)."""
+    sides = {}
+    for r in source["rows"]:
+        if r.get("answer") and r["check"] != dispute_readiness.OPTIONAL:
+            answers = sides.setdefault((r["reason"], r["side"]), [])
+            if r["answer"] not in answers:
+                answers.append(r["answer"])
+    return [{
+        "id": f"r{reason.replace('.', '_')}_{side}_one_answer", "profile": "outcome",
+        "statement": "One whole answer is held: " + ", or ".join(answers), "tier": "must_have",
+        "evidence_rule": f"Recomputed with no model from the deal's own records, for reason {reason}, {side} side: every "
+                         f"row of one answer is met (edition {source['rulebook_edition']}). A side that cannot be "
+                         f"checked yet is never met.",
+        "forward_verdict": "DETERMINISTIC", "backward_verdict": "DETERMINISTIC"}
+        for (reason, side), answers in sides.items()]
+
+
 def from_deal(source):
     """The Evidence Contract v0 requirements of a validated deal pack: one per
     row, its statement and how it is recomputed, in words."""
@@ -292,6 +314,8 @@ def from_deal(source):
             "id": r["id"], "profile": "outcome", "statement": r["statement"], "tier": "must_have",
             "evidence_rule": rule, "forward_verdict": "DETERMINISTIC", "backward_verdict": "DETERMINISTIC",
         })
+    if source["evaluator"] == DISPUTE:
+        requirements += one_answer_requirements(source)
     return {"id": source["pack_id"], "version": source["pack_version"], "requirements": requirements}
 
 

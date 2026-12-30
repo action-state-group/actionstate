@@ -12,7 +12,7 @@ const BUNDLE = read("deal-receipt-final-amount.bundle.json");
 const POINTERS = BUNDLE.extensions["x-mesh-settlement-v1"];
 const blockOf = (bundle, id) =>
   bundle.records.find((r) => r.capsule_id === id).model_attestation.compute_attestation["x-mesh-settlement-v1"];
-const SOURCE = "Payer's own record, not checked here";
+const SOURCE = "Your node's account of the charge, not checked here";
 
 // The card from the fixture edited by *edit* after the stand-in verification: what the page does with a record it was
 // told is verified.
@@ -33,7 +33,7 @@ async function drawn(context) {
   expect(await module.canRender(context)).toBe(true);
   const host = renderInto(lib, module, await module.buildModel(context), "L2");
   const found = [...host.L0.querySelectorAll(".cv-metric")].find(
-    (m) => m.querySelector(".cv-metric__label").textContent === "Amount billed",
+    (m) => m.querySelector(".cv-metric__label").textContent === "Amount charged",
   );
   return found === undefined ? null : [...found.querySelectorAll("dd")].map((d) => d.textContent);
 }
@@ -71,7 +71,7 @@ describe("the amount a Mesh payer's final accounting states", () => {
     const host = renderInto(lib, module, await module.buildModel(context), "L2");
     const page = [host.L0, host.L1, host.L2].map((r) => r?.textContent ?? "").join(" ");
     expect(page).toMatch(/Amount invoiced when the deal was agreed\s*1,000 msat/u);
-    expect(page).toMatch(/Amount billed\s*17 msat/u);
+    expect(page).toMatch(/Amount charged\s*17 msat/u);
   });
 
   it("takes no figure on a page where a record's signature failed", async () => {

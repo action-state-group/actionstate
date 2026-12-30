@@ -3,10 +3,13 @@
 package xdealv1
 
 import (
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math/bits"
+	"slices"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -44,6 +47,7 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 		checkpoints[i] = signed
 	}
 	seen := map[string]bool{}
+	var u unknownValues
 	for i, line := range w.Lines {
 		if line.Checkpoint < 0 || line.Checkpoint >= len(checkpoints) {
 			return fmt.Errorf("the words' line %d names no checkpoint", i)
@@ -52,11 +56,11 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 			return fmt.Errorf("the words' line %d repeats record %s", i, line.RecordID)
 		}
 		seen[line.RecordID] = true
-		if err := verifyWordsLine(line, checkpoints[line.Checkpoint], dealID, ag); err != nil {
+		if err := verifyWordsLine(line, checkpoints[line.Checkpoint], dealID, ag, &u); err != nil {
 			return fmt.Errorf("the words' line %d: %w", i, err)
 		}
 	}
-	return nil
+	return u.verdict(nil)
 }
 
 // plainCheckpoint is a listed checkpoint as every reader takes it: exactly
@@ -105,7 +109,7 @@ func committedInput(capsule map[string]any) any {
 	return compute["agent_input_digest"]
 }
 
-func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, ag AgreeBody) error {
+func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, ag AgreeBody, u *unknownValues) error {
 	if err := Check(line.Record); err != nil {
 		return fmt.Errorf("its record: %w", err)
 	}
@@ -157,7 +161,7 @@ func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, 
 	if capsule["capsule_id"] != id {
 		return fmt.Errorf("its Capsule's id does not recompute")
 	}
-	if err := verifyWordsInclusion(line.Inclusion, cp, id); err != nil {
+	if err := verifyWordsInclusion(line.Inclusion, cp, id, u); err != nil {
 		return err
 	}
 
@@ -220,7 +224,7 @@ func approvesOnly(rec Record, digest string) bool {
 	return len(approved) == 1 && approved[0] == digest
 }
 
-func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleID string) error {
+func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleID string, u *unknownValues) error {
 	bad := fmt.Errorf("its inclusion proof does not show it under the checkpoint")
 	root, err := hex.DecodeString(cp.Root)
 	if err != nil || p.V != 1 || p.Kind != "inclusion" || p.Size != cp.TreeSize {
@@ -240,12 +244,54 @@ func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleI
 			(*list.to)[i] = b
 		}
 	}
-	// The default leaf format is the only one every reader takes.
-	if p.Leaf != "" && p.Leaf != string(mmr.LeafFormatCLL02) {
-		return bad
+	// A proof that names no leaf format is a cll-02 one; a journal whose log
+	// has the mmr-profile-01 leaf names it. A proof in any other format is
+	// not checked.
+	format := mmr.LeafFormatCLL02
+	if p.Leaf != "" {
+		format = mmr.LeafFormat(p.Leaf)
 	}
-	if !mmr.VerifyHexInclusionWithLeafFormat(mmr.LeafFormatCLL02, root, p.Size, p.LeafIndex, capsuleID, proof) {
+	if !slices.Contains(knownValues[fieldLeaf], string(format)) {
+		// What no leaf format changes is still checked.
+		refused := stageErr(StageReport, "the x-deal-v1 extension: an inclusion proof of the words is in a leaf format no reader takes")
+		if !inclusionShape(proof) || !u.unknown(fieldLeaf, p.Leaf, refused) {
+			return bad
+		}
+		return nil
+	}
+	if !mmr.VerifyHexInclusionWithLeafFormat(format, root, p.Size, p.LeafIndex, capsuleID, proof) {
 		return bad
 	}
 	return nil
+}
+
+// inclusionShape is whether p has the shape of a proof of its leaf in an MMR
+// of its size, whatever the leaf format: the peaks each side of the leaf's and
+// the path to it, every hash 32 bytes.
+func inclusionShape(p mmr.InclusionProof) bool {
+	leaves, ok := mmr.LeafCount(p.Size)
+	if !ok || p.LeafIndex >= leaves {
+		return false
+	}
+	for _, list := range [][][]byte{p.Witness, p.PeaksLeft, p.PeaksRight} {
+		for _, h := range list {
+			if len(h) != sha256.Size {
+				return false
+			}
+		}
+	}
+	// One peak for each set bit of the leaf count, the highest first, over
+	// that many leaves.
+	at, before := p.LeafIndex, 0
+	for height := bits.Len64(leaves) - 1; height >= 0; height-- {
+		under := uint64(1) << height
+		switch {
+		case leaves&under == 0:
+		case at < under:
+			return len(p.Witness) == height && len(p.PeaksLeft) == before && len(p.PeaksRight) == bits.OnesCount64(leaves)-before-1
+		default:
+			at, before = at-under, before+1
+		}
+	}
+	return false
 }

@@ -108,6 +108,46 @@ def test_only_failures_as_the_window_runs_out_count_as_a_slow_machine(monkeypatc
     assert errors and got is ran_out
 
 
+REFUSED = {"state": "ticked", "checkpoint": 4, "delivered": [], "pending": [
+    {"checkpoint": 4, "http_status": 400, "permanent": True, "reason": "witness_error"}]}
+
+
+@pytest.mark.parametrize("window_s", [3600, seed.MIN_LEFT_S // 2], ids=["early", "as the window ends"])
+def test_a_checkpoint_refused_for_good_ends_the_history_at_once(monkeypatch, window_s):
+    """actionstate#4171: it was stamped again every second for three windows, 14 minutes in all."""
+    monkeypatch.delenv("ARD_WITNESS", raising=False)
+    stamps = []
+
+    class Stamper:
+        def add_witness(self) -> None:
+            pass
+
+        def stamp(self) -> dict:
+            stamps.append(1)
+            return REFUSED
+
+    monkeypatch.setattr(seed, "sample_deal", lambda *args, **kw: "id")
+    _, errors, ran_out = seed._make_history({n: Stamper() for n in seed._makers()}, {}, window_s, lambda line: None)
+    assert len(stamps) == len(errors) and not ran_out  # one stamp each, and no longer window follows
+    assert all(e.endswith("refuses this capsulectl's checkpoints (HTTP 400); trying again cannot help") for e in errors)
+
+
+def test_a_local_witness_that_refuses_stops_the_seed_before_any_deal(tmp_path, monkeypatch):
+    w = Windows(monkeypatch, slow=0)
+    monkeypatch.setenv("ARD_WITNESS", "local")
+    monkeypatch.setattr(seed, "_local_witness_refusal", lambda: "it refuses")
+    with pytest.raises(SystemExit, match="seed stopped before any sample deal was made: it refuses"):
+        seed.seed(tmp_path, say=lambda line: None)
+    assert w.seen == []
+
+
+@pytest.mark.parametrize("row", [{"http_status": 503, "permanent": False}, {"http_status": 0},
+                                 {"http_status": 409, "permanent": True}])
+def test_a_busy_or_unreached_witness_is_not_a_refusal(row):
+    assert pt.refused_for_good({"pending": [{"reason": "witness_error", **row}]}) == ""
+    assert pt.refused_for_good({"delivered": [4], "pending": []}) == ""
+
+
 def test_a_history_that_dies_without_saying_why_is_not_tried_again(monkeypatch):
     monkeypatch.setenv("ARD_WITNESS", "off")
 

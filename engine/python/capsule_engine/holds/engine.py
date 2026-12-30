@@ -53,11 +53,13 @@ from .errors import (
     HOLD_ALREADY_TERMINAL,
     HOLD_NOT_FOUND,
     HOLD_STATUS_AMBIGUOUS,
+    NEGATIVE_HOLD_AMOUNT,
     OVER_TOLERANCE,
     RECONCILE_AFTER_EXPIRY,
     SEQUENCER_UNAVAILABLE,
+    HoldError,
 )
-from .scope import ScopeLocks
+from .scope import ScopeLocks, history_lock
 
 __all__ = ["HoldStatus", "HoldDecision", "HoldEngine"]
 
@@ -195,7 +197,7 @@ class HoldEngine:
             )
 
         scope = (self._fold_digest, action.developer)
-        with self._scope_locks.get(scope):
+        with history_lock(self._history), self._scope_locks.get(scope):
             return self._evaluate_and_reserve_locked(action, signer=signer, age_ms=age_ms)
 
     def _sequencer_unavailable_deny(self, action: Action, signer: Signer, *, reason: str) -> HoldDecision:
@@ -312,7 +314,7 @@ class HoldEngine:
                 reason=f"{HOLD_NOT_FOUND}: hold {reserve_capsule_id[:16]}… not found", hold_status=None,
             )
         subject = reserve_record.capsule.get("developer", "")
-        with self._scope_locks.get((self._fold_digest, subject)):
+        with history_lock(self._history), self._scope_locks.get((self._fold_digest, subject)):
             status, terminal_capsule = self.hold_status(reserve_capsule_id)
             signer = self._get_signer()
             if status != HoldStatus.ACTIVE:
@@ -355,6 +357,9 @@ class HoldEngine:
         with-an-approver-role rule ``_decide`` already implements for
         ``caps``, applied here to the ``tolerance`` constraint."""
         check_integer_amount(executed_amount_minor, "executed_amount_minor")
+        if executed_amount_minor < 0:
+            # It would take away from the count and give room nothing paid for.
+            raise HoldError(NEGATIVE_HOLD_AMOUNT, f"executed_amount_minor is {executed_amount_minor}")
         reserve_record = self._history.get(reserve_capsule_id)
         if reserve_record is None:
             return HoldDecision(
@@ -362,7 +367,7 @@ class HoldEngine:
                 reason=f"{HOLD_NOT_FOUND}: hold {reserve_capsule_id[:16]}… not found", hold_status=None,
             )
         subject = reserve_record.capsule.get("developer", "")
-        with self._scope_locks.get((self._fold_digest, subject)):
+        with history_lock(self._history), self._scope_locks.get((self._fold_digest, subject)):
             status, terminal_capsule = self.hold_status(reserve_capsule_id)
             signer = self._get_signer()
             if status != HoldStatus.ACTIVE:

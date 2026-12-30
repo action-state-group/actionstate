@@ -301,7 +301,7 @@
       "precondition": [
         "run: python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack.yaml",
         "exit_code!=0",
-        "FileNotFoundError"
+        "the answer names the missing packs/airline-support-outcomes/pack.yaml"
       ],
       "status": "verified",
       "r1": "absent",

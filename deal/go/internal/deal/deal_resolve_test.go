@@ -159,6 +159,7 @@ var storeClasses = map[string]string{
 	"rules-verdict policy":     classSettings,
 	"witness":                  classSettings,
 	"admission evaluate":       classProfile,
+	"admission check-card":     classProfile,
 	"canary run":               classProfile,
 	"canary watch":             classProfile,
 	"decline":                  classProfile,

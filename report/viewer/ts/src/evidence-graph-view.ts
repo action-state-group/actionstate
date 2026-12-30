@@ -8,10 +8,14 @@ import {
   trustBall,
   trustGlyphState,
   CHECKS_PASSED_LIMIT,
+  DEAL_PARTIAL_COMMAND,
+  DEAL_PARTIAL_LINE,
   trustSeal,
   type TrustGlyphState,
 } from "./trust-glyph.js";
+import { dealBookFailure } from "./deal-book-check.js";
 import {
+  dealSaleClaimUnmet,
   dealStandaloneReportFailures,
   type StandaloneReportFailure,
 } from "./deal-standalone-report.js";
@@ -234,7 +238,14 @@ import {
   layoutLadderOverview,
   type TechnicalDetailsSections,
 } from "./technical-details.js";
-import { allowBreaks } from "./technical-details-tree.js";
+import {
+  allowBreaks,
+  countLines,
+  countLineTexts,
+  OWN_ROW_RUNGS,
+  rungOutcome,
+  type CountLines,
+} from "./technical-details-tree.js";
 import {
   checkAnchorRows,
   claimDepthAddress,
@@ -377,9 +388,14 @@ import {
 
 import {
   DEAL_FAILURE_WORDS,
+  dealAlteredPaymentStep,
   dealAlteredSteps,
   dealBannerDetail,
   dealFailureCauses,
+  dealFailureHeading,
+  dealRecordsWord,
+  unconfirmedWords,
+  valueMismatch,
   dealHolderRole,
   isDealReceipt,
 } from "./deal-failure-notice.js";
@@ -548,7 +564,11 @@ function sectionTimeNode(
 export function sealedInstant(written: string): Date | undefined {
   const day = written.slice(0, 10);
   const at = new Date(written);
-  return Number.isNaN(at.getTime()) ||
+  // `Date` reads some forms ("2026-11-6") whose first ten characters are no day.
+  // A year before 1000 (0000 reads as "1") would be written as another year.
+  return day < "1000" ||
+    Number.isNaN(at.getTime()) ||
+    Number.isNaN(Date.parse(`${day}T00:00:00Z`)) ||
     written.slice(11, 13) > "23" ||
     new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day
     ? undefined
@@ -675,6 +695,8 @@ function renderVerificationBanner(
   drawSeal = true,
   checked?: string,
   compact = false,
+  /** The word beside the ball where the glyph's own word says too little (a deal copy that failed, #3984). */
+  trustWord?: string,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -693,12 +715,17 @@ function renderVerificationBanner(
     const doc = root.ownerDocument;
     if (drawSeal) bar.append(trustSeal(doc, trust, 36), " ");
     bar.append(trustBall(doc, trust, 22, false), " ");
-    const word = element("span", TRUST_GLYPH_WORDS[trust]);
+    const word = element("span", trustWord ?? TRUST_GLYPH_WORDS[trust]);
     word.className = "cv-trust-word";
     word.dataset.trustWord = trust;
     bar.append(word, " ");
   }
   const banner = element("span", model.line);
+  // "Checked in part" says what was not run, and how to run it, in place of a passing line (actionstate#4117).
+  if (trust === "partial") {
+    banner.textContent = DEAL_PARTIAL_LINE;
+    banner.append(element("code", DEAL_PARTIAL_COMMAND));
+  }
   banner.className = "cv-pill";
   banner.dataset.verify = model.state;
   banner.dataset.verdict = model.verdict;
@@ -739,12 +766,40 @@ function renderVerificationBanner(
     node.style.marginInline = "auto";
   };
   cardWidth(bar);
+  // "Checked in part" adds lines above a receipt, and its first screen at phone width must still hold the item: the
+  // link shares the headline's row, the line takes its own under them, and the gaps close up (actionstate#4117).
+  const tight = receiptPage && trust === "partial";
+  if (tight) {
+    banner.style.order = "1";
+    banner.style.flexBasis = "100%";
+    bar.style.rowGap = "0.25rem";
+    bar.style.marginBottom = "0.375rem";
+  }
   root.append(bar);
-  if (model.detail !== "") {
-    const detail = element("p", model.detail);
+  // The detail paragraph under it. Under "Checked in part" it starts with what the line it replaced said of the witness:
+  // the missing one, or whose check found one.
+  const witnessLine =
+    trust !== "partial" || model.line === VERIFICATION_BANNER_LINES.verified
+      ? ""
+      : model.line === VERIFICATION_BANNER_LINES.noWitness
+        ? CHECKS_PASSED_LIMIT
+        : model.line;
+  if (witnessLine !== "" || model.detail !== "") {
+    const detail = element("p", witnessLine === "" ? model.detail : "");
+    if (witnessLine !== "") {
+      const witnessSaid = element("span", witnessLine);
+      witnessSaid.dataset.bannerWitnessLine = "";
+      detail.append(witnessSaid);
+      // Some of those lines end without a stop; the sentence after them must not run on.
+      if (model.detail !== "")
+        detail.append(
+          `${/[.!?]$/u.test(witnessLine) ? "" : "."} ${model.detail}`,
+        );
+    }
     detail.className = "cv-banner-detail";
     detail.dataset.bannerDetail = "";
     cardWidth(detail);
+    if (tight) detail.style.marginBottom = "0.5rem";
     root.append(detail);
   }
   // On a receipt page, capsulectl's verified witness time of the holder's
@@ -989,7 +1044,7 @@ interface CheckedModel {
  * one's words.
  */
 function countChecks(model: CheckedModel) {
-  const total = model.checks.length;
+  const total = model.checks.filter((c) => c.status !== SHOWN).length;
   const failed = model.checks.filter((c) => c.status === "fail").length;
   const passed = model.checks.filter((c) => c.status === "pass").length;
   const unanchored = model.checks.filter((c) => c.status === UNANCHORED);
@@ -1000,10 +1055,19 @@ function countChecks(model: CheckedModel) {
   // The page's own lists repeat the numbered checks' ground (digests,
   // record rules, closure, range, membership); a failure there is counted
   // only once, as the numbered check it shows up in.
-  const pageFailed = model.checkLists.failed.filter(
+  const pageFailedIds = model.checkLists.failed.filter(
     (id) => !NUMBERED_CHECK_GROUND.has(id),
-  ).length;
-  return { total, failed, passed, unanchored, notRun, pageFailed };
+  );
+  const pageFailed = pageFailedIds.length;
+  return {
+    total,
+    failed,
+    passed,
+    unanchored,
+    notRun,
+    pageFailed,
+    pageFailedIds,
+  };
 }
 
 /**
@@ -1090,7 +1154,7 @@ function periodWords({ from, to }: { from: string; to: string }): string {
  * A month report under a layout the month page draws (actionstate#3655), with
  * the Result dated by the page's case days.
  */
-/** The trust rows counted beyond the listed checks (`withTrustRows`), by label. */
+/** The witness and judge rows counted in one state, by label. */
 function trustRowNames(
   root: HTMLElement,
   which: "failed" | "notChecked",
@@ -1100,16 +1164,7 @@ function trustRowNames(
       '[data-section="trust"] [data-trust-row]',
     ),
   ]
-    .filter((row) => {
-      // A row the list already names is counted once (`withTrustRows`).
-      const list = which === "failed" ? "failed" : "not-checked";
-      return (
-        beyondRung(root, row) === which &&
-        root.querySelector(
-          `ul[data-checks="${list}"] > li[data-check="${row.dataset.trustRow}"]`,
-        ) === null
-      );
-    })
+    .filter((row) => rowState(root, row) === which)
     .map((row) => row.querySelector(".trust-label")!.textContent!.trim());
 }
 
@@ -1144,6 +1199,8 @@ async function ruleReportFirstScreen(
     readonly countersigned: boolean;
     /** A part of the Result cannot be read (#3541). */
     readonly unreadable?: boolean;
+    /** The report's title as the caller's wording pack gives it, where it gives one. */
+    readonly title?: string | undefined;
   },
 ): Promise<FirstScreenModel> {
   const { result, totals } = input;
@@ -1156,12 +1213,28 @@ async function ruleReportFirstScreen(
     object(resultDocument(input.context, result))["x-deployment"],
   )["deployer"];
   const period = casePeriodOf(result);
+  const tiles = stripTiles(root);
+  const plain = ruleHeadline(tiles);
+  // The caller's title names the report in place of the one rules pack's id
+  // spoken as words, which may name a host the log is not from (#4186); the
+  // id stays in Technical details. A namespaced reference stays as it is, and a
+  // blank title is no title.
+  const refs = packRefs(result.claims);
+  const [only] = refs;
+  const title =
+    refs.length === 1 &&
+    only!.lastIndexOf("@") > 0 &&
+    !only!.slice(0, only!.lastIndexOf("@")).includes(":")
+      ? input.title?.trim() || undefined
+      : undefined;
   const subject = [
-    ...packRefs(result.claims).map((ref) => {
+    ...refs.flatMap((ref) => {
       const at = ref.lastIndexOf("@");
-      return at > 0
-        ? `${spoken(ref.slice(0, at))} · ${firstScreenWord("subject.version", { version: ref.slice(at + 1) })}`
-        : ref;
+      if (at <= 0) return [ref];
+      const version = firstScreenWord("subject.version", {
+        version: ref.slice(at + 1),
+      });
+      return [title ?? spoken(ref.slice(0, at)), version];
     }),
     ...(typeof operator === "string" && operator !== "" ? [operator] : []),
   ].join(" · ");
@@ -1197,9 +1270,16 @@ async function ruleReportFirstScreen(
       : keys > 1
         ? firstScreenWord("alone.keys", { n: String(keys) })
         : firstScreenWord("alone");
+  const tally = await tallyJudges(result.records, result.claims);
+  // A yes is said on the Judged by line only; anything short of one is said here too (actionstate#3944).
+  if (tally.approval !== undefined && tally.approval !== "approved")
+    limits.push({
+      kind: "approval",
+      text: firstScreenWord(`limit.judge.approval.${tally.approval}`),
+    });
   const models = [
     ...new Set(
-      (await tallyJudges(result.records, result.claims)).pins.flatMap((pin) =>
+      tally.pins.flatMap((pin) =>
         pin.model === undefined ? [] : [pin.model.replace(/^"(.*)"$/u, "$1")],
       ),
     ),
@@ -1207,8 +1287,6 @@ async function ruleReportFirstScreen(
   // The judge is said once: by its model where the file names one (#3307).
   if (models.length === 0 && result.claims.some((c) => c.tier === "judged"))
     limits.push({ kind: "not-run", text: firstScreenWord("limit.judge") });
-  const tiles = stripTiles(root);
-  const plain = ruleHeadline(tiles);
   // A placeholder judge's counts never read as findings (evidencebook-skills#965).
   const headline =
     plain === undefined || input.qualifier === undefined
@@ -1317,107 +1395,133 @@ function rungStates(root: HTMLElement, rung: string): string[] {
   ).split(" ");
 }
 
-/**
- * The check a trust row stands for beyond its ladder rung: a row that is not checked here, or failed, where the rung
- * does not already say so. "none" (no witness receipt in the file) is still a check this page did not run.
- */
-function beyondRung(
-  root: HTMLElement,
-  row: HTMLElement,
-): "failed" | "notChecked" | undefined {
+type RowState = keyof Counts;
+
+/** A rung as the first screen's three counts have it. */
+function rungState(root: HTMLElement, rung: string): RowState | undefined {
+  const li = root.querySelector<HTMLElement>(`li[data-rung="${rung}"]`);
+  const outcome = li === null ? undefined : rungOutcome(li);
+  return outcome === "partial" ? "notChecked" : outcome;
+}
+
+/** The one count a witness or judge row is in: its rung and what the row says, the worse of the two. */
+function rowState(root: HTMLElement, row: HTMLElement): RowState | undefined {
   const rung = REPORT_TRUST_ROW_RUNG[row.dataset.trustRow ?? ""];
   if (rung === undefined) return undefined;
   const state = row.querySelector<HTMLElement>(".trust-state")?.dataset.state;
-  const states = rungStates(root, rung);
-  if (state === "not-checked" || state === "reported" || state === "none")
-    return states.includes("NOT_CHECKED") ? undefined : "notChecked";
-  return state === "failed" && !states.includes("FAIL") ? "failed" : undefined;
+  const own = rungState(root, rung);
+  if (state === "failed" || own === "failed") return "failed";
+  if (state !== "passed" || own === "notChecked") return "notChecked";
+  return "passed";
+}
+
+/** The first screen's counts over a page with a ladder: the two lines, and the witness and judge each once. */
+function lineTotals(root: HTMLElement, lines: CountLines): Counts {
+  const totals: Counts = { passed: 0, failed: 0, notChecked: 0 };
+  for (const line of [lines.signatures, lines.structure]) {
+    totals.passed += line.passed;
+    totals.failed += line.failed;
+    totals.notChecked += line.partial.length + line.notChecked.length;
+  }
+  for (const rung of OWN_ROW_RUNGS) {
+    const state = rungState(root, rung);
+    if (state !== undefined) totals[state] += 1;
+  }
+  return totals;
+}
+
+/** A trust row's own words for its counts. */
+function rowCounts(share: Readonly<Counts>, w: Words): HTMLElement | undefined {
+  const parts = (["passed", "failed", "notChecked"] as const)
+    .filter((key) => share[key] > 0)
+    .map(
+      (key) =>
+        `${String(share[key])} ${w.t(`front.counts.${key === "notChecked" ? "not_checked" : key}`)}`,
+    );
+  if (parts.length === 0) return undefined;
+  const said = document.createElement("span");
+  said.className = "trust-counts";
+  for (const key of ["passed", "failed", "notChecked"] as const)
+    said.dataset[key] = String(share[key]);
+  said.textContent = `: ${parts.join(w.t("front.counts.sep"))}`;
+  return said;
 }
 
 /**
- * Each row of the trust section says its own share of the counts line, in the line's words, so the rows add up to it
- * (#1457 F5, Sherlock2): the witness and judge rows have their ladder rung's check and any counted beyond it, and the
- * records row the rest.
+ * Each row of the trust section says its counts (#1457 F5, actionstate#3612): the records row the two lines Technical
+ * details shows, and the witness and judge rows their own one check, counted nowhere else.
  */
 export function annotateTrustRows(
   root: HTMLElement,
-  totals: Readonly<Counts>,
+  lines: CountLines,
   w: Words,
 ): void {
-  const rows = [
-    ...root.querySelectorAll<HTMLElement>(
-      '[data-section="trust"] [data-trust-row]',
-    ),
-  ];
-  const rest: Counts = { ...totals };
-  const shares = new Map<HTMLElement, Counts>();
-  for (const row of rows) {
-    const rung = REPORT_TRUST_ROW_RUNG[row.dataset.trustRow ?? ""];
-    if (rung === undefined) continue;
-    const share: Counts = { passed: 0, failed: 0, notChecked: 0 };
-    const states = rungStates(root, rung);
-    if (states.includes("FAIL")) share.failed += 1;
-    else if (states.includes("NOT_CHECKED") || states.includes("INCONCLUSIVE"))
-      share.notChecked += 1;
-    else if (states.includes("PASS")) share.passed += 1;
-    const extra = beyondRung(root, row);
-    if (extra !== undefined) share[extra] += 1;
-    for (const key of ["passed", "failed", "notChecked"] as const)
-      rest[key] -= share[key];
-    shares.set(row, share);
-  }
-  const records = rows.find(
-    (row) => row.dataset.trustRow === "producer-signatures",
-  );
-  if (records !== undefined) shares.set(records, rest);
-  // Counts the rows cannot account for are left to the line alone, never shown as a row's negative.
-  if ([...shares.values()].some((c) => Object.values(c).some((n) => n < 0)))
-    return;
-  for (const [row, share] of shares) {
-    const parts = (["passed", "failed", "notChecked"] as const)
-      .filter((key) => share[key] > 0)
-      .map(
-        (key) =>
-          `${String(share[key])} ${w.t(`front.counts.${key === "notChecked" ? "not_checked" : key}`)}`,
-      );
+  for (const row of root.querySelectorAll<HTMLElement>(
+    '[data-section="trust"] [data-trust-row]',
+  )) {
     const label = row.querySelector<HTMLElement>(".trust-label");
-    if (label === null || parts.length === 0) continue;
-    const said = document.createElement("span");
-    said.className = "trust-counts";
-    for (const key of ["passed", "failed", "notChecked"] as const)
-      said.dataset[key] = String(share[key]);
-    said.textContent = `: ${parts.join(w.t("front.counts.sep"))}`;
-    label.after(said);
+    if (label === null) continue;
+    if (row.dataset.trustRow === "producer-signatures") {
+      const said = document.createElement("span");
+      said.className = "trust-count-lines";
+      for (const { key, text } of countLineTexts(lines)) {
+        const line = document.createElement("span");
+        line.dataset.countLine = key;
+        line.textContent = text;
+        said.append(line);
+      }
+      label.after(said);
+      continue;
+    }
+    const state = rowState(root, row);
+    if (state === undefined) continue;
+    const share: Counts = { passed: 0, failed: 0, notChecked: 0 };
+    share[state] = 1;
+    const said = rowCounts(share, w);
+    if (said !== undefined) label.after(said);
   }
 }
 
 /**
  * A report page's counts line and its "How you can trust this report" section say one count (hand run 0.36.0, F5): a
- * trust row that is not checked here, or failed, is counted on the line unless the ladder's rung for it already is.
+ * witness or judge row is counted on the line once, as the row has it, in place of its ladder rung.
  */
 export function withTrustRows(
   root: HTMLElement,
-  counts: {
-    readonly passed: number;
-    readonly failed: number;
-    readonly notChecked: number;
-  },
-  listed: {
+  counts: Readonly<Counts>,
+  /**
+   * The page's own lists where `counts` were read from them: a row with no rung that they already name is counted
+   * there, and a passed one not at all. None where the counts are the two lines', which hold no witness or judge row
+   * (a parent log's witness has a row and no rung 7).
+   */
+  listed?: {
     readonly notChecked: readonly string[];
     readonly failed: readonly string[];
   },
-): { passed: number; failed: number; notChecked: number } {
-  let { notChecked, failed } = counts;
+): Counts {
+  const totals: Counts = { ...counts };
   for (const row of root.querySelectorAll<HTMLElement>(
     '[data-section="trust"] [data-trust-row]',
   )) {
-    const extra = beyondRung(root, row);
+    const state = rowState(root, row);
+    if (state === undefined) continue;
+    const rung = rungState(
+      root,
+      REPORT_TRUST_ROW_RUNG[row.dataset.trustRow ?? ""]!,
+    );
     const id = row.dataset.trustRow ?? "";
-    if (extra === "notChecked" && !listed.notChecked.includes(id))
-      notChecked += 1;
-    else if (extra === "failed" && !listed.failed.includes(id)) failed += 1;
+    if (
+      rung === undefined &&
+      listed !== undefined &&
+      (state === "passed" ||
+        (state === "notChecked" && listed.notChecked.includes(id)) ||
+        (state === "failed" && listed.failed.includes(id)))
+    )
+      continue;
+    if (rung !== undefined) totals[rung] -= 1;
+    totals[state] += 1;
   }
-  return { passed: counts.passed, failed, notChecked };
+  return totals;
 }
 
 /**
@@ -1583,6 +1687,10 @@ export function rungCounts(
 const pageCountsLine = (counts: ReturnType<typeof checkCounts>): string =>
   `${counts.failed === 0 && counts.notChecked === 0 ? "✓ " : ""}${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked`;
 
+/** The status of a value the page computes and has nothing to compare with. */
+const SHOWN = "shown";
+const SHOWN_RESULT = "computed here; nothing to compare it with";
+
 /** The status of a check that ran and passed, but only against a checkpoint the page could not authenticate (#542). */
 export const UNANCHORED = "unanchored";
 
@@ -1618,6 +1726,9 @@ export function withUnanchoredChecks<
         ? verified.perRecordMembership
         : undefined;
   return checks.map((check) => {
+    // The digest is computed and compared with nothing: a value, never a pass (actionstate#3612).
+    if (check.name === "Bundle digest" && check.status === "pass")
+      return { ...check, status: SHOWN, result: SHOWN_RESULT };
     // The AAC spec: a closure declaration says nothing beyond its stated depth. At depth 0 the walk follows no link, so
     // "Graph closure: pass" is not a check that ran, and no count may say it passed (evidencebook#2502).
     if (
@@ -2982,15 +3093,27 @@ function renderCoverageStatusCounts(
 function renderCompletenessStatement(
   host: HTMLElement,
   completeness?: CompletenessStatement,
+  /** A check of what the file holds failed: the records statement is said as the maker's claim alone. */
+  unconfirmed = false,
 ): void {
   host.append(element("h4", "Completeness statement"));
   const details = element("dl");
-  appendValue(
-    details,
-    "closure depth",
-    completeness?.closureDepth ?? "unstated",
-  );
-  appendValue(details, "records mode", completeness?.recordsMode ?? "unstated");
+  const claim = unconfirmed
+    ? unconfirmedWords(completeness?.recordsMode)
+    : undefined;
+  if (claim !== undefined) host.append(element("p", claim));
+  else {
+    appendValue(
+      details,
+      "closure depth",
+      completeness?.closureDepth ?? "unstated",
+    );
+    appendValue(
+      details,
+      "records mode",
+      completeness?.recordsMode ?? "unstated",
+    );
+  }
   appendValue(
     details,
     "payloads mode",
@@ -3255,6 +3378,7 @@ type PageReportFailure =
   | "countersign"
   | "unbound"
   | "payloads"
+  | "book"
   | "other-side-signature";
 /** capsulectl's reading, not a check this page ran: never under "Failed on this page" (Sherlock2). */
 const REPORTED_BY_CAPSULECTL = "Reported by the verifier";
@@ -3285,16 +3409,25 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   report:
     "Didn't verify: the deal report carried outside the log is not a report of this deal.",
   second:
-    "Didn't verify: this deal's log has more than one report record, so the page can't tell which report counts.",
+    "Didn't verify: this file carries more than one deal report, so the page can't tell which report counts.",
   signer:
     "Didn't verify: the deal report carried outside the log was not signed by the deal's last step.",
   capsule:
     "Didn't verify: the deal report carried outside the log does not match its Capsule.",
   checkpoint:
     "Didn't verify: the deal report carried outside the log was not made at this deal's checkpoint.",
+  // A copy without the report its section names, or naming none (actionstate#4165).
+  absent: "Didn't verify: this file names a deal report it does not carry.",
+  unnamed:
+    "The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.",
+  // A sale's copy, as `deal verify` reads its threads (actionstate#4259).
+  threads:
+    "Didn't verify: the sale threads this file carries are not the ones it lists as present.",
   // A carried check report naming another file (#1135).
   unbound:
     "Didn't verify: the check report this page carries does not match this file.",
+  // A part of the x-deal-v1 book that is not what its record sealed, or cannot be read (actionstate#4117).
+  book: "Didn't verify: this file holds contents that do not match what a step sealed.",
   // Carried payloads that miss their hash (#3799).
   payloads:
     "Didn't verify: this file holds contents that do not match what a step sealed.",
@@ -3338,19 +3471,18 @@ function renderCheckLists(
   unanchored: ReadonlySet<string> = new Set(),
   receiptPage = false,
   unreadable: readonly string[] = [],
+  /** "Checked on this page" lists every check the page ran with its result, the failed ones too (#3987). */
+  withResults = false,
 ): void {
+  const failedIds = [
+    ...lists.failed,
+    ...reportFailed
+      .filter((f) => !isCapsulectlReading(f))
+      .map((f) => `${STANDALONE_REPORT_CHECK}${f}`),
+  ] as readonly string[];
   const groups = [
     ["page", CHECKED_ON_THIS_PAGE, lists.page as readonly string[]],
-    [
-      "failed",
-      FAILED_ON_THIS_PAGE,
-      [
-        ...lists.failed,
-        ...reportFailed
-          .filter((f) => !isCapsulectlReading(f))
-          .map((f) => `${STANDALONE_REPORT_CHECK}${f}`),
-      ] as readonly string[],
-    ],
+    ["failed", FAILED_ON_THIS_PAGE, failedIds],
     // A heading names only what the page itself checked: capsulectl's
     // reading has its own, and "Failed on this page" is left out when it is
     // the only reason (Sherlock2, #417).
@@ -3367,7 +3499,8 @@ function renderCheckLists(
       lists.notChecked as readonly string[],
     ],
   ] as const;
-  for (const [which, heading, ids] of groups) {
+  for (const [which, heading, own] of groups) {
+    const ids = withResults && which === "page" ? [...own, ...failedIds] : own;
     // capsulectl's own answers on a receipt page (#489) join its group.
     const extra = which === "capsulectl" ? reported : [];
     if (ids.length === 0 && extra.length === 0) continue;
@@ -3392,26 +3525,34 @@ function renderCheckLists(
       item.dataset.checkStatus = row.status;
       list.append(item);
     }
-    for (const id of ids) {
-      const item = element(
-        "li",
-        id.startsWith(STANDALONE_REPORT_CHECK)
-          ? standaloneReportLine(
-              id.slice(STANDALONE_REPORT_CHECK.length) as PageReportFailure,
-              verdict,
-            )
-          : id === OTHER_SIDE_SIGNATURES
-            ? OTHER_SIDE_LINE
-            : id === UNREADABLE_CHECK
-              ? UNREADABLE_LINE
-              : verificationCheckWords(
-                  id as VerificationCheckLists["page"][number],
-                  which === "not-checked"
-                    ? "notChecked"
-                    : (which as "page" | "failed"),
-                  lists,
-                ),
-      );
+    for (const [index, id] of ids.entries()) {
+      // Past the group's own ids, the "page" group repeats the failed ones with their result.
+      const state = index < own.length ? which : "failed";
+      const words = id.startsWith(STANDALONE_REPORT_CHECK)
+        ? standaloneReportLine(
+            id.slice(STANDALONE_REPORT_CHECK.length) as PageReportFailure,
+            verdict,
+          )
+        : id === OTHER_SIDE_SIGNATURES
+          ? OTHER_SIDE_LINE
+          : id === UNREADABLE_CHECK
+            ? UNREADABLE_LINE
+            : verificationCheckWords(
+                id as VerificationCheckLists["page"][number],
+                state === "not-checked"
+                  ? "notChecked"
+                  : (state as "page" | "failed"),
+                lists,
+              );
+      const result =
+        !withResults || which !== "page"
+          ? ""
+          : state === "failed"
+            ? "Failed: "
+            : unanchored.has(id)
+              ? `${startWithCapital(UNANCHORED_RESULT)}: `
+              : "Passed: ";
+      const item = element("li", `${result}${words}`);
       item.dataset.check = id;
       if (id === UNREADABLE_CHECK) {
         const detail = element("details");
@@ -3544,6 +3685,8 @@ async function renderVerificationPage(
   otherSide?: "passed" | "unchecked",
   /** A detail line per claim the page cannot read (#3541): one failed check of the page's. */
   unreadable: readonly string[] = [],
+  /** A deal copy that did not verify: its page speaks to the copy's holder (#3983-#3987). */
+  refusedDeal = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -3551,6 +3694,8 @@ async function renderVerificationPage(
   readonly counts: ReturnType<typeof checkCounts>;
   /** The page's own checks the counts name, by id, so a row that answers the same check is not counted twice (hand run 0.36.0, F5). */
   readonly onlyNotRun: boolean;
+  /** The two counts lines over a ladder's rows (actionstate#3612); none where the scope has no ladder or nothing is counted. */
+  readonly linesOf: (scope: ParentNode) => CountLines | undefined;
   readonly listed: {
     readonly notChecked: readonly string[];
     readonly failed: readonly string[];
@@ -4209,7 +4354,15 @@ async function renderVerificationPage(
       }
     }
     renderStamps(page, stamps, receipt?.countersignedCopy, shared);
-    renderCompletenessStatement(page, model.completeness);
+    renderCompletenessStatement(
+      page,
+      model.completeness,
+      // The maker's claim is not repeated as a value where a check that would bear it out failed (#3983).
+      refusedDeal &&
+        ["closure", "range", "membership"].some((id) =>
+          (model.checkLists.failed as readonly string[]).includes(id),
+        ),
+    );
     if (receipt === undefined)
       renderChecks(
         page,
@@ -4230,9 +4383,10 @@ async function renderVerificationPage(
         ? []
         : reportedRows(receipt, model.checkLists, shared),
       receipt === undefined,
-      explain ? unanchoredListIds(pageChecks) : new Set(),
+      explain || refusedDeal ? unanchoredListIds(pageChecks) : new Set(),
       receipt !== undefined,
       unreadable,
+      refusedDeal,
     );
     const independentLine = element(
       "p",
@@ -4296,6 +4450,9 @@ async function renderVerificationPage(
         }
       : {}),
     ...(moduleRefused ? { omitCounts: true } : {}),
+    ...(refusedDeal
+      ? { recordsWord: dealRecordsWord(bundle, model.records.length) }
+      : {}),
     checks: pageChecks,
     checkLists: {
       ...model.checkLists,
@@ -4356,9 +4513,32 @@ async function renderVerificationPage(
     rungs.notChecked === 0
       ? { ...rungs, notChecked: 1 }
       : rungs;
+  const linesOf = (scope: ParentNode): CountLines | undefined => {
+    const drawn = [
+      ...scope.querySelectorAll<HTMLElement>(
+        "[data-technical-details] li[data-rung]",
+      ),
+    ].filter((li) => li.querySelector("[data-rung-reported]") === null);
+    if (drawn.length === 0 || moduleRefused) return undefined;
+    const lines = countLines(drawn, pageChecks, {
+      otherSide,
+      pageFailed: countChecks(counted).pageFailedIds,
+    });
+    // A withheld signature where rung 3 has nothing to count is still a check not made (capsule-viewer#1346).
+    const rung3 = drawn.find((li) => li.dataset.rung === "3");
+    if (
+      signaturesWithheld &&
+      context.strict?.verdict === "INCOMPLETE" &&
+      (rung3 === undefined || rungOutcome(rung3) === undefined)
+    )
+      lines.signatures.notChecked.push("producer signatures");
+    return lines;
+  };
   // Neither count knows the other side's records: they are one more check,
   // which `checkCounts` already has where the list says it was not run.
   const shownCounts = () => {
+    const lines = linesOf(section);
+    if (lines !== undefined) return lineTotals(section, lines);
     const counts = pageCounts ?? checkCounts(counted);
     if (otherSide === "passed") return { ...counts, passed: counts.passed + 1 };
     if (otherSide === "unchecked" && pageCounts !== undefined)
@@ -4368,13 +4548,15 @@ async function renderVerificationPage(
   // Whether every check counted as not checked is one that did not run: not a
   // rung that ran and could not decide, nor one that holds only against a
   // checkpoint this page could not authenticate (#2995 B).
+  // Technical details gives no reason for a named check on how the records are built, so the page says none is given there.
   const onlyNotRun =
-    pageCounts === undefined
-      ? countChecks(counted).unanchored.length === 0
-      : !signaturesWithheld &&
+    (linesOf(section)?.structure.notChecked.length ?? 0) === 0 &&
+    countChecks(counted).unanchored.length === 0 &&
+    (pageCounts === undefined ||
+      (!signaturesWithheld &&
         section.querySelector(
           "[data-technical-details] li[data-rung-status~=INCONCLUSIVE]",
-        ) === null;
+        ) === null));
   const countedLists = () => ({
     notChecked: counted.checkLists.notChecked,
     failed: counted.checkLists.failed,
@@ -4384,7 +4566,8 @@ async function renderVerificationPage(
     otherSidePassed: otherSide === "passed",
   };
   const line =
-    pageCounts !== undefined
+    pageCounts !== undefined ||
+    (tail === "report" && linesOf(section) !== undefined)
       ? pageCountsLine(shownCounts())
       : checkedSummaryLine(passed, {
           ...summarized,
@@ -4461,6 +4644,7 @@ async function renderVerificationPage(
       counts: shownCounts(),
       listed: countedLists(),
       onlyNotRun,
+      linesOf,
     };
   return {
     // Where the withheld signature is counted, the banner says the same three
@@ -4473,6 +4657,7 @@ async function renderVerificationPage(
     counts: shownCounts(),
     listed: countedLists(),
     onlyNotRun,
+    linesOf,
     ...(explain && passed
       ? {
           scope: reportScope(
@@ -8916,6 +9101,9 @@ async function drawVerifiedContext(
             ] as const)
           : []),
         ...((await dealStandaloneReportFailures(bundle)) ?? []),
+        ...((await dealBookFailure(bundle, options.candidateKeys)) === null
+          ? []
+          : (["book"] as const)),
         ...(options.verifierReport !== undefined &&
         reportNamesAnotherBundle(context, options.verifierReport)
           ? (["unbound"] as const)
@@ -9031,11 +9219,14 @@ async function drawVerifiedContext(
   if (refuseModule) refusal = "presentation-failed";
   // A receipt module that took the file and refuses it (#1135): nothing on
   // the page may say the file is unchanged or that all its checks passed.
+  // The same holds for a file claiming a sale section: of `deal verify`'s checks
+  // of a sale's threads the page makes only one (actionstate#4259).
   const moduleRefused =
-    selected !== undefined &&
-    RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) &&
-    (selected.model as { cannot_check?: unknown } | undefined)?.cannot_check ===
-      true;
+    "x-deal-sale/v0" in object(object(bundle)["extensions"]) ||
+    (selected !== undefined &&
+      RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) &&
+      (selected.model as { cannot_check?: unknown } | undefined)
+        ?.cannot_check === true);
   let bannerModel: VerificationBanner =
     reportFailed.length > 0
       ? {
@@ -9052,7 +9243,9 @@ async function drawVerifiedContext(
   // The checks ran and the records show, so the state is not `unable` (#1214);
   // `verified` would claim all of them passed. A display override: AAC's
   // verdict is unchanged, and an incomplete or failed one keeps its own banner.
-  if (moduleRefused && bannerModel.state === "verified") {
+  // A sale section the records do not support is never read as passed.
+  const saleUnmet = await dealSaleClaimUnmet(bundle);
+  if ((moduleRefused || saleUnmet) && bannerModel.state === "verified") {
     const notChecked = verificationCheckLists(
       context.bundle,
       context.verification,
@@ -9293,8 +9486,13 @@ async function drawVerifiedContext(
       bannerModel.refusal !== undefined ||
       bookFailed ||
       moduleRefused ||
-      coverage.uncheckpointed > 0,
+      coverage.uncheckpointed > 0 ||
+      saleUnmet,
+    dealRules: isDealReceipt(bundle),
   });
+  // A deal receipt that did not verify and draws no receipt: its page says so in the reader's words (#557).
+  const refusedDeal =
+    !verified && selected === undefined && isDealReceipt(bundle);
   const drawFrame = (): void => {
     root.dataset.trustState = trust;
     // An earlier draw's view: a redraw without the depth control must not stay on Summary.
@@ -9342,7 +9540,7 @@ async function drawVerifiedContext(
     if (selectionOnly(context))
       detail = detail.replace(AAC_SELECTION_SENTENCE, SELECTION_WORDS);
     // A refused deal receipt says what failed in plain words; the sentence with the codes moves under the checks (#3923).
-    if (!verified && selected === undefined && isDealReceipt(bundle)) {
+    if (refusedDeal) {
       const spoken = dealBannerDetail(detail);
       detail = spoken.plain;
       failureCodes = spoken.codes;
@@ -9363,13 +9561,7 @@ async function drawVerifiedContext(
               receipt.bookWitness.r1 === true
               ? withheldWitnessLine(receipt.bookWitness, "banner")
               : uncheckedWitnessLine(receipt)
-            : // Under "Checks passed" an x-deal-v1 receipt's pill says what was not checked (#3418). Every other page, and
-              // a more exact witness line (the verifier made the check, or none reported), reads as before.
-              trust === "checked" &&
-                said.line === VERIFICATION_BANNER_LINES.noWitness &&
-                isDealReceipt(bundle)
-              ? CHECKS_PASSED_LIMIT
-              : said.line;
+            : said.line;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
@@ -9427,6 +9619,7 @@ async function drawVerifiedContext(
         receipt === undefined &&
         isCaseSetWith(strip.result, readCaseDays(options.caseDays)) &&
         caseCount(strip.result) > 0,
+      refusedDeal && trust === "conflicting" ? "Checks failed" : undefined,
     );
     const L2 = region("L2");
     const core = region("L2-core");
@@ -10064,7 +10257,7 @@ async function drawVerifiedContext(
   }
   // A deal receipt that did not verify (#557): the page is AAC's refusal and
   // its checks, so the buyer gets the plain statement first, above the banner.
-  if (!verified && selected === undefined && isDealReceipt(bundle)) {
+  if (refusedDeal) {
     const checks = buildVerificationPageModel(
       bundle,
       context.verification,
@@ -10075,19 +10268,29 @@ async function drawVerifiedContext(
         ...(context.strict === undefined ? {} : { strict: context.strict }),
       },
     ).checkLists;
+    const alteredSteps = dealAlteredSteps(
+      bundle,
+      context.verification,
+      context.strict?.records ?? [],
+    );
     const causes = dealFailureCauses({
       failed: checks.failed,
+      valueMismatch: valueMismatch(context.verification.disclosures),
       halfFailed:
         reading?.kind === "fail" &&
         reading.why === "report" &&
         reading.counterpartyHalf === "failed",
-      reportFailedOther: reportFailed.some((f) => f !== "unbound"),
+      reportFailedOther: reportFailed.some(
+        (f) => f !== "unbound" && f !== "book",
+      ),
       unbound: reportFailed.includes("unbound"),
       role: dealHolderRole(bundle),
-      alteredSteps: dealAlteredSteps(
+      alteredSteps,
+      alteredPayment: await dealAlteredPaymentStep(
         bundle,
-        context.verification,
+        context.verification.disclosures,
         context.strict?.records ?? [],
+        alteredSteps,
       ),
       words: (id) =>
         verificationCheckWords(
@@ -10096,10 +10299,32 @@ async function drawVerifiedContext(
           checks,
         ),
     });
+    // The page's own finding on the deal book (#4117): something was changed, unless a check above already says so.
+    if (
+      reportFailed.includes("book") &&
+      !checks.failed.some(
+        (id) => id === "record-digests" || id === "producer-signatures",
+      )
+    )
+      causes.unshift(DEAL_FAILURE_WORDS.changed);
     const box = element("section");
     box.dataset.dealFailure = "";
     const headline = element("h2", DEAL_FAILURE_WORDS.headline);
     headline.dataset.dealFailureHeadline = "";
+    const about = dealFailureHeading(bundle, (written) => {
+      const at = sealedInstant(written);
+      return at === undefined || zoneStatement(written) !== "stated"
+        ? undefined
+        : copyTime(at, "shared");
+    });
+    const title = element("p", about.title);
+    title.dataset.dealFailureTitle = "";
+    box.append(title);
+    if (about.asOf !== undefined) {
+      const asOf = element("p", about.asOf);
+      asOf.dataset.dealFailureAsOf = "";
+      box.append(asOf);
+    }
     box.append(headline);
     for (const cause of causes) {
       const line = element("p", cause);
@@ -10236,6 +10461,7 @@ async function drawVerifiedContext(
     plan,
     otherSideSigned === "failed" ? undefined : otherSideSigned,
     unreadableLines,
+    refusedDeal,
   );
   // The finding codes go under this page's own checks section (#3923).
   if (failureCodes !== null) {
@@ -10288,7 +10514,7 @@ async function drawVerifiedContext(
   for (const drawn of root.querySelectorAll<HTMLElement>(
     "[data-technical-details]",
   ))
-    layoutLadderOverview(drawn, receipt?.dealV1 === true);
+    layoutLadderOverview(drawn, checked.linesOf(drawn.parentElement ?? root));
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);
@@ -10330,13 +10556,33 @@ async function drawVerifiedContext(
   let checkTotals:
     | { passed: number; failed: number; notChecked: number }
     | undefined;
+  // The month layout names what was not checked as the lines do (actionstate#3612).
+  const drawnLines = checked.linesOf(root);
+  // A check that ran against an unauthenticated checkpoint, or in part, is not one that did not run.
+  const monthNames = drawnLines && {
+    notRun: [drawnLines.signatures, drawnLines.structure].flatMap((l) =>
+      l.notChecked.filter((name) => !l.unanchored.includes(name)),
+    ),
+    unanchored: [
+      ...drawnLines.signatures.unanchored,
+      ...drawnLines.structure.unanchored,
+    ],
+    partial: [
+      ...drawnLines.signatures.partial,
+      ...drawnLines.structure.partial,
+    ],
+  };
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined) {
     const outcomePage =
       root.querySelector('[data-page="outcome-report"]') !== null;
     const notice =
       root.ownerDocument.querySelector<HTMLElement>(CASE_SET_NOTICE);
-    const totals = withTrustRows(root, checked.counts, checked.listed);
+    const totals = withTrustRows(
+      root,
+      checked.counts,
+      drawnLines === undefined ? checked.listed : undefined,
+    );
     checkTotals = totals;
     fillCoreCounts(
       countsNode,
@@ -10358,7 +10604,8 @@ async function drawVerifiedContext(
         judge: strip!.judge,
       },
     );
-    annotateTrustRows(root, totals, strip!.words);
+    if (drawnLines !== undefined)
+      annotateTrustRows(root, drawnLines, strip!.words);
     const frame = plan?.drawn?.frame.words;
     if (
       frame !== undefined &&
@@ -10541,6 +10788,7 @@ async function drawVerifiedContext(
       context,
       totals: checkTotals,
       unreadable: strip.result.claims.some(isUnreadable),
+      title: strip.words.section3("report.title"),
       failed: bannerModel.state === "failed",
       seal: trust,
       witnessOnly: onlyWitnessMissing(bannerModel, coverage.uncheckpointed),
@@ -10605,9 +10853,11 @@ async function drawVerifiedContext(
                   ...trustRowNames(root, "failed"),
                 ],
                 notRunNames: [
-                  ...checkNames(root, "not-checked"),
+                  ...(monthNames?.notRun ?? checkNames(root, "not-checked")),
                   ...trustRowNames(root, "notChecked"),
                 ],
+                unanchoredNames: monthNames?.unanchored ?? [],
+                partialNames: monthNames?.partial ?? [],
               },
               // As the seal reads it (`trustGlyphState`): records outside
               // the checkpoint, or anything else left open, is not passed.

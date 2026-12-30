@@ -60,7 +60,7 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider scripts/test_release_set_drift.py scripts/test_release_set_cut.py scripts/test_release_set_publish.py
       - name: The recovery-eval seeds are valid and the release comparison fails a regression
         # R4.4 (evidencebook#2428): the seed files, the digest and the comparison rules, offline. The comparison with the
-        # loop's accepted baseline runs in the release workflow (RECOVERY_EVAL=1 for scripts/check-release-set.sh).
+        # loop's accepted baseline is RECOVERY_EVAL=1 for scripts/check-release-set.sh; no workflow sets it yet (#3171).
         run: |
           python -m pytest -q -p no:cacheprovider test/recovery-eval/test_recovery_seeds.py test/recovery-eval/test_actions.py
           python test/recovery-eval/recovery_seeds.py validate

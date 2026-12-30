@@ -35,9 +35,10 @@ to a read signed with the log's own key (capsule-anchor#110).
   `watch` alarms only when the log stops advancing. A run's tick spends up
   to two minutes delivering, enough for its two checkpoints and a backlog
   behind them.
-- A deal profile's cadence log grows by one entry per tick, whether or not
-  anything happened (that is what keeps a witness from learning how many deals
-  there are). So the canary needs **a profile of its own whose only ticker is
+- On a store whose cadence has not been migrated, a deal profile's cadence log
+  grows on every tick, whether or not anything happened (that is what
+  keeps a witness from learning how many deals there are). On a current store
+  the log's size tells how many deals changed. So the canary needs **a profile of its own whose only ticker is
   `deal canary run`**. On a profile that another timer also ticks, the log would keep
   advancing while every canary deal fails, and nothing could be seen.
 - `capsulectl --profile canary deal canary watch --witness <url> --expect-every <duration>`

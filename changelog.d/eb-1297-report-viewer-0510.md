@@ -1,1 +1,0 @@
-- The book and report pages are drawn with the viewer of this release (`report/viewer/go` v0.51.0).

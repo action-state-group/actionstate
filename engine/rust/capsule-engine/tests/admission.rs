@@ -11,11 +11,11 @@ use std::path::{Path, PathBuf};
 
 use capsule_engine::admission::{
     compose, evaluate, inference_service_history_counts_for, standard_history_3_counts, standard_history_5_counts,
-    standard_history_6_counts, standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount,
-    BuyerLimit, Card, CardCheckpoint, CardCheckpoints, Checkpoint, Claims, ContradictedPeriod, CoverageAsk, Decided,
-    Decision, Disputes, Inputs, Judgement, Operator, OwnHistory, Pack, PackRef, Payment, Pin, Platform, RailPin,
-    Raised, Receipts, Selection, Served, ServedPeriod, Stake, Streams, Timestamp, Verdict, Vouch,
-    INFERENCE_SERVICE_HISTORY_PROPERTIES,
+    standard_history_6_counts, standard_history_7_counts, standard_history_8_counts, standard_history_9_counts,
+    standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount, BuyerLimit, Card, CardCheckpoint,
+    CardCheckpoints, Checkpoint, Claims, ContradictedPeriod, CoverageAsk, Decided, Decision, Disputes, Inputs,
+    Judgement, Operator, OwnHistory, Pack, PackRef, Payment, Pin, Platform, RailPin, Raised, Receipts, Selection,
+    Served, ServedPeriod, Stake, Streams, Timestamp, Verdict, Vouch, INFERENCE_SERVICE_HISTORY_PROPERTIES,
 };
 use capsule_engine::canon;
 use serde_json::{Map, Value};
@@ -244,8 +244,9 @@ fn decode_input(raw: &Value) -> Inputs {
                 .collect()
         }),
         disputes: null_or(card, "disputes").map(|d| {
-            let d = object(d, &["open", "of", "decided", "raised"], "card.disputes");
+            let d = object(d, &["open", "of", "decided", "raised", "provisional"], "card.disputes");
             Disputes {
+                provisional: if d.contains_key("provisional") { int(d, "provisional") } else { 0 },
                 open: int(d, "open"),
                 of: int(d, "of"),
                 decided: null_or(d, "decided").map(|c| {
@@ -767,7 +768,7 @@ fn standard_history_6_vectors() {
 #[test]
 fn standard_history_readers_refuse_the_other_token() {
     type Reader = fn(&[u8]) -> Result<(Vec<BandCount>, Disputes), capsule_engine::admission::Error>;
-    let pairs: [(&str, Reader); 10] = [
+    let pairs: [(&str, Reader); 13] = [
         ("standard-history.json", standard_history_3_counts),
         ("standard-history.json", standard_history_5_counts),
         ("standard-history-3.json", standard_history_counts),
@@ -778,6 +779,9 @@ fn standard_history_readers_refuse_the_other_token() {
         ("standard-history-6.json", standard_history_5_counts),
         ("standard-history-6.json", standard_history_counts),
         ("standard-history-6.json", standard_history_3_counts),
+        ("standard-history-6.json", standard_history_7_counts),
+        ("standard-history-6.json", standard_history_8_counts),
+        ("standard-history-6.json", standard_history_9_counts),
     ];
     for (file, read) in pairs {
         let set: Value = serde_json::from_slice(&std::fs::read(vector_dir().join(file)).unwrap()).unwrap();
@@ -840,6 +844,7 @@ fn run_standard_history_vectors(file: &str, read: Reader) {
                         }),
                         // Not part of the pinned form (evaluate.go Raised).
                         raised: disputes.raised,
+                        provisional: 0,
                     },
                     "{name}: disputes"
                 );
@@ -1043,4 +1048,141 @@ fn composed_decision_is_not_an_admit_and_composable_refuses_from_the_packs() {
     assert!(capsule_engine::admission::composable(&[&ladder, &ladder, &ladder]).is_err());
     assert!(capsule_engine::admission::composable(&[&ladder, &bad]).is_err());
     assert!(capsule_engine::admission::composable(&[&ladder, &ladder]).is_ok());
+}
+
+/// standard_history_test.go shCards: each passing case of a shared
+/// standard_history vector file, with its card as JCS bytes.
+fn passing_cards(file: &str) -> Vec<(String, Vec<u8>, Value)> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../testdata/standard-history-v0").join(file);
+    let set: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let cards: Vec<_> = set["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["expected"]["fails"].as_array().is_none_or(Vec::is_empty))
+        .map(|c| {
+            let card = c["inputs"]["card"].clone();
+            let jcs = canon::jcs(&canon::from_json(&card).unwrap()).unwrap();
+            (c["id"].as_str().unwrap().to_string(), jcs.into_bytes(), card)
+        })
+        .collect();
+    assert!(!cards.is_empty(), "no passing cards in {file}");
+    cards
+}
+
+/// standard_history_test.go TestStandardHistory7Vectors, ...8Vectors and
+/// ...9Vectors: only the `_final` parts are decided.
+#[test]
+fn standard_history_7_to_9_vectors() {
+    let readers: [(&str, Reader); 3] = [
+        ("vectors-7.json", standard_history_7_counts),
+        ("vectors-8.json", standard_history_8_counts),
+        ("vectors-9.json", standard_history_9_counts),
+    ];
+    for (i, (file, read)) in readers.iter().enumerate() {
+        for (id, artifact, card) in passing_cards(file) {
+            let (bands, d) = read(&artifact).unwrap_or_else(|e| panic!("{file} {id}: {e}"));
+            let banded = card["bands"].as_array().unwrap().iter().filter(|b| !b["decade"].is_null()).count();
+            assert!(banded > 0 && bands.len() == banded, "{file} {id}: {} bands, want {banded}", bands.len());
+            let received = &card["disputes"]["received"];
+            let part = |k: String| received["by_outcome"][k.as_str()].as_i64().unwrap();
+            let sum = |suffix: &str| {
+                ["for", "against", "split", "no_finding"].map(|o| part(format!("{o}_{suffix}"))).iter().sum()
+            };
+            let want = Decided { against: part("against_final".into()), of: sum("final") };
+            assert_eq!(d.decided, Some(want), "{file} {id}: decided");
+            assert_eq!(d.provisional, sum("provisional"), "{file} {id}: provisional");
+            assert_eq!((d.open, d.of), (part("open".into()), received["of"].as_i64().unwrap()), "{file} {id}");
+            for (j, (other, read)) in readers.iter().enumerate() {
+                if i != j {
+                    let e = read(&artifact).expect_err("another reader read it");
+                    assert!(e.0.contains("derivation is"), "{file} {id} by {other}'s reader: {e}");
+                }
+            }
+            for read in [
+                standard_history_counts,
+                standard_history_3_counts,
+                standard_history_5_counts,
+                standard_history_6_counts,
+            ] {
+                let e = read(&artifact).expect_err("an earlier reader read it");
+                assert!(e.0.contains("derivation is"), "{file} {id}: {e}");
+            }
+        }
+    }
+}
+
+/// standard_history.go finalDisputes: each total is held to 2^53 - 1, a
+/// missing part refuses the card, and the parts are read outcome by outcome,
+/// `_final` before `_provisional`.
+#[test]
+fn standard_history_7_totals_and_missing_parts() {
+    const MAX: i64 = 9_007_199_254_740_991;
+    let outcomes = ["for", "against", "split", "no_finding"];
+    let mut by = Map::new();
+    by.insert("open".into(), 0.into());
+    for o in outcomes {
+        by.insert(format!("{o}_final"), MAX.into());
+        by.insert(format!("{o}_provisional"), MAX.into());
+    }
+    let read = |by: &Map<String, Value>| {
+        let card = serde_json::json!({"derivation": "standard_history/7", "bands": [],
+            "disputes": {"received": {"of": 0, "by_outcome": by}}});
+        standard_history_7_counts(canon::jcs(&canon::from_json(&card).unwrap()).unwrap().as_bytes())
+    };
+    let (_, d) = read(&by).unwrap();
+    assert_eq!((d.decided, d.provisional), (Some(Decided { against: MAX, of: MAX }), MAX));
+
+    for o in outcomes {
+        for part in ["final", "provisional"] {
+            let key = format!("{o}_{part}");
+            let mut less = by.clone();
+            less.remove(&key);
+            let e = read(&less).unwrap_err();
+            assert!(e.0.contains(&format!("by_outcome.{key}:")), "{key}: {e}");
+        }
+    }
+    let mut two = by.clone();
+    two.remove("for_provisional");
+    two.remove("against_final");
+    let e = read(&two).unwrap_err();
+    assert!(e.0.contains("by_outcome.for_provisional:"), "{e}");
+}
+
+/// standard_history_test.go TestStandardHistory7CountsOnlyFinalRulings and
+/// the refusals of TestStandardHistory7Refusals.
+#[test]
+fn standard_history_7_counts_only_final_rulings() {
+    let card = |parts: &[(&str, i64)]| {
+        let mut by = Map::new();
+        for k in ["open", "withdrawn"] {
+            by.insert(k.into(), 0.into());
+        }
+        for o in ["for", "against", "split", "no_finding"] {
+            by.insert(format!("{o}_provisional"), 0.into());
+            by.insert(format!("{o}_final"), 0.into());
+        }
+        for (k, n) in parts {
+            by.insert((*k).into(), (*n).into());
+        }
+        let card = serde_json::json!({"derivation": "standard_history/7", "bands": [],
+            "disputes": {"received": {"of": 0, "by_outcome": by}}});
+        canon::jcs(&canon::from_json(&card).unwrap()).unwrap().into_bytes()
+    };
+    for (parts, against, of, provisional) in [
+        (&[("against_final", 3), ("for_final", 2), ("split_final", 1), ("no_finding_final", 4)][..], 3, 10, 0),
+        (&[("against_provisional", 5), ("for_final", 1)][..], 0, 1, 5),
+        (&[("against_provisional", 2), ("for_provisional", 1), ("split_provisional", 1)][..], 0, 0, 4),
+        (&[("against_final", 1), ("against_provisional", 2), ("for_final", 1), ("for_provisional", 3)][..], 1, 2, 5),
+    ] {
+        let (_, d) = standard_history_7_counts(&card(parts)).unwrap();
+        assert_eq!((d.decided, d.provisional), (Some(Decided { against, of }), provisional), "{parts:?}");
+    }
+    let e = standard_history_7_counts(&card(&[("open", -1)])).unwrap_err();
+    assert!(e.0.contains("by_outcome.open"), "{e}");
+    // A /6 shaped by_outcome (no _final parts) is not a /7 tally.
+    let six = serde_json::json!({"derivation": "standard_history/7", "bands": [],
+        "disputes": {"received": {"of": 2, "by_outcome": {"open": 0, "for": 0, "against": 2, "split": 0, "no_finding": 0}}}});
+    let e = standard_history_7_counts(canon::jcs(&canon::from_json(&six).unwrap()).unwrap().as_bytes()).unwrap_err();
+    assert!(e.0.contains("for_final"), "{e}");
 }

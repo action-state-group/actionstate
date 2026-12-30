@@ -692,6 +692,11 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 		check = evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
 		check.Request.Derivation, check.Detail = derivation, unsupportedProfile(check)
 	}
+	if interop && derivation == evidencebook.DerivationHistoryCard2 {
+		if card, e = s.answersHistoryCard2(ctx, requester, digest); e != nil {
+			return e
+		}
+	}
 	if card || interop && (check.Detail != "" || check.Reason == evidencebook.ReasonRequestMalformed) {
 		return s.respondStandardHistory(c, check, raw, requester, path, signer)
 	}

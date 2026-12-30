@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! The ladder's inputs from a standard_history/1, /3, /5 or /6 card
+//! The ladder's inputs from a standard_history/1, /3 or /5 to /9 card
 //! (go/admission/standard_history.go StandardHistoryCounts, StandardHistory3Counts,
-//! StandardHistory5Counts, StandardHistory6Counts).
+//! StandardHistory5Counts to StandardHistory9Counts).
 
 use serde_json::{Map, Value};
 
@@ -55,6 +55,34 @@ pub fn standard_history_6_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Dis
     counts(artifact, "standard_history/6")
 }
 
+/// standard_history.go StandardHistory7Counts: the same reading of a
+/// standard_history/7 card (AAC spec/standard-history-v0.md §16;
+/// evidencebook#2196), whose received `by_outcome` splits each ruling by
+/// finality (§16.2). Only the four `_final` parts are decided, so a ruling a
+/// challenge can still change is never counted against the holder; the
+/// `_provisional` ones are kept apart in `Disputes::provisional`. A card of
+/// any other derivation, /4 and /6 included, is refused by its derivation, and
+/// the other readers refuse a /7 card the same way.
+pub fn standard_history_7_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Disputes), Error> {
+    counts(artifact, "standard_history/7")
+}
+
+/// standard_history.go StandardHistory8Counts: a standard_history/8 card (AAC
+/// spec/standard-history-v0.md §17; evidencebook#2551) read as a /7 one. The
+/// seller tallies /8 adds are the verifier's card_form and denominator. A card
+/// of any other derivation, /7 included, is refused by its derivation.
+pub fn standard_history_8_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Disputes), Error> {
+    counts(artifact, "standard_history/8")
+}
+
+/// standard_history.go StandardHistory9Counts: a standard_history/9 card
+/// (spec/standard-history-v0.md §18) read as a /8 one. What /9 adds is the
+/// verifier's card_form and denominator. A card of any other derivation, /8
+/// included, is refused by its derivation.
+pub fn standard_history_9_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Disputes), Error> {
+    counts(artifact, "standard_history/9")
+}
+
 fn counts(artifact: &[u8], token: &str) -> Result<(Vec<BandCount>, Disputes), Error> {
     let name = format!("{token} card");
     // The artifact must be the JCS of the card (AAC standard-history-v0 §3),
@@ -102,32 +130,65 @@ fn counts(artifact: &[u8], token: &str) -> Result<(Vec<BandCount>, Disputes), Er
         .get("by_outcome")
         .and_then(Value::as_object)
         .ok_or_else(|| Error(format!("{name}: disputes.received.by_outcome must be an object")))?;
-    let mut outcome = [0i64; 5];
-    for (i, k) in ["open", "for", "against", "split", "no_finding"].iter().enumerate() {
-        outcome[i] =
-            count(by_outcome, k).map_err(|e| Error(format!("{name}: disputes.received.by_outcome.{k}: {e}")))?;
-    }
-    // standard_history.go: each count is at most 2^53 - 1, and the sum is
-    // held to it as every card integer is.
-    let decided = (outcome[1] + outcome[2] + outcome[3] + outcome[4]).min(canon::MAX_SAFE_INTEGER);
-    let raised = raised_claims(card.get("disputes").and_then(|d| d.get("raised")));
-    Ok((out, Disputes { open: outcome[0], of, decided: Some(Decided { against: outcome[2], of: decided }), raised }))
+    let finality = matches!(token, "standard_history/7" | "standard_history/8" | "standard_history/9");
+    let mut disputes = if finality {
+        final_disputes(&name, by_outcome)?
+    } else {
+        let mut outcome = [0i64; 5];
+        for (i, k) in ["open", "for", "against", "split", "no_finding"].iter().enumerate() {
+            outcome[i] = outcome_count(&name, by_outcome, k)?;
+        }
+        // standard_history.go: each count is at most 2^53 - 1, and the sum is
+        // held to it as every card integer is.
+        let decided = (outcome[1] + outcome[2] + outcome[3] + outcome[4]).min(canon::MAX_SAFE_INTEGER);
+        Disputes { open: outcome[0], decided: Some(Decided { against: outcome[2], of: decided }), ..Default::default() }
+    };
+    disputes.of = of;
+    disputes.raised = raised_claims(card.get("disputes").and_then(|d| d.get("raised")), finality);
+    Ok((out, disputes))
 }
 
-/// standard_history.go raisedClaims without finality (Rust reads no /7 card):
-/// None when any part of the raised tally does not read, so a card read before
-/// this tally was is still read.
-fn raised_claims(raw: Option<&Value>) -> Option<Raised> {
+fn outcome_count(name: &str, by_outcome: &Map<String, Value>, k: &str) -> Result<i64, Error> {
+    count(by_outcome, k).map_err(|e| Error(format!("{name}: disputes.received.by_outcome.{k}: {e}")))
+}
+
+/// standard_history.go finalDisputes: a /7, /8 or /9 card's received
+/// by_outcome (§16.2), without `of`, which the caller sets.
+fn final_disputes(name: &str, by_outcome: &Map<String, Value>) -> Result<Disputes, Error> {
+    let open = outcome_count(name, by_outcome, "open")?;
+    let (mut decided, mut provisional, mut against) = (0i64, 0i64, 0i64);
+    for k in ["for", "against", "split", "no_finding"] {
+        let f = outcome_count(name, by_outcome, &format!("{k}_final"))?;
+        decided += f;
+        provisional += outcome_count(name, by_outcome, &format!("{k}_provisional"))?;
+        if k == "against" {
+            against = f;
+        }
+    }
+    Ok(Disputes {
+        open,
+        provisional: provisional.min(canon::MAX_SAFE_INTEGER),
+        decided: Some(Decided { against, of: decided.min(canon::MAX_SAFE_INTEGER) }),
+        ..Default::default()
+    })
+}
+
+/// standard_history.go raisedClaims: None when any part of the raised tally
+/// does not read, so a card read before this tally was is still read.
+/// `finality` is a /7 or later card's, whose rulings count only in their
+/// `_final` parts.
+fn raised_claims(raw: Option<&Value>, finality: bool) -> Option<Raised> {
     let r = raw?.as_object()?;
     let by_outcome = r.get("by_outcome")?.as_object()?;
     let read = |k: &str| count(by_outcome, k).ok();
+    let ruled = |k: &str| if finality { read(&format!("{k}_final")) } else { read(k) };
     Some(Raised {
         of: count(r, "of").ok()?,
         open: read("open")?,
-        for_holder: read("for")?,
-        against: read("against")?,
-        split: read("split")?,
-        no_finding: read("no_finding")?,
+        for_holder: ruled("for")?,
+        against: ruled("against")?,
+        split: ruled("split")?,
+        no_finding: ruled("no_finding")?,
         withdrawn: read("withdrawn")?,
     })
 }
@@ -172,7 +233,7 @@ mod tests {
         )
         .unwrap();
         let want = Raised { of: 9, open: 2, for_holder: 1, against: 5, withdrawn: 1, ..Default::default() };
-        assert_eq!(raised_claims(Some(&v)), Some(want));
+        assert_eq!(raised_claims(Some(&v), false), Some(want));
         for bad in [
             "null",
             r#"{"of":1}"#,
@@ -180,8 +241,14 @@ mod tests {
             r#"{"of":1,"by_outcome":{"open":-1,"for":0,"against":0,"split":0,"no_finding":0,"withdrawn":0}}"#,
         ] {
             let v: Value = serde_json::from_str(bad).unwrap();
-            assert_eq!(raised_claims(Some(&v)), None, "{bad}");
+            assert_eq!(raised_claims(Some(&v), false), None, "{bad}");
         }
-        assert_eq!(raised_claims(None), None);
+        assert_eq!(raised_claims(None, false), None);
+        let v: Value = serde_json::from_str(
+            r#"{"of":9,"by_outcome":{"open":2,"for_final":1,"for_provisional":1,"against_final":3,"against_provisional":2,"split_final":0,"split_provisional":0,"no_finding_final":0,"no_finding_provisional":0,"withdrawn":0}}"#,
+        )
+        .unwrap();
+        let want = Raised { of: 9, open: 2, for_holder: 1, against: 3, ..Default::default() };
+        assert_eq!(raised_claims(Some(&v), true), Some(want));
     }
 }

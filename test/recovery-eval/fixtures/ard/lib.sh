@@ -45,9 +45,9 @@ generate() {
   mkdir -p "$dest"
   ( ard_env
     export ARD_HOME="$dest/ard" ARD_STAGE_PORT="${EB_ARD_PORT:-47690}"
-    cd "$EB_ARD_DIR" && "$VENV/bin/python" demo.py seed --home "$ARD_HOME" >"$dest/seed.log" 2>&1 || { tail -5 "$dest/seed.log" >&2; exit 1; }
-    "$VENV/bin/python" "$HERE/gen.py" bought >"$dest/gen.log" 2>&1 || { tail -8 "$dest/gen.log" >&2; exit 1; }
-    "$VENV/bin/python" "$HERE/gen.py" paying >"$dest/pay.log" 2>&1 || { tail -8 "$dest/pay.log" >&2; exit 1; }
+    cd "$EB_ARD_DIR" && "$VENV/bin/python" demo.py seed --home "$ARD_HOME" >"$dest/seed.log" 2>&1 || { tail -40 "$dest/seed.log" >&2; exit 1; }
+    "$VENV/bin/python" "$HERE/gen.py" bought >"$dest/gen.log" 2>&1 || { tail -60 "$dest/gen.log" >&2; exit 1; }
+    "$VENV/bin/python" "$HERE/gen.py" paying >"$dest/pay.log" 2>&1 || { tail -60 "$dest/pay.log" >&2; exit 1; }
     sed -n 's/^DEAL_ID=\([^ ]*\) SELLER=.*/\1/p' "$dest/gen.log" >"$dest/deal.id" )
   [ -s "$dest/deal.id" ] || fail "the generator made no deal (see $dest/gen.log)"
 }

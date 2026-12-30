@@ -166,14 +166,14 @@ def test_open_windows_hosted_refuses_without_mayas_profile_or_on_a_different_bui
     monkeypatch.setattr(ow.envhelp, "message", lambda *a, **k: None)
     monkeypatch.setattr(ow, "launch_goose", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Goose does not start")))
     monkeypatch.setattr(ow.reset, "goose_running", lambda: False)
-    assert ow.main(["--rail", "fake", "--hosted"]) == 2
+    assert ow.main(["--hosted"]) == 2
     out = capsys.readouterr()
     assert out.err.strip() == "no profile for Maya yet: run `python demo.py seed --hosted` first" and "Opening" not in out.out
     import party
     assert not any(tmp_path.iterdir())  # the refusal made no folder (the hand run of PR 681 found maya/ and goose-* left)
     monkeypatch.setattr(party, "profile_exists", lambda home, name: True)
     _hosted_dns(monkeypatch, {"alder": "b" * 40, "kestrel": "b" * 40})
-    assert ow.main(["--rail", "fake", "--hosted"]) == 2
+    assert ow.main(["--hosted"]) == 2
     assert capsys.readouterr().err.startswith("The hosted demo sellers run the deal software built from evidencebook bbbbbbb")
 
 

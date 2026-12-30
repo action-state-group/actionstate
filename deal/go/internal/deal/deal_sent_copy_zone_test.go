@@ -27,11 +27,7 @@ func TestSentCopyPagePrintsTheSendersTimes(t *testing.T) {
 	bundle, err := cli.DecodeBundleJSON(raw)
 	require.NoError(t, err)
 
-	text := func(zone string, shared bool) string {
-		page, err := dealReportHTML(t.Context(), bundle, nil, nil, dealVerifyCommand(""), shared)
-		require.NoError(t, err)
-		path := filepath.Join(t.TempDir(), "page.html")
-		require.NoError(t, os.WriteFile(path, []byte(page), 0o600))
+	textAt := func(zone, path string) string {
 		chrome := startHeadlessChromeIn(t, binary, zone)
 		opened := chrome.open(t, "file://"+path, presentationViews[1])
 		var got string
@@ -39,13 +35,21 @@ func TestSentCopyPagePrintsTheSendersTimes(t *testing.T) {
 		return got
 	}
 
-	sentUTC, sentTokyo := text("UTC", true), text("Asia/Tokyo", true)
+	page, err := dealReportHTML(t.Context(), bundle, nil, nil, dealVerifyCommand(""), true)
+	require.NoError(t, err)
+	sent := filepath.Join(t.TempDir(), "sent.html")
+	require.NoError(t, os.WriteFile(sent, []byte(page), 0o600))
+	sentUTC, sentTokyo := textAt("UTC", sent), textAt("Asia/Tokyo", sent)
 	require.NotEmpty(t, sentUTC)
 	assert.Equal(t, sentUTC, sentTokyo, "a sent copy prints the same times in every reader's zone")
 
-	// Guard: without the flag the same page does differ by zone, so the
-	// comparison above can tell the two apart.
-	assert.NotEqual(t, text("UTC", false), text("Asia/Tokyo", false), "an own copy prints the reader's zone")
+	// Guard: the holder's own copy does differ by zone, so the comparison above
+	// can tell the two apart. The fixture above cannot serve: since the 0.52.0
+	// viewer a counterparty's copy says UTC from its own audience, flag or not.
+	dealFixture(t)
+	own := filepath.Join(t.TempDir(), "own.html")
+	dealRun(t, "report", "--deal", retailDeal(t), "--html", own)
+	assert.NotEqual(t, textAt("UTC", own), textAt("Asia/Tokyo", own), "an own copy prints the reader's zone")
 }
 
 // A History is sent to someone else, so its page is told it is a shared copy

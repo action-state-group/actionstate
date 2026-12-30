@@ -81,6 +81,9 @@ func (s *Store) Offer(ctx context.Context, body xdealv1.ProposeBody, request str
 		// A run that stopped: its record is fixed, whatever the clock says now.
 		dealID, payload, digest, resumed = op.dealID, op.payload, op.recordDigest, true
 	} else {
+		if err = checkDeliveryRows(body.TermsRows.Rows); err != nil {
+			return Sent{}, err
+		}
 		if dealID, err = s.newDealID(); err != nil {
 			return Sent{}, err
 		}
@@ -358,7 +361,9 @@ type Agreement struct {
 // offer of the holder's whose To is null is agreed to by the holder alone, at
 // once. cad is the shelf's cadence: the agreement is stamped once, right
 // after it is sealed, and an agreement already sealed is returned again with
-// the newest proof that covers it, never sealed twice.
+// the newest proof that covers it, never sealed twice. An agreement to another
+// offer than offerDigest, of the same deal id, is refused
+// (CodeAgreeOtherOffer).
 func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDigest string, opts AgreeOptions) (Agreement, error) {
 	offer, err := s.HeldOffer(ctx, offerDigest)
 	if err != nil {
@@ -392,6 +397,9 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 	}
 	if d.OwnAgreementID != "" {
 		if _, err := s.cfg.DB.ExecContext(ctx, `UPDATE deal_versions SET state='agreed' WHERE deal_id=? AND state='agreeing'`, dealID); err != nil {
+			return Agreement{}, err
+		}
+		if err := s.citesOffer(ctx, d, offerDigest); err != nil {
 			return Agreement{}, err
 		}
 		return s.agreement(ctx, cad, d)
@@ -473,6 +481,9 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 	if _, err := s.cfg.DB.ExecContext(ctx, `INSERT INTO deal_v1 (deal_id, side, role, offer_digest, counterparty_key, counterparty_agreement, own_agreement_id, own_agreement_digest) VALUES (?, ?, ?, ?, '', '', '', '') ON CONFLICT(deal_id) DO NOTHING`, dealID, side, role, offerDigest); err != nil {
 		return Agreement{}, err
 	}
+	if s.agreeRaces != nil {
+		s.agreeRaces()
+	}
 	if _, err := s.cfg.DB.ExecContext(ctx, `UPDATE deal_v1 SET side=?, role=?, counterparty_key=? WHERE deal_id=?`, side, role, cptyKey, dealID); err != nil {
 		return Agreement{}, err
 	}
@@ -484,13 +495,61 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 		}
 		return nil
 	}
-	if _, err := s.SealInBook(ctx, dealID, BookRecord{Body: body, Seen: heldAcceptor, Validate: validate}); err != nil {
-		return Agreement{}, err
+	if _, sealErr := s.SealInBook(ctx, dealID, BookRecord{Body: body, Seen: heldAcceptor, Validate: validate}); sealErr != nil {
+		// Another call may have sealed the deal's agreement first, to another
+		// offer: then this one is refused as a later call would be.
+		if d, err = s.Repair(ctx, dealID); err != nil || d == nil || d.OwnAgreementID == "" {
+			return Agreement{}, errors.Join(sealErr, err)
+		}
+		if err := s.citesOffer(ctx, d, offerDigest); err != nil {
+			return Agreement{}, err
+		}
+		return Agreement{}, sealErr
 	}
 	if d, err = s.Deal(ctx, dealID); err != nil {
 		return Agreement{}, err
 	}
 	return s.agreement(ctx, cad, d)
+}
+
+// citesOffer refuses when the sealed agreement of d cites another offer than
+// offerDigest: the offerer mints the deal id, so a second offer can carry it.
+func (s *Store) citesOffer(ctx context.Context, d *Deal, offerDigest string) error {
+	agreed, err := s.agreedOffer(ctx, d.OwnLogID, d.OwnAgreementID, d.OwnAgreementDigest)
+	if err != nil {
+		return err
+	}
+	if agreed != offerDigest {
+		return codedConflict(CodeAgreeOtherOffer, "deal "+d.DealID+" is already agreed, on the offer "+agreed+", not on the offer "+offerDigest, d.DealID, agreed, offerDigest)
+	}
+	return nil
+}
+
+// agreedOffer is the record digest of the offer cited by the agreement held
+// at recordID of the deal book logID. It is read from the record.
+func (s *Store) agreedOffer(ctx context.Context, logID, recordID, digest string) (string, error) {
+	book, err := s.cfg.Shelf.Open(ctx, logID)
+	if err != nil {
+		return "", err
+	}
+	payload, err := book.ResolvePayload(ctx, recordID, digest)
+	if err != nil {
+		return "", err
+	}
+	rec, err := xdealv1.Decode(payload)
+	if err != nil {
+		return "", err
+	}
+	return citedOffer(rec)
+}
+
+// citedOffer is the offer an agreement record cites.
+func citedOffer(rec xdealv1.Record) (string, error) {
+	ag, ok := agreeOf(rec)
+	if !ok || ag.Offer.Digest == "" {
+		return "", conflictf("the deal's agreement record cites no offer")
+	}
+	return ag.Offer.Digest, nil
 }
 
 // agreement is the holder's sealed agreement with its stamp proof, taken

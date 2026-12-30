@@ -93,7 +93,7 @@ jobs:
   deploy:
     needs: resolve
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     environment: hosted-sellers
     permissions:
       contents: read
@@ -241,3 +241,22 @@ jobs:
             python3 examples/ard/hosted/signed_check.py "$url"
             echo "$s ok: $url" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+      # From outside, as a new buyer (actionstate#4161): the released buyer in the image asks each seller by its public name and its retail
+      # rules decide. A step of its own, so a refusal turns the run red and takes no seller off: the cure may be a file on another site
+      # (the shop's key file). A card's receipt comes with the seller's first checkpoint after the deploy, so it is asked once more
+      # (each answer is a record in the seller's journal, so no oftener).
+      - name: A new buyer's retail rules admit each seller
+        run: |
+          set -euo pipefail
+          [ -f examples/ard/hosted/buyer_check.py ] || { echo "$DEMO_SHA is older than this check: not run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          urls=()
+          for s in $SELLERS; do urls+=("https://$s-svc.yzhang.io"); done
+          for try in 1 2; do
+            code=0
+            out=$(timeout 300 docker run --rm --entrypoint python "$DIGEST" hosted/buyer_check.py "${urls[@]}" 2>&1) || code=$?
+            printf '%s\n' "$out"
+            [ "$code" != 0 ] || break
+            [ "$try" = 2 ] || sleep 60
+          done
+          printf '%s\n' "$out" >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

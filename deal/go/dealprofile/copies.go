@@ -122,11 +122,11 @@ func underRule12(docs []obj) bool {
 	return intent["party_role"] == "seller" && intent["ordered_representations"] != nil
 }
 
-func claimCarriesVerdict(body obj) bool {
+func claimCarriesVerdict(body obj) bool { //nolint:antislop // copies_test.go calls it with this signature; a null verdict member counts as carried
 	return has(body, "authority_basis") || has(body, "unchecked")
 }
 
-func counterpartyWithholds(rec obj) bool {
+func counterpartyWithholds(rec obj) bool { //nolint:antislop // the chain rules read a record as received: any JSON value, unknown members kept, absent told from null
 	b, body := block(rec), mp(rec["body"])
 	if b["typed"] == TypeActionApproval {
 		a := body["authority"]

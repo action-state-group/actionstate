@@ -614,7 +614,7 @@ func TestQualifiersAndAnX402Refund(t *testing.T) {
 }
 
 // The rules history reconciles every v1 deal first: a failed leg sealed before
-// its send closed stops counting, and a deal that cannot be reconciled marks
+// its send closed is read as failed, which still counts (actionstate#3587), and a deal that cannot be reconciled marks
 // the history incomplete instead of failing it.
 func TestTheRulesHistoryReconcilesEveryDeal(t *testing.T) {
 	h, check := buyerChecked(t, v1LnHash)
@@ -627,7 +627,7 @@ func TestTheRulesHistoryReconcilesEveryDeal(t *testing.T) {
 		assert.True(t, scope.Complete)
 		raw, err := json.Marshal(history)
 		require.NoError(t, err)
-		assert.NotContains(t, string(raw), `"amount_minor":4500`, "the failed payment no longer counts")
+		assert.Contains(t, string(raw), `"amount_minor":4500`, "the failed payment still counts")
 		_, err = s.db.ExecContext(t.Context(), `DELETE FROM deal_v1_sends WHERE deal_id=?`, h.dealID)
 		require.NoError(t, err)
 		_, scope, err = s.rulesHistory(t.Context())

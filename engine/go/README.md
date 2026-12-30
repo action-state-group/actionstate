@@ -99,7 +99,7 @@ and the loader's refusal as one line on stderr, so a pack author or tool learns 
 evaluator accepts a pack without a copy of the loader. Its tests run the loader's whole refusal
 corpus (`vectors/engine/admission/v0/refusals.json`) through it. It reads only the compiled
 pack: an admission `pack-source.yaml` is compiled by `capsule-engine pack compile` (below). A live
-(guard) pack is validated by the Python package's `capsule-engine packs validate --pack DIR` (pip
+(guard) pack is validated by the Python package's `capsule-engine-py packs validate --pack DIR` (pip
 `capsule-engine`), because the live loader is Python's; its `definition_digest` is the SHA-256 over
 the canonical definition, not over the file's bytes. On every command
 here a refusal is one line: line breaks in an error read `; `, and other control characters are

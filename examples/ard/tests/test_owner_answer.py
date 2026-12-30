@@ -93,6 +93,16 @@ def test_the_answer_opens_as_a_page(shop, monkeypatch, answer, sentence):
     assert "<button" not in page and "<script" not in page
 
 
+@pytest.mark.parametrize("opened", [True, False])
+def test_a_page_that_was_not_opened_is_said_with_its_path(shop, monkeypatch, opened):
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
+    monkeypatch.setattr(ds.screens, "local_time", lambda iso: iso)
+    monkeypatch.setattr(pages, "write", lambda name, kind, page: "/pages/answer.html")
+    monkeypatch.setattr(pages, "open_page", lambda path: opened)
+    out = ds.ard_seller_watch()
+    assert ("/pages/answer.html" in out) is not opened
+
+
 def test_a_page_that_cannot_be_written_stops_nothing(shop, monkeypatch):
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     monkeypatch.setattr(ds.screens, "local_time", lambda iso: iso)
@@ -102,6 +112,31 @@ def test_a_page_that_cannot_be_written_stops_nothing(shop, monkeypatch):
 
     monkeypatch.setattr(pages, "write", full)
     assert APPROVED in ds.ard_seller_watch()
+
+
+@pytest.mark.parametrize("failing", ["seal_terms", "claim_answer", "owner_answer"])
+def test_an_answer_that_fails_part_way_still_opens_a_page(shop, monkeypatch, failing):
+    def broken(*a):
+        raise RuntimeError("the file could not be handed over")
+
+    monkeypatch.setattr(shop.b, "claims", lambda: [{"deal_id": "deal-0123456789", "buyer": ds.BUYER}], raising=False)
+    monkeypatch.setattr(shop.b, "owner_questions", lambda: [{"counter": "c1"}], raising=False)
+    monkeypatch.setattr(shop.b, "claim_answer", lambda *a: None, raising=False)
+    monkeypatch.setattr(ds.az, "seal_terms", broken) if failing == "seal_terms" else \
+        monkeypatch.setattr(shop.b, failing, broken, raising=False)
+    monkeypatch.setattr(ds, "_approval_asked", failing != "seal_terms")
+    if failing == "claim_answer":
+        monkeypatch.setattr(shop.b, "owner_questions", lambda: [], raising=False)
+    elif failing == "owner_answer":
+        monkeypatch.setattr(shop.b, "claims", lambda: [], raising=False)
+    monkeypatch.setattr(ds, "_claim_dialog", lambda c: ("Warranty claim", "Accept?"))
+    monkeypatch.setattr(ds, "_owner_dialog", lambda q: ("A counter", "Yes?"))
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
+    shown = []
+    monkeypatch.setattr(ds, "_answer_page", lambda agent, said: shown.append(said))
+    out = ds.ard_seller_watch()  # the tool answers with the failure, not with a success sentence
+    assert "could not be handed over" in out, out
+    assert shown == [ds.ANSWER_NOT_FINISHED]
 
 
 @pytest.mark.parametrize("answer", ["yes", ds.NO])

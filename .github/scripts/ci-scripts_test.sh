@@ -220,7 +220,8 @@ plan_of() { # paths...
   local ch
   ch=$(mktemp)
   printf '%s\n' "$@" > "$ch"
-  PRE_PUSH_CHANGED=$ch ASG_GATE_CPUS=2 bash "$here/../../scripts/pre-push.sh" --plan
+  PRE_PUSH_CHANGED=$ch ASG_GATE_CPUS=2 env -u LEAK_LINT_TERMS -u LEAK_LINT_TERMS_FILE \
+    bash "$here/../../scripts/pre-push.sh" --plan
   local st=$?
   rm -f "$ch"
   return "$st"
@@ -256,7 +257,7 @@ rs='rust vocabulary|rust fmt|rust clippy|rust tests'
 # own files changed (the fragment) runs after the script one only because both are a step's own.
 ff=$(mktemp -d)
 mkdir -p "$ff/scripts" "$ff/.github/scripts" "$ff/changelog.d"
-cp "$here/../../scripts/pre-push.sh" "$ff/scripts/"
+cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/go-test-reads.py" "$ff/scripts/"
 printf 'true\n' > "$ff/.github/scripts/race-packages.sh"
 printf 'echo "test a::b ... FAILED"; echo "not ok stub-test"; exit 1\n' > "$ff/.github/scripts/ci-scripts_test.sh"
 printf 'print("fragments ran")\n' > "$ff/.github/changelog_fragments.py"
@@ -278,6 +279,52 @@ prepush_stop() { # description, fragment step runs (0 or 1), pre-push.sh argumen
 prepush_stop "pre-push: a failed step stops the run and its tests are named last" 0
 prepush_stop "pre-push: --keep-going runs the steps after a failed one" 1 --keep-going
 rm -rf "$ff"
+# The word check (actionstate#3872), with made-up words only: the whole script on a small repository.
+wc=$(mktemp -d)
+mkdir -p "$wc/repo/scripts" "$wc/repo/.github" "$wc/repo/docs"
+cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/go-test-reads.py" "$here/../../scripts/run-tmp.py" "$wc/repo/scripts/"
+cp "$here/../leak_lint.py" "$here/../leak_lint_push.py" "$wc/repo/.github/"
+mkdir -p "$wc/repo/.github/scripts"
+printf 'true\n' > "$wc/repo/.github/scripts/race-packages.sh"
+printf '{"made-up":["zzplanted"]}\n' > "$wc/terms.json"
+wc_git() { git -C "$wc/repo" -c user.name=t -c user.email=t@t "$@"; }
+(cd "$wc/repo" && git init -q && git config gc.auto 0 && git config maintenance.auto false) &&
+  wc_git add . && wc_git commit -qm base && wc_git update-ref refs/remotes/origin/main HEAD
+wc_case() { # description, exit status, a fixed line the output holds, environment assignments...
+  local what=$1 want=$2 line=$3 st=0 out
+  shift 3
+  out=$(cd "$wc/repo" && env -u ASG_CHECK_BASE -u PRE_PUSH_CHANGED -u LEAK_LINT_TERMS -u LEAK_LINT_TERMS_FILE "$@" \
+    bash scripts/pre-push.sh 2>&1) || st=$?
+  if [[ $st == "$want" ]] && grep -qF -- "$line" <<< "$out" && ! grep -q zzplanted <<< "$out"; then
+    printf 'ok   %s\n' "$what"
+  else
+    printf 'FAIL %s: exit %s\n%s\n' "$what" "$st" "$out"
+    fails=$((fails + 1))
+  fi
+}
+printf 'plain\n' > "$wc/repo/docs/a.md" && wc_git add . && wc_git commit -qm change
+wc_case "pre-push word check: without a list it says it did not run, and passes" 0 'word check not run: no list on this machine'
+wc_case "pre-push word check: a list file outside the repository, nothing found" 0 'word check' LEAK_LINT_TERMS_FILE="$wc/terms.json"
+printf 'plain\nzzplanted here\n' > "$wc/repo/docs/a.md" && wc_git commit -qam change
+wc_case "pre-push word check: a planted word in the tree fails, by file and line" 1 'FAIL word check: docs/a.md:2' \
+  LEAK_LINT_TERMS_FILE="$wc/terms.json"
+printf 'plain\n' > "$wc/repo/docs/a.md" && wc_git commit -qam 'remove zzplanted'
+wc_case "pre-push word check: a word a later commit removed is still found in the pushed lines" 1 ' docs/a.md:2' \
+  LEAK_LINT_TERMS="$(cat "$wc/terms.json")"
+wc_case "pre-push word check: and in a commit message" 1 'message:1' LEAK_LINT_TERMS_FILE="$wc/terms.json"
+wc_git update-ref refs/remotes/origin/main HEAD && echo x > "$wc/repo/docs/zzplanted.bin" && wc_git add . &&
+  wc_git commit -qm change
+wc_case "pre-push word check: a listed word in a file path is not printed" 1 "a changed file's path" \
+  LEAK_LINT_TERMS_FILE="$wc/terms.json"
+wc_git update-ref refs/remotes/origin/main HEAD && printf '*.html -diff\n' > "$wc/repo/.gitattributes" &&
+  printf 'zzplanted\n' > "$wc/repo/docs/h.html" && wc_git add . && wc_git commit -qm change &&
+  printf 'plain\n' > "$wc/repo/docs/h.html" && wc_git commit -qam change
+wc_case "pre-push word check: a file git is told not to diff is still read" 1 ' docs/h.html:1' \
+  LEAK_LINT_TERMS_FILE="$wc/terms.json"
+cp "$wc/terms.json" "$wc/repo/terms.json" && wc_git add . && wc_git commit -qm change
+wc_case "pre-push word check: a list file inside the repository is refused" 1 'outside the repository' \
+  LEAK_LINT_TERMS_FILE="$wc/repo/terms.json"
+rm -rf "$wc"
 prepush_plan "pre-push: the judge module's own checks run before what its change only reaches" \
   'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check' judge/go/x.go
 prepush_plan "pre-push: the judge schemas check, which a Go change does not make its own, stays behind the fragment" \
@@ -286,11 +333,18 @@ prepush_plan "pre-push: the judge schemas check, which a Go change does not make
 prepush_plan "pre-push: a deal change runs the module checks, internal/deal and its browser tests" \
   "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
-  "deal browser tests" plugin/go/testdata/presentation/1-x/snapshot.json
+  "$dc|$bc|report tests|internal/deal 1/1|deal browser tests" plugin/go/testdata/presentation/1-x/snapshot.json
 prepush_plan "pre-push: a change to a package internal/deal imports runs its plain pass once, no browser or cmd step (actionstate#3262)" \
   "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a schema internal/deal reaches through an imported package runs it (actionstate#3262)" \
   "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
+# A test that reads another module's file by a relative path selects its package (actionstate#3933).
+check_plan "pre-push: an engine golden file internal/deal reads runs it (actionstate#3933)" 'internal/deal 1/1' \
+  engine/go/guard/testdata/emit/golden/booking-55880.out.json
+check_plan "pre-push: a skills file internal/deal reads runs it (actionstate#3933)" 'internal/deal 1/1' skills/deal/SKILL.md
+prepush_plan "pre-push: a file no Go test reads selects no Go package (actionstate#3933)" "" README.md
+check_plan "pre-push: a path a test passes to a helper piece by piece runs it (actionstate#3933)" \
+  'interop go test: cd test/interop && go test -count=1 ./answer ./personal-history' docs/THIRD-PARTY-VERIFIER.md
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
   "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
 prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests|library versions agree|release-set drift tests" plugin/go/go.mod
@@ -345,8 +399,8 @@ prepush_plan "pre-push: VECTORS.md alone runs the vector index check" "vector in
 prepush_plan "pre-push: the vector index script alone runs the vector index check" "vector index|CI scripts tests" scripts/check_vector_index.py
 prepush_plan "pre-push: the vector index tests alone run the vector index check" "vector index|CI scripts tests" scripts/test_check_vector_index.py
 prepush_plan "pre-push: a moved set's TS test file runs the TS tests" "TS tests" ts/test/card-registration-vectors.test.ts
-prepush_plan "pre-push: a moved set's corpus a TS test reads runs the TS tests and the vector index check" "AAC vectors|vector index|TS tests" testdata/card-registration-v0/vectors.json
-prepush_plan "pre-push: the standard-history-v0 corpus no TS test reads does not run the TS tests (capsule-viewer's checker covers it)" "AAC vectors|vector index" testdata/standard-history-v0/vectors-6.json
+prepush_plan "pre-push: a moved set's corpus a TS test reads runs the TS tests and the vector index check" "$bc|report tests|AAC vectors|vector index|TS tests" testdata/card-registration-v0/vectors.json
+prepush_plan "pre-push: the standard-history-v0 corpus no TS test reads does not run the TS tests (capsule-viewer's checker covers it)" "$bc|$ic|report tests|internal/plugin tests|AAC vectors|vector index" testdata/standard-history-v0/vectors-6.json
 prepush_plan "pre-push: the display terms spec runs the spec terms check" "spec terms" spec/verification-display-v0.md
 prepush_plan "pre-push: a judge schema fixture runs the judge schema check and the vector index check" \
   "AAC vectors|vector index|judge schemas" testdata/judge/x.json
@@ -355,7 +409,7 @@ prepush_plan "pre-push: another spec does not run the spec terms check" "" spec/
 prepush_plan "pre-push: a judge schema file runs the judge schema check" "judge schemas" schemas/judge/x.schema.json
 prepush_plan "pre-push: the judge schema checker alone runs only its check" "judge schemas" schemas/check_judge_record_examples.py
 prepush_plan "pre-push: the judge types alone run the judge schema check" "judge schemas" schemas/_judge_types.py
-prepush_plan "pre-push: a vendored schema runs the judge schema check" "judge schemas" schemas/vendor/epistemic-types.json
+check_plan "pre-push: a vendored schema runs the judge schema check" "judge schemas" schemas/vendor/epistemic-types.json
 prepush_plan "pre-push: an unrelated doc runs none of the three" "" docs/GUIDE.md
 # A list longer than a pipe's buffer, the matching paths first: no step is lost.
 many=()
@@ -478,7 +532,7 @@ pp=$(mktemp -d)
   set -e
   r=$pp/repo
   mkdir -p "$r/test/interop/verify" "$r/scripts" "$r/.github/scripts" "$r/plugin/go/scripts" "$r/plugin/go/cmd" "$r/deal/go/internal/deal" "$r/deal/go/cmd" "$r/report/go/internal/book" "$r/report/go/cmd"
-  cp "$here/../../scripts/pre-push.sh" "$r/scripts/"
+  cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/go-test-reads.py" "$r/scripts/"
   cp "$here/../../scripts/find-chrome.sh" "$r/scripts/"
   cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$here/helper-tests-changed.sh" "$r/.github/scripts/"
   cp "$here/../../plugin/go/scripts/test.sh" "$r/plugin/go/scripts/"
@@ -1451,8 +1505,8 @@ if queued_run "queued: a failed package listing fails the pass" 1 "$qmod/rec6" C
   printf 'ok   queued: a failed package listing fails the pass\n'
 fi
 rm -rf "$qgo"
-# The race pass leaves only modernc.org packages uninstrumented: a race planted
-# in the module's own code still fails it, queued and as one go test run.
+# The race pass leaves only SQLite's translated C code uninstrumented: a race
+# planted in the module's own code still fails it, queued and as one go test run.
 cat > "$qmod/a/race_test.go" <<'GO'
 package a
 
@@ -1479,6 +1533,35 @@ for jobs in 2 ""; do
   fi
 done
 rm "$qmod/a/race_test.go"
+# The same race in stand-ins for the SQLite packages: the driver
+# (modernc.org/sqlite, which uses sync.Map) is instrumented, so it is reported;
+# the translated C code (modernc.org/sqlite/lib, modernc.org/libc) is not.
+# An uninstrumented driver makes the detector report races that are not there
+# (capsule-evidence#1534).
+cp "$qmod/go.mod" "$qroot/go.mod.kept"
+mkdir -p "$qmod/sq" "$qmod/modernc/sqlite/lib" "$qmod/modernc/libc"
+for m in sqlite libc; do
+  printf 'module modernc.org/%s\n\ngo 1.21\n' "$m" > "$qmod/modernc/$m/go.mod"
+  printf '\nrequire modernc.org/%s v1.0.0\n\nreplace modernc.org/%s => ./modernc/%s\n' "$m" "$m" "$m" >> "$qmod/go.mod"
+done
+for p in sqlite sqlite/lib libc; do
+  printf 'package %s\n\nfunc Race() int {\n\tn := 0\n\tdone := make(chan bool)\n\tgo func() { n++; done <- true }()\n\tn++\n\t<-done\n\treturn n\n}\n' \
+    "${p##*/}" > "$qmod/modernc/$p/race.go"
+done
+for c in "sqlite 1" "sqlite/lib 0" "libc 0"; do
+  p=${c% *} want_race=${c#* }
+  printf 'package sq\n\nimport (\n\t"testing"\n\n\tdep "modernc.org/%s"\n)\n\nfunc TestDep(t *testing.T) { dep.Race() }\n' "$p" > "$qmod/sq/sq_test.go"
+  if queued_run "race pass: modernc.org/$p" "$want_race" "$qmod/rec-dep" CAPSULE_TEST_PASS=race CAPSULE_TEST_JOBS=1 CAPSULE_TEST_PKGS=./sq; then
+    if (($(grep -c 'WARNING: DATA RACE' "$qmod/rec-dep.out") == want_race)) && grep -q '1 of 1 tests reported a result' "$qmod/rec-dep.out"; then
+      printf 'ok   race pass: a race in modernc.org/%s is %s\n' "$p" "$( ((want_race)) && echo reported || echo 'left out')"
+    else
+      printf 'FAIL race pass: modernc.org/%s, want %s race reports\n%s\n' "$p" "$want_race" "$(tail -20 "$qmod/rec-dep.out")"
+      fails=$((fails + 1))
+    fi
+  fi
+done
+rm -r "$qmod/sq" "$qmod/modernc"
+mv "$qroot/go.mod.kept" "$qmod/go.mod"
 qtmp=$(mktemp -d)
 printf 'package c\n\nfunc C() { undefined() }\n' > "$qmod/c/c.go"
 if queued_run "queued: a package without tests still builds" 1 "$qmod/rec4" CAPSULE_TEST_JOBS=2 TMPDIR="$qtmp"; then

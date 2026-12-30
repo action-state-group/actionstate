@@ -356,6 +356,12 @@ const (
 	accountMinDigits = 4
 )
 
+// keyLost reports that values were made under a deal key the store no longer
+// has.
+func (g *accountGate) keyLost() bool {
+	return g != nil && len(g.forms) > 0 && len(g.key) != 32
+}
+
 // check refuses data that writes one of the deal's accounts, spaced or glued
 // to other words: in the whole text and, for JSON, in every key and string.
 func (g *accountGate) check(data []byte) error {

@@ -80,12 +80,14 @@ func TestDealShareListedLeaksAreWithheldAndRefused(t *testing.T) {
 // The same leaks end to end: in a message, through `deal report --share
 // adjudicator`, each withheld from the copy (or the share refused).
 func TestDealShareListedLeaksEndToEnd(t *testing.T) {
+	dealFixture(t)
 	for i, leak := range listedLeaks {
 		t.Run(leak, func(t *testing.T) {
 			raceSample(t, i)
-			dealFixture(t)
 			dealID := openPrivateDeal(t)
-			msg, err := json.Marshal(map[string]any{"from": "counterparty", "channel": "web", "text": "Here it is: " + leak + " (thanks)"})
+			// The cases share a profile: the mark says the page is this case's deal.
+			mark := strings.Repeat("q", i+2)
+			msg, err := json.Marshal(map[string]any{"from": "counterparty", "channel": "web", "text": "Here it is: " + leak + " (thanks " + mark + ")"})
 			require.NoError(t, err)
 			dealRun(t, "note", "--deal", dealID, "--kind", "message", "--input", writeJSON(t, string(msg)))
 			page := filepath.Join(t.TempDir(), "r.html")
@@ -94,7 +96,7 @@ func TestDealShareListedLeaksEndToEnd(t *testing.T) {
 			require.NoError(t, err)
 			assertCarriesNone(t, string(raw))
 			assert.NotContains(t, string(raw), leak)
-			assert.Contains(t, string(raw), "Here it is: [withheld] (thanks)")
+			assert.Contains(t, string(raw), "Here it is: [withheld] (thanks "+mark+")")
 		})
 	}
 }

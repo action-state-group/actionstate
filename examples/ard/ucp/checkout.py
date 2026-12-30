@@ -47,6 +47,12 @@ DEAL_ID = re.compile(r"deal-[0-9a-f]{12,32}")  # a deal id: the checkout's own (
 INCOMPLETE, READY, COMPLETED, CANCELED = "incomplete", "ready_for_complete", "completed", "canceled"
 
 
+def order_id(prefix: str) -> str:
+    """A new order number of letters only: seven digits in a row read as a phone number, which a deal record may not carry
+    (evidencebook#4158). They are hex letters: the delivery record's address, made from it, is read as 12 hex characters."""
+    return prefix + "".join(secrets.choice("abcdef") for _ in range(12))
+
+
 class CheckoutError(CatalogError):
     """A request the binding cannot take (JSON-RPC invalid params)."""
 
@@ -518,7 +524,7 @@ class Store:
             except ap2.Ap2Error as exc:
                 return _error(exc.code, f"this seller's payment handler moves money only on a payment mandate its platform signed: {exc}",
                               "recoverable")
-        oid = "ord_" + secrets.token_hex(6)
+        oid = order_id("ord_")
         order = {"id": oid, "checkout_id": c["id"], "permalink_url": f"{self.orders_url}/{oid}"}
         self._orders[oid] = {**order, "total": c["totals"][-1]["amount"], "currency": "USD"}
         c["status"], c["order"] = COMPLETED, order

@@ -52,15 +52,16 @@ def test_every_item_a_demo_seller_discloses_has_its_two_lines(name):
 
 #: The spec table's rows as written there (agent-action-capsule evidence-commitment-words-v0.md), so a changed word here fails.
 ROWS = {
-    "checkpoints": "You can ask for the seller's signed snapshots of its log, with any outside receipts for them. No records. The seller may refuse. An answer shows what the log committed to. It does not show what any record says, or that the seller recorded everything.",
-    "history_card/2": "You can ask for a sample of the seller's signed snapshots of its log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse. Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything.",
-    "full_history": "You can ask for every record of one log, up to the snapshot the answer names. The seller may refuse. An answer shows what the seller recorded up to that snapshot. It does not show that a record is true, or that the seller recorded everything.",
+    "checkpoints": "You can ask for signed snapshots of one log, with any outside receipts for them. No records. The seller may refuse. Once checked, an answer shows what the log committed to. It does not show what any record says, or that everything was recorded.",
+    "history_card/2": "You can ask for a sample of signed snapshots of one log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse. Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that everything was recorded.",
+    "standard_history/6": "You can ask for one History card: counts from one log, over a stated time window, of how its deals turned out and their disputes, the returns the seller made as a buyer, and the deliveries it owed as a seller. No names or items; money appears only as size ranges. The seller may refuse. The counts are the seller's own. They are recomputed only by someone given the records behind them. The card does not show what happened in any one deal, or that everything was recorded.",
+    "full_history": "You can ask for every original record of one log, up to the snapshot the answer names. The seller may refuse. Once checked against that snapshot, an answer shows what the log held up to it. It does not show that a record is true, or that everything was recorded.",
 }
 
 
 @pytest.mark.parametrize("duration,words", [("PT1H", "1 hour"), ("PT24H", "24 hours"), ("P2D", "2 days"), ("PT90S", "90 seconds"),
                                             ("P1DT2H", "1 day and 2 hours"), ("P1DT2H30M", "1 day, 2 hours and 30 minutes"),
-                                            ("P1W", "P1W"), ("P1DT", "P1DT"), ("PT", "PT"), ("P", "P"), ("soon", "soon")])
+                                            ("P1W", "P1W"), ("P1DT", "P1DT"), ("PT", "PT"), ("PT0H", "PT0H"), ("P0DT0S", "P0DT0S"), ("PT1H0M", "1 hour"), ("P", "P"), ("soon", "soon")])
 def test_the_time_limit_in_words(duration, words):
     assert wording.commitment_within(duration) == words
 

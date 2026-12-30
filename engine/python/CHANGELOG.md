@@ -20,6 +20,21 @@ module has its own changelog, `go/CHANGELOG.md`.
 
 - **`capsule-engine` takes `agent-action-capsule` below 0.29.** A fresh install would otherwise get `capsule-evidence` 0.29.1 with `agent-action-capsule` 0.29.0. That pair writes some records without an error that then fail verification, for example one with the verdict `errored` and an effect that was only planned. The engine now installs with 0.28.x. If you install `agent-action-capsule` 0.29 yourself in the same environment, pip reports the conflict. The notes of [`capsule-evidence` 0.30.0](https://github.com/action-state-group/capsule-evidence/blob/main/CHANGELOG.md) list them and say what to do with one.
 
+- Hold engines that share one history reserve and close holds one at a time.
+- A hold's recorded result is zero or more; a negative amount is refused.
+
+### Changed (capsule-engine, Python): the command is `capsule-engine-py`
+
+The Go program keeps the name `capsule-engine`. The Python package installs `capsule-engine-py`, with the same commands, and `capsule-engine` still works and says on stderr that it will go: it is removed no sooner than **actionstate 0.54.0**. `--version` now prints `capsule-engine-py <version> (Python)`. Asked for `admission`, `pack`, `outcomes`, `negotiation` or `guard check`, which only the Go program has, it says where that is. ([#3886](https://github.com/action-state-group/actionstate/issues/3886))
+
+This repository's own CI, scripts and help texts use `capsule-engine-py`, and the pack compiler reads a loader's refusal also when the old name's notice comes before it.
+
+### Fixed (capsule-engine, Python): a record that declares SHA-384 is refused
+
+A record that declares `digest_alg` SHA-384 with a SHA-256 id and signature was accepted; it is now refused. `capsule-engine` needs `agent-action-capsule` 0.29 or later and `capsule-evidence` 0.30 or later, which refuse it. This closes, for this package, the SHA-384 point in the actionstate 0.51.0 notes. ([#4092](https://github.com/action-state-group/actionstate/issues/4092))
+
+`agent-action-capsule` 0.30 builds a constraint only with a snake_case, URI or dotted method name. The plan containment check now writes `plan_containment_pure` (records sealed before keep `plan_containment/pure` and still verify), and a fold id without a dot, such as `spend/1.0.0`, is written as `fold:spend/1.0.0`.
+
 ## 0.4.0 — 2026-11-19
 
 Python 0.4.0, a minor release with breaking changes: live packs are authored as `pack-source.yaml` (#252), the leftover capsule-ledger names are gone (#177), and the contract-named referee, the countersign pack module and `packs evaluate` are new. Reading `pack.yaml` and the `CAPSULE_LEDGER_*` variables are deprecated and will be removed in 0.5.0.

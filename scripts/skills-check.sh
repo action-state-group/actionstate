@@ -50,6 +50,7 @@
 # At its end a run removes the cache's src/ checkouts and bin/ binaries that no run has used for 3 days
 # (cache_days, prune_cache below; evidencebook-skills#988), and its modfile/ entries, each with a worktree of the viewer,
 # that no run has used for 6 hours (evidencebook#2925). venv/ and viewer-main/ stay.
+# Under the gate the removal runs after the run's own end, in a process group of its own (prune.log in the cache).
 #
 # Needs: git, gh (signed in: the checkouts are action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
 # Chrome (the report pages' check), openssl, Docker with its daemon running when hosted-image runs (a change under
@@ -909,6 +910,8 @@ ard_setup() {
 }
 
 # ard-demo's tests but the end-to-end one, as skills.yml's ard-demo job runs them first.
+# worksteal, not loadfile: by file, test_setup.py and the other long files each ran on one worker while the rest idled
+# (actionstate#3850).
 job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
   local eb ce deal core act home py vm words t=examples/ard/tests
@@ -917,7 +920,7 @@ job_ard_demo_unit() {
   # capsule-evidence's UCP reader at this checkout's test/interop pin, as skills.yml's ard-demo job builds it (actionstate#2175)
   (cd test/interop && go build -o "$home/ucp-link" ./ucp-link)
   UCP_LINK_READER="$home/ucp-link" HOME="$home" ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
-    python -m pytest -q --durations=20 -n "$workers" --dist loadfile "$@"
+    python -m pytest -q --durations=20 -n "$workers" --dist worksteal "$@"
 }
 
 job_ard_demo() {
@@ -1026,7 +1029,7 @@ job_live_engine() {
   eng=$(venv "engine-py-${ref:0:12}" "git+file://$root@${ref}#subdirectory=engine/python")
   req=$(req_venv)
   py=$(venv "$req" -r scripts/skills-requirements.txt)
-  CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest test_pack_schema.RealLiveEngine -v
+  CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine-py" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest test_pack_schema.RealLiveEngine -v
 }
 
 # capsule-evidence's capsulectl and evidencebook's capsulectl-book, built as skills.yml's jobs build them: prints
@@ -1264,7 +1267,19 @@ while ((${#pid_of[@]})); do
     pid_of=()
   fi
 done
-prune_cache
+# The gate (bin/asg-gate) counts a run until its process group ends. A gated run's prune therefore goes to a group of
+# its own, so the run's place is free while files are deleted (actionstate#3811). The prune keeps this run's lease
+# locked, and writes to prune.log in the cache: nothing of it holds the run's output open.
+prune_log=$deps/prune.log
+if [[ -n "${ASG_GATE_TICKET:-}" && ! -L "$deps" && ! -L "$prune_log" ]]; then
+  set -m
+  (unset TMPDIR; prune_cache) </dev/null >>"$prune_log" 2>&1 &
+  set +m
+  disown
+  echo "check.sh: the cache is pruned after this run (log: $prune_log)"
+else
+  prune_cache
+fi
 printf '\n'
 for job in "${jobs[@]}"; do printf '%-22s %s\n' "$job" "${result[$job]}"; done
 left=$(leaks "$tmp/tmp")

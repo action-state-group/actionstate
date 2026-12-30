@@ -83,7 +83,9 @@ describe("the payment card's amount and date (#2909)", () => {
 
   it("says the agreed amount, and closed with the close record's time, with no date row", async () => {
     const card = await cards();
-    expect(card.get("Amount agreed")).toBe("1,000 msat");
+    expect(card.get("Amount invoiced when the deal was agreed")).toBe(
+      "1,000 msat",
+    );
     expect(card.get("Where it stands")).toMatch(/^Closed .*2026/u);
     expect(card.has("Closed")).toBe(false);
   });

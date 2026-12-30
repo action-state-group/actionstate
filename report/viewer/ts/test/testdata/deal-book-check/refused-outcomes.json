@@ -1,0 +1,228 @@
+{
+  "report-bundle": {
+    "partial": [
+      "wrong sealed_report",
+      "a relied-on record missing",
+      "a record no row relies on",
+      "the counterparty's agreement as the first record",
+      "signed by no party",
+      "a record of another deal",
+      "the holder's record past rests_on.own.size",
+      "the counterparty's record past counted",
+      "a row naming the wrong side",
+      "an adjudicator's copy listing rows",
+      "a keep copy withheld",
+      "an unknown member",
+      "the offer signed by the acceptor",
+      "listed while not started",
+      "a not_started copy listing rows",
+      "an unknown rows_state",
+      "an adjudicator's copy naming no referee",
+      "a counterparty record with no counted prefix",
+      "an adjudicator's copy relying on a record not counted",
+      "an adjudicator's copy with counterparty records in two logs",
+      "an audit copy naming a witness",
+      "an audit copy giving a witnessed time",
+      "an audit copy carrying an offer that names an ask",
+      "an audit copy naming a referee",
+      "a-refund-without-the-payment-it-reverses",
+      "a-later-refund-with-a-named-mark-is-no-named-record",
+      "a-refund-of-a-payment-under-other-terms",
+      "a-second-remedy-refund-without-the-leg-it-reverses",
+      "a counterparty copy carrying an opening",
+      "a adjudicator copy carrying an opening",
+      "an unknown member of the opening",
+      "an intent naming another seller than the agreement's counterparty"
+    ],
+    "failed": [
+      "a key that is not its pair's id",
+      "a null relied_on",
+      "no book",
+      "an offer the agreement does not cite",
+      "an offer of another deal",
+      "a decline as the offer",
+      "an offer whose record is not the one its Capsule sealed",
+      "an offer whose record holds a number JCS does not take",
+      "an opening whose name text is wrong",
+      "an opening whose nonce is not 64 hex",
+      "a domain opening the intent has no commitment for",
+      "an intent the agreement does not cite",
+      "an intent that is no record",
+      "an opening whose domain text is wrong",
+      "an opening with the name's nonce on the domain",
+      "an opening whose seller is a list",
+      "an opening whose name is a list",
+      "an opening whose nonce is a number",
+      "an opening whose text is a number",
+      "an opening whose nonce is spelled in another case",
+      "an opening that is a string"
+    ]
+  },
+  "deal-go-report-bundle": {
+    "partial": [
+      "wrong sealed_report",
+      "a relied-on record missing",
+      "signed by no party",
+      "an unknown member"
+    ],
+    "failed": [
+      "no book"
+    ]
+  },
+  "report-verify": {
+    "partial": [
+      "provisional-ruling-without-digest",
+      "final-ruling-on-a-row-not-ruled",
+      "provisional-ruling-on-a-ruled-row",
+      "final-not-a-boolean",
+      "ruling-digest-not-lowercase-hex",
+      "against-the-adjudicator",
+      "against-in-another-case",
+      "against-empty",
+      "ruling-without-against",
+      "against-misnamed",
+      "rows-null",
+      "report-text-null",
+      "relied-on-null",
+      "late-statements-null",
+      "late-disputes-null",
+      "owed-null",
+      "owed-a-number",
+      "owed-a-list",
+      "witnessed-without-a-time",
+      "a-time-not-witnessed",
+      "rulings-unnamed-negative",
+      "rulings-unnamed-zero",
+      "disputes-empty",
+      "disputes-a-number",
+      "witnesses-false",
+      "ruling-finality-unknown-word",
+      "conflict-basis-unknown",
+      "conflict-agreement-missing",
+      "conflict-no-others",
+      "conflict-other-is-the-counted-log",
+      "conflict-record-id-repeated",
+      "conflict-record-id-trailing-newline",
+      "conflict-unknown-member",
+      "signed-by-the-counterparty",
+      "first-record-of-another-book",
+      "first-record-of-another-deal",
+      "not-a-report-capsule",
+      "a-v0-profile",
+      "an-unknown-member",
+      "relies-on-a-record-not-counted",
+      "payload-not-committed",
+      "pair-member-in-another-case",
+      "pair-agent-input-twice",
+      "the-report-is-a-book-pair"
+    ],
+    "failed": [
+      "first-record-not-an-agreement"
+    ]
+  },
+  "own-words": {
+    "partial": [
+      "on a copy for another reader: counterparty",
+      "on a copy for another reader: audit",
+      "on a copy for another reader: adjudicator",
+      "a checkpoint the record key signed",
+      "a checkpoint another key signed",
+      "a checkpoint whose listed root is not the signed one",
+      "an inclusion proof of another place",
+      "a proof hash in upper case",
+      "a checkpoint index past 32 bits",
+      "a line under no checkpoint",
+      "one record twice",
+      "no line",
+      "an intent the agreement does not cite",
+      "an approval of another deal",
+      "a line that names no checkpoint member",
+      "an inclusion proof without its leaf_index",
+      "an inclusion proof with a null witness",
+      "an inclusion proof whose version is true",
+      "an empty leaf format",
+      "another leaf format",
+      "an mmr-profile-01 proof that names no leaf",
+      "a leaf format no reader takes",
+      "a Capsule that carries a signature",
+      "a Capsule that carries a key_id",
+      "a checkpoint issued at another instant of its second",
+      "a checkpoint whose entries is not an integer",
+      "a checkpoint member spelled otherwise",
+      "a checkpoint statement as a list of bytes",
+      "a checkpoint statement with a line break",
+      "a checkpoint with a null issued_at"
+    ],
+    "failed": [
+      "a text that does not open the commitment",
+      "an opening of another member",
+      "no opening",
+      "a record_id that is not the record's digest",
+      "the header of another record",
+      "a header that links another record",
+      "a Capsule that does not commit to the header",
+      "a Capsule whose id does not recompute",
+      "a commitment member named in upper case",
+      "a text that is not a string",
+      "a line with a null record_id",
+      "a record_id that is not a string"
+    ]
+  },
+  "mldsa": {
+    "failed": [
+      "mldsa65-sent-signature-altered",
+      "mldsa65-sent-public-key-missing",
+      "mldsa65-sent-public-key-null",
+      "mldsa65-sent-public-key-uppercase",
+      "mldsa65-sent-public-key-of-another-key",
+      "mldsa65-sent-key-id-of-another-key",
+      "mldsa65-sent-key-id-is-the-public-key",
+      "mldsa65-sent-key-id-of-an-ed25519-key",
+      "mldsa65-sent-signed-by-another-key",
+      "mldsa87-sent-signature-altered",
+      "mldsa87-sent-public-key-missing",
+      "mldsa87-sent-public-key-null",
+      "mldsa87-sent-public-key-uppercase",
+      "mldsa87-sent-public-key-of-another-key",
+      "mldsa87-sent-key-id-of-another-key",
+      "mldsa87-sent-key-id-is-the-public-key",
+      "mldsa87-sent-key-id-of-an-ed25519-key",
+      "mldsa87-sent-signed-by-another-key",
+      "mldsa65-sent-sha384-key-id",
+      "ed25519-sent-with-its-key-as-public-key",
+      "ed25519-sent-with-an-mldsa-public-key",
+      "ed25519-sent-with-public-key-null"
+    ],
+    "partial": [
+      "mldsa65-book-public-key-missing",
+      "mldsa65-book-public-key-of-another-key",
+      "mldsa65-report-public-key-missing",
+      "mldsa65-report-signed-by-another-key",
+      "mldsa87-book-public-key-missing",
+      "mldsa87-book-public-key-of-another-key",
+      "mldsa87-report-public-key-missing",
+      "mldsa87-report-signed-by-another-key"
+    ]
+  },
+  "deal-verify": {
+    "incomplete": [
+      "v0-with-a-v1-section-too",
+      "v1-wrong-sealed-report"
+    ],
+    "failed": [
+      "v1-book-dropped",
+      "v1-no-section"
+    ],
+    "partial": [
+      "v1-with-a-v0-section-too"
+    ]
+  },
+  "viewer-failures": {
+    "failed": [
+      "tampered",
+      "dropped-step",
+      "missing-step",
+      "failed-countersign"
+    ]
+  }
+}

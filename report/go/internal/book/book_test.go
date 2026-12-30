@@ -19,6 +19,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -1478,4 +1479,79 @@ func TestACheckpointOnlyWindowDoesNotHidePinnedExchanges(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.ErrorContains(t, err, "--since-last")
 	assert.Equal(t, size, bookSize(t, p))
+}
+
+// earlierForms rewrites the checkpoints of p's JSONL book with rewrite, when
+// that is not nil, and says of each whether its claims are in the form of
+// draft -01, as an older release signed them.
+func earlierForms(t *testing.T, p cli.Profile, rewrite func(checkpoint.Record) []byte) []bool {
+	t.Helper()
+	path := filepath.Join(p.Connection.Database, "book", "records", "checkpoints.jsonl")
+	lines := strings.Split(strings.TrimSuffix(string(mustRead(t, path)), "\n"), "\n")
+	forms := make([]bool, len(lines))
+	for i, line := range lines {
+		var row map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal([]byte(line), &row))
+		var statement []byte
+		require.NoError(t, json.Unmarshal(row["statement"], &statement))
+		record, err := checkpoint.ParseRecord(statement)
+		require.NoError(t, err)
+		if rewrite != nil {
+			statement = rewrite(record)
+			record, err = checkpoint.ParseRecord(statement)
+			require.NoError(t, err)
+			row["statement"], err = json.Marshal(statement)
+			require.NoError(t, err)
+			raw, err := json.Marshal(row)
+			require.NoError(t, err)
+			lines[i] = string(raw)
+		}
+		forms[i] = record.EarlierForm()
+	}
+	if rewrite != nil {
+		require.NoError(t, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600))
+	}
+	return forms
+}
+
+// TestABookWithAnEarlierFormCheckpointKeepsWorking: a book whose checkpoint an
+// older release signed opens, takes the next records and closes the next
+// period in a bundle that verifies. The old checkpoint stays as it is and the
+// next one is in the current form.
+func TestABookWithAnEarlierFormCheckpointKeepsWorking(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	set := bookClock(t, day0)
+	p, _ := bookProfile(t, "a")
+	appendHalves(t, p, half{"x1", "r1", "p1"})
+	set(day1)
+	_, err := runClose(t, "--profile", "a", "--period", "day", "--counterparty", "b")
+	require.NoError(t, err)
+
+	key, err := cli.PrivateKey(p.Checkpoint.Signing)
+	require.NoError(t, err)
+	signer, err := checkpoint.NewEd25519Signer(key)
+	require.NoError(t, err)
+	before := earlierForms(t, p, func(r checkpoint.Record) []byte {
+		payload, err := r.Payload().CanonicalJSON()
+		require.NoError(t, err)
+		statement, err := signer.SignCheckpointLegacy(t.Context(), payload, r.NewPeaks, r.PrevPeaks, r.ConsistencyProof)
+		require.NoError(t, err)
+		return statement
+	})
+	require.NotContains(t, before, false)
+
+	appendHalves(t, p, half{"x2", "r2", "p2"})
+	set(day1.AddDate(0, 0, 1))
+	path := filepath.Join(t.TempDir(), "close.json")
+	result, err := runClose(t, "--profile", "a", "--period", "day", "--counterparty", "b", "--bundle-out", path)
+	require.NoError(t, err)
+	assert.Equal(t, "day:2026-09-25", result.Period)
+	checked, err := verifyBundleOutput(t, path)
+	require.NoError(t, err)
+	assert.Equal(t, "pass", status(checked, "interval_coverage"))
+
+	after := earlierForms(t, p, nil)
+	require.Greater(t, len(after), len(before))
+	assert.Equal(t, before, after[:len(before)])
+	assert.NotContains(t, after[len(before):], true)
 }

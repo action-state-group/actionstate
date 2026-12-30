@@ -62,6 +62,19 @@ def outcomes_not_shown(n: int) -> str:
 DISPUTES_NOT_SHOWN = "Dispute counts not shown: this history includes sample deals."
 
 
+#: Said wherever a History card's dispute count is printed (evidencebook#3792, Steven's ruling; wording key
+#: ``disputes.taken_in_only``): a card counts a dispute raised against its holder only if the holder took
+#: in its file.
+DISPUTES_TAKEN_IN_ONLY = ("A dispute raised against the card's holder is counted only if the holder took in its file, so "
+                          "none shown does not mean that none was raised.")
+
+
+def taken_in_only(*said: object) -> str:
+    """:data:`DISPUTES_TAKEN_IN_ONLY` with a leading space where a line in ``said`` counts lost disputes (the shop's lines
+    about a buyer's card: "disputes lost 0", "no disputes lost"), else ""."""
+    return f" {DISPUTES_TAKEN_IN_ONLY}" if any(re.search(r"\bdisputes? lost\b", str(s)) for s in said) else ""
+
+
 #: The page's order for the buckets of the disputes a received card counts (history-view.iife.js DISPUTE_OUTCOMES), each
 #: with the page's own words (its ``card.disputes.*`` strings, capsule-viewer 0.34.0). "against" and "for" name the
 #: holder; without a name the page says "them".
@@ -90,7 +103,7 @@ def _is_tally(r: dict, by: dict) -> bool:
 
 def received_disputes(card: dict, name: str | None) -> str:
     """The disputes a received card counts, in the words the History page draws for the same card (#829: page and chat
-    never word one card two ways), or "" where the page draws no such line: none when ``received.of`` is zero or absent
+    never word one card two ways) followed by :data:`DISPUTES_TAKEN_IN_ONLY`, or "" where the page draws no such line: none when ``received.of`` is zero or absent
     (the page's ``disputesLine``), else the total, then only the buckets above zero in the page's order. ``name`` is the
     holder's name by the page's own rule (pages.received_holder_name), or None."""
     ds = card.get("disputes") if isinstance(card, dict) else None
@@ -101,7 +114,7 @@ def received_disputes(card: dict, name: str | None) -> str:
     if not _is_tally(r, by):  # the page refuses such a card whole (readReceivedDisputes); the chat states no count of it
         return ""
     parts = [fmt.format(n=f"{by[k]:,}", who=name or "them") for k, fmt in _DISPUTE_BUCKETS if by.get(k, 0) > 0]
-    return f"Disputes received from other parties, across all counted deals: {total:,} (" + ", ".join(parts) + ")."
+    return f"Disputes received from other parties, across all counted deals: {total:,} (" + ", ".join(parts) + f"). {DISPUTES_TAKEN_IN_ONLY}"
 
 
 #: What the guest run cannot do, in ``open-windows.py --hosted``'s start line (the after-deal message says it after its
@@ -117,7 +130,7 @@ HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute. 
 #: A hosted seller takes this many deals from one buyer key in 24 hours (hosted/hostlimits.py).
 HOSTED_DEALS_PER_KEY = 3
 #: ``--hosted`` with any other rail (``demo.py run`` and ``goose/open-windows.py``; Sherlock2, buzz 670b45c8).
-HOSTED_FAKE_RAIL_ONLY = "--hosted is the guest run: the hosted sellers take the simulated rail only (no --rail other than fake)"
+HOSTED_DOLLARS_ONLY = "--hosted is the guest run: the hosted sellers take US dollars, payment simulated (no --rail other than ucp)"
 #: What the hosted card's own note says of its "not final yet" deals (the twin's wording, 2026-11-30).
 HOSTED_NOT_FINAL_NOTE = f"\"{NOT_FINAL_YET.capitalize()}\" deals are still inside their {DISPUTE_DAYS}-day dispute window."
 def hosted_card_note(n: int | None, own_deal: bool) -> str:
@@ -181,22 +194,24 @@ DOC_PINS = {
 #: word for word the table of agent-action-capsule spec/bindings/evidence-commitment-words-v0.md (evidencebook#3630),
 #: with "the seller" where the table says "the responder", as the table allows.
 COMMITMENT_ITEMS = {
-    "checkpoints": ("You can ask for the seller's signed snapshots of its log, with any outside receipts for them. No records. The seller may refuse.",
-                    "An answer shows what the log committed to. It does not show what any record says, or that the seller recorded everything."),
-    "history_card/2": ("You can ask for a sample of the seller's signed snapshots of its log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse.",
-                       "Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything."),
-    "full_history": ("You can ask for every record of one log, up to the snapshot the answer names. The seller may refuse.",
-                     "An answer shows what the seller recorded up to that snapshot. It does not show that a record is true, or that the seller recorded everything."),
+    "checkpoints": ("You can ask for signed snapshots of one log, with any outside receipts for them. No records. The seller may refuse.",
+                    "Once checked, an answer shows what the log committed to. It does not show what any record says, or that everything was recorded."),
+    "history_card/2": ("You can ask for a sample of signed snapshots of one log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse.",
+                       "Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that everything was recorded."),
+    "standard_history/6": ("You can ask for one History card: counts from one log, over a stated time window, of how its deals turned out and their disputes, the returns the seller made as a buyer, and the deliveries it owed as a seller. No names or items; money appears only as size ranges. The seller may refuse.",
+                           "The counts are the seller's own. They are recomputed only by someone given the records behind them. The card does not show what happened in any one deal, or that everything was recorded."),
+    "full_history": ("You can ask for every original record of one log, up to the snapshot the answer names. The seller may refuse.",
+                     "Once checked against that snapshot, an answer shows what the log held up to it. It does not show that a record is true, or that everything was recorded."),
 }
 #: Beside a commitment's ``answers_within``, and after a commitment: no page says one is current or valid (evidencebook#3630).
 COMMITMENT_PROMISE = "Its own promise. Nothing enforces it."
 
 
 def commitment_within(duration: str) -> str:
-    """A commitment's ``answers_within`` (ISO 8601: days, hours, minutes, seconds) in words; anything else as written."""
+    """A commitment's ``answers_within`` (ISO 8601: days, hours, minutes, seconds) in words; anything else, and a zero time, as written."""
     m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", duration)
     parts = [f"{int(n)} {unit}{'' if int(n) == 1 else 's'}"
-             for n, unit in zip(m.groups() if m else (), ("day", "hour", "minute", "second")) if n]
+             for n, unit in zip(m.groups() if m else (), ("day", "hour", "minute", "second")) if n and int(n)]
     return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts) or duration
 
 

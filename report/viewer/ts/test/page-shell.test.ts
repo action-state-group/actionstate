@@ -86,7 +86,7 @@ describe("the page shell", () => {
     // The first screen's counts line is the one place the page says the counts besides this section: no copy in the banner.
     expect(bar.querySelector("[data-verify-summary]")).toBeNull();
     expect(folded.querySelector(":scope > summary")!.textContent).toContain(
-      "5 passed · 0 failed · 2 not checked",
+      "11 passed · 0 failed · 3 not checked",
     );
     // Never "N of M" (u672 item 1).
     expect(folded.querySelector(":scope > summary")!.textContent).not.toContain(
@@ -112,7 +112,7 @@ describe("the page shell", () => {
       folded.querySelector(':scope > [data-page="verification"]'),
     ).not.toBeNull();
     expect(folded.querySelector(":scope > summary")!.textContent).toBe(
-      `Technical details · 5 passed · 0 failed · 2 not checked`,
+      `Technical details · 11 passed · 0 failed · 3 not checked`,
     );
   });
 
@@ -269,7 +269,7 @@ describe("checkedSummaryLine", () => {
       perRecordMembership: found,
     });
     expect(moved.map((c) => c.status)).toEqual([
-      "pass",
+      "shown",
       "unanchored",
       "unanchored",
     ]);
@@ -279,7 +279,7 @@ describe("checkedSummaryLine", () => {
         intervalCoverage: found,
         perRecordMembership: none,
       }).map((c) => c.status),
-    ).toEqual(["pass", "fail", "pass"]);
+    ).toEqual(["shown", "fail", "pass"]);
   });
 
   it("reads a passing graph closure as not run at closure_depth 0, and leaves a failure or a walked depth alone (#2502)", () => {

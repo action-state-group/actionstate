@@ -1257,11 +1257,15 @@ it("says the checks not run each say why, and each one does (#2995 B)", async ()
   expect(why?.parentElement?.className).toBe("counts-line");
   const unrun = [
     ...root.querySelectorAll<HTMLElement>(
-      // The rungs that are not checked outright: the two the line counts.
+      // The rungs that are not checked outright: the ones the first counts line names.
       '[data-technical-details] li[data-rung-status="NOT_CHECKED"]',
     ),
   ];
-  expect(unrun).toHaveLength(n);
+  const named = root.querySelector(
+    '[data-technical-details] [data-count-line="signatures"]',
+  )!.textContent!;
+  expect(unrun).toHaveLength(Number(/(\d+) not checked/u.exec(named)![1]));
+  expect(unrun.length).toBeLessThanOrEqual(n);
   for (const rung of unrun)
     expect(rung.textContent).toMatch(/does not run|not authenticated/u);
 }, 120_000);

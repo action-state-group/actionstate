@@ -38,7 +38,10 @@ from __future__ import annotations
 
 import argparse
 import html as _html
+import json
+import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -357,13 +360,46 @@ def _not_cited(depth: int) -> str:
     return f"Anything cited more than {depth} step{'s' if depth != 1 else ''} back from the newest record."
 
 
+_TIME = re.compile(r"(\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2})(\.\d+)?([Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)?", re.ASCII)
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _time(value: object) -> str:
+    """A time as a person reads it, naming its zone (actionstate#3993): "Oct 1, 2026, 23:04 UTC". Seconds and fractions
+    are shown when not zero, so two times never read the same; an offset is kept; a time the file gives without a zone
+    says so; anything that is not such a time is printed as it stands."""
+    text = str(value)
+    m = _TIME.fullmatch(text)
+    if m is None:
+        return text
+    try:
+        at = datetime.strptime(m.group(1).upper(), "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return text
+    clock = f"{at:%H:%M}"
+    fraction = (m.group(2) or "").rstrip("0").rstrip(".")
+    if at.second or fraction:
+        clock += f":{at:%S}{fraction}"
+    zone = m.group(3)
+    if zone is None:
+        said = " (time zone not stated)"
+    elif zone in ("Z", "z", "+00:00"):
+        said = " UTC"
+    elif zone == "-00:00":  # RFC 9557: the time is UTC, the writer's local offset is not said
+        said = " UTC (local offset not stated)"
+    else:
+        said = f" UTC{zone}"
+    return f"{_MONTHS[at.month - 1]} {at.day}, {at.year}, {clock}{said}"
+
+
 def _record_fields(record: dict) -> tuple[str, str, str]:
     attestation = record.get("model_attestation")
     model = attestation.get("model_id") if isinstance(attestation, dict) else None
     effect = record.get("effect")
     effect_type = effect.get("type") if isinstance(effect, dict) else None
     action = record.get("record_type") or record.get("action_type") or ""
-    return str(record.get("timestamp") or ""), str(action) + (f" · {effect_type}" if effect_type else ""), str(model or "")
+    when = record.get("timestamp", "")  # absent is empty; anything else that is not text is shown as the file writes it
+    return when if isinstance(when, str) else json.dumps(when), str(action) + (f" · {effect_type}" if effect_type else ""), str(model or "")
 
 
 def _witness_name(ts_url: str, witness_directory: Any) -> str:
@@ -438,15 +474,16 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
             ("Log", _e(checkpoint.get("log_id"))),
             (
                 "Checkpoint",
-                f"signed {_e(checkpoint.get('timestamp'))} · root <code>{_e(_short(checkpoint.get('root'), 16))}</code>",
+                f"signed {_e(_time(checkpoint.get('timestamp')))} · root <code>{_e(_short(checkpoint.get('root'), 16))}</code>",
             ),
             (
                 "Signer",
                 f"<code>{_e(_short(checkpoint.get('key_id'), 16))}</code>"
                 + (
                     " · signed the checkpoint and every record"
-                    if check.signer_matches_checkpoint
-                    else " · signed the checkpoint; some records name a different key"
+                    # a shared key id is not a checked signature, and a record with no key id names no other key
+                    if check.signer_matches_checkpoint and all(r.signature == "authored" for r in check.records)
+                    else " · signed the checkpoint; not every record is confirmed as signed by this key"
                 ),
             ),
             ("Witness receipts", _witness_fact(check, witness_directory)),
@@ -474,7 +511,7 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
         sig_status = {"authored": "pass", "unclaimed": "withheld"}.get(rc.signature, "fail")
         rows.append(
             "<tr>"
-            f"<td>{_e(rc.seq)}</td><td>{_e(ts[:19])}</td><td>{_e(action)}</td><td>{_e(model)}</td>"
+            f"<td>{_e(rc.seq)}</td><td>{_e(_time(ts))}</td><td>{_e(action)}</td><td>{_e(model)}</td>"
             f"<td><code>{_e(_short(rc.capsule_id))}</code>{' (root)' if rc.capsule_id == check.root else ''}</td>"
             f'<td><span class="mark {"pass" if rc.identity_ok else "fail"}">{_MARK["pass" if rc.identity_ok else "fail"]}</span></td>'
             f'<td><span class="mark {sig_status}">{_MARK[sig_status]}</span> {_e(rc.signature)}</td>'

@@ -10,7 +10,7 @@ sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), s
 import jsonschema  # noqa: E402
 
 import day_record as dr  # noqa: E402
-from result_v0 import build_result_v0_for_day, merge_result_v0_documents  # noqa: E402
+from result_v0 import as_of_date, build_result_v0_for_day, merge_result_v0_documents  # noqa: E402
 from rollup import RollupError, all_criteria_from_clauses  # noqa: E402
 from subject_history import build_subject_history, extension_name  # noqa: E402
 
@@ -118,6 +118,23 @@ class OnTheResult(unittest.TestCase):
         with self.assertRaises(RollupError):
             merge_result_v0_documents([day(["t-1"], {"day_record": record(["t-1"])}),
                                        day(["t-1"], {"day_record": record(["t-1"])})], "t", AT)
+
+
+class TimestampGrammar(unittest.TestCase):
+    """#1797: day_record and as_of_date read Evidence Result v0 section 4.3 the same way."""
+
+    def test_both_readers_take_the_same_values(self):
+        for value in ("2027-12-02T00:00:00Z", "2027-12-02t00:00:00z", "2027-12-02T01:30:00.5+01:30"):
+            dr.rfc3339(value, "at")
+            self.assertEqual(as_of_date(value), "2027-12-02", value)
+
+    def test_both_readers_refuse_the_same_values(self):
+        for value in ("\u0662027-12-02T00:00:00Z", "2027-12-02T24:00:00Z", "2027-12-02T00:00:00+00:99",
+                      "2027-02-30T00:00:00Z", "2027-12-02T00:00:00", "2027-12-02 00:00:00Z",
+                      "0001-01-01t00:00:00+01:00", "9999-12-31T23:00:00-01:00"):
+            for read in (lambda v: dr.rfc3339(v, "at"), as_of_date):
+                with self.assertRaises(RollupError, msg=value):
+                    read(value)
 
 
 if __name__ == "__main__":

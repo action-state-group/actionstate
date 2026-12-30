@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Agent-facing docs stay true (evidencebook#2427, R4.2 and R4.3 of #2425):
-#  - drift: every command and flag the SKILL.md and AGENTS.md files of capsulectl,
+#  - drift: every command and flag the SKILL.md and AGENTS.md files of
 #    capsulectl-discover, the deal skill and the report skill name exists in the
-#    launcher's own --help (capsule-cli/cmd/skillgen's drift tests; the launchers are
-#    built from this checkout);
+#    launcher's own --help (internal/plugin/agentdocs; the plugin launchers are built
+#    from this checkout and the core capsulectl at internal/plugin's pin), and the
+#    capsulectl-discover files are what the core's skillgen renders from their spec
+#    (the capsulectl skill itself is capsule-evidence's);
 #  - llms-links: every link of the llms.txt files of agentactioncapsule.org and
 #    actionstate.ai resolves. Pull requests run the checker's self-test against a local
 #    fixture; the live sites are fetched on the nightly run only, so a site outage never
@@ -13,9 +15,8 @@ name: agent-docs
 on:
   pull_request:
     paths:
-      - capsule-cli/**
-      - skills/deal/**
-      - skills/evidencebook-report/**
+      - internal/plugin/agentdocs/skills/capsulectl-discover/**
+      - skills/**
       - deal/go/**
       - report/go/**
       - internal/plugin/**
@@ -45,19 +46,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsule-cli/go.mod
+          go-version-file: internal/plugin/go.mod
           cache-dependency-path: |
-            capsule-cli/go.sum
+            internal/plugin/go.sum
             deal/go/go.sum
             report/go/go.sum
       - name: Rendered files match their specs
-        working-directory: capsule-cli
+        working-directory: internal/plugin
         run: |
-          go run ./cmd/skillgen --check
-          go run ./cmd/skillgen --check --spec skills/capsulectl-discover/spec.yaml --skill-md skills/capsulectl-discover/SKILL.md --agents-md skills/capsulectl-discover/AGENTS.md
+          core=github.com/action-state-group/capsule-evidence/capsulectl
+          go mod download "$core"
+          skill=agentdocs/skills/capsulectl-discover
+          go run "$core/cmd/skillgen" --check --schema "$(go list -m -f '{{.Dir}}' "$core")/schemas/skill-spec-v0.json" \
+            --spec "$skill/spec.yaml" --skill-md "$skill/SKILL.md" --agents-md "$skill/AGENTS.md"
       - name: Commands and flags in the skill files exist in --help
-        working-directory: capsule-cli
-        run: go test -count=1 -run 'MatchHelp|DriftCheck' ./cmd/skillgen
+        working-directory: internal/plugin
+        run: go test -count=1 ./agentdocs
       - name: The deal skill's book verbs exist in capsulectl-book
         run: bash skills/deal/scripts/check-book-verbs.sh
 

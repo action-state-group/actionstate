@@ -64,8 +64,8 @@ The members of --input (a member this list does not name is refused):
                text values whose names are lower-case words such as delivery_date), handover
                ("in_person" or "shipped", a seller's term)
   pack_digest  the digest (64 lower-case hex characters) of the admission pack you ask the other
-               side to meet; 'capsule-engine packs evaluate --pack DIR --input actions.json' (actions.json
-               holds {"actions": [...]}, at least one action) prints it as pack.digest
+               side to meet; 'capsule-engine admission validate --pack pack-definition.json' prints it as
+               definition_digest
   agree_by     the time the offer lapses, as UTC, such as "2099-11-30T00:00:00Z"
   terms_rows   what each side owes, and when: {"rows": [...], "named": {...}}. A row has an id,
                owed_by ("buyer" or "seller"), owed (a JSON object for what is owed: a payment

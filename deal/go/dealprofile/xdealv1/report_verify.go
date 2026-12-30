@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -53,6 +54,9 @@ type ReportRead struct {
 // book has one signing key, since the counterparty admits a deal-book record
 // only from the key its agreement names. Each row's ruling is against buyer,
 // seller or null.
+//
+// A report that fails none of these checks and holds a value this version does
+// not know is an *UnknownValueError.
 func VerifyReport(report, first []byte) (ReportRead, error) {
 	bad := func(format string, args ...any) (ReportRead, error) {
 		return ReportRead{}, stageErr(StageReport, format, args...)
@@ -103,10 +107,11 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 	// Go reads a null list or object as nil and writes nil back as null, so
 	// the round trip keeps these; BuildReport never writes them, and a page
 	// would read a null rows as no rows.
-	if err := reportNulls(r); err != nil {
+	var u unknownValues
+	if err := u.passes(reportNulls(r)); err != nil {
 		return bad("the payload does not read as a report: %v", err)
 	}
-	if err := conflictCheck(r); err != nil {
+	if err := u.passes(conflictCheck(r)); err != nil {
 		return bad("the payload does not read as a report: %v", err)
 	}
 	if r.Type != dealprofile.ReportType || r.Profile != Profile {
@@ -114,7 +119,10 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 	}
 	for _, row := range r.Rows {
 		if row.Ruling != nil && row.Ruling.Independence != "" && row.Ruling.Independence != IndependenceSharedOperator {
-			return bad("row %q: ruling.independence is %q, not %q or absent", row.ID, row.Ruling.Independence, IndependenceSharedOperator)
+			_, refused := bad("row %q: ruling.independence is %q, not %q or absent", row.ID, row.Ruling.Independence, IndependenceSharedOperator)
+			if !u.unknown(fieldIndependence, row.Ruling.Independence, refused) {
+				return ReportRead{}, refused
+			}
 		}
 		if row.Ruling != nil && row.Ruling.ChallengeBy != "" {
 			if t, err := time.Parse(time.RFC3339, row.Ruling.ChallengeBy); err != nil || t.UTC().Format(time.RFC3339) != row.Ruling.ChallengeBy {
@@ -141,7 +149,10 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 			switch f := row.Ruling.Finality; {
 			case f == "" || f == FinalityProvisional:
 			case f != FinalityFinal:
-				return bad("row %q: ruling.finality is %q, not %q, %q or absent", row.ID, f, FinalityFinal, FinalityProvisional)
+				_, refused := bad("row %q: ruling.finality is %q, not %q, %q or absent", row.ID, f, FinalityFinal, FinalityProvisional)
+				if !u.unknown(fieldFinality, f, refused) {
+					return ReportRead{}, refused
+				}
 			case !row.Ruling.Final:
 				return bad("row %q: ruling.finality is %q on a ruling that is not final", row.ID, f)
 			case row.Ruling.ChallengeBy != "" && !utcAfter(r.AsOf, row.Ruling.ChallengeBy):
@@ -155,7 +166,10 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 			continue
 		}
 		if a := *row.Ruling.Against; a != RoleBuyer && a != RoleSeller {
-			return bad("row %q: a ruling is against buyer, seller or null, not %q", row.ID, a)
+			_, refused := bad("row %q: a ruling is against buyer, seller or null, not %q", row.ID, a)
+			if !u.unknown(fieldAgainst, a, refused) {
+				return ReportRead{}, refused
+			}
 		}
 	}
 	if r.Audience == dealprofile.AudienceAudit {
@@ -176,7 +190,7 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 	if keyID != b.KeyID {
 		return bad("the report is signed by another key than its deal's first record")
 	}
-	return ReportRead{Report: r, CapsuleID: id, KeyID: keyID}, nil
+	return ReportRead{Report: r, CapsuleID: id, KeyID: keyID}, u.verdict(nil)
 }
 
 // reportNulls refuses what the round trip keeps but BuildReport never
@@ -185,6 +199,7 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 // witnessed is not whether it has a time. The payload is JCS, so a raw
 // member has no leading white space.
 func reportNulls(r Report) error {
+	var u unknownValues
 	switch {
 	case r.Rows == nil:
 		return fmt.Errorf("rows is null")
@@ -202,7 +217,11 @@ func reportNulls(r Report) error {
 			return fmt.Errorf("not_counted is not record ids in rising order")
 		}
 		if n.Why != NotCountedPrev && n.Why != NotCountedAgreement && n.Why != NotCountedAfter {
-			return fmt.Errorf("not_counted[%d].why is not one of the reasons", i)
+			// The stage error VerifyReport would give it.
+			refused := stageErr(StageReport, "the payload does not read as a report: not_counted[%d].why is not one of the reasons", i)
+			if !u.unknown(fieldWhy, n.Why, refused) {
+				return fmt.Errorf("not_counted[%d].why is not one of the reasons", i)
+			}
 		}
 	}
 	for _, row := range r.Rows {
@@ -223,7 +242,7 @@ func reportNulls(r Report) error {
 			}
 		}
 	}
-	return nil
+	return u.verdict(nil)
 }
 
 // auditWithholds refuses an audit copy's report that carries witness
@@ -252,13 +271,18 @@ func auditWithholds(r Report) error {
 // with a record id no other holds and not the counted agreement's; and the
 // counted agreement is named exactly when something of the book counts.
 func conflictCheck(r Report) error {
+	var u unknownValues
 	cp := r.RestsOn.Counterparty
 	if cp == nil || cp.Conflict == nil {
 		return nil
 	}
 	c := cp.Conflict
 	if c.Basis != ConflictFirstReceived && c.Basis != ConflictNamed {
-		return fmt.Errorf("conflict.basis is %q, not %q or %q", c.Basis, ConflictFirstReceived, ConflictNamed)
+		said := fmt.Sprintf("conflict.basis is %q, not %q or %q", c.Basis, ConflictFirstReceived, ConflictNamed)
+		// The stage error VerifyReport would give it.
+		if !u.unknown(fieldBasis, c.Basis, stageErr(StageReport, "the payload does not read as a report: %s", said)) {
+			return errors.New(said)
+		}
 	}
 	if (cp.Counted > 0) != (c.Agreement != "") {
 		return fmt.Errorf("conflict.agreement is named exactly when the counterparty book counts a record")
@@ -283,7 +307,7 @@ func conflictCheck(r Report) error {
 		}
 		seen[o.RecordID] = true
 	}
-	return nil
+	return u.verdict(nil)
 }
 
 // isRecordID is whether s is a record id: 64 lowercase hex characters.

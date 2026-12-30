@@ -37,6 +37,7 @@ func TestTheCodedRefusalsKeepTheirCLIText(t *testing.T) {
 		{dealapi.CodeAgreeDeclineUnfinished, "", nil, false, "you began to decline this offer and it did not finish: run `deal offer decline` again to finish it. A declined offer has no deal to agree to."},
 		{dealapi.CodeAgreeBeforeReceive, "", nil, false, "the acceptor's agreement has not been received: `deal receive FILE` takes it, and you agree after"},
 		{dealapi.CodeAgreeNoAdmit, "", []string{a}, false, "deal aaaa has no admission decision: run `capsulectl deal admission evaluate --admit FILE` and seal its output with `deal admit --deal aaaa --input FILE`, which an agreement cites"},
+		{dealapi.CodeAgreeOtherOffer, "", []string{a, b, c}, true, "deal aaaa is already agreed, on the offer bbbb, not on the offer cccc"},
 		{dealapi.CodeAgreeAdmitNotOwn, "admit", []string{a, b, c}, false, "--admit aaaa is not this deal's admission decision: `deal admit` sealed bbbb for deal cccc, and the agreement cites that one"},
 		{dealapi.CodeAgreeAdmitOtherDeal, "admit", []string{a, b, c}, false, "--admit aaaa is the admission decision `deal admit` sealed for deal bbbb, not for deal cccc"},
 		{dealapi.CodeAgreeFirst, "", []string{a}, false, "deal aaaa has no deal book yet: it opens at your agreement (`deal agree`)"},

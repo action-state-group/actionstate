@@ -468,3 +468,77 @@ it("calls a code-checked undecided claim what the tiles call it, and keeps 'coul
     document.body.replaceChildren();
   }
 });
+
+it("a claim id may break after a dot or an underscore, and its text is unchanged (#4187)", async () => {
+  const root = await draw(
+    source((claims, doc) => {
+      const old = claims[0]!.id as string;
+      claims[0]!.id = "record_keeping.no_late_rows";
+      const buckets = (doc.aggregate as Obj).buckets as Record<
+        string,
+        string[]
+      >;
+      for (const [name, ids] of Object.entries(buckets))
+        buckets[name] = ids.map((id) =>
+          id === old ? "record_keeping.no_late_rows" : id,
+        );
+    }),
+    pack({ "report.title": "Airline week" }),
+  );
+  for (const d of root.querySelectorAll("details")) {
+    d.open = true;
+    d.dispatchEvent(new Event("toggle"));
+  }
+  const id = [...root.querySelectorAll("code.cid")].find(
+    (code) => code.textContent === "record_keeping.no_late_rows",
+  )!;
+  expect(id).toBeDefined();
+  const parts = [...id.querySelectorAll("wbr")].map(
+    (wbr) => wbr.previousSibling?.textContent,
+  );
+  expect(parts).toEqual(["record_", "keeping.", "no_", "late_"]);
+});
+
+it("a claim id has its break points in the grouped views too, and a very long id draws (#4187)", async () => {
+  const long = "a_".repeat(70_000);
+  const root = await draw(
+    source((claims, doc) => {
+      const old = claims[0]!.id as string;
+      claims[0]!.id = long;
+      const buckets = (doc.aggregate as Obj).buckets as Record<
+        string,
+        string[]
+      >;
+      for (const [name, ids] of Object.entries(buckets))
+        buckets[name] = ids.map((id) => (id === old ? long : id));
+    }),
+  );
+  for (const radio of root.querySelectorAll<HTMLInputElement>(
+    "[data-view-pick] input",
+  )) {
+    radio.click();
+    radio.dispatchEvent(new Event("change"));
+  }
+  const inViews = [...root.querySelectorAll(".vs-claim code")].filter(
+    (code) => code.textContent === long,
+  );
+  expect(inViews.length).toBeGreaterThan(0);
+  for (const code of inViews)
+    expect(code.querySelectorAll("wbr").length).toBe(70_000 - 1);
+});
+
+it("draws no blind-check block when nothing on the page is judged, and draws it when a claim is (#4187)", async () => {
+  const block = '[data-section="human-checks"]';
+  const computed = await draw(
+    source((claims) => {
+      for (const claim of claims) claim.tier = "recomputed";
+    }),
+  );
+  expect(computed.querySelector(block)).toBeNull();
+  const judged = await draw(
+    source((claims) => {
+      claims[0]!.tier = "judged";
+    }),
+  );
+  expect(judged.querySelector(block)).not.toBeNull();
+});

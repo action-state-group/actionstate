@@ -61,7 +61,7 @@ disposition, wicket, fold, profile or proposer:
     definition has changed, so a wrong one fails there, not here.
 
 What a pack may say is that loader's to refuse (evidencebook#1790): validation
-asks it (`capsule-engine packs validate`). This module keeps what only the source
+asks it (`capsule-engine-py packs validate`). This module keeps what only the source
 shows: a member the loader would ignore, a value it takes that the digest or the
 contract should not carry, the contract's own members, and a fold file outside
 the source's directory.
@@ -372,14 +372,14 @@ class EngineMissing(str):
 
 
 def loader_issues(source, base_dir=None, engine=None):
-    """The refusal of the guard's own loader, `capsule-engine packs validate`
+    """The refusal of the guard's own loader, `capsule-engine-py packs validate`
     (the Python command), over the source and its fold files; [] when it loads
     them. The engine is `engine`, else $CAPSULE_LIVE_ENGINE, else the
     capsule_engine of this interpreter; one that cannot run is an issue, never a
     pass."""
     named = engine or os.environ.get("CAPSULE_LIVE_ENGINE")
     command = [named] if named else [sys.executable, "-I", "-c", "from capsule_engine.cli import main; raise SystemExit(main())"]
-    shown = named or "capsule-engine"
+    shown = named or "capsule-engine-py"
     with tempfile.TemporaryDirectory(prefix="live-pack-") as tmp:
         pack = pathlib.Path(tmp)
         try:
@@ -410,9 +410,13 @@ def loader_issues(source, base_dir=None, engine=None):
         except (ValueError, KeyError, TypeError):
             pass
         return [EngineMissing(f"{shown} packs validate printed no check result: set CAPSULE_LIVE_ENGINE to "
-                              "capsule-engine's Python command")]
-    if proc is not None and proc.returncode == 2 and proc.stderr.startswith("capsule-engine packs validate:"):
-        return [proc.stderr.strip()]
+                              "capsule-engine-py command")]
+    # Found by line, not at the start: invoked by its old name, capsule-engine, the program says first that the
+    # name will go (actionstate#3886). The prefix it prints is the same under either name.
+    lines = proc.stderr.splitlines() if proc is not None and proc.returncode == 2 else []
+    for i, line in enumerate(lines):
+        if line.startswith("capsule-engine packs validate:"):
+            return ["\n".join(lines[i:]).strip()]
     why = why if proc is None else (proc.stderr.strip().splitlines() or [f"exit {proc.returncode}"])[-1]
     return [EngineMissing(f"cannot run {shown} packs validate ({why}): install capsule-engine's "
                           "Python package (engine/python) or set CAPSULE_LIVE_ENGINE")]
@@ -427,7 +431,7 @@ def _stale_engine(source, base_dir, digest, shown):
     if digest == project(source, base_dir)["definition_digest"]:
         return []
     return [EngineMissing(f"{shown} does not read missing_fact and record_when_missing: install the "
-                          "capsule-engine of this checkout (engine/python) or set CAPSULE_LIVE_ENGINE")]
+                          "capsule-engine-py of this checkout (engine/python) or set CAPSULE_LIVE_ENGINE")]
 
 
 def validate_live(source, base_dir=None, engine=None):

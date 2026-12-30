@@ -1353,6 +1353,24 @@
     return null;
   }
 
+  // Whether this is a sale's copy, as Go's DealReportEntry and saleBundleEntry
+  // take one (deal/go/internal/deal): the file claims a sale section, its log
+  // holds no report record, and it discloses a sale record and a sale's task
+  // authority. The claim alone is not taken. The sale's threads are not checked
+  // here (the page's own report check compares which are carried).
+  function saleCopy(v) {
+    if (!own(map(v.bundle.extensions), "x-deal-sale/v0")) return false;
+    if (seq(v.bundle.records).some(function (r) { return map(r).action_id === REPORT_ACTION_ID; })) return false;
+    var sale = false, authority = false;
+    v.records.forEach(function (cid) {
+      var payload = map(v.disclosed(cid, "agent_input"));
+      if (get(payload, "type") === "task-authority/v0") {
+        if (/^sale-[0-9a-f]{16}$/.test(str(get(payload, "chain_id")) || "")) authority = true;
+      } else if (get(map(get(payload, EXTENSION)), "record_type") === "sale") sale = true;
+    });
+    return sale && authority;
+  }
+
   // ---- the receipt model (model.py) -----------------------------------------
 
   // model.group_thousands: ``2000`` -> ``2,000``, by hand and never by locale, so every reader and both twins agree.
@@ -1740,8 +1758,35 @@
       var billed = settled(named.billed_usage, "billed_usage");
       if (billed === null || billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
     }
-    return { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };
+    var stated = { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };
+    // The node the payer's accounting names as paid: an id, no human name (#3667).
+    if (block.target_peer_id !== undefined) stated.payee = { id: block.target_peer_id, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/target_peer_id") };
+    return stated;
   };
+  // capsules-plugin's amount_check (actionstate#3959): the payer's node's own check of each settled amount against its
+  // invoice, as the bundle's extension states it. Not signed with the records and not checked here, so only a failure
+  // is ever said: a pass, a check not run or no member draws nothing. Any other shape is "unreadable".
+  Reader.prototype.amountCheck = function () {
+    var check = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]).amount_check;
+    if (check === undefined) return null;
+    var count = function (n) { return int(n) !== null && n >= 0 && Number.isSafeInteger(n); };
+    if (!isMap(check) || ["PASS", "FAIL", "NOT_PRESENT"].indexOf(check.status) < 0 || !count(check.settlements) || !count(check.failed) ||
+        check.failed > check.settlements || (check.status === "FAIL") !== (check.failed > 0)) return { state: "unreadable" };
+    if (check.status !== "FAIL") return null;
+    var source = function (name) { return { bundle: "/extensions/x-mesh-settlement-v1/amount_check/" + name }; };
+    return { state: "failed", failed: String(check.failed), settlements: String(check.settlements),
+      sources: { failed: source("failed"), settlements: source("settlements") } };
+  };
+  // capsules-plugin's x-mesh-other-side-v1 (Mesh-LLM/capsules-plugin#755): the holder's node's own statement that the
+  // other side's record matches, naming that record. Not signed with the records and not checked here. null for any
+  // other shape, and for a member written for the other role.
+  function otherSide(v, role) {
+    var named = map(map(map(v.bundle).extensions))["x-mesh-other-side-v1"];
+    if (!isMap(named) || named.statement !== "confirmed" || named.role !== role || typeof named.their_record_id !== "string" || !/^[0-9a-f]{64}$/.test(named.their_record_id)) return null;
+    // The page says their record is not in this file, so a member naming one that is draws nothing.
+    if (v.records.indexOf(named.their_record_id) >= 0) return null;
+    return { their_record_id: named.their_record_id, source: { bundle: "/extensions/x-mesh-other-side-v1/their_record_id" } };
+  }
   Reader.prototype.log = function (cid) {
     var coords = map(get(map(get(this.v.memberships, cid)), "log_coordinates"));
     var logId = str(get(coords, "log_id")), s = int(get(coords, "seq")), leaf = int(get(coords, "leaf_index"));
@@ -2067,6 +2112,10 @@
     if (billed !== null) model.billed = billed;
     var accounted = model.mesh_payment ? reader.accountedAmount() : null;
     if (accounted !== null) model.accounted = accounted;
+    var amountCheck = model.mesh_payment ? reader.amountCheck() : null;
+    if (amountCheck !== null) model.amount_check = amountCheck;
+    var confirmed = model.mesh_payment ? otherSide(v, "payer") : null;
+    if (confirmed !== null) model.other_side = confirmed;
     if (accounted !== null && accounted.state === "stated") {
       // The bill and the deal's own bitcoin figures are compared by a reader, so they share one unit (#1783): whole sat
       // only when every one is whole. Each keeps its own label; none is summed or subtracted.
@@ -4598,7 +4647,8 @@
     this.seller = !!seller;
     this.carrier = drawCarrier;
     this.core = drawCore;
-    this.utcTimes = false;
+    // Anything made to send says UTC (D1, #3689): a copy built to be sent, and a page drawn inside a report or a page for anyone.
+    this.utcTimes = drawShared || sharedCarrier(drawCarrier);
     this.saysWho = false;
   }
   var P = Drawer.prototype;
@@ -4803,6 +4853,14 @@
     var attrs = missing !== null ? { "data-outcome": missing.kind, "data-party": missing.member } : { "data-outcome": "none" };
     return this.half("missing", label, [this.d.el("p", {}, [text])], attrs);
   };
+  // Their side, where the holder's node says it confirmed their record (#755's words): in place of "No record".
+  P.confirmedHalf = function (confirmed, own) {
+    var id = this.d.el("span", { class: "cv-mono" }, [VS(confirmed.their_record_id, confirmed.source)]);
+    return this.half("missing", w("sides.missing.heading"), [
+      this.d.el("p", {}, [w(own ? "sides.confirmed" : "sides.confirmed.other")]),
+      this.d.el("p", { class: "cv-muted", "data-their-record": "" }, [w("sides.confirmed.record"), " ", id]),
+    ], { "data-outcome": "confirmed" });
+  };
   P.part = function (part, prefix, stepId) {
     if (typeof part === "object" && part !== null) return prefix ? this.enumText(prefix, part.value, part.src) : VS(part.value, part.src);
     return this.kit.disclosureBadge(part, stepId ? disclosureSrc(stepId) : { derived: "classified", from: [{ checked: "viewer-state", path: "/headline" }] });
@@ -4832,10 +4890,15 @@
     return { label: w("l0.billed"), value: this.d.el("span", { "data-billed": "" }, [w(key, said)]), note: w("l0.billed.source") };
   };
   // The amount the payer's final accounting states, always labelled as the payer's own record.
-  P.accountedCard = function (accounted) {
+  P.accountedCard = function (accounted, own) {
     if (accounted === undefined) return { label: w("l0.accounted"), value: w("l0.accounted.none") };
     if (accounted.state !== "stated") return { label: w("l0.accounted"), value: w("verify.mesh.not_checked") };
-    return { label: w("l0.accounted"), value: this.d.el("span", { "data-accounted": "" }, [VS(accounted.text, accounted.source)]), note: w("l0.accounted.source") };
+    return { label: w("l0.accounted"), value: this.d.el("span", { "data-accounted": "" }, [VS(accounted.text, accounted.source)]), note: this.accountedSource(own) };
+  };
+  P.accountedSource = function (own) { return w(own ? "l0.accounted.source" : "l0.accounted.source.other"); };
+  // The node the payer's accounting says charged (#3667), beside the amount.
+  P.payeeCard = function (payee, own) {
+    return { label: w("l0.charged_by"), value: this.d.el("span", { class: "cv-mono", "data-charged-by": "" }, [VS(payee.id, payee.source)]), note: w(own ? "l0.charged_by.source" : "l0.charged_by.source.other") };
   };
   P.headline = function (model) {
     var h = model.headline;
@@ -4855,21 +4918,35 @@
     // signed term, never a figure read from prose.
     var agreed = model.mesh_payment ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
     var price = agreed === undefined ? "not_present" : partOf(agreed, "price");
-    if (h.amount === "not_present" && typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
+    if (h.amount === "not_present" && typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.first_invoice"), value: this.part(price, null, agreed.capsule_id) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
-    if (model.accounted !== undefined || model.mesh_payment) cards.push(this.accountedCard(model.accounted));
+    var own = this.ownPage(model) && !drawShared;
+    if (model.accounted !== undefined || model.mesh_payment) cards.push(this.accountedCard(model.accounted, own));
+    if (model.mesh_payment && model.accounted !== undefined && model.accounted.payee !== undefined) cards.push(this.payeeCard(model.accounted.payee, own));
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
     var closed = model.closed_at;
     cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
-    return [dealType, this.kit.metricGrid(cards)].concat(this.restNotes(model, price));
+    return [dealType, this.kit.metricGrid(cards)].concat(this.amountCheckNotes(model), this.restNotes(model, price));
   };
-  // Where less was billed than agreed: the two signed figures, and that the receipt does not say what happens to the rest
-  // (#3783). No figure is read from a sealed sentence.
+  // The node's own failed amount check (actionstate#3959), under the amounts it is about.
+  P.amountCheckNotes = function (model) {
+    var check = model.amount_check;
+    if (check === undefined) return [];
+    var said = check.state === "failed"
+      ? w("l0.amount_check.failed", { failed: VS(check.failed, check.sources.failed), settlements: VS(check.settlements, check.sources.settlements) })
+      : w("l0.amount_check.unreadable");
+    return [this.p(said, { class: "cv-tone--caution", "data-amount-check": check.state })];
+  };
+  // Where the charge differs from the first invoice: the two signed figures, and what the receipt does not say (#3783,
+  // #3667). The figure on the deal is the one invoice known when it was sealed, so a later invoice can put the charge
+  // above it. No figure is read from a sealed sentence.
   P.restNotes = function (model, price) {
     var accounted = model.accounted;
     if (!model.mesh_payment || accounted === undefined || accounted.state !== "stated" || typeof price !== "object" || price === null || price.msat === undefined) return [];
-    if (BigInt(accounted.amount_msat) >= BigInt(price.msat)) return [];
-    var notes = [this.p(w("l0.rest", { billed: VS(accounted.text, accounted.source), agreed: VS(price.value, price.src) }), { "data-rest": "" })];
+    if (BigInt(accounted.amount_msat) === BigInt(price.msat)) return [];
+    var figures = { billed: VS(accounted.text, accounted.source), first: VS(price.value, price.src) };
+    if (BigInt(accounted.amount_msat) > BigInt(price.msat)) return [this.p(w("l0.over", figures), { "data-over": "" })];
+    var notes = [this.p(w("l0.rest", figures), { "data-rest": "" })];
     if (model.not_refundable !== undefined) notes.push(this.p(w("l0.rest.not_refundable"), { "data-not-refundable": "" }));
     return notes;
   };
@@ -5722,8 +5799,8 @@
     var keep = model.report.audience === "keep";
     if (keep) l0.push(dr.privateBanner(model.mesh_payment));
     l0 = l0.concat([levels.headline], levels.notes);
-    // The holder's own copy and nothing from the other side: no record.
-    if (keep) l0.push(dr.sides("none", [dr.missingHalf(null, true)], true, false));
+    // The holder's own copy and nothing from the other side: no record, unless the node confirmed theirs.
+    if (keep) l0.push(dr.sides("none", [model.other_side === undefined ? dr.missingHalf(null, true) : dr.confirmedHalf(model.other_side, dr.ownPage(model) && !drawShared)], true, false));
     return dr.page(l0, w("depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model, model.deal_id, "deal", model.sources && model.sources.deal_id)]);
   }
 
@@ -9618,6 +9695,7 @@
       sharedCarrier(drawCarrier) ? null : d.el("h2", {}, [WW(served ? "provider.title" : "provider.title_asked", {}, by)]),
       d.el("div", { class: "cv-provider-receipt", "data-module": moduleId("provider") }, [
         d.el("p", { "data-provider": "own-half" }, [w("provider.own_half")]),
+        model.other_side === undefined ? null : new Drawer(doc, "L0", false).confirmedHalf(model.other_side, !sharedCarrier(drawCarrier) && !drawShared),
         status === null ? null : d.el("p", { "data-provider": "status", "data-effect": model.effect }, [status]),
         d.el("p", { "data-provider": "no-content" }, [WW("provider.no_content" + tail, {}, by)]),
         kit.metricGrid(metrics),
@@ -9786,12 +9864,15 @@
     // draws one line saying so in place of the receipt and reads nothing from
     // the block. capsulectl deal verify calls such a copy INVALID
     // (sealed_report_not_named), so this holds whatever verifier report env gives.
+    // It does not call a sale's copy that, whose section names no sealed report
+    // either (actionstate#4259; saleCopy).
     var downgraded = function (context) {
       if (!settles) return false;
       var extensions = map(get(map(map(context).bundle), "extensions"));
       if (!own(extensions, EXTENSION)) return false;
       if (str(get(map(get(extensions, EXTENSION)), "sealed_report")) !== null) return false;
-      return view(context, e).verified === true;
+      var v = view(context, e);
+      return v.verified === true && !saleCopy(v);
     };
     var build = function (context) {
       if (cannotCheckHere(context)) return { cannot_check: true };
@@ -9859,7 +9940,7 @@
     var withProofFile = function (v, model) { model.proof_file = proofFile(v.bundle); return model; };
     var buildChecked = function (context) {
       var v = view(context, e);
-      if (kind === "provider") { var served = buildProvider(v); served.trust = providerTrust(v, served); return withProofFile(v, served); }
+      if (kind === "provider") { var served = buildProvider(v); served.trust = providerTrust(v, served); var confirmedPayer = otherSide(v, "provider"); if (confirmedPayer !== null) served.other_side = confirmedPayer; return withProofFile(v, served); }
       if (kind === "deal") return buildDeal(v, e.audience);
       if (kind === "bilateral") {
         var both = buildBilateral(v, e, pageChecks);
@@ -9919,8 +10000,10 @@
           drawCore = null;
           drawGuestRun = false;
         }
-        // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone.
-        var inReadersZone = e.localTime && !drawShared;
+        // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone. The copy's
+        // own audience says which it is, also when it is opened with nothing around it (#3689).
+        var cuts = model && model.parties ? model.parties.map(function (p) { return p.audience; }) : [model && ((model.receipt || model).report || {}).audience];
+        var inReadersZone = e.localTime && !drawShared && !sharedCarrier(mark) && cuts.some(function (cut) { return !cut || cut === "keep"; });
         drawShared = false;
         // One text node per run of text, as the Python twin's HTML parses: the
         // browser shapes each text node on its own, so a run built from several

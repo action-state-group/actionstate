@@ -75,15 +75,8 @@ func TestCheckPluginVectors(t *testing.T) {
 	}
 }
 
-// The base skill and its agents file carry the one line that tells an agent
-// `record action` runs the installed check, and the example plugin ships its
-// own skill.
-func TestCheckPluginBaseSkillCarriesTheOneLine(t *testing.T) {
-	for _, f := range []string{"SKILL.md", "AGENTS.md"} {
-		b, err := os.ReadFile(filepath.Join("..", "..", "..", "capsule-cli", "skills", "capsulectl", f))
-		require.NoError(t, err)
-		assert.Contains(t, string(b), "it runs the installed check if there is one and records the answer and the action", f)
-	}
+// The example plugin ships its own skill. The base skill is the core's.
+func TestCheckPluginExampleShipsItsSkill(t *testing.T) {
 	_, err := os.Stat("../examples/check-allowlist/SKILL.md")
 	assert.NoError(t, err, "the example plugin ships its own skill")
 }

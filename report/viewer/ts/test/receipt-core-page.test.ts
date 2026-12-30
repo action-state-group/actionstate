@@ -316,7 +316,7 @@ describe("the one witness line is the core's", () => {
       "keep-copy",
       withWitness(json("keep-copy.verify.json"), VERIFIED),
     );
-    expect(own.querySelector("[data-verify]")!.textContent).toBe(
+    expect(own.querySelector("[data-banner-witness-line]")!.textContent).toBe(
       VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
     );
     expect(own.textContent).not.toContain("No outside witness has vouched");
@@ -333,7 +333,7 @@ describe("the one witness line is the core's", () => {
       "keep-copy",
       withWitness(json("keep-copy.verify.json"), { status: "withheld" }),
     );
-    const top = own.querySelector("[data-verify]")!.textContent;
+    const top = own.querySelector("[data-banner-witness-line]")!.textContent;
     // The verifier did make the check, so the banner says that; "not checked here" is for a report with no answer (#1463).
     expect(top).toBe(WITHHELD_BANNER);
     expect(own.textContent).not.toContain("No outside witness has vouched");
@@ -352,7 +352,7 @@ describe("the one witness line is the core's", () => {
       { depth: "L2" },
     );
     // The banner and rung 7 say the check was made, then the report's reason word for word (Sherlock2, Buzz b5a2e2fe).
-    expect(own.querySelector("[data-verify]")!.textContent).toBe(
+    expect(own.querySelector("[data-banner-witness-line]")!.textContent).toBe(
       `${WITHHELD_BANNER} Reason: ${reason}`,
     );
     expect(own.querySelector('[data-rung="7"]')!.textContent).toContain(
@@ -413,7 +413,7 @@ describe("the one witness line is the core's", () => {
         own.querySelector('[data-trust-row="witnesses"]')!.textContent ?? "";
       expect(row).toContain("host's log");
       // The banner says the same, in Sherlock2's words (Buzz 08e5e680), with or without bounds.
-      expect(own.querySelector("[data-verify]")!.textContent).toBe(
+      expect(own.querySelector("[data-banner-witness-line]")!.textContent).toBe(
         "A witness registered the host's log, not your own book directly.",
       );
       expect(own.querySelector("[data-banner-detail]")!.textContent).toContain(
@@ -437,9 +437,9 @@ describe("the one witness line is the core's", () => {
       { depth: "L2" },
     );
     expect(plain.textContent).not.toContain("host's log");
-    expect(plain.querySelector("[data-verify]")!.textContent).not.toContain(
-      "registered the host's log",
-    );
+    expect(
+      plain.querySelector("[data-banner-witness-line]")!.textContent,
+    ).not.toContain("registered the host's log");
   });
 
   // `deal report --html` with no --witness-directory leaves the field out of the verifier's report altogether.
@@ -449,7 +449,7 @@ describe("the one witness line is the core's", () => {
       withWitness(json("keep-copy.verify.json"), undefined),
     );
     // An x-deal-v1 own copy says what the file carries and where the page did not look (#3457).
-    expect(own.querySelector("[data-verify]")!.textContent).toBe(
+    expect(own.querySelector("[data-banner-witness-line]")!.textContent).toBe(
       OWN_COPY_NO_WITNESS_RECEIPT_LINE,
     );
     expect(own.textContent).not.toContain("only its producer vouches");
@@ -510,7 +510,7 @@ describe("the one witness line is the core's", () => {
       withWitness(json("keep-copy.verify.json"), VERIFIED),
       { guestRun: true },
     );
-    expect(root.querySelector("[data-verify]")!.textContent).toBe(
+    expect(root.querySelector("[data-banner-witness-line]")!.textContent).toBe(
       VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
     );
   });

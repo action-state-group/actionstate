@@ -185,6 +185,23 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
   agreement fixes it; a row without it reads as `not_stated`, which a card counts. A date is an instant (`at`) or
   hangs on a named record (`after`, with `seconds`), and a named record a row hangs on MUST be in
   `named`.
+- A row of kind `delivery` MAY state in `owed`: `line` (which line of the order), `quantity`, an
+  integer from 1, with its `unit` (`each`, `badge`, `g`), and `destination_class` with
+  `destination_ref`. `line`, `unit` and both destination members match `^[a-z][a-z0-9_]{0,63}$`.
+  `quantity` and `unit` come together, as do the two destination members. `quantity` is what this
+  row owes, not the line's total: a line delivered in parts has one row per part, each with the same
+  `line` and its own id, quantity and `due`. A part of a unit is written in a smaller unit (1500 `g`,
+  never 1.5 `kg`). The names cover one item delivered in parts; an order of several different items
+  is not defined. `item`, where a row's `owed` also states it, is not one of these names: it is
+  free text, as the terms state the item. Where the quantities of a line's rows and the quantity the terms state differ, a
+  reader shows both as stated and adds nothing up. `home`,
+  `business_premises`, `receiving_desk`, `pickup_point` and `other` are the known classes of
+  `destination_class`; a writer may state another name of that shape, and a reader shows a class it
+  does not know as written. `destination_ref` is a label the parties map to the address outside the
+  record: it MUST NOT be an address, a name, or a digest of either. A conforming writer seals no
+  offer whose delivery row breaks these shapes, or whose row of another kind, or of none, states
+  `line`, `unit`, `destination_class` or `destination_ref`; `quantity` alone is free there. These names state what was agreed, not what
+  arrived, and a verifier does not check them.
 - `forums` is the recourse clause: the forums the offerer accepts for a dispute. It is empty
   exactly when `adjudicator` is `null`, and such an offer allows no dispute.
 - `witnesses` names each witness by its key id, with its URL as a hint. A key id is named at most
@@ -1270,7 +1287,11 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   agreement in the same copy, after checking that agreement's signature. `header` and `capsule` carry
   no other deal's records: the Capsule carries no `signature` or `key_id`, which its id does not
   commit to. The member, its lines, proofs and openings state every member of theirs, none
-  `null` (a `words` member that is itself `null` reads as left out, as `opening` does); a proof is in the default leaf format (`leaf` left out, or `cll-02`). A reader
+  `null` (a `words` member that is itself `null` reads as left out, as `opening` does); a proof's `leaf` names the leaf format of the log it comes from: left out or `cll-02` for the
+  CLL -02 leaf, `mmr-profile-01` for the MMR profile leaf. A reader checks the proof in the
+  format named. Any other value, the empty string included, it does not check: it does not accept
+  the copy, and it may report the value as one it does not know. A proof from a log with the MMR profile leaf that leaves
+  `leaf` out, or names `cll-02`, fails that check, so a writer names it there. A reader
   (`VerifyReportBundle`, `verify_report_bundle` in Rust and Python) checks all of it and refuses the
   copy when any line fails. A copy of another audience that carries the member, and a receipt that
   would, are refused. A reader older than the member refuses the copy by its name. The words are the holder's

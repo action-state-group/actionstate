@@ -315,7 +315,7 @@ func TestPinInternalDealTickPendingAndNotYetWitnessed(t *testing.T) {
 
 		// 5a. Valid receipt + Close fails: tickPending returns (nil, err), notYetWitnessed returns (nil, err).
 		validAttempts, validWitness := readWitnessRow()
-		validPort, validGetWitnessCalls := startFakeMySQLCloseFailServer(t, emptyMeta, validAttempts, validWitness)
+		validPort, validGetWitnessCalls := startFakeMySQLCloseFailServer(t, p.LogID, service, emptyMeta, validAttempts, validWitness)
 		mysqlP := p
 		mysqlP.Type = "mysql"
 		mysqlP.Connection.Host = "127.0.0.1"
@@ -346,7 +346,7 @@ func TestPinInternalDealTickPendingAndNotYetWitnessed(t *testing.T) {
 		// while notYetWitnessed returns (nil, err).
 		storeReceipt(t, p, last.CheckpointSize, wrongKey)
 		badAttempts, badWitness := readWitnessRow()
-		badPort, badGetWitnessCalls := startFakeMySQLCloseFailServer(t, emptyMeta, badAttempts, badWitness)
+		badPort, badGetWitnessCalls := startFakeMySQLCloseFailServer(t, p.LogID, service, emptyMeta, badAttempts, badWitness)
 		mysqlP.Connection.Port = badPort
 
 		gotTick, err = runUntilCloseFails("tickPending bad", badGetWitnessCalls, witnessUnverified(), func() (map[string]interface{}, error) {
@@ -367,7 +367,7 @@ func TestPinInternalDealTickPendingAndNotYetWitnessed(t *testing.T) {
 // needed by cllmysql.Open and GetWitness. Once the client finishes reading the
 // GetWitness row and sends COM_STMT_CLOSE, the server resets the TCP socket so
 // Target.Close's COM_QUIT fails deterministically.
-func startFakeMySQLCloseFailServer(t *testing.T, emptyMeta []byte, attempts uint32, witnessJSON []byte) (int, func() int) {
+func startFakeMySQLCloseFailServer(t *testing.T, logID, witnessID string, emptyMeta []byte, attempts uint32, witnessJSON []byte) (int, func() int) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -380,7 +380,7 @@ func startFakeMySQLCloseFailServer(t *testing.T, emptyMeta []byte, attempts uint
 			if err != nil {
 				return
 			}
-			go serveFakeMySQLConn(conn, emptyMeta, attempts, witnessJSON, &getWitnessCount)
+			go serveFakeMySQLConn(conn, logID, witnessID, emptyMeta, attempts, witnessJSON, &getWitnessCount)
 		}
 	}()
 	return ln.Addr().(*net.TCPAddr).Port, func() int {
@@ -388,7 +388,7 @@ func startFakeMySQLCloseFailServer(t *testing.T, emptyMeta []byte, attempts uint
 	}
 }
 
-func serveFakeMySQLConn(conn net.Conn, emptyMeta []byte, attempts uint32, witnessJSON []byte, getWitnessCount *int64) {
+func serveFakeMySQLConn(conn net.Conn, logID, witnessID string, emptyMeta []byte, attempts uint32, witnessJSON []byte, getWitnessCount *int64) {
 	defer conn.Close()
 	writePkt := func(seq byte, payload []byte) error {
 		hdr := [4]byte{byte(len(payload)), byte(len(payload) >> 8), byte(len(payload) >> 16), seq}
@@ -520,8 +520,9 @@ func serveFakeMySQLConn(conn net.Conn, emptyMeta []byte, attempts uint32, witnes
 			case strings.Contains(query, "SELECT witness_id,checkpoint_size,attempts,witness"):
 				cols = []byte{mysqlTypeString, mysqlTypeString, mysqlTypeLong, mysqlTypeBlob}
 				names = []string{"witness_id", "checkpoint_size", "attempts", "witness"}
-			case strings.Contains(query, "SELECT attempts,witness"):
-				cols, names = []byte{mysqlTypeLong, mysqlTypeBlob}, []string{"attempts", "witness"}
+			case strings.Contains(query, "SELECT witness_id,attempts,witness"):
+				cols = []byte{mysqlTypeString, mysqlTypeLong, mysqlTypeBlob}
+				names = []string{"witness_id", "attempts", "witness"}
 			case strings.Contains(query, "SELECT 1 FROM"):
 				cols, names = []byte{mysqlTypeLong}, []string{"one"}
 			default:
@@ -601,12 +602,14 @@ func serveFakeMySQLConn(conn net.Conn, emptyMeta []byte, attempts uint32, witnes
 				for _, tbl := range []string{"cll_meta", "cll_entries", "cll_nodes", "cll_witnesses"} {
 					appendBinRow(lenEncStr(tbl), lenEncStr("InnoDB"))
 				}
+			case strings.Contains(st.sql, "SELECT log_id FROM"):
+				appendBinRow(lenEncStr(logID))
 			case strings.Contains(st.sql, "SELECT state FROM"):
 				appendBinRow(lenEncStr(string(emptyMeta)))
-			case strings.Contains(st.sql, "SELECT attempts,witness"):
+			case strings.Contains(st.sql, "SELECT witness_id,attempts,witness"):
 				var att [4]byte
 				binary.LittleEndian.PutUint32(att[:], attempts)
-				appendBinRow(att[:], lenEncStr(string(witnessJSON)))
+				appendBinRow(lenEncStr(witnessID), att[:], lenEncStr(string(witnessJSON)))
 				atomic.AddInt64(getWitnessCount, 1)
 				closeAfter = true
 			}

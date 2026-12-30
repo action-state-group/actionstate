@@ -633,6 +633,10 @@ func TestAnAccountsValueIsOfItsDeal(t *testing.T) {
 // A bank's own reference is a fact: it is recorded and sent to the other side
 // as given, and a copy for anyone else that carries it is refused, naming it.
 func TestAReferenceNamingTheAccountIsRecordedAndNotPassedOn(t *testing.T) {
+	// One on record from before the check refused such a reference, or one a
+	// bank returns.
+	refuseAccountReferences = false
+	t.Cleanup(func() { refuseAccountReferences = true })
 	const account = "771100"
 	dealID := noLayerAgreed(t)
 	dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the bank","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
@@ -642,6 +646,8 @@ func TestAReferenceNamingTheAccountIsRecordedAndNotPassedOn(t *testing.T) {
 		dealRun(t, "approve", "--deal", dealID, "--check", check, "--text", "yes")
 	}
 	dealRun(t, "settle", "--deal", dealID, "--check", check, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", shop)
+	// What follows a payment already sent is done under today's rules.
+	refuseAccountReferences = true
 	leg := filepath.Join(t.TempDir(), "paid.json")
 	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--out", leg)
 	assert.Equal(t, account, legRef(t, leg)["value"])

@@ -5,6 +5,18 @@ and `portedDefinitions` (`guard/engine.go`).
 
 ## Unreleased
 
+### Changed (capsule-engine, Go): it says which program it is, and where a Python command is
+
+The Go program keeps the name `capsule-engine`; the Python one is now `capsule-engine-py`. `--version` prints `capsule-engine <version> (Go)`. Asked for `init`, `constraints`, `tenant`, `telemetry`, `packs`, `verify`, `bundle`, `referee`, `guard dry-run` or `guard enforce`, which only the Python program has, it names `capsule-engine-py` (exit 2, as before). ([#3886](https://github.com/action-state-group/actionstate/issues/3886))
+
+- Raised to agent-action-capsule v0.39.0, capsule-evidence v0.19.0 and checkpointed-local-log v0.18.0. The referee now refuses some input it accepted before. A half or a Result capsule is refused when:
+  - its `decision_id` is not a string (#3892);
+  - it carries a `digest_alg` member at all, `SHA-256` included: omit it, and the record is verified as SHA-256 (#3517);
+  - the digest of an `agent-action-capsule` or `agent-action-capsule-reanchor` reference, `source_ref` included, under `SHA-256` or `SHA-384` is not of the stated algorithm's length;
+  - a provenance time is not RFC 3339 (`source_asserted_at` may still omit the time zone), or a backfilled record claims a time rung its reference does not support;
+  - its verdict is `errored` with a planned or confirmed effect.
+  A Result document is also refused when it asserts a reconcile sufficiency its tallies do not give.
+
 ## 0.50.1 — 2026-12-28
 
 Pack list: adds `everyday` 0.4.0 (`packs/everyday-0.4.0`). Definition list: adds `dedupe/1.1.0`, `destination_rail/1.1.0`, `counterparty_identity_change/1.2.0`, `recurring_charge/1.2.0`, `refundability/1.2.0`, `checkout_domain/1.0.0`, `task_authority/1.2.0`, `instruction_source/1.0.0`, `user_control_state/1.0.0`.

@@ -424,6 +424,9 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 	if err := accounts.check(raw); err != nil {
 		return err
 	}
+	if err := s.refuseAccountReference(ctx, in.dealID, in.ref.Value, nil); err != nil {
+		return err
+	}
 	if in.check == "" {
 		return s.settlePayee(ctx, c, in)
 	}
@@ -543,6 +546,13 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		RefFor: func(check *xdealv1.CheckBody) (json.RawMessage, error) {
 			cb = check
 			var err error
+			// A check sealed before the check refused such a reference. Read
+			// first: the refusals below may name the check's reference.
+			if err := s.refuseAccountReference(ctx, in.dealID, check.PaymentRef, nil); errors.Is(err, errAccountReference) {
+				return nil, cli.InputError("the check's payment_ref is an account number, not the payment's own reference: run deal check again with the payment's own reference, and put the account in terms.conditions.bank_account")
+			} else if err != nil {
+				return nil, err
+			}
 			if p, err = sendRef(in, check); err != nil {
 				return nil, err
 			}
@@ -611,6 +621,9 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	}
 	result := map[string]any{"deal_id": in.dealID, "sent": res.Evidence, "check": in.check, "amount_minor": res.AmountMinor, "currency": res.Currency,
 		"next": "hand the payment to the rail; when it answers, run " + statusHint(in.dealID, in.check, in.reverses, p.Type)}
+	if res.Test {
+		result["next"] = "a test payment: call no payment tool. Run " + statusHint(in.dealID, in.check, in.reverses, p.Type)
+	}
 	actResult(result, &res.Gate, res.Authorization)
 	return cli.Output(c, result)
 }
@@ -677,11 +690,25 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if err != nil {
 		return err
 	}
+	recorded, err := s.recordedAccounts(ctx, in.dealID)
+	if err != nil {
+		return err
+	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Check: in.check, Row: in.row, Reverses: in.reverses, Status: in.status, RoutingFee: routing,
 		Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow, Rail: in.rail,
 		LegRef: func(cb *xdealv1.CheckBody, send *dealapi.Send) (json.RawMessage, error) {
 			ref, err := answeredRef(in, cb, send)
+			// A payment already sent under an account still settles, under
+			// what it was sent with; no refusal repeats it.
+			if err != nil && send != nil && send.Ref != "" && strings.Contains(err.Error(), send.Ref) &&
+				(isIBAN(send.Ref) || slices.ContainsFunc(recorded, func(v string) bool { return writesAccount(send.Ref, v) }) || in.accounts.checkReference(send.Ref) != nil) {
+				if in.ref.Value != "" && strings.Contains(err.Error(), "--payment-ref differs") {
+					return nil, cli.InputError("the payment was sent under a reference that is an account number: leave --payment-ref out")
+				}
+				// What else is wrong or missing is said, without the number.
+				return nil, cli.InputError(strings.ReplaceAll(err.Error(), send.Ref, "an account number"))
+			}
 			if err != nil {
 				return nil, err
 			}

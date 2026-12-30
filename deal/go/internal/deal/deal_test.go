@@ -39,6 +39,24 @@ func dealFixture(t *testing.T) string {
 	return dir
 }
 
+// holdStoreOpen keeps one connection to the fixture's store until the test
+// ends, only for speed, in a test that runs many commands (#4035). Each
+// command opens and closes the store, and when the last connection closes,
+// SQLite deletes the store's WAL files, which the next open makes again: with
+// a connection held, they stay. Not for a test that asserts a command writes
+// nothing: a read then changes deal.db-shm.
+func holdStoreOpen(t *testing.T) {
+	t.Helper()
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	db, _, err := cli.SqliteConnection(p)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	// A read, so the connection has the WAL files open.
+	var tables int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM sqlite_master`).Scan(&tables))
+}
+
 // legacyInit makes the next `deal init` leave its store in the old layout,
 // as every store before #626's flip was: the x-deal-v0 suite tests that
 // layout, and the v1 tests move it themselves (set-version --migrate).

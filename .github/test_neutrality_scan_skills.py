@@ -288,6 +288,20 @@ SCAN = "Reserved-vocabulary neutrality scan"
 
 
 class WorkflowShape(unittest.TestCase):
+    def test_no_step_runs_the_pull_requests_own_scanner(self):
+        # #1912: the scanner beside the term list is the base's. A missing one fails the job.
+        for step in _steps():
+            self.assertNotIn("cp pr/", step.get("run", ""), step.get("name"))
+            self.assertNotIn("pr/.github", step.get("run", ""), step.get("name"))
+        run = _step("The base carries the scanner")["run"]
+        with tempfile.TemporaryDirectory() as td:
+            proc = subprocess.run(["bash", "-c", run], cwd=td, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("::error::", proc.stdout)
+            (Path(td) / ".github").mkdir()
+            (Path(td) / ".github" / "neutrality_scan_skills.py").write_text("", encoding="utf-8")
+            self.assertEqual(subprocess.run(["bash", "-c", run], cwd=td).returncode, 0)
+
     def test_name_triggers_and_job_id(self):
         wf = _workflow()
         self.assertEqual(wf["name"], "neutrality-skills")

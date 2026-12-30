@@ -137,6 +137,7 @@ var fileWritersWithoutNotice = map[string]string{
 	"deal_node_request.go dealNodeRequestCommand":             "a request, no bundle",
 	"deal_node_request.go dealNodeRespondCommand":             "a reply: who asks under evidence-interop/3 has a reader that knows the format",
 	"deal_obligation.go dealDeadlinesCommand":                 "a calendar file",
+	"deal_pad_notice.go noteUnusedPadBucket":                  "an empty mark file, no bundle",
 	"deal_order_checks.go sendOrderStatement":                 "a signed record, no bundle",
 	"deal_refuse.go dealRefuseCommand":                        "a refusal, no bundle",
 	"deal_report.go dealReportHTML":                           "temporary: only this process reads it",

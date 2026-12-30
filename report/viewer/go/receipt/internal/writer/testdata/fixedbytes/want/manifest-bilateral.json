@@ -1,0 +1,37 @@
+{
+  "zz_unknown_member": {
+    "z": 1,
+    "a": [
+      9007199254740993,
+      -9007199254740993,
+      18446744073709551617,
+      123456789012345678901234567890,
+      2.50,
+      1e400,
+      -0,
+      -0.0,
+      1E+2,
+      0.1000,
+      5e-400
+    ]
+  },
+  "id": "example.fixedbytes.bilateral/v0",
+  "spec_version": "aac.presentation-manifest/v0",
+  "executable": {
+    "carrier": "module-slot",
+    "script_sha256": "dd4cd63f0aaa4d2cc9cdace2a72cd73050d2534c1dff2002c6455b2a6fb2f25c",
+    "style_sha256": [
+      "4f86e170ed4b316023096f13dfaa78d91fe45ff6d36c3adf8b1747eb7b76204c",
+      "5c62a82015c872470fb0f1fcfcdc95ad2ad7f37b77000862503addd185dd4b1a",
+      "f09998751c53ca2baf3c59faa48d77c0839414092321dea17bb40975c2bc2df3"
+    ]
+  },
+  "text": "q\" b\\ s/ \b\f\n\r\t \u0000 \u0001 \u001f  A é 🦭 é 中 🦭 𝄞      <a href=\"x\">&amp;</a> </script>",
+  "lone_surrogate": "�",
+  "empty": {
+    "object": {},
+    "array": [],
+    "string": ""
+  },
+  "priority": 1.0
+}

@@ -1,0 +1,119 @@
+{
+  "target": "deal/go/internal/deal.(*dealSession).peerCopy",
+  "cases": [
+    {
+      "name": "valid_artifact_copy",
+      "pinned": "5ebef2c7daa3d0c1af42d599371ad6955ad783634c9f98aa4c9bba03807fa2c2",
+      "bundle_jcs": "{\"bundle_kind\":\"evidence-bundle/v2\",\"checkpoint\":{\"mmr_size\":3,\"timestamp\":\"2026-10-19T10:00:10Z\"},\"disclosures\":{},\"records\":[{\"amount_minor\":9007199254740891,\"capsule_id\":\"f3e816f22f4759f60d9c7152ad6a0b0ad18b815893d3e55be5a7a64950962723\",\"seq\":1}],\"z_extra\":\"Zürich ✓ <&>\"}",
+      "bundle_jcs_sha256": "004359b5d95cdda88581b256177847574a451f71ecfdf248d5d02a20a4eeaa79"
+    },
+    {
+      "name": "valid_artifact_copy_unknown_response_members",
+      "pinned": "5ebef2c7daa3d0c1af42d599371ad6955ad783634c9f98aa4c9bba03807fa2c2",
+      "bundle_jcs": "{\"a\":1,\"b\":2,\"bundle_kind\":\"evidence-bundle/v2\"}",
+      "bundle_jcs_sha256": "55e36edb730bcc647260bfe589dfbff213f4ab351762ce16dfbc9b0b5f8aaa58"
+    },
+    {
+      "name": "refuse_missing_key_id",
+      "error_kind": "ErrConflict",
+      "error": "the record of response c55a1a287600d614a8d487d6b771880163581d20319bdbe4a61b06bfcdf28f76 names no responder key as a string",
+      "safe_error": "stored state conflicts with the selected target or identity: the record of response c55a1a287600d614a8d487d6b771880163581d20319bdbe4a61b06bfcdf28f76 names no responder key as a string"
+    },
+    {
+      "name": "refuse_numeric_key_id",
+      "error_kind": "ErrConflict",
+      "error": "the record of response 82022db3c23c29cc1c4f5853cc9494d61fdd2f77c5929806cfbedde3c4889958 names no responder key as a string",
+      "safe_error": "stored state conflicts with the selected target or identity: the record of response 82022db3c23c29cc1c4f5853cc9494d61fdd2f77c5929806cfbedde3c4889958 names no responder key as a string"
+    },
+    {
+      "name": "refuse_unknown_response",
+      "error_kind": "ErrInput",
+      "error": "959a3450e2add0853f1c52330ace3b4117bccbe639da3e50dc088c2eb4578853 is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`",
+      "safe_error": "959a3450e2add0853f1c52330ace3b4117bccbe639da3e50dc088c2eb4578853 is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`"
+    },
+    {
+      "name": "refuse_wrong_deal_id",
+      "error_kind": "ErrInput",
+      "error": "d3a7d084cadb8213f857ed7b7c6842d66c3802f8bd754f4b6c0998f62d460098 is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`",
+      "safe_error": "d3a7d084cadb8213f857ed7b7c6842d66c3802f8bd754f4b6c0998f62d460098 is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`"
+    },
+    {
+      "name": "refuse_unlogged_cll_sequence_zero",
+      "error_kind": "ErrInput",
+      "error": "38da12bfb8702857b42638a00edc75192a233a0b8a058a4e3743cb93d6e6f3cf is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`",
+      "safe_error": "38da12bfb8702857b42638a00edc75192a233a0b8a058a4e3743cb93d6e6f3cf is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`"
+    },
+    {
+      "name": "refuse_wrong_kind_request",
+      "error_kind": "ErrInput",
+      "error": "352d01fd28858b6981f747ffe1df3ea0f39dea55943c5fc760d83079f3663948 is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`",
+      "safe_error": "352d01fd28858b6981f747ffe1df3ea0f39dea55943c5fc760d83079f3663948 is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`"
+    },
+    {
+      "name": "refuse_duplicate_response_rows",
+      "error_kind": "ErrInput",
+      "error": "9172a744b678ef268ff1e7b29c1c9f675097a27e0ad3601cc2fd4e3b6bfcf036 is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`",
+      "safe_error": "9172a744b678ef268ff1e7b29c1c9f675097a27e0ad3601cc2fd4e3b6bfcf036 is no response this profile recorded for deal deal-0123456789abcdef: record the counterparty's copy with `deal request --response`"
+    },
+    {
+      "name": "refuse_outcome_refusal",
+      "error_kind": "ErrInput",
+      "error": "response 172916e4cdac55109c95bede13ab985ac243a1edab866ff11ef1e1a5e3eff798 is not a verified copy (outcome \"refusal\")",
+      "safe_error": "response 172916e4cdac55109c95bede13ab985ac243a1edab866ff11ef1e1a5e3eff798 is not a verified copy (outcome \"refusal\")"
+    },
+    {
+      "name": "refuse_outcome_artifact_failed",
+      "error_kind": "ErrInput",
+      "error": "response e6886607b4ecb2faecc312515e6adf858749c6edf8319de6ad46d833d190954f is not a verified copy (outcome \"artifact_failed_verification\")",
+      "safe_error": "response e6886607b4ecb2faecc312515e6adf858749c6edf8319de6ad46d833d190954f is not a verified copy (outcome \"artifact_failed_verification\")"
+    },
+    {
+      "name": "refuse_outcome_missing",
+      "error_kind": "ErrInput",
+      "error": "response 3f5c08e7edf3c85042e8fb5cb16a59836e9e151fe0a8bf760e4bb00e09f3bc33 is not a verified copy (outcome \"\")",
+      "safe_error": "response 3f5c08e7edf3c85042e8fb5cb16a59836e9e151fe0a8bf760e4bb00e09f3bc33 is not a verified copy (outcome \"\")"
+    },
+    {
+      "name": "refuse_outcome_numeric",
+      "error_kind": "ErrInput",
+      "error": "response 30947fc89d6a763da837faddfd2ac7ec325085c7d7c99bffef7d2adaec7ee9fa is not a verified copy (outcome \"42\")",
+      "safe_error": "response 30947fc89d6a763da837faddfd2ac7ec325085c7d7c99bffef7d2adaec7ee9fa is not a verified copy (outcome \"42\")"
+    },
+    {
+      "name": "refuse_reply_not_in_artifact_store",
+      "error_kind": "ErrInput",
+      "error": "response e81227edb1e4758b491b7644e173b75a233ad0179a2739ca20a732b7f1dc9919's octets are not in the artifact store",
+      "safe_error": "response e81227edb1e4758b491b7644e173b75a233ad0179a2739ca20a732b7f1dc9919's octets are not in the artifact store"
+    },
+    {
+      "name": "refuse_reply_octets_digest_mismatch",
+      "error_kind": "other",
+      "error": "stored record integrity failure",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "refuse_reply_capsule_without_reply_octets",
+      "error_kind": "ErrConflict",
+      "error": "the artifact store holds the reply capsule of response 23407b2d82bd4b4e7671395e5c22b9ecd8df3758bb4bf74e0fba3e8105abb587 without the octets it recorded",
+      "safe_error": "stored state conflicts with the selected target or identity: the artifact store holds the reply capsule of response 23407b2d82bd4b4e7671395e5c22b9ecd8df3758bb4bf74e0fba3e8105abb587 without the octets it recorded"
+    },
+    {
+      "name": "refuse_reply_invalid_json",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_reply_nil_artifact",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_reply_bundle_not_object",
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    }
+  ]
+}

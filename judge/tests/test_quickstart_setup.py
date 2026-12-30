@@ -121,7 +121,8 @@ class SetUp(unittest.TestCase):
 
     def assert_stopped(self, run, words):
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-        lines = run.stderr.strip().splitlines()
+        # one line; the older-Python stop adds one more, the way without Homebrew (actionstate#4065)
+        lines = [line for line in run.stderr.strip().splitlines() if line and not line.startswith("Without Homebrew or admin rights")]
         self.assertEqual(len(lines), 1, run.stderr)
         self.assertTrue(lines[0].startswith("Set-up stopped: "), run.stderr)
         self.assertIn(words, lines[0])
@@ -252,6 +253,8 @@ class SetUp(unittest.TestCase):
         # the script and its options as a shell reads them back
         self.assertIn("brew install python@3.12", run.stderr)
         self.assertIn('PATH="$(brew --prefix python@3.12)/libexec/bin:$PATH" /bin/bash ' + str(script).replace(" ", "\\ ") + " --continue\n", run.stderr)  # bash's %q writes a space as backslash space
+        # and a way with no Homebrew and no admin rights (actionstate#4065)
+        self.assertIn("Without Homebrew or admin rights", run.stderr)
         self.assertFalse(self.checkout.exists())
 
     def test_python_older_than_3_10_from_stdin_prints_download_retry(self):
@@ -275,6 +278,40 @@ class SetUp(unittest.TestCase):
             )
         self.assertFalse(self.checkout.exists())
 
+    def test_the_retry_without_homebrew_installs_python_with_uv_and_makes_the_environment(self):
+        (self.t / "old-python").write_text("")
+        script = self.t / "a folder" / "setup.sh"
+        script.parent.mkdir()
+        shutil.copy(SETUP, script)
+        stopped = self.run_setup(script)
+        self.assert_stopped(stopped, "older than 3.10")
+        # a stand-in for uv's installer (curl ... | sh) and for the uv it leaves in ~/.local/bin
+        newer_dir = self.t / "uv-python" / "bin"
+        newer_dir.mkdir(parents=True)
+        write_exe(newer_dir / "python3", (self.bin / "python3").read_text().replace(f'[ ! -f "{self.t}/old-python" ]', "true"))
+        uv = self.t / "uv-stand-in"
+        write_exe(uv, f'case "$*" in "python install 3.12") : ;; "python find --managed-python 3.12") echo "{newer_dir}/python3" ;; *) exit 1 ;; esac')
+        # like uv's installer, it installs where the environment says (XDG_BIN_HOME here) unless UV_INSTALL_DIR is given
+        installer = f'd="${{UV_INSTALL_DIR:-$XDG_BIN_HOME}}" && mkdir -p "$d" && cp "{uv}" "$d/uv"'
+        (self.bin / "curl").unlink(missing_ok=True)  # setUp links the real one; never write through the link
+        write_exe(self.bin / "curl", f"printf '%s\\n' '{installer}'")
+        for tool, real in (("sh", "/bin/sh"), ("mkdir", shutil.which("mkdir")), ("cp", shutil.which("cp")), ("dirname", shutil.which("dirname"))):
+            if not (self.bin / tool).exists():
+                (self.bin / tool).symlink_to(real)
+        line = stopped.stderr.split("runs the set-up again: ", 1)[1].splitlines()[0]
+        env = {"PATH": str(self.bin), "HOME": str(self.home), "XDG_BIN_HOME": str(self.t / "elsewhere"),
+               "QUICKSTART_REPO_URL": str(self.origin)}
+        # uv finds no Python: the line stops there, and the set-up is not run again
+        found = uv.read_text()
+        write_exe(uv, 'case "$*" in "python install 3.12") : ;; *) exit 2 ;; esac')
+        failed = subprocess.run(["/bin/bash", "-c", line], env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(failed.returncode, 2, failed.stderr)
+        self.assertNotIn("Set-up stopped", failed.stderr)
+        uv.write_text(found)
+        run = subprocess.run(["/bin/bash", "-c", line], env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue((self.checkout / ".venv").exists())
+
     def test_the_older_python_retry_line_keeps_the_variables_set_for_this_run(self):
         # a QUICKSTART_REF given to this run is not in the script's own arguments, so the line names it (#1075)
         (self.t / "old-python").write_text("")
@@ -296,7 +333,7 @@ class SetUp(unittest.TestCase):
         write_exe(brew / "python3", newer)
         write_exe(self.bin / "brew", f'[ "$1 $2" = "--prefix python@3.12" ] && echo "{self.t}/brew-python"')
         # the line the message gives, run as a person pastes it
-        line = stopped.stderr.split("then run: ", 1)[1].strip()  # the message ends with the line
+        line = stopped.stderr.split("then run: ", 1)[1].splitlines()[0]
         run = subprocess.run(["/bin/bash", "-c", line],
                              env={"PATH": str(self.bin), "HOME": str(self.home), "QUICKSTART_REPO_URL": str(self.origin)},
                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)

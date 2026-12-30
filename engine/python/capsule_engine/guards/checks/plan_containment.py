@@ -50,7 +50,7 @@ from .base import CheckOutcome
 __all__ = ["check_plan_containment"]
 
 _CHECK_ID = "plan_containment"
-_METHOD = "plan_containment/pure"
+_METHOD = "plan_containment_pure"
 
 
 def _binding_mismatch_reason(action: Action, plan: PlanDefinition) -> str | None:

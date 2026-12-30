@@ -377,3 +377,12 @@ describe("a judge_bundle.py pin (#3088)", () => {
       expect(marks(root)).toHaveLength(0);
     });
 });
+
+it("the page says whether the judge's criteria were approved (#3944)", async () => {
+  const source = await caseSetSource(() => "live");
+  const doc = ((source.disclosures as Obj).result as Obj).agent_input as Obj;
+  for (const claim of doc.claims as Obj[])
+    claim["x-spec-approval"] = { status: "skipped" };
+  const page = await render(source);
+  expect(page.textContent).toContain("Not approved: nobody was asked.");
+});

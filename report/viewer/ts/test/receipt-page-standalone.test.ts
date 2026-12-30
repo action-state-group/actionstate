@@ -126,12 +126,12 @@ describe("a receipt page and a deal copy's standalone report (#412)", () => {
       Number(
         section.querySelector(`[data-total="${key}"] strong`)?.textContent,
       );
-    // The ten numbered checks all passed; the report's check is the eleventh.
+    // Nine of the ten passed (the digest is a value shown); the report's check is the tenth run.
     expect(
       section.querySelectorAll('ol > li[data-check-status="pass"]'),
-    ).toHaveLength(10);
+    ).toHaveLength(9);
     expect([total("run"), total("passed"), total("failed")]).toEqual([
-      11, 10, 1,
+      10, 9, 1,
     ]);
   });
 });

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export CAPSULECTL_JSON=1 # capsulectl prints JSON at a terminal too
 
 # Exercises every book verb in references/book.md against two throwaway jsonl book profiles
 # in a temp directory, running `capsulectl` (the core) with `capsulectl-book`

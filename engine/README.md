@@ -47,22 +47,27 @@ PyPI (`engine/python/pyproject.toml`). The `[dev]` extra adds the test tools: ru
 `engine/python/`. One test of the MCP server compares its failure table with this repository's `python/` package
 and is skipped unless that is installed too (`pip install -e ./python`).
 
-## The `capsule-engine` command
+## The `capsule-engine-py` command
+
+The Python package installs `capsule-engine-py`. It still answers to `capsule-engine` too, and says on
+stderr that this name will go (not before actionstate 0.54.0): `capsule-engine` is the
+[Go program](go/README.md), which has `admission`, `pack compile`, `guard check`, `outcomes` and
+`negotiation`. `--version` says which of the two answered.
 
 | Command | What it does |
 |---|---|
-| `capsule-engine init --pack NAME` | Install a starter pack in observe mode: it records, it enforces nothing. |
-| `capsule-engine constraints list` | The registered guard checks and the action-class taxonomy. |
-| `capsule-engine guard dry-run --store PATH` | Replay stored records through the guard checks and write a JSON report (`--share` includes the sealed capsules). |
-| `capsule-engine guard enforce` | Record locally that this install moved from dry-run to enforce. |
-| `capsule-engine tenant init` / `upgrade` / `list` | One engine instance per tenant: its own store directory, policy manifest and signing key. |
-| `capsule-engine telemetry status` / `funnel` | The telemetry disclosure and opt-in state; the funnel report. |
-| `capsule-engine packs propose --pack NAME` | A read-only measurability report for any pack over a JSONL corpus. |
-| `capsule-engine packs evaluate --pack DIR [--input FILE]` | Decides a live pack's rows on `{"actions": [...]}` (stdin when no `--input`) and prints JSON: the last `decision` (`allow`, `deny`, `escalate` or `not_evaluable`), and per row in `rows` `met`, `not_met` or `not_evaluable` (a pass on an unevaluable decision, a row no check measures and a declared outcome are `not_evaluable`), the rows whose rule is out of scope for the last action under `excluded_not_applicable` (an in-scope row whose check could not run, such as a missing `amount_minor`, stays `not_evaluable`), and the engine version. Every action needs `at`. Exit 2 when the pack or input is unusable. |
-| `capsule-engine packs validate --pack DIR` | Loads a live pack directory with the engine's own loader and prints one JSON line, `{"kind": "live", "pack_id": ..., "definition_digest": ...}` (SHA-256 over the canonical definition, the digest a manifest's `PackRef.digest` cites); exit 2 with `capsule-engine packs validate: pack refused: <reason code>: <message>` (codes in `python/capsule_engine/packs/errors.py`) on one stderr line. An admission pack is validated by the Go command, `capsule-engine admission validate` (go/README.md). |
-| `capsule-engine verify CAPSULE_ID` | Verify one stored record (`--store`), or a whole bundle file (`--bundle`). |
-| `capsule-engine bundle` | Write a self-contained, verifiable slice of the ledger. |
-| `capsule-engine referee judge` | The referee a deal's terms name: recompute the shared deal terms and each party's own pack, and seal an Evidence Result in the referee's book (`referee.py`). |
+| `capsule-engine-py init --pack NAME` | Install a starter pack in observe mode: it records, it enforces nothing. |
+| `capsule-engine-py constraints list` | The registered guard checks and the action-class taxonomy. |
+| `capsule-engine-py guard dry-run --store PATH` | Replay stored records through the guard checks and write a JSON report (`--share` includes the sealed capsules). |
+| `capsule-engine-py guard enforce` | Record locally that this install moved from dry-run to enforce. |
+| `capsule-engine-py tenant init` / `upgrade` / `list` | One engine instance per tenant: its own store directory, policy manifest and signing key. |
+| `capsule-engine-py telemetry status` / `funnel` | The telemetry disclosure and opt-in state; the funnel report. |
+| `capsule-engine-py packs propose --pack NAME` | A read-only measurability report for any pack over a JSONL corpus. |
+| `capsule-engine-py packs evaluate --pack DIR [--input FILE]` | Decides a live pack's rows on `{"actions": [...]}` (stdin when no `--input`) and prints JSON: the last `decision` (`allow`, `deny`, `escalate` or `not_evaluable`), and per row in `rows` `met`, `not_met` or `not_evaluable` (a pass on an unevaluable decision, a row no check measures and a declared outcome are `not_evaluable`), the rows whose rule is out of scope for the last action under `excluded_not_applicable` (an in-scope row whose check could not run, such as a missing `amount_minor`, stays `not_evaluable`), and the engine version. Every action needs `at`. Exit 2 when the pack or input is unusable. |
+| `capsule-engine-py packs validate --pack DIR` | Loads a live pack directory with the engine's own loader and prints one JSON line, `{"kind": "live", "pack_id": ..., "definition_digest": ...}` (SHA-256 over the canonical definition, the digest a manifest's `PackRef.digest` cites); exit 2 with `capsule-engine packs validate: pack refused: <reason code>: <message>` (codes in `python/capsule_engine/packs/errors.py`) on one stderr line. An admission pack is validated by the Go command, `capsule-engine admission validate` (go/README.md). |
+| `capsule-engine-py verify CAPSULE_ID` | Verify one stored record (`--store`), or a whole bundle file (`--bundle`). |
+| `capsule-engine-py bundle` | Write a self-contained, verifiable slice of the ledger. |
+| `capsule-engine-py referee judge` | The referee a deal's terms name: recompute the shared deal terms and each party's own pack, and seal an Evidence Result in the referee's book (`referee.py`). |
 
 `verify` and `bundle` are present unless `CAPSULE_ARM=guards-only`
 (`packaging.py`), which keeps the guard checks and dry-run and hides the
@@ -95,7 +100,7 @@ capsule-emit ledger (`--ledger`).
   Evidence Result, sealed in the referee's book.
 - `mcp/`, `telemetry/`, `holds/` — MCP server surface, telemetry, and
   reservation-as-capsule engine-side plumbing.
-- `cli/` — the `capsule-engine` command (above).
+- `cli/` — the `capsule-engine-py` command (above).
 - `compiler/` — the closed vocabulary and the advisory effect model the pack
   loader validates `outcomes[]` against (see the second paragraph).
 - `register/` — the sample register-to-requirement compiler.
@@ -110,7 +115,7 @@ capsule-emit ledger (`--ledger`).
   snapshot it can fall behind its source: `python/scripts/vendor_cpb_registry.py`
   refreshes it and the `vendor-drift` workflow checks it.
 - `tenants.py` — engine-instance-per-tenant provisioning, behind
-  `capsule-engine tenant`.
+  `capsule-engine-py tenant`.
 - `packaging.py` — the `CAPSULE_ARM` switch (`full` or `guards-only`).
 - `examples/` (in the package) — runnable demos: an offline replay of
   tau2-bench airline trajectories through the guard
@@ -157,7 +162,7 @@ Results use capsule-anchor's five words (established, failed, not present, not c
 
 In the signed statement `failed` is the one word for three declared-count cases, told apart only by `detail` (which the wire does not carry today): the count differs from the certified span, the declaration was sealed after the window opened, and the declaration is repeated. `detail` never carries a count (ruling (b): only the countersigner sees it); if `detail` ever joins the wire it must stay that way.
 
-Never an overall pass/fail, never "coverage". `capsule-engine packs preflight --bundle FILE --profile ID
+Never an overall pass/fail, never "coverage". `capsule-engine-py packs preflight --bundle FILE --profile ID
 [--window-start TS]` runs the same checks locally before a countersignature is requested; it exits
 1 on `failed` and 2 on a refused disclosure or a non-bundle. Profile ids:
 `asg/outcomes/1`, `asg/eu-ai-act-obligations/1`.

@@ -63,7 +63,14 @@ export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 ```
 
-**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (a recipe is the set of instructions and settings a Goose window opens with; the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines while it checks which newer versions of the demo's parts it needs (normal, nothing to do); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
+**Expect:** the reset worked when the command ends with no error and has printed a line starting `removed` that ends with the demo's data folder (by default `.config/ard-commerce-demo` in your home folder). Only that data is removed; the install in `~/ard-demo` stays. On a first run that line may be all it says.
+
+Also normal, in some runs:
+
+- after an earlier run: a line that it stopped the demo's background programs, one that it cleared Goose's trust in the demo's recipes (a recipe is the set of instructions and settings a Goose window opens with), and `Removed the saved Maya recipe.`;
+- after a set-up with `--main` (for developers): about 30 more lines while it checks which newer versions of the demo's parts it needs, with nothing to do.
+
+If it ends by saying main could not be followed (only after a set-up with `--main`), the data was removed but the reset did not finish: stop at this step. If it refuses, it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
 
 ### 4. Make the sample history
 
@@ -123,7 +130,7 @@ If that line fails, allow your terminal in System Settings, Privacy & Security, 
 
 Click each window once to bring it forward, then click Trust and Execute in it. A window that shows no prompt because Goose already trusted its recipe is fine: go on once it has answered. If a window shows nothing at all after a minute, quit Goose and start again from step 3.
 
-**Expect:** Alder says no deals in the window, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes.", with 10 for Kestrel; "window" there is the card's time period, not the Goose window); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet, in that one line with nothing before it. A window that shows an error: [Troubleshooting 5](#troubleshooting).
+**Expect:** Alder says no deals in the window, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes. A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.", with 10 for Kestrel; "window" there is the card's time period, not the Goose window); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet, in that one line with nothing before it. A window that shows an error: [Troubleshooting 5](#troubleshooting).
 
 ### 8. Check each window's extensions (required)
 
@@ -207,7 +214,7 @@ Do not start this run with a message of your own: the question is already in her
 Only 150 arrived. Dispute the delivery.
 ```
 
-**Expect:** a question; answer Dispute, and Maya says the dispute was sent to Kestrel Print and the adjudicator and nothing is refunded by this step.
+**Expect:** a question; answer Dispute, and Maya says the dispute was sent to Kestrel Print and the adjudicator and nothing is refunded by this step. The ruling that follows (Run 10) orders no refund either: it does not send your money back, and no step of this demo does. Getting it back would be between you and Kestrel Print.
 
 ### Run 8. Kestrel's window: its card and what happened
 
@@ -291,7 +298,7 @@ Show my History card.
 Show your receipt.
 ```
 
-**Expect:** a receipt page for Kestrel, of your Run 5 order (200 conference badges for $200.00; on the msat run, the msat price of Run 2), with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it. "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you.
+**Expect:** a receipt page for Kestrel, of your Run 5 order (200 conference badges for $200.00; on the msat run, the msat price of Run 2), with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it. "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you. The ruling has not sent your money back: it orders no refund (Run 7).
 
 Then, in Maya's window:
 
@@ -299,7 +306,7 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "Not from this seller" for Kestrel (you hold a ruling against it) and, for Alder, the "Needs your OK" line of Run 4 ($240.00 is over your $220.00 limit for one order). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
+**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "Not from this seller" for Kestrel (you hold a ruling against it) and, for Alder, the "Needs your OK" line of Run 4 ($240.00 is over your $220.00 limit for one order). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect. Nothing is ordered or paid yet, despite the words you typed: this step shows the cards and assesses the sellers, and you buy in Run 14.
 
 ### Run 14. Maya's window: buy from Alder and say you received it
 
@@ -323,7 +330,15 @@ I received all 200.
 Show your History card, then your receipt.
 ```
 
-**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal reads "Still open to dispute", or "Nothing is due yet" with "Since this card was signed, your records say: ... Not in a signed card yet." below it while the witness is behind; the chat itself only says "Your History card page opened in the browser." and "Your receipt page opened in the browser."; the page counts such a deal as still open) and the receipt of your Alder deal (200 conference badges from Alder Print Co. for $240.00 on the dollar run), going as agreed so far, on a simulated rail with no real money. With a slow witness a deal not stamped yet is counted too, and its row does not read as witnessed.
+**Expect:** two pages open in the browser. In the chat, Maya first writes "Making your History card. This can take up to a minute, so it includes your latest deals.", and after that the reply says only "Your History card page opened in the browser." and "Your receipt page opened in the browser."
+
+- **The History card page:** 2 deals. The Kestrel row reads "Ruled for you". The Alder deal reads "Still open to dispute", and the page counts it as still open.
+- **The receipt page:** your Alder deal (200 conference badges from Alder Print Co. for $240.00 on the dollar run), going as agreed so far, on a simulated rail with no real money.
+
+While the witness is slow, the History card may differ in one of these ways, and that is also a pass:
+
+- The Alder deal reads "Nothing is due yet" with "Since this card was signed, your records say: ... Not in a signed card yet." below it. The page still counts it as open. A deal not stamped yet is counted too, and its row does not read as witnessed.
+- The page says "This card doesn't count 1 of your deals yet. It was agreed after the card was made. Open your History card again in a few minutes." Wait a few minutes and type `Show your History card.`
 
 ### Run 16. Maya's window: the countersign upgrade
 
@@ -349,7 +364,7 @@ Do this when you are finished, even if you stop for now: each open seller window
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset --end-of-run)
 ```
 
-**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes; it needs no network. It waits up to 60 s for Goose to finish quitting, and up to 30 s for the agents' helper processes to exit; if it still says "Goose Desktop is still running", quit Goose again (Command-Q), wait until its windows are gone and run the command again (it changed nothing).
+**Expect:** it prints a line starting `removed` with the demo's data folder (not the install) and, when there was any, that it cleared Goose's trust in the demo's recipes; it needs no network. It waits up to 60 s for Goose to finish quitting, and up to 30 s for the agents' helper processes to exit; if it still says "Goose Desktop is still running", quit Goose again (Command-Q), wait until its windows are gone and run the command again (it changed nothing).
 
 Then check that nothing of the demo is left running (the line skips only a `sh -c`, `bash -c` or `zsh -c` shell, such as the one running it, and the `tmux new -s ard` (with at most a `-c` folder, or the `setup.sh` that set-up ran in it, with or without `bash` and arguments) of your own set-up terminal, that merely name the demo's folder):
 
@@ -569,4 +584,4 @@ To check a timeout, do not wait it out: set `ARD_DIALOG_GIVE_UP_S=30` (seconds, 
 
 ## Versions
 
-This guide runs evidencebook-skills main. The other repositories are not pinned here: for a person outside Action State the set-up installs the newest published release set when it runs (capsulectl, its plugins, the evidencebook checkout, capsule-engine, the capsulectl-actionstate launcher that runs a spending limit's rules check, and the History page's script of capsule-viewer, each file checked against the digest the set names, nothing cloned or built beyond evidencebook), and records what it resolved in `~/ard-demo/resolved.txt`. What the Expect lines above quote from a History card or receipt page was compared with the pages of release `actionstate/v0.47.0` (release set 12), which the set-up without `--main` installs at the time of writing; a later release may word a page differently, and `~/ard-demo/resolved.txt` names the one you have. Versions the guide was checked at: capsule-anchor e117b23 (the demo's countersigner), Goose Desktop 1.59.2, Claude Code ACP adapter 0.108.0 (Claude Code ACP only), real rail: ln-pay-local 4b936bb.
+This guide runs evidencebook-skills main. The other repositories are not pinned here: for a person outside Action State the set-up installs the newest published release set when it runs (capsulectl, its plugins, the evidencebook checkout, capsule-engine, the capsulectl-actionstate launcher that runs a spending limit's rules check, and the History page's script of capsule-viewer, each file checked against the digest the set names, nothing cloned or built beyond evidencebook), and records what it resolved in `~/ard-demo/resolved.txt`. What the Expect lines above quote from a History card or receipt page was compared with the pages of release `actionstate/v0.47.0` (release set 12), which the set-up without `--main` installs at the time of writing; a later release may word a page differently, and `~/ard-demo/resolved.txt` names the one you have. Versions the guide was checked at: capsule-anchor d034212 (the demo's countersigner), Goose Desktop 1.59.2, Claude Code ACP adapter 0.108.0 (Claude Code ACP only), real rail: ln-pay-local 4b936bb.

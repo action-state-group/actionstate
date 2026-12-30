@@ -58,7 +58,11 @@ def _given(path: object) -> bool:
     if path is None or str(path) in _TOOLS:  # a tool that is not installed, even under `--state .`
         return False
     missing = pathlib.Path(str(path)).resolve()
-    return any(missing.is_relative_to(pathlib.Path(a).resolve()) for a in sys.argv[1:] if not a.startswith("-"))
+    args = sys.argv[1:]
+    end = args.index("--") if "--" in args else len(args)
+    # Before `--` a leading dash is an option; after it every argument is a path, dash or not.
+    named = [a for a in args[:end] if not a.startswith("-")] + args[end + 1:]
+    return any(missing.is_relative_to(pathlib.Path(a).resolve()) for a in named)
 
 
 def run(main) -> None:
@@ -76,8 +80,14 @@ def run(main) -> None:
         _say("refused" if isinstance(e, Refusal) else "input" if e.code == _USAGE else "other")
         raise
     except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as e:
-        traceback.print_exc()
-        _say("input" if _given(e.filename) else "other")
+        given = _given(e.filename)
+        if given:  # the person's own path: say which, without a traceback
+            # One line whatever the name holds.
+            name = str(e.filename).replace("\r", "\\r").replace("\n", "\\n")
+            print(f"error: {e.strerror}: {name}", file=sys.stderr)
+        else:
+            traceback.print_exc()
+        _say("input" if given else "other")
         sys.exit(1)
     except ValueError:
         traceback.print_exc()

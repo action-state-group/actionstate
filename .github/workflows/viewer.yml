@@ -11,7 +11,7 @@ name: viewer
 on:
   push:
     branches: [main]
-    paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/aac-ref", ".github/scripts/paths-changed.sh", ".github/scripts/viewer-ts-affected.sh", ".github/scripts/test_viewer_ts_affected.py"]
+    paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/aac-ref", ".github/scripts/paths-changed.sh", ".github/scripts/viewer-ts-affected.sh", ".github/scripts/test_viewer_ts_affected.py", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "deal/go/testdata/deal-v1-report-bundle/**", "deal/go/internal/deal/testdata/deal-verify/**"]
   # Every pull request, so `viewer result` can be a required check; the changes job
   # skips the rest when the pull request touches none of the push paths.
   pull_request:

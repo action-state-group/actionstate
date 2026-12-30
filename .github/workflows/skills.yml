@@ -16,7 +16,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/viewer-goproxy.sh", ".github/aac-ref", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "release-set/release-set.json", "vectors/skills/**", "docs/skills/**", "AGENTS.md", "SKILL.md", "assets", "assets/**", "references", "references/**", "scripts/skills-check.sh", "scripts/run-tmp.py", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
+    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/viewer-goproxy.sh", ".github/aac-ref", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "release-set/release-set.json", "vectors/skills/**", "docs/skills/**", "AGENTS.md", "SKILL.md", "assets", "assets/**", "references", "references/**", "scripts/skills-check.sh", "scripts/run-tmp.py", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml", "testdata/disclosure-pack/**", "testdata/judgment/**"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -51,6 +51,7 @@ jobs:
       run: ${{ steps.changes.outputs.run }}
       contracts: ${{ steps.changes.outputs.contracts }}
       deal_page: ${{ steps.changes.outputs.deal_page }}
+      pinned_witness: ${{ steps.changes.outputs.pinned_witness }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,6 +66,7 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "contracts=false" >> "$GITHUB_OUTPUT"
             echo "deal_page=true" >> "$GITHUB_OUTPUT"
+            echo "pinned_witness=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # -z: git would otherwise quote a non-ASCII path, and no pattern would
@@ -80,6 +82,10 @@ jobs:
           deal_page=false
           deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/internal/deal/(deal_v1_agree|deal_v1_events)[^/]*\.go|deal/go/internal/deal/(deal|deal_rules)\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e(_b)?\.py|examples/deal_page\.py|report/viewer/(go|ts/src)/|\.github/workflows/skills\.yml$)'
           if grep -qE "$deal_page_re" "$RUNNER_TEMP/changed.txt"; then deal_page=true; fi
+          # the witness the testbed pins, and what starts it (actionstate#4171)
+          pinned_witness=$deal_page
+          if grep -qE '^examples/ard/(testbed|countersigner|seed|party|tests/test_pinned_witness)\.py$' "$RUNNER_TEMP/changed.txt"; then pinned_witness=true; fi
+          echo "pinned_witness=$pinned_witness" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "contracts=$contracts" >> "$GITHUB_OUTPUT"
           echo "deal_page=$deal_page" >> "$GITHUB_OUTPUT"
@@ -147,7 +153,7 @@ jobs:
       # The unittest suite on four processes (evidencebook-skills#1072): pytest collects, runs and skips the same tests
       # `unittest discover` does, compared test by test. loadscope keeps a class's tests on one worker.
       # A live or admission pack is checked by its evaluator's own loader (evidencebook#1790): `capsule-engine admission
-      # validate` (engine/go) and `capsule-engine packs validate` (engine/python), both from this commit.
+      # validate` (engine/go) and `capsule-engine-py packs validate` (engine/python), both from this commit.
       - name: build capsule-engine (engine/go) and install engine/python, whose loaders check the packs
         run: |
           set -o pipefail
@@ -279,7 +285,7 @@ jobs:
           echo "capsule-engine from this commit, $sha" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: the live sample, decided by the engine
         run: |
-          CAPSULE_LIVE_ENGINE="$RUNNER_TEMP/engine/bin/capsule-engine" \
+          CAPSULE_LIVE_ENGINE="$RUNNER_TEMP/engine/bin/capsule-engine-py" \
             PYTHONPATH=compiler/tests:judge/tests python -m unittest test_pack_schema.RealLiveEngine -v
 
   report-grades:
@@ -723,6 +729,12 @@ jobs:
           ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             python -m pytest -q -rs --durations=20 -n 4 --dist loadfile examples/ard/tests --ignore examples/ard/tests/test_e2e.py --ignore examples/ard/tests/test_e2e_b.py
+      - name: the witness the testbed pins takes a stamp (local leg)
+        # what a person's `testbed.sh --witness local` starts: the steps below run capsule-anchor main instead (actionstate#4171)
+        if: ${{ matrix.witness == 'local' && matrix.stories == 'first' && needs.changes.outputs.pinned_witness == 'true' && !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          ARD_PINNED_WITNESS=1 ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
+            python -m pytest -v -rs examples/ard/tests/test_pinned_witness.py
       - name: the local witness's source and start script, the run's capsule-anchor commit (local leg)
         if: matrix.witness == 'local' && needs.changes.outputs.deal_page == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

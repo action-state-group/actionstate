@@ -3,9 +3,9 @@ module github.com/action-state-group/actionstate/test/interop
 go 1.27.5
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.37.0
-	github.com/action-state-group/capsule-evidence/go v0.16.0
-	github.com/action-state-group/checkpointed-local-log/go v0.15.0
+	github.com/action-state-group/agent-action-capsule/go v0.39.0
+	github.com/action-state-group/capsule-evidence/go v0.19.0
+	github.com/action-state-group/checkpointed-local-log/go v0.18.0
 	github.com/stretchr/testify v1.12.1
 )
 
@@ -15,11 +15,11 @@ require (
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect
 	github.com/decred/dcrd/crypto/blake256 v1.1.0 // indirect
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 // indirect
-	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/fxamacker/cbor/v2 v2.9.0 // indirect
+	github.com/dustin/go-humanize v1.1.0 // indirect
+	github.com/fxamacker/cbor/v2 v2.10.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/ncruces/go-strftime v1.0.0 // indirect
+	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
 	github.com/veraison/go-cose v1.3.0 // indirect
@@ -28,10 +28,10 @@ require (
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
-	modernc.org/libc v1.75.6 // indirect
+	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
-	modernc.org/sqlite v1.58.0 // indirect
+	modernc.org/sqlite v1.64.0 // indirect
 )
 
 tool github.com/action-state-group/capsule-evidence/go/store/interop/shelf

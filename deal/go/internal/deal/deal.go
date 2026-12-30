@@ -2771,6 +2771,9 @@ func dealCheckCommand() *cobra.Command {
 			if err := checkAccountInput(snap.Terms); err != nil {
 				return err
 			}
+			if err := s.refuseAccountReference(ctx, dealID, snap.PaymentRef, snap.Terms); err != nil {
+				return err
+			}
 			// The account is sealed as its fingerprint and last four
 			// (actionstate#3827), never in full.
 			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
@@ -2893,6 +2896,18 @@ func dealCheckCommand() *cobra.Command {
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
+			// A payment to this seller recorded as failed may still have
+			// gone through: any new one asks (actionstate#3587).
+			failedBefore := ""
+			var failedSeen []string
+			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
+				if failedBefore, failedSeen, err = s.failedPayments(ctx, words, state, snap); err != nil {
+					return err
+				}
+				if failedBefore != "" {
+					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleFailedPaymentBefore, Text: failedBefore, Seen: failedSeen})
+				}
+			}
 			settleCheck(&result, state)
 			result.Snapshot = snapped.CapsuleID
 			// The card, in the profile's words (capsule-cli#344): one tag,
@@ -2902,12 +2917,19 @@ func dealCheckCommand() *cobra.Command {
 			labelOptions(words, &result, snap, state)
 			cardState := state
 			cardState.offerConditions = s.offerConditions(ctx, dealID)
+			cardState.shopSaysTest = s.v1 && s.shopSaysTest(ctx, dealID)
 			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
 			card := checkCard(words, cardState, snap, result, events)
+			if card.Why, err = s.sayPaidToAnotherPayee(ctx, words, state, snap, card.Why); err != nil {
+				return err
+			}
 			if result.Verdict == "pass" {
 				// A pass asks nothing: its text is the question and the facts.
 				// Nor does it agree to any term: nothing it carries is adopted.
 				card.Tag, card.Terms, card.Why, card.GoodToKnow, card.Next = "", "", nil, "", ""
+			}
+			if failedBefore != "" {
+				card.Why = append([]string{failedBefore}, card.Why...)
 			}
 			approvalText := cli.AskText(words, card)
 			if result.Verdict != "pass" {

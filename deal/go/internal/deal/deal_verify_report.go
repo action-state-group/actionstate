@@ -164,7 +164,9 @@ func standaloneReportEntry(value map[string]interface{}, x map[string]interface{
 			// The deal plugin registered the profile's report rule
 			// (the plugin's own rule, dealV1ReportVerifier): the pass below rests on it.
 			entry := map[string]any{"kind": profile, "status": "pass", DealReportPointer: id, "report": "standalone", "as_of": dealReportAsOfV1(asOf)}
-			if err := runDealV1ReportRule(record, input, x["public_key"], section); err != nil {
+			ruleErr := runDealV1ReportRule(record, input, x["public_key"], section)
+			note, unknown := unknownReportNote(ruleErr)
+			if err := ruleErr; err != nil && !unknown {
 				entry["status"] = "fail"
 				entry["findings"] = []string{DealV1ReportRuleFailed}
 				entry["note"] = "the x-deal-v1 report rule failed: " + err.Error()
@@ -179,6 +181,11 @@ func standaloneReportEntry(value map[string]interface{}, x map[string]interface{
 				entry["status"] = "fail"
 				entry["findings"] = []string{DealV1CounterpartyHalfFailed}
 				entry["note"] = "the copy's counterparty half does not verify: " + err.Error()
+				return entry
+			}
+			// An unknown value, and nothing failed (actionstate#3787).
+			if unknown {
+				entry["status"], entry["findings"], entry["note"] = "incomplete", []string{DealReportFormUnknown}, note
 			}
 			return entry
 		}

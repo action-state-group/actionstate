@@ -43,7 +43,7 @@ Put your project's folder in the first line. The plugin is copied into that proj
 
 ```bash
 PROJECT="$HOME/my-project"
-git -c advice.detachedHead=false clone -q --depth 1 --branch capsulectl/v0.1.26 \
+git -c advice.detachedHead=false clone -q --depth 1 --branch capsulectl/v0.1.29 \
   https://github.com/action-state-group/capsule-evidence.git "$DIR/capsule-evidence"
 if [ -e "$PROJECT/.agents/plugins/capsule-hooks" ]; then
   echo "this project already has capsule-hooks: remove it, or edit its profile name, before going on"
@@ -56,6 +56,9 @@ fi
 grep -c "$PROFILE" "$PROJECT/.agents/plugins/capsule-hooks/hooks/hooks.json"
 ```
 
+git may print `warning: refs/tags/capsulectl/v0.1.29 … is not a commit!` for this clone: the tag is an annotated one, and
+the folder it writes is that version.
+
 **Expect:** `5`. goose runs one copy of a plugin folder name: if `~/.agents/plugins/capsule-hooks` is there already, move it
 away first, or this project's copy may not be the one that runs. A second copy under another name records every call
 twice.
@@ -66,7 +69,8 @@ To stop recording later, follow
 ## 4. Use goose
 
 Start goose in that project, from the same terminal (so that it finds `capsulectl`), ask for something that runs a command, such as
-"Run `ls` with your shell tool", then quit.
+"Run `ls` with your shell tool", then quit. A goose with no saved configuration runs its own set-up first and then
+quits: run `goose` again.
 
 ```bash
 cd "$PROJECT" &&

@@ -8,13 +8,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	legs "github.com/action-state-group/actionstate/deal/go/settlement"
 	"github.com/action-state-group/agent-action-capsule/go/settlement"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
@@ -36,6 +36,24 @@ func settleOf(r xdealv1.Record) (*xdealv1.SettleBody, bool) {
 		return &b, true
 	}
 	return nil, false
+}
+
+// errRefundMark refuses a mark on a refund: a marked refund would be read as
+// the named record the terms' dates hang on (actionstate#3483).
+func errRefundMark() error {
+	return fieldError("mark", " does not go with a refund: a refund is not a record the terms name")
+}
+
+// refundTakesNoMark holds errRefundMark on an encoded record.
+func refundTakesNoMark(payload []byte) error {
+	rec, err := xdealv1.Decode(payload)
+	if err != nil {
+		return err
+	}
+	if b, ok := settleOf(rec); ok && b.Reverses != nil && len(rec.Block.Marks) > 0 {
+		return errRefundMark()
+	}
+	return nil
 }
 
 // owedCurrency is the currency of a row whose owed carries an amount.
@@ -242,7 +260,7 @@ func (s *Store) termsRef(ctx context.Context, d *Deal) (string, error) {
 }
 
 // legAmount is minor units of a currency as an AAC amount.
-func legAmount(minor int64, currency string) (map[string]any, error) {
+func legAmount(minor int64, currency string) (*legs.LegAmount, error) {
 	scale, ok := dealprofile.AssetScale(currency)
 	if !ok {
 		return nil, inputError("currency " + currency + " has no known minor units")
@@ -250,12 +268,12 @@ func legAmount(minor int64, currency string) (map[string]any, error) {
 	if minor < 0 {
 		return nil, coded(CodeSettleNegative, "", "a leg's amounts are in minor units and are never negative")
 	}
-	return map[string]any{"value": strconv.FormatInt(minor, 10), "assetCode": currency, "assetScale": scale}, nil
+	return &legs.LegAmount{Value: strconv.FormatInt(minor, 10), AssetCode: currency, AssetScale: scale}, nil
 }
 
 // settlementMember builds a leg's settlement member and refuses one AAC's
 // structure check fails.
-func settlementMember(m map[string]any) (json.RawMessage, error) {
+func settlementMember(m legs.LegMember) (json.RawMessage, error) {
 	raw, err := json.Marshal(m)
 	if err != nil {
 		return nil, err
@@ -286,6 +304,18 @@ func sameRecordInput(r xdealv1.Record, body xdealv1.Body, marks []string, class 
 	return bytes.Equal(got, want) && slices.Equal(r.Block.Marks, marks) && r.CounterpartyClass == class, nil
 }
 
+// sameRemedy says two records are a remedy for the same row and ruling, or
+// for none.
+func sameRemedy(a, b *xdealv1.RemedyFor) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	if a.Ruling == nil || b.Ruling == nil {
+		return a.Row == b.Row && a.Ruling == b.Ruling
+	}
+	return a.Row == b.Row && *a.Ruling == *b.Ruling
+}
+
 // sameButObservedAt says two settlement members are equal but for their
 // observed time.
 func sameButObservedAt(a, b json.RawMessage) bool {
@@ -306,11 +336,14 @@ func sameButObservedAt(a, b json.RawMessage) bool {
 // with its order number and the checkout origin in normal form. No value may
 // be a card number (evidencebook#771). A payee leg may also name cash
 // (xdealv1.CashType), with the value "" and nothing else.
-func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]any, error) {
-	bad := func(why string) (map[string]any, error) { return nil, fieldError("payment_ref", " "+why) }
-	var ref map[string]any
+func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (legs.LegPaymentRef, error) {
+	bad := func(why string) (legs.LegPaymentRef, error) {
+		return legs.LegPaymentRef{}, fieldError("payment_ref", " "+why)
+	}
+	// Each member keeps its own bytes: a type or a value that is not a
+	// string, or a member its type does not name, is refused below.
+	var ref map[string]json.RawMessage
 	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
 	if err := dec.Decode(&ref); err != nil || ref == nil {
 		return bad("is not a JSON object")
 	}
@@ -318,7 +351,8 @@ func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]an
 		return bad("is not one JSON object: something follows it")
 	}
 	text := func(name string) (string, bool) {
-		v, ok := ref[name].(string)
+		var v string
+		ok := bytes.HasPrefix(ref[name], []byte(`"`)) && json.Unmarshal(ref[name], &v) == nil
 		return v, ok
 	}
 	typ, _ := text("type")
@@ -330,7 +364,7 @@ func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]an
 		case !ok || value != "" || len(ref) != 2:
 			return bad("type " + typ + ` has the value "" and no other member`)
 		}
-		return ref, nil
+		return legs.LegPaymentRef{Type: typ, Value: value}, nil
 	}
 	// A merchant order may have no order number yet (a pay check made before
 	// the checkout showed one) or none at all (a checkout that failed), where
@@ -344,6 +378,7 @@ func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]an
 	if xdealv1.CardLike(value) {
 		return bad("value looks like a card number: no card data goes in a payment reference")
 	}
+	out := legs.LegPaymentRef{Type: typ, Value: value, Qualifiers: map[string]string{}}
 	allowed := map[string]bool{"type": true, "value": true}
 	if typ == xdealv1.MerchantOrderType {
 		origin, _ := text("origin")
@@ -355,15 +390,18 @@ func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]an
 			return bad("origin " + origin + " is not in normal form: " + normal)
 		}
 		allowed["origin"] = true
+		out.Qualifiers["origin"] = origin
 	} else {
 		t, ok := settlement.PaymentRefTypes[typ]
 		if !ok {
 			return bad("type " + typ + " is neither a registered payment_ref type nor " + xdealv1.MerchantOrderType + " (a receipt may also name " + xdealv1.CashType + ")")
 		}
 		for _, q := range t.Qualifiers {
-			if v, ok := text(q); !ok || v == "" {
+			v, ok := text(q)
+			if !ok || v == "" {
 				return bad("needs " + q + " for " + typ)
 			}
+			out.Qualifiers[q] = v
 			allowed[q] = true
 		}
 	}
@@ -372,7 +410,7 @@ func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]an
 			return bad("member " + name + " does not go with " + typ)
 		}
 	}
-	return ref, nil
+	return out, nil
 }
 
 // SettleIn is a leg's input. With Check, it is a payer leg, sealed when
@@ -458,7 +496,7 @@ type PaymentProof struct {
 }
 
 // checkProof refuses a proof the leg cannot carry.
-func checkProof(p *PaymentProof, in SettleIn, ref map[string]any) error {
+func checkProof(p *PaymentProof, in SettleIn, ref legs.LegPaymentRef) error {
 	switch {
 	case p.Step == nil:
 		return inputError("a payment proof needs the step that seals it")
@@ -466,10 +504,10 @@ func checkProof(p *PaymentProof, in SettleIn, ref map[string]any) error {
 		return fieldError("preimage", " goes with what you received for a payment, not a payment you make or a refund")
 	case in.Status != LegSettled:
 		return fieldError("preimage", " goes with a settled payment: the preimage whose SHA-256 is the payment hash is the proof of payment, which the payer also holds once it has paid")
-	case ref["type"] != "ln.payment_hash":
+	case ref.Type != "ln.payment_hash":
 		return fieldError("preimage", " goes with a payment_ref of type ln.payment_hash")
 	}
-	if hash, _ := ref["value"].(string); !dealprofile.PreimageMatches(p.Preimage, hash) {
+	if !dealprofile.PreimageMatches(p.Preimage, ref.Value) {
 		return fieldError("preimage", " is not this payment's: its SHA-256 is not the payment_ref value")
 	}
 	return nil
@@ -517,6 +555,11 @@ func (s *Store) Settle(ctx context.Context, dealID string, in SettleIn) (Acted, 
 	if in.Rail != "" && !xdealv1.ValidRail(in.Rail) {
 		return Acted{}, fieldError("rail", " is a lowercase token: simulated, or the id of the rail the payment ran on")
 	}
+	// SealInBook holds this on every writer; here it refuses before a payer
+	// leg's send or check is read.
+	if in.Reverses != "" && len(in.Marks) > 0 {
+		return Acted{}, errRefundMark()
+	}
 	if in.CounterpartyClass != "" {
 		if !xdealv1.ValidCounterpartyClass(in.CounterpartyClass) {
 			return Acted{}, fieldError("counterparty_class", " is person_agent, business_agent or shop_preauth")
@@ -527,7 +570,7 @@ func (s *Store) Settle(ctx context.Context, dealID string, in SettleIn) (Acted, 
 	}
 	if in.Check != "" {
 		if in.Proof != nil {
-			return Acted{}, checkProof(in.Proof, in, nil)
+			return Acted{}, checkProof(in.Proof, in, legs.LegPaymentRef{})
 		}
 		return s.settlePayer(ctx, dealID, in)
 	}
@@ -603,7 +646,10 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 	if err != nil {
 		return Acted{}, err
 	}
-	if ref["type"] == xdealv1.CashType && in.Rail != "" {
+	if body.Rail, err = a.holdToTest(in.Rail, ref.Type); err != nil {
+		return Acted{}, err
+	}
+	if ref.Type == xdealv1.CashType && in.Rail != "" {
 		return Acted{}, fieldError("rail", " is left out for cash, which runs on no rail and is never simulated")
 	}
 	if in.Proof != nil {
@@ -619,15 +665,16 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 	if err != nil {
 		return Acted{}, err
 	}
-	member, err := settlementMember(map[string]any{"version": settlement.Version, "leg": "payee_observed", "sealer_role": "payee", "terms_ref": termsRef,
-		"received": received, "receive_fee": fee, "payment_ref": ref, "status": in.Status, "observed_at": s.nowText()})
+	status, observed := in.Status, s.nowText()
+	member, err := settlementMember(legs.LegMember{Version: settlement.Version, Leg: "payee_observed", SealerRole: "payee", TermsRef: &termsRef,
+		Received: received, ReceiveFee: fee, PaymentRef: &ref, Status: &status, ObservedAt: &observed})
 	if err != nil {
 		return Acted{}, err
 	}
 	// A settled receipt of new money is the only cash call that needs the
 	// person's yes to be repeated: a pending or failed one, a later
 	// observation and a refund are retried as any leg is.
-	if ref["type"] == xdealv1.CashType && in.Status == LegSettled && in.Supersedes == "" && in.Reverses == "" {
+	if ref.Type == xdealv1.CashType && in.Status == LegSettled && in.Supersedes == "" && in.Reverses == "" {
 		acted, done, err := s.cashAlready(ctx, a, body, marks, member, in.SecondAfter)
 		if err != nil || done {
 			return acted, err
@@ -739,7 +786,7 @@ func (s *Store) cashAlready(ctx context.Context, a *actDeal, body xdealv1.Settle
 	var live []int // places in the slices above of the legs not replaced
 	for i, r := range a.book {
 		b, isSettle := settleOf(r)
-		if !isSettle || b.Reverses != nil || !reflect.DeepEqual(b.RemedyFor, body.RemedyFor) {
+		if !isSettle || b.Reverses != nil || !sameRemedy(b.RemedyFor, body.RemedyFor) {
 			continue
 		}
 		held, err := s.SettlementAt(ctx, a.d, i+1)
@@ -793,7 +840,7 @@ func (s *Store) cashAlready(ctx context.Context, a *actDeal, body xdealv1.Settle
 	// is refused, not silently left out.
 	held, _ := settleOf(rec)
 	for _, st := range body.Statements {
-		if !slices.ContainsFunc(held.Statements, func(h xdealv1.StatementItem) bool { return reflect.DeepEqual(h, st) }) {
+		if !slices.ContainsFunc(held.Statements, func(h xdealv1.StatementItem) bool { return h == st }) {
 			return Acted{}, false, coded(CodeCashStatement, "", "Not recorded: this cash is already on the deal. Your statement about it was not added. If you want it added, say so. Say how the row went with Store.Statement.")
 		}
 	}

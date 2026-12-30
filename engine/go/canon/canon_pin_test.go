@@ -484,9 +484,9 @@ func TestPinCopyVsCoreAgreementAndDifferences(t *testing.T) {
 		if !errors.As(coreErr, &unsafeErr) {
 			t.Fatalf("expected core *canonical.UnsafeIntError, got %T (%v)", coreErr, coreErr)
 		}
-		const wantCoreErr = "unsafe integer at : outside ±9007199254740991 (§5.1)"
-		if unsafeErr.Path != "" || coreErr.Error() != wantCoreErr {
-			t.Fatalf("core err = %q (Path=%q), want %q (Path=%q)", coreErr.Error(), unsafeErr.Path, wantCoreErr, "")
+		const wantCoreErr = "unsafe integer at $: outside ±9007199254740991 (§5.1)"
+		if unsafeErr.Path != "$" || coreErr.Error() != wantCoreErr {
+			t.Fatalf("core err = %q (Path=%q), want %q (Path=%q)", coreErr.Error(), unsafeErr.Path, wantCoreErr, "$")
 		}
 	})
 

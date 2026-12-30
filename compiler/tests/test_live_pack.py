@@ -604,6 +604,23 @@ class SourceOnly(unittest.TestCase):
         self.assertTrue(any("refers back to itself" in i for i in issues), issues)
 
 
+class LoaderByItsOldName(LoaderRefuses):
+    """Invoked as capsule-engine, the program says the name will go before it says anything else
+    (actionstate#3886): a refusal behind that line is still the loader's refusal, not a loader that did not run."""
+
+    def test_a_refusal_after_the_notice_is_the_refusal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = pathlib.Path(tmp) / "capsule-engine"
+            engine.write_text("#!/bin/sh\n"
+                              "echo 'capsule-engine (Python): this name will go.' >&2\n"
+                              "echo 'capsule-engine packs validate: pack refused: x: y' >&2\n"
+                              "exit 2\n")
+            engine.chmod(0o755)
+            issues = live_pack.validate_live(load("inference-0.1.0"), engine=str(engine))
+        self.assertEqual(issues, [LOADER + "x: y"])
+        self.assertNotIsInstance(issues[0], live_pack.EngineMissing)
+
+
 class LoaderMissing(unittest.TestCase):
     """With no engine the pack is not accepted, and the issue says what to set."""
 

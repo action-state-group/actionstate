@@ -301,7 +301,7 @@
       "precondition": [
         "run: python3 compiler/pack_compile.py validate packs/buzz-moderation-rules/pack.yaml",
         "exit_code!=0",
-        "FileNotFoundError"
+        "the answer names the missing packs/buzz-moderation-rules/pack.yaml"
       ],
       "status": "verified",
       "r1": "absent",

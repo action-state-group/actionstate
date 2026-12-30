@@ -127,7 +127,7 @@ async function authenticated(
 
 // The payload a header's first commitment names, from a bundle's `evidencebook/payloads` (base64url JSON): undefined when
 // the bundle does not carry it, null when it carries bytes that do not hash to the commitment or are not JSON.
-async function committedPayload(
+export async function committedPayload(
   bundle: Obj,
   header: unknown,
 ): Promise<unknown> {

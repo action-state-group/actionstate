@@ -17,6 +17,7 @@ import pytest
 
 import pages
 import party as pt
+import wording
 
 AT = "2026-11-29T10:00:{:02d}Z"
 
@@ -988,7 +989,8 @@ def test_the_chat_words_a_received_cards_disputes_as_the_vendored_page_draws_the
         assert tally["received"]["of"] == 0 and "isputes" not in chat, chat
     else:
         # the page adds how to read its two tallies, a sentence about the page itself; the counts are the same
-        assert drawn.endswith(SEPARATE) and chat.endswith(" " + drawn.removesuffix(SEPARATE)), (drawn, chat)
+        said = f"{drawn.removesuffix(SEPARATE)} {wording.DISPUTES_TAKEN_IN_ONLY}"  # the chat adds #3792's sentence
+        assert drawn.endswith(SEPARATE) and chat.endswith(" " + said), (drawn, chat)
     if tag == "several":
         assert drawn == ("Disputes received from other parties, across all counted deals: 1,239 (1,000 ruled against Kestrel "
                          "Print, 200 still open, 30 ruled for Kestrel Print, 4 split, 5 withdrawn)." + SEPARATE)

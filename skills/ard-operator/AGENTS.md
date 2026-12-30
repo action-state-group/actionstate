@@ -28,7 +28,7 @@ environment each command needs); the set-up installs what they name.
 | Make Maya's profile only, for the hosted sellers (RUNBOOK-DNS.md) | `demo.py seed --hosted` |
 | Start the countersigner, then stop it | `countersigner.py up`, `countersigner.py down` (`--home`) |
 | Open the Goose windows | `goose/open-windows.py [--rail ucp\|fake\|lightning\|local] [--print] [--only <window>] [--goose-only]` |
-| Open Maya's window for the hosted sellers (takes `--rail fake` only) | `goose/open-windows.py --hosted --rail fake` |
+| Open Maya's window for the hosted sellers (takes `--rail ucp` only, the default) | `goose/open-windows.py --hosted` |
 | Run both deals in one terminal, no Goose (`--auto` answers every question yes and takes `--rail ucp` or `fake` only; any other rail exits 2) | `demo.py run [--rail ucp\|fake\|lightning\|local] [--auto]` |
 | Run one hosted deal in one terminal (no dispute, no second deal) | `demo.py run --hosted` |
 | Stop the demo's processes and forget its home | `demo.py reset [--home HOME] [--end-of-run]` |

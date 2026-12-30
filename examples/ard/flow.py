@@ -594,13 +594,17 @@ class SellerAgent:
             self._mark(deal_id, "disputable", adj.mark_for(body["adjudicator"]))
         self._step(deal_id, "admit", lambda: p.admit(deal_id, seller_decision(price)))
         self._step(deal_id, "intent", lambda: p.intent(deal_id, f"sell {body['terms']['item']} at the listed price",
-                                                       "service", ["commit"], None, "the buyer"))
+                                                       "service", ["commit"], None, "the buyer", **self.recourse()))
         agreed = self._step(deal_id, "agreed", lambda: p.agree(digest_of(offer))["file"])
         wire.hand_to_buyer(self.home, self.name, self.buyer_of(deal_id), deal_id, "agree", agreed)
         self._mark(deal_id, "offer")
         # its own log only: the event a seller is told is the deal agreed by both (_agreements, #336)
         self.party.log(f"a buyer offered {pt.money(price)} for {body['terms']['item']} (deal {deal_id}): agreed at the "
                        "listed price, and your agreement sent to the buyer")
+
+    def recourse(self) -> dict:
+        """The way back a hosted seller agrees to, as its listing says it (``ard.TEST_PAYMENT``)."""
+        return {k: ard.TEST_PAYMENT[k] for k in ("rail", "refundable")} if self.hosted and SCENARIO != "b" else {}
 
     def _agreements(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "agree"):
@@ -631,13 +635,14 @@ class SellerAgent:
         leg = self._step(deal_id, "received", lambda: p.received_leg(
             deal_id, ref["amount_msat"], ref["payment_ref"],
             # only what the buyer's reference says of the run's rail: a test payment is sealed as one, else nothing
-            rail="simulated" if ref.get("simulated") else "", ref_type=pt.payment_ref_type(f)))
+            # (a hosted seller takes no other: it says so itself, whatever the buyer's reference says, evidencebook#4161)
+            rail="simulated" if self.hosted or ref.get("simulated") else "", ref_type=pt.payment_ref_type(f)))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "received", leg)
 
         def deliver() -> str:
             th = self.b.thread_of(deal_id) if self.b is not None else None  # scenario B: as the deal was agreed
-            check = p.check(deal_id, "commit", self.item_of(deal_id), ref["amount_msat"], "the buyer",
-                            **({"refundable": True} if th and th.agreed_terms.get("return_days", 0) > 0 else {}))
+            check = p.check(deal_id, "commit", self.item_of(deal_id), ref["amount_msat"], "the buyer", **{
+                **(p.recourse_of(deal_id) if self.hosted else {}), **({"refundable": True} if th and th.agreed_terms.get("return_days", 0) > 0 else {})})
             if not check.get("proceed"):
                 raise pt.Refused(f"delivery held by your own check: {check.get('verdict')}")
             return p.perform(deal_id, check["check_id"], info["observed"], info["states"])

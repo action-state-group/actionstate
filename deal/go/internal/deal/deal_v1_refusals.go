@@ -56,6 +56,9 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 	dealapi.CodeAgreeNoAdmit: {1, func(a []string) string {
 		return "deal " + a[0] + " has no admission decision: run `capsulectl deal admission evaluate --admit FILE` and seal its output with `deal admit --deal " + a[0] + " --input FILE`, which an agreement cites"
 	}},
+	dealapi.CodeAgreeOtherOffer: {3, func(a []string) string {
+		return "deal " + a[0] + " is already agreed, on the offer " + a[1] + ", not on the offer " + a[2]
+	}},
 	dealapi.CodeAgreeAdmitNotOwn: {3, func(a []string) string {
 		return " " + a[0] + " is not this deal's admission decision: `deal admit` sealed " + a[1] + " for deal " + a[2] + ", and the agreement cites that one"
 	}},

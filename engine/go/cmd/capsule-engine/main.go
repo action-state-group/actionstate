@@ -11,9 +11,9 @@
 //	capsule-engine negotiation validate --pack FILE [--pack-id ID --digest SHA256]
 //	capsule-engine negotiation evaluate --pack FILE [--pack-id ID --digest SHA256] [--input FILE]
 //
-// (The Python package's console script is also named capsule-engine; its
-// live-pack verbs, such as `packs validate`, are there, because the live
-// pack loader is Python's.)
+// (The Python program is capsule-engine-py; its live-pack verbs, such as
+// `packs validate`, are there, because the live pack loader is Python's. It
+// also still answers to capsule-engine, the name it will drop: actionstate#3886.)
 //
 // It loads an admission pack (pack-definition.json), reads Inputs as JSON
 // (the "input" of a conformance vector: vectors/engine/admission/v0)
@@ -126,8 +126,27 @@ func printVersion(stdout io.Writer) error {
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
 		version = info.Main.Version
 	}
-	_, err := fmt.Fprintln(stdout, "capsule-engine "+version)
+	// The version stays the second word: scripts/release_set_drift.py reads it.
+	_, err := fmt.Fprintln(stdout, "capsule-engine "+version+" (Go)")
 	return err
+}
+
+// pythonOnly is the command of the Python program (engine/python,
+// capsule-engine-py) that args ask for, "" for none. Both were once named
+// capsule-engine (actionstate#3886).
+func pythonOnly(args []string) string {
+	if len(args) == 0 {
+		return ""
+	}
+	switch args[0] {
+	case "init", "constraints", "tenant", "telemetry", "packs", "verify", "bundle", "referee":
+		return args[0]
+	case "guard":
+		if len(args) > 1 && (args[1] == "dry-run" || args[1] == "enforce") {
+			return "guard " + args[1]
+		}
+	}
+	return ""
 }
 
 // errUsage is a command line that names no command.
@@ -149,6 +168,10 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return packCommand(args[1], args[2:], stdout)
 	case len(args) >= 2 && args[0] == "admission" && (args[1] == "evaluate" || args[1] == "validate"):
 	default:
+		if command := pythonOnly(args); command != "" {
+			return fmt.Errorf("`%s` is not in the Go program. It is in the Python program capsule-engine-py: "+
+				"pip install --upgrade capsule-engine", command)
+		}
 		return errUsage
 	}
 	fs := flag.NewFlagSet("admission "+args[1], flag.ContinueOnError)

@@ -1,0 +1,65 @@
+{
+  "target": "deal/go/internal/deal/deal_share_received.go",
+  "cases": [
+    {
+      "name": "non_json_html_unchanged",
+      "output": "<!doctype html><html><body>\"operator\":\"ard-tallbrook\"</body></html>",
+      "output_sha256": "04bb6902b33e34e71b45165ed4ac5a5c18963a93d1b42a1ceb5ed6f1a7c67929",
+      "changed": false
+    },
+    {
+      "name": "empty_json_object_unchanged",
+      "output": "{}",
+      "output_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "changed": false
+    },
+    {
+      "name": "received_operator_blanked_own_record_preserved",
+      "output": "{\"records\":[{\"operator\":\"ard-tallbrook\",\"capsule_id\":\"own-1\"}],\"extensions\":{\"x-deal-v1\":{\"book\":{\"received\":{\"records\":{\"rec-1\":{\"record\":{\"operator\":\"\",\"capsule_id\":\"peer-1\",\"action_type\":\"perform\"}}}},\"note\":\"ard-tallbrook\"}}}}",
+      "output_sha256": "261b8bf5efc1c83b2ba70d3303e76896759fd0efd7441325c62e87b2bbaa53e1",
+      "changed": true
+    },
+    {
+      "name": "received_other_multiple_books_blanked",
+      "output": "{\"extensions\":{\"x-deal-v1\":{\"book\":{\"received\":{\"records\":{\"r1\":{\"record\":{\"operator\":\"\",\"seq\":1}}}},\"received_other\":[{\"records\":{\"r2\":{\"record\":{\"operator\":\"\",\"seq\":1}}}},{\"records\":{\"r3\":{\"record\":{\"operator\":\"\",\"seq\":2}}}}]}}}}",
+      "output_sha256": "efaf437ee831ef7d5b049b95c3234e39b9d4af10f1f0e4b574a32b2cb037eb25",
+      "changed": true
+    },
+    {
+      "name": "wrapped_adjudicator_bundle_blanked",
+      "output": "{\"request\":{\"derivation\":\"deal_adjudicator_copy/1\"},\"bundle\":{\"extensions\":{\"x-deal-v1\":{\"book\":{\"received\":{\"records\":{\"r1\":{\"record\":{\"operator\":\"\",\"seq\":1}}}}}}}}}",
+      "output_sha256": "59c75030b305ba00d362462cf2b1a875492bcc0b9f9ae13cea73635fbf67d7ed",
+      "changed": true
+    },
+    {
+      "name": "escaped_json_string_operator_blanked",
+      "output": "{\"extensions\":{\"x-deal-v1\":{\"book\":{\"received\":{\"records\":{\"r1\":{\"record\":{\"operator\":\"\",\"seq\":1}}}}}}}}",
+      "output_sha256": "384e57eea39e2f7d95af4db3de53b8d9b050ccbb49090891e0b083d3d00c035f",
+      "changed": true
+    },
+    {
+      "name": "record_without_operator_unchanged",
+      "output": "{\"extensions\":{\"x-deal-v1\":{\"book\":{\"received\":{\"records\":{\"r1\":{\"record\":{\"capsule_id\":\"peer-1\",\"seq\":1}}}}}}}}",
+      "output_sha256": "e1131c951ebc882f743667b71d7bd67fb422e524fcb1213c0aec7e75d8ff9620",
+      "changed": false
+    },
+    {
+      "name": "pretty_printed_space_after_colon_not_blanked",
+      "output": "{\"extensions\":{\"x-deal-v1\":{\"book\":{\"received\":{\"records\":{\"r1\":{\"record\":{\"operator\": \"ard-tallbrook\", \"seq\": 1}}}}}}}}",
+      "output_sha256": "6fae66297056f9332eabf2966c34dbe54da0eccbf0c5b58d455841272074cb53",
+      "changed": false
+    },
+    {
+      "name": "identical_record_bytes_outside_received_also_blanked",
+      "output": "{\"echo\":{\"operator\":\"\",\"seq\":1},\"extensions\":{\"x-deal-v1\":{\"book\":{\"received\":{\"records\":{\"r1\":{\"record\":{\"operator\":\"\",\"seq\":1}}}}}}}}",
+      "output_sha256": "958b975f6558817b96590c95a38ba9a4d5749fb279b7eead668908dfe4c1f8b0",
+      "changed": true
+    },
+    {
+      "name": "nested_same_operator_value_inside_record_also_blanked",
+      "output": "{\"extensions\":{\"x-deal-v1\":{\"book\":{\"received\":{\"records\":{\"r1\":{\"record\":{\"operator\":\"\",\"nested\":{\"operator\":\"\"}}}}}}}}}",
+      "output_sha256": "643b4dd482780284041e25d5ed09ed12e7e477b82cf582341bed3d9112e7b81c",
+      "changed": true
+    }
+  ]
+}

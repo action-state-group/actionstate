@@ -12,7 +12,6 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 )
 
 // The x-deal-v1 bundle extension (design §9, "The bundle extension";
@@ -116,8 +115,9 @@ func (w *WordsLine) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, (*plain)(w))
 }
 
-// UnmarshalJSON implements json.Unmarshaler. The leaf format is left out,
-// or is the default's name: the only one every reader takes.
+// UnmarshalJSON implements json.Unmarshaler. The leaf format is left out
+// (cll-02), or is a name: verifyWords checks cll-02 and mmr-profile-01, and
+// reads another as one this version does not know.
 func (w *WordsInclusion) UnmarshalJSON(data []byte) error {
 	type plain WordsInclusion
 	if err := statedMembers(data, "an inclusion proof of the words", "v", "kind", "size", "leaf_index", "witness", "peaks_left", "peaks_right"); err != nil {
@@ -129,7 +129,7 @@ func (w *WordsInclusion) UnmarshalJSON(data []byte) error {
 	}
 	if raw, ok := members["leaf"]; ok {
 		var leaf string
-		if err := json.Unmarshal(raw, &leaf); err != nil || leaf != string(mmr.LeafFormatCLL02) {
+		if err := json.Unmarshal(raw, &leaf); err != nil || leaf == "" {
 			return fmt.Errorf("an inclusion proof of the words is in a leaf format no reader takes")
 		}
 	}
@@ -353,8 +353,9 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 	if x.Book.ReceivedOther != nil && x.Book.Records == nil {
 		return bad("received_other is carried only with records, in a full adjudicator copy")
 	}
+	var u unknownValues
 	read, err := VerifyReport(report, x.Book.Agreement)
-	if err != nil {
+	if err := u.passes(err); err != nil {
 		return ReportRead{}, nil, err
 	}
 	r := read.Report
@@ -362,19 +363,22 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 		return bad("sealed_report %q is not the report Capsule's id %s", x.SealedReport, read.CapsuleID)
 	}
 	adj := r.Audience == dealprofile.AudienceAdjudicator
+	// An unknown rows_state says nothing of what the copy must list.
+	_, _, refusedState := bad("rows_state %q is not one of listed, not_started, withheld", r.RowsState)
+	unknownState := u.unknown(fieldRowsState, r.RowsState, refusedState)
 	switch {
 	case r.Audience != dealprofile.AudienceKeep && r.Audience != dealprofile.AudienceCounterparty &&
 		r.Audience != dealprofile.AudienceAudit && !adj:
 		return bad("audience %q is not a copy audience", r.Audience)
 	case adj != (r.Referee != ""):
 		return bad("an adjudicator's copy, and only it, names a referee")
-	case adj != (r.RowsState == RowsWithheld):
+	case !unknownState && adj != (r.RowsState == RowsWithheld):
 		return bad("an adjudicator's copy, and only it, is withheld; this %s copy is %q", r.Audience, r.RowsState)
-	case r.RowsState != RowsListed && len(r.Rows) > 0:
+	case !unknownState && r.RowsState != RowsListed && len(r.Rows) > 0:
 		return bad("a %s copy lists no rows", r.RowsState)
-	case !adj && (r.RowsState == RowsListed) != (r.Start.State == StateStarted):
+	case !unknownState && !adj && (r.RowsState == RowsListed) != (r.Start.State == StateStarted):
 		return bad("a keep, counterparty or audit copy is listed exactly when its deal has started; this one is %q at start %q", r.RowsState, r.Start.State)
-	case !adj && r.RowsState != RowsListed && r.RowsState != RowsNotStarted:
+	case !unknownState && !adj && r.RowsState != RowsListed && r.RowsState != RowsNotStarted:
 		return bad("rows_state %q is not one of listed, not_started, withheld", r.RowsState)
 	}
 
@@ -397,7 +401,7 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 		}
 	}
 	if x.Book.Words != nil {
-		if err := verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag); err != nil {
+		if err := u.passes(verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag)); err != nil {
 			return bad("%v", err)
 		}
 	}
@@ -498,7 +502,9 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 	if err != nil {
 		return bad("%v", err)
 	}
-	if r.RowsState == RowsListed {
+	// Rows under an unknown rows_state are checked as listed ones are.
+	rowsCarried := r.RowsState == RowsListed || unknownState && len(r.Rows) > 0
+	if rowsCarried {
 		if err := verifyUncheckedLegs(x.Book.ReliedOn, carried, r.Rows, sideOf, termNames); err != nil {
 			return bad("%v", err)
 		}
@@ -514,8 +520,8 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 		unchecked = nil
 	}
 	read.AgreementUnchecked = unchecked
-	if r.RowsState != RowsListed {
-		return read, full, nil
+	if !rowsCarried {
+		return read, full, u.verdict(nil)
 	}
 	named := map[string]bool{}
 	for _, row := range r.Rows {
@@ -535,7 +541,7 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 			return bad("relied_on carries %s, on which no row relies", id)
 		}
 	}
-	return read, full, nil
+	return read, full, u.verdict(nil)
 }
 
 // SellerMatches says whether a seller an intent names is the counterparty an

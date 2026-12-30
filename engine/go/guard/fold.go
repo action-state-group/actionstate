@@ -303,19 +303,27 @@ func (f fold) resolve(r Record) (map[string]value, bool) {
 func (f fold) outsideTheFold(records []Record, keyValue string, anchor time.Time, history bool) (unchecked, executed *ActsInWindow, unlinked, unreadable int64) {
 	executedActs := f.countsExecuted()
 	counted := map[string]bool{}
+	// Under an executed-acts fold an empty capsule_id names no record; an
+	// older fold keeps reading it as one, since packs pin it.
+	byCapsule := func(r Record) bool { return r.CapsuleID != "" || !executedActs }
 	for _, r := range records {
-		if r.accepted() {
-			counted["capsule "+r.CapsuleID] = true
+		// A dry run is no act: it stands for no record without a decision.
+		if (!executedActs && r.accepted()) || (executedActs && r.foldSums()) {
+			if byCapsule(r) {
+				counted["capsule "+r.CapsuleID] = true
+			}
 			if r.ActionID != "" {
 				counted["action "+r.ActionID] = true
 			}
 		}
 	}
 	seen := func(r Record) bool {
-		if counted["capsule "+r.CapsuleID] || (r.ActionID != "" && counted["action "+r.ActionID]) {
+		if (byCapsule(r) && counted["capsule "+r.CapsuleID]) || (r.ActionID != "" && counted["action "+r.ActionID]) {
 			return true
 		}
-		counted["capsule "+r.CapsuleID] = true
+		if byCapsule(r) {
+			counted["capsule "+r.CapsuleID] = true
+		}
 		if r.ActionID != "" {
 			counted["action "+r.ActionID] = true
 		}
@@ -327,6 +335,12 @@ func (f fold) outsideTheFold(records []Record, keyValue string, anchor time.Time
 			// no spend record for it (live_history.py at #139's 08cd96d0:
 			// only for an entry whose stated is None).
 			continue
+		}
+		if executedActs && r.Decision == nil && r.dryRun() {
+			continue
+		}
+		if executedActs && r.Direction == nil {
+			r.Direction = r.ledgerDirection // r is a copy
 		}
 		var spend int64
 		into := &executed
@@ -351,6 +365,8 @@ func (f fold) outsideTheFold(records []Record, keyValue string, anchor time.Time
 			spend = s
 		case executedActs && undecided && moneyInAct:
 		case executedActs && history && undecided:
+			unread = true
+		case executedActs && f.undecidedAmount(r):
 			unread = true
 		case executedActs && r.unreadableExecuted():
 			// Already the engine's own record, written once per act.
@@ -393,6 +409,25 @@ func (f fold) outsideTheFold(records []Record, keyValue string, anchor time.Time
 		(*into).Minor += spend
 	}
 	return unchecked, executed, unlinked, unreadable
+}
+
+func (r Record) dryRun() bool { return r.DryRun != nil && *r.DryRun }
+
+// foldSums is whether an executed-acts fold sums r itself, so another record
+// of its act adds nothing: an accepted or executed one with an amount, not a
+// dry run. One with no amount stands for no other record.
+func (r Record) foldSums() bool {
+	return (r.accepted() || (r.Decision != nil && *r.Decision == executedDecision && !r.SpendUnreadable)) &&
+		r.AmountMinor != nil && !r.dryRun()
+}
+
+// undecidedAmount is whether r is a ledger record with an amount and no
+// recorded decision, and no spend_minor to count it at: whether that money was
+// spent is not known, so the total is not. A dry run, and an act the fold's
+// reversal clause names, adds nothing either way.
+func (f fold) undecidedAmount(r Record) bool {
+	return r.Decision == nil && r.LiveHistory == nil && r.AmountMinor != nil && *r.AmountMinor > 0 && !r.dryRun() &&
+		(f.reversal == nil || r.ActionClass == nil || !slices.Contains(f.reversal.Classes, *r.ActionClass))
 }
 
 // executedOrder is records in the order capsule-engine's live check writes

@@ -1,0 +1,2013 @@
+[
+  {
+    "base": "main-standalone-keep",
+    "removed": [],
+    "paths": [],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.agent_input"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.signature"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "signature"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.key_id"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "key_id"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "cadence"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "step headers"
+    ],
+    "paths": [
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report",
+      "cadence"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report",
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record",
+      "report.agent_input"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record"
+      ],
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record",
+      "cadence"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record",
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.agent_input",
+      "report.record.signature"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ],
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "signature"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.agent_input",
+      "report.record.key_id"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ],
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "key_id"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.agent_input",
+      "cadence"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.agent_input",
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.agent_input",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.agent_input",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.agent_input",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "agent_input"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.signature",
+      "report.record.key_id"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "signature"
+      ],
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "key_id"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.signature",
+      "cadence"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "signature"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.signature",
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "signature"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.signature",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "signature"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.signature",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "signature"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.signature",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "signature"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.key_id",
+      "cadence"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "key_id"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.key_id",
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "key_id"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.key_id",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "key_id"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.key_id",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "key_id"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "report.record.key_id",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0",
+        "record",
+        "key_id"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "cadence",
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "cadence",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "cadence",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "cadence",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "section",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "section",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "sealed_report",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "sealed_report",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "step headers",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [],
+    "paths": [],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report record"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        }
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report payload"
+    ],
+    "paths": [
+      [
+        "disclosures",
+        "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d",
+        "agent_input"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report signature"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        },
+        "signature"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "cadence"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "step headers"
+    ],
+    "paths": [
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report record",
+      "report payload"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        }
+      ],
+      [
+        "disclosures",
+        "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d",
+        "agent_input"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report record",
+      "cadence"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        }
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report record",
+      "section"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        }
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report record",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        }
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report record",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        }
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report record",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        }
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report payload",
+      "report signature"
+    ],
+    "paths": [
+      [
+        "disclosures",
+        "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d",
+        "agent_input"
+      ],
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        },
+        "signature"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report payload",
+      "cadence"
+    ],
+    "paths": [
+      [
+        "disclosures",
+        "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d",
+        "agent_input"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report payload",
+      "section"
+    ],
+    "paths": [
+      [
+        "disclosures",
+        "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d",
+        "agent_input"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report payload",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "disclosures",
+        "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d",
+        "agent_input"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report payload",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "disclosures",
+        "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d",
+        "agent_input"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report signature",
+      "cadence"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        },
+        "signature"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report signature",
+      "section"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        },
+        "signature"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report signature",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        },
+        "signature"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report signature",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        },
+        "signature"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "report signature",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "records",
+        {
+          "capsule_id": "729ffb3f73acade2701646e57dd16646dcd5e324f0436d70ade466910590dd0d"
+        },
+        "signature"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "cadence",
+      "section"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "cadence",
+      "sealed_report"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "cadence",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "cadence",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "section",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "section",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "sealed_report",
+      "step headers"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ],
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "sealed_report",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-v0",
+        "sealed_report"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "step headers",
+      "disclosures"
+    ],
+    "paths": [
+      [
+        "records",
+        "*",
+        "evidence_record_header"
+      ],
+      [
+        "disclosures"
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_unverified"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "x-deal-report/v0",
+      "x-cadence-witness/v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-v0"
+        ],
+        {}
+      ],
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "x-deal-report/v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ]
+    ],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-v0"
+        ],
+        {}
+      ],
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ]
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [],
+    "paths": [],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ],
+    "page": "not passed"
+  },
+  {
+    "base": "main-standalone-keep",
+    "removed": [
+      "x-deal-report/v0",
+      "x-cadence-witness/v0",
+      "x-deal-v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-report/v0"
+      ],
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ],
+      [
+        "extensions",
+        "x-deal-v0"
+      ]
+    ],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ],
+    "page": "not passed"
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [],
+    "paths": [],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ],
+    "page": "not passed"
+  },
+  {
+    "base": "main-buyer-keep",
+    "removed": [
+      "x-cadence-witness/v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-cadence-witness/v0"
+      ]
+    ],
+    "set": [
+      [
+        [
+          "extensions",
+          "x-deal-sale/v0"
+        ],
+        {}
+      ]
+    ],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "not_a_sale_bundle"
+    ],
+    "page": "not passed"
+  },
+  {
+    "base": "sale:deal-verify/sale.json",
+    "removed": [],
+    "paths": [],
+    "set": [],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "sale:v0-old-copies/sale.json",
+    "removed": [],
+    "paths": [],
+    "set": [],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "sale:deal/v0-sale-store/sale-bundle.json",
+    "removed": [],
+    "paths": [],
+    "set": [],
+    "verdict": "VALID",
+    "exit": 0,
+    "findings": []
+  },
+  {
+    "base": "sale:deal-verify/sale.json",
+    "removed": [
+      "x-deal-sale/v0"
+    ],
+    "paths": [
+      [
+        "extensions",
+        "x-deal-sale/v0"
+      ]
+    ],
+    "set": [],
+    "verdict": "INVALID",
+    "exit": 1,
+    "findings": [
+      "sealed_report_not_named"
+    ]
+  }
+]

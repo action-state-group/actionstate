@@ -3,8 +3,12 @@
 package standardhistory_test
 
 import (
+	"encoding/json"
 	"maps"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/actionstate/internal/plugin/standardhistory"
 )
@@ -59,4 +63,23 @@ func FuzzStandardHistoryCheck(f *testing.F) {
 			t.Fatalf("IsStandard=%v want %v for %v", got, wantStd, p1)
 		}
 	})
+}
+
+// A deal entry member is read only under its exact name, at every level, as
+// the Rust and Python readers read it (actionstate#3182).
+func TestADealEntryMemberIsReadOnlyUnderItsExactName(t *testing.T) {
+	read := func(entry string) standardhistory.Deal {
+		var d standardhistory.Deal
+		require.NoError(t, json.Unmarshal([]byte(entry), &d), entry)
+		return d
+	}
+	assert.Empty(t, read(`{"Deal":"d","disputes":[]}`).Deal)
+	assert.True(t, read(`{"deal":"d","Amount":{"value":"1"},"disputes":[]}`).Unpriced)
+	amount := read(`{"deal":"d","amount":{"assetCode":"USD","AssetCode":"EUR","assetScale":2},"disputes":[]}`).Amount
+	assert.Equal(t, "USD", amount.AssetCode)
+	assert.Empty(t, read(`{"deal":"d","disputes":[{"side":"raised","ROW_KIND":"payment"}]}`).Disputes[0].RowKind)
+	assert.Equal(t, "payment", read(`{"deal":"d","disputes":[{"row_kind":"payment","Row_Kind":"delivery"}]}`).Disputes[0].RowKind)
+	var row standardhistory.Row
+	require.NoError(t, json.Unmarshal([]byte(`{"owed_by":"buyer","Status":"met"}`), &row))
+	assert.Empty(t, row.Status)
 }

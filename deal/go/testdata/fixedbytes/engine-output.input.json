@@ -1,0 +1,8 @@
+{
+  "verdict": "GO", "tier": "standard",
+  "rows": [{"row": "paid_as_agreed", "x_engine_row_member": "ignored"}],
+  "pack": {"id": "baseline", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+  "admit": {"outcome": "GO", "tier": "standard", "rows": ["paid_as_agreed"], "asks": [], "pack_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "card_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "answers": [], "nonce": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
+  "admits_deal": true,
+  "x_unknown_engine_member": {"note": "Ünïcode", "n": 123456789012345678901234567890}
+}

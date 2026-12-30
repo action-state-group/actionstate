@@ -1855,7 +1855,7 @@ func dealShareExtension(events []sealedEvent, report dealReport, audience string
 			// the checks and approvals this copy withholds (#244).
 			approved, basis = "", ""
 		}
-		for k, v := range map[string]string{"approved": approved, "approved_basis": basis, "charged": row.Charged, "charged_on": row.ChargedOn, "cancel_by": row.CancelBy, "key_size": row.KeySize} {
+		for k, v := range map[string]string{"approved": approved, "approved_basis": basis, "charged": row.Charged, "cancel_by": row.CancelBy, "key_size": row.KeySize} {
 			if v != "" {
 				m[k] = v
 			}

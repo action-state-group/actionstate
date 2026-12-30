@@ -201,12 +201,20 @@ type claimStatus struct {
 	Findings []string `json:"findings"`
 }
 
+// besidesEarlierForm is findings without the one that names a checkpoint in the
+// earlier claims form of draft -01.
+func besidesEarlierForm(findings []string) []string {
+	return slices.DeleteFunc(slices.Clone(findings), func(f string) bool { return f == "checkpoint_earlier_form" })
+}
+
 // producerSelection says whether an INCOMPLETE verdict is a producer
 // selection and nothing else: interval coverage withheld only as
 // selection_not_checkable, every other claim passing, every reader claim
 // passing with no finding, the deal section read and passing with no
 // finding, every other extension passing or uninterpreted with no finding,
-// and no composed member (whose own claims could read INCOMPLETE). A Mesh node's receipt is one by design (the log is not
+// and no composed member (whose own claims could read INCOMPLETE). The finding
+// that a claim's checkpoint is in the earlier claims form does not count: it
+// changes no status. A Mesh node's receipt is one by design (the log is not
 // shown whole); the report admits it on the page's own verdict
 // (report.receiptPageGate, evidencebook#870), and this is the deal plugin's
 // half of the same narrow exception. Any other INCOMPLETE stays refused.
@@ -215,7 +223,7 @@ func (r dealVerifyResult) producerSelection() bool {
 		return false
 	}
 	c := r.IntervalCoverage
-	if c.Status != "withheld" || len(c.Findings) != 1 || c.Findings[0] != "selection_not_checkable" {
+	if c.Status != "withheld" || !slices.Equal(besidesEarlierForm(c.Findings), []string{"selection_not_checkable"}) {
 		return false
 	}
 	for _, claim := range []claimStatus{r.GraphClosure, r.PerRecordMembership, r.Checkpoint, r.ProducerSignatures} {
@@ -224,13 +232,13 @@ func (r dealVerifyResult) producerSelection() bool {
 		}
 	}
 	for _, c := range r.ReaderClaims {
-		if c.Status != "pass" || len(c.Findings) > 0 {
+		if c.Status != "pass" || len(besidesEarlierForm(c.Findings)) > 0 {
 			return false
 		}
 	}
 	deal := false
 	for _, e := range r.Extensions {
-		if len(e.Findings) > 0 || len(e.Composed) > 0 {
+		if len(besidesEarlierForm(e.Findings)) > 0 || len(e.Composed) > 0 {
 			return false
 		}
 		switch {
