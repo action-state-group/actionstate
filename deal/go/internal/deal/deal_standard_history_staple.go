@@ -86,7 +86,7 @@ func (s *dealSession) stapleHistoryCard2(ctx context.Context) (stapleMessages, e
 	}
 	st, err := cadence.HistoryCard2(ctx, 0, 0)
 	if errors.Is(err, evidencebook.ErrNotFound) {
-		return stapleMessages{}, shNoTick(s.p.Name, fmt.Errorf("%w (run `deal tick` first)", errNoTick))
+		return stapleMessages{}, shNoTick(fmt.Errorf("%w (run `deal tick` first)", errNoTick))
 	}
 	if err != nil {
 		return stapleMessages{}, err

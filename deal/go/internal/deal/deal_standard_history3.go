@@ -71,13 +71,13 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 	}
 	anchor, err := cadence.StandardHistoryAnchor(ctx, tick)
 	if errors.Is(err, evidencebook.ErrNotFound) {
-		return standardHistoryCard{}, shNoTick(s.p.Name, fmt.Errorf("%w (run `deal tick` first)", errNoTick))
+		return standardHistoryCard{}, shNoTick(fmt.Errorf("%w (run `deal tick` first)", errNoTick))
 	}
 	if err != nil {
 		return standardHistoryCard{}, err
 	}
 	if settings.changedAfter(cutOf(s.p, anchor.Tick.N, anchor.Tick.At)) {
-		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.Hint(errCardNotYet{}, staleAnchorMessage(ctx, cadence, s.p.Name)), errStaleAnchor)
+		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.Hint(errCardNotYet{}, staleAnchorMessage(ctx, cadence)), errStaleAnchor)
 	}
 	// Stamp times are read from every checkpoint at or after a stamp, so they
 	// agree with the handover (which holds none after its anchor) only for the
