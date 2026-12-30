@@ -145,7 +145,7 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		if shopSealed(events, a) {
 			continue
 		}
-		w := &dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Object: a.body}
+		w := &dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Object: a.body, Media: a.ContentType}
 		if err := w.fix(); err != nil {
 			return events, damaged, err
 		}

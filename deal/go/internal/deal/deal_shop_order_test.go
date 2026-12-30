@@ -176,13 +176,35 @@ func TestShopGoMarkNotWritten(t *testing.T) {
 func TestShopSentNamesTheOrder(t *testing.T) {
 	order := regexp.MustCompile(`deal shop order --hold (\S+) --check (\S+) --input`)
 
-	_, hold, dealID, check := shopChecked(t)
+	w, hold, dealID, check := shopChecked(t)
 	next := dealRun(t, shopSentArgs(dealID, check)...)["next"].(string)
 	named := order.FindStringSubmatch(next)
 	require.NotNil(t, named, next)
 	assert.Equal(t, hold, named[1])
 	assert.NotContains(t, next, "--status settled")
+	// The output was lost: a second --sent is refused and names the order too.
+	again := v1Err(t, shopSentArgs(dealID, check)...)
+	assert.Contains(t, again, "nothing was sent again")
+	assert.Equal(t, named[0], order.FindString(again))
+	assert.NotContains(t, again, "--status settled")
 	assert.Equal(t, shopPlaced, ordered(t, named[1], named[2])["result"])
+	// The order's answer was lost: the same command finds what became of it.
+	assert.Equal(t, named[0], order.FindString(v1Err(t, shopSentArgs(dealID, check)...)))
+	assert.Equal(t, 1, w.count(askOrder))
+
+	t.Run("a folder that cannot be read", func(t *testing.T) {
+		_, hold, dealID, check := shopChecked(t)
+		withSession(t, func(s *dealSession) {
+			require.NoError(t, os.WriteFile(filepath.Join(s.shopRoot(), hold, "shop.json"), []byte("{"), 0o600))
+		})
+		next := dealRun(t, shopSentArgs(dealID, check)...)["next"].(string)
+		again := v1Err(t, shopSentArgs(dealID, check)...)
+		for _, said := range []string{next, again} {
+			assert.Contains(t, said, "cannot be read")
+			assert.Contains(t, said, "Order nothing, do not record this payment as settled")
+			assert.NotContains(t, said, "--status settled")
+		}
+	})
 
 	// The order exists already, so the payment is recorded next.
 	t.Run("order number known", func(t *testing.T) {
@@ -497,9 +519,10 @@ func TestShopAnswerWordsReserved(t *testing.T) {
 // link holds, not the page's layout. Anything that is not a whole page, and any
 // other held object, is read in full.
 func TestShopPageAtTheGate(t *testing.T) {
+	media := "text/html; charset=UTF-8"
 	held := func(kind, object string) sealedEvent {
 		return sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "answer", Source: wrappedSource,
-			Wrapped: &dealWrapped{Type: kind, Octets: wrappedAsTransmitted, Object: []byte(object)}}}}
+			Wrapped: &dealWrapped{Type: kind, Octets: wrappedAsTransmitted, Object: []byte(object), Media: media}}}}
 	}
 	page := func(body string) string { return fmt.Sprintf(shopStockPage, body) }
 	refused := func(text string, events ...sealedEvent) bool {
@@ -530,6 +553,9 @@ func TestShopPageAtTheGate(t *testing.T) {
 		"an encoded query":  `<a href="/account/?phone=%32175550188">x</a>`,
 		"a phone link":      `<a href="tel:` + phone + `">x</a>`,
 		"a picture's query": `<img src="/p.gif?phone=` + phone + `">`,
+		"in its candidates": `<img srcset="/p.gif 1x, /p.gif?phone=` + phone + ` 2x">`,
+		"a frame's address": `<iframe src="/customer/` + phone + `/receipt"></iframe>`,
+		"a page's own link": `<link rel="canonical" href="/account?phone=` + phone + `">`,
 		"another attribute": `<p data-phone="` + phone + `">x</p>`,
 		"a comment":         "<!-- " + phone + " -->",
 	} {
@@ -548,5 +574,9 @@ func TestShopPageAtTheGate(t *testing.T) {
 		"no page":     `{"style":"<style>` + phone + `</style>"}`,
 	} {
 		assert.True(t, refused(copied, held(shopTypePage, object)), name)
+	}
+	// What the shop did not declare a page, or nobody did, is read in full.
+	for _, media = range []string{"text/plain", "application/json", ""} {
+		assert.True(t, refused(copied, held(shopTypePage, page("<style>"+phone+"</style>"))), media)
 	}
 }

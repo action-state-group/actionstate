@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -110,6 +111,9 @@ type dealWrapped struct {
 	Digest  string `json:"digest"`
 	Object  []byte `json:"object,omitempty"`
 	Headers []byte `json:"headers,omitempty"`
+	// Media is the content type a shop declared for an answer deal shop kept,
+	// "" for any other object. It stays in the local event.
+	Media string `json:"media,omitempty"`
 }
 
 // wrappedAbout is a held object note's default about: a digest given
@@ -390,22 +394,32 @@ func wrappedTexts(w *dealWrapped, shown map[int64]bool) []string {
 	return append(out, headerValues(w)...)
 }
 
-// Of a web page, only what lays it out is not text: these elements whole, and
-// these attributes of any other.
+// Of a web page, only what lays it out is not text: these attributes, and a
+// script, a style sheet or a link to one.
 var (
-	pageLayoutTags  = map[string]bool{"script": true, "style": true, "link": true}
 	pageLayoutAttrs = map[string]bool{"class": true, "id": true, "for": true, "style": true, "width": true, "height": true,
-		"sizes": true, "srcset": true, "xmlns": true, "viewbox": true, "d": true, "points": true}
+		"sizes": true, "xmlns": true, "viewbox": true, "d": true, "points": true}
+	pageLayoutLinks = map[string]bool{"stylesheet": true, "modulepreload": true}
+	pageQuery       = regexp.MustCompile(`\?\S*`)
 )
+
+// pageLayout is whether an element only lays the page out.
+func pageLayout(t html.Token) bool {
+	return t.Data == "script" || t.Data == "style" || t.Data == "link" && slices.ContainsFunc(t.Attr, func(a html.Attribute) bool {
+		return a.Key == "rel" && pageLayoutLinks[strings.ToLower(strings.TrimSpace(a.Val))]
+	})
+}
 
 // pageTexts are the private texts of a held web page: what a reader sees, and
 // every attribute but the layout's, so a form field's value, a hidden one's
-// too, and a link's address are read. A colour in a style sheet (#000000) is
+// too, and an address are read, of a picture's address what it was asked with. A colour in a style sheet (#000000) is
 // then no private number. The texts are given twice, run together, for a number
 // split by markup, and apart, for one that stands beside another. nil is an
-// object that is no page or is not parsed to its end: all of it is read.
+// object its shop did not declare a page, or that is none, or one not parsed to
+// its end: all of it is read.
 func pageTexts(w *dealWrapped) []string {
-	if w.Type != shopTypePage || !strings.HasPrefix(http.DetectContentType(w.Object), "text/html") {
+	if media, _, err := mime.ParseMediaType(w.Media); err != nil || media != "text/html" || w.Type != shopTypePage ||
+		!strings.HasPrefix(http.DetectContentType(w.Object), "text/html") {
 		return nil
 	}
 	var texts []string
@@ -427,10 +441,10 @@ func pageTexts(w *dealWrapped) []string {
 			}
 			for _, a := range t.Attr {
 				v := a.Val
-				if a.Key == "src" { // a picture's address: what it was asked with
-					_, v, _ = strings.Cut(v, "?")
+				if a.Key == "srcset" || a.Key == "src" && t.Data == "img" {
+					v = strings.Join(pageQuery.FindAllString(v, -1), " ")
 				}
-				if pageLayoutTags[t.Data] || pageLayoutAttrs[a.Key] || v == "" {
+				if pageLayout(t) || pageLayoutAttrs[a.Key] || v == "" {
 					continue
 				}
 				texts = append(texts, v)
