@@ -12,8 +12,10 @@ base=$(mktemp -d /tmp/eb-rdt.XXXXXX)
 killed=""
 cleanup() {
   [[ -z "$killed" ]] || kill -9 "$killed" 2>/dev/null || true
-  python3 "$runtmp" ramdisk -- true >/dev/null 2>&1 || true
-  rm -rf "$work" "$base"
+  python3 "$runtmp" sweep-disks "$base" >/dev/null 2>&1 || true
+  rm -rf "$work"
+  # A disk still mounted under the base is left for a later look, not emptied.
+  mount | grep -q " on /private$base/" || rm -rf "$base"
 }
 trap cleanup EXIT
 export CAPSULE_TEST_RAMDISK_ROOT=$base
@@ -41,6 +43,48 @@ CAPSULE_TEST_RAMDISK=0 ramdisk bash -c 'kill -TERM $$' >/dev/null || st=$?
 # An outer run's lease descriptor reaches the command.
 out=$(CAPSULE_TEST_RAMDISK=0 ramdisk bash -c 'echo kept >&9' 9>"$work/outer" && cat "$work/outer")
 [[ "$out" == *kept ]] || fail "the caller's descriptor 9 was closed"
+
+# The eject's refusals and the lease's inheritance, with the commands faked.
+python3 - "$runtmp" <<'PY'
+import importlib.util, sys, types
+spec = importlib.util.spec_from_file_location("run_tmp", sys.argv[1])
+run_tmp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(run_tmp)
+
+
+def fake(table):
+    calls = []
+
+    def run(command, **kw):
+        calls.append((command, kw))
+        out = {"mount": table, "hdiutil": "/dev/disk9\n"}.get(command[0], "")
+        return types.SimpleNamespace(returncode=0, stdout=out, stderr="")
+
+    run_tmp.subprocess.run = run
+    return calls
+
+
+def refused(devices, table):
+    calls = fake(table)
+    run_tmp.devices = lambda _: devices
+    try:
+        run_tmp.eject(1, "/r/mnt")
+    except OSError:
+        return not any(c[0] in ("umount", "hdiutil") for c, _ in calls)
+    return False
+
+
+assert refused(["/dev/disk9", "/dev/disk10"], ""), "two disks of one size were ejected"
+assert refused(["/dev/disk9"], "/dev/disk9 on /Volumes/other (hfs, local)\n"), "a disk mounted elsewhere was ejected"
+calls = fake("/dev/disk9 on /r/mnt (hfs, local)\n")
+run_tmp.devices = lambda _: ["/dev/disk9"]
+run_tmp.eject(1, "/r/mnt")
+assert [c[0] for c, _ in calls] == ["mount", "umount", "hdiutil"], calls
+calls = fake("")
+run_tmp.os.mkdir = lambda _: None
+run_tmp.make_disk("/r", 1)
+assert len(calls) == 3 and all(kw.get("close_fds") is False for _, kw in calls), "a setup step dropped the lease"
+PY
 
 if [[ "$(uname -s)" != Darwin || "$opted_out" == 0 ]]; then
   printf 'test-ramdisk: fallback ok (no disk case off macOS or with CAPSULE_TEST_RAMDISK=0)\n'

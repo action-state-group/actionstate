@@ -13,6 +13,8 @@ folder with a lease and the next one removes the marked folders whose run is gon
                              A run killed outright leaves the disk to the next one. Off macOS, with
                              CAPSULE_TEST_RAMDISK=0 or when the disk cannot be made, CMD runs without it and one line
                              says why.
+    run-tmp.py sweep-disks ROOT
+                             only the clean-up of ramdisk's ROOT: eject the disks no process holds.
 """
 import fcntl
 import os
@@ -28,8 +30,8 @@ import tempfile
 LEASE = ".eb-run-lease"
 DISK_LEASE = ".eb-ramdisk-lease"  # its content is the disk's size in sectors, which names it
 MOUNT = "mnt"  # a RAM disk's mount point, inside its folder
-SECTORS = 8 * 1024 * 1024 * 2  # 8 GiB of 512-byte sectors; memory is taken only for blocks written
-SPREAD = 1_000_000  # up to 488 MiB more, so that two disks do not share a size
+SECTORS = 8 * 1024 * 1024 * 2  # at most 8 GiB of 512-byte sectors; memory is taken only for blocks written
+SPREAD = 1_000_000  # up to 488 MiB less, so that two disks do not share a size
 
 
 def mark(folder, fd):
@@ -90,17 +92,23 @@ def devices(sectors):
 
 
 def eject(sectors, mnt):
-    """Unmounts and ejects the disk of this size; none is not an error. MNT is unmounted only when the mount table
-    shows one of that disk's devices there."""
+    """Unmounts and ejects the one disk of this size; none is not an error. Refuses when two disks have the size, or
+    when the disk is mounted anywhere but MNT: then it may be another's."""
+    found = devices(sectors)
+    if not found:
+        return
+    if len(found) > 1:
+        raise OSError(f"{len(found)} devices are ram://{sectors} ({', '.join(found)}): none is ejected")
+    device = found[0]
     table = subprocess.run(["mount"], capture_output=True, text=True, check=True).stdout.splitlines()
-    for device in devices(sectors):
-        if any(line.startswith(f"{device} on {mnt} (") for line in table):
-            done = subprocess.run(["umount", "-f", mnt], capture_output=True, text=True)
-            if done.returncode:
-                raise OSError(f"umount {mnt}: {done.stderr.strip() or done.returncode}")
-        done = subprocess.run(["hdiutil", "detach", "-force", "-quiet", device], capture_output=True, text=True)
-        if done.returncode and device in devices(sectors):
-            raise OSError(f"hdiutil detach {device}: {done.stderr.strip() or done.returncode}")
+    mounted = [line for line in table if line.startswith(f"{device} on ")]
+    if mounted and not mounted[0].startswith(f"{device} on {mnt} ("):
+        raise OSError(f"{device} is mounted elsewhere, not ejected: {mounted[0]}")
+    steps = ([["umount", "-f", mnt]] if mounted else []) + [["hdiutil", "detach", "-quiet", device]]
+    for command in steps:
+        done = subprocess.run(command, capture_output=True, text=True)
+        if done.returncode:
+            raise OSError(f"{' '.join(command)}: {done.stderr.strip() or done.returncode}")
 
 
 def private(root):
@@ -131,7 +139,7 @@ def sweep_disks(root):
                 continue
             try:
                 sectors = int(os.read(fd, 32))
-                if not SECTORS <= sectors < SECTORS + SPREAD:
+                if not SECTORS - SPREAD < sectors <= SECTORS:
                     continue
                 mnt = os.path.join(os.path.realpath(folder), MOUNT)
                 eject(sectors, mnt)
@@ -147,12 +155,14 @@ def sweep_disks(root):
 
 def make_disk(folder, sectors):
     """A new HFS+ file system on a RAM disk of SECTORS sectors, mounted at FOLDER/mnt, and the mount point."""
+    # close_fds=False here and below: the lease stays held while the disk is being made, even if this process dies.
     device = subprocess.run(["hdiutil", "attach", "-nomount", f"ram://{sectors}"], capture_output=True, text=True,
-                            check=True).stdout.strip()
+                            check=True, close_fds=False).stdout.strip()
     mnt = os.path.join(os.path.realpath(folder), MOUNT)
     os.mkdir(mnt)
-    subprocess.run(["newfs_hfs", "-v", "eb-test", device], capture_output=True, check=True)
-    subprocess.run(["mount", "-t", "hfs", "-o", "nobrowse", device, mnt], capture_output=True, check=True)
+    subprocess.run(["newfs_hfs", "-v", "eb-test", device], capture_output=True, check=True, close_fds=False)
+    subprocess.run(["mount", "-t", "hfs", "-o", "nobrowse", device, mnt], capture_output=True, check=True,
+                   close_fds=False)
     return mnt
 
 
@@ -182,7 +192,7 @@ def ramdisk(command):
                 os.makedirs(root, mode=0o700, exist_ok=True)
                 sweep_disks(root)
                 folder = tempfile.mkdtemp(prefix="r.", dir=root)
-                sectors = SECTORS + random.SystemRandom().randrange(SPREAD)
+                sectors = SECTORS - random.SystemRandom().randrange(SPREAD)
                 new = os.path.join(folder, ".lease.new")
                 with open(new, "w") as f:
                     f.write(str(sectors))
@@ -215,6 +225,8 @@ def ramdisk(command):
 if __name__ == "__main__":
     if sys.argv[1] == "ramdisk":
         sys.exit(ramdisk(sys.argv[sys.argv.index("--") + 1:]))
+    elif sys.argv[1] == "sweep-disks":
+        sweep_disks(sys.argv[2])
     elif sys.argv[1] == "mark":
         mark(sys.argv[2], int(sys.argv[3]))
     else:
