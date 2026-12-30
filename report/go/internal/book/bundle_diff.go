@@ -3,6 +3,7 @@ package book
 import (
 	"encoding/hex"
 	"errors"
+	"fmt"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -18,12 +19,16 @@ type bundleDiffResult struct {
 	DroppedPayloads []string `json:"dropped_payloads"`
 }
 
+// bundleDiffRemovedAfter is the date after which bundle-diff is removed.
+const bundleDiffRemovedAfter = "January 31, 2027"
+
 // bundleDiffCommand is `capsulectl book bundle-diff`: one history at two
 // disclosure levels (evidencebook DiffBundles). It reads two held Evidence
 // Bundles of the same log and lists the records and payloads the lower one
 // drops. It reads files only: no profile, no book, nothing sealed.
 func bundleDiffCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "bundle-diff", Short: "List what a lower disclosure level drops from a higher one, from two held bundles of the same log (seals nothing)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "bundle-diff", Short: "Deprecated, with no replacement; will be removed after " + bundleDiffRemovedAfter, Hidden: true, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+		fmt.Fprintf(c.ErrOrStderr(), "capsulectl: `capsulectl book bundle-diff` is deprecated and has no replacement (it will be removed after %s)\n", bundleDiffRemovedAfter)
 		higherPath, _ := c.Flags().GetString("higher")
 		lowerPath, _ := c.Flags().GetString("lower")
 		key, _ := c.Flags().GetString("checkpoint-key")

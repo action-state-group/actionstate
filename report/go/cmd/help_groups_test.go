@@ -126,7 +126,7 @@ func TestBookHelpGroups(t *testing.T) {
 		{"Verify", []string{"reconcile"}},
 		{"Show", []string{"holder-page"}},
 		// book's deprecated aliases `get`, `head` and `list` are Expert.
-		{"Expert", []string{"backfill", "bundle-diff", "card", "case", "doctor", "get", "head", "help", "list", "migrate", "pack", "policy", "record-key", "remote", "report", "result", "window"}},
+		{"Expert", []string{"backfill", "card", "case", "doctor", "get", "head", "help", "list", "migrate", "pack", "policy", "record-key", "remote", "report", "result", "window"}},
 	})
 	checkHelp(t, bin, []string{"result"}, []helpSection{
 		{"Record", []string{"build"}},
