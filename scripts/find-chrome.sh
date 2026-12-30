@@ -24,9 +24,9 @@ esac
 if [[ -n "$plat" ]]; then
   cache=${EB_CI_CACHE:-$HOME/Library/Caches/evidencebook-ci}
   case $cache in /*) ;; *) cache=$PWD/${cache#./} ;; esac
-  # The newest build that runs: a half-installed one must not hide an older good one.
+  # The newest build that runs: a half-installed or emptied one must not hide an older good one.
   c=$(for f in "$cache"/chrome/*-"$plat"/chrome-"$plat"/"Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"; do
-    [[ -f "$f" && -x "$f" ]] && printf '%s\n' "$f"
+    [[ -s "$f" && -x "$f" ]] && printf '%s\n' "$f"
   done | sort -V | tail -1)
   if [[ -n "$c" ]]; then printf '%s\n' "$c"; exit 0; fi
 fi
