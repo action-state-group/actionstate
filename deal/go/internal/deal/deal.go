@@ -126,6 +126,9 @@ type dealSession struct {
 	// told for, any of which may have held a limit.
 	decides    string
 	badRecords map[string]bool
+	// handedOver: this call records a payment already made (settle without
+	// --sent).
+	handedOver bool
 	uncompared []string
 	// journalRead and namedRead, while set, are the journal and the records the
 	// deals' steps name as one read found them, for a read of many deals

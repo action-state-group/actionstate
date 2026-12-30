@@ -182,6 +182,19 @@ func (s *dealSession) decide(ctx context.Context, dealID string) ([]sealedEvent,
 	return s.v1Events(ctx, dealID)
 }
 
+// changedInTotal is the running total's refusal of a payment, where it needs a
+// record that was changed. It is nil where money may already have left (the
+// refusal says the payment was not made) and where no payment is being made.
+func (s *dealSession) changedInTotal(ctx context.Context, dealID string) error {
+	if !dealapi.IsForPayment(ctx) || s.handedOver {
+		return nil
+	}
+	if sent, err := s.paymentInFlight(ctx, dealID); err != nil || sent {
+		return err
+	}
+	return s.totalsReadable(ctx)
+}
+
 // verifiedEvents is dealID's steps, held to the sealed records. Where a
 // running total covers a payment that cannot be shown, a refusal about a
 // payment is said in the total's words.
@@ -312,6 +325,12 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 		of, isNamed := named[digest]
 		// A changed one is not this deal's here: verifySteps refused those.
 		if r.changed {
+			// Where a running total needs it, it is said in the total's words.
+			if isNamed {
+				if err := s.changedInTotal(ctx, dealID); err != nil {
+					return nil, false, err
+				}
+			}
 			return nil, false, sealedRefusal(&dealapi.AlteredError{RecordID: r.id, DealID: of, Elsewhere: true})
 		}
 		if r.err != nil {

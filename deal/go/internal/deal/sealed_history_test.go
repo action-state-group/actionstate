@@ -315,3 +315,29 @@ func TestAnEditedOwnPaymentStops(t *testing.T) {
 		})
 	}
 }
+
+// A changed record that a running total needs stops a payment in the total's
+// words; with nothing totalled, or for a payment already made, in none of them.
+func TestAChangedPaymentRecordStopsInTheTotalsWords(t *testing.T) {
+	h, second, _ := paidOnce(t)
+	check := dealRun(t, "check", "--deal", second, "--input", writeJSON(t, cardPay))["check_id"].(string)
+	execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"payment_sent"','"payment_sent" ') AS BLOB)
+		WHERE name LIKE 'payload%' AND instr(CAST(content_bytes AS TEXT),'"payment_sent"')>0`)
+	ref := []string{"--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example"}
+	run := func(args ...string) string {
+		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
+		require.Error(t, err, "%v: %s", args, out)
+		return cli.SafeError(err)
+	}
+	pay := []string{"check", "--deal", second, "--input", writeJSON(t, cardPay)}
+	send := append([]string{"settle", "--deal", second, "--check", check, "--sent"}, ref...)
+	for _, args := range [][]string{pay, send} {
+		msg := run(args...)
+		assert.Contains(t, msg, "in deal "+h.dealID+" no longer match what was sealed.", "%v", args)
+		assert.Contains(t, msg, totalStop, "%v", args)
+		assert.True(t, strings.HasSuffix(msg, totalTail) || strings.Contains(msg, "count toward this total until "), msg)
+	}
+	assert.NotContains(t, run(append([]string{"settle", "--deal", second, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "s.json")}, ref...)...), "was not made")
+	unpinChecker(t)
+	assert.NotContains(t, run(pay...), "running total")
+}

@@ -434,6 +434,7 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 	}
 	// The limit, the intent and the approvals are not used before they match
 	// what was sealed (actionstate#4319).
+	s.handedOver = !in.sent
 	if _, err := s.decide(ctx, in.dealID); err != nil {
 		// Without --sent this records a payment already handed over; with it,
 		// one already counted as in flight may have left too (Recording). The
