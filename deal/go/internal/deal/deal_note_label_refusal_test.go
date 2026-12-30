@@ -19,17 +19,21 @@ func TestARefusedShownLabelSaysHowToGoOn(t *testing.T) {
 			dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, `{"channel":"web","fields":[{"class":"address","value":"`+addr+`"}]}`))
 			check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"share_contact","disclosing":["phone"],"disclosing_to":"counterparty"}`))
 			approve := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string))}
-			labels := func(text string) []string {
-				return append(append([]string{}, approve...), "--shown-options", `{"proceed":"Yes, `+text+`","hold":"No"}`)
+			labels := func(proceed, hold string) []string {
+				return append(append([]string{}, approve...), "--shown-options", `{"proceed":"Yes, `+proceed+`","hold":"No, `+hold+`"}`)
 			}
 
-			refusal := v1Err(t, labels(held)...)
-			assert.Contains(t, refusal, `the label of option "proceed" in --shown-options`)
-			assert.NotContains(t, refusal, held)
+			for option, args := range map[string][]string{"proceed": labels(held, "keep it"), "hold": labels("send it", held)} {
+				refusal := v1Err(t, args...)
+				assert.Contains(t, refusal, `the label of option "`+option+`" in --shown-options`)
+				assert.Contains(t, refusal, "leave --shown-options out")
+				assert.Contains(t, refusal, "show the card again with labels without that text, take a new answer")
+				assert.NotContains(t, refusal, held)
+			}
 
 			// The person saw the host's labels: asked again with labels
 			// without the text, the new answer is recorded.
-			assert.Equal(t, true, dealRun(t, labels("send it")...)["proceed"])
+			assert.Equal(t, true, dealRun(t, labels("send it", "keep it")...)["proceed"])
 		})
 	}
 }
