@@ -1649,3 +1649,101 @@ func deepMessage(n int, text string) []byte {
 	}
 	return []byte("Subject: deep\r\n" + part)
 }
+
+// attachedMessage is a multipart/mixed confirmation of the parts given.
+func attachedMessage(parts ...string) []byte {
+	return []byte("From: Shop Example <orders@shop.example>\r\nSubject: Your order PO-1182 is confirmed\r\n" +
+		"MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=m\r\n\r\n--m\r\n" +
+		strings.Join(parts, "\r\n--m\r\n") + "\r\n--m--\r\n")
+}
+
+func textPart(subtype, body string) string {
+	return "Content-Type: text/" + subtype + "; charset=utf-8\r\n\r\n" + body
+}
+
+func attachedPart(subtype, body string) string {
+	return "Content-Disposition: attachment; filename=\"copy\"\r\n" + textPart(subtype, body)
+}
+
+const (
+	laptopLine = "Laptop, 14 inch qty 50"
+	laptopHTML = "<html><body><p>" + laptopLine + "</p><p>Order total: $40,000.00</p></body></html>"
+)
+
+// openedDeal is the steps of a deal just opened, its quantity unstated.
+var openedDeal = []sealedEvent{{Event: dealEvent{Kind: "open", Open: &dealOpen{Terms: dealTerms{Currency: "USD"}}}}}
+
+// quantityRead is the quantity a confirmation is compared with, 0 when it is
+// not compared.
+func quantityRead(raw []byte) int64 {
+	compared := confirmationCompared(openedDeal, dealEvidence{Email: &merchantEmail{Raw: raw, Parsed: parseMerchantEmail(raw)}})
+	if len(compared) != 4 {
+		return -1
+	}
+	qty, _ := strconv.ParseInt(compared[1].Confirmed, 10, 64)
+	return qty
+}
+
+// An order carried twice, in the body and in an attached copy, is one order
+// (actionstate#4307).
+func TestAnAttachedCopyOfTheOrderIsCountedOnce(t *testing.T) {
+	for name, raw := range map[string][]byte{
+		"html body and html copy": attachedMessage(textPart("html", laptopHTML), attachedPart("html", laptopHTML)),
+		"plain body and txt copy": attachedMessage(textPart("plain", laptopLine), attachedPart("plain", "Laptop,  14 inch qty 50\r\n")),
+		"html body and txt copy":  attachedMessage(textPart("html", laptopHTML), attachedPart("plain", laptopLine)),
+	} {
+		assert.Len(t, parseMerchantEmail(raw).Items, 1, name)
+		assert.EqualValues(t, 50, quantityRead(raw), name)
+	}
+}
+
+func TestItemsThatCannotBeToldApartAreNotAddedUp(t *testing.T) {
+	for name, raw := range map[string][]byte{
+		"a line twice in one part":   attachedMessage(textPart("plain", laptopLine+"\r\n"+laptopLine)),
+		"the copy lists another set": attachedMessage(textPart("html", laptopHTML), attachedPart("plain", "Laptop, 14 inch qty 40")),
+		"two quantities on one line": attachedMessage(textPart("plain", "2 x Widget qty 3")),
+	} {
+		assert.Zero(t, quantityRead(raw), name)
+		e := dealEvidence{Email: &merchantEmail{Raw: raw, Parsed: parseMerchantEmail(raw)}}
+		compared := confirmationCompared(openedDeal, e)
+		require.Len(t, compared, 4, name)
+		assert.Equal(t, comparedValue{What: "quantity", Result: "not_compared"}, compared[1], name)
+	}
+}
+
+// A record sealed with the line listed twice is read again from its email.
+func TestADoubledItemAlreadySealedIsReadFromItsEmail(t *testing.T) {
+	raw := attachedMessage(textPart("html", laptopHTML), attachedPart("html", laptopHTML))
+	m := &merchantEmail{Raw: raw, Parsed: parseMerchantEmail(raw)}
+	line := merchantEmailItem{Text: "Laptop, 14 inch", Quantity: 50}
+	m.Parsed.Items = []merchantEmailItem{line, line}
+	events := []sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: m}}, CapsuleID: "x"}}
+	rows, anomalies := merchantReport(events, dealState{agreed: dealTerms{Quantity: 50, Currency: "USD"}})
+	require.Len(t, rows, 1)
+	assert.Equal(t, []string{"Laptop, 14 inch × 50"}, rows[0].Items)
+	for _, a := range anomalies {
+		assert.NotEqual(t, "quantity_differs", a.Kind, a.Text)
+	}
+	compared := confirmationCompared(openedDeal, *events[0].Event.Evidence)
+	require.Len(t, compared, 4)
+	assert.Equal(t, "50", compared[1].Confirmed)
+}
+
+// An attached text file does not stand in for an HTML body; the privacy
+// checks still read what they read.
+func TestAnAttachedTextFileDoesNotReplaceTheHTMLBody(t *testing.T) {
+	raw := attachedMessage(textPart("html", laptopHTML), attachedPart("plain", "Terms of sale."))
+	p := parseMerchantEmail(raw)
+	require.NotNil(t, p.TotalMinor)
+	assert.EqualValues(t, 4000000, *p.TotalMinor)
+	assert.EqualValues(t, 50, quantityRead(raw))
+	_, text := emailText(raw)
+	assert.Equal(t, "Terms of sale.", text)
+}
+
+func TestALineThatReadsBothWaysIsOneItem(t *testing.T) {
+	for _, line := range []string{"2 x Widget qty 2", "2 x Widget\r\nQuantity: 2"} {
+		p := parseMerchantEmail(attachedMessage(textPart("plain", line)))
+		assert.Equal(t, []merchantEmailItem{{Text: "Widget", Quantity: 2}}, p.Items, line)
+	}
+}

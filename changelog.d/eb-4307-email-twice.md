@@ -1,0 +1,1 @@
+- A confirmation email that carries the order twice, in its body and in an attached copy, is no longer compared as twice the quantity, also for records already sealed. Where the lines cannot be told apart, the quantity is not compared. An attached text file no longer replaces an HTML body, and a line such as `2 x Widget qty 2` is one line of 2 (actionstate#4307).
