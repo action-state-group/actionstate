@@ -2787,7 +2787,12 @@
       }
       var answered = isMap(o.answer) && text(o.answer.choice) !== "";
       var label = !answered ? null : text(o.answer.label) !== "" ? { value: o.answer.label, src: at("answer/label") } : { value: o.answer.choice, src: at("answer/choice") };
-      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label,
+      // A paused payment's bank account difference (actionstate#4300): the case and, where both are known, the last four
+      // digits of each. Anything else reads as no such member.
+      var account = null, a = map(o.account), ending = function (name) { return /^[0-9A-Z]{4}$/.test(text(a[name])) ? { value: a[name], src: at("account/" + name) } : null; };
+      if (a.change === "unknown") account = { change: "unknown", was: null, now: null };
+      else if ((a.change === "other" || a.change === "same_ending") && ending("was") !== null && ending("now") !== null) account = { change: a.change, was: ending("was"), now: ending("now") };
+      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label, account: account,
         // Only an answer the host showed a label for has a "you chose" line of its own to leave out.
         labelled: answered && text(o.answer.label) !== "" };
     }).filter(function (h, i) { return h.reasons.length > 0 && map(seq(listed)[i]).result === "pause"; });
@@ -6792,6 +6797,24 @@
   };
   // The verdict: one headline coloured by the outcome, one line under it, the seal beside them (mascot 48px on a
   // phone, u659 rec 2). Warnings (a failed check) live here only (#448), in the words they have in the trust rows.
+  // A payment the holder's agent paused over the bank account, with no answer recorded (actionstate#4300): the latest
+  // such order, on the holder's own page only. It is the agent's unsigned note, and the lines say so.
+  P.pausedAccount = function (model) {
+    if (!this.ownPage(model) || drawShared || model.role === "seller") return null;
+    var open = seq(model.held).filter(function (h) { return h.account !== null && h.label === null; });
+    return open.length ? open[open.length - 1].account : null;
+  };
+  P.pausedLines = function (model, account) {
+    var self = this, line = function (key, values, kind) { return self.p(w(key, values), { class: "cv-rcpt-lede", "data-paused-line": kind }); };
+    var four = function (part) { return self.val(part.value, part.src, "text"); };
+    var out = [];
+    if (account.change === "other") out.push(line("deal.top.paused.other", { was: four(account.was), now: four(account.now) }, "account"));
+    else if (account.change === "same_ending") out.push(line("deal.top.paused.same", { ending: four(account.now) }, "account"));
+    else out.push(line("deal.top.paused.unanswered", {}, "account"));
+    out.push(model.seller !== null ? line("deal.top.paused.call", { payee: this.val(model.seller.name.value, model.seller.name.src, "text") }, "call") : line("deal.top.paused.call.unnamed", {}, "call"));
+    out.push(line("deal.top.paused.note", {}, "note"));
+    return out;
+  };
   P.topLine = function (model, verdict, warnings) {
     if (verdict.line === "failed") return this.failedTopLine(model, verdict);
     var d = this.d, self = this;
@@ -6867,16 +6890,23 @@
     // The outcome the headline states, as the issue words it (V7): only where the copy's own facts give one.
     if (verdict.mood === "not_as_agreed") headlineAttrs["data-outcome"] = "ruled not met";
     else if (verdict.mood === "done") headlineAttrs["data-outcome"] = "met";
-    var line = [d.el("h2", headlineAttrs, [text])];
+    var paused = this.pausedAccount(model);
+    if (paused !== null) {
+      text = w(paused.change === "unknown" ? "deal.top.paused.check" : "deal.top.paused.changed");
+      headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--against" };
+    }
+    // A paused payment's headline and its lines are one block, so what the page adds under a headline goes under them all.
+    var line = [paused === null ? d.el("h2", headlineAttrs, [text]) : d.el("div", { "data-headline": "", "data-top-line": verdict.line, "data-paused": paused.change }, [d.el("h2", headlineAttrs, [text])].concat(this.pausedLines(model, paused)))];
     // The Done line says only "recorded as settled" (#742, Sherlock2): "both sides say the same" read as a comparison this page never makes; the
     // agreed/met rows already show what the holder's report says.
     // "Going as agreed so far" draws no mood label: both sides have spoken, so nothing waits on anyone, and the sentence under it gives the
     // dispute window's date when there is one (#829, #869, Sherlock2's call, buzz event 1d406445). The waiting seal stays drawn (#690).
-    if (verdict.mood !== null && verdict.line !== "going") line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }));
+    // The mood word ("Waiting") would answer the headline: a paused payment draws none.
+    if (paused === null && verdict.mood !== null && verdict.line !== "going") line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }));
     var ruledLine = verdict.line === "ruled_not_met" ? this.ruledLine(model, verdict) : null;
     if (ruledLine !== null) line.push(ruledLine);
     // "Going as agreed so far" says who said what under it, and until when either side can dispute.
-    if (verdict.line === "going") {
+    if (paused === null && verdict.line === "going") {
       // "the payment and delivery terms": a term "as agreed" goes by its short name here.
       var said = verdict.terms.map(function (id) {
         var r = rowOf(model, id), short = "deal.term.short." + id;

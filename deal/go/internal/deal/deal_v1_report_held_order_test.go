@@ -338,3 +338,34 @@ func TestTakingTheHeldOrdersOutKeepsTheDigestOfTextWithAngleBrackets(t *testing.
 	require.NoError(t, reencoded.Encode(carried))
 	assert.Contains(t, texts.String(), item)
 }
+
+// actionstate#4300: a payment paused over the bank account says how the account
+// stood, by the difference's rule and field, with last four digits only, on the
+// holder's own report and on no copy made for someone else.
+func TestAHeldPaymentSaysHowTheBankAccountChanged(t *testing.T) {
+	const agreed = "GB29NWBK60161331926819"
+	for name, tc := range map[string]struct {
+		now  string
+		want map[string]any
+	}{
+		"another ending":        {"GB94BARC10201530093459", map[string]any{"change": "other", "was": "6819", "now": "3459"}},
+		"the same ending":       {"GB94BARC10201533336819", map[string]any{"change": "same_ending", "was": "6819", "now": "6819"}},
+		"only the ending given": {"ending 6819", map[string]any{"change": "unknown"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+agreed+`"}`))
+			dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":1000,"authorized_max_minor":1000,"payment_ref":"order-4300","terms":{"conditions":{"bank_account":"`+tc.now+`"}}}`))
+			list := held(t, h.dealID)
+			require.Len(t, list, 1)
+			assert.Equal(t, tc.want, list[0].(map[string]any)["account"])
+
+			// An agreement that names the account is shared with nobody: the
+			// copy gate refuses it (actionstate#3827), so no copy carries the
+			// member. TestNoSharedCopyCarriesAHeldOrder covers the copies made.
+			shared := filepath.Join(t.TempDir(), "shared.json")
+			out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", shared)
+			require.ErrorContains(t, err, "terms.conditions.bank_account", out)
+			assert.NoFileExists(t, shared)
+		})
+	}
+}
