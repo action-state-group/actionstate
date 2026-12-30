@@ -148,7 +148,7 @@ func TestDealHelpGroups(t *testing.T) {
 	assert.Less(t, strings.Index(help, "\nCheck:\n"), strings.Index(help, "Core commands run here too"))
 	checkHelp(t, bin, nil, []helpSection{
 		{"Check", []string{"admission", "admit", "check", "sample"}},
-		{"Record", []string{"agree", "close", "dispute", "note", "offer", "order-checks", "pack", "perform", "receive", "rules-result", "ruling", "settle", "statement", "terms-leg", "terms-result", "verifier-statement"}},
+		{"Record", []string{"agree", "close", "dispute", "note", "offer", "order-checks", "pack", "perform", "receive", "rules-result", "ruling", "settle", "shop", "statement", "terms-leg", "terms-result", "verifier-statement"}},
 		{"Ask", []string{"decline", "held", "refuse", "request", "respond"}},
 		{"Verify", []string{"countersign", "settlement", "verify-email", "verify-object", "verify-statement"}},
 		{"Show", []string{"compose", "deadlines", "disclosures", "export", "history", "list", "report"}},
