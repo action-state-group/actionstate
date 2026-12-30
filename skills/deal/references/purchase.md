@@ -43,9 +43,9 @@ A retail checkout is almost always the second shape.
    the retail rules pack (`asg/admission_retail/1.0.0`; the plugin refuses
    any other copy under that id), the plugin decides admission itself. The
    rule above still holds: never suggest this pack or fetch it yourself. The
-   person approves it once, with their own key, and it covers every later
-   retail order until they withdraw it. If they have not approved it yet, first
-   see which way applies (this records nothing):
+   person approves it once, at set-up ([Setup](setup.md)), and it covers every
+   later order until they withdraw it or the rules change. Only if no approval
+   stands, ask now; first see which way applies (this records nothing):
 
    ```sh
    capsulectl --profile deal deal pack approve --pack PACK --show-card

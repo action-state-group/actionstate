@@ -567,8 +567,9 @@ right and use that one.
 
 Before the first deal on a profile, read
 [references/setup.md](references/setup.md) and follow it: it creates the
-profile and its checkpoint cadence, and holds what you tell the user, in one
-message, about the witness and the cadence, and the network grant the
+profile and its checkpoint cadence, asks once for the user's approval of
+their rules pack, and holds what you tell the user, in one message, about the
+witness and the cadence, and the network grant the
 cadence needs.
 
 Three setup steps are the user's, never yours: installing a plugin, moving a

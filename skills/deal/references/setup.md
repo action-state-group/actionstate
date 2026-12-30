@@ -43,6 +43,13 @@ The user also needs an admission rules pack of their own: with none, a purchase
 stops before the offer ([Purchase](purchase.md#purchase), step 1), and you never
 write or pick one for them.
 
+**Their yes to the rules, at set-up.** When they have given you an admission rules
+pack that they approve (the retail or the business rules,
+[Purchase](purchase.md#purchase), step 1), ask for that approval now, with the
+card and commands of that step, not inside the first purchase. It stands for
+every later order; ask again only when they withdraw it or the rules or the
+words they approved change.
+
 **The retail rules: the person's approver key.** Under the retail rules pack
 ([Purchase](purchase.md#purchase), step 1), the person approves the pack with
 their own key, which the agent never holds. These are the person's steps, on
