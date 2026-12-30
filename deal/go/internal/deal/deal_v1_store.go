@@ -247,7 +247,11 @@ func (s *dealSession) sentOfferPair(ctx context.Context, offerDigest string) ([]
 // with no path, and records it delivered. A file already at path holding the
 // same pair is the earlier run's: it counts as written.
 func (s *dealSession) writeSent(ctx context.Context, c *cobra.Command, path string, sent dealapi.Sent) error {
-	data := append(bytes.Clone(sent.Pair), '\n')
+	data, err := s.offerFile(ctx, sent)
+	if err != nil {
+		return err
+	}
+	data = append(data, '\n')
 	if path == "" {
 		if _, err := c.OutOrStdout().Write(data); err != nil {
 			return err
@@ -287,6 +291,12 @@ func (s *dealSession) offerConditions(ctx context.Context, dealID string) map[st
 	if !s.v1 {
 		return nil
 	}
+	return s.heldOfferConditions(ctx, dealID)
+}
+
+// heldOfferConditions is offerConditions for a command that reads a deal
+// without opening it as x-deal-v1, as settle does.
+func (s *dealSession) heldOfferConditions(ctx context.Context, dealID string) map[string]string {
 	if _, offer := s.agreedOfferOf(ctx, dealID); offer != nil {
 		return offer.Terms.Conditions
 	}

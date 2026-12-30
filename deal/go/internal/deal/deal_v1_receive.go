@@ -111,7 +111,10 @@ Needs the deal store in the new layout (deal set-version x-deal-v1 --migrate).`,
 					return err
 				}
 			} else {
-				push.Record = raw
+				// Taken off before anything reads the pair, which is strict.
+				if push.Record, push.account, err = takeOfferAccount(raw); err != nil {
+					return err
+				}
 			}
 			v1ReceiveContext(c)
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
@@ -311,6 +314,7 @@ func (s *dealSession) readReceived(ctx context.Context, raw []byte) (*receivedIn
 
 func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Push) error {
 	var info *receivedInfo
+	account := push.account
 	if len(push.Record) > 0 {
 		var err error
 		if info, err = s.readReceived(ctx, push.Record); err != nil {
@@ -337,6 +341,18 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 	}
 	if itemRef != "" {
 		if err := s.refuseAnotherItemRef(ctx, info.dealID, itemRef); err != nil {
+			return err
+		}
+	}
+	if account != nil {
+		if info.sent == nil {
+			return cli.InputError("only an offer comes with an account number")
+		}
+		form, nonce, err := checkOfferAccount(info.sent.Record, *account)
+		if err != nil {
+			return err
+		}
+		if err := s.keepOfferAccount(ctx, form, account.Number, nonce); err != nil {
 			return err
 		}
 	}
@@ -402,6 +418,22 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 			return errors.Join(rerr, err)
 		} else if w != "" {
 			out["record"] = w
+		}
+	}
+	if info != nil && info.sent != nil && info.kind == xdealv1.TypePropose {
+		if form := offerAccountForm(info.sent.Record); form != "" {
+			_, _, held, err := s.heldOfferAccount(ctx, form)
+			if err != nil {
+				return errors.Join(rerr, err)
+			}
+			_, was, _ := compareAccounts(form, form)
+			out["bank_account"] = "the account number to pay (ending " + was + ") is in this file, beside the offer, and is the one the offer signed"
+			switch {
+			case held && account == nil:
+				out["bank_account"] = "this file carries only the fingerprint; the number (ending " + was + ") came with an earlier copy of this offer"
+			case !held:
+				out["bank_account"] = "the offer carries only a fingerprint of the account (ending " + was + ") and the number did not arrive: ask the seller for the file again"
+			}
 		}
 	}
 	if res.Proof != nil {

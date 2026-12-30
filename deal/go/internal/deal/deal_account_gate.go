@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"github.com/spf13/cobra"
@@ -168,7 +169,7 @@ func membersOf(label string, v any) ([]accountField, error) {
 	var out []accountField
 	var walk func(path, label string, v any)
 	walk = func(path, label string, v any) {
-		switch t := v.(type) { //nolint:antislop // decoded JSON of any shape
+		switch t := v.(type) {
 		case string:
 			out = append(out, accountField{path, label, t})
 		case json.Number:
@@ -273,6 +274,13 @@ type accountGate struct {
 	// payment reference is the bank's own fact, recorded as given and sent to
 	// the other side (actionstate#3954). A copy for anyone else reads them.
 	pastRefs bool
+	offered  []offeredForm
+}
+
+// offeredForm is an offer's account digest and the value it was made under.
+type offeredForm struct {
+	nonce []byte
+	form  string
 }
 
 // accountSteps reads a deal's local steps as stored, writing nothing.
@@ -318,8 +326,14 @@ func (s *dealSession) accountGateFrom(ctx context.Context, dealID string, events
 			given[o.Terms.Conditions[bankAccountCondition]] = true
 		}
 	}
+	// An offer's digest is not made under the deal's key: it is read with the
+	// value its offer carried, below.
+	forms := offeredForms(events)
+	if v := s.heldOfferConditions(ctx, dealID)[bankAccountCondition]; accountFingerprint.MatchString(v) && !slices.Contains(forms, v) {
+		forms, given[v] = append(forms, v), true
+	}
 	add := func(v string) {
-		if accountFingerprint.MatchString(v) && !given[v] {
+		if accountFingerprint.MatchString(v) && !given[v] && !slices.Contains(forms, v) {
 			g.forms[v] = true
 			g.endings[v[len("ending "):len("ending 0000")]] = true
 		}
@@ -334,8 +348,20 @@ func (s *dealSession) accountGateFrom(ctx context.Context, dealID string, events
 			add(sn.ComparedAccounts.Terms)
 		}
 	}
+	// The offer is held before any local step is: a seller may settle with none.
+	for _, form := range forms {
+		if _, nonce, held, err := s.heldOfferAccount(ctx, form); err != nil {
+			return nil, err
+		} else if held {
+			g.offered = append(g.offered, offeredForm{nonce, form})
+			g.endings[form[len("ending "):len("ending 0000")]] = true
+		}
+	}
 	if len(g.forms) == 0 {
-		return nil, nil
+		if len(g.offered) == 0 {
+			return nil, nil
+		}
+		return g, nil
 	}
 	err := s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&g.key)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -368,10 +394,25 @@ func (g *accountGate) check(data []byte) error {
 	if g == nil {
 		return nil
 	}
-	if len(g.key) != 32 {
+	if len(g.forms) > 0 && len(g.key) != 32 {
 		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
 	}
+	// The value an offer's digest was made under opens it to guessing.
+	lower := bytes.ToLower(data)
+	for _, o := range g.offered {
+		if bytes.Contains(lower, []byte(hex.EncodeToString(o.nonce))) {
+			return cli.InputError("refusing to write the copy: it carries the value the offer's account digest was made under")
+		}
+	}
 	if g.pastRefs {
+		// An offer's own number goes in no record, a payment reference
+		// included (actionstate#3842).
+		if len(g.offered) > 0 {
+			signed := &accountGate{offered: g.offered, endings: g.endings}
+			if err := signed.check(data); err != nil {
+				return err
+			}
+		}
 		var v any
 		if wholeJSON(data, &v) {
 			return g.readPastRefs(v, 0)
@@ -428,7 +469,7 @@ func wholeJSON(data []byte, v *any) bool {
 // readPastRefs reads every key and value of v but a payment_ref's value,
 // opening what is encoded so that a reference inside it is known by its name.
 func (g *accountGate) readPastRefs(v any, depth int) error {
-	switch t := v.(type) { //nolint:antislop // decoded JSON of any shape
+	switch t := v.(type) {
 	case map[string]any:
 		for k, m := range t {
 			if err := g.read(k, depth); err != nil {
@@ -437,7 +478,7 @@ func (g *accountGate) readPastRefs(v any, depth int) error {
 			// Only the reference itself: a string, or a reference member's
 			// value. Anything else under the name is read.
 			if k == "payment_ref" {
-				switch ref := m.(type) { //nolint:antislop // a payment_ref is a string or an object
+				switch ref := m.(type) {
 				case string:
 					continue
 				case map[string]any:
@@ -537,5 +578,13 @@ func (g *accountGate) scan(text []byte) error {
 }
 
 func (g *accountGate) holds(n string) bool {
-	return accountNumber.MatchString(n) && len(nonDigit.ReplaceAllString(n, "")) >= accountMinDigits && g.forms[accountForm(g.key, n)]
+	if !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < accountMinDigits {
+		return false
+	}
+	for _, o := range g.offered {
+		if accountForm(o.nonce, n) == o.form {
+			return true
+		}
+	}
+	return len(g.forms) > 0 && g.forms[accountForm(g.key, n)]
 }

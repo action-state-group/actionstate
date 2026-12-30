@@ -1247,6 +1247,10 @@ type dealState struct {
 	// shopSaysTest is whether the shop signed that this deal's payment is a test; set when a card
 	// is drawn, display only.
 	shopSaysTest bool
+	// signedAccount is the account digest the offer signed, signedHeld that
+	// this store has the number behind it (actionstate#3842).
+	signedAccount string
+	signedHeld    bool
 	// accepted are the terms of the other side's counter the holder's agreement cites, or nil, and
 	// acceptedFrom that side ("seller" or "buyer"); set when a card is drawn, display only
 	// (actionstate#3660).
@@ -1965,7 +1969,13 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	askedFields := map[string]bool{}
 	for _, d := range termFieldDiffs(intent.Asked, proposed) {
 		askedFields[d.key] = true
-		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
+		text := fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b)
+		if d.key == "conditions."+bankAccountCondition {
+			if ending, ok := s.askedUncompared(intent.Asked.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]); ok {
+				text = "The offer came without its account number, so the account you asked for (ending " + ending + ") cannot be compared with it"
+			}
+		}
+		add("asked", "not_asked", d.key, text)
 	}
 	// The user's limit and floor are in the currency of their intent: the one
 	// they asked in, else the one the deal opened in. A proposal in another
@@ -2117,7 +2127,16 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
 		if d.key == "conditions."+bankAccountCondition {
-			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
+			a, b := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
+			text = accountChanged(a, b, text)
+			if now, was, ok := s.notSigned(a, b); ok && s.signedHeld {
+				text = "Bank account does not match the number in the signed offer: ending " + now + " (the offer signed ending " + was + ")"
+				if now == was {
+					text = "Bank account does not match the number in the signed offer. Both end in " + now + ", but they are not the same account"
+				}
+			} else if ok {
+				text = "The offer carries only a fingerprint of the account (ending " + was + ") and the number did not arrive, so the account ending " + now + " could not be checked against it"
+			}
 		}
 		add("terms", "terms_changed", d.key, text)
 	}

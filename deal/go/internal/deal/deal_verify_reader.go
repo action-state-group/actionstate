@@ -415,7 +415,15 @@ func dealVerifyOwnInput(c *cobra.Command) (handled bool, err error) {
 		if json.Unmarshal(raw, &members) != nil || members["agent_input"] == nil || members["record"] == nil {
 			return false, nil
 		}
-		sent, err := xdealv1.VerifySent(raw, nil)
+		// An offer's file carries the account number beside the signed pair.
+		pair, account, err := takeOfferAccount(raw)
+		if err != nil {
+			return true, cli.Hint(errSentFileInvalid, err.Error())
+		}
+		sent, err := xdealv1.VerifySent(pair, nil)
+		if err == nil && account != nil {
+			_, _, err = checkOfferAccount(sent.Record, *account)
+		}
 		if err != nil {
 			return true, cli.Hint(errSentFileInvalid, err.Error())
 		}

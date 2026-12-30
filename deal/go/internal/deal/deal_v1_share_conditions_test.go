@@ -202,6 +202,7 @@ func TestARefusalNamesOnlyTermsThePageHolds(t *testing.T) {
 // actionstate#3827: a fingerprinted account shows the buyer its last four; a
 // full number never reaches a shared copy.
 func TestASharedCopyShowsNoMoreOfAnAccountThanTheLastFour(t *testing.T) {
+	offersSignedInFull(t)
 	form := "ending 6819 sha256-" + strings.Repeat("0123456789abcdef", 4)
 	seen := 0
 	refusal, _ := dealWithTerms(t, `{"bank_account": "`+form+`"}`, func(audience, bundle string) {
@@ -221,6 +222,7 @@ func TestASharedCopyShowsNoMoreOfAnAccountThanTheLastFour(t *testing.T) {
 // four, sees the same account as unchanged however it is written, catches
 // another with the same last four, and keeps a phone elsewhere refused.
 func TestACheckFingerprintsTheAccount(t *testing.T) {
+	offersSignedInFull(t)
 	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29 NWBK 6016 1331 9268 19"}`))
 	check := func(account string) string {
 		out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"`+account+`"}}}`))
@@ -349,6 +351,7 @@ func TestADeliveredAccountIsComparedAsTheAgreedOne(t *testing.T) {
 // actionstate#3827: an account a signed offer wrote as no check would take it
 // is still compared, and no later step or card carries its number.
 func TestASignedOffersUnusualAccountIsNotCarriedInFull(t *testing.T) {
+	offersSignedInFull(t)
 	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "12345:67890"}`))
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"GB94BARC10201533336819"}}}`))
 	raw, err := json.Marshal(out)
@@ -366,6 +369,7 @@ func TestASignedOffersUnusualAccountIsNotCarriedInFull(t *testing.T) {
 // actionstate#3827: a check that stated no account still holds what it
 // compared, so a key lost after it is not silently made again.
 func TestAKeyLostAfterAComparisonIsNotMadeAgain(t *testing.T) {
+	offersSignedInFull(t)
 	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
 	dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit"}`))
 	withSession(t, func(s *dealSession) {
@@ -378,6 +382,7 @@ func TestAKeyLostAfterAComparisonIsNotMadeAgain(t *testing.T) {
 // actionstate#3827: the two shapes of a changed account, as Sherlock worded
 // them.
 func TestAChangedAccountIsSaidInItsShape(t *testing.T) {
+	offersSignedInFull(t)
 	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
 	for account, want := range map[string][2]string{
 		"GB33BUKB20201555554471": {"Bank account changed since it was agreed: ending 4471 (before: ending 6819)",
@@ -404,6 +409,7 @@ func TestAFullNumberAgainstAnAgreedEndingSaysItCannotTell(t *testing.T) {
 // actionstate#3827: your own page cannot cut a signed offer, so it says when
 // the full account number is in its file.
 func TestTheOwnPageSaysItHoldsTheFullAccount(t *testing.T) {
+	offersSignedInFull(t)
 	const line = "full number is in the offer record inside this file. Share this file only with someone who may see that number."
 	for account, full := range map[string]bool{"GB29NWBK60161331926819": true, "account ending 6819": false} {
 		h := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+account+`"}`))
@@ -418,6 +424,7 @@ func TestTheOwnPageSaysItHoldsTheFullAccount(t *testing.T) {
 // The sentence comes from the file, so it is there before you have noted
 // anything on the deal.
 func TestTheOwnPageSaysSoBeforeYouNoteAnything(t *testing.T) {
+	offersSignedInFull(t)
 	usePluginVerify(t)
 	h := agreedBoth(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
 	h.buyer.act(t)
@@ -794,4 +801,23 @@ func TestARefereeCopyAsksBeforeShowingAnAccountInAReference(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, rows, 2)
 	})
+}
+
+// offersSignedInFull makes offers as they were signed before actionstate#3842,
+// which stay valid and are compared as they read.
+func offersSignedInFull(t *testing.T) {
+	t.Helper()
+	signOfferAccounts = false
+	t.Cleanup(func() { signOfferAccounts = true })
+}
+
+// An offer whose account is written so that no check would take it signs
+// nothing.
+func TestAnOfferRefusesAnAccountItCannotSignAsADigest(t *testing.T) {
+	for _, account := range []string{"12345:67890", "31926819 ending 4471", "ending 931926819"} {
+		refusal, _ := dealWithTerms(t, `{"bank_account": "`+account+`"}`)
+		assert.Contains(t, refusal, "terms.conditions.bank_account", account)
+		assert.NotContains(t, refusal, "67890", account)
+		assert.NotContains(t, refusal, "31926819", account)
+	}
 }

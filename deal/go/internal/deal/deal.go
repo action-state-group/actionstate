@@ -62,6 +62,7 @@ var dealIndexSchema = []string{
 	`CREATE TABLE IF NOT EXISTS deal_keys (deal_id TEXT PRIMARY KEY, deal_key BLOB NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS deal_store (id INTEGER PRIMARY KEY CHECK (id = 1), secret BLOB NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS deal_account_keys (deal_id TEXT PRIMARY KEY, account_key BLOB NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS deal_offer_accounts (form TEXT PRIMARY KEY, number TEXT NOT NULL, nonce BLOB NOT NULL)`,
 	dealCadenceSchema,
 	dealDeferredEmailSchema,
 	dealRequestsSchema,
@@ -2779,6 +2780,9 @@ func dealCheckCommand() *cobra.Command {
 			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
 				return err
 			}
+			if err := s.refuseOfferSecrets(ctx, events, snap.PaymentRef); err != nil {
+				return err
+			}
 			// What the account is compared with, in the same form, kept on the
 			// check for its rule inputs.
 			before, err := foldDeal(events)
@@ -3811,21 +3815,35 @@ func checkAccountInput(terms *dealTerms) error {
 // sealedAccountForm reports that an earlier step already holds a fingerprint,
 // so a key made now could not be compared with it.
 func sealedAccountForm(events []sealedEvent) bool {
+	offered := offeredForms(events)
+	// An offer's digest is under the offer's value, not the deal's key.
+	ofKey := func(v string) bool { return accountFingerprint.MatchString(v) && !slices.Contains(offered, v) }
 	for _, se := range events {
 		for _, t := range eventTerms(se.Event) {
-			if accountFingerprint.MatchString(t.Conditions[bankAccountCondition]) {
+			if ofKey(t.Conditions[bankAccountCondition]) {
 				return true
 			}
 		}
 		// A check that stated no account keeps what it compared.
 		if sn := se.Event.Snapshot; sn != nil && sn.ComparedAccounts != nil {
 			c := sn.ComparedAccounts
-			if slices.ContainsFunc([]string{c.Asked, c.Agreed, c.Terms}, accountFingerprint.MatchString) {
+			if slices.ContainsFunc([]string{c.Asked, c.Agreed, c.Terms}, ofKey) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// offeredForms are the account digests the offers of a deal signed.
+func offeredForms(events []sealedEvent) []string {
+	var forms []string
+	for _, se := range events {
+		if o := se.Event.Open; o != nil && accountFingerprint.MatchString(o.Terms.Conditions[bankAccountCondition]) {
+			forms = append(forms, o.Terms.Conditions[bankAccountCondition])
+		}
+	}
+	return forms
 }
 
 // accountKey is the deal's key for account fingerprints, made once at its
@@ -3871,6 +3889,20 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 			return nil
 		}
 		n = strings.ToUpper(strings.TrimSpace(value))
+	}
+	// The offer is held before any local step is: an intent noted first
+	// records its number as it did too.
+	forms := offeredForms(events)
+	if v := s.heldOfferConditions(ctx, dealID)[bankAccountCondition]; accountFingerprint.MatchString(v) {
+		forms = append(forms, v)
+	}
+	for _, form := range forms {
+		if _, nonce, held, err := s.heldOfferAccount(ctx, form); err != nil {
+			return err
+		} else if held && accountForm(nonce, n) == form {
+			terms.Conditions[bankAccountCondition] = form
+			return nil
+		}
 	}
 	key, err := s.accountKey(ctx, dealID, events)
 	if err != nil {
@@ -4015,15 +4047,87 @@ func (s *dealSession) notedAccounts(ctx context.Context, dealID string, events [
 	return nil
 }
 
+// notSigned reports that b is a number other than the one behind the offer's
+// digest a, with both endings.
+func (s dealState) notSigned(a, b string) (now, was string, ok bool) {
+	if s.signedAccount == "" || a != s.signedAccount || a == b || !accountFingerprint.MatchString(b) {
+		return "", "", false
+	}
+	_, was, now = compareAccounts(a, b)
+	return now, was, true
+}
+
+// askedUncompared reports that of the account asked for and the one proposed
+// one is the offer's digest, whose number never arrived, and the other was
+// recorded under the deal's key with the same ending: they may or may not be
+// one number.
+func (s dealState) askedUncompared(a, b string) (ending string, ok bool) {
+	change, _, now := compareAccounts(a, b)
+	return now, !s.signedHeld && s.signedAccount != "" && a != b && change == accountSameEnding && (a == s.signedAccount || b == s.signedAccount)
+}
+
 // fingerprintState writes the accounts of the terms a check is compared with
 // (the request, the agreed offer and the terms so far) as a check records its
 // own. The maps are copied: the sealed events they come from stay as read.
 func (s *dealSession) fingerprintState(ctx context.Context, dealID string, events []sealedEvent, state *dealState) error {
+	for _, form := range offeredForms(events) {
+		_, _, held, err := s.heldOfferAccount(ctx, form)
+		if err != nil {
+			return err
+		}
+		state.signedAccount, state.signedHeld = form, held
+	}
 	for _, terms := range []*dealTerms{&state.intent.Asked, &state.agreed, &state.terms} {
 		terms.Conditions = maps.Clone(terms.Conditions)
 		if err := s.fingerprintAccount(ctx, dealID, events, terms); err != nil {
 			return err
 		}
+	}
+	return s.asSigned(ctx, dealID, state)
+}
+
+// asSigned reads an account recorded under the deal's key, as one noted before
+// the offer arrived is, as the offer signed it when it is the same number.
+func (s *dealSession) asSigned(ctx context.Context, dealID string, state *dealState) error {
+	if !state.signedHeld {
+		return nil
+	}
+	number, _, _, err := s.heldOfferAccount(ctx, state.signedAccount)
+	if err != nil {
+		return err
+	}
+	var key []byte
+	err = s.db.QueryRowContext(ctx, `SELECT account_key FROM deal_account_keys WHERE deal_id=?`, dealID).Scan(&key)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, terms := range []*dealTerms{&state.intent.Asked, &state.agreed, &state.terms} {
+		if terms.Conditions[bankAccountCondition] == accountForm(key, number) {
+			terms.Conditions[bankAccountCondition] = state.signedAccount
+		}
+	}
+	return nil
+}
+
+// refuseOfferSecrets refuses a payment reference that writes the number an
+// offer came with, or the value beside it: it is recorded as written.
+func (s *dealSession) refuseOfferSecrets(ctx context.Context, events []sealedEvent, ref string) error {
+	g := &accountGate{endings: map[string]bool{}}
+	for _, form := range offeredForms(events) {
+		_, nonce, held, err := s.heldOfferAccount(ctx, form)
+		if err != nil {
+			return err
+		}
+		if held {
+			g.offered = append(g.offered, offeredForm{nonce, form})
+			g.endings[form[len("ending "):len("ending 0000")]] = true
+		}
+	}
+	if len(g.offered) > 0 && g.check([]byte(ref)) != nil {
+		return cli.InputError("payment_ref: give the payment's own reference, not the account it is paid to")
 	}
 	return nil
 }

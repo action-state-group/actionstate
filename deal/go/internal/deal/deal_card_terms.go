@@ -161,7 +161,7 @@ func cardTermsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		return ""
 	}
 	keys, agreed, proposed := state.cardChangedTerms(snap)
-	account, proposed := changedAccountLine(w, agreed, proposed)
+	account, proposed := changedAccountLine(w, state, agreed, proposed)
 	line := changedTermsLine(w, keys, agreed, proposed)
 	if account == "" || line == "" {
 		return line + account
@@ -174,7 +174,7 @@ func cardTermsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 // as agreed, so the terms line does not say it again. With nothing to say it
 // returns proposed as given: where one side gives no number, the terms line
 // says both.
-func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) (string, map[string]interface{}) {
+func changedAccountLine(w cli.Wording, state dealState, agreed, proposed map[string]interface{}) (string, map[string]interface{}) {
 	was, _ := agreed["terms.conditions"].(map[string]string)
 	now, _ := proposed["terms.conditions"].(map[string]string)
 	a, b := was[bankAccountCondition], now[bankAccountCondition]
@@ -182,13 +182,21 @@ func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) 
 		return "", proposed
 	}
 	var line string
-	switch change, old, ending := compareAccounts(a, b); change {
-	case accountSameEnding:
+	change, old, ending := compareAccounts(a, b)
+	now2, was2, unsigned := state.notSigned(a, b)
+	switch {
+	case unsigned && state.signedHeld && now2 == was2:
+		line = w.Line("card.terms.account.unsigned_same", cli.V{"ending": now2})
+	case unsigned && state.signedHeld:
+		line = w.Line("card.terms.account.unsigned", cli.V{"now": now2, "was": was2})
+	case unsigned:
+		line = w.Line("card.terms.account.missing", cli.V{"now": now2, "was": was2})
+	case change == accountSameEnding:
 		line = w.Line("card.terms.account.same", cli.V{"ending": ending})
-	case accountFullNumber:
+	case change == accountFullNumber:
 		// The offer gave the last four only, so the number cannot be held to it.
 		line = w.Line("card.terms.account.full", cli.V{"ending": ending})
-	case accountOtherEnding:
+	case change == accountOtherEnding:
 		line = w.Line("card.terms.account.other", cli.V{"now": "ending " + ending, "was": "ending " + old})
 	default:
 		return "", proposed
