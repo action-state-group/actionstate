@@ -551,7 +551,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			// have no journey event to carry it (evidencebook#787).
 			gated := file
 			if share == dealprofile.AudienceCounterparty {
-				gated = v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, onlyDomain(events))
+				gated = v1WithoutShopTerms(v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, onlyDomain(events)), snap.Book, events)
 			}
 			if err := v1GateScrubbed(gated, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
 				if share == dealprofile.AudienceAudit && isPrivateValueRefusal(err) {
