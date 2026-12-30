@@ -1691,6 +1691,7 @@ func TestAnAttachedCopyOfTheOrderIsCountedOnce(t *testing.T) {
 		"html body and html copy": attachedMessage(textPart("html", laptopHTML), attachedPart("html", laptopHTML)),
 		"plain body and txt copy": attachedMessage(textPart("plain", laptopLine), attachedPart("plain", "Laptop,  14 inch qty 50\r\n")),
 		"html body and txt copy":  attachedMessage(textPart("html", laptopHTML), attachedPart("plain", laptopLine)),
+		"plain and html bodies":   attachedMessage(textPart("plain", laptopLine), textPart("html", laptopHTML)),
 	} {
 		assert.Len(t, parseMerchantEmail(raw).Items, 1, name)
 		assert.EqualValues(t, 50, quantityRead(raw), name)
@@ -1729,16 +1730,59 @@ func TestADoubledItemAlreadySealedIsReadFromItsEmail(t *testing.T) {
 	assert.Equal(t, "50", compared[1].Confirmed)
 }
 
-// An attached text file does not stand in for an HTML body; the privacy
-// checks still read what they read.
-func TestAnAttachedTextFileDoesNotReplaceTheHTMLBody(t *testing.T) {
-	raw := attachedMessage(textPart("html", laptopHTML), attachedPart("plain", "Terms of sale."))
+// An attached part supplies no items: it can only agree with the body's.
+func TestAnAttachmentNeverSuppliesItems(t *testing.T) {
+	for name, raw := range map[string][]byte{
+		"only the attachment has items": attachedMessage(attachedPart("plain", laptopLine)),
+		"plain body without items":      attachedMessage(textPart("plain", "See attached."), attachedPart("html", laptopHTML)),
+	} {
+		assert.Empty(t, parseMerchantEmail(raw).Items, name)
+		assert.Zero(t, quantityRead(raw), name)
+	}
+}
+
+func TestBodiesWithDifferentQuantitiesAreNotAddedUp(t *testing.T) {
+	raw := attachedMessage(textPart("plain", "Laptop, 14 inch qty 40"), textPart("html", laptopHTML))
+	assert.Zero(t, quantityRead(raw))
+}
+
+// widgetLines are n different item lines.
+func widgetLines(n int) string {
+	var b strings.Builder
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&b, "Widget %d qty 1\r\n", i)
+	}
+	return b.String()
+}
+
+// Lines past those read are not left out of a sum.
+func TestMoreLinesThanAreReadAreNotAddedUp(t *testing.T) {
+	assert.EqualValues(t, maxItemLines, quantityRead(attachedMessage(textPart("plain", widgetLines(maxItemLines)))))
+	for name, raw := range map[string][]byte{
+		"row 21 repeats a row": attachedMessage(textPart("plain", widgetLines(20)+"Widget 1 qty 1")),
+		"copies differ at row 21": attachedMessage(textPart("plain", widgetLines(20)+"Gadget qty 1"),
+			attachedPart("plain", widgetLines(20)+"Gadget qty 7")),
+		"21 lines of the other form": attachedMessage(textPart("plain", strings.Repeat("1 x Widget\r\n", 21))),
+	} {
+		assert.Zero(t, quantityRead(raw), name)
+	}
+}
+
+// The total, order id and charge date are still read from every part of the
+// kind read, attached ones too: an attached text file is read instead of an
+// HTML body (the share gate and duplicate charges rest on the stored order id).
+// The items are the body's.
+func TestAnAttachedTextFileIsStillReadForTheTotal(t *testing.T) {
+	raw := attachedMessage(textPart("html", laptopHTML+"<p>Order number PO-1111</p><p>Date paid: 2026-10-01</p>"),
+		attachedPart("plain", "Order number PO-2222\r\nOrder total: $5.00\r\nDate paid: 2026-10-02"))
 	p := parseMerchantEmail(raw)
 	require.NotNil(t, p.TotalMinor)
-	assert.EqualValues(t, 4000000, *p.TotalMinor)
+	assert.EqualValues(t, 500, *p.TotalMinor)
+	assert.Equal(t, "PO-1182", p.OrderID, "the subject's, read first")
+	assert.Equal(t, "2026-10-02", statedChargeDate(raw))
+	noSubjectID := bytes.Replace(raw, []byte("order PO-1182"), []byte("order"), 1)
+	assert.Equal(t, "PO-2222", parseMerchantEmail(noSubjectID).OrderID)
 	assert.EqualValues(t, 50, quantityRead(raw))
-	_, text := emailText(raw)
-	assert.Equal(t, "Terms of sale.", text)
 }
 
 func TestALineThatReadsBothWaysIsOneItem(t *testing.T) {

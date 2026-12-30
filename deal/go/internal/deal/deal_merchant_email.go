@@ -166,8 +166,7 @@ type merchantEmailParsed struct {
 	Period         string              `json:"period,omitempty"`
 	Subject        string              `json:"subject,omitempty"`
 	Items          []merchantEmailItem `json:"items,omitempty"`
-	// itemsUnclear is set when Items cannot be added up: two parts of the
-	// email list different lines, or one part lists a line twice.
+	// itemsUnclear is set when Items cannot be added up (see emailItems).
 	itemsUnclear bool
 }
 
@@ -688,61 +687,66 @@ func emailText(raw []byte) (*mail.Message, string) {
 	return msg, joinParts(parts, html)
 }
 
-// bodyIsHTML reports whether the message is read as HTML: its body, the parts
-// not attached to it, has no plain part. An attached text file is not the body
-// and does not choose. A message with no body text is chosen by what it has.
-func bodyIsHTML(parts []emailPart) bool {
-	hasBody := slices.ContainsFunc(parts, func(p emailPart) bool { return !p.attached })
-	return !slices.ContainsFunc(parts, func(p emailPart) bool { return !p.html && !(hasBody && p.attached) })
-}
+// maxItemLines is how many lines of each item form are read from one part.
+const maxItemLines = 20
 
-// readText is the text a message's facts are read from.
-func readText(raw []byte) (*mail.Message, string, []emailPart) {
-	msg, parts := emailTextParts(raw)
-	return msg, joinParts(parts, bodyIsHTML(parts)), parts
-}
-
-// emailItems reads the items of each body part of the kind read, and of each
-// attached part, on their own: an attached copy of the order lists the same
-// lines again, so parts with the same lines count once. unclear is set when
-// two parts list different lines or one part lists a line twice.
+// emailItems are the item lines of the body, the parts not attached to the
+// message. Each of them, plain or HTML, is read on its own, and those with the
+// same lines count once. An attached part supplies no items. unclear is set,
+// and the quantities are not to be added up, when two parts with items list
+// different lines (an attached one too), when only an attached part has any,
+// or when a part lists a line twice or more lines than are read.
 func emailItems(parts []emailPart) (items []merchantEmailItem, unclear bool) {
-	html := bodyIsHTML(parts)
 	var first map[string]bool
-	for _, part := range parts {
-		if !part.attached && part.html != html {
-			continue
-		}
-		found, mixed := itemsIn(part.text)
-		unclear = unclear || mixed
-		if len(found) == 0 {
-			continue
-		}
-		lines := map[string]bool{}
-		for _, it := range found {
-			line := fmt.Sprintf("%d %s", it.Quantity, strings.Join(strings.Fields(it.Text), " "))
-			unclear = unclear || lines[line]
-			lines[line] = true
-		}
-		if first == nil {
-			items, first = found, lines
-		} else if !maps.Equal(first, lines) {
-			unclear = true
+	// The body parts first: an attached one is only compared with them.
+	for _, attached := range []bool{false, true} {
+		for _, part := range parts {
+			if part.attached != attached {
+				continue
+			}
+			found, mixed := itemsIn(part.text)
+			unclear = unclear || mixed
+			if len(found) == 0 {
+				continue
+			}
+			lines := map[string]bool{}
+			for _, it := range found {
+				line := fmt.Sprintf("%d %s", it.Quantity, strings.Join(strings.Fields(it.Text), " "))
+				unclear = unclear || lines[line]
+				lines[line] = true
+			}
+			switch {
+			case attached:
+				unclear = unclear || !maps.Equal(first, lines)
+			case first == nil:
+				items, first = found, lines
+			case !maps.Equal(first, lines):
+				unclear = true
+			}
 		}
 	}
 	return items, unclear
 }
 
 // itemsIn reads the item lines of one text. A line that reads both ways
-// ("2 x Widget qty 2") is one item. When its two quantities differ both are
-// listed and unclear is set.
+// ("2 x Widget qty 2") is one item. unclear is set when its two quantities
+// differ, and both are listed, or when the text has more lines of a form than
+// are read.
 func itemsIn(text string) (items []merchantEmailItem, unclear bool) {
-	withQty := itemQty.FindAllStringSubmatchIndex(text, 20)
+	read := func(form *regexp.Regexp) [][]int {
+		found := form.FindAllStringSubmatchIndex(text, maxItemLines+1)
+		if len(found) > maxItemLines {
+			unclear = true
+			return found[:maxItemLines]
+		}
+		return found
+	}
+	withQty := read(itemQty)
 	for _, m := range withQty {
 		q, _ := strconv.ParseInt(text[m[4]:m[5]], 10, 64)
 		items = append(items, merchantEmailItem{Text: strings.TrimSpace(text[m[2]:m[3]]), Quantity: q})
 	}
-	for _, m := range itemTimes.FindAllStringSubmatchIndex(text, 20) {
+	for _, m := range read(itemTimes) {
 		q, _ := strconv.ParseInt(text[m[2]:m[3]], 10, 64)
 		name := strings.TrimSpace(text[m[4]:m[5]])
 		i := slices.IndexFunc(withQty, func(w []int) bool { return m[2] >= w[2] && m[2] < w[1] })
@@ -1053,7 +1057,7 @@ func (m *merchantEmail) total(dealCurrency string) (*int64, string) {
 // charge: a free trial's confirmation lists a total and takes nothing. It is
 // read from the sealed bytes each time.
 func statedChargeDate(raw []byte) string {
-	msg, text, _ := readText(raw)
+	msg, text := emailText(raw)
 	if msg == nil {
 		return ""
 	}
@@ -1083,7 +1087,7 @@ func parseMerchantEmail(raw []byte) merchantEmailParsed {
 // names none is read in ("": two decimals).
 func parseMerchantEmailIn(raw []byte, unnamed string) merchantEmailParsed {
 	var p merchantEmailParsed
-	msg, text, parts := readText(raw)
+	msg, text := emailText(raw)
 	if msg == nil {
 		return p
 	}
@@ -1166,6 +1170,7 @@ func parseMerchantEmailIn(raw []byte, unnamed string) merchantEmailParsed {
 			p.Period = map[string]string{"week": "week", "wk": "week", "month": "month", "mo": "month", "year": "year", "yr": "year"}[strings.ToLower(m[4])]
 		}
 	}
+	_, parts := emailTextParts(raw)
 	p.Items, p.itemsUnclear = emailItems(parts)
 	return p
 }
