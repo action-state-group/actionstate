@@ -53,6 +53,7 @@ func TestAPayCheckTakesTheShopsOwnValuesInItsRefundTerms(t *testing.T) {
 		"the domain twice":                "kettle.example. kettle.example takes returns.",
 		"a link ending a sentence":        "See https://kettle.example.",
 		"a link in quotation marks":       "See \u201chttps://kettle.example\u201d.",
+		"a link before a no-break space":  "Voir https://kettle.example\u00a0!",
 		"a shop's return address":         "Send returns to 9 Dock Road, Leeds.",
 		"the name":                        "Kettle Shop takes returns in 30 days.",
 		"another number":                  "Call +1 212 555 0199 to return.",

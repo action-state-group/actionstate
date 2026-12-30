@@ -27,7 +27,7 @@ import (
 const refundTermsCondition = "refund_terms"
 
 var (
-	termsLink  = regexp.MustCompile(`https?://[^\s"<>]+`)
+	termsLink  = regexp.MustCompile(`https?://[^\s\p{Z}"<>]+`)
 	termsEmail = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*[A-Za-z0-9]`)
 	termsPhone = regexp.MustCompile(`\+?\(?\d[\d\s().-]{6,}\d`)
 	termsDate  = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
@@ -254,7 +254,7 @@ func cutShopValues(text, domain string, who dealWho, held personHeld) string {
 		out.WriteString(rest(text[from:loc[0]]))
 		link := text[loc[0]:loc[1]]
 		// A sentence's punctuation is no part of the link it ends.
-		bare := strings.TrimRightFunc(link, func(r rune) bool { return r != '/' && unicode.IsPunct(r) })
+		bare := strings.TrimRightFunc(link, func(r rune) bool { return r != '/' && (unicode.IsPunct(r) || unicode.IsSpace(r)) })
 		if origin := ownOrigin(bare, domain); origin != "" {
 			link = "-" + link[len(origin):]
 		}
