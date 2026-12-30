@@ -1569,12 +1569,29 @@ it("at 99.6% the note rounds to 100% and the line saying so is shown", async () 
   const text = root.textContent ?? "";
   expect(text).toContain("The judge gave this verdict a probability of 100%.");
   expect(root.querySelectorAll("[data-sureness-derived]")).toHaveLength(1);
-  console.log(
-    "HITS " +
-      JSON.stringify(
-        [...text.matchAll(/.{0,80}(certain|\bsure\b|100%).{0,40}/giu)].map(
-          (m) => m[0],
-        ),
-      ),
+});
+
+it("a judge line with no probability for its verdict stays as sealed, with no word on its derivation", async () => {
+  const line =
+    "jev choice: met (probabilities={'not_met': 0.22}, confidence=0.6100)";
+  const { bundle } = await sealedComplianceBundle((source) => {
+    const walk = (value: unknown): void => {
+      if (value === null || typeof value !== "object") return;
+      const record = value as Obj;
+      if (record.rationale === "Branded support surface; AI nature obvious.")
+        record.rationale = line;
+      Object.values(record).forEach(walk);
+    };
+    walk(source);
+  });
+  const root = expand(await render(bundle));
+  for (const proofs of root.querySelectorAll("details")) open(proofs);
+  const shown = [...root.querySelectorAll(".pf-b [data-rationale]")].filter(
+    (e) => e.textContent!.includes("jev choice"),
   );
+  expect(shown.length).toBeGreaterThan(0);
+  expect(shown.map((e) => (e as HTMLElement).dataset.rationale)).not.toContain(
+    "words",
+  );
+  expect(root.querySelector("[data-sureness-derived]")).toBeNull();
 });

@@ -2470,7 +2470,8 @@ function sessionProofs(
         );
         // A judge backend's synthesized line reads as words, as in the outcome
         // report's proofs (actionstate#4139).
-        const words = note !== text;
+        // `judgeNote` hands back a line it cannot read as it was sealed.
+        const words = note !== text && note !== test.rationale;
         const shown = el(
           "div",
           words ? "" : "sealed",
