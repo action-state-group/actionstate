@@ -636,10 +636,15 @@ fn sharing_vectors() {
 /// A keep copy's words (actionstate#3405): what a reader decides on each.
 #[test]
 fn own_words_vectors() {
-    let cases = read(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/own-words/cases.json"),
-    );
-    for c in cases.as_array().unwrap() {
+    // chain.json is the chain of a deal's intents (actionstate#3472).
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/own-words");
+    let (cases, chain) = (read(&dir.join("cases.json")), read(&dir.join("chain.json")));
+    for c in cases
+        .as_array()
+        .unwrap()
+        .iter()
+        .chain(chain.as_array().unwrap())
+    {
         let text = |name: &str| c[name].as_str().unwrap();
         let got = v1::verify_words(
             &c["words"],

@@ -398,6 +398,14 @@ func checkRecord(r Record) error {
 		if t == TypeApprovalNotice && (b.Refs != nil || b.Marks != nil || b.Counterparty != nil) {
 			return bad("an approval statement carries no refs, marks or counterparty fingerprint: it cites only what its body names")
 		}
+		if t != TypeIntent && replaced(r) != "" {
+			return bad("only an intent carries a replaces ref")
+		}
+		// A later intent names the one it replaces, and cites nothing else
+		// (actionstate#3472).
+		if t == TypeIntent && b.Refs != nil && (len(b.Refs) != 1 || b.Refs[0].Rel != relReplaces) {
+			return bad("an intent carries no refs, or the one of rel replaces that names the intent in force before it")
+		}
 		if t == TypePropose && b.Refs != nil {
 			return bad("an offer, sent whole, carries no refs: it cites only through counter_to")
 		}
@@ -425,6 +433,9 @@ func checkDealID(r Record, place Placement) error {
 	case place != PlacementJournal:
 		required = true
 	case slices.Contains(journeyTypes, t) || slices.Contains(askTypes, t):
+	case t == TypeIntent && replaced(r) != "":
+		// A later intent made for one deal carries its deal_id; one that
+		// serves more than one deal, or none yet, does not.
 	case slices.Contains(noDealID, t):
 		absent = true
 	case t == TypeApproval:

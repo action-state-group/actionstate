@@ -422,6 +422,18 @@ fn check_record(r: &Record) -> Result<(), Error> {
             if b.seq != 0 || b.prev.is_some() || b.agreement_ref.is_some() || b.seen.is_present() {
                 return Err(bad("a journal record carries no seq, prev, agreement_ref or seen, so a record sent whole shows no place in the journal".into()));
             }
+            // A later intent names the one it replaces, and cites nothing
+            // else (actionstate#3472).
+            if t != TYPE_INTENT && !replaced(r).is_empty() {
+                return Err(bad("only an intent carries a replaces ref".into()));
+            }
+            if t == TYPE_INTENT
+                && b.refs
+                    .as_ref()
+                    .is_some_and(|refs| refs.len() != 1 || refs[0].rel != REPLACES)
+            {
+                return Err(bad("an intent carries no refs, or the one of rel replaces that names the intent in force before it".into()));
+            }
             if t == TYPE_PROPOSE && b.refs.is_some() {
                 return Err(bad(
                     "an offer, sent whole, carries no refs: it cites only through counter_to"
@@ -450,6 +462,19 @@ fn check_record(r: &Record) -> Result<(), Error> {
     check_body(r)
 }
 
+const REPLACES: &str = "replaces";
+
+/// The digest a later intent's replaces ref names, "" for a record with none
+/// (Go `replaced`).
+fn replaced(r: &Record) -> &str {
+    r.block
+        .refs
+        .iter()
+        .flatten()
+        .find(|rf| rf.rel == REPLACES)
+        .map_or("", |rf| rf.digest.as_str())
+}
+
 fn check_deal_id(r: &Record, place: Placement) -> Result<(), Error> {
     let t = r.block.record_type.as_str();
     let has = !r.block.deal_id.is_empty();
@@ -457,6 +482,9 @@ fn check_deal_id(r: &Record, place: Placement) -> Result<(), Error> {
     if place != Placement::Journal {
         required = true;
     } else if JOURNEY_TYPES.contains(&t) || ASK_TYPES.contains(&t) {
+    } else if t == TYPE_INTENT && !replaced(r).is_empty() {
+        // A later intent made for one deal carries its deal_id; one that
+        // serves more than one deal, or none yet, does not.
     } else if NO_DEAL_ID.contains(&t) {
         absent = true;
     } else if t == TYPE_APPROVAL {

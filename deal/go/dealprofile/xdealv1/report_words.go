@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math/bits"
 	"slices"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -30,6 +31,9 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 	if len(w.Checkpoints) == 0 || len(w.Lines) == 0 {
 		return fmt.Errorf("the words carry no checkpoint or no line")
 	}
+	if w.LimitChangedOutside != nil && string(w.LimitChangedOutside) != "true" {
+		return fmt.Errorf("the words' limit_changed_outside is true or left out")
+	}
 	checkpoints := make([]evidencebook.Checkpoint, len(w.Checkpoints))
 	for i, raw := range w.Checkpoints {
 		raw, err := plainCheckpoint(raw)
@@ -46,7 +50,19 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 		}
 		checkpoints[i] = signed
 	}
+	// The intents the copy carries, so that a confirmation of any of them is
+	// read as this deal's; verifyWordsChain says which it may carry.
+	intents := map[string]bool{}
+	if ag.Intent != nil {
+		intents[ag.Intent.Digest] = true
+	}
+	for _, line := range w.Lines {
+		if rec, err := Decode(line.Record); err == nil && rec.Block.RecordType == TypeIntent {
+			intents[line.RecordID] = true
+		}
+	}
 	seen := map[string]bool{}
+	var records []wordsRecord
 	var u unknownValues
 	for i, line := range w.Lines {
 		if line.Checkpoint < 0 || line.Checkpoint >= len(checkpoints) {
@@ -56,9 +72,23 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 			return fmt.Errorf("the words' line %d repeats record %s", i, line.RecordID)
 		}
 		seen[line.RecordID] = true
-		if err := verifyWordsLine(line, checkpoints[line.Checkpoint], dealID, ag, &u); err != nil {
+		rec, err := verifyWordsLine(line, checkpoints[line.Checkpoint], dealID, ag, intents, &u)
+		if err != nil {
 			return fmt.Errorf("the words' line %d: %w", i, err)
 		}
+		at, err := time.Parse(time.RFC3339Nano, rec.Block.At)
+		if err != nil {
+			return fmt.Errorf("the words' line %d: %w", i, err)
+		}
+		records = append(records, wordsRecord{digest: line.RecordID, rec: rec, at: at,
+			log: checkpoints[line.Checkpoint].LogID, leaf: line.Inclusion.LeafIndex})
+	}
+	cited := ""
+	if ag.Intent != nil {
+		cited = ag.Intent.Digest
+	}
+	if err := verifyWordsChain(records, dealID, cited); err != nil {
+		return err
 	}
 	return u.verdict(nil)
 }
@@ -109,35 +139,35 @@ func committedInput(capsule map[string]any) any {
 	return compute["agent_input_digest"]
 }
 
-func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, ag AgreeBody, u *unknownValues) error {
-	digest, err := verifyJournalRecord(line.Record, line.RecordID, line.Header, line.Capsule, line.Inclusion, cp, u)
-	if err != nil {
-		return err
+func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, ag AgreeBody, intents map[string]bool, u *unknownValues) (Record, error) {
+	var none Record
+	if _, err := verifyJournalRecord(line.Record, line.RecordID, line.Header, line.Capsule, line.Inclusion, cp, u); err != nil {
+		return none, err
 	}
 
 	rec, err := Decode(line.Record)
 	if err != nil {
-		return fmt.Errorf("its record: %w", err)
+		return none, fmt.Errorf("its record: %w", err)
 	}
-	member, commitment, err := WordsCommitment(rec, digest, dealID, ag)
+	member, commitment, err := wordsCommitment(rec, dealID, intents)
 	if err != nil {
-		return err
+		return none, err
 	}
 	if len(line.Openings) != 1 || line.Openings[0].Member != member {
-		return fmt.Errorf("it opens something other than the record's %s", member)
+		return none, fmt.Errorf("it opens something other than the record's %s", member)
 	}
 	o := line.Openings[0]
 	if !nonceHex.MatchString(o.Nonce) {
-		return fmt.Errorf("the opening's nonce is not 64 lowercase hex")
+		return none, fmt.Errorf("the opening's nonce is not 64 lowercase hex")
 	}
 	got, err := dealprofile.CommitText(o.Nonce, o.Text)
 	if err != nil {
-		return err
+		return none, err
 	}
 	if got != commitment {
-		return fmt.Errorf("the text does not open the record's %s", member)
+		return none, fmt.Errorf("the text does not open the record's %s", member)
 	}
-	return nil
+	return rec, nil
 }
 
 // WordsCommitment is the member of the deal's journal record that the words
@@ -146,14 +176,28 @@ func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, 
 // deal_id, or a confirm_limits approval of the cited intent. Any other record
 // is refused.
 func WordsCommitment(rec Record, digest, dealID string, ag AgreeBody) (member, commitment string, err error) {
+	intents := map[string]bool{}
+	if ag.Intent != nil {
+		intents[ag.Intent.Digest] = true
+	}
+	if rec.Block.RecordType == TypeIntent && !intents[digest] {
+		return "", "", fmt.Errorf("its intent is not the intent the agreement cites")
+	}
+	return wordsCommitment(rec, dealID, intents)
+}
+
+// wordsCommitment is WordsCommitment over the intents of the deal's chain
+// (actionstate#3472): any intent among the lines, which verifyWordsChain
+// then holds to the chain, and a confirm_limits approval of one of them.
+func wordsCommitment(rec Record, dealID string, intents map[string]bool) (member, commitment string, err error) {
 	switch body := rec.Body.(type) {
 	case *IntentBody:
-		if ag.Intent == nil || ag.Intent.Digest != digest {
-			return "", "", fmt.Errorf("its intent is not the intent the agreement cites")
-		}
 		return WordsVerbatim, body.VerbatimCommitment, nil
 	case *ApprovalBody:
-		cites := body.Choice == "confirm_limits" && ag.Intent != nil && approvesOnly(rec, ag.Intent.Digest)
+		cites := false
+		for digest := range intents {
+			cites = cites || body.Choice == ChoiceConfirm && approvesOnly(rec, digest)
+		}
 		if rec.Block.DealID != dealID && !cites {
 			return "", "", fmt.Errorf("its approval is another deal's")
 		}

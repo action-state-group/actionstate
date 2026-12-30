@@ -26,7 +26,7 @@ from cll.checkpoint.core import InclusionProof, verify_inclusion
 from ..check import StageError, _go_quote
 from . import exact, gotime, rawjson
 from .book_links import verify_relied_links
-from .check import check as _check_record, decode as _decode_record, digest as _record_digest
+from .check import check as _check_record, decode as _decode_record, digest as _record_digest, replaced
 from ..keys import commit_text
 from ..names import (AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_DISPUTE,
                      AUDIENCE_KEEP)
@@ -538,11 +538,22 @@ def verify_words(words: dict, audience: str, deal_id: str, checkpoint_key: str, 
 def _words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent: str) -> None:
     if audience != AUDIENCE_KEEP:
         raise ValueError(f"the words are carried on a keep copy only, not a {audience} copy")
-    _object(words, {"checkpoints", "lines"}, "member")
+    member = "limit_changed_outside"
+    _object(words, {"checkpoints", "lines"} | ({member} & set(words)), "member")
+    if member in words and words[member] is not True:
+        raise ValueError("the words' limit_changed_outside is true or left out")
     if not words["checkpoints"] or not words["lines"]:
         raise ValueError("the words carry no checkpoint or no line")
     checkpoints = [_checkpoint(c, checkpoint_key) for c in words["checkpoints"]]
+    # The intents the copy carries, so that a confirmation of any of them is
+    # read as this deal's; _words_chain says which it may carry.
+    intents = {intent} - {""}
+    for line in words["lines"]:
+        block = (line.get("record") or {}).get("x-deal-v1") if isinstance(line, dict) else None
+        if isinstance(block, dict) and block.get("record_type") == "intent":
+            intents.add(line.get("record_id"))
     seen: set = set()
+    records = []
     for line in words["lines"]:
         _object(line, _LINE, "line")
         at = line["checkpoint"]
@@ -551,7 +562,77 @@ def _words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent
         if line["record_id"] in seen:
             raise ValueError("the words repeat a record")
         seen.add(line["record_id"])
-        _words_line(line, checkpoints[at], deal_id, intent)
+        block = _words_line(line, checkpoints[at], deal_id, intents)
+        records.append(_WordsRecord(line["record_id"], block[0], block[1], gotime.parse(block[0]["at"]),
+                                    checkpoints[at].log_id, line["inclusion"]["leaf_index"]))
+    _words_chain(records, deal_id, intent)
+
+
+@dataclass(frozen=True)
+class _WordsRecord:
+    """One verified line of the words with its place in the journal."""
+
+    digest: str
+    block: dict
+    body: dict
+    at: tuple
+    log: str
+    leaf: int
+
+    def before(self, other: "_WordsRecord") -> bool:
+        # By time, which never goes back in a journal, then by place in one
+        # window's log.
+        if self.at != other.at:
+            return self.at < other.at
+        return self.log == other.log and self.leaf < other.leaf
+
+
+def _words_chain(records: list, deal_id: str, cited: str) -> None:
+    """The checks of the deal's chain of intents on its own copy (Go
+    ``verifyWordsChain``; actionstate#3472)."""
+    intents = {r.digest: r for r in records if r.block["record_type"] == "intent"}
+    later = [r for r in intents.values() if r.digest != cited and replaced(r.block)]
+    if any(r.block.get("deal_id", "") != deal_id for r in later):
+        raise ValueError("a later intent the agreement does not cite is not this deal's")
+    named = {replaced(r.block) for r in intents.values() if r.block.get("deal_id", "") == deal_id} - {""}
+    openings = [r for r in intents.values() if not replaced(r.block)]
+    if any(r.digest != cited and r.digest not in named for r in openings):
+        raise ValueError("a line's intent is not the intent the agreement cites, and no later intent of the deal "
+                         "replaces it")
+    if len(openings) > 1:
+        raise ValueError("the words carry two opening intents")
+    if later and cited not in intents:
+        raise ValueError("the words carry a later intent without the intent the agreement cites")
+
+    # The confirmations of each intent that said yes, and the intents that
+    # were only answered too late.
+    yes: dict = {}
+    answered = set()
+    for r in records:
+        if r.block["record_type"] != "approval" or r.body.get("choice") != "confirm_limits":
+            continue
+        for digest in intents:
+            if _approves(r.block) == [digest]:
+                answered.add(digest)
+                if r.body.get("proceed"):
+                    yes.setdefault(digest, []).append(r)
+
+    for new in intents.values():
+        old = intents.get(replaced(new.block))
+        if new.block.get("deal_id", "") != deal_id or old is None:
+            continue
+        if not old.before(new):
+            raise ValueError("a later intent replaces one the journal does not hold before it")
+        if old.digest in answered and old.digest not in yes:
+            raise ValueError("a later intent replaces one that never took effect")
+        for between in intents.values():
+            if old.before(between) and between.before(new) and any(a.before(new) for a in yes.get(between.digest, ())):
+                raise ValueError("a later intent replaces one that was no longer in force: another of the chain "
+                                 "had its yes")
+
+
+def _approves(block: dict) -> list:
+    return [ref.get("digest") for ref in block.get("refs") or () if ref.get("rel") == "approves"]
 
 
 def _journal_record(line: dict, checkpoint) -> tuple:
@@ -589,16 +670,14 @@ def _journal_record(line: dict, checkpoint) -> tuple:
     return record, digest
 
 
-def _words_line(line: dict, checkpoint, deal_id: str, intent: str) -> None:
-    record, digest = _journal_record(line, checkpoint)
+def _words_line(line: dict, checkpoint, deal_id: str, intents: set) -> tuple:
+    record, _ = _journal_record(line, checkpoint)
     block, body = record.block, record.body
     if block["record_type"] == "intent":
-        if not intent or intent != digest:
-            raise ValueError("a line's intent is not the intent the agreement cites")
         member = "verbatim_commitment"
     elif block["record_type"] == "approval":
-        approved = [ref.get("digest") for ref in block.get("refs") or () if ref.get("rel") == "approves"]
-        cites = body.get("choice") == "confirm_limits" and intent != "" and approved == [intent]
+        approved = _approves(block)
+        cites = body.get("choice") == "confirm_limits" and len(approved) == 1 and approved[0] in intents
         if block.get("deal_id", "") != deal_id and not cites:
             raise ValueError("a line's approval is another deal's")
         member = "said_commitment"
@@ -612,3 +691,4 @@ def _words_line(line: dict, checkpoint, deal_id: str, intent: str) -> None:
             or not isinstance(o["text"], str) \
             or commit_text(o["nonce"], o["text"]) != body.get(member):
         raise ValueError(f"a line's text does not open the record's {member}")
+    return block, body

@@ -1,0 +1,1 @@
+- x-deal-v1 readers (Go, Rust, Python) read a deal's chain of limits on the holder's own copy: later intents with a `replaces` ref, their confirmations and `limit_changed_outside`. Nothing writes them yet; a reader of an earlier release refuses such a copy (actionstate#3472).

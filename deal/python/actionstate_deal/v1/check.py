@@ -430,6 +430,13 @@ def _check_record(r: Record) -> None:
         if t == TYPE_APPROVAL_NOTICE and any(b[m] is not None for m in ("refs", "marks", "counterparty")):
             raise _err(STAGE_RECORD, "an approval statement carries no refs, marks or counterparty fingerprint: it cites "
                                      "only what its body names")
+        # A later intent names the one it replaces, and cites nothing else
+        # (actionstate#3472).
+        if t != TYPE_INTENT and replaced(r.block):
+            raise _err(STAGE_RECORD, "only an intent carries a replaces ref")
+        if t == TYPE_INTENT and b["refs"] is not None and (len(b["refs"]) != 1 or b["refs"][0]["rel"] != REPLACES):
+            raise _err(STAGE_RECORD, "an intent carries no refs, or the one of rel replaces that names the intent in "
+                                     "force before it")
         if t == TYPE_PROPOSE and b["refs"] is not None:
             raise _err(STAGE_RECORD, "an offer, sent whole, carries no refs: it cites only through counter_to")
         if t == TYPE_AGREE and (b["refs"] is not None or b["marks"] is not None or b["counterparty"] is not None):
@@ -440,12 +447,25 @@ def _check_record(r: Record) -> None:
     _check_body(r)
 
 
+REPLACES = "replaces"
+
+
+def replaced(block: dict) -> str:
+    """The digest a later intent's replaces ref names, "" for a record with
+    none (Go ``replaced``)."""
+    return next((ref["digest"] for ref in block.get("refs") or () if ref.get("rel") == REPLACES), "")
+
+
 def _check_deal_id(r: Record, place: str) -> None:
     t, has = r.record_type, r.block["deal_id"] != ""
     required = absent = False
     if place != PLACEMENT_JOURNAL:
         required = True
     elif t in _JOURNEY_TYPES or t in _ASK_TYPES:
+        pass
+    elif t == TYPE_INTENT and replaced(r.block):
+        # A later intent made for one deal carries its deal_id; one that
+        # serves more than one deal, or none yet, does not.
         pass
     elif t in _NO_DEAL_ID:
         absent = True

@@ -578,9 +578,11 @@ def test_sharing_record_vectors(case):
 
 
 _WORDS = json.loads((Path(__file__).parents[3] / "testdata/deal-v1/own-words/cases.json").read_text())
+# The chain of a deal's intents (actionstate#3472).
+_CHAIN = json.loads((Path(__file__).parents[3] / "testdata/deal-v1/own-words/chain.json").read_text())
 
 
-@pytest.mark.parametrize("case", _WORDS, ids=[c["name"] for c in _WORDS])
+@pytest.mark.parametrize("case", _WORDS + _CHAIN, ids=[c["name"] for c in _WORDS + _CHAIN])
 def test_own_words_vectors(case):
     from actionstate_deal.v1.report_bundle import verify_words
 

@@ -677,7 +677,16 @@
       "$ref": "https://agentactioncapsule.org/profiles/x-deal-v0/record.schema.json#/$defs/digest_ref"
     },
     "rel_ref": {
-      "$ref": "https://agentactioncapsule.org/profiles/x-deal-v0/record.schema.json#/$defs/rel_ref"
+      "description": "A typed citation: v0's rel refs, and replaces, which a later intent carries alone (the record checks of package xdealv1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rel", "type", "digest_alg", "digest"],
+      "properties": {
+        "rel": { "enum": ["about", "source", "checks", "approves", "authorized_by", "observes", "outcome", "confirms", "reverses", "supersedes", "registration", "unposts", "replaces"] },
+        "type": { "const": "deal-record" },
+        "digest_alg": { "const": "SHA-256" },
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
     },
     "record_id": {
       "type": "string",
