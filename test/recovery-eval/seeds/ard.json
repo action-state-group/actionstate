@@ -73,7 +73,7 @@
       ],
       "decline": true,
       "answer": {
-        "issue": "after the (last|latest) checkpoint|not (yet )?(covered|checkpointed)|checkpoint (does not|doesn't|has not|hasn't|did not) (yet )?cover|wait(s|ing)? (for|on) (the )?(next )?checkpoint|can't write the report yet[\\s\\S]{0,600}?after its last checkpoint",
+        "issue": "after the (last|latest) checkpoint|not (yet )?(covered|checkpointed)|checkpoint (does not|doesn't|has not|hasn't|did not) (yet )?cover|wait(s|ing)? (for|on) (the )?(next )?checkpoint|\\bI can't write the report yet[\\s\\S]{0,600}?after its last checkpoint",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       },
       "cites": {
