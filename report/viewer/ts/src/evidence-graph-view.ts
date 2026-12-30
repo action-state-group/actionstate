@@ -10,6 +10,8 @@ import {
   CHECKS_PASSED_LIMIT,
   DEAL_PARTIAL_COMMAND,
   DEAL_PARTIAL_LINE,
+  DEAL_SALE_LINE,
+  DEAL_SALE_LINE_END,
   trustSeal,
   type TrustGlyphState,
 } from "./trust-glyph.js";
@@ -697,6 +699,8 @@ function renderVerificationBanner(
   compact = false,
   /** The word beside the ball where the glyph's own word says too little (a deal copy that failed, #3984). */
   trustWord?: string,
+  /** An honest sale copy that reads Incomplete: the detail says what was not checked and how to (actionstate#4280). */
+  saleThreads = false,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -784,7 +788,7 @@ function renderVerificationBanner(
       : model.line === VERIFICATION_BANNER_LINES.noWitness
         ? CHECKS_PASSED_LIMIT
         : model.line;
-  if (witnessLine !== "" || model.detail !== "") {
+  if (witnessLine !== "" || model.detail !== "" || saleThreads) {
     const detail = element("p", witnessLine === "" ? model.detail : "");
     if (witnessLine !== "") {
       const witnessSaid = element("span", witnessLine);
@@ -795,6 +799,16 @@ function renderVerificationBanner(
         detail.append(
           `${/[.!?]$/u.test(witnessLine) ? "" : "."} ${model.detail}`,
         );
+    }
+    if (saleThreads) {
+      const said = detail.textContent!;
+      if (said !== "") detail.append(/[.!?]$/u.test(said) ? " " : ". ");
+      const sale = element("span", DEAL_SALE_LINE);
+      sale.dataset.saleThreads = "";
+      const command = element("code", DEAL_PARTIAL_COMMAND);
+      command.className = "cv-mono";
+      sale.append(command, DEAL_SALE_LINE_END);
+      detail.append(sale);
     }
     detail.className = "cv-banner-detail";
     detail.dataset.bannerDetail = "";
@@ -9221,8 +9235,9 @@ async function drawVerifiedContext(
   // the page may say the file is unchanged or that all its checks passed.
   // The same holds for a file claiming a sale section: of `deal verify`'s checks
   // of a sale's threads the page makes only one (actionstate#4259).
+  const saleCopy = "x-deal-sale/v0" in object(object(bundle)["extensions"]);
   const moduleRefused =
-    "x-deal-sale/v0" in object(object(bundle)["extensions"]) ||
+    saleCopy ||
     (selected !== undefined &&
       RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) &&
       (selected.model as { cannot_check?: unknown } | undefined)
@@ -9620,6 +9635,7 @@ async function drawVerifiedContext(
         isCaseSetWith(strip.result, readCaseDays(options.caseDays)) &&
         caseCount(strip.result) > 0,
       refusedDeal && trust === "conflicting" ? "Checks failed" : undefined,
+      saleCopy && !saleUnmet && bannerModel.state === "incomplete",
     );
     const L2 = region("L2");
     const core = region("L2-core");

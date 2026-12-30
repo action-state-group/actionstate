@@ -15,6 +15,10 @@ import {
   renderEvidenceGraph,
 } from "../src/evidence-graph-view.js";
 import { checkReceipt, receiptModules } from "../src/receipt.js";
+import {
+  markRuledSentence,
+  RULED_BANNER,
+} from "./helpers/ruled-partial-sentence.js";
 
 type Obj = Record<string, any>;
 
@@ -55,6 +59,12 @@ async function page(bundle: Obj): Promise<HTMLElement> {
 const verifyState = (el: HTMLElement): string | null | undefined =>
   el.querySelector("[data-verify]")?.getAttribute("data-verify");
 
+const SALE_SENTENCE =
+  "This page does not check a sale's threads in full; capsulectl deal verify --bundle <file> does.";
+
+const saleLine = (el: HTMLElement): Element | null =>
+  el.querySelector("[data-banner-detail] [data-sale-threads]");
+
 describe("an honest sale copy (#4259)", () => {
   for (const path of HONEST) {
     it(`is not called INVALID, nor passed: ${path}`, async () => {
@@ -64,7 +74,18 @@ describe("an honest sale copy (#4259)", () => {
       expect(el.textContent).not.toContain(SAYS_INVALID);
       expect(el.textContent).not.toContain("names no sealed report");
       expect(el.textContent).not.toContain("Checks passed");
-      expect(verifyState(el)).not.toBe("failed");
+      expect(verifyState(el)).toBe("incomplete");
+      expect(saleLine(el)?.textContent).toBe(SALE_SENTENCE);
+      expect(saleLine(el)?.querySelector("code.cv-mono")?.textContent).toBe(
+        "capsulectl deal verify --bundle <file>",
+      );
+      // The one node the page rules let name a tool here (actionstate#4280).
+      markRuledSentence(RULED_BANNER);
+      expect(
+        [...el.querySelectorAll("[data-ruled-sentence]")].map(
+          (n) => n.textContent,
+        ),
+      ).toEqual([SALE_SENTENCE]);
       expect((await checkReceipt(b)).kind).not.toBe("checked");
     });
   }
@@ -111,6 +132,7 @@ describe("a copy that only looks like a sale's (#4259)", () => {
       const el = await page(b);
       expect(verifyState(el)).toBe("failed");
       expect(el.textContent).toContain("names no sealed report");
+      expect(saleLine(el)).toBeNull();
       expect(el.textContent).not.toContain("Checks passed");
     });
   }
@@ -190,6 +212,7 @@ describe("a sale copy without the threads it lists (#4259)", () => {
       ).toBe(THREADS);
       expect(el.textContent).not.toContain("Checks passed");
       expect(el.textContent).not.toContain(SAYS_INVALID);
+      expect(saleLine(el)).toBeNull();
       expect((await checkReceipt(b)).kind).toBe("did_not_verify");
     });
   }

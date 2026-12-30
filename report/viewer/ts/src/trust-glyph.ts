@@ -22,6 +22,11 @@ export const DEAL_PARTIAL_LINE =
   "This page did not check whether the deal details follow the deal rules. To check that, run: ";
 export const DEAL_PARTIAL_COMMAND = "capsulectl deal verify --bundle <file>";
 
+/** What an honest sale copy that reads Incomplete says under its banner, around DEAL_PARTIAL_COMMAND (actionstate#4280). */
+export const DEAL_SALE_LINE =
+  "This page does not check a sale's threads in full; ";
+export const DEAL_SALE_LINE_END = " does.";
+
 /** What the glyph says in words, for the accessible name and the visible word beside it. */
 export const TRUST_GLYPH_WORDS: Readonly<Record<TrustGlyphState, string>> = {
   sealed: "Sealed",
