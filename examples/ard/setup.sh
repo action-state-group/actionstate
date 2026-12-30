@@ -557,6 +557,7 @@ ask_to_replace_goose() {  # ask_to_replace_goose <its version, or empty when unr
   say "  Replacing it quits Goose and moves your copy to $GOOSE_KEPT."
   printf '  Replace it? [y/N] '
   read -r REPLY || REPLY=""
+  say ""  # ends the prompt's line when no newline was echoed: the failure object must be a line of its own
   case $REPLY in
     y|Y|yes|Yes|YES) ;;
     *) stop "Goose was not quit or changed. The demo's windows need Goose $GOOSE_VERSION: run this again and answer y to replace it (your copy is kept)." ;;

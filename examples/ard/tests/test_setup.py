@@ -984,6 +984,7 @@ def test_a_newer_goose_stays_without_a_yes(mac, answer):
     assert run.returncode == 1, run.stdout + run.stderr
     assert f"Applications has Goose 99.0.0. The demo needs Goose {PIN['GOOSE_VERSION']}." in run.stdout
     assert "Goose was not quit or changed." in run.stderr
+    assert json.loads(run.stdout.splitlines()[-1])["error_class"] == "not_set_up"
     assert (app / "which").read_text() == "the person's own" and not (mac.home / "ard-goose-before").exists()
     assert not any(c.startswith("osascript") for c in mac.calls()) and (mac.stubs / "running").exists()
 
