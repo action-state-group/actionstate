@@ -45,7 +45,8 @@ A retail checkout is almost always the second shape.
    rule above still holds: never suggest this pack or fetch it yourself. The
    person approves it once, at set-up ([Setup](setup.md)), and it covers every
    later order until they withdraw it or the rules change. Only if no approval
-   stands, ask now; first see which way applies (this records nothing):
+   stands (the command below then shows no `approval`), ask now; first see which
+   way applies (this records nothing):
 
    ```sh
    capsulectl --profile deal deal pack approve --pack PACK --show-card
