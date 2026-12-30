@@ -1533,6 +1533,7 @@ var dealShareAnomaly = map[string]string{
 	"rules_escalate":           "Your own rules asked for your approval",
 	"rules_not_evaluable":      "Your own rules could not be fully checked",
 	"rules_not_checked":        "Your own rules were not checked",
+	ruleRecordUnplaced:         "A record on the user's computer was missing",
 	ruleUnattributedPick:       "A choice the request did not name, with no record of who made it",
 }
 

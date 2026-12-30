@@ -418,6 +418,27 @@ func dealSettleCommand() *cobra.Command {
 }
 
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
+	// A leg that cites a check is the payment of one.
+	if in.check != "" {
+		ctx = dealapi.ForPayment(ctx)
+	}
+	// The limit, the intent and the approvals are not used before they match
+	// what was sealed (actionstate#4319).
+	if _, err := s.decide(ctx, in.dealID); err != nil {
+		// Without --sent this records a payment already handed over; with it,
+		// one already counted as in flight may have left too (Recording). The
+		// reference given here is kept nowhere if refused: it is repeated, a
+		// preimage never, and an account or card number is not.
+		var refusal *alteredRefusal
+		if errors.As(err, &refusal) && (!in.sent || refusal.fact.Recording) {
+			refusal.fact.Recording = true
+			if v := in.ref.Value; v != "" && v != in.preimage {
+				refusal.fact.Reference = s.shownReference(ctx, in.dealID, in.ref.Type, v)
+			}
+			return sealedRefusal(refusal.fact)
+		}
+		return err
+	}
 	// The reference is sealed beside the leg's record, so it is read for the
 	// deal's account before anything is sealed (actionstate#3827): every
 	// value typed, an amount included, and where the check or the send gives

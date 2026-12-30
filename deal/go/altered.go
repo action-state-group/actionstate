@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"fmt"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+)
+
+// AlteredError is a sealed record the store's value no longer matches, or one
+// that is missing or cannot be read with no trace of its removal
+// (actionstate#4319). Its message is the sentence a person reads.
+type AlteredError struct {
+	// RecordID is the sealed record the value was sealed in, or the local id
+	// of a step that has no record; Kind is that record in plain words.
+	RecordID, Kind, DealID string
+	// Missing is that nothing is there to compare with, and Seller then the
+	// other side's name as the deal opened with it, "" when not known.
+	Missing bool
+	Seller  string
+	// Recording is that the money may have left (the result of a payment
+	// being recorded, or one already counted as in flight), so the message
+	// does not say the payment was not made, and Reference then the payment
+	// reference given with a result, which is kept nowhere else.
+	Recording bool
+	Reference string
+}
+
+func (e *AlteredError) Error() string {
+	text := e.sentence()
+	if e.Reference != "" {
+		text += " Payment reference: " + e.Reference + "."
+	}
+	return text
+}
+
+func (e *AlteredError) sentence() string {
+	if e.Missing && e.Recording {
+		return fmt.Sprintf("Record %s (%s) in deal %s is missing or can't be read on this computer. "+
+			"The payment may already have been made, but I could not record it here. Don't pay again. Check your bank or card first.",
+			e.RecordID, e.Kind, e.DealID)
+	}
+	if e.Missing {
+		seller := e.Seller
+		if seller == "" {
+			seller = "the seller"
+		}
+		return fmt.Sprintf("Record %s (%s) in deal %s is missing or can't be read on this computer, so your agent can't check this payment against it. "+
+			"This payment was not made. Before you start a new deal, check with your bank or card and with %s that this order isn't already paid or on its way.",
+			e.RecordID, e.Kind, e.DealID, seller)
+	}
+	return fmt.Sprintf("The contents of record %s (%s) in deal %s no longer match what was sealed. "+
+		"This can't tell you who changed it, when, or whether it was damage. "+
+		"Don't rely on this deal's amounts or terms here. Your other deals are not blocked by this.", e.RecordID, e.Kind, e.DealID)
+}
+
+// AlteredKind is a record type or step kind in the words a person reads.
+func AlteredKind(recordType string) string {
+	switch recordType {
+	case xdealv1.TypeIntent:
+		return "intent"
+	case xdealv1.TypeApproval:
+		return "approval"
+	case xdealv1.TypeCheck, "snapshot":
+		return "check"
+	case "verdict":
+		return "check result"
+	case xdealv1.TypeEvidence:
+		return "evidence"
+	case "act":
+		return "payment"
+	case "admission":
+		return "admission decision"
+	case "open":
+		return "opening"
+	case "counterparty_profile":
+		return "shop details"
+	}
+	return "record"
+}

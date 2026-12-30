@@ -1,0 +1,24 @@
+name: deal
+type: sqlite
+log_id: deal-cadence/6aeb733db8db0757
+namespace: deal
+log: deal
+connection:
+    host: ""
+    port: 0
+    database: @STORE@/deal.db
+    tls: ""
+credentials:
+    username: ""
+signing:
+    file: @STORE@/signing.seed
+trusted_keys:
+    - 21d94b1297b76d0e107427705771b8a68cbf99da5c16d38101f302979ee791f8
+checkpoint:
+    signing:
+        file: @STORE@/checkpoint.seed
+    trusted_keys:
+        - 51689748ead41d60d83cd03569c2669cc6a13f62c612762b10abc2a30ab8efcc
+materiality:
+    predicate: @PREDICATE@
+    digest: 53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1

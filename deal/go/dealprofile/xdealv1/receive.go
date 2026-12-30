@@ -400,6 +400,12 @@ func v1Payload(ctx context.Context, b payloadResolver, r evidencebook.Record) (R
 	return rec, payloadV1, nil
 }
 
+// lostOutside is whether err says a payload was lost outside the store, which
+// leaves no trace of its removal. A changed one is not lost.
+func lostOutside(err error) bool {
+	return errors.Is(err, evidencebook.ErrCorrupt)
+}
+
 // holderCache keeps what ours read, so a call reads only what is new: the
 // journal records past those read, and the first record of a deal book not
 // read yet. A book's first record never changes once sealed. A payload not
@@ -414,6 +420,16 @@ type holderCache struct {
 }
 
 func (p *ReceiveProfile) ours(ctx context.Context) (ours, error) {
+	return p.oursLeaving(ctx, nil)
+}
+
+// oursLeaving is ours that, for a payment's gate, also leaves out a record lost
+// outside the store that leaveOut names by its payload commitment.
+// What it leaves out is not cached, so a later ours reads it and refuses.
+func (p *ReceiveProfile) oursLeaving(ctx context.Context, leaveOut func(digest string) bool) (ours, error) {
+	left := func(r evidencebook.Record, err error) bool {
+		return leaveOut != nil && lostOutside(err) && len(r.Header.PayloadCommitments) == 1 && leaveOut(r.Header.PayloadCommitments[0])
+	}
 	if p.Shelf == nil {
 		return ours{}, fmt.Errorf("xdealv1: the receive profile has no shelf")
 	}
@@ -449,6 +465,9 @@ func (p *ReceiveProfile) ours(ctx context.Context) (ours, error) {
 		}
 		for _, r := range records {
 			rec, kind, err := v1Payload(ctx, journal, r)
+			if left(r, err) {
+				kind, err = payloadUnavailable, nil
+			}
 			if err != nil {
 				return ours{}, err
 			}
@@ -489,6 +508,9 @@ func (p *ReceiveProfile) ours(ctx context.Context) (ours, error) {
 			unavailable := false
 			if len(recs) == 1 {
 				rec, kind, err := v1Payload(ctx, book, recs[0])
+				if left(recs[0], err) {
+					kind, err = payloadUnavailable, nil
+				}
 				if err != nil {
 					return ours{}, err
 				}
@@ -790,6 +812,11 @@ type CanActInput struct {
 // log is the agreement's shelf_log_id and, when given, the log the
 // counterparty's evidence commitment names.
 func (p *ReceiveProfile) CanAct(ctx context.Context, in CanActInput) (bool, error) {
+	return p.canAct(ctx, in, nil)
+}
+
+// canAct is CanAct reading ours as oursLeaving does.
+func (p *ReceiveProfile) canAct(ctx context.Context, in CanActInput, leaveOut func(digest string) bool) (bool, error) {
 	counterpartAgreement := in.CounterpartAgreement
 	h, err := p.Shelf.ReceivedRecordOf(ctx, counterpartAgreement)
 	if errors.Is(err, evidencebook.ErrNotFound) || errors.Is(err, evidencebook.ErrDeleted) {
@@ -806,7 +833,7 @@ func (p *ReceiveProfile) CanAct(ctx context.Context, in CanActInput) (bool, erro
 	if !ok || ag.Kind != KindAgreement || b.Record.Block.DealID != in.DealID {
 		return false, nil
 	}
-	o, err := p.ours(ctx)
+	o, err := p.oursLeaving(ctx, leaveOut)
 	if err != nil {
 		return false, err
 	}

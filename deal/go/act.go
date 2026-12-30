@@ -386,7 +386,14 @@ func (s *Store) gate(ctx context.Context, d *Deal, book []xdealv1.Record, act xd
 		return xdealv1.ActGate{}, errors.New("deal: an act needs Config.ReceiveProfile, the shelf's x-deal-v1 receive profile, for its first-act gate")
 	}
 	act.Block.DealID = d.DealID
-	return s.cfg.ReceiveProfile.GateAct(ctx, xdealv1.ActGateInput{Own: book, Act: act, CounterpartAgreement: d.CounterpartyAgreement})
+	in := xdealv1.ActGateInput{Own: book, Act: act, CounterpartAgreement: d.CounterpartyAgreement}
+	if IsForPayment(ctx) {
+		var err error
+		if in.LeaveOut, err = s.certainlyOthers(ctx, d.DealID); err != nil {
+			return xdealv1.ActGate{}, err
+		}
+	}
+	return s.cfg.ReceiveProfile.GateAct(ctx, in)
 }
 
 // errBookMoved refuses a record whose place another write took after the

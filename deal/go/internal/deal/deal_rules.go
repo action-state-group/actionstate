@@ -3484,8 +3484,9 @@ func pauseCauseKind(rule string) (side, kind string) {
 	case "off_platform_early":
 		return "counterparty", "channel_hop"
 	case "pay_before_seeing", "credentials_requested", ruleAgentPicked, ruleUnattributedPick, "first_disclosure", "materiality_changed",
-		"rules_deny", "rules_escalate", "rules_not_evaluable", "rules_not_checked":
-		// The user's rules judged what the agent proposed.
+		"rules_deny", "rules_escalate", "rules_not_evaluable", "rules_not_checked", ruleRecordUnplaced:
+		// The user's rules judged what the agent proposed, or what it was
+		// checked against was missing: nothing the other side did.
 		return "agent", rule
 	}
 	return "counterparty", rule

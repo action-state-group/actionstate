@@ -74,6 +74,9 @@ func v1NoteRefusal(kind, dealID string) error {
 // v1Events reads a v1 deal's local event list in order (Store.Steps, which
 // first appends any record a stopped run stored but did not append).
 func (s *dealSession) v1Events(ctx context.Context, dealID string) ([]sealedEvent, error) {
+	if dealID == s.decides {
+		return s.verifiedEvents(ctx, dealID)
+	}
 	st, err := s.dealStore(ctx)
 	if err != nil {
 		return nil, err
@@ -283,7 +286,29 @@ func (s *dealSession) v1Record(events []sealedEvent, ev dealEvent) (*dealapi.Jou
 	if err := checkSealable(v0payload, events, ev); err != nil {
 		return nil, err
 	}
-	v0, err := buildDealRecord(ev, events, s.dkey)
+	return v1RecordOf(events, ev, s.dkey)
+}
+
+// v1RecordOf is the record v1Record seals, built from the event alone.
+func v1RecordOf(events []sealedEvent, ev dealEvent, key []byte) (*dealapi.JournalRecord, error) {
+	out, err := v1RecordBody(events, ev, key)
+	if err != nil {
+		return nil, err
+	}
+	// The record's nonce, drawn here, where it always was, so a step's draws
+	// keep their order.
+	if v1NonceTypes[out.RecordType] {
+		if out.Nonce, err = xdealv1.NewNonce(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// v1RecordBody is v1RecordOf without the nonce, which draws nothing: what a
+// sealed record is compared with.
+func v1RecordBody(events []sealedEvent, ev dealEvent, key []byte) (*dealapi.JournalRecord, error) {
+	v0, err := buildDealRecord(ev, events, key)
 	if err != nil {
 		return nil, err
 	}
@@ -350,17 +375,7 @@ func (s *dealSession) v1Record(events []sealedEvent, ev dealEvent) (*dealapi.Jou
 			}
 		}
 	}
-	out := &dealapi.JournalRecord{RecordType: rtype, Block: b, Body: nb}
-	// The record's nonce, drawn here, where it always was, so a step's draws
-	// keep their order.
-	if v1NonceTypes[rtype] {
-		nonce, err := xdealv1.NewNonce()
-		if err != nil {
-			return nil, err
-		}
-		out.Nonce = nonce
-	}
-	return out, nil
+	return &dealapi.JournalRecord{RecordType: rtype, Block: b, Body: nb}, nil
 }
 
 // sellerMember is an opening intent's seller member: the key, and the
@@ -531,6 +546,11 @@ func (s *dealSession) useV1Note(ctx context.Context, dealID, kind string, raw, o
 	}
 	s.dkey = dealprofile.DealKey(s.secret, dealID)
 	s.v1 = true
+	// An approval answers a check by what the steps say, so they are read
+	// verified (actionstate#4319).
+	if kind == xdealv1.TypeApproval {
+		s.decides = dealID
+	}
 	if events, err = s.v1Events(ctx, dealID); err != nil {
 		return nil, false, err
 	}

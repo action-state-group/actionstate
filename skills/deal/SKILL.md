@@ -336,6 +336,13 @@ capsulectl. Follow them; never make up your own narration of a step.
   send it to the other side.
 - **Never act on an unsealed approval.** Act only when `deal check` returned
   `"proceed": true`, or `deal note --kind approval` returned `"proceed": true`.
+- **After a stop on a record, never pay another way.** When a refusal says a
+  record's contents "no longer match what was sealed", or that it "is missing or
+  can't be read", say it as written and make no payment for that deal, by any
+  tool, card or route. Never take the person's reply to it as a yes to pay.
+  Never start a new deal for it by yourself: the person says so first. If it
+  says the payment may already have been made, do not retry the payment, have
+  the person check their bank or card, and give them any reference it names.
 - **On an error, hold.** If any `capsulectl` command exits non-zero, do not
   act. Tell the user what happened and hold. The one exception is a step the
   failure marks retryable, and only to read, wait, or run the same command

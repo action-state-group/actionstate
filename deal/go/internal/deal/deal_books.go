@@ -435,7 +435,22 @@ func (x shelfDealIndex) bookSteps(ctx context.Context, dealID string) ([]indexed
 // history after a checkpoint already witnessed, which the witness refuses.
 func unreadableRecord(r evidencebook.ShelfRecord, err error) error {
 	dealID, _ := dealOfBook(r.BookID)
-	return cli.Hint(err, fmt.Sprintf("record %s of deal %s cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: %s", r.RecordID, dealID, r.RecordID))
+	return &unreadableError{cli.Hint(err, fmt.Sprintf("record %s of deal %s cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: %s", r.RecordID, dealID, r.RecordID))}
+}
+
+// unreadableError is a read stopped by a record that cannot be read.
+type unreadableError struct{ error }
+
+func (e *unreadableError) Unwrap() error { return e.error }
+
+// checkNotPaid says, where a record that cannot be read is what stopped a
+// payment check, that no payment was made (actionstate#4319).
+func checkNotPaid(command string, err error) error {
+	var lost *unreadableError
+	if command != "check" || !errors.As(err, &lost) {
+		return err
+	}
+	return cli.Hint(err, cli.SafeError(err)+"\nThis payment was not made.")
 }
 
 func (x shelfDealIndex) bookStep(ctx context.Context, r evidencebook.ShelfRecord) (indexedStep, error) {
@@ -892,11 +907,20 @@ func (s *dealSession) loadBook(ctx context.Context, dealID string) ([]sealedEven
 			return nil, cli.ErrConflict
 		}
 		content, err := s.verifiedPayload(ctx, r.CapsuleID)
+		if errors.Is(err, artifact.ErrCorrupt) || errors.Is(err, artifact.ErrDigestMismatch) {
+			return nil, altered(dealID, r.CapsuleID, ev.Kind)
+		}
+		if errors.Is(err, cli.ErrConflict) {
+			return nil, &unreadableError{err}
+		}
 		if err != nil {
 			return nil, err
 		}
 		payload, digest, err := encodeDealRecord(ev, events, s.dkey)
-		if err != nil || !bytes.Equal(payload, content) || digest != r.Digest {
+		if err == nil && (!bytes.Equal(payload, content) || digest != r.Digest || !approvalAsSealed(events, ev)) {
+			return nil, altered(dealID, r.CapsuleID, ev.Kind)
+		}
+		if err != nil {
 			return nil, cli.ErrConflict
 		}
 		events = append(events, sealedEvent{CapsuleID: r.CapsuleID, Digest: digest, Sequence: r.Sequence, Event: ev})
