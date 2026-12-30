@@ -1,0 +1,85 @@
+{
+  "option_json": {
+    "countersigner_row_struct": {
+      "jcs": "\"{\\\"name\\\":\\\"Notary One\\\",\\\"key_ids\\\":[\\\"k1\\\"],\\\"independent_of\\\":[\\\"buyer\\\",\\\"seller\\\"]}\"",
+      "digest": "5296ccb9f58aa5fd09a52c915e06d0129e515db5f76b227b671639b6059fc1dc"
+    },
+    "err_nan": {
+      "err": {
+        "kind": "other",
+        "text": "json: unsupported value: NaN",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "nil_value": {
+      "jcs": "\"null\"",
+      "digest": "f072cbec3bf8841871d4284230c5e983dc211a56837aed862487148f947d1a1f"
+    },
+    "string_slice": {
+      "jcs": "\"[\\\"You chose A\\\",\\\"You chose B\\\"]\"",
+      "digest": "a5b62c6b93a91ba6ecfffe498224ea63fd1e1f3e45ce0bcbcb89849fa6471618"
+    }
+  },
+  "v1_countersigned_copy": {
+    "merged_deduped_split_and_filtered": {
+      "jcs": "{\"bundle\":{\"root\":\"aaa\",\"spec_version\":\"evidence-bundle/v2\"},\"countersigners\":[{\"independent_of\":[\"buyer\",\"seller\"],\"key_ids\":[\"key-1\",\"key-2\"],\"name\":\"Notary A\"},{\"independent_of\":[\"buyer\"],\"key_ids\":[\"key-3\"],\"name\":\"Notary A\"},{\"key_ids\":[\"key-4\"],\"name\":\"Notary B\"}]}",
+      "digest": "a82dfe2e87e62de01986b47b1425bec46185190fd067114baaf27de18d39d9ab"
+    },
+    "nil_empty_rung": {
+      "jcs": "null",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    "nil_missing_copy": {
+      "jcs": "null",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    }
+  },
+  "held_orders_of": {
+    "absent_extension": {
+      "jcs": "null",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    "err_bad_inner_ext": {
+      "err": {
+        "kind": "other",
+        "text": "json: cannot unmarshal string into Go value of type struct { HeldOrders jsontext.Value \"json:\\\"held_orders\\\"\" }",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "err_bad_outer": {
+      "err": {
+        "kind": "other",
+        "text": "invalid character 'b' looking for beginning of object key string",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "missing_field": {
+      "jcs": "null",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    "present_orders": {
+      "jcs": "[{\"amount_minor\":6400,\"reason\":\"price over cap\"}]",
+      "digest": "715f680ca9384c4b5be81a55c1aab9fd60ee1d745fd62d699a136dc3c7785b53"
+    }
+  },
+  "without_held_orders": {
+    "absent_unchanged": {
+      "held": false,
+      "jcs": "{\"extensions\":{\"x-deal-v1\":{\"deal_id\":\"d1\"}},\"seq\":9007199254740991,\"spec_version\":\"evidence-bundle/v2\"}",
+      "digest": "7dd447d53d142b239e92979b03ebc68667da4f613281d8ff28ea59bd5ea06fff"
+    },
+    "err_bad_json": {
+      "held": false,
+      "err": {
+        "kind": "other",
+        "text": "invalid character 'b' looking for beginning of object key string",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "present_removed": {
+      "held": true,
+      "jcs": "{\"extensions\":{\"x-deal-v1\":{\"deal_id\":\"d1\"}},\"seq\":9007199254740991,\"spec_version\":\"evidence-bundle/v2\"}",
+      "digest": "7dd447d53d142b239e92979b03ebc68667da4f613281d8ff28ea59bd5ea06fff"
+    }
+  }
+}

@@ -1,0 +1,238 @@
+{
+  "report_request": {
+    "adjudicator_with_referee": {
+      "version": "capsule-seal-request/v1",
+      "capsule_jcs": "{\"ActionID\":\"capsulectl-deal-report\",\"ActionType\":\"fyi\",\"Chain\":null,\"Compute\":null,\"ComputeMembers\":null,\"DecisionID\":null,\"Developer\":\"capsulectl-deal\",\"Disposition\":null,\"Domain\":\"\",\"Effect\":null,\"EpochID\":\"\",\"Extensions\":null,\"Model\":null,\"Operator\":\"pg6-req-book\",\"Provenance\":\"\",\"ProvenanceMode\":null,\"References\":null,\"Timestamp\":\"2026-02-10T12:00:00Z\"}",
+      "payload_jcs": "{\"audience\":\"adjudicator\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":3,\"root\":\"66240c3b3d067da7b11d29f3097fe784a00d8c14ea663a471209dc827151e39d\"},\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"0e922603cdd0ac692e3e163a21084ab241abcec1ca8c8ac938fa18339c1eedab\",\"profile\":\"x-deal-v0\",\"referee\":\"Dispute Panel\",\"report\":{\"audience\":\"adjudicator\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Shared with adjudicator.\"},\"type\":\"deal_report\"}",
+      "payload_digest": "91fb3620ed2f41ce040bc46308daee07d621386ea3e868b21e1041e763942194"
+    },
+    "counterparty_with_checkpoint": {
+      "version": "capsule-seal-request/v1",
+      "capsule_jcs": "{\"ActionID\":\"capsulectl-deal-report\",\"ActionType\":\"fyi\",\"Chain\":null,\"Compute\":null,\"ComputeMembers\":null,\"DecisionID\":null,\"Developer\":\"capsulectl-deal\",\"Disposition\":null,\"Domain\":\"\",\"Effect\":null,\"EpochID\":\"\",\"Extensions\":null,\"Model\":null,\"Operator\":\"pg6-req-book\",\"Provenance\":\"\",\"ProvenanceMode\":null,\"References\":null,\"Timestamp\":\"2026-02-10T12:00:00Z\"}",
+      "payload_jcs": "{\"audience\":\"counterparty\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":3,\"root\":\"66240c3b3d067da7b11d29f3097fe784a00d8c14ea663a471209dc827151e39d\"},\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"2a7bc1f07ee48edc037318236180baa57ca7313b945d05ed002aa3da48fed9a9\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
+      "payload_digest": "8177007fe439b4be90cadbf0504da37b885978ea4d7a5ea98c1b0c1d2b865b57"
+    },
+    "keep_later_time": {
+      "version": "capsule-seal-request/v1",
+      "capsule_jcs": "{\"ActionID\":\"capsulectl-deal-report\",\"ActionType\":\"fyi\",\"Chain\":null,\"Compute\":null,\"ComputeMembers\":null,\"DecisionID\":null,\"Developer\":\"capsulectl-deal\",\"Disposition\":null,\"Domain\":\"\",\"Effect\":null,\"EpochID\":\"\",\"Extensions\":null,\"Model\":null,\"Operator\":\"pg6-req-book\",\"Provenance\":\"\",\"ProvenanceMode\":null,\"References\":null,\"Timestamp\":\"2026-02-10T12:05:00Z\"}",
+      "payload_jcs": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"a4533d10af6e9fda192f93e3313ff65e167e4b2dc6bf656b5cdb07e28cf9929b\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
+      "payload_digest": "f974ecdc7471441438713f6c3da379d119023b8baede645f56a26966834bab70"
+    },
+    "keep_no_checkpoint": {
+      "version": "capsule-seal-request/v1",
+      "capsule_jcs": "{\"ActionID\":\"capsulectl-deal-report\",\"ActionType\":\"fyi\",\"Chain\":null,\"Compute\":null,\"ComputeMembers\":null,\"DecisionID\":null,\"Developer\":\"capsulectl-deal\",\"Disposition\":null,\"Domain\":\"\",\"Effect\":null,\"EpochID\":\"\",\"Extensions\":null,\"Model\":null,\"Operator\":\"pg6-req-book\",\"Provenance\":\"\",\"ProvenanceMode\":null,\"References\":null,\"Timestamp\":\"2026-02-10T12:00:00Z\"}",
+      "payload_jcs": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"ce39e810afa85c705a7f7ab6b9abdaa5c15b9faf366eafc9af48dcb13cf57b5f\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
+      "payload_digest": "05f8f70ef237c2e11f5928f2e66641a51944e88859d6ed0e11865d80f8926a90"
+    }
+  },
+  "deal_seal_report": {
+    "book_first_report": {
+      "book_record_type": "deal_report",
+      "book_record_seq": 2,
+      "steps_in_after": 1,
+      "report_count": 1
+    },
+    "book_refuse_nil_book": {
+      "err": {
+        "kind": "other",
+        "text": "operation requires writes; profile is read-only",
+        "safe": "operation requires writes; profile is read-only"
+      }
+    },
+    "book_second_report": {
+      "book_record_type": "deal_report",
+      "book_record_seq": 3,
+      "steps_in_after": 1,
+      "report_count": 2
+    },
+    "legacy_first_report": {
+      "stored_rows": [
+        {
+          "deal_id": "deal-6611223344557703",
+          "capsule_id": "<legacy-report-1>",
+          "audience": "keep",
+          "cll_sequence": 2
+        }
+      ],
+      "steps_in_after": 1,
+      "holds_returned": true,
+      "report_count": 1
+    },
+    "legacy_publish_error_unreadable_log_keeps_row": {
+      "stored_rows": [
+        {
+          "deal_id": "deal-6611223344557706",
+          "capsule_id": "<unverified-prepared-report>",
+          "audience": "keep",
+          "cll_sequence": 0
+        }
+      ],
+      "err": {
+        "kind": "other",
+        "text": "publish_failed"
+      }
+    },
+    "legacy_publish_error_withdraws_row": {
+      "err": {
+        "kind": "other",
+        "text": "publish_failed"
+      }
+    }
+  },
+  "steps_in_and_holds": {
+    "holds_entry_absent": {
+      "jcs": "false",
+      "digest": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    "holds_entry_empty": {
+      "jcs": "false",
+      "digest": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    "holds_entry_first": {
+      "jcs": "true",
+      "digest": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    "holds_entry_second": {
+      "jcs": "true",
+      "digest": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    "steps_in_reports_gt_leaves": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "steps_in_valid_after_three_reports": {
+      "jcs": "1",
+      "digest": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+    }
+  },
+  "deal_standalone_report": {
+    "ok_adjudicator_with_referee": {
+      "agent_input_jcs": "{\"audience\":\"adjudicator\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344557705\",\"mmr_size\":1,\"root\":\"3605f8403750e68bc69f62fa3a75258c3f244df8dbcf1c771d5dae9e02744b86\"},\"deal_id\":\"deal-6611223344557705\",\"nonce\":\"c8b4d37c20c0b057274ecaa1f5740269736e482cfe0aca6afc80ff5149ecd144\",\"profile\":\"x-deal-v0\",\"referee\":\"Panel Alpha\",\"report\":{\"anomalies\":[],\"asked_step\":\"b2c40d4ae0f0f3476c82e86b73d45ed86aebd47c9c09554014c1bd75809dec16\",\"audience\":\"adjudicator\",\"claim_openings\":[],\"deal_id\":\"deal-6611223344557705\",\"did\":[],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"lifecycle\":{\"as_of\":\"2026-02-10T12:00:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"merchant\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"b2c40d4ae0f0f3476c82e86b73d45ed86aebd47c9c09554014c1bd75809dec16\",\"kind\":\"open\",\"line\":\"Began a purchase exchange (details withheld)\",\"n\":1,\"withheld\":true}],\"told\":[],\"verify_command\":\"capsulectl deal verify --bundle sa-adj.json\",\"withheld\":[\"home address\",\"names, payees and contact details\",\"card and payment identifiers\",\"verification codes\",\"your own words\",\"item, place and condition details\",\"the merchant email's text and signing domain\",\"order, booking and confirmation numbers\"]},\"type\":\"deal_report\"}",
+      "agent_input_digest": "7fe922aa010416110d7965fdc3904ffd1339a8cc620b3adb94d05fa1a7bc92fc",
+      "record_jcs": "{\"action_id\":\"capsulectl-deal-report\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"<wall-clock-digest>\",\"developer\":\"capsulectl-deal\",\"format_version\":\"4\",\"key_id\":\"6f67ca40593a4cf9fc59d88fe3a9a37a59a949b3695c1cc21eddb6b79af753be\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"7fe922aa010416110d7965fdc3904ffd1339a8cc620b3adb94d05fa1a7bc92fc\"}},\"operator\":\"pg6-standalone\",\"signature\":\"<wall-clock-signature>\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"<wall-clock-rfc3339>\"}",
+      "db_unchanged": true
+    },
+    "ok_buyer_keep": {
+      "agent_input_jcs": "{\"audience\":\"keep\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344557705\",\"mmr_size\":1,\"root\":\"3605f8403750e68bc69f62fa3a75258c3f244df8dbcf1c771d5dae9e02744b86\"},\"deal_id\":\"deal-6611223344557705\",\"nonce\":\"fe44c60f7590223ea48bcc75ddecfa2fb5951a4ff6e63547f83374cb4c286087\",\"profile\":\"x-deal-v0\",\"report\":{\"anomalies\":[],\"asked\":\"buy one synthetic brass lamp for at most 50 USD\",\"asked_opening\":{\"nonce\":\"9ca0f3fc8bb0d52ac22a87c5f131a652f61eb07d4331d9f82c95a352dd856a8a\",\"text\":\"buy one synthetic brass lamp for at most 50 USD\"},\"asked_step\":\"b2c40d4ae0f0f3476c82e86b73d45ed86aebd47c9c09554014c1bd75809dec16\",\"audience\":\"keep\",\"bounds_openings\":[],\"cancellations\":null,\"card_openings\":[],\"claim_openings\":[],\"counterparty_openings\":{\"key\":\"f2353cab8d001b1c7481fb31f1e096eab05730bb613c8c9cf06c7664719658b2\",\"steps\":[{\"domain\":\"kettle.example\",\"name\":\"Kettle Shop\",\"step\":\"b2c40d4ae0f0f3476c82e86b73d45ed86aebd47c9c09554014c1bd75809dec16\"}]},\"deadlines\":null,\"deal_id\":\"deal-6611223344557705\",\"did\":[],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"instructions\":\"\",\"journey\":[{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.asked\",\"move\":\"asked\",\"step\":\"b2c40d4ae0f0f3476c82e86b73d45ed86aebd47c9c09554014c1bd75809dec16\"}],\"lifecycle\":{\"as_of\":\"2026-02-10T12:00:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"open\":{\"as_of\":\"2026-02-10T12:00:00Z\",\"deal_id\":\"deal-6611223344557705\",\"opened_at\":\"2026-02-10T12:00:00Z\",\"past_expected\":false,\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"materiality_openings\":[],\"merchant\":[],\"page_built_by\":\"capsulectl 0.1.0-dev (unknown)\",\"page_producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"page_version\":\"0.1.0-dev\",\"produced_by\":[\"capsulectl-deal 0.51.0 (0000000000000000000000000000000000000000)\"],\"representations\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"b2c40d4ae0f0f3476c82e86b73d45ed86aebd47c9c09554014c1bd75809dec16\",\"kind\":\"open\",\"line\":\"Opened: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":1}],\"told\":[],\"verify_command\":\"capsulectl deal verify --bundle sa.json\"},\"type\":\"deal_report\"}",
+      "agent_input_digest": "c5e72cf4f743ff055bae116bb74bdd84901812b868385880e957551e491b7a05",
+      "record_jcs": "{\"action_id\":\"capsulectl-deal-report\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"<wall-clock-digest>\",\"developer\":\"capsulectl-deal\",\"format_version\":\"4\",\"key_id\":\"6f67ca40593a4cf9fc59d88fe3a9a37a59a949b3695c1cc21eddb6b79af753be\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"c5e72cf4f743ff055bae116bb74bdd84901812b868385880e957551e491b7a05\"}},\"operator\":\"pg6-standalone\",\"signature\":\"<wall-clock-signature>\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"<wall-clock-rfc3339>\"}",
+      "db_unchanged": true
+    },
+    "refuse_key_changed": {
+      "db_unchanged": true,
+      "err": {
+        "kind": "ErrInput",
+        "text": "this deal's last step was signed with an earlier key, so a copy made now would not verify; share it from the store that holds that key",
+        "safe": "this deal's last step was signed with an earlier key, so a copy made now would not verify; share it from the store that holds that key"
+      }
+    },
+    "refuse_missing_checkpoint": {
+      "db_unchanged": true,
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity\nnot a number",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "refuse_mldsa_identity": {
+      "db_unchanged": true,
+      "err": {
+        "kind": "ErrInput",
+        "text": "an x-deal-v0 deal's report cannot be signed with an ML-DSA record key",
+        "safe": "an x-deal-v0 deal's report cannot be signed with an ML-DSA record key"
+      }
+    },
+    "refuse_unverified_last_step": {
+      "db_unchanged": true,
+      "err": {
+        "kind": "ErrConflict",
+        "text": "the copy's last step does not verify, so no report can be bound to it",
+        "safe": "stored state conflicts with the selected target or identity: the copy's last step does not verify, so no report can be bound to it"
+      }
+    }
+  },
+  "check_produced_report": {
+    "err_tampered_standalone": {
+      "kind": "ErrConflict",
+      "text": "the copy's report does not verify against its own checkpoint, so no copy is written: evidence bundle verification failed\nthe copy's standalone report does not verify (sealed_report_unverified)",
+      "safe": "stored state conflicts with the selected target or identity: the copy's report does not verify against its own checkpoint, so no copy is written: evidence bundle verification failed\nthe copy's standalone report does not verify (sealed_report_unverified)"
+    },
+    "ok_no_standalone": {},
+    "ok_valid_standalone": {}
+  },
+  "deal_bound_checkpoint": {
+    "err_empty_log_id": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "err_empty_root": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "err_missing_cert": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "err_missing_checkpoint": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity\nnot a number",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "err_negative_mmr_size": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity\nstrconv.ParseUint: parsing \"-1\": invalid syntax",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "err_string_mmr_size": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity\nnot a number",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "ok": {
+      "jcs": "{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":7,\"root\":\"edd595121229d34af7db5dbd130f53cde01668c59756a784128659fb9c3f941d\"}",
+      "digest": "33174682763b034f6fc95151d9b6b8b0f1a414304d7a884bc059259cb8e76657"
+    }
+  },
+  "bundle_checkpoint_time": {
+    "err_bad_timestamp": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity\nparsing time \"not-a-time\" as \"2006-01-02T15:04:05.999999999Z07:00\": cannot parse \"not-a-time\" as \"2006\"",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "err_missing_checkpoint": {
+      "err": {
+        "kind": "ErrConflict",
+        "text": "stored state conflicts with the selected target or identity\nparsing time \"<nil>\" as \"2006-01-02T15:04:05.999999999Z07:00\": cannot parse \"<nil>\" as \"2006\"",
+        "safe": "stored state conflicts with the selected target or identity"
+      }
+    },
+    "ok_offset_nanos_to_utc": {
+      "jcs": "\"2026-02-10T12:00:00.123456789Z\"",
+      "digest": "6bc6e57a2f5ac681dc828026cbc55a282471faabf50988d3a039946d02d24479"
+    },
+    "ok_utc_seconds": {
+      "jcs": "\"2026-02-10T12:00:00Z\"",
+      "digest": "e45c39202039d475798eafbed36a78dbb84a87f707e402d64bfe9d3125753e7e"
+    }
+  }
+}
