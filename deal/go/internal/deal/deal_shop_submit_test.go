@@ -894,7 +894,8 @@ func TestWebShopCleanUp(t *testing.T) {
 		p.quit()
 		assert.DirExists(t, p.profile(), "the payment is open")
 		p.browse()
-		assert.Contains(t, p.settle("failed"), "close that browser")
+		// Nobody recorded what happened between the two browsers.
+		assert.Contains(t, p.settle("failed", "--no-order", "the shop has none"), "close that browser")
 		assert.DirExists(t, p.profile())
 		p.quit()
 		assert.NoDirExists(t, p.profile())
@@ -1463,23 +1464,133 @@ func TestWebShopChangedReview(t *testing.T) {
 	}
 }
 
-// The yes names the answer the person was shown last.
+// A yes holds for the very answer the person was shown. When anything in the
+// checkout has changed since, nothing is sent and the person is asked again.
 func TestWebShopYesNamesTheReview(t *testing.T) {
 	p := webSent(t, "review")
-	require.Equal(t, pageReview, p.submit()["result"])
-	p.edit(func(_ int, a map[string]any) { a["note"] = "delivery on Friday" })
-	shown := p.submit()
-	require.Equal(t, pageReview, shown["result"], "%v", shown)
-	raw, err := os.ReadFile(shown["file"].(string))
+	first := p.submit()
+	require.Equal(t, pageReview, first["result"])
+	assert.Nil(t, first["note"])
+	assert.Nil(t, p.submit()["note"], "the same answer again")
+
+	p.edit(func(_ int, a map[string]any) { a["note"] = "deliver to 2 Other Street" })
+	again := p.submit("--yes", "yes to the first")
+	require.Equal(t, pageReview, again["result"], "%v", again)
+	assert.Equal(t, 1, p.submits())
+	assert.Empty(t, p.records(reviewYesSource), "that yes is not sealed")
+	assert.Contains(t, again["note"], "something else changed")
+	assert.Contains(t, again["note"], again["file"].(string)+"; the one shown before is in "+p.root)
+	raw, err := os.ReadFile(again["file"].(string))
 	require.NoError(t, err)
-	require.Contains(t, string(raw), "delivery on Friday")
+	require.Contains(t, string(raw), "2 Other Street")
 	digest, err := wrappedDigest(raw, wrappedJCS)
 	require.NoError(t, err)
-	p.shop.Edit = nil
-	require.Equal(t, pagePlaced, p.submit("--yes", "yes")["result"])
+
+	require.Equal(t, pagePlaced, p.submit("--yes", "yes, there")["result"])
+	assert.Equal(t, 2, p.submits())
 	yes := p.records(reviewYesSource)
 	require.Len(t, yes, 1)
-	assert.Contains(t, yes[0], digest)
+	assert.Contains(t, yes[0], digest+" | yes, there")
+}
+
+// A review that could not be printed was not shown, and the change is still told.
+func TestWebShopChangedReviewStopped(t *testing.T) {
+	p := webSent(t, "review")
+	require.Equal(t, pageReview, p.submit()["result"])
+	p.edit(func(_ int, a map[string]any) { a["note"] = "deliver to 2 Other Street" })
+	stopAt(t, "review printed", 1, func() { _, _ = p.try("submit", "--check", p.check, "--yes", "yes to the first") })
+	again := p.submit("--yes", "yes to the first")
+	assert.Equal(t, pageReview, again["result"])
+	assert.Contains(t, again["note"], "something else changed")
+	assert.Equal(t, 1, p.submits())
+}
+
+// refusedFailed is `deal settle --status failed` as it is refused.
+func (p *pagePurchase) refusedFailed(extra ...string) string {
+	p.t.Helper()
+	out, err := invoke(p.t, "", append([]string{"--profile", "deal", "deal", "settle", "--deal", p.dealID, "--check", p.check, "--status", "failed", "--rail", "simulated",
+		"--out", filepath.Join(p.t.TempDir(), "leg.json")}, extra...)...)
+	require.Error(p.t, err, "%s", out)
+	assert.True(p.t, p.open(), "the payment stays open")
+	return err.Error()
+}
+
+// A payment whose order the shop has is never closed as failed, whether the
+// answer that showed the order was kept or not, and whatever is said.
+func TestWebShopPlacedIsNotFailed(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		change func(p *pagePurchase)
+		result string
+	}{
+		{"placed", func(*pagePurchase) {}, pagePlaced},
+		{"another total", func(p *pagePurchase) {
+			p.edit(func(submits int, a map[string]any) {
+				if submits > 0 {
+					a["totals"] = []any{map[string]any{"type": "total", "amount": 1}}
+				}
+			})
+		}, shopDifferent},
+		{"not kept", func(p *pagePurchase) {
+			p.edit(func(submits int, a map[string]any) {
+				if submits > 0 {
+					a["payment"] = map[string]any{"instruments": []any{map[string]any{"id": "x"}}}
+				}
+			})
+		}, pagePlaced},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := webSent(t, "")
+			tc.change(p)
+			require.Equal(t, tc.result, p.submit()["result"])
+			assert.Contains(t, p.refusedFailed(), "the shop has an order")
+			assert.Contains(t, p.refusedFailed("--no-order", "there is none"), "the shop has an order")
+			assert.Empty(t, p.records(noOrderSource))
+		})
+	}
+}
+
+// A payment whose order is not known is closed as failed only on the person's
+// word, and the record says so.
+func TestWebShopUnknownIsFailedOnTheWord(t *testing.T) {
+	const word = "I looked at the shop, it has no order"
+	for name, stop := range map[string]func(p *pagePurchase){
+		"an answer that was lost": func(p *pagePurchase) {
+			stopAt(p.t, "order state written", 1, func() { _, _ = p.try("submit", "--check", p.check) })
+		},
+		"another program's submit": func(p *pagePurchase) {
+			p.edit(func(_ int, a map[string]any) { a["status"] = "complete_in_progress"; delete(a, "order") })
+			p.other()
+			require.Equal(p.t, shopUnknown, p.submit()["result"])
+		},
+		"a folder's state that cannot be read": func(p *pagePurchase) {
+			require.NoError(p.t, os.WriteFile(filepath.Join(p.root, shopPageFile), []byte("{"), 0o600))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := webSent(t, "")
+			stop(p)
+			assert.Contains(t, p.refusedFailed(), "it is not known whether the shop has an order")
+			assert.Contains(t, p.refusedFailed("--no-order", " "), "the person's own words")
+			assert.Empty(t, p.records(noOrderSource))
+			p.settle("failed", "--no-order", word)
+			assert.False(t, p.open())
+			said := p.records(noOrderSource)
+			require.Len(t, said, 1)
+			assert.Regexp(t, `^the person's word that the shop has no order, on which the payment for the check of step [1-9]\d* is closed as failed \| `+word+`$`, said[0])
+			tickCovering(t)
+			assert.Contains(t, dealRun(t, "report", "--deal", p.dealID)["confirmation"].(map[string]any)["lines"], noOrderLine)
+		})
+	}
+}
+
+// Where the shop showed that it has no order, no word is needed.
+func TestWebShopNotOrderedIsFailed(t *testing.T) {
+	p := webSent(t, "review")
+	require.Equal(t, pageReview, p.submit()["result"])
+	p.settle("failed")
+	assert.False(t, p.open())
+	assert.Empty(t, p.records(noOrderSource))
 }
 
 // What happens in the browser while the state is written still stops the call,

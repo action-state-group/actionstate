@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -279,7 +280,7 @@ func TestShopOrderResults(t *testing.T) {
 		"too large":     {refuse(200, strings.Repeat("x", maxWrappedObject+1)), shopUnknown},
 	} {
 		t.Run(name, func(t *testing.T) {
-			w, hold, _, check := shopSent(t)
+			w, hold, dealID, check := shopSent(t)
 			c.set(w)
 			first := []string{askCart, askOrder}
 			again := []string{}
@@ -294,6 +295,23 @@ func TestShopOrderResults(t *testing.T) {
 			before = len(w.requests)
 			assert.Equal(t, c.want, ordered(t, hold, check)["result"])
 			assert.Equal(t, again, w.since(before))
+
+			// The payment is not closed as failed while the shop has an order, and
+			// one that is not known only on the person's word.
+			failed := []string{"settle", "--deal", dealID, "--check", check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json")}
+			word := append(slices.Clone(failed), "--no-order", "the shop has none")
+			switch {
+			case c.want == shopRefused:
+				dealRun(t, failed...)
+			case c.want == shopUnknown && got["order_number"] == nil:
+				assert.Contains(t, got["next"], "--no-order")
+				assert.Contains(t, v1Err(t, failed...), "it is not known whether the shop has an order")
+				dealRun(t, word...)
+			default:
+				assert.NotContains(t, got["next"], "--no-order")
+				assert.Contains(t, v1Err(t, failed...), "the shop has an order")
+				assert.Contains(t, v1Err(t, word...), "the shop has an order")
+			}
 		})
 	}
 }

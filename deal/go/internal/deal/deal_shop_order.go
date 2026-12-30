@@ -466,6 +466,31 @@ func (b *shopBuy) run(ctx context.Context) (*shopOutcome, error) {
 	return b.follow(ctx, placed)
 }
 
+// storeOrder is what the kept answer to the order request says of the order.
+func (h *shopHold) storeOrder(n int) orderKnown {
+	placed, err := h.readAnswer(n)
+	if err != nil || placed.Method != "POST" || placed.Address != h.Origin+wooCheckout {
+		return orderUnknown
+	}
+	doc, err := readWoo(placed)
+	switch {
+	case err != nil:
+		return orderUnknown
+	case doc.refused(placed.Status):
+		return orderNone
+	case placed.Status/100 == 2 && doc.OrderID != 0 && doc.OrderKey != "":
+		return orderExists
+	}
+	return orderUnknown
+}
+
+// refused is one of the only refusals that come before the shop could have made
+// an order.
+func (d *wooDoc) refused(status int) bool {
+	return status == 409 && d.Code == "woocommerce_rest_checkout_total_mismatch" ||
+		status == 400 && (d.Code == "rest_missing_callback_param" || d.Code == "rest_invalid_param")
+}
+
 // follow reads the order back and compares it: what became of the payment, and
 // whether the order is the one approved.
 func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (*shopOutcome, error) {
@@ -473,9 +498,7 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (*shopOutcome,
 	if err != nil {
 		return b.result(shopUnknown, "", nil), nil
 	}
-	// The only refusals that come before the shop could have made an order.
-	if placed.Status == 409 && doc.Code == "woocommerce_rest_checkout_total_mismatch" ||
-		placed.Status == 400 && (doc.Code == "rest_missing_callback_param" || doc.Code == "rest_invalid_param") {
+	if doc.refused(placed.Status) {
 		return b.result(shopRefused, "", nil), nil
 	}
 	if placed.Status/100 != 2 || doc.OrderID == 0 || doc.OrderKey == "" {
@@ -589,5 +612,8 @@ func (b *shopBuy) result(result, number string, parts []shopPart) *shopOutcome {
 		shopUnknown:    "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. This command can be run again: it sends no second order",
 		shopNotOrdered: "the cart is not what was approved, and no order was sent. Tell the person which part. Run " + failed,
 	}[result]
+	if result == shopUnknown && number == "" { // with a number the shop has named an order
+		next += ". " + noOrderNext
+	}
 	return &shopOutcome{Result: result, DealID: b.h.Deal, Hold: b.h.id, TestShop: true, Check: b.check, Scope: shopScope, Next: next, OrderNumber: number, Compared: parts}
 }
