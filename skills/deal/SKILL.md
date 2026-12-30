@@ -483,7 +483,7 @@ would win, whether to dispute, or what the bank will accept.
 
 Some of what it asks for, you record with these. Show the user a claim, a
 cancellation, an answer to one or a return before you run it; record what was
-counted or received, then tell them:
+counted or received, then tell them (whether a returned item was used is theirs to say: ask first):
 
 ```sh
 capsulectl --profile deal deal statement --deal ID --statement ROW=not_met --reached-by email --out claim.json

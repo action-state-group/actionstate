@@ -107,8 +107,9 @@ pack that they approve (the retail or the business rules, after any approver key
 their own is set up above,
 [Purchase](purchase.md#purchase), step 1), ask for that approval now, with the
 card and commands of that step, not inside the first purchase. It stands for
-every later order; ask again only when they withdraw it or the rules or the
-words they approved change.
+every later order; ask again only when `deal pack approve --show-card` shows
+no standing `approval` (they withdrew it, or the rules, the words or their key
+changed).
 
 **A held payment that needs a signature.** When a held send says it needs the
 person's signed approval, a yes in chat doesn't count. Only if they want to go
