@@ -344,8 +344,8 @@ func checkWrappedNote(s *dealSession, events []sealedEvent) error {
 // checkEvidenceNote holds an evidence note, and the object it may hold, to the
 // deal it is sealed on: for `deal note` and `deal shop` alike.
 func checkEvidenceNote(s *dealSession, events []sealedEvent, ev *dealEvent) error {
-	if ev.Evidence.Source == shopCompareSource {
-		return cli.InputError("source " + shopCompareSource + " is sealed only by deal shop order")
+	if src := ev.Evidence.Source; src == shopCompareSource || src == reviewYesSource {
+		return cli.InputError("source " + src + " is sealed only by deal shop")
 	}
 	if err := evidenceAgainst(events, ev); err != nil || ev.Evidence.Wrapped == nil {
 		return err

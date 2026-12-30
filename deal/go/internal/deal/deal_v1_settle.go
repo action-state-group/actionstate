@@ -815,6 +815,7 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 			return err
 		}
 	}
+	s.cleanShopBrowser(ctx, in.dealID, c.ErrOrStderr()) // the payment is closed: what fails here is only said
 	result := map[string]any{"deal_id": in.dealID, "record": xdealv1.TypeSettle, "leg": xdealv1.LegPayer, "status": in.status, "digest": res.Digest, "seq": res.Seq}
 	if !res.Again {
 		actResult(result, res.Gate, res.Authorization)

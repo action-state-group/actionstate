@@ -463,7 +463,7 @@ func TestShopGoMarkNotSynced(t *testing.T) {
 // The comparison's source is this tool's own: no note made by hand carries it.
 func TestShopCompareSourceReserved(t *testing.T) {
 	_, _, dealID, _ := shopChecked(t)
-	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the order","source":"order_compare"}`)), "sealed only by deal shop order")
+	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the order","source":"order_compare"}`)), "sealed only by deal shop")
 }
 
 // An order number that repeats the order's key is not printed.
