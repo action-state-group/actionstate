@@ -435,7 +435,7 @@ fn check_record(r: &Record) -> Result<(), Error> {
             if t == TYPE_APPROVAL_NOTICE
                 && (b.refs.is_some() || b.marks.is_some() || b.counterparty.is_some())
             {
-                return Err(bad("an approval notice carries no refs, marks or counterparty fingerprint: it cites only what its body names".into()));
+                return Err(bad("an approval statement carries no refs, marks or counterparty fingerprint: it cites only what its body names".into()));
             }
             if let Some(ag) = r.agree() {
                 if b.refs.is_some() || b.marks.is_some() || b.counterparty.is_some() {

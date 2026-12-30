@@ -189,7 +189,7 @@ pub fn verify_sent(pair: &[u8], offer: Option<&OfferContext>) -> Result<Sent, Er
             .is_some_and(|a| a.kind == KIND_DECLINE || a.kind == KIND_CANCELLATION);
     if !sendable {
         return Err(bad(format!(
-            "a {} is not sent whole: only an offer, a message, a decline, a cancellation or an approval notice is",
+            "a {} is not sent whole: only an offer, a message, a decline, a cancellation or an approval statement is",
             r.block.record_type
         )));
     }

@@ -371,7 +371,7 @@ def verify_sent(raw: bytes, offer: OfferContext | None = None) -> Sent:
     is_agree = r.record_type == TYPE_AGREE
     kind = r.body["kind"] if is_agree else ""
     if not (r.record_type == TYPE_PROPOSE or is_message or is_notice or (is_agree and kind in (KIND_DECLINE, KIND_CANCELLATION))):
-        raise _err(STAGE_SENT, f"a {r.record_type} is not sent whole: only an offer, a message, a decline, a cancellation or an approval notice is")
+        raise _err(STAGE_SENT, f"a {r.record_type} is not sent whole: only an offer, a message, a decline, a cancellation or an approval statement is")
     out = Sent(r, d, capsule_id, key_id, signatures)
     if offer is None or not is_agree:
         return out

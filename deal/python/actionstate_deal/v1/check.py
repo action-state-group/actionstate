@@ -428,7 +428,7 @@ def _check_record(r: Record) -> None:
             raise _err(STAGE_RECORD, "a sent message carries no refs, marks or counterparty fingerprint: it cites "
                                      "only previous and seen")
         if t == TYPE_APPROVAL_NOTICE and any(b[m] is not None for m in ("refs", "marks", "counterparty")):
-            raise _err(STAGE_RECORD, "an approval notice carries no refs, marks or counterparty fingerprint: it cites "
+            raise _err(STAGE_RECORD, "an approval statement carries no refs, marks or counterparty fingerprint: it cites "
                                      "only what its body names")
         if t == TYPE_PROPOSE and b["refs"] is not None:
             raise _err(STAGE_RECORD, "an offer, sent whole, carries no refs: it cites only through counter_to")
