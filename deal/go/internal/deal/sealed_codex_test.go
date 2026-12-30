@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -70,9 +69,7 @@ func TestARefundObservedTwiceIsCountedOnce(t *testing.T) {
 	}
 	first := dealRun(t, refund("71")...)["digest"].(string)
 	// Observed a minute later, so the two observations differ.
-	before := cli.Clock()
-	cli.Clock = func() time.Time { return before.Add(time.Minute) }
-	t.Cleanup(func() { cli.Clock = func() time.Time { return before } })
+	laterClock(t, time.Minute)
 	replaced := dealRun(t, refund("71", "--supersedes", first)...)["digest"].(string)
 	execStore(t, `INSERT INTO deal_v1_events (deal_id, n, kind, local, record_digest, payload, record_type)
 		SELECT e.deal_id, l.n+1, 'act', json_set(e.local,'$.n',l.n+1,'$.prev',l.record_digest), ?, NULL, e.record_type
