@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -579,6 +580,20 @@ func (p *ReceiveProfile) Admit(ctx context.Context, r evidencebook.ReceivedRecor
 		return false, err
 	}
 	if strings.HasPrefix(r.LogID, SentLogPrefix) {
+		if n, ok := bodyOf[ApprovalNoticeBody](rec.Body); ok {
+			// From the buyer our agreement names, about the agreement of
+			// theirs that we hold.
+			a, held := o.agreement(rec.Block.DealID)
+			if !held || a.Role != RoleSeller || a.CounterpartyKey.V == nil || *a.CounterpartyKey.V != r.SenderKey {
+				return false, nil
+			}
+			records, err := p.Shelf.HeldByDeal(ctx, rec.Block.DealID)
+			if err != nil {
+				return false, err
+			}
+			_, theirs, found := heldAgreement(records, r.SenderKey, func(b BookRead) bool { return RefTo(b.Digest) == n.Agreement })
+			return found && theirs.Offer == a.Offer && theirs.Role != a.Role, nil
+		}
 		ag, isAgree := asAgree(rec.Body)
 		if !isAgree {
 			return false, nil
@@ -936,4 +951,246 @@ func proofCovers(ctx context.Context, shelf *evidencebook.Shelf, sender, logID, 
 		}
 	}
 	return false, nil
+}
+
+// heldAgreement is the agreement the holder received from senderKey that
+// match picks: the first record of one of their books.
+func heldAgreement(held []evidencebook.HeldRecord, senderKey string, match func(BookRead) bool) (BookRead, AgreeBody, bool) {
+	for _, h := range held {
+		if h.SenderKey != senderKey || h.Position != 1 {
+			continue
+		}
+		b, err := VerifyBook(h.Record)
+		if err != nil || !match(b) {
+			continue
+		}
+		if ag, ok := asAgree(b.Record.Body); ok && ag.Kind == KindAgreement {
+			return b, ag, true
+		}
+	}
+	return BookRead{}, AgreeBody{}, false
+}
+
+// What a notice's payment line says (PROFILE.md section 5).
+const (
+	NoticeNoPayment       = "no_payment"
+	NoticePaymentFailed   = "payment_failed"
+	NoticePaymentReversed = "payment_reversed"
+	NoticePaymentRecorded = "payment_recorded"
+	NoticeUnmatched       = "unmatched"
+	NoticeTwoPayments     = "two_payments"
+	// A payment record is held and the payment check did not run.
+	NoticeNotRead = "not_read"
+)
+
+// What is said of a person's signature beside a notice. No reader here
+// verifies one, so none passes.
+const (
+	SignatureNone       = "none"
+	SignatureNotChecked = "not_checked"
+)
+
+// NoticePayment is a buyer's payment record as a notice is matched to it: the
+// check it names, the amount and status its settlement member gives, and
+// whether it is a refund or a remedy.
+type NoticePayment struct {
+	Check      Ref    `json:"check"`
+	Value      string `json:"value"`
+	AssetCode  string `json:"assetCode"`
+	AssetScale int    `json:"assetScale"`
+	Status     string `json:"status"`
+	Refund     bool   `json:"refund"`
+}
+
+// MatchNotice matches a notice to the buyer's payment records that the
+// payment check reads: exactly one naming the notice's check, with its amount
+// and currency. A refund or a remedy never matches.
+func MatchNotice(n ApprovalNoticeBody, payments []NoticePayment) string {
+	var named []NoticePayment
+	for _, p := range payments {
+		if !p.Refund && p.Check == n.Check {
+			named = append(named, p)
+		}
+	}
+	switch {
+	case len(named) == 0:
+		return NoticeNoPayment
+	case len(named) > 1:
+		return NoticeTwoPayments
+	}
+	p := named[0]
+	scale, ok := dealprofile.AssetScale(n.Currency)
+	if !ok || p.AssetCode != n.Currency || p.AssetScale != scale || p.Value != strconv.FormatInt(n.AmountMinor, 10) {
+		return NoticeUnmatched
+	}
+	switch p.Status {
+	case "failed":
+		return NoticePaymentFailed
+	case "reversed":
+		return NoticePaymentReversed
+	}
+	return NoticePaymentRecorded
+}
+
+// NoticeRead is a held approval notice read against the records held with it.
+type NoticeRead struct {
+	Notice             ApprovalNoticeBody
+	Digest             string
+	Payment, Signature string
+	// Differs says another, different notice names the same check.
+	Differs bool
+}
+
+// ReadApprovalNotices reads the notices held from the buyer about the buyer's
+// agreement this deal counts. The buyer's book is the one
+// the report reads (ChooseCounterpartyLog over ownSeen, the holder's records'
+// seen), and only its counted records are read. Which payments count is the
+// payment check's: checks are its results as the report has them. ok is false
+// when no agreement of the buyer is counted yet.
+func ReadApprovalNotices(ctx context.Context, shelf *evidencebook.Shelf, dealID, buyerKey string, ownSeen []string, checks map[string]PaymentResult) (notices []NoticeRead, ok bool, err error) {
+	held, err := shelf.HeldByDeal(ctx, dealID)
+	if err != nil {
+		return nil, false, err
+	}
+	logID := ChooseCounterpartyLog(held, buyerKey, ownSeen).Log
+	if logID == "" {
+		return nil, false, nil
+	}
+	// The counted records as the report reads them, the branch the holder
+	// names included when the buyer's book forked at its first record.
+	theirs, prefix, err := countedWith(ctx, shelf, held, buyerKey, logID)
+	if err != nil {
+		return nil, false, err
+	}
+	if prefix.ForkAt == 1 && len(theirs) == 0 {
+		own := make([]ownRecord, len(ownSeen))
+		for i, id := range ownSeen {
+			own[i].rec.Record.Block.Seen = Some(id)
+		}
+		theirs = namedBranch(held, buyerKey, logID, own)
+	}
+	if len(theirs) == 0 {
+		return nil, false, nil
+	}
+	book, err := VerifyBook(theirs[0].pair)
+	if err != nil {
+		return nil, false, err
+	}
+	if ag, isAgree := asAgree(book.Record.Body); !isAgree || ag.Kind != KindAgreement {
+		return nil, false, nil
+	}
+	agreement := RefTo(book.Digest)
+	counted := make([][]byte, len(theirs))
+	for i, t := range theirs {
+		counted[i] = t.pair
+	}
+	payments, unread, ran, err := noticePayments(counted, agreement, checks)
+	if err != nil {
+		return nil, false, err
+	}
+	var out []NoticeRead
+	seen := map[string]bool{}
+	for _, h := range held {
+		if h.SenderKey != buyerKey || !strings.HasPrefix(h.LogID, SentLogPrefix) {
+			continue
+		}
+		s, err := VerifySent(h.Record, nil)
+		if err != nil || seen[s.Digest] {
+			continue
+		}
+		n, ok := bodyOf[ApprovalNoticeBody](s.Record.Body)
+		if !ok || n.Agreement != agreement {
+			continue
+		}
+		seen[s.Digest] = true
+		out = append(out, NoticeRead{Notice: *n, Digest: s.Digest, Payment: MatchNotice(*n, payments), Signature: signatureOf(s)})
+		// A record of this payment may be held that the check does not read.
+		if last := &out[len(out)-1]; last.Payment == NoticeNoPayment && slices.Contains(unread, n.Check) {
+			last.Payment = NoticeNotRead
+			if ran {
+				last.Payment = NoticeUnmatched
+			}
+		}
+	}
+	for i := range out {
+		for j := range out {
+			if i != j && out[i].Notice.Check == out[j].Notice.Check {
+				out[i].Differs = true
+			}
+		}
+	}
+	return out, true, nil
+}
+
+// noticePayments are, of the buyer's counted records under agreement, the
+// payments the payment check read, and the checks named by payer legs it did
+// not read (a refund or a remedy aside). ran is false when the check read no leg of this deal: it did not
+// run, or the terms have more than one payment.
+func noticePayments(counted [][]byte, agreement Ref, checks map[string]PaymentResult) (read []NoticePayment, unread []Ref, ran bool, err error) {
+	reads := map[string]bool{}
+	for _, c := range checks {
+		if c.Reason == ReasonSeveralPayments || len(c.CheckedOver) == 0 {
+			continue
+		}
+		ran = true
+		for _, d := range c.CheckedOver {
+			reads[d] = true
+		}
+	}
+	for _, raw := range counted {
+		b, err := VerifyBook(raw)
+		if err != nil {
+			return nil, nil, false, err
+		}
+		body, ok := bodyOf[SettleBody](b.Record.Body)
+		if !ok || body.Leg != LegPayer || body.Check == nil || b.Record.Block.AgreementRef == nil || *b.Record.Block.AgreementRef != agreement {
+			continue
+		}
+		if !reads[b.Digest] {
+			if body.Reverses == nil && body.RemedyFor == nil {
+				unread = append(unread, *body.Check)
+			}
+			continue
+		}
+		var pair struct {
+			Record map[string]json.RawMessage `json:"record"`
+		}
+		if err := json.Unmarshal(raw, &pair); err != nil {
+			return nil, nil, false, err
+		}
+		var member struct {
+			Amount struct {
+				Value      string `json:"value"`
+				AssetCode  string `json:"assetCode"`
+				AssetScale int    `json:"assetScale"`
+			} `json:"amount"`
+			Status string `json:"status"`
+		}
+		if err := json.Unmarshal(pair.Record[SettlementMember], &member); err != nil {
+			return nil, nil, false, err
+		}
+		read = append(read, NoticePayment{Check: *body.Check, Value: member.Amount.Value, AssetCode: member.Amount.AssetCode,
+			AssetScale: member.Amount.AssetScale, Status: member.Status, Refund: body.Reverses != nil || body.RemedyFor != nil})
+	}
+	return read, unread, ran, nil
+}
+
+// signatureOf says whether a person signature came that names the notice's
+// record digest. A member that is no list of them names none.
+func signatureOf(s Sent) string {
+	if s.PersonSignatures == nil {
+		return SignatureNone
+	}
+	var entries []struct {
+		RecordDigest string `json:"record_digest"`
+	}
+	if json.Unmarshal(s.PersonSignatures, &entries) != nil {
+		return SignatureNone
+	}
+	for _, e := range entries {
+		if e.RecordDigest == s.Digest {
+			return SignatureNotChecked
+		}
+	}
+	return SignatureNone
 }

@@ -23,9 +23,10 @@ import (
 func dealReceiveCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "receive FILE",
-		Short: "Take a file the other side sent: an offer, a decline, a cancellation, an agreement or a record, with its stamp proof",
+		Short: "Take a file the other side sent: an offer, a decline, a cancellation, an agreement, a record or an approval statement, with its stamp proof",
 		Long: `Take a file the other side sent and keep it in your deal store. FILE holds one
-of: an offer, a decline or a cancellation (what 'deal offer' wrote), a deal-book
+of: an offer, a decline or a cancellation (what 'deal offer' wrote), the buyer's
+statement about the person's approval of a payment, a deal-book
 record such as an agreement, or a push {record, stamp_proof} (what 'deal agree'
 writes for the acceptor), or a stamp proof alone, or an adjudicator's signed
 refusal of a dispute (kept beside the deal, not sealed), or the other side's copy
@@ -423,6 +424,20 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 		if d != nil && d.CounterpartyAgreement == "" && d.CounterpartyKey == info.book.KeyID {
 			return cli.InputError(theirAgreementMissing)
 		}
+	}
+	// A refused approval statement says so, with why: nothing of it is kept, so
+	// no page can say it later. One that names an agreement not yet here waits
+	// for that file.
+	if errors.Is(rerr, evidencebook.ErrRefused) && info != nil && info.sent != nil && info.kind == xdealv1.TypeApprovalNotice {
+		reason := rerr.Error()
+		d, err := s.v1DealOf(ctx, info.dealID)
+		if err != nil {
+			return errors.Join(rerr, err)
+		}
+		if d != nil && d.CounterpartyAgreement == "" && d.CounterpartyKey == info.sent.KeyID {
+			reason = strings.TrimPrefix(theirAgreementMissing, "not kept: ")
+		}
+		return cli.InputError("A statement about the person's approval came in and was refused: " + reason + ".")
 	}
 	if rerr != nil {
 		out["refused"] = rerr.Error()

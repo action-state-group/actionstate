@@ -1,0 +1,427 @@
+[
+ {
+  "name": "approved within the limit",
+  "valid": true,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_within_limit"
+   }
+  }
+ },
+ {
+  "name": "allowed within the limit",
+  "valid": true,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "allowed_within_limit"
+   }
+  }
+ },
+ {
+  "name": "approved or allowed",
+  "valid": true,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_or_allowed"
+   }
+  }
+ },
+ {
+  "name": "another word for says",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved"
+   }
+  }
+ },
+ {
+  "name": "the limit is disclosed",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_within_limit",
+    "limit_minor": 10000
+   }
+  }
+ },
+ {
+  "name": "no check",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_within_limit"
+   }
+  }
+ },
+ {
+  "name": "no approval",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_within_limit"
+   }
+  }
+ },
+ {
+  "name": "no agreement",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_within_limit"
+   }
+  }
+ },
+ {
+  "name": "a negative amount",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": -1,
+    "currency": "USD",
+    "says": "approved_within_limit"
+   }
+  }
+ },
+ {
+  "name": "a currency that is no code",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "usd",
+    "says": "approved_within_limit"
+   }
+  }
+ },
+ {
+  "name": "no deal id",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z"
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_within_limit"
+   }
+  }
+ },
+ {
+  "name": "another record cited",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z",
+    "refs": [
+     {
+      "relationship": "checks",
+      "ref": {
+       "type": "deal-record",
+       "digest_alg": "SHA-256",
+       "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+     }
+    ]
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_within_limit"
+   }
+  }
+ },
+ {
+  "name": "a place in a book",
+  "valid": false,
+  "record": {
+   "x-deal-v1": {
+    "profile": "x-deal-v1",
+    "canonicalization": "jcs",
+    "deal_id": "deal-0123456789abcdef",
+    "record_type": "approval_notice",
+    "at": "2026-11-01T10:10:00Z",
+    "seq": 2
+   },
+   "body": {
+    "agreement": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "check": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "approval": {
+     "type": "deal-record",
+     "digest_alg": "SHA-256",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "amount_minor": 6000,
+    "currency": "USD",
+    "says": "approved_within_limit"
+   }
+  }
+ }
+]

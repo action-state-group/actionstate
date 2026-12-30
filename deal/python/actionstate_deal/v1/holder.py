@@ -20,10 +20,10 @@ from typing import Any
 
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.errors import DeletedError, NotFoundError, UnavailableError
-from .check import Record, decode, digest, encode
+from .check import Record, decode, digest, encode, ref_to
 from .names import (
     KIND_AGREEMENT, KIND_CANCELLATION, KIND_DECLINE, LEG_PAYER, PROFILE, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE,
-    TYPE_CHALLENGE_DECISION, TYPE_RULING, TYPE_SETTLE,
+    TYPE_CHALLENGE_DECISION, TYPE_RULING, TYPE_SETTLE, ROLE_SELLER, TYPE_APPROVAL_NOTICE,
 )
 from .rawjson import GoJSONError, string_member, string_value, unmarshal_map
 from .sent import SENT_LOG_PREFIX, STAGE_BOOK, BookRead, Sent, book_pair, verify_book, verify_sent
@@ -306,6 +306,8 @@ class ReceiveProfile:
         rec = held
         o = self._ours()
         if r.log_id.startswith(SENT_LOG_PREFIX):
+            if rec.record_type == TYPE_APPROVAL_NOTICE:
+                return self._admit_notice(o, rec, r.sender_key)
             if rec.record_type != TYPE_AGREE:
                 return False
             ag = rec.body
@@ -344,6 +346,26 @@ class ReceiveProfile:
             return _counterparty_key(a) == r.sender_key and gag["offer"]["digest"] == a["offer"]["digest"]
         found = o.offer_by_digest(gag["offer"]["digest"])
         return found is not None and found[1].block["deal_id"] == r.deal_id and _to(found[0]) == r.sender_key
+
+    def _admit_notice(self, o: Any, rec: Any, sender_key: str) -> bool:
+        """A notice from the buyer our agreement names, about the agreement of
+        theirs that we hold."""
+        a = o.agreement(rec.block["deal_id"])
+        if a is None or a["role"] != ROLE_SELLER or _counterparty_key(a) != sender_key:
+            return False
+        for h in self.shelf.held_by_deal(rec.block["deal_id"]):
+            if h.received.sender_key != sender_key or h.received.position != 1:
+                continue
+            try:
+                b = verify_book(h.record)
+            except (ValueError, StageError):
+                continue
+            theirs = b.record.body
+            if (ref_to(b.digest) == rec.body["agreement"] and b.record.record_type == TYPE_AGREE
+                    and theirs["kind"] == KIND_AGREEMENT and theirs["offer"] == a["offer"]
+                    and theirs["role"] != a["role"]):
+                return True
+        return False
 
     def answered(self, offer: Any) -> bool:
         """Whether the holder answered a stored offer (Go ``Answered``): an

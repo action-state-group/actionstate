@@ -72,12 +72,17 @@ func RecordTypes() []string { return append([]string(nil), recordTypes...) }
 // is not the journal's message note (TypeMessage), which is never sent.
 const TypeSentMessage = "sent_message"
 
+// TypeApprovalNotice is the buyer's statement to the seller about the
+// person's approval of one payment, sent whole (#4283).
+const TypeApprovalNotice = "approval_notice"
+
 var recordTypes = []string{
 	TypePropose, TypeAgree, TypePerform, TypeSettle, TypeStatement, TypeDispute, TypeRuling, TypeAsk, TypeAnswer, TypeAdmit,
 	TypeChallengeDecision,
 	TypeIntent, TypeCheck, TypeVerdict, TypeApproval, TypeRulesVerdict,
 	TypeMessage, TypeClaim, TypeEvidence, TypeDetailChange, TypeAgentMove, TypeDisclosure, TypeSale, TypeThread,
 	TypeThreadOpened, TypeSaleUnpost, TypeCounterpartyProfile, TypeSentMessage, TypeDisclosureYes,
+	TypeApprovalNotice,
 }
 
 // Kinds of an agree body (§3.3, §3.5).
@@ -124,4 +129,14 @@ const (
 const (
 	ForumAutoTwin = "auto:twin"
 	ForumAutoRef  = "auto:ref"
+)
+
+// What an approval notice says (PROFILE.md section 5). None names the limit.
+const (
+	// The person answered the payment's card, and the limit covers it.
+	SaysApprovedWithinLimit = "approved_within_limit"
+	// The approval rests on permission given before, and the limit covers it.
+	SaysAllowedWithinLimit = "allowed_within_limit"
+	// The limit does not cover it, or nothing says that it does.
+	SaysApprovedOrAllowed = "approved_or_allowed"
 )

@@ -433,6 +433,11 @@ fn check_record(r: &Record) -> Result<(), Error> {
             {
                 return Err(bad("a sent message carries no refs, marks or counterparty fingerprint: it cites only previous and seen".into()));
             }
+            if t == TYPE_APPROVAL_NOTICE
+                && (b.refs.is_some() || b.marks.is_some() || b.counterparty.is_some())
+            {
+                return Err(bad("an approval statement carries no refs, marks or counterparty fingerprint: it cites only what its body names".into()));
+            }
             if let Some(ag) = r.agree() {
                 if b.refs.is_some() || b.marks.is_some() || b.counterparty.is_some() {
                     return Err(bad(format!("a {} carries no refs, marks or counterparty fingerprint: it names nothing beyond the offer it answers", ag.kind)));

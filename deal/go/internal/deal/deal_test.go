@@ -2,7 +2,9 @@ package deal
 
 import (
 	"encoding/json"
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +16,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -793,4 +796,101 @@ func TestADifferenceSealedWithTheKeyReadsInWords(t *testing.T) {
 		assert.Equal(t, want, inWords(dealDifference{Field: "conditions.promo_code", Text: said}))
 	}
 	assert.Equal(t, "a_b", inWords(dealDifference{Field: "item", Text: "a_b"}))
+}
+
+// buyerNotice is the file of an approval statement about the buyer's agreement,
+// sealed by the selected profile. No command writes one yet (#4283).
+func buyerNotice(t *testing.T, dealID, buyerAgreement, says string) string {
+	t.Helper()
+	read, err := xdealv1.VerifyBook(readPush(t, buyerAgreement).Record)
+	require.NoError(t, err)
+	agreement, err := xdealv1.Digest(read.Record)
+	require.NoError(t, err)
+	rec := xdealv1.Record{
+		Block: xdealv1.Block{Profile: xdealv1.Profile, Canonicalization: xdealv1.Canonicalization, RecordType: xdealv1.TypeApprovalNotice, DealID: dealID, At: v1Now()},
+		Body: &xdealv1.ApprovalNoticeBody{Agreement: xdealv1.RefTo(agreement), Check: xdealv1.RefTo(strings.Repeat("c", 64)),
+			Approval: xdealv1.RefTo(strings.Repeat("d", 64)), AmountMinor: 900, Currency: "USD", Says: says},
+	}
+	require.NoError(t, xdealv1.Check(rec))
+	payload, _, err := xdealv1.Encode(rec)
+	require.NoError(t, err)
+	var pair []byte
+	withSession(t, func(s *dealSession) {
+		_, sent, err := s.shelf.SealSent(t.Context(), evidencebook.Entry{RecordType: "deal_step", EpistemicType: evidencebook.ProducerClaim, Payloads: [][]byte{payload}}, dealID+xdealv1.SentSuffix)
+		require.NoError(t, err)
+		pair, err = xdealv1.Pair(sent.Capsule, sent.Envelope, sent.Payload)
+		require.NoError(t, err)
+	})
+	path := filepath.Join(t.TempDir(), "notice.json")
+	require.NoError(t, os.WriteFile(path, pair, 0o600))
+	return path
+}
+
+// The seller's page says whose word the person's approval is, or that nothing
+// was sent about it, and a notice changes nothing of the deal (#4283).
+func TestTheSellerKeepsAnApprovalNotice(t *testing.T) {
+	usePluginVerify(t)
+	h := newHandshakeV1(t)
+	h.buyer.act(t)
+	dealRun(t, "receive", h.sellerAgree)
+	buyerAgree := filepath.Join(t.TempDir(), "buyer-agreement.json")
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", buyerAgree)
+	notice := buyerNotice(t, h.dealID, buyerAgree, xdealv1.SaysApprovedWithinLimit)
+	others := []string{buyerNotice(t, h.dealID, buyerAgree, xdealv1.SaysAllowedWithinLimit),
+		buyerNotice(t, h.dealID, buyerAgree, xdealv1.SaysApprovedOrAllowed)}
+
+	out, err := invoke(t, "", "--profile", "deal", "verify", "--capsule", notice)
+	require.NoError(t, err)
+	var verified map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &verified))
+	assert.Equal(t, "approval statement", verified["sent"], "%v", verified)
+	withSession(t, func(s *dealSession) {
+		store, err := s.dealStore(t.Context())
+		require.NoError(t, err)
+		_, err = store.SealJournal(t.Context(), h.dealID, dealapi.JournalStep{Kind: xdealv1.TypeApprovalNotice, Build: func(dealapi.StepFacts) (dealapi.StepParts, error) {
+			return dealapi.StepParts{Record: &dealapi.JournalRecord{RecordType: xdealv1.TypeApprovalNotice, Body: map[string]any{
+				"agreement": xdealv1.RefTo(strings.Repeat("a", 64)), "check": xdealv1.RefTo(strings.Repeat("c", 64)), "approval": xdealv1.RefTo(strings.Repeat("d", 64)),
+				"amount_minor": 900, "currency": "USD", "says": xdealv1.SaysApprovedOrAllowed}}}, nil
+		}})
+		assert.ErrorContains(t, err, "not written by this release")
+	})
+
+	h.seller.act(t)
+	refused := v1Err(t, "receive", notice)
+	assert.Contains(t, refused, "A statement about the person's approval came in and was refused: their agreement")
+	dealRun(t, "receive", buyerAgree)
+	page := func() string {
+		path := filepath.Join(t.TempDir(), "page.html")
+		dealRun(t, "report", "--deal", h.dealID, "--html", path)
+		return withoutViewerRuntime(mustRead(t, path))
+	}
+	before := page()
+	assert.Contains(t, before, "○ This copy holds no accepted statement about the person")
+	assert.Contains(t, before, "That does not mean the person did not approve.")
+
+	got := dealRun(t, "receive", notice)
+	assert.Equal(t, "kept, and counted", got["record"], "%v", got)
+	assert.Equal(t, "approval_notice", got["record_type"])
+	after := page()
+	assert.Contains(t, after, "says the person approved this payment, within their limit. The buyer")
+	assert.Contains(t, after, "Payment of $9.00: no payment record yet.")
+	assert.Contains(t, after, "○ No signature by the person for this statement is in this copy.")
+	assert.NotContains(t, after, "no accepted statement about the person")
+	// Three different statements about one payment say so once, after the last.
+	const signatureLine = "○ No signature by the person for this statement is in this copy."
+	const differs = "agent sent different statements about the same payment. All of them are kept."
+	assert.NotContains(t, after, differs)
+	for _, other := range others {
+		dealRun(t, "receive", other)
+	}
+	three := page()
+	require.Equal(t, 3*strings.Count(after, signatureLine), strings.Count(three, signatureLine))
+	assert.Equal(t, strings.Count(after, signatureLine), strings.Count(three, differs))
+	before, _, _ = strings.Cut(three, differs)
+	assert.Equal(t, 3, strings.Count(before, signatureLine), "after the last statement")
+	withSession(t, func(s *dealSession) {
+		var state string
+		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT state FROM deal_versions WHERE deal_id=?`, h.dealID).Scan(&state))
+		assert.NotEqual(t, "declined", state)
+	})
 }

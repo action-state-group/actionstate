@@ -56,6 +56,16 @@ pub const TYPE_SALE_UNPOST: &str = v0::TYPE_SALE_UNPOST;
 pub const TYPE_COUNTERPARTY_PROFILE: &str = v0::TYPE_COUNTERPARTY_PROFILE;
 /// A message sent whole, signed by its sender (#3410); not the journal's note.
 pub const TYPE_SENT_MESSAGE: &str = "sent_message";
+/// The buyer's statement to the seller about the person's approval of one
+/// payment, sent whole (actionstate#4283).
+pub const TYPE_APPROVAL_NOTICE: &str = "approval_notice";
+
+/// What an approval notice says (PROFILE §5). None names the limit.
+pub const SAYS_APPROVED_WITHIN_LIMIT: &str = "approved_within_limit";
+/// The approval rests on permission given before, and the limit covers it.
+pub const SAYS_ALLOWED_WITHIN_LIMIT: &str = "allowed_within_limit";
+/// The limit does not cover it, or nothing says that it does.
+pub const SAYS_APPROVED_OR_ALLOWED: &str = "approved_or_allowed";
 
 const RECORD_TYPES: &[&str] = &[
     TYPE_PROPOSE,
@@ -87,6 +97,7 @@ const RECORD_TYPES: &[&str] = &[
     TYPE_COUNTERPARTY_PROFILE,
     TYPE_SENT_MESSAGE,
     super::dispute_copy::TYPE_DISCLOSURE_YES,
+    TYPE_APPROVAL_NOTICE,
 ];
 
 /// Every x-deal-v1 record type: the ten, the journal overlay,

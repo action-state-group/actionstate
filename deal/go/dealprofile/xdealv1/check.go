@@ -395,6 +395,9 @@ func checkRecord(r Record) error {
 		if t == TypeSentMessage && (b.Refs != nil || b.Marks != nil || b.Counterparty != nil) {
 			return bad("a sent message carries no refs, marks or counterparty fingerprint: it cites only previous and seen")
 		}
+		if t == TypeApprovalNotice && (b.Refs != nil || b.Marks != nil || b.Counterparty != nil) {
+			return bad("an approval statement carries no refs, marks or counterparty fingerprint: it cites only what its body names")
+		}
 		if t == TypePropose && b.Refs != nil {
 			return bad("an offer, sent whole, carries no refs: it cites only through counter_to")
 		}
