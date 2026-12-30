@@ -160,3 +160,30 @@ func TestAChangedAccountOffersTheCallBack(t *testing.T) {
 		assert.Equal(t, c.offered, slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "verify_contact" }), c.name)
 	}
 }
+
+// Which account a payment goes to is read off the deal and the payment
+// together: the agreed one is not another, whatever was first asked for, and a
+// change noted since is, though the payment states none.
+func TestWhetherAPaymentGoesToAnotherAccount(t *testing.T) {
+	account := func(v string) dealTerms {
+		return dealTerms{Conditions: map[string]string{bankAccountCondition: v}}
+	}
+	for _, c := range []struct {
+		name, asked, agreed, working, stated string
+		other                                bool
+	}{
+		{"the newly agreed one, not the one first asked for", "ending 6819", "ending 7122", "ending 6819", "ending 7122", false},
+		{"a change noted since, none stated", "", "ending 6819", "ending 7122", "", true},
+		{"another one stated", "", "ending 6819", "ending 6819", "ending 7122", true},
+	} {
+		var state dealState
+		state.intent.Asked = account(c.asked)
+		state.agreed, state.terms = account(c.agreed), account(c.working)
+		snap := dealSnapshot{Action: "pay"}
+		if c.stated != "" {
+			terms := account(c.stated)
+			snap.Terms = &terms
+		}
+		assert.Equal(t, c.other, evaluateDeal(state, snap).otherAccount, c.name)
+	}
+}

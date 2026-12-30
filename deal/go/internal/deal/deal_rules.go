@@ -1873,9 +1873,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if snap.Terms != nil {
 		proposed = overlayTerms(proposed, *snap.Terms)
 		proposed = s.namingNoAccount(&snap, proposed)
-		agreed, named := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
-		r.otherAccount = agreed != "" && named != "" && !strings.EqualFold(agreed, named)
 	}
+	// The working terms count too: a change noted since the agreement moves
+	// the account of a payment that states none.
+	agreedTo, goesTo := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
+	r.otherAccount = agreedTo != "" && goesTo != "" && !strings.EqualFold(agreedTo, goesTo)
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
