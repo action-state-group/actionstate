@@ -13,7 +13,8 @@ import _ "embed"
 var Schema []byte
 
 // DisputeCopySchema is x-deal-v1-dispute-copy.schema.json: every container of
-// a dispute copy, closed (PROFILE section 10, rule 12).
+// a dispute copy, closed. The one exception is an offer's conditions, free text
+// under any name, which the copy carries inside the offer's payload.
 //
 //go:embed x-deal-v1-dispute-copy.schema.json
 var DisputeCopySchema []byte

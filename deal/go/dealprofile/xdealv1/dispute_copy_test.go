@@ -444,7 +444,7 @@ func TestDisputeCopyRefusals(t *testing.T) {
 			for _, one := range top["disclosures"].(map[string]any) {
 				one.(map[string]any)["agent_input"].(map[string]any)["payload"] = "private"
 			}
-		}, want: `"payload". It is not the copy the holder's yes names.`},
+		}, want: "its shape"},
 		{name: "a member in the yes's header", after: func(top map[string]any) {
 			d := section(top)["disclosure"].(ReportDisclosure)
 			d.Header = []byte(strings.Replace(string(d.Header), "{", `{"note":"private",`, 1))
@@ -465,6 +465,16 @@ func TestDisputeCopyRefusals(t *testing.T) {
 		{name: "a field this reader does not know on a payment leg", edit: payerLeg, pays: func(m map[string]any) {
 			m["added_later"] = "x"
 		}, want: `This copy has a field I don't know: "added_later".`},
+		{name: "a yes filed under another deal, with a field this reader does not know", edit: func(c *disputeCase) {
+			c.yesSubject = "deal-another"
+			c.before = func(top map[string]any) { top["verification"].(map[string]any)["added_later"] = "x" }
+		}, want: `"added_later". It could not be checked against the holder's yes`},
+		{name: "a known field where no shape has it", edit: payerLeg, pays: func(m map[string]any) {
+			m["cose"] = "x"
+		}, want: "its shape"},
+		{name: "a field name with a control character", after: func(top map[string]any) {
+			top["verification"].(map[string]any)["a\x01\""] = "x"
+		}, want: `This copy has a field I don't know: "a\u{1}\"". It is not the copy`},
 		{name: "disclosures of another type", after: func(top map[string]any) { top["disclosures"] = []any{"x"} }, want: "its shape"},
 		{name: "a float", after: func(top map[string]any) { top["root"] = 1.5 }, want: "a float"},
 		{name: "an integral float", after: func(top map[string]any) {
@@ -502,7 +512,7 @@ func TestDisputeCopyRefusals(t *testing.T) {
 			d := section(top)["disclosure"].(ReportDisclosure)
 			d.Capsule = []byte(strings.Replace(string(d.Capsule), "{", `{"settlement":{"leg":"terms","sealer_role":"payer","version":"0"},`, 1))
 			section(top)["disclosure"] = d
-		}, want: `"settlement". It could not be checked against the holder's yes`},
+		}, want: "its shape"},
 		{name: "a Capsule of a record it does not disclose", edit: func(c *disputeCase) {
 			c.before = func(top map[string]any) {
 				records := top["records"].([]any)

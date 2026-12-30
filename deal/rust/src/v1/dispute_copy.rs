@@ -327,9 +327,13 @@ fn drop_field(doc: &mut Value, at: &[String], name: &str) {
     }
 }
 
-/// The names every "additional properties" refusal under `e` agrees on, place
-/// by place: a name one branch of a union reads is not unknown.
-fn unnamed_fields(e: &boon::ValidationError, out: &mut BTreeMap<Vec<String>, BTreeSet<String>>) {
+/// The names an "additional properties" refusal under `e` holds that are not
+/// declared, place by place.
+fn unnamed_fields(
+    e: &boon::ValidationError,
+    declared: &BTreeSet<String>,
+    out: &mut BTreeMap<Vec<String>, BTreeSet<String>>,
+) {
     if let boon::ErrorKind::AdditionalProperties { got } = &e.kind {
         let at: Vec<String> = e
             .instance_location
@@ -340,14 +344,46 @@ fn unnamed_fields(e: &boon::ValidationError, out: &mut BTreeMap<Vec<String>, BTr
                 boon::InstanceToken::Item(i) => i.to_string(),
             })
             .collect();
-        let names: BTreeSet<String> = got.iter().map(ToString::to_string).collect();
-        out.entry(at)
-            .and_modify(|seen| seen.retain(|n| names.contains(n)))
-            .or_insert(names);
+        out.entry(at).or_default().extend(
+            got.iter()
+                .map(ToString::to_string)
+                .filter(|n| !declared.contains(n)),
+        );
     }
     for cause in &e.causes {
-        unnamed_fields(cause, out);
+        unnamed_fields(cause, declared, out);
     }
+}
+
+/// The property names the copy's schema declares anywhere.
+fn declared_names(node: &Value, out: &mut BTreeSet<String>) {
+    match node {
+        Value::Object(o) => {
+            if let Some(props) = o.get("properties").and_then(Value::as_object) {
+                out.extend(props.keys().cloned());
+            }
+            o.values().for_each(|v| declared_names(v, out));
+        }
+        Value::Array(a) => a.iter().for_each(|v| declared_names(v, out)),
+        _ => {}
+    }
+}
+
+/// A field's name, written the one way all three readers write it.
+fn quoted(name: &str) -> String {
+    let mut out = String::from("\"");
+    for c in name.chars() {
+        match c {
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(c);
+            }
+            ' '..='~' => out.push(c),
+            _ => out.push_str(&format!("\\u{{{:x}}}", u32::from(c))),
+        }
+    }
+    out.push('"');
+    out
 }
 
 /// Refuses a container of the copy that is not its closed shape. Fields no
@@ -357,6 +393,8 @@ fn unnamed_fields(e: &boon::ValidationError, out: &mut BTreeMap<Vec<String>, BTr
 fn shape(doc: &Value) -> Result<Vec<Unknown>, String> {
     let mut schema: Value = serde_json::from_slice(SCHEMA).map_err(|e| e.to_string())?;
     crate::schema::re2_patterns(&mut schema)?;
+    let mut declared = BTreeSet::new();
+    declared_names(&schema, &mut declared);
     let mut schemas = Schemas::new();
     let mut compiler = Compiler::new();
     compiler
@@ -387,7 +425,7 @@ fn shape(doc: &Value) -> Result<Vec<Unknown>, String> {
     let why = match schemas.validate(&doc, index) {
         Ok(()) => None,
         Err(e) => {
-            unnamed_fields(&e, &mut refused);
+            unnamed_fields(&e, &declared, &mut refused);
             Some(format!("its shape: {e}"))
         }
     };
@@ -411,7 +449,7 @@ fn shape(doc: &Value) -> Result<Vec<Unknown>, String> {
 /// `newerCopy`): it may need a newer reader only when the copy is the one the
 /// holder's yes names.
 fn newer_copy(doc: &Value, at: &[String], name: &str) -> String {
-    let said = format!("This copy has a field I don't know: {name:?}.");
+    let said = format!("This copy has a field I don't know: {}.", quoted(name));
     match named_by_yes(doc, at) {
         Err(e) => format!("{said} It could not be checked against the holder's yes: {e}"),
         Ok(false) => format!("{said} It is not the copy the holder's yes names."),
@@ -440,7 +478,13 @@ fn named_by_yes(doc: &Value, at: &[String]) -> Result<bool, String> {
         return Err("the first record is not an agreement".to_string());
     };
     let d = book.remove("disclosure").ok_or("it carries no yes")?;
-    let (_, yes) = open_yes(&ag.checkpoint_key, &d)?;
+    let (rec, yes) = open_yes(&ag.checkpoint_key, &d)?;
+    // The yes is of this deal, as the reading of the whole copy checks.
+    let deal_id = &first.record.block.deal_id;
+    let subject = d["header"].get("subject_ref");
+    if subject.is_some_and(|s| *s != **deal_id) || rec.block.deal_id != *deal_id {
+        return Err("the yes is of another deal".to_string());
+    }
     let proposed = jcs(&doc).map_err(|e| e.to_string())?;
     Ok(sha256_hex(&proposed) == yes.copy_digest && yes.agreement.digest == first.digest)
 }

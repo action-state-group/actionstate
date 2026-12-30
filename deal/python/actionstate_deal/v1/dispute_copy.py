@@ -206,7 +206,9 @@ def _shape(doc: dict) -> tuple[str | None, list]:
     if errors:
         err = errors[0]
         why = f"its shape: /{'/'.join(map(str, err.absolute_path))}: {err.message[:200]}"
-        # The names every closed shape tried at a place refuses there.
+        # A field is unknown only when no shape of the copy declares its name
+        # anywhere: a known field in the wrong place is a broken shape.
+        declared = _declared(schema)
         refused: dict[tuple, set] = {}
         rest = list(errors)
         while rest:
@@ -216,14 +218,33 @@ def _shape(doc: dict) -> tuple[str | None, list]:
                 continue
             known, patterns = err.schema.get("properties", {}), err.schema.get("patternProperties", {})
             names = {k for k in err.instance if k not in known and not any(re.search(p, k) for p in patterns)}
-            at = tuple(err.absolute_path)
-            refused[at] = refused[at] & names if at in refused else names
+            refused.setdefault(tuple(err.absolute_path), set()).update(names - declared)
         found = [(at, name) for at, names in refused.items() for name in names]
         _drop(doc, found)
         if next(validator.iter_errors(doc), None) is not None:
             return why, []
         unknown += found
     return None, sorted(unknown, key=lambda f: ([str(step) for step in f[0]], f[1]))
+
+
+def _declared(schema: object) -> set:
+    """The property names the copy's schema declares anywhere."""
+    out: set = set()
+    rest = [schema]
+    while rest:
+        node = rest.pop()
+        if isinstance(node, dict):
+            out.update(node.get("properties", {}) if isinstance(node.get("properties"), dict) else ())
+            rest.extend(node.values())
+        elif isinstance(node, list):
+            rest.extend(node)
+    return out
+
+
+def _quoted(name: str) -> str:
+    """A field's name, written the one way all three readers write it."""
+    out = "".join("\\" + c if c in '"\\' else c if " " <= c < "\x7f" else f"\\u{{{ord(c):x}}}" for c in name)
+    return f'"{out}"'
 
 
 def _drop(doc: dict, fields: list) -> None:
@@ -238,7 +259,7 @@ def _newer_copy(bundle: bytes, at: tuple, name: str) -> str:
     """The refusal of a copy with a field this reader does not know (Go
     ``newerCopy``): it may need a newer reader only when the copy is the one the
     holder's yes names."""
-    said = f"This copy has a field I don't know: {json.dumps(name, ensure_ascii=False)}."
+    said = f"This copy has a field I don't know: {_quoted(name)}."
     try:
         named = _named_by_yes(bundle, at)
     except (ValueError, KeyError, TypeError, AttributeError, StageError) as exc:
@@ -262,8 +283,12 @@ def _named_by_yes(bundle: bytes, at: tuple) -> bool:
     book = doc["extensions"][PROFILE]["book"]
     first = verify_book(_text(book["agreement"]))
     d = book["disclosure"]
-    _open_yes(first.record.body, d)
+    record = _open_yes(first.record.body, d)
     yes = d["record"]["body"]
+    # The yes is of this deal, as the reading of the whole copy checks.
+    deal_id = first.record.block["deal_id"]
+    if d["header"].get("subject_ref", deal_id) != deal_id or record.block["deal_id"] != deal_id:
+        raise ValueError("the yes is of another deal")
     del book["disclosure"]
     return hashlib.sha256(jcs(doc)).hexdigest() == yes["copy_digest"] and yes["agreement"]["digest"] == first.digest
 

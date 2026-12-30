@@ -207,9 +207,14 @@ func disputeShape(bundle []byte) ([]unknownField, error) {
 		if !errors.As(first, &v) {
 			return nil, first
 		}
-		// The names every closed shape tried at a place refuses there.
+		// A field is unknown only when no shape of the copy declares its name
+		// anywhere: a known field in the wrong place is a broken shape.
+		declared, err := declaredNames()
+		if err != nil {
+			return nil, err
+		}
 		refused := map[string]unknownFields{}
-		unnamedFields(v, refused)
+		unnamedFields(v, declared, refused)
 		for _, place := range refused {
 			node := any(top)
 			for _, step := range place.at {
@@ -247,30 +252,81 @@ type unknownFields struct {
 	names map[string]bool
 }
 
-// unnamedFields collects, place by place, the names every "additional
-// properties" refusal under v agrees on: a name one branch of a union reads is
-// not unknown.
-func unnamedFields(v *jsonschema.ValidationError, out map[string]unknownFields) {
+// unnamedFields collects, place by place, the names an "additional
+// properties" refusal under v holds that are not declared.
+func unnamedFields(v *jsonschema.ValidationError, declared map[string]bool, out map[string]unknownFields) {
 	if k, ok := v.ErrorKind.(*kind.AdditionalProperties); ok {
 		place := strings.Join(v.InstanceLocation, "\x00")
-		names := map[string]bool{}
+		found, ok := out[place]
+		if !ok {
+			found = unknownFields{v.InstanceLocation, map[string]bool{}}
+		}
 		for _, name := range k.Properties {
-			if seen, ok := out[place]; !ok || seen.names[name] {
-				names[name] = true
+			if !declared[name] {
+				found.names[name] = true
 			}
 		}
-		out[place] = unknownFields{v.InstanceLocation, names}
+		out[place] = found
 	}
 	for _, c := range v.Causes {
-		unnamedFields(c, out)
+		unnamedFields(c, declared, out)
 	}
+}
+
+// declaredNames are the property names the copy's schema declares anywhere.
+func declaredNames() (map[string]bool, error) {
+	raw := xdealv1files.DisputeCopySchema
+	var doc any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	var walk func(any)
+	walk = func(v any) {
+		switch n := v.(type) {
+		case map[string]any:
+			if props, ok := n["properties"].(map[string]any); ok {
+				for name := range props {
+					out[name] = true
+				}
+			}
+			for _, c := range n {
+				walk(c)
+			}
+		case []any:
+			for _, c := range n {
+				walk(c)
+			}
+		}
+	}
+	walk(doc)
+	return out, nil
+}
+
+// quotedName writes a field's name the one way all three readers write it.
+func quotedName(name string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for _, r := range name {
+		switch {
+		case r == '"' || r == '\\':
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		case r >= 0x20 && r < 0x7f:
+			b.WriteRune(r)
+		default:
+			fmt.Fprintf(&b, "\\u{%x}", r)
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
 }
 
 // newerCopy refuses a copy with a field this reader does not know. It says the
 // copy may need a newer reader only when the copy is the one the holder's yes
 // names; a changed copy and one that cannot be checked say so instead.
 func newerCopy(bundle []byte, f unknownField) error {
-	said := fmt.Sprintf("This copy has a field I don't know: %q.", f.name)
+	said := "This copy has a field I don't know: " + quotedName(f.name) + "."
 	named, err := namedByYes(bundle, f)
 	switch {
 	case err != nil:
@@ -312,9 +368,14 @@ func namedByYes(bundle []byte, f unknownField) (bool, error) {
 		return false, err
 	}
 	var u unknownValues
-	first, _, yes, err := openYes(agreement, d, &u)
+	first, rec, yes, err := openYes(agreement, d, &u)
 	if err != nil {
 		return false, err
+	}
+	// The yes is of this deal, as the reading of the whole copy checks.
+	header, _ := book["disclosure"].(map[string]any)["header"].(map[string]any)
+	if subject, ok := header["subject_ref"]; (ok && subject != first.Record.Block.DealID) || rec.Block.DealID != first.Record.Block.DealID {
+		return false, errors.New("the yes is of another deal")
 	}
 	delete(book, "disclosure")
 	proposed, err := canonical.JCS(doc)
