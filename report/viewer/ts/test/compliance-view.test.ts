@@ -1509,3 +1509,32 @@ it("words a test no session decided by why: the judge, failed verification, or b
     "1 could not decide · 2 could not be verified (failed verification or evidence missing)",
   );
 });
+
+// actionstate#4139: the backend's synthesized line reads as words; a judge's
+// own words stay "as sealed".
+it("a proof shows a synthesized judge line in words and any other rationale as sealed", async () => {
+  const line =
+    "jev choice: met (probabilities={'met': 0.78, 'not_met': 0.22}, confidence=0.6100)";
+  const { bundle } = await sealedComplianceBundle((source) => {
+    const walk = (value: unknown): void => {
+      if (value === null || typeof value !== "object") return;
+      const record = value as Obj;
+      if (record.rationale === "Branded support surface; AI nature obvious.")
+        record.rationale = line;
+      Object.values(record).forEach(walk);
+    };
+    walk(source);
+  });
+  const root = expand(await render(bundle));
+  for (const proofs of root.querySelectorAll("details")) open(proofs);
+  const shown = [...root.querySelectorAll(".pf-b [data-rationale]")].map(
+    (e) => [(e as HTMLElement).dataset.rationale, e.textContent],
+  );
+  expect(shown).toContainEqual([
+    "words",
+    "The judge gave this verdict a probability of 78%.",
+  ]);
+  expect(shown.some(([kind]) => kind === "sealed")).toBe(true);
+  // The sealed record itself, opened elsewhere on the page, keeps the line.
+  expect(shown.filter(([, text]) => text!.includes("jev choice"))).toEqual([]);
+});
