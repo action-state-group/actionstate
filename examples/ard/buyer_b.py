@@ -4,9 +4,10 @@ Becket asks a seller for its offer, counters on the person's ask, and agrees fir
 :mod:`seller_b` reads. Then the person's payment, on the agreed offer.
 
 What goes to the seller is the terms asked for and nothing else: never the person's words, reasons, budget, deadline or
-limits. With the ask, and with any counter or acceptance at a new amount, goes the person's signed yes that the order is
-within the mandate they sealed (:func:`authorize.mandate_yes`), only for an amount the buyer asks for or is ready to
-accept; never a no. At an amount the mandate does not cover, nothing is sent: the caller tells the person.
+limits. With the ask, and with any counter or acceptance at a new amount, goes a yes, signed by the buyer's agent, that the order is
+within the limit its person confirmed (:func:`authorize.mandate_yes`), only for an amount the buyer asks for or is ready
+to accept; never a no. At an amount the limit does not cover, a counter or an acceptance is not sent: the caller tells the
+person. A first ask still goes, with no yes, and the seller offers its listing only.
 
 The payment is split from the offer: scenario A drafts its own offer and pays in one step (:func:`buyer.open_and_pay`);
 here the deal is already agreed when the person is asked, so :func:`pay_agreed` checks the payment on the agreed
@@ -84,9 +85,9 @@ def _not_covered(p: pt.Party, amount: int) -> NotCovered | None:
 
 
 def _yes(p: pt.Party, thread: str, seller_key: str, amount: int) -> dict:
-    """The person's signed yes for ``amount``, under the limits they sealed (:func:`limits.sealed`): per order, and what
-    is left of their 7-day limit after what they paid in it (:func:`authorize.committed`). The mandate is theirs, never a
-    figure the caller passes."""
+    """The buyer's agent's signed yes for ``amount``, under the limits its person confirmed (:func:`limits.sealed`): per
+    order, and what is left of their 7-day limit after what they paid in it (:func:`authorize.committed`). The limits are
+    the recorded ones, never a figure the caller passes."""
     sealed = limits.sealed(p)
     f = az.mandate_yes(p, thread, seller_key, amount, sealed.per_order, Path(p.tmp("mandate-yes.json")), sealed.weekly)
     if f is None:

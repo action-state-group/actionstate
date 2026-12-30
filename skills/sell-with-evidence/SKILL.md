@@ -47,8 +47,8 @@ command that prints text unless given `--json` still needs `--json`.
    the next checkpoint so the card counts it. Never pay out.
 3a. **Terms other than the listing,** never outside the offer-terms file's hard bounds (floor
    price, the most it gives on each term, the terms it never changes, the number of rounds), and
-   only for an order the buyer signed as within a mandate its person sealed: a yes bound to this
-   order and its amount, which the buyer sends only for an amount it asks for or is ready to
+   only for an order within the limit its person confirmed, signed by the buyer's agent: a yes bound
+   to this order and its amount, which the buyer sends only for an amount it asks for or is ready to
    accept, never a no. You learn only that yes, never the buyer's amounts; without a current yes,
    offer nothing off the listing. You may counter at a new amount,
    but agree to it only once the buyer sends a yes that covers it. Inside the bounds you offer and
