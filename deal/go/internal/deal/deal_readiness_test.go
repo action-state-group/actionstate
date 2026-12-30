@@ -74,7 +74,7 @@ func TestDisputeReadinessMissingThenReady(t *testing.T) {
 	dealRun(t, append(refund, "--status", "settled", "--rail", "card", "--out", filepath.Join(t.TempDir(), "refund.json"))...)
 
 	// Records past the last checkpoint: the report's own wait, and no answer.
-	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--dispute-readiness", "13.6"), "the next scheduled checkpoint covers it")
+	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--dispute-readiness", "13.6"), "Run `capsulectl --profile deal deal tick --unless-scheduled`")
 	checkpointDeals(t)
 
 	// Reading needs no signing key.

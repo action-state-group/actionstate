@@ -147,7 +147,7 @@ func runReadiness(c *cobra.Command) (err error) {
 		}
 		// The same wait, in the same words, as the report's.
 		if err := cli.Output(c, cli.Speak(map[string]any{"deal_id": dealID, "error": cli.SafeError(failed)}, p, func(w cli.Wording) cli.Narration {
-			return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line("say.report.not_checkpointed", cli.V{"every": checkpointInterval(p, spokenInterval)})}
+			return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line(notCheckpointedSay(p), nil)}
 		})); err != nil {
 			return errors.Join(failed, err)
 		}
