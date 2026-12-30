@@ -94,7 +94,7 @@ registry). The old names get a final pointer release each (see "Final releases o
 
 | Phase | Job | What it does |
 |---|---|---|
-| 0 plan | `plan` | `release_plan.py plan --release --state`: every manifest equals `V`, no `replace`, the pin of the core is a published release, the commit is on `main`, no Go tag on another commit, crate names free or ours, each registry's state read |
+| 0 plan | `plan` | `release_plan.py plan --release --state`: every manifest equals `V`, no `replace`, the pin of the core is a published release, the commit is on `main`, no Go tag on another commit, no program pinning an engine that differs from `engine/go` at the commit, crate names free or ours, each registry's state read |
 | 1 build | `build` | vet, `scripts/release-build.sh`, the archive and engine checks and the handshake versions of the launchers |
 | approval | `approve` | the release environment's reviewers approve; nothing before it holds a write or OIDC token |
 | 2 owner bootstrap | `registries` | stops while a crate is not on crates.io at all (`release_plan.py bootstrap`) |

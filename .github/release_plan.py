@@ -44,12 +44,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 try:
     import release
 except ModuleNotFoundError as err:  # release.py needs tomllib (3.11) or the tomli package (actionstate#3315)
     if err.name != "tomli":
         raise
     sys.exit(f"release_plan.py needs Python 3.11 or later, or the tomli package; this is Python {sys.version.split()[0]}")
+import release_set_cut
 
 PACKAGES = Path(".github/company-packages.json")
 UNRELEASED_PINS = Path(".github/python-interop-3.txt")  # the commits CI installs until the packages with evidence-interop/3 are released
@@ -1123,6 +1125,40 @@ def tags_elsewhere(repo: Path, packages: dict, version: str, commit: str, rc: in
     return problems
 
 
+# The modules whose programs the release ships, each with the engine compiled in from its go.mod pin.
+ENGINE_PROGRAM_MODULES = ("plugin/go", "deal/go", "report/go")
+
+
+def check_engine_pins(repo: Path, commit: str) -> list[str]:
+    """Why a program of this release would be built with another engine than the release commit holds. v0.52.0 shipped
+    with engine/go v0.50.1 while engine/go at its commit had moved on: nothing compared the two before the tag."""
+    engine = "github.com/action-state-group/actionstate/engine/go"
+
+    def tree(rev: str) -> dict[str, str] | None:
+        listing = release.git(repo, "ls-tree", "-rz", f"{rev}:engine/go")
+        if listing.returncode != 0:
+            return None
+        return {line.split("\t", 1)[1]: line.split()[2] for line in listing.stdout.split("\0") if line}
+
+    released = tree(commit)
+    problems = []
+    for module in ENGINE_PROGRAM_MODULES:
+        gomod = release.git(repo, "show", f"{commit}:{module}/go.mod")
+        pin = dict(go_requires(gomod.stdout)).get(engine) if gomod.returncode == 0 else None
+        if pin is None:
+            continue
+        tagged = tree(f"refs/tags/engine/go/{pin}")
+        if tagged is None or released is None:
+            problems.append(f"{module} pins engine/go {pin}: cannot read engine/go at that tag and at {commit[:12]}")
+            continue
+        differs = release_set_cut.engine_differences(tagged, released)
+        if differs:
+            problems.append(f"{module} pins engine/go {pin}, and engine/go at {commit[:12]} differs from it in "
+                            f"{', '.join(differs[:5])}{' and more' if len(differs) > 5 else ''}: "
+                            "release the engine, move the pin and cut again")
+    return problems
+
+
 # ---------------------------------------------------------------- one Go module alone (release-engine.yml)
 
 ENGINE_PREFIX = "engine/go/v"
@@ -1355,6 +1391,8 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
             problems += check_main(repo, commit, args.main)
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here
             problems += tags_elsewhere(repo, packages, version, commit, rc)
+            if not names:  # a rehearsal builds no program
+                problems += check_engine_pins(repo, commit)
         if args.state or args.verify:
             states = package_states(repo, packages, version, commit, regs, args.artifacts if args.verify else None, names, rc)
             print(format_states(states))

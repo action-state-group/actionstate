@@ -5,6 +5,10 @@ and `portedDefinitions` (`guard/engine.go`).
 
 ## Unreleased
 
+## 0.52.1 — 2026-12-30
+
+Pack list and definition list: unchanged since 0.50.1. The company releases 0.51.0 and 0.52.0 tagged this module but their programs were built with 0.50.1.
+
 ### Changed (capsule-engine, Go): it says which program it is, and where a Python command is
 
 The Go program keeps the name `capsule-engine`; the Python one is now `capsule-engine-py`. `--version` prints `capsule-engine <version> (Go)`. Asked for `init`, `constraints`, `tenant`, `telemetry`, `packs`, `verify`, `bundle`, `referee`, `guard dry-run` or `guard enforce`, which only the Python program has, it names `capsule-engine-py` (exit 2, as before). ([#3886](https://github.com/action-state-group/actionstate/issues/3886))
@@ -16,6 +20,17 @@ The Go program keeps the name `capsule-engine`; the Python one is now `capsule-e
   - a provenance time is not RFC 3339 (`source_asserted_at` may still omit the time zone), or a backfilled record claims a time rung its reference does not support;
   - its verdict is `errored` with a planned or confirmed effect.
   A Result document is also refused when it asserts a reconcile sufficiency its tallies do not give.
+
+### Added: disclosure packs compile
+
+- `engine/go/pack` compiles a `scope.kind: disclosure` pack source, with the bytes, refusals and definition digest of `compiler/pack_compile.py` (#4148).
+
+### Changed
+
+- The records of the 7-day spend total are read the same way as in the Python engine (#4276).
+- A deal pack's dispute side with alternative answers has one required row, met when one whole answer is held (#3975).
+- The fare-rule check notes a report shows are plain sentences. Records already sealed keep their old text (#4138).
+- A deal pack is read into typed rows; compiled bytes are unchanged (#4055).
 
 ## 0.50.1 — 2026-12-28
 
