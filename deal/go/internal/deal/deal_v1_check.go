@@ -68,6 +68,7 @@ func (s *dealSession) v1PayRefusal(ctx context.Context, dealID, action string) e
 	if err != nil || d == nil {
 		return err
 	}
+	// s.key is the session's ed25519.PrivateKey, whose Public is always an ed25519.PublicKey.
 	holder := []byte(s.key.Public().(ed25519.PublicKey))
 	if keys := xdealv1.SignerKeys(s.shelf); keys != nil {
 		holder = keys[0]
