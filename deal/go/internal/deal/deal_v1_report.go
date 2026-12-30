@@ -359,6 +359,7 @@ func runV1Report(c *cobra.Command) (err error) {
 	youSaidNo := false
 	var heldOrders []v1HeldOrder
 	var codeChecks *v1CodeChecks
+	var paidNotes []string
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
@@ -386,6 +387,11 @@ func runV1Report(c *cobra.Command) (err error) {
 			}
 			if len(heldOrders) > 0 {
 				result["held_orders"] = heldOrders
+			}
+			// Which account the agent says it paid, where the check named
+			// none (actionstate#4301).
+			if paidNotes = v1PaidNotes(events); len(paidNotes) > 0 {
+				result["paid_account_notes"] = paidNotes
 			}
 			checks := v1CodeChecksOf(events, snap.Report.Settled)
 			codeChecks = &checks
@@ -489,6 +495,7 @@ func runV1Report(c *cobra.Command) (err error) {
 				guestRun, _ := c.Flags().GetBool("guest-run")
 				var pageOrderChecks *orderChecks
 				if ownPage {
+					notes = append(slices.Clone(notes), paidNotes...)
 					// A signed offer cannot be cut, so your own page says what
 					// its file holds (actionstate#3827). Read from the file
 					// itself: no step of yours need be on record.
@@ -648,6 +655,18 @@ func v1YouChose(events []sealedEvent, youSaidNo bool) []string {
 			continue
 		}
 		lines = append(lines, "you chose "+label)
+	}
+	return lines
+}
+
+// v1PaidNotes are the lines kept on the payments sent, saying which account
+// the agent says it paid.
+func v1PaidNotes(events []sealedEvent) []string {
+	var lines []string
+	for _, se := range events {
+		if a := se.Event.Act; a != nil && a.Action == "pay" && se.Event.Nonces["sent"] != "" && a.Description != "" {
+			lines = append(lines, a.Description)
+		}
 	}
 	return lines
 }

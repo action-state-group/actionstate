@@ -263,23 +263,6 @@ func TestAYesWithNoAccountNamedCoversTheAgreedOneOnly(t *testing.T) {
 	}
 }
 
-// Every bank transfer says which account it goes to (the one list
-// readiness reads too), ach and sepa among them.
-func TestEveryBankTransferStatesItsAccount(t *testing.T) {
-	for _, rail := range []string{"ach", "sepa", "SEPA", "zelle"} {
-		t.Run(rail, func(t *testing.T) {
-			dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`)).dealID
-			pay := func(conditions string) string {
-				in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"`+rail+`","refundable":false}`)
-				return writeJSON(t, strings.Replace(in, `"terms":{`, `"terms":{`+conditions, 1))
-			}
-			assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", pay("")), "this deal has an agreed bank account")
-			check := dealRun(t, "check", "--deal", dealID, "--input", pay(`"conditions":{"bank_account":""},`))
-			assert.Contains(t, fmt.Sprint(check["card"]), "I could not compare the bank account")
-		})
-	}
-}
-
 // The agent is asked which account it paid where the check named none
 // (actionstate#4301): before the money goes a wrong or missing answer counts
 // nothing, and after it the payment is recorded and the person told.
@@ -326,6 +309,30 @@ func TestTheAccountPaidIsAsked(t *testing.T) {
 			// time, keeps what is on record.
 			again := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--out", filepath.Join(t.TempDir(), "again.json")}
 			assert.Equal(t, c.say, dealRun(t, again...)["say"])
+
+			// The person's own report and page say it too.
+			dealRun(t, "tick", "--now")
+			page := filepath.Join(t.TempDir(), "page.html")
+			report := dealRun(t, "report", "--deal", dealID, "--html", page)
+			assert.Contains(t, fmt.Sprint(report["paid_account_notes"]), c.say)
+			assert.Contains(t, string(mustRead(t, page)), strings.SplitN(c.say, ".", 2)[0])
+		})
+	}
+}
+
+// Every bank transfer says which account it goes to (the one list
+// readiness reads too), ach and sepa among them.
+func TestEveryBankTransferStatesItsAccount(t *testing.T) {
+	for _, rail := range []string{"ach", "sepa", "SEPA", "zelle"} {
+		t.Run(rail, func(t *testing.T) {
+			dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`)).dealID
+			pay := func(conditions string) string {
+				in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"`+rail+`","refundable":false}`)
+				return writeJSON(t, strings.Replace(in, `"terms":{`, `"terms":{`+conditions, 1))
+			}
+			assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", pay("")), "this deal has an agreed bank account")
+			check := dealRun(t, "check", "--deal", dealID, "--input", pay(`"conditions":{"bank_account":""},`))
+			assert.Contains(t, fmt.Sprint(check["card"]), "I could not compare the bank account")
 		})
 	}
 }
