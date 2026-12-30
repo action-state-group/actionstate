@@ -872,7 +872,7 @@ func TestTheSellerKeepsAnApprovalNotice(t *testing.T) {
 	after := page()
 	assert.Contains(t, after, "says the person approved this payment, within their limit. The buyer")
 	assert.Contains(t, after, "Payment of $9.00: no payment record yet.")
-	assert.Contains(t, after, "○ No signature by the person is in this copy.")
+	assert.Contains(t, after, "○ No signature by the person for this statement is in this copy.")
 	assert.NotContains(t, after, "no accepted statement about the person")
 	withSession(t, func(s *dealSession) {
 		var state string

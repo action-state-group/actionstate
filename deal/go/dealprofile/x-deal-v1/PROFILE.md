@@ -371,8 +371,10 @@ are both kept and shown as differing. A missing or odd notice changes no row, pa
 and its absence says nothing about whether the person approved (`testdata/deal-v1/approval-notice/`
 holds the records and the matching cases).
 
-One limit of this: in a deal with two payments, "within their limit" on one notice and no such
-words on the other lets a seller guess roughly where the limit is.
+What a notice still tells the seller: "within their limit" means the limit is at least this
+amount, and `allowed_within_limit` means the agent paid on permission given before. In a deal with
+two payments, "within their limit" on one notice and no such words on the other lets a seller guess
+roughly where the limit is.
 
 **Conversations on offers and agreements.** `conversation` on an offer is the one its messages
 carry. `messages` is `{"sent", "seen"}`: the record digests of the author's own last sent message
