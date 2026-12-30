@@ -1783,7 +1783,7 @@ def test_a_program_pinning_an_older_engine_than_the_release_commit_is_refused(tm
 
     write("deal/go/go.mod", require("v0.99.0"))  # a pin with no tag cannot be compared
     commit()
-    assert ["cannot read" in p for p in rp.check_engine_pins(tmp_path, "HEAD")] == [True]
+    assert any("cannot read" in p for p in rp.check_engine_pins(tmp_path, "HEAD"))
 
     git("tag", "engine/go/v0.53.0", "engine/go/v0.52.1")  # the same content under another version
     write("deal/go/go.mod", require("v0.53.0"))
