@@ -39,10 +39,11 @@ func TestAReportSaysWhatWasWrittenThenEveryFieldItDoesNotKnow(t *testing.T) {
 		plainReport([]byte(`{"file":"r.json","reader_notice":"Older readers cannot open it."}`)))
 	assert.Equal(t, "A copy for Ann is written: c.html. It has not been sent. Look at it, then send it yourself.\nIt names the item.",
 		plainReport([]byte(`{"html":"c.html","share":{"audience":"counterparty","recipient":"Ann","item_name_notice":"It names the item."}}`)))
-	got := plainReport([]byte(`{"html":"p.html","audience":"counterparty","held_orders":[{"reasons":["over your limit"]}],
+	got := plainReport([]byte(`{"html":"p.html","audience":"counterparty","held_orders":[{"reasons":["over your limit"],"answer":null}],
 		"share":{"tracking_numbers_included":true}}`))
 	assert.True(t, strings.HasPrefix(got, "A copy for the other side is written: p.html."), got)
 	assert.Contains(t, got, "1: over your limit")
+	assert.Contains(t, got, "answer: none")
 	assert.Contains(t, got, "tracking numbers included: true")
 	receipt := plainReport([]byte(`{"say":"Already said.","anomalies":["a code was asked for"]}`))
 	assert.True(t, strings.HasPrefix(receipt, "Already said."), receipt)

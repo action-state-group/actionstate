@@ -82,7 +82,7 @@ func plainInit(result []byte) string {
 // not say is listed after them: every field, nothing picked.
 func withListing(f plainFields, said []string, known ...string) string {
 	extra := slices.ContainsFunc(slices.Collect(maps.Keys(f)), func(k string) bool {
-		return !slices.Contains(known, k) && !emptyValue(f[k])
+		return !slices.Contains(known, k)
 	})
 	if extra {
 		var b strings.Builder
@@ -92,14 +92,6 @@ func withListing(f plainFields, said []string, known ...string) string {
 	return strings.Join(said, "\n")
 }
 
-func emptyValue(v json.RawMessage) bool {
-	switch string(v) {
-	case "", "null", `""`, "[]", "{}", "false":
-		return true
-	}
-	return false
-}
-
 // listFields writes every field as indented "name: value" lines.
 func listFields(b *strings.Builder, indent string, fields plainFields) {
 	for _, k := range slices.Sorted(maps.Keys(fields)) {
@@ -107,13 +99,14 @@ func listFields(b *strings.Builder, indent string, fields plainFields) {
 	}
 }
 
+// listValue drops nothing: an empty value may mean something (a held order's
+// `answer: null` is no answer yet), so it reads as "none".
 func listValue(b *strings.Builder, indent, name string, v json.RawMessage) {
-	if s := string(v); s == "" || s == "null" || s == `""` || s == "[]" || s == "{}" {
-		return
-	}
 	var items []json.RawMessage
 	var text string
-	switch {
+	switch s := string(v); {
+	case s == "" || s == "null" || s == `""` || s == "[]" || s == "{}":
+		b.WriteString(indent + name + ": none\n")
 	case v[0] == '{':
 		b.WriteString(indent + name + ":\n")
 		listFields(b, indent+"  ", fieldsOf(v))
@@ -125,7 +118,7 @@ func listValue(b *strings.Builder, indent, name string, v json.RawMessage) {
 	case json.Unmarshal(v, &text) == nil:
 		b.WriteString(indent + name + ": " + text + "\n")
 	default:
-		b.WriteString(indent + name + ": " + string(v) + "\n")
+		b.WriteString(indent + name + ": " + s + "\n")
 	}
 }
 
