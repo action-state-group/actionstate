@@ -124,9 +124,13 @@ describe.skipIf(executablePath === undefined)(
         for (const cover of await covers.all()) {
           expect(await cover.isVisible()).toBe(true);
           // A record held only in another book is under no checkpoint of this one.
-          expect(["checkpointed", "-"]).toContain(await cover.innerText());
+          expect(["checkpointed, earlier form", "-"]).toContain(
+            await cover.innerText(),
+          );
         }
-        expect(await covers.allInnerTexts()).toContain("checkpointed");
+        expect(await covers.allInnerTexts()).toContain(
+          "checkpointed, earlier form",
+        );
         await tab.close();
       },
     );

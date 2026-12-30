@@ -47,6 +47,8 @@ const fixture = (name: string): string =>
 // fixtures declare closure_depth 0, so the closure check is a second one not run (#2502).
 const SELECTION_LINE =
   "None of the bundle's checks failed, but two can't be run on this file: whether anything was left out, because the producer chose which records it holds, and whether the records they link to are included, because this receipt does not follow links.";
+// The fixtures' checkpoints are the earlier draft's, said in the released sentence after that line.
+const SELECTION_EARLIER_LINE = `${SELECTION_LINE} This file's log is signed and the signature holds, but it uses an older format, so this page doesn't call it verified.`;
 
 const goManifest = (kind: string): { id: string } =>
   JSON.parse(
@@ -169,11 +171,11 @@ describe("the receipt export (#383)", () => {
     async (name) => {
       const result = await checkReceipt(fixture(name));
       if (result.kind !== "checked") throw new Error("not checked");
-      expect(result.runtimeLine).toBe(SELECTION_LINE);
+      expect(result.runtimeLine).toBe(SELECTION_EARLIER_LINE);
       expect(receiptPageLines(result, { carrier: "page" })?.lines[2]).toBe(
-        SELECTION_LINE,
+        SELECTION_EARLIER_LINE,
       );
-      expect(receiptPageLines(result)?.lines[2]).toBe(SELECTION_LINE);
+      expect(receiptPageLines(result)?.lines[2]).toBe(SELECTION_EARLIER_LINE);
     },
   );
 

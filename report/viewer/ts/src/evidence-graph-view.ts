@@ -267,7 +267,7 @@ import {
   WITNESS_CHAIN_EXTENSIONS,
   type WitnessStatus,
 } from "./report-provenance.js";
-import { selectionOnly } from "./receipt-selection.js";
+import { besideEarlierForm, selectionOnly } from "./receipt-selection.js";
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
 import { REPORT_PAGE_CSS } from "./report-page-styles.js";
 import {
@@ -347,9 +347,11 @@ import {
 import {
   checkedValue,
   checkpointEarlierForm,
+  EARLIER_TITLE,
   markUncheckedCheckpoint,
   relabelBuilt,
 } from "./checkpoint-checked.js";
+import { EARLIER_FORM_SENTENCE } from "@action-state-group/cll";
 import { titleParts } from "./title-dates.js";
 import { checkedLine } from "./report-trust.js";
 import {
@@ -2798,6 +2800,8 @@ async function memberRecords(
       listed.node,
       member,
       checkpointEarlierForm(context),
+      true,
+      true,
     );
     out.push({ id, records: listed.node, count: listed.count });
   }
@@ -9450,6 +9454,7 @@ async function drawVerifiedContext(
   let bar!: HTMLElement;
   // A refused deal receipt's finding codes, taken out of the banner (#3923).
   let failureCodes: string | null = null;
+  let earlierFormDetail: string | null = null;
   // The level-2 wrapper of the drawn frame, which the depth control closes on screen.
   let l2Wrap!: HTMLElement;
   let stripNode: HTMLElement | undefined;
@@ -9544,8 +9549,20 @@ async function drawVerifiedContext(
       detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
     // A producer's selection with nothing else unchecked is said in words,
     // not in the verifier's reason code (capsule-viewer#1346).
-    if (selectionOnly(context))
+    if (selectionOnly(besideEarlierForm(context)))
       detail = detail.replace(AAC_SELECTION_SENTENCE, SELECTION_WORDS);
+    // An earlier-form checkpoint's library sentences are long, and a receipt already says it in one sentence under what was
+    // bought: they move under the checks, so the answer stays on a phone's first screen. A refused deal page draws no such
+    // sentence and never says "proof" (#3927), so it says that one sentence in their place.
+    if (
+      (receipt !== undefined || refusedDeal) &&
+      detail.includes(EARLIER_FORM_SENTENCE)
+    ) {
+      detail = detail
+        .replace(EARLIER_FORM_SENTENCE, refusedDeal ? EARLIER_TITLE : "")
+        .trim();
+      if (!refusedDeal) earlierFormDetail = EARLIER_FORM_SENTENCE;
+    }
     // A refused deal receipt says what failed in plain words; the sentence with the codes moves under the checks (#3923).
     if (refusedDeal) {
       const spoken = dealBannerDetail(detail);
@@ -10478,6 +10495,13 @@ async function drawVerifiedContext(
       regions.core.querySelector(`#${CHECKED_SECTION_ID}`) ?? regions.core
     ).append(codes);
   }
+  if (earlierFormDetail !== null) {
+    const said = element("p", earlierFormDetail);
+    said.dataset.earlierFormDetail = "";
+    (
+      regions.core.querySelector(`#${CHECKED_SECTION_ID}`) ?? regions.core
+    ).append(said);
+  }
   // The Result's id and judge pins, under Technical details (#1353).
   if (verified && identityNode !== undefined)
     (
@@ -10522,6 +10546,26 @@ async function drawVerifiedContext(
     "[data-technical-details]",
   ))
     layoutLadderOverview(drawn, checked.linesOf(drawn.parentElement ?? root));
+  // The earlier-form finding code is long: a report table that names it takes smaller type, and the naming cell less side
+  // padding, so two such columns still fit a wide page, in wider fonts too, without a word or the code being cut.
+  for (const code of root.querySelectorAll<HTMLElement>(
+    "[data-composition] td [data-derive]",
+  ))
+    if (code.textContent?.includes("checkpoint_earlier_form")) {
+      const cell = code.closest("td")!;
+      cell.style.paddingInline = "2px";
+      cell.closest("table")!.style.fontSize = "0.92em";
+    }
+  // The top note already says a witness vouched and the verifier checked it: the receipt does not say whose check the stamp is again.
+  const vouched =
+    root.querySelector("[data-banner-witness-line]")?.textContent ?? "";
+  const byVerifier = [
+    VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
+    receiptWord("rung.book_witness_banner_host"),
+  ].map((line) => line.replace(/\.$/u, ""));
+  if (byVerifier.some((line) => vouched.includes(line)))
+    for (const again of root.querySelectorAll("[data-earlier-form-witness]"))
+      again.remove();
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) {

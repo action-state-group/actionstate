@@ -11,6 +11,35 @@ import {
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
 
+const EARLIER_FINDING = "checkpoint_earlier_form";
+
+/**
+ * `context` without what an earlier-form checkpoint alone adds to the strict
+ * claims, so a caller can ask what else was left unchecked. The caller says
+ * the earlier form in its own words.
+ */
+export function besideEarlierForm(
+  context: Pick<VerifiedBundleContext, "strict" | "verification">,
+): Pick<VerifiedBundleContext, "strict" | "verification"> {
+  const strict = context.strict;
+  if (strict === undefined) return context;
+  return {
+    verification: context.verification,
+    strict: {
+      ...strict,
+      claims: strict.claims.map((claim) => {
+        const findings = claim.findings.filter((f) => f !== EARLIER_FINDING);
+        if (findings.length === claim.findings.length) return claim;
+        return {
+          ...claim,
+          findings,
+          status: claim.name === "checkpoint" ? "pass" : claim.status,
+        };
+      }),
+    },
+  };
+}
+
 export function selectionOnly(
   context: Pick<VerifiedBundleContext, "strict" | "verification">,
 ): boolean {

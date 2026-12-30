@@ -67,8 +67,8 @@ export const VIEWER_BUILD: ViewerBuild = {
   viewer: "@action-state-group/capsule-viewer",
   viewerVersion: "0.52.2",
   verifier: "@action-state-group/agent-action-capsule",
-  verifierVersion: "0.24.0",
-  cllVersion: "0.12.0",
+  verifierVersion: "0.29.0",
+  cllVersion: "0.18.0",
   ...(commit === undefined ? {} : { commit }),
   ...(unreleased ? { unreleased: true as const } : {}),
 };

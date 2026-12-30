@@ -178,7 +178,7 @@ describe.skipIf(executablePath === undefined)(
           `${claim} [data-receipt-carrier="report"] [data-checked="true"]`,
         );
         expect(top).toContain("Checked in this browser by");
-        expect(top).toContain("✓ 3 passed · 2 not checked here");
+        expect(top).toContain("✓ 2 passed · 2 not checked here");
         // The check sentences are in the verifier's details (actionstate#3829).
         expect(
           await page.textContent(

@@ -32,7 +32,10 @@ import {
   dealStandaloneReport,
   dealStandaloneReportFailures,
 } from "./deal-standalone-report.js";
-import { checkpointNotChecked } from "./checkpoint-checked.js";
+import {
+  checkpointEarlierForm,
+  checkpointNotChecked,
+} from "./checkpoint-checked.js";
 import {
   memberOptions,
   rememberCandidateKeys,
@@ -49,7 +52,7 @@ import {
   type VerifierReading,
 } from "./verifier-report.js";
 import { RECEIPT_CORE, RECEIPT_MANIFESTS } from "./receipt-core.generated.js";
-import { selectionOnly } from "./receipt-selection.js";
+import { besideEarlierForm, selectionOnly } from "./receipt-selection.js";
 
 /** The receipt kinds, as go/receipt names them. */
 export const RECEIPT_KINDS = [
@@ -334,14 +337,18 @@ function runtimeLine(
 ): string {
   if (banner.line !== VERIFICATION_BANNER_LINES.incompleteNoList)
     return banner.line;
-  if (selectionOnly(context))
+  const earlier = checkpointEarlierForm(context);
+  if (selectionOnly(earlier ? besideEarlierForm(context) : context)) {
     // At closure_depth 0 no linked record was followed, so the closure check
     // is a second one not run (evidencebook#2502).
-    return fill(
+    const line = fill(
       closureNotFollowed(context)
         ? "row.page.not_run.selection_closure"
         : "row.page.not_run.selection",
     );
+    // An earlier-form checkpoint is said after it, in its released sentence.
+    return earlier ? `${line} ${fill("verify.earlier_form.why")}` : line;
+  }
   return banner.detail === ""
     ? banner.line
     : `${banner.line}. ${banner.detail}`;

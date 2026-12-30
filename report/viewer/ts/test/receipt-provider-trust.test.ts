@@ -257,10 +257,12 @@ describe("the provider receipt's banner carries no second count and no token (#1
     const said = checked.querySelector<HTMLElement>("[data-checked-detail]")!;
     expect(said.textContent).toBe(
       "This page did not check interval coverage." +
+        " This checkpoint is in the earlier form of draft -01. Its signature, its claims and any consistency proof it carries are valid, but it is not verified under the current checkpoint format." +
         " No witness receipt covers this log's checkpoint, so only its producer vouches for it.",
     );
     expect(said.dataset.checkedDetail).toBe(
       "This page did not check interval coverage (selection_not_checkable)." +
+        " This checkpoint is in the earlier form of draft -01. Its signature, its claims and any consistency proof it carries are valid, but it is not verified under the current checkpoint format." +
         " No witness receipt covers this log's checkpoint, so only its producer vouches for it.",
     );
     root.remove();
