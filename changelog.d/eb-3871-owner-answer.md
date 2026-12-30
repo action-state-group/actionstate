@@ -1,1 +1,0 @@
-- ARD demo: when the "Your answer" page is written and not opened, the seller window's tool says where it is, and an answer the shop could not finish acting on opens the page too (#3871).

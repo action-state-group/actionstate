@@ -1,1 +1,0 @@
-- A quickstart for disclosure packs (docs/skills/disclosure-quickstart.md), and a clearer terms studio page.

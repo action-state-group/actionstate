@@ -1,1 +1,0 @@
-- `capsulectl book backfill run`: the summary line says "sealed M records of their own" in place of the internal words for its two levels of import (#4069).

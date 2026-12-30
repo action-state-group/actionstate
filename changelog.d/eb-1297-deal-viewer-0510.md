@@ -1,1 +1,0 @@
-- The deal plugin builds its pages with the viewer of this release (`report/viewer/go` v0.51.0).

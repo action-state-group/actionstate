@@ -1,1 +1,0 @@
-- ARD demo: a new buyer can buy as soon as the setup is done. Before, a purchase in about the first five minutes was refused ("I could not check my records"), because the buyer's first checkpoint was still minutes away (#4159).

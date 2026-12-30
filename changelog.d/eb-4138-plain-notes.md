@@ -1,1 +1,0 @@
-- The fare-rule check notes a report shows are plain sentences: no condition or check names and no printed dictionaries. Records already sealed keep their old text (actionstate#4138).

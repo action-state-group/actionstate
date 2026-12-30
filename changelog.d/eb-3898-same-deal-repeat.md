@@ -1,1 +1,0 @@
-- When a deal already sent a seller the same amount, the pay card says so first ("I already sent this seller $30 2 minutes ago in this deal, and I can't tell if this is the same thing again"), and it no longer says "first time dealing with this seller" once a payment to them went out in that deal.

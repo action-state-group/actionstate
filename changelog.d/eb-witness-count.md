@@ -1,1 +1,0 @@
-- The words about what the witness sees say it can tell how many of your deals were touched, not "roughly how many".

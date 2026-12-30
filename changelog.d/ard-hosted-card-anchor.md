@@ -1,1 +1,0 @@
-- ARD demo: a hosted seller now serves the file beside its History card, with the witness receipt a buyer's rules read the card's age from, at `/evidence/anchors/<anchor digest>.json`. `hosted/shop_profile.py` writes the file that names the sellers' record keys for the shop's website, from their live signed commitments, and checks a published one (#4161).

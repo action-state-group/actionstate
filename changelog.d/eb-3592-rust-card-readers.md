@@ -1,1 +1,0 @@
-- `capsule-engine` (Rust) reads `standard_history/7`, `/8` and `/9` cards (`standard_history_7_counts` to `_9_counts`): only final rulings are decided. `Disputes` gains the public field `provisional`; a caller that builds it field by field adds `provisional: 0` (actionstate#3592).

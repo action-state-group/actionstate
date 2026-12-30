@@ -1,1 +1,0 @@
-- The quickstart set-up, on a Mac or Linux whose `python3` is older than 3.10, also gives a way that needs no Homebrew and no admin rights: it installs Python 3.12 in your own folder with uv and runs the set-up again (#4065).

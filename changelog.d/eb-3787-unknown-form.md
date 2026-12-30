@@ -1,1 +1,0 @@
-- `verify --bundle` reads a copy whose report holds a value of a known field that this version does not know as INCOMPLETE (`report_form_unknown`, exit 3) instead of INVALID, and says so; a failed check still reads INVALID (actionstate#3787, Go).
