@@ -231,3 +231,17 @@ func TestEveryOnceSkippedNameIsReadInAFreePlace(t *testing.T) {
 		assert.ErrorContains(t, g.check([]byte(in)), "bank account number", in)
 	}
 }
+
+// A recipient's name is its writer's whole text, so a document's shape in it
+// leaves nothing out (actionstate#4385).
+func TestARecipientShapedAsADocumentIsReadWhole(t *testing.T) {
+	const account = "482913"
+	id := stickerDeal(t, "card", false)
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the sticker","asked":{"conditions":{"bank_account":"`+account+`"}}}`))
+	name := `{"records":[{"deal_id":"deal-482913aaaaaaaaaa"}]}`
+	withSession(t, func(s *dealSession) {
+		assert.NoError(t, s.refuseAccounts(t.Context(), []string{id}, []byte(name)), "as a document the id is left out")
+		assert.ErrorContains(t, s.refuseAccountInName(t.Context(), []string{id}, name), "bank account number")
+		assert.NoError(t, s.refuseAccountInName(t.Context(), []string{id}, "the reader"))
+	})
+}

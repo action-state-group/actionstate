@@ -992,7 +992,10 @@ var v1ShareGate = dealShareGate
 // so: it was written only because the person said yes (v1GateTracking).
 // It carries none of an x-deal-v0 copy's receipt-page fields.
 func (s *dealSession) recordV1Share(ctx context.Context, p cli.Profile, dealID, kind, audience, recipient, adjudicatorKey string, data []byte, book xdealv1.ReportBook) (map[string]any, error) {
-	if err := s.refuseAccounts(ctx, []string{dealID}, data, []byte(recipient)); err != nil {
+	if err := s.refuseAccounts(ctx, []string{dealID}, data); err != nil {
+		return nil, err
+	}
+	if err := s.refuseAccountInName(ctx, []string{dealID}, recipient); err != nil {
 		return nil, err
 	}
 	nonce := make([]byte, 32)

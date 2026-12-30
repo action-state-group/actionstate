@@ -2005,7 +2005,10 @@ func (s *dealSession) recordShare(ctx context.Context, dealID string, b map[stri
 	if err != nil {
 		return nil, err
 	}
-	if err := s.refuseAccounts(ctx, []string{dealID}, file, page, []byte(recipient)); err != nil {
+	if err := s.refuseAccounts(ctx, []string{dealID}, file, page); err != nil {
+		return nil, err
+	}
+	if err := s.refuseAccountInName(ctx, []string{dealID}, recipient); err != nil {
 		return nil, err
 	}
 	record, err := dealDisclosureRecord(b)

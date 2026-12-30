@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"regexp"
 	"strings"
@@ -121,9 +122,12 @@ func pathStep(name string) string {
 	return strings.ReplaceAll(name, "/", "|")
 }
 
-// A deal's id is random hex too. At dealIDPaths it is named alone, as its
-// book's id or as one of its records. Only the id is left out: a record number after
-// it is read.
+// A deal's id is random hex too: this store mints its own (Store.newDealID),
+// and a received offer brings its sender's. An offer forged and signed under
+// another key to choose one is a deliberate evasion this read does not cover,
+// as a number split over two fields or written in words is not. At dealIDPaths
+// it is named alone, as its book's id or as one of its records. Only the id is
+// left out: a record number after it is read.
 var (
 	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]+)?$`)
 	dealIDWritten = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}`)
@@ -237,4 +241,26 @@ func blankEncoded(out []byte, base int, doc []byte) {
 			}
 		}
 	}
+}
+
+// refuseAccountInName reads a recipient's name as written, leaving nothing
+// out: its writer chooses every byte, a document's shape included
+// (actionstate#4385). It refuses as refuseAccounts does.
+func (s *dealSession) refuseAccountInName(ctx context.Context, dealIDs []string, name string) error {
+	for _, id := range dealIDs {
+		g, err := s.accountGateOf(ctx, id)
+		if err != nil {
+			return err
+		}
+		if g == nil {
+			continue
+		}
+		if g.keyLost() {
+			return g.check(nil)
+		}
+		if err := g.read(name, 0); err != nil {
+			return err
+		}
+	}
+	return nil
 }
