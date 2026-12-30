@@ -33,6 +33,9 @@ func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	require(true, `{"note":"refdeal-482913aaaaaaaaaax"}`)
 	require(true, `{"note":"deal-482913aaaaaaaaaa/482913"}`)
 	require(true, `{"deal_id":"deal-482913aaaaaaaaaa","note":"deal-aaaaaaaaaaaaa482/913"}`)
+	// The same value as a member's and as free text: the text is read.
+	require(true, `{"action_id":"deal-aaaaaaaaaaaaa482/913","note":"deal-aaaaaaaaaaaaa482/913"}`)
+	require(true, `{"records":[{"capsule_id":"`+digest+`"}],"note":"`+digest+`"}`)
 	require(false, `{"checkpoint":{"cose":"`+strings.Repeat("A", 100)+account+`"}}`)
 	require(false, `{"records":[{"signature":"`+strings.Repeat("a", 128)+account+`"}]}`)
 	// The same digest inside a longer text is read.

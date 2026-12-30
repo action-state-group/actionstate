@@ -52,59 +52,80 @@ var encodedKeys = map[string]bool{"disclosures": true, "memberships": true}
 
 var jsonScripts = regexp.MustCompile(`(?s)<script type="application/json"[^>]*>(.*?)</script>`)
 
-// withoutEncoded is data with those values blanked, for the account read. A
-// value is found by its place in a JSON document data holds (the file, or a
-// page's data block), then blanked only where it is a whole quoted string:
-// inside a longer text it is read as before.
+// withoutEncoded is data with those values blanked, for the account read.
+// Each is blanked where it stands, in a JSON document data holds (the file,
+// or a page's data block): the same text anywhere else is read as before.
 func withoutEncoded(data []byte) []byte {
-	found := map[string]bool{}
-	collect := func(doc []byte) {
-		var v any
-		dec := json.NewDecoder(bytes.NewReader(doc))
-		dec.UseNumber()
-		if dec.Decode(&v) == nil {
-			encodedIn(v, "", "", found)
-		}
+	out := bytes.Clone(data)
+	blankEncoded(out, 0, data)
+	for _, m := range jsonScripts.FindAllSubmatchIndex(data, -1) {
+		blankEncoded(out, m[2], data[m[2]:m[3]])
 	}
-	collect(data)
-	for _, m := range jsonScripts.FindAllSubmatch(data, -1) {
-		collect(m[1])
-	}
-	if len(found) == 0 {
-		return data
-	}
-	values := make([]string, 0, len(found))
-	for v := range found {
-		values = append(values, regexp.QuoteMeta(v))
-	}
-	// Not after a backslash: an escaped quote is inside a longer string.
-	whole := regexp.MustCompile(`(^|[^\\])"(?:` + strings.Join(values, "|") + `)"`)
-	return whole.ReplaceAll(data, []byte(`${1}"~"`))
+	return out
 }
 
-func encodedIn(v any, parent, name string, found map[string]bool) {
-	switch t := v.(type) {
-	case map[string]any:
-		for k, child := range t {
-			if encodedKeys[name] && encodedDigest.MatchString(k) {
-				found[k] = true
+// blankEncoded writes over out, from base on, each encoded value and digest
+// member name of doc. Spaces keep every other byte where it was; a value's
+// own quotes stay.
+func blankEncoded(out []byte, base int, doc []byte) {
+	// level is one open object or list: parent and name place its members,
+	// key is the member being read.
+	type level struct {
+		parent, name, key string
+		object, wantKey   bool
+	}
+	var open []level
+	dec := json.NewDecoder(bytes.NewReader(doc))
+	dec.UseNumber()
+	blank := func(value string) {
+		end := int(dec.InputOffset()) - 1
+		start := end - len(value)
+		// A value written with escapes is not in an encoded form.
+		if start > 0 && string(doc[start:end]) == value {
+			for i := start; i < end; i++ {
+				out[base+i] = '~'
 			}
-			encodedIn(child, name, k, found)
 		}
-	case []any:
-		for _, child := range t {
-			encodedIn(child, parent, strings.TrimSuffix(name, "[]")+"[]", found)
+	}
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return
 		}
-	case string:
-		shape := encodedMembers[parent+"."+name]
-		if shape == nil {
-			shape = encodedMembers[parent+".*"]
+		if tok == json.Delim('}') || tok == json.Delim(']') {
+			open = open[:len(open)-1]
+			continue
 		}
-		if shape == nil && dealIDMembers[name] {
-			shape = encodedDealID
+		var parent, name string
+		if n := len(open); n > 0 {
+			top := &open[n-1]
+			if k, ok := tok.(string); ok && top.object && top.wantKey {
+				top.key, top.wantKey = k, false
+				if encodedKeys[top.name] && encodedDigest.MatchString(k) {
+					blank(k)
+				}
+				continue
+			}
+			if top.object {
+				parent, name, top.wantKey = top.name, top.key, true
+			} else {
+				parent, name = top.parent, strings.TrimSuffix(top.name, "[]")+"[]"
+			}
 		}
-		if shape != nil && shape.MatchString(t) {
-			found[t] = true
+		switch t := tok.(type) {
+		case json.Delim:
+			open = append(open, level{parent: parent, name: name, object: t == '{', wantKey: true})
+		case string:
+			shape := encodedMembers[parent+"."+name]
+			if shape == nil {
+				shape = encodedMembers[parent+".*"]
+			}
+			if shape == nil && dealIDMembers[name] {
+				shape = encodedDealID
+			}
+			if shape != nil && shape.MatchString(t) {
+				blank(t)
+			}
 		}
 	}
 }
