@@ -49,7 +49,7 @@
       "definition_digest": "5e112a7f5136e2193adb177605dfad10b7b0753a2de93ed72e446695b7acc56a",
       "files": {
         "fixtures/decision_table.yaml": "95929883a6c3d4c8408628122098557615c5fde8968bb5f597ca12f950fabc9b",
-        "fixtures/gold_labels.yaml": "c0c1cef2c12b425e4e7ce9e7fe6af03487deedaee31def8d07ad0eb2faacb956",
+        "fixtures/gold_labels.yaml": "020e39c3566448bbe7e5c64ac49cc76a73ea2f38e85952cec4f575f057dc8263",
         "fixtures/mini_ledger.jsonl": "554722aad843317ec02eded6d973c73c4c94ba9916fe382f6b04316c45e03205",
         "pack-source.yaml": "53fe4fd908e26c933d4617b8e9b7da3988a6c46c147342f13e24120b441a1948"
       }
