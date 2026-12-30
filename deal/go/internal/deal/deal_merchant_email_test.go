@@ -979,6 +979,127 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 	}
 }
 
+// The confirmation's total is also set beside the amount of the check the
+// payment was sent on, shipping included (actionstate#4441); the comparison
+// with the deal's price stays as it is.
+func TestAConfirmationIsComparedWithTheAmountCheckedForThePayment(t *testing.T) {
+	who := dealWho{Name: "Shop Example", Domain: "shop.example"}
+	opened := func(price int64) sealedEvent {
+		return sealedEvent{CapsuleID: "open", Event: dealEvent{Kind: "open", Open: &dealOpen{Who: who, Terms: dealTerms{PriceMinor: &price, Quantity: 1, Currency: "USD"}}}}
+	}
+	pay := func(id string, amount int64, currency string) sealedEvent {
+		return sealedEvent{CapsuleID: id, Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &amount, Currency: currency, Direction: "out"}, Nonces: map[string]string{"sent": "n"}}}
+	}
+	failed, unsent := pay("failed", 6400, "USD"), pay("unsent", 6400, "USD")
+	failed.Event.Act.AmountMinor = nil
+	unsent.Event.Nonces = nil
+	raw := []byte(merchantMessage("SE-104233", "Thu, 01 Oct 2026 10:00:00 +0000", "64.00"))
+	noTotal := []byte(strings.ReplaceAll(strings.ReplaceAll(string(raw), "Order total: $64.00", ""), "<td>$64.00</td>", "<td></td>"))
+	const differs = "The deal's price was $60; the shop's email says $64."
+	for _, tc := range []struct {
+		name   string
+		steps  []sealedEvent
+		price  int64 // 6000 when not given
+		raw    []byte
+		dkim   string
+		result string // "" when there is no such comparison
+		first  string // the first line said
+		says   string // a line said
+	}{
+		{name: "the checked amount", steps: []sealedEvent{pay("p", 6400, "USD")}, result: "match", first: "The confirmation's total, $64, is the amount checked for this payment.", says: differs},
+		{name: "price, check and email all equal", price: 6400, steps: []sealedEvent{pay("p", 6400, "USD")}, result: "match", says: "The confirmation matches this deal on: total, quantity."},
+		{name: "the price only", price: 6400, steps: []sealedEvent{pay("p", 6000, "USD")}, result: "differs", says: "The amount checked for this payment was $60; the shop's email says $64."},
+		{name: "another amount", steps: []sealedEvent{pay("p", 6000, "USD")}, result: "differs", says: "The amount checked for this payment was $60; the shop's email says $64."},
+		{name: "another currency", steps: []sealedEvent{pay("p", 6400, "EUR")}, result: "differs"},
+		{name: "nothing sent"},
+		{name: "a payment that failed", steps: []sealedEvent{failed}},
+		{name: "a payment recorded without a send", steps: []sealedEvent{unsent}},
+		{name: "a failed payment and a second one", steps: []sealedEvent{failed, pay("p", 6400, "USD")}, result: "match"},
+		{name: "two sent payments", steps: []sealedEvent{pay("p", 6400, "USD"), pay("q", 6400, "USD")}, result: "not_compared", says: "More than one payment was sent on this deal, so the email's total was not compared with the amount checked for one of them."},
+		{name: "an email with no total", steps: []sealedEvent{pay("p", 6400, "USD")}, raw: noTotal, result: "not_compared"},
+		{name: "not the shop's own email", steps: []sealedEvent{pay("p", 6400, "USD")}, dkim: "fail", result: "not_compared"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			msg := raw
+			if tc.raw != nil {
+				msg = tc.raw
+			}
+			m := &merchantEmail{Raw: msg, Parsed: parseMerchantEmail(msg)}
+			require.Equal(t, "confirmation", m.Parsed.Kind)
+			verdict := cli.FirstNonEmpty(tc.dkim, "pass")
+			m.DKIM = merchantEmailVerdict{Result: verdict, Merchant: verdict == "pass", FromDomain: "shop.example", Signatures: []dealSignature{{Domain: "shop.example", Result: verdict}}}
+			e := dealEvidence{Email: m}
+			open := opened(6000)
+			if tc.price != 0 {
+				open = opened(tc.price)
+			}
+			before := append([]sealedEvent{open}, tc.steps...)
+			compared := confirmationCompared(before, e)
+			require.NotNil(t, compared)
+			var total, checked *comparedValue
+			for i := range compared {
+				switch compared[i].What {
+				case "total":
+					total = &compared[i]
+				case comparedCheckedTotal:
+					checked = &compared[i]
+				}
+			}
+			alone := confirmationCompared([]sealedEvent{open}, e)
+			assert.Equal(t, alone[0], *total, "the comparison with the price does not move")
+			lines := comparedLines(cli.BuiltinWording(), compared)
+			reported := strings.Join(v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, Compared: compared}}), "\n")
+			if tc.result == "" {
+				assert.Nil(t, checked)
+				return
+			}
+			require.NotNil(t, checked)
+			assert.Equal(t, tc.result, checked.Result, "%+v", checked)
+			assert.Equal(t, tc.result == "match", strings.Contains(reported, "its total, $64, is the amount checked for this payment."), reported)
+			if tc.first != "" {
+				assert.Equal(t, []string{tc.first, differs}, lines[:2], "the price line comes right after")
+			}
+			if tc.says != "" {
+				assert.Contains(t, lines, tc.says)
+				if tc.price != 0 && tc.result == "match" {
+					assert.Contains(t, reported, "agrees on: total, quantity.")
+				} else {
+					assert.Contains(t, reported, strings.TrimSuffix(tc.says, "."))
+				}
+			}
+		})
+	}
+}
+
+// `deal settle --sent` leaves what the comparison reads, and a failure takes
+// it away again.
+func TestASentPaymentIsComparedUntilItFails(t *testing.T) {
+	dealID := noLayerAgreed(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	record := func(file string) (checked map[string]any) {
+		out := dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, file))
+		for _, v := range out["compared"].([]any) {
+			if m := v.(map[string]any); m["what"] == comparedCheckedTotal {
+				checked = m
+			}
+		}
+		return checked
+	}
+	check := merchantPayCheck(t, dealID, `,"payment_ref_after_payment":true`)
+	assert.Nil(t, record("confirmation.eml"), "a check alone is no payment")
+	dealRun(t, "settle", "--deal", dealID, "--check", check, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://shop.example")
+	got := record("confirmation-2.eml")
+	require.NotNil(t, got)
+	assert.Equal(t, "$45", got["recorded"])
+	assert.Equal(t, "the amount checked for this payment", got["basis"])
+	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "failed", "--out", filepath.Join(t.TempDir(), "failed.json"))
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1StoredEvents(t.Context(), dealID)
+		require.NoError(t, err)
+		assert.Empty(t, sentPayments(events))
+	})
+}
+
 // On an x-deal-v1 deal too; and an email that is not the shop's own never
 // matches.
 func TestAnotherSendersConfirmationIsNotAMatch(t *testing.T) {

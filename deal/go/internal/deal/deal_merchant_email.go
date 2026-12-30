@@ -1719,16 +1719,69 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	if duplicate.Result == "none_found" && slices.ContainsFunc(anomalies, func(a dealReportItem) bool { return a.Kind == "duplicate_charge" }) {
 		duplicate.Result = "not_compared"
 	}
-	return []comparedValue{
-		total,
+	compared := []comparedValue{total}
+	if checked := comparedWithCheck(before, state, p, own, says); checked != nil {
+		// The payment's own amount comes first when it agrees: the price alone
+		// would read as a difference on an order with shipping or tax.
+		if checked.Result == "match" {
+			compared = []comparedValue{*checked, total}
+		} else {
+			compared = append(compared, *checked)
+		}
+	}
+	return append(compared,
 		quantity,
 		// Both dates are the email's own, so a charge that is not early is
 		// nothing found, never something recorded. With no stated charge
 		// date there is nothing to compare.
 		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && statedChargeDate(e.Email.Raw) != ""),
 		duplicate,
-	}
+	)
 }
+
+// sentPayments are the x-deal-v1 payments that were sent and have not failed:
+// `deal settle --sent` leaves the nonce of its "payment sent" record on the
+// act, and a failure clears the act's amount.
+func sentPayments(events []sealedEvent) (sent []dealAct) {
+	for _, se := range events {
+		if a := se.Event.Act; a != nil && a.Action == "pay" && a.AmountMinor != nil && se.Event.Nonces["sent"] != "" {
+			sent = append(sent, *a)
+		}
+	}
+	return sent
+}
+
+// comparedWithCheck sets a confirmation's total beside the amount of the check
+// the deal's payment was sent on, shipping and tax included (actionstate#4441).
+// A payment counts as sent before the money moves, so this never says "paid".
+// nil when no payment was sent.
+func comparedWithCheck(before []sealedEvent, state dealState, p merchantEmailParsed, own bool, says string) *comparedValue {
+	sent := sentPayments(before)
+	if len(sent) == 0 {
+		return nil
+	}
+	v := &comparedValue{What: comparedCheckedTotal, Result: "not_compared"}
+	if len(sent) > 1 {
+		v.Detail = "More than one payment was sent on this deal, so the email's total was not compared with the amount checked for one of them"
+		return v
+	}
+	v.Recorded, v.Basis = spokenMoney(*sent[0].AmountMinor, sent[0].Currency), "the amount checked for this payment"
+	if p.TotalMinor == nil {
+		return v
+	}
+	cur := cli.FirstNonEmpty(p.Currency, state.terms.Currency)
+	v.Confirmed = spokenMoney(*p.TotalMinor, cur)
+	switch {
+	case !sameCurrency(cur, sent[0].Currency) || *p.TotalMinor != *sent[0].AmountMinor:
+		v.Result, v.Detail = "differs", "The amount checked for this payment was "+v.Recorded+"; "+says+v.Confirmed
+	case own:
+		v.Result = "match"
+	}
+	return v
+}
+
+// comparedCheckedTotal names the total's comparison with the sent payment's check.
+const comparedCheckedTotal = "checked_total"
 
 // comparedTotal compares a confirmation's total with the deal's recorded
 // price, then with what a check of the deal went ahead on, then with the

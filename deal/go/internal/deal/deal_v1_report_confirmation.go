@@ -100,6 +100,7 @@ const v1NoConfirmation = "No confirmation email from the shop is recorded, so no
 // v1ComparedWords is what each comparison is called.
 var v1ComparedWords = map[string]string{
 	"total":                    "total",
+	comparedCheckedTotal:       "the amount checked for this payment",
 	"quantity":                 "quantity",
 	"charged_before_cancel_by": "charge date",
 	"duplicate_charge":         "duplicate charge",
@@ -145,6 +146,14 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 			what := v1ComparedWords[v.What]
 			if what == "" {
 				what = v.What
+			}
+			switch {
+			case v.What == comparedCheckedTotal && v.Result == "match":
+				lines = append(lines, who+": its total, "+v.Confirmed+", is the amount checked for this payment.")
+				continue
+			case v.Result == "not_compared" && v.Detail != "":
+				lines = append(lines, who+", "+what+": "+strings.TrimSuffix(v.Detail, ".")+".")
+				continue
 			}
 			switch v.Result {
 			case "match":
