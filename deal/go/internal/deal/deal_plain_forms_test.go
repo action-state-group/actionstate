@@ -34,6 +34,16 @@ func TestAPassingCheckSaysItsSentencesThenEveryFieldItDoesNotKnow(t *testing.T) 
 	}
 }
 
+// A rules offer or change is said once, so a paused check that carries one
+// prints its card and then every field.
+func TestAPausedCheckKeepsTheRulesWordsSaidOnce(t *testing.T) {
+	for _, key := range []string{"rules_offer", "rules_now"} {
+		got := plainCheck([]byte(`{"verdict":"pause","deal_id":"d","check_id":"c","say":"The card.","` + key + `":{"say":"Newer rules are ready."}}`))
+		assert.True(t, strings.HasPrefix(got, "The card.\n\nEverything the result says:\n"), got)
+		assert.Contains(t, got, "Newer rules are ready.", key)
+	}
+}
+
 func TestAReportSaysWhatWasWrittenThenEveryFieldItDoesNotKnow(t *testing.T) {
 	assert.Equal(t, "Your report is written: r.json.\nOlder readers cannot open it.",
 		plainReport([]byte(`{"file":"r.json","reader_notice":"Older readers cannot open it."}`)))

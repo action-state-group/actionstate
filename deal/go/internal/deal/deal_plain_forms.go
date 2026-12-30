@@ -125,9 +125,18 @@ func listValue(b *strings.Builder, indent, name string, v json.RawMessage) {
 func plainCheck(result []byte) string {
 	f := fieldsOf(result)
 	deal, check := f.text("deal_id"), f.text("check_id")
-	// A pause or a deny is its card, which the generic form says.
 	if f.text("verdict") != "pass" || deal == "" || check == "" {
-		return ""
+		// A pause or a deny is its card, which the generic form says. A rules
+		// offer or change is said once, so with one the card is followed by
+		// every field.
+		if f["rules_offer"] == nil && f["rules_now"] == nil {
+			return ""
+		}
+		card := f.text("say")
+		if card == "" {
+			card = f.text("approval_text")
+		}
+		return withListing(f, []string{card}, "say", "card", "approval_text")
 	}
 	demo := ""
 	if string(f["demo"]) == "true" {
