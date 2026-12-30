@@ -83,6 +83,7 @@ func (s dealState) checkedOn(se sealedEvent, snap *dealSnapshot, snapRuleInputs 
 		return checkedTerms{}, false
 	}
 	_, terms, recourse := s.proposal(snap)
+	terms = s.namingNoAccount(snap, terms)
 	c := checkedTerms{terms: terms, recourse: recourse}
 	if ck.Card != "" && ck.Verdict != "deny" {
 		keys, _, _ := s.cardChangedTerms(*snap)
@@ -106,6 +107,7 @@ func (s *dealState) adoptChecked(a dealApproval, snap *dealSnapshot) {
 	if !ok {
 		// An approval of a check this fold did not see: no card named anything.
 		_, c.terms, c.recourse = s.proposal(snap)
+		c.terms = s.namingNoAccount(snap, c.terms)
 	}
 	named := c.named
 	if a.Approver == "standing_intent" {
@@ -443,6 +445,25 @@ func conditionName(key string) string {
 	return name
 }
 
+// namingNoAccount is proposed, with the agreed account where the snapshot
+// says it names none: not the deal's working one, which a yes since may have
+// left behind.
+func (s dealState) namingNoAccount(snap *dealSnapshot, proposed dealTerms) dealTerms {
+	agreed := s.agreed.Conditions[bankAccountCondition]
+	if snap == nil || snap.Terms == nil || agreed == "" {
+		return proposed
+	}
+	if named, stated := snap.Terms.Conditions[bankAccountCondition]; !stated || named != "" {
+		return proposed
+	}
+	proposed.Conditions = maps.Clone(proposed.Conditions)
+	if proposed.Conditions == nil {
+		proposed.Conditions = map[string]string{}
+	}
+	proposed.Conditions[bankAccountCondition] = agreed
+	return proposed
+}
+
 // cardAccount is what a payment's card says of the bank account before
 // anything else (actionstate#4287): the account agreed and the one this
 // payment goes to differ, cannot be told apart, or none is named.
@@ -485,7 +506,7 @@ func (a cardAccount) lines(w cli.Wording) []string {
 
 // sayAccount puts the account first on a payment's card. Where a yes can be
 // given the account is the question, and what is bought opens the facts;
-// where none can, it is the first reason.
+// where none can, its lines stand before the card's own question.
 func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, payee, item, amount string, ask *cli.Ask) {
 	a, ok := state.cardAccount(snap, r)
 	if !ok {
@@ -497,12 +518,12 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		same := w.Line("card.why.terms_not_compared", cli.V{"what": agreedWords(bankAccountCondition)})
 		ask.Why = slices.DeleteFunc(ask.Why, func(why string) bool { return why == same })
 	}
-	takesYes := slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" })
-	if !takesYes || amount == "" {
-		ask.Why = append([]string{strings.Join(lines, " ")}, ask.Why...)
+	if a.none {
+		ask.Question = strings.Join(append(lines, ask.Question), "\n")
 		return
 	}
-	if a.none {
+	takesYes := slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" })
+	if !takesYes || amount == "" {
 		ask.Question = strings.Join(append(lines, ask.Question), "\n")
 		return
 	}

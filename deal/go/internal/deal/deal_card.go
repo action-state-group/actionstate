@@ -1368,7 +1368,12 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	}
 	// The warnings prepended above do not take its place.
 	ask.Why = firstReason(ask.Why, repeatHere)
-	sayAccount(w, state, snap, r, payee, item, amount, &ask)
+	// A payment that states no amount still names the order's.
+	due := amount
+	if total, _ := limitBound(terms, snap); due == "" && total != nil {
+		due = money(*total)
+	}
+	sayAccount(w, state, snap, r, payee, item, due, &ask)
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}

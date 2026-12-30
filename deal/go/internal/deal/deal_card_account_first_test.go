@@ -3,6 +3,8 @@ package deal
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -65,6 +67,32 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 		})
 	}
 
+	t.Run("a payment that states no amount", func(t *testing.T) {
+		dealID := deal(t, agreed)
+		raw, err := os.ReadFile(pay(t, "bank_transfer", `"GB29NWBK60161331927122"`))
+		require.NoError(t, err)
+		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(string(raw), `"amount_minor":4500,`, "", 1)))
+		assert.Contains(t, card(t, check).Question, "Pay $45 to the account ending 7122?")
+	})
+
+	t.Run("a yes to another account, then a payment naming none", func(t *testing.T) {
+		const other = "GB29NWBK60161331927122"
+		dealID := deal(t, agreed)
+		yes := func(check map[string]any) {
+			dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+		}
+		ask := func(account string) map[string]any {
+			return dealRun(t, "check", "--deal", dealID, "--input", pay(t, "bank_transfer", `"`+account+`"`))
+		}
+		yes(ask(other))
+		check := ask("")
+		assert.Contains(t, card(t, check).Question, "Agreed for this order: ending 7122.")
+		yes(check)
+		check = ask(agreed)
+		assert.Equal(t, "pause", check["verdict"])
+		assert.Contains(t, card(t, check).Question, "Agreed: ending 7122. Now: ending 6819.")
+	})
+
 	t.Run("the agreed account", func(t *testing.T) {
 		check := dealRun(t, "check", "--deal", deal(t, agreed), "--input", pay(t, "bank_transfer", `"`+agreed+`"`))
 		assert.NotContains(t, fmt.Sprint(check["differences"]), "bank_account")
@@ -105,7 +133,27 @@ func TestAChangedAccountWithNoYes(t *testing.T) {
 	snap := dealSnapshot{Action: "pay", Terms: &dealTerms{Conditions: map[string]string{bankAccountCondition: "ending 7122"}}}
 	ask := cli.Ask{Question: "Pay?", Why: []string{"another reason"}}
 	sayAccount(cli.BuiltinWording(), state, snap, dealCheckResult{Options: []dealOption{{ID: "hold"}}}, "Shop", "lamp", "$45", &ask)
-	assert.Equal(t, "Pay?", ask.Question)
+	assert.Equal(t, "The bank account is not the one agreed for this order.\nAgreed: ending 6819. Now: ending 7122.\nPay?", ask.Question)
 	assert.Empty(t, ask.Next)
-	assert.Equal(t, []string{"The bank account is not the one agreed for this order. Agreed: ending 6819. Now: ending 7122.", "another reason"}, ask.Why)
+	assert.Equal(t, []string{"another reason"}, ask.Why)
+}
+
+// The call back is offered for a payment to another account, on the number
+// recorded at first contact, and not for a check that only could not compare.
+func TestAChangedAccountOffersTheCallBack(t *testing.T) {
+	for _, c := range []struct {
+		name, action, rule, phone string
+		offered                   bool
+	}{
+		{"a changed account", "pay", "terms_changed", "+1 555 0100", true},
+		{"no number recorded", "pay", "terms_changed", "", false},
+		{"not a payment", "commit", "terms_changed", "+1 555 0100", false},
+		{"not compared", "pay", ruleTermsNotCompared, "+1 555 0100", false},
+	} {
+		var state dealState
+		state.legFirst.Phone = c.phone
+		r := dealCheckResult{Action: c.action, Differences: []dealDifference{{Question: "terms", Rule: c.rule, Field: "conditions." + bankAccountCondition}}}
+		settleCheck(&r, state)
+		assert.Equal(t, c.offered, slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "verify_contact" }), c.name)
+	}
 }

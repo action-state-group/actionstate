@@ -1869,6 +1869,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	proposed := s.terms
 	if snap.Terms != nil {
 		proposed = overlayTerms(proposed, *snap.Terms)
+		proposed = s.namingNoAccount(&snap, proposed)
 	}
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
@@ -2290,7 +2291,8 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	// Calling back is for a payee or contact that changed since first
 	// contact (a STOP card), on the number from first contact.
 	if s.legFirst.Phone != "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
-		return d.Rule == "payee_or_contact_changed" || d.Field == "conditions."+bankAccountCondition
+		changedAccount := r.Action == "pay" && d.Field == "conditions."+bankAccountCondition && d.Rule != ruleTermsNotCompared
+		return d.Rule == "payee_or_contact_changed" || changedAccount
 	}) {
 		r.Options = append(r.Options, dealOption{ID: "verify_contact"})
 	}
