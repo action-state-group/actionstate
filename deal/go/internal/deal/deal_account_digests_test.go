@@ -142,3 +142,92 @@ func TestAFreeValueNamedAsAnEncodedMemberIsRead(t *testing.T) {
 		assert.ErrorContains(t, g.checkReference(ref), "bank account number", ref)
 	}
 }
+
+// A name written with an escape, or given twice, is still the member it names:
+// in a free place both are read (actionstate#4385).
+func TestAFreeNameWrittenWithAnEscapeOrTwiceIsRead(t *testing.T) {
+	const account = "4829130012345678"
+	key := make([]byte, 32)
+	g := &accountGate{key: key, forms: map[string]bool{accountForm(key, account): true}, endings: map[string]bool{"5678": true}}
+	id := "deal-" + account
+	for _, doc := range []string{
+		`{"x-deal-v1":{"terms":{"conditions":{"deal\u005fid":"` + id + `"}}}}`,
+		`{"x-deal-v1":{"terms":{"conditions":{"deal_id":"` + id + `","deal_id":"x"}}}}`,
+		`{"deal_id":"` + id + `"}`,
+	} {
+		assert.ErrorContains(t, g.check([]byte(doc)), "bank account number", doc)
+	}
+}
+
+// The report on its own and a full copy's records carry software's values at
+// their own places.
+func TestTheReportAndAFullCopySkipTheirOwnValues(t *testing.T) {
+	const account = "482913"
+	key := make([]byte, 32)
+	g := &accountGate{key: key, forms: map[string]bool{accountForm(key, account): true}, endings: map[string]bool{"2913": true}}
+	d := "7d40c69140b3bda8c54482913776e8cae2180d51a02a8b0aec769b6f14d0a1b2"
+	pair := `{"record":{"capsule_id":"` + d + `"},"agent_input":{"nonce":"` + d + `","deal_id":"deal-482913aaaaaaaaaa"}}`
+	full := `{"extensions":{"x-deal-v1":{"book":{"received_other":[{"records":{"` + strings.Repeat("a", 64) + `":{"record":{"capsule_id":"` + d + `"}}}}]}}}}`
+	history := `{"extensions":{"x-history-selection/v0":{"deals":{"deal-aaaaaaaaaaaaaaaa":{"records":[{"capsule_id":"` + d + `"}]}}}}}`
+	for _, doc := range []string{pair, full, history} {
+		assert.NoError(t, g.check([]byte(doc)), doc)
+	}
+}
+
+// Every name the read once skipped a value under, by the name alone, is read
+// in a free place (actionstate#4385). The list is that whole old list.
+func TestEveryOnceSkippedNameIsReadInAFreePlace(t *testing.T) {
+	const account = "4829130012345678"
+	key := make([]byte, 32)
+	g := &accountGate{key: key, forms: map[string]bool{accountForm(key, account): true}, endings: map[string]bool{"5678": true}}
+	digest := strings.Repeat("0", 48) + account
+	for _, name := range []string{
+		"root", "checkpoint/root", "checkpoint/key_id", "checkpoint/cose", "deal_checkpoint/root",
+		"records[]/capsule_id", "records[]/key_id", "records[]/signature",
+		"record/capsule_id", "record/key_id", "record/signature",
+		"compute_attestation/agent_input_digest", "evidence_record_header/payload_commitments[]", "field_commitments/any",
+		"completeness_certificate/body_digests[]", "completeness_certificate/range_root",
+		"intent/verbatim_commitment", "prev/digest", "agreement_ref/digest",
+		"materiality/digest", "materiality/label_commitment", "ids/domain", "ids/name", "ids/payee",
+		"materiality_openings[]/nonce", "materiality_openings[]/step", "journey[]/step", "chain/parent_capsule_id",
+		"steps[]/step", "steps[]/capsule_id", "report/asked_step", "asked_opening/nonce", "agent_input/nonce",
+		"counterparty_openings/key", "x-deal-v0/sealed_report",
+		"terms/deal_id", "terms/action_id", "terms/subject_ref", "terms/book_id", "terms/log_id",
+	} {
+		parent, member, ok := strings.Cut(name, "/")
+		if !ok {
+			parent, member = "terms", name
+		}
+		value := digest
+		switch {
+		case strings.HasSuffix(member, "signature"):
+			value = strings.Repeat("a", 112) + account
+		case member == "cose":
+			value = strings.Repeat("A", 100) + account
+		case member == "deal_id", member == "action_id", member == "subject_ref":
+			value = "deal-" + account
+		case member == "book_id", member == "log_id":
+			value = "deal/deal-" + account
+		}
+		v := `"` + value + `"`
+		if inner := strings.TrimSuffix(member, "[]"); inner != member {
+			member, v = inner, `[`+v+`]`
+		}
+		doc := `{"` + member + `":` + v + `}`
+		if list := strings.TrimSuffix(parent, "[]"); list != parent {
+			doc = `{"` + list + `":[` + doc + `]}`
+		} else {
+			doc = `{"` + parent + `":` + doc + `}`
+		}
+		for _, in := range []string{
+			`{"x-deal-v1":{"terms":{"conditions":` + doc + `}}}`,
+			`<!doctype html><script type="application/json">{"terms":{"conditions":` + doc + `}}</script>`,
+		} {
+			assert.ErrorContains(t, g.check([]byte(in)), "bank account number", "%s: %s", name, in)
+		}
+	}
+	for _, maps := range []string{"disclosures", "memberships"} {
+		in := `{"x-deal-v1":{"terms":{"conditions":{"` + maps + `":{"` + digest + `":1}}}}}`
+		assert.ErrorContains(t, g.check([]byte(in)), "bank account number", in)
+	}
+}

@@ -47,7 +47,7 @@ func buildEncodedPaths() (map[string]*regexp.Regexp, map[string]bool, map[string
 	// A record's x-deal payload, at the root of a record to send, disclosed
 	// alone, or carried in a bundle's book.
 	payload := func(prefix string) {
-		for _, p := range []string{"", "x-deal-v0/", "x-deal-v1/"} {
+		for _, p := range []string{"x-deal-v0/", "x-deal-v1/"} {
 			add(prefix+p, encodedDigest, "prev/digest", "agreement_ref/digest")
 			id(prefix+p, "deal_id")
 		}
@@ -74,6 +74,8 @@ func buildEncodedPaths() (map[string]*regexp.Regexp, map[string]bool, map[string
 	// What a bundle discloses of a record.
 	disclosed := "disclosures/*/agent_input/"
 	payload(disclosed)
+	add(disclosed, encodedDigest, "prev/digest")
+	id(disclosed, "deal_id")
 	id(disclosed, "subject_ref", "report/deal_id", "selection[]/deal_id", "selection[]/book/agreement_header/subject_ref")
 	add(disclosed, encodedDigest, "nonce", "report/asked_step", "report/steps[]/capsule_id",
 		"body/intent/verbatim_commitment", "body/materiality/digest", "body/materiality/label_commitment",
@@ -81,15 +83,17 @@ func buildEncodedPaths() (map[string]*regexp.Regexp, map[string]bool, map[string
 	add(disclosed+"x-deal-v0/counterparty/ids/", encodedDigest, "domain", "name", "payee")
 
 	// A report, a History and an x-deal-v1 copy, in a bundle's extensions.
-	report := "extensions/x-deal-report|v0/"
-	record(report + "record/")
-	add(report+"agent_input/", encodedDigest, "nonce", "deal_checkpoint/root", "report/asked_step", "report/steps[]/capsule_id")
-	id(report+"agent_input/", "deal_id", "deal_checkpoint/log_id", "report/deal_id")
+	for _, report := range []string{"extensions/x-deal-report|v0/", ""} {
+		record(report + "record/")
+		add(report+"agent_input/", encodedDigest, "nonce", "deal_checkpoint/root", "report/asked_step", "report/steps[]/capsule_id")
+		id(report+"agent_input/", "deal_id", "deal_checkpoint/log_id", "report/deal_id")
+	}
 	add("extensions/x-deal-v0/", encodedDigest, "sealed_report")
 	id("extensions/x-deal-v0/", "deal_id")
 	id("extensions/x-history-selection|v0/", "selection[]/deal_id", "selection[]/book/agreement_header/subject_ref")
 	book := "extensions/x-deal-v1/book/"
-	for _, r := range []string{"offer/", "agreement/", "relied_on/*/"} {
+	// A full copy also carries the books' records (report_full.go).
+	for _, r := range []string{"offer/", "agreement/", "relied_on/*/", "records/*/", "received/records/*/", "received_other[]/records/*/"} {
 		record(book + r + "record/")
 		payload(book + r + "payload/")
 		payload(book + r + "agent_input/")
