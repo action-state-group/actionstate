@@ -41,8 +41,8 @@
     "record_type",
     "statement.anomalies",
     "statement.gaps",
-    "statement.refused",
-    "statement.rows_read"
+    "statement.newly_recorded",
+    "statement.refused"
   ],
   "outcome_statement": "The holder's book shows the agent host's tool-call log was imported with no declared gap and no late or refused row. The book records what the host wrote down when each pass read it; it does not show what the agent did that the host did not write, or that the host's own log is true.",
   "pack_id": "goose-record-keeping",

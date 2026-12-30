@@ -612,14 +612,18 @@ type backfillImport struct {
 	RereadVerified  int                        `json:"reread_verified"`
 	AlreadyRetained int                        `json:"already_retained"`
 	TierA           []backfillTierA            `json:"tier_a"`
-	Retained        []backfillRetained         `json:"retained"`
-	Refused         []backfillRefused          `json:"refused"`
-	Anomalies       []backfillAnomaly          `json:"anomalies"`
-	Gaps            []backfillGap              `json:"gaps"`
-	Notes           []string                   `json:"notes"`
-	Scope           map[string]string          `json:"scope"`
-	Limits          string                     `json:"limits"`
-	CannotSee       []string                   `json:"cannot_see"`
+	// NewlyRecorded is how many entries this pass committed for the first
+	// time: always len(TierA), so a count can be disclosed without the
+	// entries (actionstate#4186). Passes made before it have none.
+	NewlyRecorded *int               `json:"newly_recorded,omitempty"`
+	Retained      []backfillRetained `json:"retained"`
+	Refused       []backfillRefused  `json:"refused"`
+	Anomalies     []backfillAnomaly  `json:"anomalies"`
+	Gaps          []backfillGap      `json:"gaps"`
+	Notes         []string           `json:"notes"`
+	Scope         map[string]string  `json:"scope"`
+	Limits        string             `json:"limits"`
+	CannotSee     []string           `json:"cannot_see"`
 	// TimePlacement is present on a case book's import record placed at the
 	// case's stated time (evidencebook#1325): the record's committed_at is
 	// StatedAt, which is the host's own claim, and the header's placement
@@ -651,12 +655,25 @@ func backfillImports(ctx context.Context, book *evidencebook.Book) ([]backfillIm
 	out := make([]backfillImport, 0, len(records))
 	for _, r := range records {
 		var st backfillImport
-		if err = json.Unmarshal(r.Header.Statement, &st); err != nil {
+		if st, err = readBackfillImport(r.Header.Statement); err != nil {
 			return nil, fmt.Errorf("backfill import record %s: %w", r.RecordID, err)
 		}
 		out = append(out, st)
 	}
 	return out, nil
+}
+
+// readBackfillImport reads an import record's whole statement, refusing one
+// whose count of new entries is not the number it lists.
+func readBackfillImport(statement []byte) (backfillImport, error) {
+	var st backfillImport
+	if err := json.Unmarshal(statement, &st); err != nil {
+		return backfillImport{}, err
+	}
+	if st.NewlyRecorded != nil && *st.NewlyRecorded != len(st.TierA) {
+		return backfillImport{}, fmt.Errorf("newly_recorded is %d but tier_a lists %d entries", *st.NewlyRecorded, len(st.TierA))
+	}
+	return st, nil
 }
 
 // sealedCapsule is a backfilled Capsule already in the book: its id, the
@@ -970,6 +987,8 @@ func retainBackfill(ctx context.Context, t *cli.Target, book *evidencebook.Book,
 // appendBackfillImport commits st to book as the pass's import record, at
 // placedAt when it is set (a case book's record, evidencebook#1325).
 func appendBackfillImport(ctx context.Context, book *evidencebook.Book, st backfillImport, placedAt time.Time) (backfillResult, error) {
+	newly := len(st.TierA)
+	st.NewlyRecorded = &newly
 	body, err := json.Marshal(st)
 	if err != nil {
 		return backfillResult{}, err

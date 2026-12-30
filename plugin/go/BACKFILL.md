@@ -182,7 +182,8 @@ book:
 - `horizons`: per source, the oldest row still held when read;
 - `tier_a`, `retained` (Tier B Capsules, with `pinned_by` and
   `retrospective`), `refused`, `anomalies`, `reread_verified`,
-  `already_retained`, `rows_read`;
+  `already_retained`, `rows_read`, and `newly_recorded` (the number of
+  entries in `tier_a`, so it can be disclosed without them);
 - `gaps`, always present: cursors the horizon passed before a pass read them,
   and every source the reader declared unread;
 - `late`, when `--expect-every` is given and the pass ran more than twice that

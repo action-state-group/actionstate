@@ -156,7 +156,7 @@ jq -n --slurpfile p $P/pack.json \
 capsulectl book doctor --profile holder | jq -r '.findings[] | select(.check == "terms_packs_served") | .detail'
 ```
 
-**Expect:** `e598533ae04ad472e0895b0dfbdd266e35de530f27a3dfd3cd8da3cf5b3cfe9c (forms full_history, 1 granted)`. That digest is the pack's. A pack not listed here is refused `derivation_unsupported`, whatever digest a requester names.
+**Expect:** `0774f5f0c158fa9d62aa411fcd5f7183e6d8ccb043f708882e9e8de4892931c6 (forms full_history, 1 granted)`. That digest is the pack's. A pack not listed here is refused `derivation_unsupported`, whatever digest a requester names.
 
 ## 3. The auditor asks, by digest
 
@@ -196,7 +196,7 @@ jq -c '{proven, rows: (.records | length)}' $QS/inputs.json
 jq -c '.records[] | .fields' $QS/inputs.json
 ```
 
-**Expect:** `"proven":true`, five rows (the window-open record, two import passes and two index records the log keeps), and for each import pass the `statement` with `anomalies`, `gaps` and `refused`. The second pass shows its gap. `proven` means each row's digest was checked in the holder's log at a signed checkpoint. The values on a row are the holder's word.
+**Expect:** `"proven":true`, five rows (the window-open record, two import passes and two index records the log keeps), and for each import pass the `statement` with `anomalies`, `gaps`, `newly_recorded` (the number of entries that pass committed for the first time) and `refused`. The second pass shows its gap. `proven` means each row's digest was checked in the holder's log at a signed checkpoint. The values on a row are the holder's word.
 
 ## 4. Run the terms and build the report
 

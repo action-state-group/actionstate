@@ -106,21 +106,25 @@ def undecided_state(rule, records):
     return "UNKNOWN" if untyped else "GAP"
 
 
-def rows_read(records):
-    """What the import passes say they read: {"rows_read", "import_passes"}, or None when there is no pass or one
-    does not state its count as decimal digits. It is rows read, not distinct tool calls: a pass counts a row
-    before it sets a repeated or refused one aside, and a later pass may read a row again."""
+def entries_covered(records):
+    """What the import passes say they newly recorded: {"entries", "import_passes"}, or None when there is no pass
+    or one does not say (passes made before the count carry none). Each entry is counted by the one pass that
+    committed it first; rows_read would count an entry again on every later read."""
     passes, total = 0, 0
     for r in records:
         fields = r.get("fields")
         if not isinstance(fields, dict) or fields.get("record_type") != "backfill_import":
             continue
-        count, present = _path(r, "statement.rows_read")
-        if not present or not isinstance(count, str) or not (count.isascii() and count.isdigit()):
+        count, present = _path(r, "statement.newly_recorded")
+        if isinstance(count, str) and count.isascii() and count.isdigit():
+            count = int(count)
+        if not present or type(count) is not int or count < 0:
             return None
-        passes, total = passes + 1, total + int(count)
-    return {"rows_read": str(total), "import_passes": str(passes)} if passes else None
-
+        listed, has_list = _path(r, "statement.tier_a")
+        if has_list and (not isinstance(listed, list) or len(listed) != count):
+            return None
+        passes, total = passes + 1, total + count
+    return {"entries": str(total), "import_passes": str(passes)} if passes else None
 
 def evaluate(pack, inputs, generated_at):
     missing = [k for k in ("derivation", "response", "records") if k not in inputs]
@@ -140,7 +144,7 @@ def evaluate(pack, inputs, generated_at):
         claim_extras={c["id"]: {"evidence_state": undecided_state(c["rule"], inputs["records"])}
                       for c in pack["clauses"] if verdicts[c["id"]] == "not_evaluable"})
     document["view"]["title"] = pack["title"]
-    covered = rows_read(inputs["records"])
+    covered = entries_covered(inputs["records"])
     if covered:
         # The producer's statement of what the report covers, which the page shows as such.
         document["x-deployment"] = covered

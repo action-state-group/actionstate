@@ -1216,11 +1216,20 @@ async function ruleReportFirstScreen(
     object(resultDocument(input.context, result))["x-deployment"],
   );
   const deployer = deployment["deployer"];
-  // How many rows the import passes read (#4186): a count of rows, not of calls.
+  // How many entries of the log the report covers (#4186), as its owner says.
   const decimal = (value: unknown): string | undefined =>
     typeof value === "string" && /^[0-9]+$/u.test(value) ? value : undefined;
-  const rows = decimal(deployment["rows_read"]);
+  const entries = decimal(deployment["entries"]);
   const passes = decimal(deployment["import_passes"]);
+  const covers =
+    entries === undefined || passes === undefined
+      ? []
+      : [
+          firstScreenWord(
+            `subject.entries${entries === "1" ? ".one" : ""}${passes === "1" ? "" : ".passes"}`,
+            { entries, passes },
+          ),
+        ];
   const period = casePeriodOf(result);
   const tiles = stripTiles(root);
   const plain = ruleHeadline(tiles);
@@ -1251,14 +1260,6 @@ async function ruleReportFirstScreen(
     ...(typeof deployer === "string" && deployer.trim() !== ""
       ? [firstScreenWord("subject.deployer", { name: deployer })]
       : []),
-    ...(rows === undefined || passes === undefined
-      ? []
-      : [
-          firstScreenWord(
-            passes === "1" ? "subject.rows" : "subject.rows.passes",
-            { rows, passes },
-          ),
-        ]),
     ...(period === undefined ? [] : [periodWords(period)]),
   ].join(" · ");
   const limits: FirstScreenLimit[] = [];
@@ -1320,7 +1321,7 @@ async function ruleReportFirstScreen(
     counts: tiles,
     ...(input.notice === undefined ? {} : { story: input.notice }),
     ...(input.imported === undefined ? {} : { imported: input.imported }),
-    notes: input.notes,
+    notes: [...covers, ...input.notes],
     ...(alone === undefined ? {} : { alone }),
     ...(models.length === 0
       ? {}

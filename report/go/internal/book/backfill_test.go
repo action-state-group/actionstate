@@ -214,6 +214,21 @@ func TestBackfillRerunNoDuplicates(t *testing.T) {
 	assert.Empty(t, again.Refused)
 	assert.Equal(t, before, publishedCount(t, p))
 	assert.NotEqual(t, first.ImportBatch, again.ImportBatch)
+	// Read twice, the log's entries are counted once (actionstate#4186).
+	require.NotNil(t, first.NewlyRecorded)
+	require.NotNil(t, again.NewlyRecorded)
+	assert.Equal(t, len(first.TierA), *first.NewlyRecorded)
+	assert.Equal(t, 0, *again.NewlyRecorded)
+}
+
+// A statement whose count is not the number of entries it lists is refused;
+// one made before the count existed is read as it is.
+func TestBackfillImportCountMustMatchItsEntries(t *testing.T) {
+	_, err := readBackfillImport([]byte(`{"tier_a":[{"id":"a"}],"newly_recorded":2}`))
+	require.ErrorContains(t, err, "newly_recorded is 2 but tier_a lists 1")
+	old, err := readBackfillImport([]byte(`{"tier_a":[{"id":"a"}]}`))
+	require.NoError(t, err)
+	assert.Nil(t, old.NewlyRecorded)
 }
 
 // TestBackfillRetrospectivePromotion: a pass that saw no signal digests its

@@ -5,8 +5,10 @@
   "entries": {
     "subject.version": "version {version}",
     "subject.deployer": "Deployer: {name}, as the producer states",
-    "subject.rows": "Rows read from the log: {rows}, in one import pass, as the producer states",
-    "subject.rows.passes": "Rows read from the log: {rows}, across {passes} import passes, as the producer states",
+    "subject.entries": "This report covers {entries} entries from the agent's tool-call log. The number comes from the log's owner, and this page can't show whether entries are missing.",
+    "subject.entries.one": "This report covers 1 entry from the agent's tool-call log. The number comes from the log's owner, and this page can't show whether entries are missing.",
+    "subject.entries.passes": "This report covers {entries} entries from the agent's tool-call log, read on {passes} occasions. The number comes from the log's owner, and this page can't show whether entries are missing.",
+    "subject.entries.one.passes": "This report covers 1 entry from the agent's tool-call log, read on {passes} occasions. The number comes from the log's owner, and this page can't show whether entries are missing.",
     "subject.period": "Selection period: {from} to {to}",
     "subject.period.day": "Selection period: {day}",
     "headline.of": "Of {total} rule checks:",
