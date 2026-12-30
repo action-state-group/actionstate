@@ -89,6 +89,7 @@ func TestACheckSealedWithAnAccountAsItsReferenceIsRunAgainAndSettles(t *testing.
 // An offer signed before this states the number itself; a check that does
 // not state it again still cannot use it as the payment's reference.
 func TestAnOldOffersAccountIsNoReference(t *testing.T) {
+	offersSignedInFull(t)
 	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "AB12CD34EF56"}`))
 	msg := v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"AB12CD34EF56"`)))
 	assert.Contains(t, msg, "payment's own reference")
@@ -140,6 +141,7 @@ func TestASentPaymentsAccountInAnEarlierStepIsNotRepeated(t *testing.T) {
 // On a type whose leg carries the rail's own reference, a status without one
 // is told to give it, not to leave it out, and the account is not repeated.
 func TestAnAccountSentOnX402StillAsksForTheTransaction(t *testing.T) {
+	offersSignedInFull(t)
 	const account = "AB12CD34EF56"
 	refuseAccountReferences = false
 	t.Cleanup(func() { refuseAccountReferences = true })
