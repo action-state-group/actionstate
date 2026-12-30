@@ -1,0 +1,1 @@
+- The example UCP seller keeps the buyer's agent's HTTP signature with each order it places, with the key it names, and `python -m ucp.signed FILE` checks it again without the network. No payment credential and no other header is kept. It does not show that a person approved the order (actionstate#4313).

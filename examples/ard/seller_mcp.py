@@ -69,6 +69,8 @@ REFUSED = "REFUSED:"
 
 #: The key_id (64 hex) that signed the HTTP request being served, set by :class:`_Signed` for the length of the request.
 CALLER: contextvars.ContextVar[str | None] = contextvars.ContextVar("seller_mcp_caller", default=None)
+#: What :class:`_Signed` verified of that request: ``{method, target, headers, body}``, kept with an order (:mod:`ucp.signed`).
+SIGNED: contextvars.ContextVar[dict | None] = contextvars.ContextVar("seller_mcp_signed", default=None)
 KEY_ID = re.compile(r"[0-9a-f]{64}")
 RECORD_PATH = re.compile(re.escape(ucp_checkout.RECORDS) + r"/(" + ucp_checkout.TERMS_NAME + "|" + ucp_checkout.DEAL_ID.pattern
                          + r"(?:-evt_[0-9a-f]{12}|-ids)?)\.json")
@@ -133,7 +135,8 @@ class SellerEndpoint:
         self.checkout = (ucp_checkout.Store(self.ucp, self._commitment, origin=self._public_origin, signing=(ucp_ap2.new_key(), f"{seller}-ap2"), require_mandate=True,
                                             on_order=self._note_order,
                                             codes=ucp_checkout.CodeBook(ucp_checkout.codes_path(self.home, seller)),
-                                            deliveries=ucp_checkout.deliveries_path(self.home, seller))
+                                            deliveries=ucp_checkout.deliveries_path(self.home, seller),
+                                            signed=SIGNED.get, signatures=ucp_checkout.signatures_path(self.home, seller))
                          if self.ucp is not None else None)
         #: The seller's ACP checkout sessions beside its UCP checkout (evidencebook#2053): the same catalog, the same signed terms, the
         #: same owner notices and deliveries files; its evidence profile and discovery document are served through ``ard_get``.
@@ -606,7 +609,9 @@ class _Signed:
             return await receive()
 
         token = CALLER.set(key)
+        request = SIGNED.set({"method": scope["method"], "target": target, "headers": headers, "body": body})
         try:
             await self.app(scope, replay, send)
         finally:
             CALLER.reset(token)
+            SIGNED.reset(request)

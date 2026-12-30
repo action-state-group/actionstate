@@ -20,6 +20,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import uuid
 from pathlib import Path
@@ -28,6 +29,7 @@ from typing import Callable
 from ucp import ap2
 from ucp import capsules
 from ucp import catalog as cat
+from ucp import signed as sig
 from ucp.catalog import CatalogError
 
 CAP_CHECKOUT = "dev.ucp.shopping.checkout"
@@ -226,8 +228,12 @@ class Store:
                  orders_url: str = "https://demo-seller.invalid/orders", signing: tuple | None = None,
                  require_mandate: bool = False, on_order: Callable[[dict], None] | None = None, codes: CodeBook | None = None,
                  deliveries: Path | None = None, origin: str | Callable[[], str] = "https://demo-seller.invalid",
-                 records: capsules.Signer | None = None):
-        """``origin`` is the seller's public origin, under which the links name the records (``https``); ``records`` seals them.
+                 records: capsules.Signer | None = None, signed: Callable[[], dict | None] = lambda: None,
+                 signatures: Path | None = None):
+        """``signed`` answers the verified signature of the request being served (:func:`ucp.signed.kept`), None where it has
+        none; with ``signatures``, a directory, each placed order's requests are kept there as ``<order id>.json``.
+
+        ``origin`` is the seller's public origin, under which the links name the records (``https``); ``records`` seals them.
 
         ``on_order(note)`` is called once for each order this store places (never for a refused, cancelled or repeated request),
         with ``order_id``, ``deal_id`` (None without an evidence link), ``lines`` (``[title, quantity]`` pairs) and ``total`` in
@@ -256,6 +262,8 @@ class Store:
         self._owners: dict[str, str | None] = {}
         self._orders: dict[str, dict] = {}
         self._idem: dict[tuple, tuple[str, dict]] = {}
+        self._signed, self._signatures = signed, signatures
+        self._asked: dict[str, dict] = {}  # checkout id -> what is kept of its last create or update request
         self._lock = threading.RLock()
 
     # -- the seller's records --------------------------------------------------------------------------------------
@@ -414,6 +422,7 @@ class Store:
             self._checkouts[c["id"]] = c
             self._owners[c["id"]] = caller
             self._platform[c["id"]] = keys
+            self._asked[c["id"]] = sig.kept("create_checkout", self._signed())
             if CAP_EVIDENCE in c:
                 self._checkout_of_deal[c[CAP_EVIDENCE]["deal_id"]] = c["id"]
             return self._view(c, messages)
@@ -465,6 +474,7 @@ class Store:
             if "line_items" in co:
                 c["line_items"] = self._lines(co["line_items"])
                 c["totals"] = self._totals(c["line_items"])
+                self._asked[c["id"]] = sig.kept("update_checkout", self._signed())
             return self._view(c)
 
     def _once(self, tool: str, a: dict, caller, run: Callable[[], dict], agent=None) -> dict:
@@ -532,6 +542,8 @@ class Store:
         if CAP_EVIDENCE in c:
             self._seal_deal(c, order, done, mandate if isinstance(mandate, str) else None)
         self._completed[c["id"]] = copy.deepcopy(done)
+        if self._signatures is not None:
+            self._keep_signatures(oid, [self._asked[c["id"]], sig.kept("complete_checkout", self._signed())])
         if mandate is not None:
             self._placed_with[c["id"]] = mandate
         if self.on_order is not None:
@@ -542,6 +554,18 @@ class Store:
                            # the seller's line says of its History card rests on this, not on a count the card may not show yet)
                            "agreed": bool((c.get("discounts") or {}).get("applied"))})
         return done
+
+    def _keep_signatures(self, oid: str, requests: list[dict]) -> None:
+        """Write the order's kept requests, whole. The order stands if the file cannot be written; the seller is told."""
+        try:
+            self._signatures.mkdir(mode=0o700, parents=True, exist_ok=True)
+            path = self._signatures / f"{oid}.json"
+            fd = os.open(path.with_suffix(".tmp"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                json.dump({"order_id": oid, "requests": requests}, f, indent=2, sort_keys=True)
+            os.replace(path.with_suffix(".tmp"), path)
+        except OSError as exc:
+            print(f"order {oid}: its signatures were not kept: {exc}", file=sys.stderr)
 
     # -- the order and its records (part 4) --------------------------------------------------------------------------
 
@@ -681,6 +705,11 @@ def register_tools(server, store: Store, caller: Callable[[], str | None] = lamb
 
 
 # -- what the seller's owner is told (evidencebook#2108) -------------------------------------------------------------
+
+def signatures_path(home, seller: str) -> Path:
+    """Where a seller keeps the signatures of the requests that placed its orders (:mod:`ucp.signed`)."""
+    return Path(home).expanduser() / f".ucp-signatures-{seller}"
+
 
 def orders_path(home, seller: str) -> Path:
     """Where a seller's placed orders are noted, one JSON line each. The endpoint runs in the stage process and the
