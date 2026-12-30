@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -141,23 +142,30 @@ func TestAHoleStopsNothingWhereNothingIsTotalled(t *testing.T) {
 	assert.NotEmpty(t, out["check_id"])
 }
 
-// A payment a total needs whose record was removed stops.
+// A payment a running total needs, removed with the store's own removal,
+// which leaves its trace, stops the next payment of another deal and of a new
+// one, settled or still in flight: the total is never taken without it.
 func TestARemovedPaymentRecordStops(t *testing.T) {
-	h, second, _ := paidOnce(t)
-	var digest, record string
-	db := openWritableDB(t)
-	require.NoError(t, db.QueryRow(`SELECT record_digest FROM deal_v1_events WHERE deal_id=? AND kind='act'`, h.dealID).Scan(&digest))
-	require.NoError(t, db.QueryRow(`SELECT capsule_id FROM capsule_store_artifacts WHERE name='payload-1' AND instr(CAST(content_bytes AS TEXT),'"payment_sent"')>0`).Scan(&record))
-	s, err := openDealSession(t.Context(), dealProfile(t))
-	require.NoError(t, err)
-	journal, err := s.shelf.Journal(t.Context())
-	require.NoError(t, err)
-	_, err = journal.SetRetention(t.Context(), record, evidencebook.Deleted, "the person removed it")
-	require.NoError(t, err)
-	require.NoError(t, s.close())
-	out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", second, "--input", writeJSON(t, cardPay))
-	require.Error(t, err, out)
-	assert.Contains(t, err.Error(), "Record "+record+" (payment) in deal "+h.dealID+" is missing on this computer. This payment was not made: your running total includes that deal")
+	for _, state := range []evidencebook.RetentionState{evidencebook.Withheld, evidencebook.Deleted} {
+		for _, settled := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, settled %v", state, settled), func(t *testing.T) {
+				h, second, _, check := sentOnce(t)
+				if settled {
+					dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--payment-ref-type", "x-deal-v1.merchant_order",
+						"--payment-ref", "A-1", "--payment-ref-origin", "https://kettle.example", "--out", filepath.Join(t.TempDir(), "s.json"))
+				}
+				var record string
+				require.NoError(t, openWritableDB(t).QueryRow(`SELECT capsule_id FROM capsule_store_artifacts WHERE name='payload-1' AND instr(CAST(content_bytes AS TEXT),'"payment_sent"')>0`).Scan(&record))
+				removeRecord(t, record, state)
+				for _, deal := range []string{second, secondDeal(t, h, 6000)} {
+					out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", deal, "--input", writeJSON(t, cardPay))
+					require.Error(t, err, out)
+					assert.Contains(t, cli.SafeError(err), "Record "+record+" (payment) in deal "+h.dealID+" is missing on this computer. "+totalStop)
+					assert.NotContains(t, out, `"check_id"`)
+				}
+			})
+		}
+	}
 }
 
 // A payment written into the store that was never sealed is no payment, and
