@@ -76,6 +76,18 @@ it("a report page explains it too, but offers no command", async () => {
   expect(root.querySelector("[data-how-to-get]")).toBeNull();
 });
 
+it("a report/v1 page offers no command either", async () => {
+  const source = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "test", "testdata", "report-rows-bundle.json"),
+      "utf8",
+    ),
+  ) as Obj;
+  const { entry, root } = await entryOf(source, "act-established", false);
+  expect(entry.querySelector('[data-disclosure="withheld"]')).not.toBeNull();
+  expect(root.querySelector("[data-how-to-get]")).toBeNull();
+});
+
 it("a member the file carries gets neither line", async () => {
   const { entry, root } = await entryOfPlainRecord(true);
   expect(entry.querySelector('[data-disclosure="withheld"]')).toBeNull();

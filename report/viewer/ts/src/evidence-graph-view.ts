@@ -3692,6 +3692,8 @@ async function renderVerificationPage(
   unreadable: readonly string[] = [],
   /** A deal copy that did not verify: its page speaks to the copy's holder (#3983-#3987). */
   refusedDeal = false,
+  /** A report's page, drawn by a report module: it offers no command for a record's contents (#4105). */
+  reportPage = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -3981,6 +3983,7 @@ async function renderVerificationPage(
         // A plain record's page only: not a receipt or a report.
         receipt === undefined &&
           result === undefined &&
+          !reportPage &&
           tail !== "report" &&
           !moduleRefused,
       );
@@ -10515,6 +10518,9 @@ async function drawVerifiedContext(
     otherSideSigned === "failed" ? undefined : otherSideSigned,
     unreadableLines,
     refusedDeal,
+    selected !== undefined &&
+      REPORT_PAGE_MODULES.has(selected.module.manifest.id) &&
+      selected.module.manifest.id !== BUILTIN_MANIFEST_NO_AGGREGATE.id,
   );
   // The finding codes go under this page's own checks section (#3923).
   if (failureCodes !== null) {
