@@ -114,14 +114,11 @@ func ruleDecision(p pack.Pack, r pack.Rule) string {
 	return string(raw)
 }
 
-// offerSentence is a rule's line in the offer's list, the one place that text
-// comes from: the first sentence of the pack's own statement.
+// offerSentence is a rule's line in the full list, the one place that text
+// comes from: the pack's own statement, whole, since what changed may be past
+// its first sentence.
 func offerSentence(r pack.Rule) string {
-	s := strings.Join(strings.Fields(r.Statement), " ")
-	if i := strings.Index(s, ". "); i >= 0 {
-		return s[:i+1]
-	}
-	return s
+	return strings.Join(strings.Fields(r.Statement), " ")
 }
 
 // ruleNumber is the part of a rule id that stays when the rule is renamed:
