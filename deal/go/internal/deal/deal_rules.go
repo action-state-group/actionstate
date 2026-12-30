@@ -4279,7 +4279,7 @@ var dealBuiltinRules = []struct {
 	{"asked", []string{"promised_ask", ruleAgentPicked, ruleUnattributedPick, "not_asked", "over_limit", "under_floor"}},
 	{"who", []string{"payee_or_contact_changed", "first_disclosure"}},
 	{"terms", []string{"terms_changed", "account_not_agreed"}},
-	{"recourse", []string{"recourse_changed", ruleWayToPayChanged, ruleRefundableBoth, "irreversible_rail"}},
+	{"recourse", []string{"recourse_changed", "irreversible_rail"}},
 	{"safety", []string{"pay_before_seeing", "credentials_requested", "verification_code_request", "off_platform_early", "domain_recent", "materiality_changed", "acceptance_called_off"}},
 }
 

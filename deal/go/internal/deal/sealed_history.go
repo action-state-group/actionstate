@@ -26,6 +26,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 const paymentSentSource = "payment_sent"
@@ -171,7 +172,12 @@ func (s *dealSession) readHistory(ctx context.Context) (*historyRead, error) {
 		if len(h.steps) == 0 && len(h.sends) == 0 {
 			return h, nil
 		}
-		return nil, err
+		// A shelf that never had a journal has sealed nothing: every step
+		// is then one that cannot be shown.
+		if !errors.Is(err, evidencebook.ErrInvalid) {
+			return nil, err
+		}
+		h.journal = map[string]sealedRecord{}
 	}
 	for _, steps := range h.steps {
 		for _, st := range steps {
