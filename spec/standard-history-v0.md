@@ -2302,8 +2302,10 @@ real money, and `false` otherwise.
 **When payment waits for it.** Only where this holder showed, in this deal, a card with a
 statement the software accepted (§21.2), as judged when it was shown and kept with the deal, does
 the buyer's software not pay until a registration that passes arrives, and it tells the person
-why. It does not say the sale was never agreed: both have signed. Every other holder sells as
-today, and the software says nothing of it.
+why. It does not say the sale was never agreed: both have signed. There, the buyer's software signs
+the agreement only when it names the witness that signed that statement, and its key; otherwise it
+tells the person why it did not sign. Every other holder sells as today, and the software says
+nothing of it.
 
 The buyer sends the registration to the witness, and nothing else of the deal; the holder may send
 it too. A sale is never held for the witness: when the witness cannot be reached the sale goes on,
