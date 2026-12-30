@@ -1036,7 +1036,8 @@ fn words_chain<T: PartialOrd>(
             all.iter()
                 .any(|a| agreed_at.as_ref().is_none_or(|sealed| a.at <= *sealed))
         });
-        if !in_time && (answered.contains(cited) || raised) {
+        // The opening intent never waits, whatever was asked about it later.
+        if !in_time && (answered.contains(cited) && !c.replaced().is_empty() || raised) {
             return Err("the agreement cites a change that never had its yes".into());
         }
     }
@@ -1051,7 +1052,10 @@ fn words_chain<T: PartialOrd>(
         if !old.before(new) {
             return Err("a later intent replaces one the journal does not hold before it".into());
         }
-        if answered.contains(old.digest) && !yes.contains_key(old.digest) {
+        if answered.contains(old.digest)
+            && !old.replaced().is_empty()
+            && !yes.contains_key(old.digest)
+        {
             return Err("a later intent replaces one that never took effect".into());
         }
         // One that raised what it replaced waited for its yes.

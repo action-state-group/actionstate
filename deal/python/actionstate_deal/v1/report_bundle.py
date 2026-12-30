@@ -625,7 +625,8 @@ def _words_chain(records: list, deal_id: str, cited: str, agreed_at) -> None:
     # The agreement cites an intent that waits for no yes when it is sealed.
     if cited in intents and not any(agreed_at is None or a.at <= agreed_at for a in yes.get(cited, ())):
         over = intents.get(replaced(intents[cited].block))
-        if cited in answered or (over is not None and _raises(intents[cited].body, over.body)):
+        # The opening intent never waits, whatever was asked about it later.
+        if (cited in answered and replaced(intents[cited].block)) or (over is not None and _raises(intents[cited].body, over.body)):
             raise ValueError("the agreement cites a change that never had its yes")
 
     for new in intents.values():
@@ -634,7 +635,7 @@ def _words_chain(records: list, deal_id: str, cited: str, agreed_at) -> None:
             continue
         if not old.before(new):
             raise ValueError("a later intent replaces one the journal does not hold before it")
-        if old.digest in answered and old.digest not in yes:
+        if old.digest in answered and replaced(old.block) and old.digest not in yes:
             raise ValueError("a later intent replaces one that never took effect")
         # One that raised what it replaced waited for its yes.
         over = intents.get(replaced(old.block))

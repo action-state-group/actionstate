@@ -113,7 +113,8 @@ func verifyWordsChain(records []wordsRecord, dealID, cited string, agreedAt *tim
 		inTime := slices.ContainsFunc(yes[cited], func(a wordsRecord) bool {
 			return agreedAt == nil || !a.at.After(*agreedAt)
 		})
-		if !inTime && (answered[cited] || carried && raises(c.rec, over.rec)) {
+		// The opening intent never waits, whatever was asked about it later.
+		if !inTime && (answered[cited] && replaced(c.rec) != "" || carried && raises(c.rec, over.rec)) {
 			return fmt.Errorf("the agreement cites a change that never had its yes")
 		}
 	}
@@ -127,7 +128,7 @@ func verifyWordsChain(records []wordsRecord, dealID, cited string, agreedAt *tim
 		if !x.before(l) {
 			return fmt.Errorf("a later intent replaces one the journal does not hold before it")
 		}
-		if answered[x.digest] && len(yes[x.digest]) == 0 {
+		if answered[x.digest] && replaced(x.rec) != "" && len(yes[x.digest]) == 0 {
 			return fmt.Errorf("a later intent replaces one that never took effect")
 		}
 		// One that raised what it replaced waited for its yes.

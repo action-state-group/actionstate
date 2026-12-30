@@ -145,7 +145,9 @@ func chainCases(t *testing.T) []wordsCase {
 	dealOnly := refused(at("16"), map[string]any{"deal_id": chainDeal})
 	twoRefs := refused(at("17"), map[string]any{"refs": []any{ref("replaces"), ref("replaces")}})
 	mixed := refused(at("18"), map[string]any{"refs": []any{ref("replaces"), ref("source")}})
-	all = append(all, dealOnly, twoRefs, mixed, secondYes)
+	// A yes asked of the opening intent only after a later one replaced it.
+	openingLate := chainYes(t, at("20"), false, opening)
+	all = append(all, dealOnly, twoRefs, mixed, secondYes, openingLate)
 
 	d := newBundleDealCiting(t, nil, func(string) Record { return opening.rec })
 	log, err := d.buyer.shelf.Journal(ctx)
@@ -239,6 +241,9 @@ func chainCases(t *testing.T) []wordsCase {
 	agreed("2026-09-30T18:04:00Z")
 	add("the cited raise without the opening it replaces", true, first, nil, first, firstYes)
 	add("a raise not yet answered", true, opening, nil, opening, stale)
+	// The opening intent never waits for a yes.
+	add("the cited opening answered too late", true, opening, nil, opening, stale, openingLate)
+	add("a raise over an opening answered too late", true, first, nil, opening, first, firstYes, openingLate)
 	add("the agreement cites a raise with no yes", false, first, nil, opening, first)
 	add("the agreement cites a request only answered too late", false, passed, nil, opening, passed, tooLate)
 	add("another deal's intent", false, opening, nil, opening, ofB)
