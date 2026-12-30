@@ -929,6 +929,19 @@ impl<T: PartialOrd> WordsRecord<'_, T> {
     }
 }
 
+/// Whether an intent asks for more than the one it replaces, by what a copy
+/// shows (Go `raises`).
+fn raises(body: &Value, over: &Value) -> bool {
+    let total = |v: &Value| v["max_total_minor"].as_i64();
+    if total(body).zip(total(over)).is_some_and(|(a, b)| a > b) {
+        return true;
+    }
+    body["allowed"]
+        .as_array()
+        .zip(over["allowed"].as_array())
+        .is_some_and(|(a, b)| a.iter().any(|action| !b.contains(action)))
+}
+
 /// The checks of the deal's chain of intents on its own copy (Go
 /// `verifyWordsChain`; actionstate#3472).
 fn words_chain<T: PartialOrd>(
@@ -941,6 +954,13 @@ fn words_chain<T: PartialOrd>(
         .filter(|r| r.is("intent"))
         .map(|r| (r.digest, r))
         .collect();
+    // The cited one may serve more than one deal, never another deal.
+    if intents
+        .get(cited)
+        .is_some_and(|r| !r.deal().is_empty() && r.deal() != deal_id)
+    {
+        return Err("the intent the agreement cites is another deal's".into());
+    }
     let later: Vec<_> = intents
         .values()
         .filter(|r| r.digest != cited && !r.replaced().is_empty())
@@ -1000,6 +1020,17 @@ fn words_chain<T: PartialOrd>(
         }
         if answered.contains(old.digest) && !yes.contains_key(old.digest) {
             return Err("a later intent replaces one that never took effect".into());
+        }
+        // One that raised what it replaced waited for its yes.
+        let had_yes = yes
+            .get(old.digest)
+            .is_some_and(|all| all.iter().any(|a| a.before(new)));
+        if intents
+            .get(old.replaced())
+            .is_some_and(|over| raises(old.body, over.body))
+            && !had_yes
+        {
+            return Err("a later intent replaces a raise that had no yes before it".into());
         }
         let passed_over = intents.values().any(|between| {
             old.before(between)

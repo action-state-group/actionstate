@@ -399,6 +399,10 @@ def _check_record(r: Record) -> None:
     b, t = r.block, r.record_type
     place = placement_of(r)
     seen_present = b["seen"] is not ABSENT
+    # A later intent names the one it replaces, and cites nothing else; no
+    # other record carries such a ref (actionstate#3472).
+    if replaced(r.block) and (place != PLACEMENT_JOURNAL or t != TYPE_INTENT or len(b["refs"]) != 1):
+        raise _err(STAGE_RECORD, "only a later intent carries a replaces ref, and it carries that one ref alone")
     if place in (PLACEMENT_DEAL_BOOK, PLACEMENT_CASE_BOOK):
         if b["seq"] < 1:
             raise _err(STAGE_RECORD, f"a {t} record in a {place} carries its seq")
@@ -430,13 +434,6 @@ def _check_record(r: Record) -> None:
         if t == TYPE_APPROVAL_NOTICE and any(b[m] is not None for m in ("refs", "marks", "counterparty")):
             raise _err(STAGE_RECORD, "an approval statement carries no refs, marks or counterparty fingerprint: it cites "
                                      "only what its body names")
-        # A later intent names the one it replaces, and cites nothing else
-        # (actionstate#3472).
-        if t != TYPE_INTENT and replaced(r.block):
-            raise _err(STAGE_RECORD, "only an intent carries a replaces ref")
-        if t == TYPE_INTENT and b["refs"] is not None and (len(b["refs"]) != 1 or b["refs"][0]["rel"] != REPLACES):
-            raise _err(STAGE_RECORD, "an intent carries no refs, or the one of rel replaces that names the intent in "
-                                     "force before it")
         if t == TYPE_PROPOSE and b["refs"] is not None:
             raise _err(STAGE_RECORD, "an offer, sent whole, carries no refs: it cites only through counter_to")
         if t == TYPE_AGREE and (b["refs"] is not None or b["marks"] is not None or b["counterparty"] is not None):

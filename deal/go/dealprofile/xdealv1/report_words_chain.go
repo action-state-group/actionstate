@@ -4,6 +4,7 @@ package xdealv1
 
 import (
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -53,6 +54,10 @@ func verifyWordsChain(records []wordsRecord, dealID, cited string) error {
 			continue
 		}
 		intents[r.digest] = r
+		// The cited one may serve more than one deal, never another deal.
+		if r.digest == cited && r.rec.Block.DealID != "" && r.rec.Block.DealID != dealID {
+			return fmt.Errorf("the intent the agreement cites is another deal's")
+		}
 		if r.digest != cited && replaced(r.rec) != "" {
 			if r.rec.Block.DealID != dealID {
 				return fmt.Errorf("a later intent the agreement does not cite is not this deal's")
@@ -114,6 +119,11 @@ func verifyWordsChain(records []wordsRecord, dealID, cited string) error {
 		if answered[x.digest] && len(yes[x.digest]) == 0 {
 			return fmt.Errorf("a later intent replaces one that never took effect")
 		}
+		// One that raised what it replaced waited for its yes.
+		if over, ok := intents[replaced(x.rec)]; ok && raises(x.rec, over.rec) &&
+			!slices.ContainsFunc(yes[x.digest], func(a wordsRecord) bool { return a.before(l) }) {
+			return fmt.Errorf("a later intent replaces a raise that had no yes before it")
+		}
 		for _, y := range intents {
 			if !x.before(y) || !y.before(l) {
 				continue
@@ -126,4 +136,19 @@ func verifyWordsChain(records []wordsRecord, dealID, cited string) error {
 		}
 	}
 	return nil
+}
+
+// raises is whether the intent x asks for more than over, the one it
+// replaces, by what a copy shows: a higher total or an action over did not
+// allow. Such a change waits for a yes (section 8).
+func raises(x, over Record) bool {
+	a, b := intentV0(x.Body), intentV0(over.Body)
+	if a == nil || b == nil {
+		return false
+	}
+	if a.MaxTotalMinor != nil && b.MaxTotalMinor != nil && *a.MaxTotalMinor > *b.MaxTotalMinor {
+		return true
+	}
+	return a.Allowed != nil && b.Allowed != nil &&
+		slices.ContainsFunc(a.Allowed, func(action string) bool { return !slices.Contains(b.Allowed, action) })
 }

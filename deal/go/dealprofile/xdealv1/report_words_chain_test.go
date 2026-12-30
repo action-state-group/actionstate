@@ -91,7 +91,7 @@ func chainYes(t *testing.T, at string, proceed bool, of *chainRecord) *chainReco
 		"refs": []any{map[string]any{"rel": "approves", "type": "deal-record", "digest_alg": "SHA-256", "digest": of.digest}}}
 	body := map[string]any{"approver": "user", "choice": "confirm_limits", "proceed": proceed, "nonce": chainNonce,
 		"said_commitment": chainCommit(t, text),
-		"limits": map[string]any{"previous": map[string]any{"max_total_minor": 3000}, "new": map[string]any{"max_total_minor": 7000}}}
+		"limits":          map[string]any{"previous": map[string]any{"max_total_minor": 3000}, "new": map[string]any{"max_total_minor": 7000}}}
 	return chainRecordOf(t, block, body, WordsSaid, text)
 }
 
@@ -143,8 +143,8 @@ func chainCases(t *testing.T) []wordsCase {
 	}
 	dealOnly := refused(at("16"), map[string]any{"deal_id": chainDeal})
 	twoRefs := refused(at("17"), map[string]any{"refs": []any{ref("replaces"), ref("replaces")}})
-	otherRel := refused(at("18"), map[string]any{"refs": []any{ref("source")}})
-	all = append(all, dealOnly, twoRefs, otherRel)
+	mixed := refused(at("18"), map[string]any{"refs": []any{ref("replaces"), ref("source")}})
+	all = append(all, dealOnly, twoRefs, mixed)
 
 	d := newBundleDealCiting(t, nil, func(string) Record { return opening.rec })
 	log, err := d.buyer.shelf.Journal(ctx)
@@ -242,7 +242,9 @@ func chainCases(t *testing.T) []wordsCase {
 	add("an intent recorded before the one it replaces", false, later, nil, later, early)
 	add("an intent with a deal_id and nothing it replaces", false, dealOnly, nil, dealOnly)
 	add("an intent that replaces two", false, twoRefs, nil, opening, twoRefs)
-	add("an intent with a ref of another kind", false, otherRel, nil, opening, otherRel)
+	add("an intent with replaces beside another ref", false, mixed, nil, opening, mixed)
+	add("the cited intent is another deal's", false, ofB, nil, ofB)
+	add("a raise over one that never had its yes", false, opening, nil, opening, first, second)
 	return cases
 }
 
@@ -290,8 +292,8 @@ func TestALaterIntentsRecord(t *testing.T) {
 	assert.NoError(t, check(map[string]any{"refs": []any{ref}, "deal_id": chainDeal}))
 	assert.Error(t, check(map[string]any{"deal_id": chainDeal}), "an opening intent carries no deal_id")
 	assert.Error(t, check(map[string]any{"refs": []any{ref, ref}}))
-	assert.Error(t, check(map[string]any{"refs": []any{}}))
 	other := map[string]any{"rel": "source", "type": "deal-record", "digest_alg": "SHA-256", "digest": strings.Repeat("a", 64)}
-	assert.Error(t, check(map[string]any{"refs": []any{other}}))
+	// An intent sealed before replaces may carry another ref, as it could.
+	assert.NoError(t, check(map[string]any{"refs": []any{other}}))
 	assert.Error(t, check(map[string]any{"refs": []any{ref, other}}))
 }

@@ -356,6 +356,11 @@ func checkRecord(r Record) error {
 	b := r.Block
 	t := b.RecordType
 	place := PlacementOf(r)
+	// A later intent names the one it replaces, and cites nothing else; no
+	// other record carries such a ref (actionstate#3472).
+	if replaced(r) != "" && (place != PlacementJournal || t != TypeIntent || len(b.Refs) != 1) {
+		return bad("only a later intent carries a replaces ref, and it carries that one ref alone")
+	}
 	switch place {
 	case PlacementDealBook, PlacementCaseBook:
 		if b.Seq < 1 {
@@ -397,14 +402,6 @@ func checkRecord(r Record) error {
 		}
 		if t == TypeApprovalNotice && (b.Refs != nil || b.Marks != nil || b.Counterparty != nil) {
 			return bad("an approval statement carries no refs, marks or counterparty fingerprint: it cites only what its body names")
-		}
-		if t != TypeIntent && replaced(r) != "" {
-			return bad("only an intent carries a replaces ref")
-		}
-		// A later intent names the one it replaces, and cites nothing else
-		// (actionstate#3472).
-		if t == TypeIntent && b.Refs != nil && (len(b.Refs) != 1 || b.Refs[0].Rel != relReplaces) {
-			return bad("an intent carries no refs, or the one of rel replaces that names the intent in force before it")
 		}
 		if t == TypePropose && b.Refs != nil {
 			return bad("an offer, sent whole, carries no refs: it cites only through counter_to")

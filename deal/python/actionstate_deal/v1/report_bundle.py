@@ -591,6 +591,9 @@ def _words_chain(records: list, deal_id: str, cited: str) -> None:
     """The checks of the deal's chain of intents on its own copy (Go
     ``verifyWordsChain``; actionstate#3472)."""
     intents = {r.digest: r for r in records if r.block["record_type"] == "intent"}
+    # The cited one may serve more than one deal, never another deal.
+    if cited in intents and intents[cited].block.get("deal_id", "") not in ("", deal_id):
+        raise ValueError("the intent the agreement cites is another deal's")
     later = [r for r in intents.values() if r.digest != cited and replaced(r.block)]
     if any(r.block.get("deal_id", "") != deal_id for r in later):
         raise ValueError("a later intent the agreement does not cite is not this deal's")
@@ -625,10 +628,25 @@ def _words_chain(records: list, deal_id: str, cited: str) -> None:
             raise ValueError("a later intent replaces one the journal does not hold before it")
         if old.digest in answered and old.digest not in yes:
             raise ValueError("a later intent replaces one that never took effect")
+        # One that raised what it replaced waited for its yes.
+        over = intents.get(replaced(old.block))
+        if over is not None and _raises(old.body, over.body) and not any(
+                a.before(new) for a in yes.get(old.digest, ())):
+            raise ValueError("a later intent replaces a raise that had no yes before it")
         for between in intents.values():
             if old.before(between) and between.before(new) and any(a.before(new) for a in yes.get(between.digest, ())):
                 raise ValueError("a later intent replaces one that was no longer in force: another of the chain "
                                  "had its yes")
+
+
+def _raises(body: dict, over: dict) -> bool:
+    """Whether an intent asks for more than the one it replaces, by what a
+    copy shows (Go ``raises``)."""
+    total, before = body.get("max_total_minor"), over.get("max_total_minor")
+    if total is not None and before is not None and total > before:
+        return True
+    allowed, held = body.get("allowed"), over.get("allowed")
+    return allowed is not None and held is not None and any(a not in held for a in allowed)
 
 
 def _approves(block: dict) -> list:

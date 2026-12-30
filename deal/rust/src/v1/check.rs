@@ -381,6 +381,17 @@ fn check_record(r: &Record) -> Result<(), Error> {
     let b = &r.block;
     let t = b.record_type.as_str();
     let place = placement_of(r);
+    // A later intent names the one it replaces, and cites nothing else; no
+    // other record carries such a ref (actionstate#3472).
+    if !replaced(r).is_empty()
+        && (place != Placement::Journal
+            || t != TYPE_INTENT
+            || b.refs.as_ref().is_some_and(|refs| refs.len() != 1))
+    {
+        return Err(bad(
+            "only a later intent carries a replaces ref, and it carries that one ref alone".into(),
+        ));
+    }
     match place {
         Placement::DealBook | Placement::CaseBook => {
             if b.seq < 1 {
@@ -421,18 +432,6 @@ fn check_record(r: &Record) -> Result<(), Error> {
         Placement::Journal => {
             if b.seq != 0 || b.prev.is_some() || b.agreement_ref.is_some() || b.seen.is_present() {
                 return Err(bad("a journal record carries no seq, prev, agreement_ref or seen, so a record sent whole shows no place in the journal".into()));
-            }
-            // A later intent names the one it replaces, and cites nothing
-            // else (actionstate#3472).
-            if t != TYPE_INTENT && !replaced(r).is_empty() {
-                return Err(bad("only an intent carries a replaces ref".into()));
-            }
-            if t == TYPE_INTENT
-                && b.refs
-                    .as_ref()
-                    .is_some_and(|refs| refs.len() != 1 || refs[0].rel != REPLACES)
-            {
-                return Err(bad("an intent carries no refs, or the one of rel replaces that names the intent in force before it".into()));
             }
             if t == TYPE_PROPOSE && b.refs.is_some() {
                 return Err(bad(
