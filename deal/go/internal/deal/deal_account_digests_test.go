@@ -245,3 +245,44 @@ func TestARecipientShapedAsADocumentIsReadWhole(t *testing.T) {
 		assert.NoError(t, s.refuseAccountInName(t.Context(), []string{id}, "the reader"))
 	})
 }
+
+// actionstate#4275: an answer file carries its bundle under "bundle", and the
+// formats' own digests and ids are left out there and at the further places
+// they fill; what a person or an agent writes is still read.
+func TestTheAnswerFileAndTheFormatsFurtherPlacesAreSkipped(t *testing.T) {
+	const account = "482913"
+	id := stickerDeal(t, "card", false)
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the sticker","asked":{"conditions":{"bank_account":"`+account+`"}}}`))
+	digest := account + strings.Repeat("a", 58)
+	logID := "deal/" + account + strings.Repeat("a", 26)
+	withSession(t, func(s *dealSession) {
+		refused := func(doc string) error { return s.refuseAccounts(t.Context(), []string{id}, []byte(doc)) }
+		for _, doc := range []string{
+			`{"bundle":{"records":[{"capsule_id":"` + digest + `"}]}}`,
+			`{"bundle":{"checkpoint":{"prev_root":"` + digest + `"}}}`,
+			`{"checkpoint":{"log_id":"` + logID + `"}}`,
+			`{"records":[{"action_id":"` + logID + `#2"}]}`,
+			`{"payload":{"body":{"shelf_log_id":"deal-cadence/` + account + `aaaaaaaaaa"}}}`,
+			`{"extensions":{"x-history-selection/v0":{"deals":{"deal-` + account + `aaaaaaaaaa":{}}}}}`,
+			`{"extensions":{"producer-key/v1":{"public_key":"` + digest + `"}}}`,
+			`{"extensions":{"evidencebook/payloads":{"` + digest + `":""}}}`,
+			`{"extensions":{"x-deal-v1":{"sealed_report":"` + digest + `"}}}`,
+			`{"facts":{"book_id":"` + digest + `"}}`,
+			`{"disclosures":{"` + digest + `":{"agent_input":{"body":{"said_commitment":"` + digest + `"}}}}}`,
+		} {
+			assert.NoError(t, refused(doc), doc)
+		}
+		for _, doc := range []string{
+			`{"terms":{"bundle":{"records":[{"capsule_id":"` + digest + `"}]}}}`,
+			`{"records":[{"settlement":{"payment_ref":{"value":"` + digest + `"}}}]}`,
+			`{"request":{"nonce":"` + digest + `"}}`,
+			`{"payload":{"body":{"adjudicator":{"rules_digest":"` + digest + `"}}}}`,
+			`{"payload":{"body":{"witnesses":[{"key_id":"` + digest + `"}]}}}`,
+			`{"records":[{"settlement":{"delivery":{"content_digest":"` + digest + `"}}}]}`,
+			`{"checkpoint":{"log_id":"` + account + `"}}`,
+			`{"records":[{"action_id":"` + logID + `#2 ` + account + `"}]}`,
+		} {
+			assert.ErrorContains(t, refused(doc), "bank account number", doc)
+		}
+	})
+}
