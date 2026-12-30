@@ -1063,6 +1063,84 @@ export function parentWitnessLine(parent: ParentWitnessEntry): string {
 }
 
 /**
+ * The entries of a Merkle Mountain Range of `size` nodes, undefined for a
+ * size no tree has. evidence-graph-view's mmrLeafCount, repeated here: that
+ * module imports this one, and evaluating it first breaks the built pages.
+ */
+function logEntries(size: number): number | undefined {
+  if (!Number.isSafeInteger(size) || size < 0) return undefined;
+  let left = size;
+  let entries = 0;
+  let peak = 1;
+  while (peak * 2 + 1 <= left) peak = peak * 2 + 1;
+  for (; peak >= 1; peak = (peak - 1) / 2)
+    if (peak <= left) {
+      left -= peak;
+      entries += (peak + 1) / 2;
+    }
+  return left === 0 ? entries : undefined;
+}
+
+/**
+ * What the holder's log held at the checkpoint, and which of those records
+ * this file carries (actionstate#3439). The checkpoint's size counts tree
+ * nodes, not records, so the count is worked out from it; a size no tree has
+ * is said as a tree size. The range is named only when the certificate's
+ * range holds exactly the records the file carries.
+ */
+function logSizeFact(bundle: unknown, size: number, w: Words): string {
+  const records = logEntries(size);
+  const carried = isObject(bundle) ? bundle.records : undefined;
+  if (records === undefined || !Array.isArray(carried))
+    return w.t("prov.witness.size.tree", {
+      size: sourcedDerived(
+        w,
+        "number",
+        ["bundle:/checkpoint/mmr_size"],
+        fmt(size),
+      ),
+    });
+  const values = {
+    records: sourcedDerived(
+      w,
+      "mmrleaves",
+      ["bundle:/checkpoint/mmr_size"],
+      fmt(records),
+    ),
+    carried: sourcedDerived(w, "len", ["bundle:/records"], fmt(carried.length)),
+  };
+  const certificate = isObject(bundle)
+    ? bundle.completeness_certificate
+    : undefined;
+  const first = isObject(certificate) ? certificate.first_seq : undefined;
+  const last = isObject(certificate) ? certificate.last_seq : undefined;
+  if (
+    typeof first !== "number" ||
+    typeof last !== "number" ||
+    !Number.isSafeInteger(first) ||
+    first < 1 ||
+    last > records ||
+    last - first + 1 !== carried.length
+  )
+    return w.p("prov.witness.size.held", records, values);
+  return w.p("prov.witness.size.held.range", records, {
+    ...values,
+    first: sourcedDerived(
+      w,
+      "number",
+      ["bundle:/completeness_certificate/first_seq"],
+      fmt(first),
+    ),
+    last: sourcedDerived(
+      w,
+      "number",
+      ["bundle:/completeness_certificate/last_seq"],
+      fmt(last),
+    ),
+  });
+}
+
+/**
  * "Witnessed by": the bundle's witness receipts, the status AAC's strict
  * verifier gave each, and the checkpoint they would cover. A receipt reads
  * as witnessed only when AAC passed it (`prov.witness.verified`). One AAC
@@ -1095,17 +1173,6 @@ export function witnessLine(
         ),
       }),
     );
-  if (page.checkpointSize !== undefined)
-    facts.push(
-      w.t("prov.witness.size", {
-        size: sourcedDerived(
-          w,
-          "number",
-          ["bundle:/checkpoint/mmr_size"],
-          fmt(page.checkpointSize),
-        ),
-      }),
-    );
   if (page.checkpointRoot !== undefined)
     facts.push(
       w.t("prov.witness.root", {
@@ -1117,6 +1184,8 @@ export function witnessLine(
         ),
       }),
     );
+  if (page.checkpointSize !== undefined)
+    facts.push(logSizeFact(bundle, page.checkpointSize, w));
   const unchecked = [
     verified.intervalCoverage,
     verified.perRecordMembership,
