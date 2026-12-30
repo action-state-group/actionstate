@@ -1116,6 +1116,54 @@ fn a_ruling_with_a_backup_named_does_not_count() {
     assert_eq!(value["disputes"][0]["outcome"], "open");
 }
 
+/// A row not reached keeps that status with a backup named, and the report
+/// still shows its ruling; with no backup it shows none.
+#[test]
+fn a_ruling_shows_on_a_row_not_reached_only_with_a_backup_named() {
+    let c = vectors("report/vectors.json")
+        .into_iter()
+        .find(|c| c["name"] == "appendix-a-21-nov")
+        .expect("the case");
+    let copy = v1::ReportCopy {
+        audience: "keep".into(),
+        nonce: c["copy"]["nonce"].as_str().unwrap().into(),
+        referee: "".into(),
+        as_of: c["copy"]["as_of"].as_str().unwrap().into(),
+        text: None,
+    };
+    let row = |books: Value| {
+        let books: v1::ReportBooks = serde_json::from_value(not_reached(books)).unwrap();
+        let got = v1::build_report(&books, &copy).unwrap();
+        let row = got.rows.iter().find(|r| r.id == "as_described").unwrap();
+        serde_json::to_value(row).unwrap()
+    };
+    let plain = row(c["books"].clone());
+    assert_eq!(plain["status"], "not_reached");
+    assert!(plain["ruling"].is_null());
+    let named = row(backup_books(&c["books"], false, true));
+    assert_eq!(named["status"], "not_reached");
+    assert!(named["remedy"].is_null());
+    assert_eq!(named["ruling"]["final"], true);
+    assert_eq!(named["ruling"]["finality"], "provisional");
+}
+
+/// `books` with the as_described row hanging on a record no book marks.
+fn not_reached(mut books: Value) -> Value {
+    let b = &mut books["Books"];
+    let terms = &mut b["offer"]["body"]["terms_rows"];
+    for row in terms["rows"].as_array_mut().unwrap() {
+        if row["id"] == "as_described" {
+            row["due"] = json!({"after": "never"});
+        }
+    }
+    terms["named"]["never"] = json!({"side": "seller", "latest": "2026-11-02T00:00:00Z"});
+    let offer = v1::digest(&serde_json::to_vec(&b["offer"]).unwrap()).unwrap();
+    for side in ["own", "counterpart"] {
+        b[side][0]["record"]["body"]["offer"]["digest"] = json!(offer);
+    }
+    books
+}
+
 /// Report books with their offer and agreements naming a backup adjudicator.
 fn backup_books(books: &Value, withdrawn: bool, ruled: bool) -> Value {
     let mut books = books.clone();

@@ -426,15 +426,17 @@ def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tu
             if body["remedy"] is not None and body["remedy"]["amount_minor"] is not None:
                 row["remedy"] = REMEDY_NOT_COUNTED
             break
-    elif (k := _provisional_ruling(inp, res.status)) is not None:
+    else:
+        k = _provisional_ruling(inp, res.status)
+        # With a backup named no ruling counts, and the report still shows
+        # one, on a row not reached too: the first marked final, else the latest.
+        if backup_named(b.own[0].record.body) and rulings:
+            k = next((i for i, ref in enumerate(src.rulings) if rec(ref)[0].record.body["final"]), len(rulings) - 1)
         # A provisional ruling shows on the receipt with its digest, labeled
         # by final false; it is not applied, so status and remedy are
         # rowstatus's (evidencebook#2550).
-        # With a backup named no ruling counts, so one marked final lands here
-        # too: the first one marked final is the one to show.
-        if backup_named(b.own[0].record.body):
-            k = next((i for i, ref in enumerate(src.rulings) if rec(ref)[0].record.body["final"]), k)
-        row["ruling"] = ruling_line(k)
+        if k is not None:
+            row["ruling"] = ruling_line(k)
     owing, owing_book = b.counterpart, "c"
     if own_role == agreed["owed_by"]:
         owing, owing_book = b.own, "o"

@@ -171,14 +171,16 @@ def _check_rulings(doc: dict, backup: bool = False) -> None:
     final shows on a row that is not, stated provisional."""
     for row in doc["rows"]:
         ruling = row["ruling"] or {}
+        # With a backup named no ruling counts, so no row is ruled, with a
+        # ruling line or without one.
+        if backup and row.get("status") == "ruled":
+            raise _err(STAGE_REPORT, f"row {row['id']!r}: a ruled row with a backup adjudicator named: this version cannot tell which ruling counts")
         if row["ruling"] is not None:
             # A final ruling only on a ruled row; a provisional one (final
             # false) only on a row that is not, always with its record digest
             # (evidencebook#2550), which a final ruling from before may lack.
             final, status, digest = ruling.get("final"), row.get("status"), ruling.get("digest")
             ruled = status == "ruled"
-            if backup and ruled:
-                raise _err(STAGE_REPORT, f"row {row['id']!r}: a ruled row with a backup adjudicator named: this version cannot tell which ruling counts")
             if backup and final is True and ruling.get("finality") != "provisional":
                 raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.finality is {ruling.get('finality')!r} with a backup adjudicator named, not 'provisional': this version cannot tell which ruling counts")
             if final is True and not ruled and not backup:

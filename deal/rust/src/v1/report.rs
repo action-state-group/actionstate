@@ -844,18 +844,26 @@ fn report_row(
                 }
             }
         }
-    } else if let Some(mut k) = provisional_ruling(input, &res.status) {
-        // With a backup named no ruling counts, so one marked final lands here
-        // too: the first one marked final is the one to show.
+    } else {
+        let mut shown = provisional_ruling(input, &res.status);
+        // With a backup named no ruling counts, and the report still shows
+        // one, on a row not reached too: the first marked final, else the
+        // latest.
         if b.own.first().is_some_and(|r| backup_named(&r.record)) {
             let marked =
                 |rf: &RecRef| matches!(&rec(*rf).0.record.body, Body::Ruling(x) if x.r#final);
-            k = src.rulings.iter().position(marked).unwrap_or(k);
+            shown = src
+                .rulings
+                .iter()
+                .position(marked)
+                .or(input.rulings.len().checked_sub(1));
         }
         // A provisional ruling shows on the receipt with its digest, labeled
         // by final false; it is not applied, so status and remedy are
         // rowstatus's (evidencebook#2550).
-        row.ruling = ruling_line(k)?;
+        if let Some(k) = shown {
+            row.ruling = ruling_line(k)?;
+        }
     }
     let (owing, owing_book) = if own_role == agreed.owed_by {
         (&b.own, BookKind::Own)

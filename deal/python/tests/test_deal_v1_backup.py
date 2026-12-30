@@ -98,3 +98,22 @@ def test_the_status_value_counts_no_ruling_with_a_backup_named():
         assert row["ruling_against"] is None
         assert all(r["final"] is False for r in row["input"].get("rulings", []))
     assert [d["outcome"] for d in value["disputes"]] == ["open"]
+
+
+def not_reached(books: dict) -> dict:
+    """books with the as_described row hanging on a record no book marks."""
+    b = books["Books"]
+    terms = b["offer"]["body"]["terms_rows"]
+    next(r for r in terms["rows"] if r["id"] == "as_described")["due"] = {"after": "never"}
+    terms.setdefault("named", {})["never"] = {"side": "seller", "latest": "2026-11-02T00:00:00Z"}
+    for book in (b["own"], b["counterpart"]):
+        book[0]["record"]["body"]["offer"]["digest"] = digest(b["offer"])
+    return books
+
+
+def test_a_ruling_shows_on_a_row_not_reached_only_with_a_backup_named():
+    plain = row_of(report.build_report(not_reached(copy.deepcopy(CASE["books"])), CASE["copy"]))
+    assert (plain["status"], plain["ruling"]) == ("not_reached", None)
+    row = row_of(report.build_report(not_reached(named_books()), CASE["copy"]))
+    assert (row["status"], row["remedy"]) == ("not_reached", None)
+    assert (row["ruling"]["final"], row["ruling"]["finality"]) == (True, "provisional")

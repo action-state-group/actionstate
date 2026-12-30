@@ -805,10 +805,13 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 			}
 			break
 		}
-	} else if k := provisionalRuling(in, res.Status); k >= 0 {
-		// With a backup named no ruling counts, so one marked final lands
-		// here too: the first one marked final is the one to show.
+	} else {
+		k := provisionalRuling(in, res.Status)
+		// With a backup named no ruling counts, and the report still shows
+		// one, on a row not reached too: the first marked final, else the
+		// latest.
 		if BackupNamed(b.Own[0].Record) {
+			k = len(in.Rulings) - 1
 			for i, ref := range src.rulings {
 				r, _ := rec(ref)
 				if body, ok := bodyOf[RulingBody](r.Record.Body); ok && body.Final {
@@ -820,11 +823,13 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 		// A provisional ruling shows on the receipt with its digest, labeled
 		// by Final false; it is not applied, so status and remedy are
 		// rowstatus's (evidencebook#2550).
-		line, _, err := rulingLine(k)
-		if err != nil {
-			return ReportRow{}, err
+		if k >= 0 {
+			line, _, err := rulingLine(k)
+			if err != nil {
+				return ReportRow{}, err
+			}
+			row.Ruling = line
 		}
-		row.Ruling = line
 	}
 	// A remedy held for the row, ruled or not (Q5), is one of the records
 	// the row relied on.

@@ -5,6 +5,7 @@ package xdealv1
 import (
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -130,6 +131,53 @@ func TestABackupNamedRulingLeavesAWithdrawalStanding(t *testing.T) {
 	assert.Equal(t, OutcomeWithdrawn, r.Disputes[0].Outcome)
 }
 
+// notReached is b with its as_described row hanging on a record no book
+// marks, so the row is not reached.
+func notReached(t *testing.T, b StatusBooks) StatusBooks {
+	t.Helper()
+	of, ok := asPropose(b.Offer.Body)
+	require.True(t, ok)
+	of.TermsRows.Rows = slices.Clone(of.TermsRows.Rows)
+	for i := range of.TermsRows.Rows {
+		if of.TermsRows.Rows[i].ID == "as_described" {
+			of.TermsRows.Rows[i].Due = Date{After: "never"}
+		}
+	}
+	of.TermsRows.Named = maps.Clone(of.TermsRows.Named)
+	of.TermsRows.Named["never"] = Named{Side: RoleSeller, Latest: "2026-11-02T00:00:00Z"}
+	b.Offer.Body = &of
+	od, err := Digest(b.Offer)
+	require.NoError(t, err)
+	for _, book := range []*[]StatusRecord{&b.Own, &b.Counterpart} {
+		ag, ok := asAgree((*book)[0].Record.Body)
+		require.True(t, ok)
+		ag.Offer.Digest = od
+		*book = slices.Clone(*book)
+		(*book)[0].Record.Body = &ag
+	}
+	return b
+}
+
+// A row not reached keeps that status with a backup named, and the report
+// still shows its ruling; with no backup it shows none, as before.
+func TestABackupNamedRulingShowsOnARowNotReached(t *testing.T) {
+	const as = "2026-11-28T12:00:00Z"
+	b := notReached(t, finalRulingBooks(t, as))
+	plain, err := BuildReport(reportBooks(t, b), keepCopy(as))
+	require.NoError(t, err)
+	require.Equal(t, rowstatus.NotReached, rowByID(t, plain, "as_described").Status)
+	assert.Nil(t, rowByID(t, plain, "as_described").Ruling)
+
+	r, err := BuildReport(reportBooks(t, withBackup(t, b)), keepCopy(as))
+	require.NoError(t, err)
+	row := rowByID(t, r, "as_described")
+	assert.Equal(t, rowstatus.NotReached, row.Status)
+	assert.Nil(t, row.Remedy)
+	require.NotNil(t, row.Ruling)
+	assert.True(t, row.Ruling.Final)
+	assert.Equal(t, FinalityProvisional, row.Ruling.Finality)
+}
+
 const reportBackupVectors = "../../../../testdata/deal-v1/report-verify/backup.json"
 
 func backupVerifyCases(t *testing.T) []verifyCase {
@@ -165,6 +213,8 @@ func backupVerifyCases(t *testing.T) []verifyCase {
 	add("backup-finality-final", named, func(row, ru map[string]any) { lawful(row, ru); ru["finality"] = FinalityFinal }, StageReport, "this version cannot tell which ruling counts")
 	add("backup-finality-absent", named, func(row, ru map[string]any) { lawful(row, ru); delete(ru, "finality") }, StageReport, "this version cannot tell which ruling counts")
 	add("backup-ruled-row", named, func(_, ru map[string]any) { ru["finality"] = FinalityProvisional }, StageReport, "this version cannot tell which ruling counts")
+	add("backup-ruled-row-without-ruling", named, func(row, _ map[string]any) { row["ruling"] = nil }, StageReport, "this version cannot tell which ruling counts")
+	add("backup-ruling-on-a-row-not-reached", named, func(row, ru map[string]any) { lawful(row, ru); row["status"] = rowstatus.NotReached }, "", "")
 	add("no-backup-final-on-a-row-not-ruled", unnamed, lawful, StageReport, "a final ruling on a row whose status is")
 	return cases
 }

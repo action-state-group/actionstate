@@ -97,20 +97,21 @@ pub fn verify_report(report: &[u8], first: &[u8]) -> Result<ReportRead, Error> {
     // verified below; a first record that does not verify is refused there.
     let backup = verify_book(first).is_ok_and(|b| backup_named(&b.record));
     for row in &r.rows {
+        // With a backup named no ruling counts, so no row is ruled, with a
+        // ruling line or without one.
+        if backup && row.status == "ruled" {
+            return Err(bad(format!(
+                "row {:?}: a ruled row with a backup adjudicator named: this version cannot tell which ruling counts",
+                row.id
+            )));
+        }
         if let Some(ru) = &row.ruling {
             // A final ruling only on a ruled row; a provisional one (final
             // false) only on a row that is not, always with its record digest
             // (evidencebook#2550), which a final ruling from before may lack.
-            // With a backup named no ruling counts (backup_named): no row is
-            // ruled, and a ruling marked final shows on a row that is not,
-            // stated provisional.
+            // With a backup named a ruling marked final shows on a row that
+            // is not ruled, stated provisional.
             let ruled = row.status == "ruled";
-            if backup && ruled {
-                return Err(bad(format!(
-                    "row {:?}: a ruled row with a backup adjudicator named: this version cannot tell which ruling counts",
-                    row.id
-                )));
-            }
             if backup && ru.r#final && ru.finality.as_deref() != Some("provisional") {
                 return Err(bad(format!(
                     "row {:?}: ruling.finality is {:?} with a backup adjudicator named, not \"provisional\": this version cannot tell which ruling counts",
