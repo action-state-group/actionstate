@@ -1091,7 +1091,7 @@ class TwoRates(Base):
 
     def test_a_missing_or_inconsistent_rate_is_refused_on_either_side(self):
         for product, key, value in (("terms-airline", "declined", None), ("terms-airline", "recovered", None),
-                                    ("mesh-capsules-plugin", "recovered", 0), ("otel", "declined", 8),
+                                    ("mesh-capsules-plugin", "recovered", 0), ("otel", "declined", 9),
                                     ("terms-airline", "decline_seeds", 4), ("terms-airline", "declined", 4)):
             for side in (0, 1):
                 docs = self.docs()
