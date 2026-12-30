@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -74,13 +75,13 @@ func dealShopCommand() *cobra.Command {
 	return cmd
 }
 
-func shopOpen(_ context.Context, c *cobra.Command, s *dealSession, _ []string) error {
+func shopOpen(ctx context.Context, c *cobra.Command, s *dealSession, _ []string) error {
 	raw, _ := c.Flags().GetString("origin")
 	origin, err := shopOrigin(raw)
 	if err != nil {
 		return err
 	}
-	h, err := s.newShopHold(origin)
+	h, err := s.newShopHold(ctx, origin)
 	if err != nil {
 		return err
 	}
@@ -158,30 +159,64 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 			return events, damaged, err
 		}
 		events = append(events, se)
-		shopStop("answer sealed")
+		shopSeamsOf(ctx).stop("answer sealed")
 	}
 	return events, damaged, nil
 }
 
-// shopKept is what a command prints of a kept answer, sealing it first when
+// shopKeptOut is what a command prints of a kept answer.
+type shopKeptOut struct {
+	Hold        string    `json:"hold"`
+	TestShop    bool      `json:"test_shop"`
+	Answer      int       `json:"answer"`
+	Status      int       `json:"status"`
+	ContentType string    `json:"content_type"`
+	Digest      string    `json:"digest"`
+	ReceivedAt  time.Time `json:"received_at"`
+	File        string    `json:"file"`
+	Scope       string    `json:"scope"`
+	Sealed      bool      `json:"sealed"`
+	Location    string    `json:"location,omitempty"`
+	Note        string    `json:"note,omitempty"`
+	DealID      string    `json:"deal_id,omitempty"`
+	Damaged     []int     `json:"damaged,omitempty"`
+}
+
+// shopCartOut is what deal shop cart prints.
+type shopCartOut struct {
+	*shopKeptOut
+	Items      []shopCartLine `json:"items"`
+	TotalMinor int64          `json:"total_minor"`
+	Currency   string         `json:"currency"`
+	Check      string         `json:"check,omitempty"`
+	Compared   []shopPart     `json:"compared,omitempty"`
+	Result     string         `json:"result,omitempty"`
+	Next       string         `json:"next"`
+}
+
+type shopCartLine struct {
+	SKU      string  `json:"article_number"`
+	ID       int64   `json:"id"`
+	Item     string  `json:"item"`
+	Price    string  `json:"price_minor"`
+	Quantity float64 `json:"quantity"`
+}
+
+// shopKept keeps an answer's body for the reader, sealing the answer first when
 // the folder is tied to a deal.
-func shopKept(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, r *shopAnswer) (map[string]any, error) {
-	file, err := h.bodyFile(r)
+func shopKept(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, r *shopAnswer) (*shopKeptOut, error) {
+	file, err := h.bodyFile(ctx, r)
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]any{"hold": h.id, "test_shop": h.test(), "answer": r.N, "status": r.Status, "content_type": r.ContentType, "digest": r.SHA256,
-		"received_at": r.ReceivedAt, "file": file, "scope": shopScope, "sealed": ds != nil}
+	out := &shopKeptOut{Hold: h.id, TestShop: h.test(), Answer: r.N, Status: r.Status, ContentType: r.ContentType, Digest: r.SHA256,
+		ReceivedAt: r.ReceivedAt, File: file, Scope: shopScope, Sealed: ds != nil, Location: r.location}
 	if r.location != "" {
-		out["location"] = r.location
-		out["note"] = "the shop sends the reader on to location; this tool does not follow by itself"
+		out.Note = "the shop sends the reader on to location; this tool does not follow by itself"
 	}
 	if ds != nil {
-		out["deal_id"] = h.Deal
-		var damaged []int
-		if _, damaged, err = ds.sealShopAnswers(ctx, h, events); len(damaged) > 0 {
-			out["damaged"] = damaged
-		}
+		out.DealID = h.Deal
+		_, out.Damaged, err = ds.sealShopAnswers(ctx, h, events)
 	}
 	return out, err
 }
@@ -246,7 +281,7 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 			return err
 		}
 	}
-	out, err := shopKept(ctx, h, ds, events, r)
+	kept, err := shopKept(ctx, h, ds, events, r)
 	if err != nil {
 		return err
 	}
@@ -261,23 +296,21 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	if terr != nil || !doc.inUnit() {
 		return fmt.Errorf("the cart's total is not in the smallest unit of its currency, so it cannot be compared with an approval; the answer is kept as answer %d", r.N)
 	}
-	items := make([]map[string]any, len(doc.Items))
+	out := shopCartOut{shopKeptOut: kept, Items: make([]shopCartLine, len(doc.Items)), TotalMinor: total, Currency: doc.Totals.Currency}
 	for i, l := range doc.Items {
-		items[i] = map[string]any{"id": l.ID, "item": html.UnescapeString(l.Name), "article_number": l.SKU, "quantity": l.Quantity, "price_minor": l.Prices.Price}
+		out.Items[i] = shopCartLine{ID: l.ID, Item: html.UnescapeString(l.Name), SKU: l.SKU, Quantity: l.Quantity, Price: l.Prices.Price}
 	}
-	out["items"], out["total_minor"], out["currency"] = items, total, doc.Totals.Currency
 	if check == "" {
-		out["next"] = "in the offer and in the pay check, give item, quantity and currency as printed, the total as the amount, and the article number as terms.conditions." + shopSKUCondition
+		out.Next = "in the offer and in the pay check, give item, quantity and currency as printed, the total as the amount, and the article number as terms.conditions." + shopSKUCondition
 		return cli.Output(c, out)
 	}
-	parts := compareShop(doc, want)
-	out["compared"], out["check"] = parts, check
-	if shopPartsSame(parts) {
-		out["result"], out["next"] = "same", "the cart is what was approved: run deal settle --sent"
+	out.Compared, out.Check = compareShop(doc, want), check
+	if shopPartsSame(out.Compared) {
+		out.Result, out.Next = "same", "the cart is what was approved: run deal settle --sent"
 		return cli.Output(c, out)
 	}
-	out["result"] = shopDifferent
-	out["next"] = "the cart is not what was approved. Nothing was ordered or paid. Tell the person which part, and run deal check again for a new approval"
+	out.Result = shopDifferent
+	out.Next = "the cart is not what was approved. Nothing was ordered or paid. Tell the person which part, and run deal check again for a new approval"
 	if err := cli.Output(c, out); err != nil {
 		return err
 	}
@@ -341,7 +374,7 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 			return cli.InputError(fmt.Sprintf("deal %s is with %q, and this folder holds what %s sent: nothing was sealed", dealID, who, shopHost(h.Origin)))
 		}
 		h.Deal = dealID
-		if err := h.save(); err != nil {
+		if err := h.save(ctx); err != nil {
 			return err
 		}
 	}
@@ -391,11 +424,10 @@ func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string
 	if err != nil {
 		return err
 	}
-	out["hold"], out["test_shop"] = h.id, true
 	if err := cli.Output(c, out); err != nil {
 		return err
 	}
-	if out["result"] != shopPlaced {
+	if out.Result != shopPlaced {
 		return cli.ErrPaused
 	}
 	return nil

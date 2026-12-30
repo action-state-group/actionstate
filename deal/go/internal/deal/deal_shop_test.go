@@ -61,16 +61,24 @@ const (
 	shopBuyerEmail = "pat.buyer@example.com"
 )
 
+// setShopServer has srv answer for every shop the test asks.
+func setShopServer(t *testing.T, srv *httptest.Server) {
+	t.Helper()
+	seams := shopSeams{connect: func(ctx context.Context, _, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
+	}}
+	if srv.TLS != nil {
+		seams.tls = srv.Client().Transport.(*http.Transport).TLSClientConfig
+	}
+	setTestContext(t, context.WithValue(t.Context(), shopSeamsKey{}, seams))
+}
+
 func newTestShop(t *testing.T) *testShop {
 	t.Helper()
 	w := &testShop{name: "lamp", sku: "LAMP-1", quantity: 1, total: "4500", currency: "USD", orderStatus: "processing", payment: "success", orderNumber: "77", orderID: 77}
 	srv := httptest.NewServer(w)
 	t.Cleanup(srv.Close)
-	old := shopConnect
-	shopConnect = func(ctx context.Context, _, network, _ string) (net.Conn, error) {
-		return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
-	}
-	t.Cleanup(func() { shopConnect = old })
+	setShopServer(t, srv)
 	return w
 }
 
@@ -311,11 +319,7 @@ func TestShopRealShopReadsOnly(t *testing.T) {
 	w := newTestShop(t)
 	srv := httptest.NewTLSServer(w)
 	t.Cleanup(srv.Close)
-	shopConnect = func(ctx context.Context, _, network, _ string) (net.Conn, error) {
-		return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
-	}
-	shopTLS = srv.Client().Transport.(*http.Transport).TLSClientConfig
-	t.Cleanup(func() { shopTLS = nil })
+	setShopServer(t, srv)
 	hold := shopOpened(t, "https://example.com") // the test certificate's name
 	for range 2 {
 		assert.Equal(t, false, dealRun(t, "shop", "fetch", "--hold", hold, wooCart)["test_shop"])
@@ -331,11 +335,11 @@ func TestShopRealShopReadsOnly(t *testing.T) {
 	withSession(t, func(s *dealSession) {
 		h, err := s.shopHoldOf(hold)
 		require.NoError(t, err)
-		_, err = h.ask(t.Context(), shopTypeOrder, h.Origin+wooCheckout, map[string]any{}, 0)
+		_, err = h.ask(testContext(t), shopTypeOrder, h.Origin+wooCheckout, map[string]any{}, 0)
 		require.ErrorContains(t, err, "changes nothing", "whoever asks")
 		// A folder whose address was changed by hand to plain http is not used.
 		h.Origin = "http://example.com"
-		require.NoError(t, h.save())
+		require.NoError(t, h.save(testContext(t)))
 	})
 	require.Error(t, dealRunErr(t, "shop", "fetch", "--hold", hold, "/product/lamp/"))
 	assert.Len(t, w.requests, 2)

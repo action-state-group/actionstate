@@ -3,6 +3,7 @@ package deal
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -153,6 +154,40 @@ func invoke(t *testing.T, input string, args ...string) (string, error) {
 	return invokeRaw(t, input, args...)
 }
 
+// testContexts holds the context a test gave its commands, by the name of the
+// whole test, so that its helpers and subtests run them under it.
+var testContexts sync.Map
+
+func testName(t *testing.T) string {
+	name, _, _ := strings.Cut(t.Name(), "/")
+	return name
+}
+
+// testContext is the context the test's commands run under.
+func testContext(t *testing.T) context.Context {
+	if ctx, ok := testContexts.Load(testName(t)); ok {
+		return ctx.(context.Context)
+	}
+	return t.Context()
+}
+
+// setTestContext gives the test's commands a context until undo, or the end of
+// the test.
+func setTestContext(t *testing.T, ctx context.Context) (undo func()) {
+	t.Helper()
+	name := testName(t)
+	old, had := testContexts.Swap(name, ctx)
+	undo = func() {
+		if had {
+			testContexts.Store(name, old)
+		} else {
+			testContexts.Delete(name)
+		}
+	}
+	t.Cleanup(undo)
+	return undo
+}
+
 // invokeRaw runs the command tree as given, with no test help.
 func invokeRaw(t *testing.T, input string, args ...string) (string, error) {
 	t.Helper()
@@ -162,7 +197,7 @@ func invokeRaw(t *testing.T, input string, args ...string) (string, error) {
 	c.SetOut(&out)
 	c.SetErr(&out)
 	c.SetArgs(args)
-	e := c.ExecuteContext(t.Context())
+	e := c.ExecuteContext(testContext(t))
 	// older_reader_notice_test.go reads this line; here it would stand before the result.
 	return strings.Replace(out.String(), newerFormatNotice+"\n", "", 1), e
 }

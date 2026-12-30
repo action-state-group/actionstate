@@ -403,7 +403,7 @@ func (s *dealSession) testPaymentDeal(ctx context.Context, dealID string) bool {
 // run places the order once and says what became of it. A check leads to one
 // order request at most, whatever stops in between: the state file is written
 // before the request, and its presence alone ends the right to send one.
-func (b *shopBuy) run(ctx context.Context) (map[string]any, error) {
+func (b *shopBuy) run(ctx context.Context) (*shopOutcome, error) {
 	statePath := filepath.Join(b.h.dir, "order-"+b.check+".json")
 	state, err := readShopOrder(statePath)
 	if errors.Is(err, os.ErrNotExist) {
@@ -428,10 +428,10 @@ func (b *shopBuy) run(ctx context.Context) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if err := writeShopFile(statePath, raw); err != nil {
+		if err := writeShopFile(ctx, statePath, raw); err != nil {
 			return nil, err
 		}
-		shopStop("order state written")
+		shopSeamsOf(ctx).stop("order state written")
 		body := map[string]any{"billing_address": b.in.Billing, "shipping_address": b.in.Shipping,
 			"payment_method": wooTestMethod, "expected_total": strconv.FormatInt(b.want.amount, 10)}
 		// A lost or refused answer is `unknown` below, as on any later run.
@@ -450,7 +450,7 @@ func (b *shopBuy) run(ctx context.Context) (map[string]any, error) {
 
 // follow reads the order back and compares it: what became of the payment, and
 // whether the order is the one approved.
-func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (map[string]any, error) {
+func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (*shopOutcome, error) {
 	doc, err := readWoo(placed)
 	if err != nil {
 		return b.result(shopUnknown, "", nil), nil
@@ -553,7 +553,20 @@ func wooCode(d *wooDoc) string {
 // orderNumberPattern is an order number that can stand in a command.
 var orderNumberPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._#-]{0,63}$`)
 
-func (b *shopBuy) result(result, number string, parts []shopPart) map[string]any {
+// shopOutcome is what deal shop order prints.
+type shopOutcome struct {
+	Result      string     `json:"result"`
+	DealID      string     `json:"deal_id"`
+	Hold        string     `json:"hold"`
+	TestShop    bool       `json:"test_shop"`
+	Check       string     `json:"check"`
+	Scope       string     `json:"scope"`
+	Next        string     `json:"next"`
+	OrderNumber string     `json:"order_number,omitempty"`
+	Compared    []shopPart `json:"compared,omitempty"`
+}
+
+func (b *shopBuy) result(result, number string, parts []shopPart) *shopOutcome {
 	settle := "deal settle --deal " + b.h.Deal + " --check " + b.check + " --status "
 	failed := settle + "failed --rail simulated --out FILE, then run deal check for a new approval"
 	ref := "--payment-ref " + number
@@ -570,12 +583,5 @@ func (b *shopBuy) result(result, number string, parts []shopPart) map[string]any
 		shopUnknown:    "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. This command can be run again: it sends no second order",
 		shopNotOrdered: "the cart is not what was approved, and no order was sent. Tell the person which part. Run " + failed,
 	}[result]
-	out := map[string]any{"result": result, "deal_id": b.h.Deal, "check": b.check, "scope": shopScope, "next": next}
-	if number != "" {
-		out["order_number"] = number
-	}
-	if parts != nil {
-		out["compared"] = parts
-	}
-	return out
+	return &shopOutcome{Result: result, DealID: b.h.Deal, Hold: b.h.id, TestShop: true, Check: b.check, Scope: shopScope, Next: next, OrderNumber: number, Compared: parts}
 }
