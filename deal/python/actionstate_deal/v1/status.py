@@ -10,7 +10,7 @@ read as :func:`.check.decode` reads it. A refusal raises
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -564,17 +564,59 @@ def _q(s: str) -> str:
     return _go_quote(s)
 
 
-def value_band(terms: dict) -> dict | None:
-    """The agreed price's band: its currency and decade, ``None`` for a
-    zero or missing price or a currency with no known scale (Go
-    ``valueBand``)."""
-    minor, currency = terms.get("price_minor"), terms.get("currency") or ""
-    if minor is None or minor <= 0 or currency == "":
+def value_band(terms: dict, rows: Iterable[dict] = ()) -> dict | None:
+    """The band of the deal's amount: its currency and decade. The amount is
+    the smaller of the price times the quantity (1 when none is stated) and
+    what the buyer's ``rows`` owe, either alone when there is no other
+    (actionstate#4384). ``None`` for a zero or missing amount, amounts in two
+    currencies, a total past Go's int64, or a currency with no known scale
+    (Go ``valueBand``)."""
+    price, listed = terms.get("price_minor"), None
+    if price is not None:
+        listed = price * max(terms.get("quantity") or 1, 1)
+        if price < 0 or listed >= 1 << 63:
+            return None
+    buyers = _buyer_owed(terms.get("currency") or "", rows)
+    if buyers is None:
         return None
-    amount = owed_amount({"amount_minor": minor, "currency": currency})
+    owed, currency = buyers
+    total = min((v for v in (listed, owed) if v is not None), default=0)
+    if total <= 0 or currency == "":
+        return None
+    amount = owed_amount({"amount_minor": total, "currency": currency})
     if amount is None:
         return None
     return {"currency": currency, "decade": len(amount["value"]) - amount["assetScale"] - 1}
+
+
+def _buyer_owed(currency: str, rows: Iterable[dict]) -> tuple[int | None, str] | None:
+    """The sum of the amounts the buyer's rows owe, ``None`` when they owe
+    none, and the one currency of the terms and those rows; ``None`` for two
+    currencies or a sum past Go's int64 (Go ``buyerOwed``)."""
+    total = None
+    for row in rows:
+        owed = row.get("owed")
+        if row.get("owed_by") != "buyer" or not isinstance(owed, dict):
+            continue
+        minor, named = owed.get("amount_minor"), owed.get("currency")
+        if isinstance(minor, bool) or not isinstance(minor, (int, float)):
+            continue
+        if minor >= 1 << 63:
+            return None
+        if not isinstance(minor, int) or minor < 0:
+            continue
+        if named is None:
+            named = ""
+        if not isinstance(named, str):
+            continue
+        if currency == "":
+            currency = named.encode().upper().decode()
+        elif named != "" and named.encode().upper() != currency.encode().upper():
+            return None
+        total = minor + (total or 0)
+        if total >= 1 << 63:
+            return None
+    return total, currency
 
 
 def owed_amount(owed: Any) -> dict | None:
@@ -647,7 +689,7 @@ def build_status(books: Any) -> dict:
     adj = own["adjudicator"]
     v: dict[str, Any] = {
         "v": STATUS_VERSION, "role": own["role"], "side": own["side"], "agreed_at": agreed_at, "counterparty_layer": layer,
-        "counterparty_kind": _stated_class(b, own["role"]), "value_band": value_band(b.offer.body["terms"]),
+        "counterparty_kind": _stated_class(b, own["role"]), "value_band": value_band(b.offer.body["terms"], (b.offer.body.get("terms_rows") or {}).get("rows") or ()),
         "witnesses": _witnesses(own["witnesses"]),
         "adjudicator": {"key_id": adj["key_id"], "rules_digest": adj["rules_digest"]} if isinstance(adj, dict)
         else None,

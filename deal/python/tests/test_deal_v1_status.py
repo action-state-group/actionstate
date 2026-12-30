@@ -406,3 +406,12 @@ def test_unrecomputed_legs_left_out_are_those_of_the_vector():
     v = json.loads((VECTORS.parent.parent / "report" / "unrecomputed-legs.json").read_text())
     legs = [bytes.fromhex(leg) for leg in v["legs"]]
     assert other_terms_settles(bytes.fromhex(v["offer"]), legs, True) == v["other_terms"]
+
+
+BAND_CASES = json.loads((VECTORS.parents[1] / "value-band" / "cases.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", BAND_CASES, ids=[c["name"] for c in BAND_CASES])
+def test_value_band_cases(case):
+    """The shared value_band cases (actionstate#4384)."""
+    assert status.value_band(case["terms"], case["rows"]) == case["value_band"]

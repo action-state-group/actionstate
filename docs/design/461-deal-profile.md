@@ -1272,7 +1272,11 @@ the witness receipts it is handed (A, above).
 - `counterparty_kind` uses SH §7's `counterparty_class` values, as v0 reads them
   (`standard_history.go:38-42`).
 - `value_band` is a currency and a power of ten (design §4.1, "Card"; AAC SH lines 299 to 305),
-  from the agreed price.
+  from the deal's total: the smaller of the price times the quantity (1 when none is stated) and
+  what the buyer's rows owe, either alone when there is no other. A deal of one unit keeps its
+  price's class unless its rows owe less. Amounts in two currencies, or an amount or total past
+  int64, give no class (actionstate#4384). The status value's version is unchanged: a fact stating
+  an earlier class is not current until the next stamp states it again.
 - `counterparty_proof_held` says the holder holds an accepted stamp proof covering the
   counterparty's agreement. With `counterparty_layer` it gives the card's "how it happened"
   (design §4.1, "Card").

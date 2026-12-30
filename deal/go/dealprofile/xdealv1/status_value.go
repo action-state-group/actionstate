@@ -6,7 +6,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
@@ -394,7 +396,7 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 	}
 	layer := own.CounterpartyLayer != nil && *own.CounterpartyLayer
 	v := StatusValue{V: StatusVersion, Role: own.Role, Side: own.Side, AgreedAt: agreedAt, CounterpartyLayer: layer,
-		ValueBand: valueBand(of.Terms), Witnesses: own.Witnesses, CounterpartyProofHeld: b.ProofHeld,
+		ValueBand: valueBand(of.Terms, of.TermsRows.Rows), Witnesses: own.Witnesses, CounterpartyProofHeld: b.ProofHeld,
 		Rows: []StatusRow{}, Disputes: []StatusDispute{}, Forums: forumClasses(own.Forums), RulingsUnnamed: b.RulingsUnnamed,
 		ChallengeDecisionsUnnamed: b.ChallengeDecisionsUnnamed}
 	if v.Witnesses == nil {
@@ -682,18 +684,103 @@ func statedClass(b StatusBooks, ownRole string) (*string, error) {
 	return &class, nil
 }
 
-// valueBand is the agreed price's band: its currency and decade, nil for a
-// zero or missing price or a currency with no known scale.
-func valueBand(t Terms) *ValueBand {
-	if t.PriceMinor == nil || *t.PriceMinor <= 0 || t.Currency == "" {
-		return nil
+// valueBand is the band of the deal's amount: its currency and decade. The
+// amount is the smaller of the price times the quantity (1 when none is
+// stated) and what the buyer's rows owe, either alone when there is no other
+// (actionstate#4384). Nil for a zero or missing amount, amounts in two
+// currencies, a total past the type, or a currency with no known scale.
+func valueBand(t Terms, rows []Row) *ValueBand {
+	var total *int64
+	if t.PriceMinor != nil {
+		n := int64(1)
+		if t.Quantity != nil {
+			n = max(*t.Quantity, 1)
+		}
+		if *t.PriceMinor < 0 || *t.PriceMinor > math.MaxInt64/n {
+			return nil
+		}
+		v := *t.PriceMinor * n
+		total = &v
 	}
-	row := Row{Owed: rawJSON(map[string]any{"amount_minor": *t.PriceMinor, "currency": t.Currency})}
-	amount, ok := owedAmount(row)
+	owed, currency, ok := buyerOwed(t.Currency, rows)
 	if !ok {
 		return nil
 	}
-	return &ValueBand{Currency: t.Currency, Decade: len(amount.Value) - amount.AssetScale - 1}
+	if owed != nil && (total == nil || *owed < *total) {
+		total = owed
+	}
+	if total == nil || *total <= 0 || currency == "" {
+		return nil
+	}
+	amount, ok := owedAmount(Row{Owed: rawJSON(map[string]any{"amount_minor": *total, "currency": currency})})
+	if !ok {
+		return nil
+	}
+	return &ValueBand{Currency: currency, Decade: len(amount.Value) - amount.AssetScale - 1}
+}
+
+// buyerOwed is the sum of the amounts the buyer's rows owe, nil when they owe
+// none, and the one currency of the terms and those rows ("" when none names
+// one). ok is false for two currencies or a sum past the type. A row's members
+// are read by their exact names.
+func buyerOwed(currency string, rows []Row) (sum *int64, one string, ok bool) {
+	for _, r := range rows {
+		var owed map[string]json.RawMessage
+		var minor *int64
+		var named string
+		if r.OwedBy != RoleBuyer || json.Unmarshal(r.Owed, &owed) != nil {
+			continue
+		}
+		if json.Unmarshal(owed["amount_minor"], &minor) != nil {
+			// A number past the type gives no class; anything else is no
+			// amount.
+			if pastInt64(owed["amount_minor"]) {
+				return nil, "", false
+			}
+			continue
+		}
+		if minor == nil || *minor < 0 {
+			continue
+		}
+		if c := owed["currency"]; c != nil && json.Unmarshal(c, &named) != nil {
+			continue
+		}
+		switch {
+		case named == "":
+		case currency == "":
+			currency = asciiUpper(named)
+		case asciiUpper(named) != asciiUpper(currency):
+			return nil, "", false
+		}
+		v := *minor
+		if sum != nil {
+			if v > math.MaxInt64-*sum {
+				return nil, "", false
+			}
+			v += *sum
+		}
+		sum = &v
+	}
+	return sum, currency, true
+}
+
+// pastInt64 says raw is a number of 2^63 or more, however long.
+func pastInt64(raw json.RawMessage) bool {
+	// Past float64 too, ParseFloat gives an infinity with its error.
+	f, _ := strconv.ParseFloat(string(raw), 64)
+	return f >= math.MaxInt64
+}
+
+// asciiUpper is s with its ASCII letters in upper case, as Rust and Python
+// compare currency codes.
+func asciiUpper(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if 'a' <= c && c <= 'z' {
+			b[i] = c - 'a' + 'A'
+		}
+	}
+	return string(b)
 }
 
 func rawJSON(v any) json.RawMessage {

@@ -539,7 +539,7 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
         agreed_at,
         counterparty_layer: own.layer(),
         counterparty_kind: stated_class(b, &own.role)?,
-        value_band: value_band(&of.terms),
+        value_band: value_band(&of.terms, &of.terms_rows.rows),
         witnesses: own.witness_list().to_vec(),
         adjudicator: own.adjudicator.value().map(|a| StatusAdjud {
             key_id: a.key_id.clone(),
@@ -692,19 +692,69 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
     Ok(v)
 }
 
-/// The agreed price's band: its currency and decade, none for a zero or
-/// missing price or a currency with no known scale (Go `valueBand`).
-fn value_band(t: &Terms) -> Option<ValueBand> {
-    let minor = t.price_minor?;
-    let currency = t.currency.as_deref()?;
-    if minor <= 0 || currency.is_empty() {
+/// The band of the deal's amount: its currency and decade. The amount is the
+/// smaller of the price times the quantity (1 when none is stated) and what
+/// the buyer's rows owe, either alone when there is no other
+/// (actionstate#4384). None for a zero or missing amount, amounts in two
+/// currencies, a total past the type, or a currency with no known scale (Go
+/// `valueBand`).
+fn value_band(t: &Terms, rows: &[Row]) -> Option<ValueBand> {
+    let listed = match t.price_minor {
+        Some(price) if price < 0 => return None,
+        Some(price) => Some(price.checked_mul(t.quantity.unwrap_or(1).max(1))?),
+        None => None,
+    };
+    let (owed, currency) = buyer_owed(t.currency.as_deref().unwrap_or(""), rows)?;
+    let total = [listed, owed].into_iter().flatten().min()?;
+    if total <= 0 || currency.is_empty() {
         return None;
     }
-    let scale = crate::standard_history::history_asset_scale(currency)? as i64;
+    let scale = crate::standard_history::history_asset_scale(&currency)? as i64;
     Some(ValueBand {
-        currency: currency.to_string(),
-        decade: minor.to_string().len() as i64 - scale - 1,
+        currency,
+        decade: total.to_string().len() as i64 - scale - 1,
     })
+}
+
+/// The sum of the amounts the buyer's rows owe, none when they owe none, and
+/// the one currency of the terms and those rows (empty when none names one);
+/// none at all for two currencies or a sum past the type (Go `buyerOwed`).
+fn buyer_owed(currency: &str, rows: &[Row]) -> Option<(Option<i64>, String)> {
+    let mut sum: Option<i64> = None;
+    let mut one = currency.to_string();
+    for r in rows.iter().filter(|r| r.owed_by == "buyer") {
+        let Some(amount) = r.owed.get("amount_minor") else {
+            continue;
+        };
+        let Some(minor) = amount.as_i64() else {
+            // A number past the type gives no class; anything else is no
+            // amount.
+            if amount.is_number()
+                && amount
+                    .to_string()
+                    .parse::<f64>()
+                    .is_ok_and(|f| f >= i64::MAX as f64)
+            {
+                return None;
+            }
+            continue;
+        };
+        if minor < 0 {
+            continue;
+        }
+        let named = match r.owed.get("currency") {
+            None | Some(Value::Null) => "",
+            Some(Value::String(c)) => c,
+            Some(_) => continue,
+        };
+        if one.is_empty() {
+            one = named.to_ascii_uppercase();
+        } else if !named.is_empty() && !named.eq_ignore_ascii_case(&one) {
+            return None;
+        }
+        sum = Some(sum.unwrap_or(0).checked_add(minor)?);
+    }
+    Some((sum, one))
 }
 
 fn status_start(b: &StatusBooks) -> Result<StatusStart, Error> {
@@ -1346,6 +1396,29 @@ mod version_tests {
                 .expect_err("a version this reader does not know")
                 .to_string();
             assert!(err.contains(&format!("version {v}")), "{err}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod value_band_tests {
+    use super::*;
+
+    /// The shared value_band cases (actionstate#4384).
+    #[test]
+    fn value_band_cases() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../testdata/deal-v1/value-band/cases.json"
+        );
+        let file: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let cases = file["cases"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        for c in cases {
+            let terms: Terms = serde_json::from_value(c["terms"].clone()).unwrap();
+            let rows: Vec<Row> = serde_json::from_value(c["rows"].clone()).unwrap();
+            let got = serde_json::to_value(value_band(&terms, &rows)).unwrap();
+            assert_eq!(got, c["value_band"], "{}", c["name"]);
         }
     }
 }
