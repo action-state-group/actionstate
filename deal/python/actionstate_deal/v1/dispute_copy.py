@@ -197,18 +197,21 @@ def _shape(doc: dict) -> tuple[str | None, list]:
     schema = _go_patterns(json.loads((_DATA / "x-deal-v1-dispute-copy.schema.json").read_bytes()))
     validator = Draft202012Validator(schema)
     doc = copy.deepcopy(doc)
+    # A field is unknown only when no shape of the copy declares its name
+    # anywhere: a known field in the wrong place is a broken shape.
+    declared = _declared(schema)
     unknown = [((), name) for name in doc if name not in _BUNDLE_MEMBERS]
     exts = doc.get("extensions")
     if isinstance(exts, dict):
         unknown += [(("extensions",), name) for name in exts if name not in (PROFILE, REPORT_EXTENSION, _PAYLOADS)]
+    for at, name in unknown:
+        if name in declared:
+            return f"its shape: the bundle has {'an extension' if at else 'a member'} {_quoted(name)}", []
     _drop(doc, unknown)
     errors = list(validator.iter_errors(doc))
     if errors:
         err = errors[0]
         why = f"its shape: /{'/'.join(map(str, err.absolute_path))}: {err.message[:200]}"
-        # A field is unknown only when no shape of the copy declares its name
-        # anywhere: a known field in the wrong place is a broken shape.
-        declared = _declared(schema)
         refused: dict[tuple, set] = {}
         rest = list(errors)
         while rest:

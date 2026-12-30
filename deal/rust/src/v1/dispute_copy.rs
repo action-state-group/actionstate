@@ -417,6 +417,14 @@ fn shape(doc: &Value) -> Result<Vec<Unknown>, String> {
             unknown.push((vec!["extensions".to_string()], name.clone()));
         }
     }
+    if let Some((at, name)) = unknown.iter().find(|(_, n)| declared.contains(n)) {
+        let what = if at.is_empty() {
+            "a member"
+        } else {
+            "an extension"
+        };
+        return Err(format!("its shape: the bundle has {what} {}", quoted(name)));
+    }
     for (at, name) in &unknown {
         drop_field(&mut doc, at, name);
     }

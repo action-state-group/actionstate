@@ -186,10 +186,19 @@ func disputeShape(bundle []byte) ([]unknownField, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A field is unknown only when no shape of the copy declares its name
+	// anywhere: a known field in the wrong place is a broken shape.
+	declared, err := declaredNames()
+	if err != nil {
+		return nil, err
+	}
 	var unknown []unknownField
 	top, _ := doc.(map[string]any)
 	for name := range top {
 		if !slices.Contains(disputeMembers, name) {
+			if declared[name] {
+				return nil, fmt.Errorf("its shape: the bundle has a member %s", quotedName(name))
+			}
 			unknown = append(unknown, unknownField{nil, name})
 			delete(top, name)
 		}
@@ -197,6 +206,9 @@ func disputeShape(bundle []byte) ([]unknownField, error) {
 	exts, _ := top["extensions"].(map[string]any)
 	for name := range exts {
 		if name != Profile && name != dealprofile.ReportExtension && name != payloadsExtension {
+			if declared[name] {
+				return nil, fmt.Errorf("its shape: the bundle has an extension %s", quotedName(name))
+			}
 			unknown = append(unknown, unknownField{[]string{"extensions"}, name})
 			delete(exts, name)
 		}
@@ -206,12 +218,6 @@ func disputeShape(bundle []byte) ([]unknownField, error) {
 		var v *jsonschema.ValidationError
 		if !errors.As(first, &v) {
 			return nil, first
-		}
-		// A field is unknown only when no shape of the copy declares its name
-		// anywhere: a known field in the wrong place is a broken shape.
-		declared, err := declaredNames()
-		if err != nil {
-			return nil, err
 		}
 		refused := map[string]unknownFields{}
 		unnamedFields(v, declared, refused)

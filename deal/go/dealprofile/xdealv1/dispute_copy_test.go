@@ -472,6 +472,9 @@ func TestDisputeCopyRefusals(t *testing.T) {
 		{name: "a known field where no shape has it", edit: payerLeg, pays: func(m map[string]any) {
 			m["cose"] = "x"
 		}, want: "its shape"},
+		{name: "a known field at the top of the bundle", edit: func(c *disputeCase) {
+			c.before = func(top map[string]any) { top["cose"] = "x" }
+		}, want: `its shape: the bundle has a member "cose"`},
 		{name: "a field name with a control character", after: func(top map[string]any) {
 			top["verification"].(map[string]any)["a\x01\""] = "x"
 		}, want: `This copy has a field I don't know: "a\u{1}\"". It is not the copy`},
