@@ -1,0 +1,1 @@
+- The airline-engagement and standard-vendor bootstrap texts name the command that runs those packs today (`capsule-engine-py packs propose`) and say that `judge/` does not run them, instead of pointing to a judge package that was never released (actionstate#4445).

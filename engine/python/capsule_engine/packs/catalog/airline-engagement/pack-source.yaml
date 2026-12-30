@@ -3,8 +3,8 @@
 # pack data, not hand-authored Python.
 #
 # This is a JUDGE/REPORT-time pack: the payload that matters is `outcomes[]`
-# below, each one a term a judge run (capsule_compiler.judge_agent) scores
-# per unit. `obligations`/`action_semantics`/`constraints`/`folds` are the
+# below, each one a term about one closed conversation. Nothing in this
+# repository scores them with a model. `obligations`/`action_semantics`/`constraints`/`folds` are the
 # minimal scaffolding every pack requires (same convention
 # tests/fixtures/packs/advisory_incident_shaped/pack.yaml already uses for a
 # judge-only pack: a real but incidental dedupe obligation, not this pack's
