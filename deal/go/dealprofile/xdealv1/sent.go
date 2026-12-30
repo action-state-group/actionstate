@@ -91,7 +91,7 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 		AgentInput json.RawMessage            `json:"agent_input"`
 		PublicKey  json.RawMessage            `json:"public_key"`
 		// Person signatures travel beside the signed record (Person
-		// Signature v0 §5); only an approval notice's pair carries them.
+		// Signature v0 §5); only an approval statement's pair carries them.
 		PersonSignatures json.RawMessage `json:"person_signatures"`
 	}
 	if err := strictUnmarshal(pair, &p); err != nil || p.Record == nil || p.AgentInput == nil {
@@ -257,7 +257,7 @@ func checkPair(actionID string, member json.RawMessage, r Record, personSignatur
 	case r.Block.RecordType == TypePropose, isMessage, isNotice:
 	case isAgree && (ag.Kind == KindDecline || ag.Kind == KindCancellation):
 	default:
-		return stageErr(StageSent, "a %s is not sent whole: only an offer, a message, a decline, a cancellation or an approval notice is", r.Block.RecordType)
+		return stageErr(StageSent, "a %s is not sent whole: only an offer, a message, a decline, a cancellation or an approval statement is", r.Block.RecordType)
 	}
 	return nil
 }

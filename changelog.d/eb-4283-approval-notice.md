@@ -1,1 +1,1 @@
-- **deal** (#4283): `deal receive` reads an approval notice, the buyer's signed statement to the seller that the person approved a payment within their limit, without the limit; the seller's own page says whose word it is, or that nothing was sent. Nothing writes one yet.
+- **deal** (#4283): `deal receive` reads an approval statement, the buyer's signed statement to the seller that the person approved a payment within their limit, without the limit; the seller's own page says whose word it is, or that nothing was sent. Nothing writes one yet.

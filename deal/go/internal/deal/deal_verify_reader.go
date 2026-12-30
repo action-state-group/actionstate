@@ -459,7 +459,7 @@ func dealVerifyOwnInput(c *cobra.Command) (handled bool, err error) {
 			kind = ag.Kind
 		}
 		if sent.Record.Block.RecordType == xdealv1.TypeApprovalNotice {
-			kind, shape = "approval notice", "the buyer's statement about the person's approval of a payment"
+			kind, shape = "approval statement", "the buyer's statement about the person's approval of a payment"
 		}
 		// A message may come before any deal, and no command of this release
 		// writes one (#3410).
