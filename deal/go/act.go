@@ -413,7 +413,7 @@ func (s *Store) sealAct(ctx context.Context, a *actDeal, in BookRecord, settleme
 			return err
 		}
 		if g.Gated && !g.Allowed {
-			return inputError("your first act on deal " + a.d.DealID + " waits on the other side's stamp proof: " + g.Reason)
+			return inputError(g.Refusal(a.d.DealID))
 		}
 		auth, err := s.Authorize(ctx, a.d.DealID, earlier, rec, settlement)
 		if err != nil {

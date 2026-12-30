@@ -2590,6 +2590,9 @@ func dealCheckCommand() *cobra.Command {
 				if err := v1CheckInput(&snap); err != nil {
 					return err
 				}
+				if err := s.v1PayRefusal(ctx, dealID, snap.Action); err != nil {
+					return err
+				}
 			} else if snap.PaymentRef != "" || snap.PaymentRefAfterPayment {
 				return cli.InputError("payment_ref goes on an x-deal-v1 deal's pay check; this deal is an x-deal-v0 deal")
 			}

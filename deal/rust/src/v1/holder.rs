@@ -12,9 +12,9 @@ use std::sync::Mutex;
 
 use serde_json::Value;
 
-use super::book::verify_book;
+use super::book::{book_pair, verify_book};
 use super::case_book::{case_log_id, CASE_LOG_PREFIX};
-use super::check::record_digest;
+use super::check::{encode, record_digest};
 use super::names::*;
 use super::record::{decode, Body, Record};
 use super::sent::verify_sent;
@@ -246,6 +246,43 @@ pub struct ReceiveProfile {
     state: Mutex<State>,
 }
 
+/// Why the agreement held for the deal from `sender` does not name `holder`,
+/// or "" (Go `CounterpartyRefusal`).
+fn refused(
+    shelf: &Shelf,
+    deal_id: &str,
+    sender: &str,
+    holder: &str,
+) -> Result<&'static str, ShelfError> {
+    let seen = deal_seen(shelf, deal_id)?;
+    Ok(super::shelf_status::naming_holder(shelf.held_by_deal(deal_id)?, sender, holder, &seen).1)
+}
+
+/// The record ids the holder's own deal books of `deal_id` name in seen (Go
+/// `dealSeen`).
+fn deal_seen(shelf: &Shelf, deal_id: &str) -> Result<Vec<String>, ShelfError> {
+    let mut out = Vec::new();
+    for log_id in shelf.books()? {
+        let book = shelf.open(&log_id)?;
+        for seq in 1.. {
+            let Some(r) = book.record_by_seq(seq) else {
+                break;
+            };
+            let payload = v1_payload(&book, &r)?;
+            if seq == 1
+                && !matches!(&payload, Payload::V1(rec) if rec.block.deal_id == deal_id
+                    && rec.agree().is_some_and(|a| a.kind == KIND_AGREEMENT))
+            {
+                break;
+            }
+            if let Payload::V1(rec) = payload {
+                out.extend(rec.block.seen.value().cloned());
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// The deal a first act is of, the record id of the counterparty's
 /// agreement for it, and, when the counterparty has published an evidence
 /// commitment, the shelf log id that commitment names (`""` when none is
@@ -378,6 +415,48 @@ impl ReceiveProfile {
             }
         }
         Ok(o)
+    }
+
+    /// The gate's reason when the other side of the holder's agreement signed
+    /// one that does not name the holder, or "".
+    fn gate_refusal(
+        &self,
+        sender: Option<&String>,
+        deal_id: &str,
+    ) -> Result<&'static str, ShelfError> {
+        let shelf = self.shelf()?;
+        match (sender, self.holder_key(&shelf, deal_id)?) {
+            (Some(sender), Some(mine)) => refused(&shelf, deal_id, sender, &mine),
+            _ => Ok(""),
+        }
+    }
+
+    /// The key that signed the holder's own agreement of a deal, the first
+    /// record of its deal book (Go `holderKey`).
+    fn holder_key(&self, shelf: &Shelf, deal_id: &str) -> Result<Option<String>, ShelfError> {
+        let invalid = |e: String| ShelfError::Invalid(e);
+        for log_id in shelf.books()? {
+            let book = shelf.open(&log_id)?;
+            let Some(r) = book.record_by_seq(1) else {
+                continue;
+            };
+            let Payload::V1(rec) = v1_payload(&book, &r)? else {
+                continue;
+            };
+            if rec.block.deal_id != deal_id
+                || !rec.agree().is_some_and(|a| a.kind == KIND_AGREEMENT)
+            {
+                continue;
+            }
+            let (payload, _) =
+                encode(&serde_json::to_vec(&*rec).map_err(|e| invalid(e.to_string()))?)
+                    .map_err(|e| invalid(e.to_string()))?;
+            let pair = book_pair(&r.header_bytes, &r.capsule, &r.envelope, &payload)
+                .map_err(|e| invalid(e.to_string()))?;
+            let mine = verify_book(&pair).map_err(|e| invalid(e.to_string()))?;
+            return Ok(Some(mine.key_id));
+        }
+        Ok(None)
     }
 
     /// The record held in the one-record log of the sent record whose
@@ -658,7 +737,19 @@ impl ReceiveProfile {
         let o = self.ours()?;
         let expected = match o.agreement(&input.deal_id) {
             Some(a) => {
-                a.counterparty_key.value() == Some(sender) && ag.offer.digest == a.offer.digest
+                a.counterparty_key.value() == Some(sender)
+                    && ag.offer.digest == a.offer.digest
+                    // And theirs names us: one that names someone else, or no
+                    // one, is not the other side of our deal.
+                    && ag.counterparty_layer == Some(true)
+                    && self.holder_key(&shelf, &input.deal_id)?.as_ref()
+                        == ag.counterparty_key.value()
+                    // Nor does a later one that names us replace the first
+                    // received.
+                    && match ag.counterparty_key.value() {
+                        Some(mine) => refused(&shelf, &input.deal_id, sender, mine)?.is_empty(),
+                        None => false,
+                    }
             }
             None => o
                 .offer_by_digest(&ag.offer.digest)
@@ -755,9 +846,10 @@ impl ReceiveProfile {
                 ..Default::default()
             }
         } else {
+            let why = self.gate_refusal(ag.counterparty_key.value(), deal)?;
             ActGate {
                 gated: true,
-                reason: GATE_NO_PROOF.into(),
+                reason: if why.is_empty() { GATE_NO_PROOF } else { why }.into(),
                 ..Default::default()
             }
         })

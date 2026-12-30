@@ -219,6 +219,126 @@ pub struct CounterpartyChoice {
     pub basis: &'static str,
 }
 
+/// `held`, or `held` without any agreement log of `sender`, and why: every
+/// agreement of `sender`'s that decides must name `holder` as a party with
+/// records of its own. Those are the first one received (the first of the log
+/// received first) and the one the holder's own records name in seen
+/// (`own_seen`): the first record of each branch they name. A later agreement
+/// that does name `holder` does not replace one that does not (Go
+/// `namingHolder`).
+pub(crate) fn naming_holder(
+    held: Vec<HeldRecord>,
+    sender: &str,
+    holder: &str,
+    own_seen: &[String],
+) -> (Vec<HeldRecord>, &'static str) {
+    let first_log = choose_counterparty_log(&held, sender, &[]).log;
+    // Each names (whether it names the holder, whether it names anyone).
+    let names = |a: &AgreeBody| {
+        (
+            a.counterparty_layer == Some(true)
+                && a.counterparty_key.value().is_some_and(|k| k == holder),
+            a.counterparty_key.value().is_some(),
+        )
+    };
+    let mut reads: BTreeMap<String, BTreeMap<String, BookRead>> = BTreeMap::new();
+    // By log and record digest.
+    let mut opening: BTreeMap<String, BTreeMap<String, (bool, bool)>> = BTreeMap::new();
+    // What the records name, by log, taken before any record is set aside: a
+    // named record that reads no further still names its log.
+    let mut named: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut first: Option<(_, (bool, bool))> = None;
+    for h in &held {
+        if h.received.sender_key != sender {
+            continue;
+        }
+        if own_seen.contains(&h.received.digest) {
+            named
+                .entry(h.received.log_id.clone())
+                .or_default()
+                .push(h.received.digest.clone());
+        }
+        let Ok(b) = verify_book(&h.record) else {
+            continue;
+        };
+        if h.received.position == 1 {
+            if let Some(a) = b.record.agree().filter(|a| a.kind == KIND_AGREEMENT) {
+                opening
+                    .entry(h.received.log_id.clone())
+                    .or_default()
+                    .insert(b.digest.clone(), names(a));
+                // A fork's later first record changes nothing here, unless
+                // the holder's records name its branch.
+                if Some(&h.received.log_id) == first_log.as_ref()
+                    && first.as_ref().is_none_or(|(at, _)| h.received_at < *at)
+                {
+                    first = Some((h.received_at, names(a)));
+                }
+            }
+        }
+        if b.record_id == h.received.digest {
+            reads
+                .entry(h.received.log_id.clone())
+                .or_default()
+                .insert(b.record_id.clone(), b);
+        }
+    }
+    // The first received gives the reason shown when it does not name the
+    // holder.
+    let mut decides: Vec<(bool, bool)> = first.map(|(_, n)| n).into_iter().collect();
+    let mut unknown = false;
+    for (log_id, seen) in named {
+        let mut of = reads.remove(&log_id).unwrap_or_default();
+        // The agreement each named record cites, read before an unlinked
+        // record is set aside.
+        let cites: HashMap<&String, String> = seen
+            .iter()
+            .filter_map(|s| {
+                let r = of.get(s)?.record.block.agreement_ref.as_ref()?;
+                Some((s, r.digest.clone()))
+            })
+            .collect();
+        drop_unlinked(&mut of);
+        for seen in &seen {
+            match branch_to(&of, seen) {
+                Some(branch) => decides.extend(
+                    branch[0]
+                        .record
+                        .agree()
+                        .filter(|a| a.kind == KIND_AGREEMENT)
+                        .map(names),
+                ),
+                // A record between is not held. The named record still cites
+                // its book's agreement: a first record held with that digest
+                // is the one. Otherwise which it is is not known.
+                None => {
+                    let cited = cites.get(seen).and_then(|d| opening.get(&log_id)?.get(d));
+                    match cited {
+                        Some(n) => decides.push(*n),
+                        None => unknown = true,
+                    }
+                }
+            }
+        }
+    }
+    let why = match decides.into_iter().find(|(holds, _)| !holds) {
+        Some((_, true)) => "names_another",
+        Some((_, false)) => "names_no_one",
+        // What is known to name another is said before what is not known.
+        None if unknown => "not_traced",
+        None => "",
+    };
+    if why.is_empty() {
+        return (held, why);
+    }
+    let logs = logs_of(&held, sender, is_agreement);
+    let out = held
+        .into_iter()
+        .filter(|h| h.received.sender_key != sender || !logs.contains(&h.received.log_id))
+        .collect();
+    (out, why)
+}
+
 pub fn choose_counterparty_log(
     held: &[HeldRecord],
     sender: &str,
@@ -1029,7 +1149,20 @@ impl DealStatus {
         for (i, o) in own.iter_mut().enumerate() {
             o.rec.time = Self::own_time(shelf, input, i as u64 + 1, &keys)?;
         }
-        let held = shelf.held_by_deal(&deal)?;
+        let mut held = shelf.held_by_deal(&deal)?;
+        // A book whose agreement does not name us is not the other side's
+        // book of this deal: nothing of it starts, counts or is stamped by
+        // both (Go `namingHolder`).
+        if let Some(key) = ag.counterparty_key.value() {
+            let mine = verify_book(&own[0].pair).map_err(|e| ShelfError::Invalid(e.to_string()))?;
+            held = naming_holder(
+                held,
+                key,
+                &mine.key_id,
+                &seen_of(own.iter().map(|o| &o.rec)),
+            )
+            .0;
+        }
         let mut b = StatusBooks {
             offer: offer.clone(),
             own: own.iter().map(|o| o.rec.clone()).collect(),
@@ -1330,7 +1463,20 @@ impl DealStatus {
             signers.extend(ag.counterparty_key.value().cloned());
             signers.extend(ag.adjudicator.value().map(|a| a.key_id.clone()));
         }
-        let not_counted = not_counted_records(&shelf.held_by_deal(&first.block.deal_id)?, &signers);
+        let held = shelf.held_by_deal(&first.block.deal_id)?;
+        let not_counted = not_counted_records(&held, &signers);
+        let mut refused = String::new();
+        if let (Body::Agree(ag), None) = (&first.body, &counterpart) {
+            if let Some(key) = ag.counterparty_key.value() {
+                let pair = pairs.get(&b.own[0].record_id).ok_or_else(|| {
+                    invalid("xdealv1: report: the book's first record has no pair".to_string())
+                })?;
+                let mine = verify_book(pair).map_err(|e| ShelfError::Invalid(e.to_string()))?;
+                refused = naming_holder(held, key, &mine.key_id, &seen_of(b.own.iter()))
+                    .1
+                    .to_string();
+            }
+        }
         Ok(Some((
             ReportBooks {
                 own: ReportLog {
@@ -1344,6 +1490,7 @@ impl DealStatus {
                 },
                 books: b,
                 not_counted,
+                refused,
                 stamps: None,
                 counterpart,
                 checkpoint: ReportCheckpoint {
@@ -1860,6 +2007,52 @@ mod tests {
     // The other side's book is the one the holder's records name in `seen`,
     // else the first received, never the lowest log id (a book's author
     // picks its own log id).
+    /// The named record is not followed back: the agreement it cites settles it
+    /// where that first record is held, and nothing else does (Go
+    /// `TestTheNamedRecordIsTracedToItsBranch`).
+    #[test]
+    fn a_named_record_past_a_gap_is_settled_by_the_agreement_it_cites() {
+        let key = signer();
+        let key_id = hex::encode(key.verifying_key().to_bytes());
+        let (holder, other) = ("ab".repeat(32), "cd".repeat(32));
+        let agreement = |named: &str, minute: u8| {
+            let mut r = fixture("buyer-book/01-agreement.json");
+            r["body"]["counterparty_layer"] = json!(true);
+            r["body"]["counterparty_key"] = json!(named);
+            r["x-deal-v1"]["at"] = json!(format!("2026-11-01T09:4{minute}:00Z"));
+            r
+        };
+        let digest_of = |r: &Value| {
+            record_digest(&super::super::record::decode(&jcs(r).unwrap()).unwrap()).unwrap()
+        };
+        let us = agreement(&holder, 0);
+        let them = agreement(&other, 1);
+        let lost = agreement(&other, 7); // a second beginning, not held here
+        for (cites, want) in [(&us, ""), (&them, "names_another"), (&lost, "not_traced")] {
+            let log = "deal/22222222222222222222222222222222";
+            let mut held_records = Vec::new();
+            for r in [&us, &them] {
+                let (id, pair) = seal(&key, log, 1, r, "");
+                held_records.push(held(pair, &key_id, log, 1, "", &id));
+            }
+            let mut after = fixture("buyer-book/02-payment.json");
+            after["x-deal-v1"]["seq"] = json!(3);
+            after["x-deal-v1"]["prev"] = json!(ref_to(&"a".repeat(64)));
+            after["x-deal-v1"]["agreement_ref"] = json!(ref_to(&digest_of(cites)));
+            let (id, pair) = seal(&key, log, 3, &after, &"e".repeat(64));
+            held_records.push(held(pair, &key_id, log, 3, &"e".repeat(64), &id));
+            if want == "not_traced" {
+                // The same with one beginning held.
+                let mut one = held_records.clone();
+                one.remove(1);
+                let (_, why) = naming_holder(one, &key_id, &holder, std::slice::from_ref(&id));
+                assert_eq!(why, want);
+            }
+            let (_, why) = naming_holder(held_records, &key_id, &holder, &[id]);
+            assert_eq!(why, want);
+        }
+    }
+
     #[test]
     fn the_counterparty_log_is_the_first_received_not_the_lowest_id() {
         let key = signer();

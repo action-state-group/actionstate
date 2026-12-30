@@ -814,6 +814,20 @@ func (p *ReceiveProfile) CanAct(ctx context.Context, in CanActInput) (bool, erro
 		if a.CounterpartyKey.V == nil || *a.CounterpartyKey.V != h.SenderKey || ag.Offer.Digest != a.Offer.Digest {
 			return false, nil
 		}
+		// And theirs names us: one that names someone else, or no one, is
+		// not the other side of our deal.
+		mine, err := p.holderKey(ctx, in.DealID)
+		if err != nil {
+			return false, err
+		}
+		if ag.CounterpartyLayer == nil || !*ag.CounterpartyLayer || ag.CounterpartyKey.V == nil || *ag.CounterpartyKey.V != mine {
+			return false, nil
+		}
+		// Nor does a later one that names us replace the first received.
+		why, err := CounterpartyRefusal(ctx, p.Shelf, in.DealID, h.SenderKey, mine)
+		if err != nil || why != "" {
+			return false, err
+		}
 	} else if of, offer, ok := o.offerByDigest(ag.Offer.Digest); !ok || offer.Block.DealID != in.DealID || of.To.V == nil || *of.To.V != h.SenderKey {
 		return false, nil
 	}
@@ -828,6 +842,53 @@ func (p *ReceiveProfile) CanAct(ctx context.Context, in CanActInput) (bool, erro
 		return false, nil
 	}
 	return proofCovers(ctx, p.Shelf, h.SenderKey, h.LogID, counterpartAgreement, ag)
+}
+
+// holderKey is the key that signed the holder's own agreement of a deal, the
+// first record of its deal book, or "" when no book of its reads so.
+func (p *ReceiveProfile) holderKey(ctx context.Context, dealID string) (string, error) {
+	logs, err := p.Shelf.Books(ctx)
+	if err != nil {
+		return "", err
+	}
+	for _, logID := range logs {
+		book, err := p.Shelf.Open(ctx, logID)
+		if err != nil {
+			return "", err
+		}
+		recs, err := book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: 1})
+		if err != nil {
+			return "", err
+		}
+		if len(recs) != 1 {
+			continue
+		}
+		rec, kind, err := v1Payload(ctx, book, recs[0])
+		if err != nil {
+			return "", err
+		}
+		if a, ok := asAgree(rec.Body); kind != payloadV1 || !ok || a.Kind != KindAgreement || rec.Block.DealID != dealID {
+			continue
+		}
+		sealed, err := book.Sealed(ctx, recs[0].RecordID)
+		if err != nil {
+			return "", err
+		}
+		payload, _, err := Encode(rec)
+		if err != nil {
+			return "", err
+		}
+		pair, err := BookPair(sealed, payload, SignerKeys(p.Shelf)...)
+		if err != nil {
+			return "", err
+		}
+		b, err := VerifyBook(pair)
+		if err != nil {
+			return "", err
+		}
+		return b.KeyID, nil
+	}
+	return "", nil
 }
 
 // proofCovers reports whether a stamp proof held from sender for logID

@@ -229,7 +229,8 @@ export function agreeLines(
     typeof a === "string" && a !== "" && a === b;
   const keys =
     same(mine.body["counterparty_key"], theirs.keyId) &&
-    same(theirs.body["counterparty_key"], mine.keyId);
+    same(theirs.body["counterparty_key"], mine.keyId) &&
+    theirs.body["counterparty_layer"] === true;
   const sameTerms =
     same(mine.block["deal_id"], theirs.block["deal_id"]) &&
     same(

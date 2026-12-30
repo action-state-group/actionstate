@@ -223,6 +223,10 @@ func VerifyCounterpartyHalf(holderAgreement, ext []byte) (HalfRead, error) {
 		return bad("their agreement is of another offer")
 	case tAg.Role == hAg.Role || (tAg.Role != RoleBuyer && tAg.Role != RoleSeller):
 		return bad("their agreement is not of the other role")
+	case tAg.CounterpartyLayer == nil || !*tAg.CounterpartyLayer || tAg.CounterpartyKey.V == nil:
+		return bad("their agreement names no %s with records of their own", hAg.Role)
+	case !namesCounterparty(tAg, holder.KeyID):
+		return bad("their agreement names another %s", hAg.Role)
 	case !vb.AnchorAuthenticated || vb.AnchorKeyID != tAg.CheckpointKey:
 		return bad("the bundle is not anchored on a checkpoint signed by their checkpoint key")
 	}
@@ -329,7 +333,7 @@ func HeldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 // holder's own records name in seen, which pick the book the holder's report
 // reads (counterpartyAgreementLog), so the copy's half and the report agree.
 func HeldCounterpartyHalfSeen(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, ownSeen []string) ([]byte, error) {
-	return heldCounterpartyHalf(ctx, shelf, holderAgreement, func(held []evidencebook.HeldRecord, key string) string {
+	return heldCounterpartyHalf(ctx, shelf, holderAgreement, ownSeen, func(held []evidencebook.HeldRecord, key string) string {
 		return ChooseCounterpartyLog(held, key, ownSeen).Log
 	})
 }
@@ -342,10 +346,10 @@ func HeldCounterpartyHalfLog(ctx context.Context, shelf *evidencebook.Shelf, hol
 	if logID == "" {
 		return nil, nil
 	}
-	return heldCounterpartyHalf(ctx, shelf, holderAgreement, func([]evidencebook.HeldRecord, string) string { return logID })
+	return heldCounterpartyHalf(ctx, shelf, holderAgreement, nil, func([]evidencebook.HeldRecord, string) string { return logID })
 }
 
-func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, choose func(held []evidencebook.HeldRecord, key string) string) ([]byte, error) {
+func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, ownSeen []string, choose func(held []evidencebook.HeldRecord, key string) string) ([]byte, error) {
 	holder, err := VerifyBook(holderAgreement)
 	if err != nil {
 		return nil, err
@@ -359,6 +363,15 @@ func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 	if err != nil {
 		return nil, err
 	}
+	// Nothing is carried where the report takes nothing: an agreement of
+	// theirs that decides does not name the holder.
+	seen, err := dealSeen(ctx, shelf, holder.Record.Block.DealID)
+	if err != nil {
+		return nil, err
+	}
+	if _, why := namingHolder(held, key, holder.KeyID, append(seen, ownSeen...)); why != "" {
+		return nil, nil
+	}
 	logID := choose(held, key)
 	if logID == "" {
 		return nil, nil
@@ -367,11 +380,12 @@ func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 	if err != nil || len(theirs) == 0 {
 		return nil, err
 	}
-	// Their agreement must be of this offer and of the other role before
+	// Their agreement must be of this offer, of the other role and name the
+	// holder before
 	// anything is built: one that is not is theirs to answer for, and the
 	// holder's copy then carries no half rather than failing to be written.
 	tAg, _ := asAgree(theirs[0].rec.Record.Body)
-	if tAg.Offer.Digest != hAg.Offer.Digest || tAg.Role == hAg.Role {
+	if tAg.Offer.Digest != hAg.Offer.Digest || tAg.Role == hAg.Role || !namesCounterparty(tAg, holder.KeyID) {
 		return nil, nil
 	}
 	proofs, err := shelf.HeldProofs(ctx, key, logID)

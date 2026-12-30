@@ -1925,3 +1925,114 @@ fn words_under_a_current_form_checkpoint_verify() {
     )
     .unwrap();
 }
+
+/// The other side's stamped agreement reads as held by both only when it
+/// names the holder (Go `TestStatusProofNamesTheHolder`).
+#[test]
+fn status_proof_names_the_holder() {
+    for names_the_holder in [true, false] {
+        let other = Party::new("another").key();
+        let h = handshake_of(Party::with_status("buyer"), Party::new("seller"), |a| {
+            a["body"]["witnesses"] = json!([]);
+            if !names_the_holder {
+                a["body"]["counterparty_key"] = json!(other);
+            }
+        });
+        let mut ba = buyer_agreement(&h, true);
+        ba["body"]["witnesses"] = json!([]);
+        let (buyer_id, _) = h.buyer.seal(&log_of("buyer log"), &ba);
+        h.buyer.receive(Some(&h.agreement_pair), Some(&h.proof));
+        let status = h.buyer.status.clone().unwrap();
+        h.buyer.tick();
+        h.buyer.cadence.stamp(h.buyer.now()).unwrap();
+        let facts = h.buyer.shelf.openings(&buyer_id, "counterparty").unwrap();
+        let v = &facts.last().unwrap().status_opening.as_ref().unwrap().value;
+        assert_eq!(v["counterparty_proof_held"], json!(names_the_holder));
+        assert_eq!(
+            v["start"]["counterpart_agreement_held"],
+            json!(names_the_holder)
+        );
+        let copy = v1::ReportCopy {
+            audience: "keep".into(),
+            nonce: "a".repeat(64),
+            referee: String::new(),
+            as_of: h.buyer.now().rfc3339(),
+            text: None,
+        };
+        let r = serde_json::to_value(status.report(&log_of("buyer log"), &copy).unwrap()).unwrap();
+        let refused = (!names_the_holder).then(|| json!("names_another"));
+        assert_eq!(r["rests_on"].get("counterparty_refused"), refused.as_ref());
+        assert_eq!(
+            r["rests_on"].get("counterparty").is_some(),
+            names_the_holder
+        );
+        // The first act waits on an agreement that names the holder.
+        let can = h.buyer.can_act(CanActInput {
+            deal_id: ba["x-deal-v1"]["deal_id"].as_str().unwrap().into(),
+            counterpart_agreement: h.agreement_id.clone(),
+            commitment_shelf_log: String::new(),
+        });
+        assert_eq!(can, names_the_holder);
+    }
+}
+
+/// The first agreement received and the one the holder's own records name must
+/// both name the holder (Go
+/// `TestTheReceivedAndTheNamedAgreementMustBothNameTheHolder`).
+#[test]
+fn the_received_and_the_named_agreement_must_both_name_the_holder() {
+    for (first_wrong, second_wrong, names_second, refused) in [
+        (true, false, true, true),
+        (false, true, true, true),
+        (false, false, true, false),
+        (false, true, false, false),
+    ] {
+        let other = Party::new("another").key();
+        let h = handshake_of(Party::with_status("buyer"), Party::new("seller"), |a| {
+            a["body"]["witnesses"] = json!([]);
+            if first_wrong {
+                a["body"]["counterparty_key"] = json!(other);
+            }
+        });
+        let mut second = h.agreement.clone();
+        second["body"]["counterparty_key"] = json!(if second_wrong {
+            other.clone()
+        } else {
+            h.buyer.key()
+        });
+        let (second_id, second_pair) = h.seller.seal(&log_of("second seller log"), &second);
+        let mut ba = buyer_agreement(&h, true);
+        ba["body"]["witnesses"] = json!([]);
+        if names_second {
+            ba["x-deal-v1"]["seen"] = json!(second_id);
+        }
+        h.buyer.receive(Some(&h.agreement_pair), Some(&h.proof));
+        h.buyer.tick();
+        let proof = h.seller.stamp(&second_id);
+        h.buyer.receive(Some(&second_pair), Some(&proof));
+        h.buyer.seal(&log_of("buyer log"), &ba);
+        let status = h.buyer.status.clone().unwrap();
+        h.buyer.tick();
+        h.buyer.cadence.stamp(h.buyer.now()).unwrap();
+        let copy = v1::ReportCopy {
+            audience: "keep".into(),
+            nonce: "a".repeat(64),
+            referee: String::new(),
+            as_of: h.buyer.now().rfc3339(),
+            text: None,
+        };
+        let r = serde_json::to_value(status.report(&log_of("buyer log"), &copy).unwrap()).unwrap();
+        let case = (first_wrong, second_wrong, names_second);
+        let why = refused.then(|| json!("names_another"));
+        assert_eq!(
+            r["rests_on"].get("counterparty_refused"),
+            why.as_ref(),
+            "{case:?}"
+        );
+        assert_eq!(
+            r["rests_on"].get("counterparty").is_some(),
+            !refused,
+            "{case:?}"
+        );
+    }
+}

@@ -119,6 +119,8 @@ type ReportBooks struct {
 	Fact        *ReportFact
 	// NotCounted is Report.NotCounted.
 	NotCounted []ReportNotCounted `json:",omitempty"`
+	// Refused is ReportRestsOn.CounterpartyRefused.
+	Refused string `json:",omitempty"`
 }
 
 // ReportNotCounted is a received record the holder keeps and does not count,
@@ -188,7 +190,12 @@ type ReportRestsOn struct {
 	CounterpartyLayer bool                  `json:"counterparty_layer"`
 	CounterpartyKind  *string               `json:"counterparty_kind"`
 	CounterpartyProof string                `json:"counterparty_proof"`
-	Witnesses         []Witness             `json:"witnesses,omitempty"`
+	// CounterpartyRefused says why the other side's agreement the holder
+	// holds is not taken (RefusedNamesAnother, RefusedNamesNoOne or
+	// RefusedNotTraced); absent
+	// otherwise, so every other report is byte for byte what it was.
+	CounterpartyRefused string    `json:"counterparty_refused,omitempty"`
+	Witnesses           []Witness `json:"witnesses,omitempty"`
 }
 
 // ReportRow is one agreed row (design §9, "One row").
@@ -405,7 +412,7 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 		Nonce: c.Nonce, Referee: referee, AsOf: c.AsOf, DealCheckpoint: b.Checkpoint, PackDigest: of.PackDigest,
 		Start: start, Rows: []ReportRow{}, StatusFact: b.Fact, Text: c.Text,
 		RestsOn: ReportRestsOn{Own: b.Own, CounterpartyLayer: v.CounterpartyLayer, CounterpartyKind: v.CounterpartyKind,
-			CounterpartyProof: counterpartyProof(v)}}
+			CounterpartyProof: counterpartyProof(v), CounterpartyRefused: b.Refused}}
 	if r.Text == nil {
 		r.Text = map[string]any{}
 	}
@@ -974,6 +981,11 @@ func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c Rep
 				if in.held, err = p.Shelf.HeldByDeal(ctx, rb.Books.Own[0].Record.Block.DealID); err != nil {
 					return ReportSnapshot{}, err
 				}
+				mine, err := VerifyBook(pairs[rb.Books.Own[0].RecordID])
+				if err != nil {
+					return ReportSnapshot{}, err
+				}
+				in.held, _ = namingHolder(in.held, *ag.CounterpartyKey.V, mine.KeyID, seenOfRecords(rb.Books.Own))
 				// The counterparty's log, even when nothing of it is counted
 				// (a fork at its first record): the full copy carries what is held.
 				choice := ChooseCounterpartyLog(in.held, *ag.CounterpartyKey.V, seenOfRecords(rb.Books.Own))
@@ -1093,6 +1105,13 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 			signers = append(signers, a.KeyID)
 		}
 		rb.NotCounted = NotCountedRecords(held, signers)
+		if k := ag.CounterpartyKey.V; k != nil && counterpart == nil {
+			mine, err := VerifyBook(pairs[b.Own[0].RecordID])
+			if err != nil {
+				return ReportBooks{}, nil, false, err
+			}
+			_, rb.Refused = namingHolder(held, *k, mine.KeyID, seenOfRecords(b.Own))
+		}
 	}
 	return rb, pairs, true, nil
 }

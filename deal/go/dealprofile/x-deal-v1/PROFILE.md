@@ -1137,6 +1137,20 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     other side signed a second agreement for this offer. This report counts the first." (`first_received`),
     "... This report counts the one your own records name." (`named`), and, with nothing counted,
     "The other side signed more than one agreement for this offer. This report counts none of them."
+  - An agreement of the other side that does not name the holder (`counterparty_layer` true and
+    `counterparty_key` the key that signed the holder's own agreement) is not the other side's
+    agreement of this deal: nothing of its book starts the deal, is counted or reads as stamped.
+    `rests_on.counterparty_refused` then says why, `names_another`, `names_no_one` or `not_traced`, and is absent
+    otherwise. When more than one agreement of the other side is held, the first received
+    and the one the holder's own records name (`rests_on.counterparty.conflict`) must both name
+    the holder: if either does not, none counts and the member is present; otherwise the member
+    is absent. `rests_on.counterparty_refused` gives the reason of the first received if that one
+    does not name the holder, otherwise of the one the holder's own records name. `not_traced`: a record that the holder's own records name cannot be followed to the first
+    record of its branch, and the records held do not settle whether that first record names the
+    holder. They settle it where the named record's `agreement_ref` is the digest of a first
+    record held. Another reason above that is known is said before it. A report that
+    refuses has no `rests_on.counterparty`, so no `conflict`. A verifier older than this member
+    refuses a report that carries it. The holder cannot agree on such an agreement either.
   - `rests_on.counterparty_proof` reads the counterparty's layer and the held proof together:
     `held`; `not_yet`, a layered counterparty whose proof has not arrived; or `no_layer`, a
     counterparty that sends no stamp proof, which a page words as
@@ -1364,7 +1378,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   of the holder's deal and offer, of the other role, signed by the counterparty key the holder's
   agreement names; the stamp proof verifies under the same checkpoint key on the shelf log their
   agreement names, is of their agreement, and its book checkpoint is byte for byte the bundle's
-  anchor.
+  anchor. Their agreement must also name the holder: `counterparty_layer` true and `counterparty_key`
+  the key that signed the holder's own agreement. A copy that carries one that does not is
+  INVALID.
   - A half that passes shows that the counterparty signed this deal's agreement and stamped it
     in its own book. It does not show that they confirmed any later record (their close,
     settlement or report), and a page never words it as a countersignature, which is another

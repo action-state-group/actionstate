@@ -5,6 +5,7 @@ package deal
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -55,6 +56,28 @@ func (s *dealSession) useV1Check(ctx context.Context, dealID string) ([]sealedEv
 		return nil, err
 	}
 	return events, nil
+}
+
+// v1PayRefusal refuses a pay check on a deal whose other side's agreement
+// does not name the holder, before the first payment and every later one.
+func (s *dealSession) v1PayRefusal(ctx context.Context, dealID, action string) error {
+	if action != "pay" {
+		return nil
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil {
+		return err
+	}
+	// s.key is the session's ed25519.PrivateKey, whose Public is always an ed25519.PublicKey.
+	holder := []byte(s.key.Public().(ed25519.PublicKey))
+	if keys := xdealv1.SignerKeys(s.shelf); keys != nil {
+		holder = keys[0]
+	}
+	why, err := xdealv1.CounterpartyRefusal(ctx, s.shelf, dealID, d.CounterpartyKey, hex.EncodeToString(holder))
+	if err != nil || why == "" {
+		return err
+	}
+	return cli.InputError(xdealv1.RefusedSentence(d.Role, why) + " I haven't paid.")
 }
 
 // v1CheckInput refuses what a v1 check cannot take: a pay check without its

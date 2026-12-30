@@ -23,7 +23,7 @@ from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
 from .names import (KIND_AGREEMENT, KIND_CHALLENGE, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_DISPUTE, TYPE_PROPOSE, TYPE_RULING, TYPE_SETTLE,
                     TYPE_STATEMENT)
-from .naming import (_named_by_adjudicator, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
+from .naming import (_branch_to as branch_to, _named_by_adjudicator, agreement_logs, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
                      name_all_rulings, named_branch)
 from .payment import PaymentInput, _settlement_member, payment_check
 from .report import build_report_rows
@@ -35,6 +35,90 @@ from .status import _decisions_in, build_status
 __all__ = ["StatusProvider"]
 
 _SIDE_OFFERER = "offerer"
+
+
+# Why the other side's agreement is not taken (the report's rests_on.counterparty_refused).
+REFUSED_NAMES_ANOTHER = "names_another"
+REFUSED_NAMES_NO_ONE = "names_no_one"
+# A record the holder's own records name cannot be followed to the first record of its branch, and the records held
+# do not settle whether that first record names the holder (Go ``RefusedNotTraced``).
+REFUSED_NOT_TRACED = "not_traced"
+
+
+def _seen_of(records) -> list[str]:
+    """The record ids ``records`` name in seen."""
+    return [r.block["seen"] for r in records if r.block.get("seen")]
+
+
+def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> tuple[list, str]:
+    """``held``, or ``held`` without any agreement log of ``sender``, and why: every agreement of ``sender``'s that
+    decides must name ``holder`` as a party with records of its own. Those are the first one received (the first of
+    the log received first) and the one the holder's own records name in seen (``own_seen``): the first record of
+    each branch they name. A later agreement that does name ``holder`` does not replace one that does not (Go
+    ``namingHolder``)."""
+    first_log = choose_counterparty_log(held, sender, [])[0]
+    logs = agreement_logs(held, sender)
+    received = {lg: min(h.received_at for h in held if h.received.sender_key == sender and h.received.log_id == lg) for lg in logs}
+    reads: dict = {}
+    opening: dict = {}
+    # What the records name, by log, taken before any record is set aside: a named record that reads no further still
+    # names its log.
+    named: dict = {}
+    firsts = []
+    for h in held:
+        rr = h.received
+        if rr.sender_key != sender:
+            continue
+        if rr.digest in own_seen:
+            named.setdefault(rr.log_id, []).append(rr.digest)
+        try:
+            b = verify_book(h.record)
+        except (ValueError, StageError):
+            continue
+        if b.record_id == rr.digest:
+            reads.setdefault(rr.log_id, {})[b.record_id] = b
+        r = b.record
+        if rr.position != 1 or r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT:
+            continue
+        opening.setdefault(rr.log_id, {})[b.digest] = r.body
+        # The store's receipt times are read to the microsecond (Go reads nanoseconds), so a log whose first receipt
+        # reads as equal to the first one's decides too.
+        if first_log and received.get(rr.log_id) == received[first_log]:
+            firsts.append((rr.log_id != first_log, rr.log_id, h.received_at, r.body))
+    # Of each such log the first received decides: a fork's later one changes nothing, unless the holder's records
+    # name its branch; of receipts that read as equal, one that does not name the holder refuses.
+    at = {lg: min(f[2] for f in firsts if f[1] == lg) for _, lg, _, _ in firsts}
+    agreements = [ag for _, lg, t, ag in sorted(firsts, key=lambda f: f[:2]) if t == at[lg]]
+    unknown = False
+    for log_id in sorted(named):
+        of = reads.get(log_id, {})
+        # The agreement each named record cites, read before an unlinked record is set aside.
+        cites = {s: of[s].record.block.get("agreement_ref") for s in named[log_id] if s in of}
+        drop_unlinked(of)
+        for seen in named[log_id]:
+            branch = branch_to(of, seen)
+            if branch is None:
+                # A record between is not held. The named record still cites its book's agreement: a first record held
+                # with that digest is the one. Otherwise which it is is not known.
+                ref = cites.get(seen)
+                cited = opening.get(log_id, {}).get(ref["digest"]) if ref else None
+                if cited is not None:
+                    agreements.append(cited)
+                else:
+                    unknown = True
+            elif branch[0].record.record_type == TYPE_AGREE and branch[0].record.body["kind"] == KIND_AGREEMENT:
+                agreements.append(branch[0].record.body)
+    why = ""
+    for ag in agreements:
+        if not (ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder):
+            why = REFUSED_NAMES_ANOTHER if isinstance(ag.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
+            break
+    # What is known to name another is said before what is not known.
+    if not why and unknown:
+        why = REFUSED_NOT_TRACED
+    if not why:
+        return held, ""
+    return [h for h in held if h.received.sender_key != sender or h.received.log_id not in logs], why
 
 
 @dataclass
@@ -96,6 +180,10 @@ class StatusProvider:
         for i, o in enumerate(own):
             o.rec["time"] = self._own_time(inp, i + 1, keys)
         held = self.shelf.held_by_deal(deal)
+        # A book whose agreement does not name us is not the other side's book of this deal: nothing of it
+        # starts, counts or is stamped by both (Go ``namingHolder``).
+        if isinstance(ag["counterparty_key"], str):
+            held, _ = naming_holder(held, ag["counterparty_key"], verify_book(own[0].pair).key_id, _seen_of(o.rec["record"] for o in own))
         link: dict = {"last_received": None, "checked_over": []}
         theirs: list = []
         their_log, prefix, others, basis = "", None, [], ""
@@ -328,8 +416,13 @@ class StatusProvider:
         if isinstance(ag.get("adjudicator"), dict):
             signers.append(ag["adjudicator"]["key_id"])
         deal = first.block["deal_id"]
-        unfit = not_counted_records(self.shelf.held_by_deal(deal), signers)
-        return {**({"NotCounted": unfit} if unfit else {}), "Books": books, "Stamps": None, "Counterpart": counterpart,
+        held = self.shelf.held_by_deal(deal)
+        unfit = not_counted_records(held, signers)
+        refused = ""
+        if isinstance(ag.get("counterparty_key"), str) and counterpart is None:
+            _, refused = naming_holder(held, ag["counterparty_key"], verify_book(pairs[books["own"][0]["record_id"]]).key_id,
+                                       [s for o in books["own"] if (s := o["record"][PROFILE].get("seen"))])
+        return {**({"NotCounted": unfit} if unfit else {}), **({"Refused": refused} if refused else {}), "Books": books, "Stamps": None, "Counterpart": counterpart,
                 "Own": {"log_id": log_id, "size": size, "last": books["own"][-1]["record_id"]},
                 "Checkpoint": {"log_id": log_id, "mmr_size": cp.tree_size, "root": cp.root},
                 "Fact": self._fact_current(book_id, books)}, pairs

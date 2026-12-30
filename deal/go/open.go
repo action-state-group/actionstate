@@ -455,6 +455,14 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 	} else if d.CounterpartyAgreement == "" {
 		return Agreement{}, coded(CodeAgreeBeforeReceive, "", "the acceptor's agreement has not been received: Store.NoteReceived takes it, and you agree after")
 	} else {
+		why, err := xdealv1.CounterpartyRefusal(ctx, s.cfg.Shelf, d.DealID, d.CounterpartyKey, s.keyID())
+		if err != nil {
+			return Agreement{}, err
+		}
+		if why != "" {
+			// Uncoded, so a caller shows these words as they are.
+			return Agreement{}, inputError(xdealv1.RefusedSentence(role, why))
+		}
 		heldAcceptor = d.CounterpartyAgreement
 	}
 	rowsDigest, err := xdealv1.RowsDigest(prop.TermsRows)
