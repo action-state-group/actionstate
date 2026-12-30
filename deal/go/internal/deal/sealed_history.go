@@ -782,7 +782,7 @@ func (s *dealSession) totalsReadable(ctx context.Context) error {
 // unconfirmed deal: its sealed values, and nothing that says who was paid, so
 // it counts toward a total and is never a shop dealt with before. nil when it
 // cannot be built.
-func (s *dealSession) provenHistoryRecord(ctx context.Context, p *sealedPayment) (record map[string]interface{}) {
+func (s *dealSession) provenHistoryRecord(ctx context.Context, p *sealedPayment) (record map[string]interface{}) { //nolint:antislop // the rules checker's history entry, the untyped record its other entries are
 	// A damaged step may lack any member the builder takes as present.
 	defer func() {
 		if recover() != nil {
