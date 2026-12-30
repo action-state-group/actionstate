@@ -580,18 +580,18 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     expect(lede).not.toMatch(/^Yes\.|did not re-check/u);
   });
 
-  it("a ✓ says who ran the check, never just \"passed\" (#1623, Sherlock): this page's own, or the holder's own verifier on their own book; the badge and the row say the same", async () => {
+  it("a ✓ says who ran the check, never just \"passed\" (#1623, Sherlock): this page's own, or the holder's own verifier on their own book; the badge and the row name the same checker", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const words = (key: string) => [
       text(root.querySelector(`[data-badge="${key}"] .cv-rcpt-sr`)),
       text(root.querySelector(`[data-trust-row="${key}"] .cv-rcpt-sr`)),
     ];
     expect(words("counterparty_half")).toEqual([
-      "✓ checked by this page",
+      "Checked here: both verify.",
       "✓ checked by this page",
     ]);
     expect(words("witnesses")).toEqual([
-      "✓ checked by your verifier",
+      "Your verifier checked: it verifies.",
       "✓ checked by your verifier",
     ]);
     // The marks stay ✓ and no passed row says the bare word any more.
@@ -726,7 +726,7 @@ describe("without the strict (Ed25519) result the seal rows are only reported (S
   it("the keep copy's un-named footer is for a page that ran the signatures check itself; a verifier's result alone says 'The verifier reported' (Sherlock2 on 4d2302e33)", async () => {
     await seals(true, true);
     expect(lastClosing).toBe(
-      "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key.",
+      "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key.",
     );
     // A page-ran ✓ row says "signed by a key the deal names" once, in its title (hand re-check of c76a0cdb5).
     await seals(true, true);
@@ -735,7 +735,7 @@ describe("without the strict (Ed25519) result the seal rows are only reported (S
     );
     await seals(false, true);
     expect(lastClosing).toMatch(
-      /^The verifier reported these records unchanged since sealed and each signed by a key the deal names\. It does not cover whether the other side signed its own copy,/u,
+      /^The verifier reported these records unchanged since sealed and each signed by a key the deal names\. It does not cover whether the other side signed its other records,/u,
     );
   });
 

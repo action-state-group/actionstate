@@ -84,6 +84,19 @@ function envOf(over = {}) {
     }),
   };
 }
+// The record of the other side's half a copy carries, as the page's runtime reads it.
+function carriedHalf(...path) {
+  const bundle = JSON.parse(readFileSync(join(DATA, ...path), "utf8"));
+  const record =
+    bundle.extensions["x-deal-v1-counterparty-half"].bundle.records[0];
+  const at = "/extensions/x-deal-v1-counterparty-half/bundle/records/0";
+  return {
+    record: { value: record.capsule_id, src: { bundle: at + "/capsule_id" } },
+    key: null,
+    at: null,
+  };
+}
+
 async function draw(
   bundle,
   { assurance = {}, depth = "L2", carrier = null } = {},
@@ -183,7 +196,7 @@ describe("the header and the top line", () => {
       "Done: recorded as settled",
     );
     expect(q(host.L0, '[data-surface="closing"]').textContent).toContain(
-      "It does not cover whether the other side signed its own copy, whether what they say is true",
+      "It does not cover whether the other side signed its other records, whether what they say is true",
     );
   });
 
@@ -548,9 +561,9 @@ describe("the tiles and the badges", () => {
         b.getAttribute("data-badge-state"),
       ]),
     ).toEqual([
-      ["Both sides signed", "reported"],
-      ["Witnessed", "passed"],
-      ["Countersigned", "fact"],
+      ["Signatures of both sides", "reported"],
+      ["Witness time-stamp", "passed"],
+      ["Countersignature", "fact"],
     ]);
     // Each circle opens its tip, one at a time (#682): the tip is the row's own sentence.
     const witness = q(host.L0, '[data-badge="witnesses"] button');
@@ -799,7 +812,7 @@ describe("the tiles and the badges", () => {
     expect(c.getAttribute("data-state")).toBe("fact");
     expect(c.classList.contains("cv-rcpt-circle--fact")).toBe(true);
     expect(c.classList.contains("cv-rcpt-circle--not_checked")).toBe(false);
-    expect(q(c, ".cv-rcpt-circle__label").textContent).toBe("Countersigned");
+    expect(q(c, ".cv-rcpt-circle__label").textContent).toBe("Countersignature");
     // No mark: the disc is empty.
     expect(q(c, ".cv-rcpt-circle__disc").textContent).toBe("");
     // Under the label, the Checks section's fact line's words, from the same node kind.
@@ -808,7 +821,7 @@ describe("the tiles and the badges", () => {
     // The button says no check state and no "check" anywhere, to a screen reader or on screen.
     const button = q(c, "button");
     expect(button.textContent).toBe(
-      "CountersignedNo countersignatureWhat this means",
+      "CountersignatureNo countersignatureWhat this means",
     );
     expect(button.textContent).not.toMatch(/not checked|○|check/u);
     // Its tip is the copy's own sentence, and it opens and closes as the others do.
@@ -1169,8 +1182,8 @@ describe("what happened, step by step", () => {
       "Deal agreed",
       "Payment recorded as received: 2 sat",
       "Recorded as delivered",
-      "You said delivery and payment as agreed were met",
-      "Said delivery and payment as agreed were met",
+      "Your agent recorded that delivery and payment as agreed were met",
+      "The other side's agent recorded that delivery and payment as agreed were met",
     ]);
     // Each step names who did it, under its book's colour.
     expect(steps.map((s) => s.getAttribute("data-step-book"))).toEqual([
@@ -1308,7 +1321,7 @@ describe("what happened, step by step", () => {
   it("a shared copy says the holder's words, never 'your'", async () => {
     const { host } = await draw(bundleOf(SELLER));
     expect(q(host.L0, '[data-step="4"] .cv-rcpt-step__title').textContent).toBe(
-      "The holder said delivery and payment as agreed were met",
+      "The holder's agent recorded that delivery and payment as agreed were met",
     );
     expect(q(host.L0, "[data-top-line]").textContent).toBe(
       "Sale settled, as the holder's records show",
@@ -2400,6 +2413,27 @@ const GOLDEN_PAGES = [
   // The buyer's keep copy that names the seller (tests/testdata/deal-v1/seller-named, #461): the agreement cites the
   // opening intent, book.opening carries the name and domain openings, so the party line says who the seller is. The
   // second is the longest name and domain the line is held to (SELLER_NAMED_LONG).
+  // A countersigned copy that covers only some of the records: the page's own check, in part (#4040).
+  {
+    name: "countersigned-part",
+    bundle: () =>
+      JSON.parse(
+        readFileSync(join(DATA, "buyer-paid", "keep-copy.bundle.json"), "utf8"),
+      ),
+    assurance: {
+      counterparty_half_record: carriedHalf(
+        "buyer-paid",
+        "keep-copy.bundle.json",
+      ),
+      countersigned_copy: {
+        name: "Example Countersigner",
+        at: "2026-11-25T15:00:00Z",
+        k: 1,
+        n: 2,
+        independent: true,
+      },
+    },
+  },
   {
     name: "seller-named",
     bundle: () =>
@@ -2410,6 +2444,10 @@ const GOLDEN_PAGES = [
         ),
       ),
     assurance: {
+      counterparty_half_record: carriedHalf(
+        "seller-named",
+        "keep-copy.bundle.json",
+      ),
       deal_offer: JSON.parse(
         readFileSync(join(DATA, "offer", "offer.json"), "utf8"),
       ),
@@ -3421,10 +3459,10 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
         }),
       ),
     ).toBe(
-      "Your verifier checked that these records are unchanged since sealed and that each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key.",
+      "Your verifier checked that these records are unchanged since sealed and that each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key.",
     );
     expect(await closing(await draw(bundleOf(SELLER)))).toBe(
-      "The verifier reported these records unchanged since sealed and each signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact.",
+      "The verifier reported these records unchanged since sealed and each signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact.",
     );
     const adj = await draw(
       JSON.parse(
@@ -3435,7 +3473,45 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       ),
     );
     expect(await closing(adj)).toBe(
-      "The verifier reported both books' records unchanged since sealed and each signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times.",
+      "The verifier reported this side's records unchanged since sealed and each signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times.",
+    );
+    expect(q(adj.host.L0, "[data-one-book]").textContent).toBe(
+      "This file holds one side's records only.",
+    );
+    // With the other side's agreement in the file, the list says that too (#4010).
+    const withHalf = JSON.parse(
+      readFileSync(
+        join(DATA, "view-model", "adjudicator-copy.bundle.json"),
+        "utf8",
+      ),
+    );
+    withHalf.extensions["x-deal-v1-counterparty-half"] = {
+      bundle: { records: [{ capsule_id: "a".repeat(64) }] },
+    };
+    const carriedWith = async (status) =>
+      draw(withHalf, {
+        assurance: {
+          counterparty_half: status,
+          counterparty_half_record: {
+            record: {
+              value: "a".repeat(64),
+              src: {
+                bundle:
+                  "/extensions/x-deal-v1-counterparty-half/bundle/records/0/capsule_id",
+              },
+            },
+            key: null,
+            at: null,
+          },
+        },
+      });
+    // A half that failed is not called signed, and the file is not said to lack it.
+    expect(
+      (await carriedWith("failed")).host.L0.querySelector("[data-one-book]"),
+    ).toBeNull();
+    const carried = await carriedWith("verified");
+    expect(q(carried.host.L0, "[data-one-book]").textContent).toBe(
+      "This file holds one side's records, and the other side's signed agreement.",
     );
     // With no per-check answer at all the page claims nothing.
     const none = await draw(bundleOf(SELLER, asKeep), {
@@ -3586,7 +3662,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       "Intact, not true: the seal says the records are unchanged, not that what they say is true.",
     );
     expect(q(host.L0, '[data-surface="closing"]').textContent).toContain(
-      "It does not cover whether the other side signed its own copy, whether what they say is true",
+      "It does not cover whether the other side signed its other records, whether what they say is true",
     );
     expect(trust.querySelector("[data-trust-sub]")).toBeNull();
     expect(q(trust, "[data-trust-legend]").textContent).toBe(
@@ -3850,7 +3926,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
     // The footer and the signatures row cover the records and a key the deal names, never the other side's signature (hand re-check of 42f1b478).
     expect(closing(named)).not.toContain("keys named in the deal");
     expect(closing(named)).toContain(
-      "It does not cover whether the other side signed its own copy",
+      "It does not cover whether the other side signed its other records",
     );
     expect(named.host.L0.textContent).not.toContain(
       "Signed by the keys named in the deal",
@@ -4034,7 +4110,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
       assurance: { checks: ALL_PASS, book_witnessed: { status: "failed" } },
     });
     expect(closing(witness)).toBe(
-      "The signatures and the order of these records passed. The witness time-stamp failed its check, so no outside party confirms when they were sealed.",
+      "The verifier reported that the signatures and the order of these records passed. The witness time-stamp failed its check, so no outside party confirms when they were sealed.",
     );
   });
 
@@ -4141,22 +4217,43 @@ describe("a failed deal receipt (#557)", () => {
       assurance: page.assurance,
       depth: "L0",
     });
-    failedFirstScreen(
-      host,
-      [
-        "The witness's signature did not verify, so this page cannot say when these records existed.",
-      ],
+    expect(q(host.L0, "[data-top-line]").textContent).toBe(
       "The time of these records is not confirmed",
-      /^The signatures and the order of these records passed/,
+    );
+    expect(q(host.L0, "[data-failure-cause]").textContent).toBe(
+      "The witness's signature did not verify, so this page cannot say when these records existed.",
+    );
+    expect(q(host.L0, '[data-surface="closing"]').textContent).toMatch(
+      /^The verifier reported that the signatures and the order of these records passed/,
+    );
+    expect(host.L0.querySelector("[data-seal],[data-mood]")).toBeNull();
+    for (const tile of ["state", "challenge"])
+      expect(q(host.L0, `[data-tile="${tile}"]`), tile).toBeNull();
+    expect(q(host.L0, '[data-tile="item"]').textContent).toContain(
+      "Oak desk lamp",
     );
     expect(host.L0.textContent).not.toMatch(
       /Changed after sealing|Doesn't match its log/,
     );
+    // Only the witness failed: the other stamps and rows stay, under a count of them (#3989, #3990).
     expect(
-      [...host.L0.querySelectorAll("[data-trust-row]")].map((r) =>
-        r.getAttribute("data-trust-row"),
+      [...host.L0.querySelectorAll("[data-badge]")].map((b) =>
+        b.getAttribute("data-badge"),
       ),
-    ).toEqual(["witnesses"]);
+    ).toEqual(["counterparty_half", "witnesses", "countersigned"]);
+    const rows = [...host.L0.querySelectorAll("[data-trust-row]")];
+    expect(rows[0].getAttribute("data-trust-row")).toBe("witnesses");
+    const count = (...states) =>
+      rows.filter((r) => states.includes(r.getAttribute("data-state"))).length;
+    expect(q(host.L0, "[data-proof]").textContent).toContain(
+      `${count("passed")} passed, ${count("reported")} reported, not checked here, ${count("not-checked")} not checked, ${count("failed")} failed.`,
+    );
+    expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe(
+      "failed",
+    );
+    expect(q(host.L0, '[data-half="other"]').textContent).toContain(
+      "The seller's record of the agreement",
+    );
     // The same page read as the happy path is untouched.
     const calm = await draw(page.bundle(), {
       assurance: { deal_offer: page.assurance.deal_offer },
@@ -4165,6 +4262,60 @@ describe("a failed deal receipt (#557)", () => {
     expect(
       q(calm.host.L0, "[data-top-line]").getAttribute("data-top-line"),
     ).toBe("settled");
+  });
+
+  it("a countersignature the page checked in part is counted as that, not as a report", async () => {
+    const { host } = await draw(page.bundle(), {
+      assurance: {
+        ...page.assurance,
+        countersigned_copy: {
+          name: "Example Countersigner",
+          at: "2026-11-25T15:00:00Z",
+          k: 1,
+          n: 2,
+          independent: true,
+        },
+      },
+      depth: "L0",
+    });
+    const text = q(host.L0, "[data-proof]").textContent;
+    expect(text).toContain("1 checked in part, 6 reported, not checked here");
+  });
+
+  it("a countersignature checked in part is marked as checked here in part, not as reported (#4040)", async () => {
+    const part = GOLDEN_PAGES.find((p) => p.name === "countersigned-part");
+    const { host } = await draw(part.bundle(), {
+      assurance: part.assurance,
+      depth: "L0",
+    });
+    const row = q(host.L0, '[data-trust-row="countersigned"]');
+    expect(q(row, ".cv-rcpt-mark").textContent).toBe("\u25d1");
+    expect(row.textContent).toContain(
+      "Checked here: it covers only some of the records.",
+    );
+    expect(row.textContent).not.toContain("reported, not checked here");
+    expect(q(host.L0, "[data-trust-legend]").textContent).toContain(
+      "\u25d1 checked here in part",
+    );
+    // With no such row the legend is as it was.
+    const none = await draw(part.bundle(), { depth: "L0" });
+    expect(q(none.host.L0, "[data-trust-legend]").textContent).not.toContain(
+      "in part",
+    );
+  });
+
+  it("a page that does not show the witness's failure as a row counts nothing and lists only what failed", async () => {
+    const { host } = await draw(page.bundle(), {
+      assurance: page.assurance,
+      carrier: "report",
+      depth: "L0",
+    });
+    expect(q(host.L0, "[data-proof]").textContent).not.toMatch(
+      /passed|0 failed/,
+    );
+    expect(
+      host.L0.querySelector('[data-state="passed"], [data-state="reported"]'),
+    ).toBeNull();
   });
 
   it("a failed answer of any kind makes the same first screen: a changed step, a missing one, steps that do not line up, the other side's agreement, a verdict with no cause", async () => {

@@ -2200,7 +2200,7 @@
   }
 
   // The members section 9's report has; evidencebook's VerifyReport refuses any other.
-  var V1_REPORT_MEMBERS = ["type", "profile", "deal_id", "audience", "nonce", "as_of", "deal_checkpoint", "pack_digest", "start", "settled", "rows_state", "rows", "rests_on", "report", "disputes", "rulings_unnamed", "status_fact", "referee", "not_counted"];
+  var V1_REPORT_MEMBERS = ["type", "profile", "deal_id", "audience", "nonce", "as_of", "deal_checkpoint", "pack_digest", "start", "settled", "rows_state", "rows", "rests_on", "report", "disputes", "rulings_unnamed", "status_fact", "referee", "not_counted", "replacement"];
 
   // Every field name section 9's report has, at any level. VerifyReport refuses a member spelled otherwise (another case, or
   // U+017F long s and U+212A Kelvin sign, which case-fold to s and k): the reader reads exact names only, and declines the
@@ -2393,7 +2393,7 @@
   // not check who signed a record or the logs (the check capsulectl runs does that, and a v1 receipt is drawn only on
   // capsulectl's answer, #405), so the side shown is the report's own. It picks no leg and derives no verdict from
   // one: `check` stays the only verdict.
-  var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "opening", "records", "received", "words"];
+  var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "opening", "records", "received", "words", "replacement"];
   function bookPair(pair) {
     if (!isMap(pair) || !isMap(get(pair, "record"))) throw new Unavailable("a book pair of the x-deal-v1 extension is not a Capsule pair");
     return pair;
@@ -2404,6 +2404,34 @@
       if (get(get(bookPair(pairs[k]), "record"), "capsule_id") !== k) throw new Unavailable("a book pair's Capsule id is not its key in the x-deal-v1 extension: " + k);
     });
     return pairs;
+  }
+  // The seller's receipts of a return (actionstate#4017), which only the buyer's own copy carries, outside the x-deal-v1
+  // extension: {records: {record id: book pair}}. capsulectl's check (xdealv1.VerifyReturnReceipts) is what says they are
+  // the seller's; a copy it refused is not drawn as a receipt.
+  var RETURN_RECEIPTS = "x-deal-v1-return-receipts";
+  function returnReceipts(extension, keep) {
+    if (extension === undefined || extension === null) return {};
+    if (!keep) throw new Unavailable("only the holder's own copy carries " + RETURN_RECEIPTS);
+    return bookPairs(get(extension, "records"), "return receipts");
+  }
+  // A replaced agreement (actionstate#3809): the report's `replacement` and the book's, both or neither, on the two sides'
+  // own copies only. The book's is {offer, replaced, agreements}, each a book pair. As with the rest of the book, the page
+  // checks the shape; capsulectl's check is what says the records show the member. It draws none of the newer terms.
+  function replacementBook(book) {
+    var agreements = get(book, "agreements");
+    if (!isMap(book) || Object.keys(book).some(function (k) { return ["offer", "replaced", "agreements"].indexOf(k) < 0; }) ||
+        (own(book, "agreements") && !(Array.isArray(agreements) && agreements.length === 2))) throw new Unavailable("the x-deal-v1 extension's replacement is not {offer, replaced, agreements}");
+    [get(book, "offer")].concat(own(book, "replaced") ? [get(book, "replaced")] : [], agreements || []).forEach(bookPair);
+    return { agreed: own(book, "agreements") };
+  }
+  function replacementShown(member, keys) {
+    var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
+    var state = closedWord(["replaced", "not_agreed"], get(member, "state"), "replacement state");
+    closedWord(["buyer", "seller"], get(member, "by"), "replacement by");
+    var ids = get(member, "agreements");
+    var rising = Array.isArray(ids) && ids.length === 2 && ids.every(hex) && ids[0] < ids[1];
+    if (Object.keys(member).some(function (k) { return keys.indexOf(k) < 0; }) || !hex(get(member, "offer")) || !validUtcTime(get(member, "at")) ||
+        (state === "replaced" ? !rising : own(member, "agreements"))) throw new Unavailable("the v1 report's replacement is not as section 9 has it");
   }
   function dealBook(extension, keep) {
     Object.keys(extension).forEach(function (k) {
@@ -2434,6 +2462,7 @@
       // not an object is no opening, so the page says the seller is not named instead of refusing the copy.
       opening: own(book, "opening") && isMap(get(book, "opening")) ? get(book, "opening") : null,
       words: words !== null,
+      replacement: own(book, "replacement") && replacementBook(get(book, "replacement")),
       records: own(book, "records") ? bookPairs(get(book, "records"), "records") : null,
       received: null,
     };
@@ -2626,6 +2655,15 @@
         throw new Unavailable("the v1 report's ruling finality is final at or before its challenge_by");
     });
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)), keep);
+    book.receipts = returnReceipts(get(map(get(v.bundle, "extensions")), RETURN_RECEIPTS), keep);
+    var replaced = own(content, "replacement");
+    if (replaced !== (book.replacement !== false)) throw new Unavailable("the v1 report and its book carry replacement together or not at all");
+    if (replaced) {
+      if (!keep && cut !== "counterparty") throw new Unavailable("only the two sides' own copies carry replacement");
+      replacementShown(map(get(content, "replacement")), ["state", "offer", "by", "at", "agreements"]);
+      // Both new agreements are in the book exactly when the report says the old one was replaced.
+      if ((get(map(get(content, "replacement")), "state") === "replaced") !== book.replacement.agreed) throw new Unavailable("the v1 report and its book do not agree that both new agreements are carried");
+    }
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
     rows.forEach(function (row, i) { row.legs = legs[i]; });
@@ -2699,6 +2737,8 @@
       offer_carried: book.offer !== null,
       // The copy carries the holder's own words (#3405), so the page does not say they are missing (#3928).
       words_carried: book.words === true,
+      // Set only where the copy says a later offer replaces this agreement: the page then says it does not show those terms.
+      replacement: replaced,
       // The seller's name as the buyer sealed it, drawn only on a keep copy that carries its opening and only once
       // this page recomputed the opening to the commitment the cited intent seals; null otherwise.
       seller: seller,
@@ -3188,6 +3228,7 @@
     var base = "/extensions/" + EXTENSION_V1 + "/book/";
     add(book.agreement, base + "agreement");
     Object.keys(book.relied).forEach(function (k) { add(book.relied[k], base + "relied_on/" + k); });
+    Object.keys(book.receipts).forEach(function (k) { add(book.receipts[k], "/extensions/" + RETURN_RECEIPTS + "/records/" + k); });
     if (book.records !== null) Object.keys(book.records).forEach(function (k) { add(book.records[k], base + "records/" + k); });
     if (book.received !== null) Object.keys(book.received).forEach(function (k) { add(book.received[k], base + "received/records/" + k); });
     var bundled = {};
@@ -5013,14 +5054,44 @@
   };
   // The holder's own copy drawn for the holder: neither a shared copy nor a
   // page or report shown to others. Its lines may say "your".
+  // A countersignature over only some of the records (#481) is this page's own check, not anybody's report: it has its own
+  // mark and words, so no line saying who a ◐ comes from speaks of it (#4040).
+  function checkedInPart(c, state) { return c.key === "countersigned" && c.by === "page" && state === "reported"; }
+  function markKey(c, state) { return checkedInPart(c, state) ? "deal.mark.part" : "deal.mark." + state; }
   // The word a check's state is said by. A passed row on the holder's own page says who ran the check, never a bare "passed" (#1623,
   // Sherlock): this page's own check, or only the holder's own verifier on their own book. Reported, not-checked and failed rows keep
   // their words, and so does every copy made for someone else and the provider's page: saysWho is set only where the deal receipt draws the holder's own page.
   P.stateKey = function (c, state) {
+    if (checkedInPart(c, state)) return "deal.badge.state.partial";
     if (state !== "passed" || this.saysWho !== true) return "deal.trust.state." + state;
     // Only the verifier ran it: a row the holder's own verifier passed on their own book (ownRan), or the witness stamp the holder's own capsulectl checked (#790 item 4).
     var verifierOnly = c.ownRan === true || (c.key === "witnesses" && c.by === "capsulectl" && !c.pageRan && !c.ranPage);
     return "deal.trust.state.passed." + (verifierOnly ? "verifier" : "page");
+  };
+  // What a stamp says under its name (#4008): the name claims nothing, and this line says who checked and what they found.
+  // say(), except where the holder's role is not known: then neither side is named (".unknown", else the plain sentence).
+  P.forReader = function (model, key, values) {
+    if (this.ownPage(model) || model.role !== null) return this.say(model, key, values);
+    return w(own(WORDS, key + ".unknown") ? key + ".unknown" : key, values);
+  };
+  P.stampStateKey = function (c, state) {
+    var both = c.key === "counterparty_half";
+    var key = "deal.badge.state.";
+    // The page checked a countersignature that covers only some of the records (#481): its own finding, not a report.
+    if (c.key === "countersigned" && state === "reported") return key + "partial";
+    if (state === "passed") {
+      // Passed means this page checked it, unless only the holder's own verifier did (stateKey's rule).
+      var verifierOnly = c.ownRan === true || (c.key === "witnesses" && c.by === "capsulectl" && !c.pageRan && !c.ranPage);
+      key += verifierOnly ? "passed.verifier" : "passed.page";
+    } else if (state === "failed") {
+      var here = both ? c.failedHere === true : c.by === "page" || c.pageRan === true || c.ranPage === true;
+      key += here ? "failed.page" : "failed.verifier";
+      // The two halves can fail with both signatures good (their keys, offer or terms differ): only a failed signature is
+      // said to be one.
+      if (both && c.failedLine !== "signature") return key + (c.failedLine === "match" ? ".match" : ".check");
+    } else key += state;
+    // Said through say(): a copy drawn for anyone but the holder names whose verifier it was (".report").
+    return both && own(WORDS, key + ".both") ? key + ".both" : key;
   };
   P.ownPage = function (model) { return model.report.audience === "keep" && !sharedCarrier(this.carrier); };
   P.witness = function (model) {
@@ -6592,6 +6663,9 @@
         return own(model.checks, name) && model.checks[name].status === "pass";
       });
   }
+  // Whether this page's own list has the witness's failure as a row: a page that does not (a copy shown to others keeps the
+  // holder's witness time to itself) lists only what failed, never a count with no failure in it.
+  function saysWitnessFailed(list) { return list.some(function (c) { return c.key === "witnesses" && c.state === "failed"; }); }
   // A deal copy that failed; the other receipt kinds share these controls and carry no deal checks.
   function failedCopy(model) { return Array.isArray(model.sealed_steps) && model.book_witnessed !== undefined && dealFailure(model).length > 0; }
   function dealVerdictBase(model) {
@@ -7616,9 +7690,14 @@
   // book, or where the copy does not say which side the holder is, it gets the same words as an unknown act.
   var PERFORM_ACTS = { deliver: "delivered", delivered: "delivered", ship: "shipped", shipped: "shipped" };
   var RETURN_ACTS = { return_used: "buyer", return_unused: "buyer", return_received_used: "seller", return_received_unused: "seller" };
+  // The side whose book a step is in; null where the holder's role is not known.
+  function stepSide(model, step) {
+    var book = vof(step.book);
+    return book === "holder" ? model.role : book !== "other" || model.role === null ? null : model.role === "buyer" ? "seller" : "buyer";
+  }
   P.performLine = function (model, step) {
-    var act = vof(step.act), book = vof(step.book);
-    var side = book === "holder" ? model.role : book !== "other" || model.role === null ? null : model.role === "buyer" ? "seller" : "buyer";
+    var act = vof(step.act);
+    var side = stepSide(model, step);
     if (own(PERFORM_ACTS, act)) return w("deal.step.perform." + PERFORM_ACTS[act]);
     if (own(RETURN_ACTS, act) && RETURN_ACTS[act] === side) return w("deal.step.perform." + act);
     return w("deal.step.perform.other");
@@ -7812,8 +7891,11 @@
   };
   P.otherHalfLine = function (model) {
     var d = this.d, rec = model.counterparty_half_record, page = this.halfPage(model);
-    var parts = [d.el("strong", {}, [this.whoOf(model, { book: { value: "other" } })]), w("deal.sep.dot")];
-    if (rec === null || rec === undefined) parts.push(w("deal.drawer.words.absent"));
+    var absent = rec === null || rec === undefined;
+    // With no record to show, the line names what is missing: the other side's other records may still be in the copy (#3988).
+    var named = model.role === null ? "" : model.role === "seller" ? ".buyer" : ".seller";
+    var parts = [d.el("strong", {}, [absent ? w("deal.half.record_absent" + named) : this.whoOf(model, { book: { value: "other" } })]), w("deal.sep.dot")];
+    if (absent) parts.push(w("deal.drawer.words.absent"));
     else parts.push(d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")]));
     if (page !== null) {
       var href = page.link.getAttribute("href"), id = href.slice(1) + "-drawer-link";
@@ -7934,11 +8016,23 @@
     var sealed = w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count });
     var notes = own ? seq(model.held) : [];
     head.push(this.note(notes.length ? d.el("span", {}, [sealed, " · ", w(notes.length === 1 ? "deal.steps.notes.one" : "deal.steps.notes", { count: derivedNode(d, "length", notes.length, notes.map(function (h) { return h.at.src; })) })]) : sealed, { "data-step-count": "" }));
+    // The other side's book holds two records for one place (#4016): said on the receipt itself, not only on their page.
+    var theirs = model.rests_on && model.rests_on.counterparty;
+    if (theirs && theirs.fork_at) head.push(this.note(this.forReader(model, "deal.happened.fork", { at: this.val(theirs.fork_at, model.sources.fork_at) }), { "data-fork": "" }));
+    // A buyer's return with no record in this file of the seller receiving it (#4017): the missing line is not "never received".
+    var returnBy = function (s) { var by = RETURN_ACTS[vof(s.act)]; return vof(s.kind) === "perform" && by === stepSide(model, s) ? by : null; };
+    var received = steps.some(function (s) { return returnBy(s) === "seller"; });
     // The place of the person's own words, at the top of the list, though no file carries them yet (#3401).
     // An adjudicator holds neither side's words, so nothing is said to be missing from them.
     if (model.audience !== "adjudicator" && !model.words_carried) head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
     // A file that holds one side's records says so once, at the top of the list (#3401).
-    if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) head.push(this.note(w("deal.happened.one_book"), { "data-one-book": "" }));
+    if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) {
+      // The other side's agreement may be in the file though none of its steps is (#4010).
+      var half = model.counterparty_half_record;
+      // "Signed" is said only of a half a check passed; of a half that failed or was not checked the list's checks speak.
+      var carried = half !== null && half !== undefined, state = carried ? this.halfState(model) : null;
+      if (!carried || state === "passed" || state === "reported") head.push(this.note(w(carried ? "deal.happened.one_book.agreement" : "deal.happened.one_book"), { "data-one-book": "" }));
+    }
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
     var held = own ? seq(model.held) : [];
     if (!steps.length && !held.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
@@ -7955,7 +8049,7 @@
           ]),
           d.el("div", { class: "cv-rcpt-step__drawer" }, self.stepDrawer(model, step)),
         ]),
-      ]);
+      ].concat(!received && returnBy(step) === "buyer" ? [self.note(w("deal.step.return.no_receipt"), { "data-no-receipt": "" })] : []));
     }));
     // Held orders sit among the steps by their time (#2395); they are no record, so the step count leaves them out.
     held.forEach(function (h) {
@@ -7989,7 +8083,19 @@
     var entry = function (which, children) { return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--holder", "data-held": which }, children); };
     return [entry("pause", body), entry("answer", [answer])];
   };
+  // Which line of the page's own check of the half failed: a signature, else whether the two match, else not known.
+  function halfFailed(lines) {
+    var of = map(lines);
+    return of.signature === "fail" ? "signature" : of.keys === "fail" || of.same === "fail" ? "match" : null;
+  }
   var PROOF_ROWS = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
+  // The rows whose titles state a result, each with the title that asks it (#4008).
+  var OPEN_TITLES = {
+    counterparty_half: "deal.row.counterparty_half.open", words_sealed: "deal.row.words_sealed.open",
+    producer_signatures: "deal.row.producer_signatures.open", interval_coverage: "deal.row.interval_coverage.open",
+    graph_closure: "deal.row.graph_closure.open", per_record_membership: "deal.row.per_record_membership.open",
+    checkpoint: "deal.row.checkpoint.open",
+  };
   // One command of a "Check it yourself" block: a note saying what it runs on, then the command, marked
   // `[data-verify-command]` (what: "page" or "download").
   P.commandRow = function (noteKey, what, command) {
@@ -8247,13 +8353,14 @@
   // time, timeStamp). A state is the issue's word: passed (this page ran it, or the verifier that ran it is named in
   // the row), reported (said by a verifier but not independent of the parties), not_checked, failed (#542).
   // A word only a screen reader reads: the pack's node itself carries the class, so no visible box is left to measure.
-  function srWord(key) { var node = w(key); node.setAttribute("class", "cv-rcpt-sr"); return node; }
+  function srNode(node) { node.setAttribute("class", "cv-rcpt-sr"); return node; }
+  function srWord(key) { return srNode(w(key)); }
   P.checkList = function (model) {
     var self = this, S = model.sources;
     // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
-    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
+    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", failedHere: model.counterparty_half_page === "fail", failedLine: halfFailed(model.counterparty_half_lines), stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
     // A shop that signed nothing (the record says it keeps no signed records): the row is "Signed by your agent only" (Sherlock a6a31c3c).
     // It is checked only when this page's own check of the agent's signatures passed, "not checked here" when it did not run, and
     // the row below stays "Both sides signed" and failed where the half or the signatures failed. It has no badge: it is never counted
@@ -8427,6 +8534,26 @@
     out.forEach(applyExtras);
     // A row the holder's own verifier ran says who and when in its one line (the witness row's rule, #790), in place of the page's count line.
     out.forEach(function (c) { if (c.ownBy) c.line = self.timed("deal.proof.checked.own", c.ownAt, { by: c.ownBy }); });
+    // A title that states a result is said only where the check passed or was reported (#4008). Not checked or failed, the
+    // row asks the question instead, and says why on its folded face.
+    out.forEach(function (c) {
+      // A row for an agreement the copy does not carry keeps its own sentence (#4394).
+      if (c.absent || !own(OPEN_TITLES, c.key) || (c.state !== "not_checked" && c.state !== "failed")) return;
+      var agentOnly = c.detail === "agent_only";
+      var key = agentOnly ? (self.ownPage(model) ? "deal.row.agent_only.open" : "deal.row.agent_only.open.other") : OPEN_TITLES[c.key];
+      c.text = self.say(model, key);
+      // A row that already gives its own reason (a withheld test) keeps it.
+      if (c.stated && c.note) return;
+      var reason = c.state === "failed" ? "deal.row.open.failed"
+        : c.key === "words_sealed" ? "deal.row.words_sealed.none"
+        // The page's own run of a proof test is not an answer on its own, so "no check gave one" would not be true of it.
+        : ranHere(c.key) ? "deal.row.open.no_verifier"
+        : c.key !== "counterparty_half" || agentOnly ? "deal.row.open.not_checked"
+        : model.counterparty_half_page === "checkpoint_not_checked" ? "deal.row.counterparty_half.checkpoint_not_checked" : "deal.row.counterparty_half.not_compared";
+      // Where only the agent signed, that the other side did not stays said.
+      c.note = agentOnly && c.note ? self.d.el("span", {}, [w(reason), " ", c.note]) : w(reason);
+      c.stated = true;
+    });
     return out;
   };
   // The markup contract of the page-structure checks (ts/test/helpers/page-structure-checks.ts, #556): a state's name
@@ -8465,12 +8592,13 @@
       block.appendChild(rest);
     });
   }
-  P.badges = function (list, verdict) {
+  P.badges = function (list, verdict, model) {
     var d = this.d, self = this;
     // The tips' ids count within one drawing, so the same copy drawn twice has the same markup.
     self.tipCount = 0;
     // A copy that failed shows no positive answer beside "can't be trusted" (#557): its badges are the failed ones.
-    if (verdict.line === "failed") list = list.filter(function (c) { return c.state === "failed"; });
+    // Where only the witness failed, the other stamps still say what was found, signed or not (#3989).
+    if (verdict.line === "failed" && !(witnessOnlyFailure(model) && saysWitnessFailed(list))) list = list.filter(function (c) { return c.state === "failed"; });
     var shown = list.filter(function (c) { return c.badge !== null; });
     var tips = [];
     // The line between stamps is solid only while every stamp so far is reached (passed or reported by the verifier): "solid
@@ -8484,13 +8612,13 @@
       reachedSoFar = reachedSoFar && (state === "passed" || state === "reported");
       var id = "cv-rcpt-tip-" + (++self.tipCount);
       var button = d.el("button", { type: "button", class: "cv-rcpt-circle__button", "aria-expanded": "false", "aria-controls": id }, [
-        d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, isFact ? [] : [w("deal.mark." + state)]),
+        d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, isFact ? [] : [w(markKey(c, state))]),
         // The label and its chevron are one line of text: the label wraps only between words, never inside one, at any width (#689).
         d.el("span", { class: "cv-rcpt-circle__name" }, [
           d.el("span", { class: "cv-rcpt-circle__label" }, [w(c.badgeWords || "deal.badge." + c.badge)]),
         ]),
         // Under the label, where a check's circle says its state: the fact line's own words, read by a screen reader too.
-        isFact ? self.factWord(c, "cv-rcpt-sr") : srWord(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, state)),
+        isFact ? self.factWord(c, "cv-rcpt-sr") : c.checkedWithheld ? srWord("deal.trust.state.witness_withheld") : srNode(self.forReader(model, self.stampStateKey(c, state))),
         // The hint names what opening the button shows; a fact's does not call it a check (Sherlock2 on #1034, part 3).
         srWord(isFact ? "deal.badge.tip.fact" : "deal.badge.tip"),
       ]);
@@ -8535,7 +8663,7 @@
       // reader must not have to tap to learn something is wrong: the reason of a failed row and of a row not checked here (#631, #661).
       var onFace = flat || c.face === true || c.state === "failed" || (c.state === "not_checked" && c.stated);
       var head = [
-        d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
+        d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w(markKey(c, c.state))]),
         d.el("span", { class: "cv-rcpt-proof__text" }, [
           // A row that gives its reason says "not checked here" itself: the hidden state word would say it twice.
           c.stated ? "" : srWord(self.stateKey(c, c.state)),
@@ -8580,6 +8708,9 @@
     // The holder's own copy says the verifier is theirs; capsulectl itself is named once, above (Steven's #461 bar).
     var ownCopy = this.ownPage(model);
     var failedPage = verdict.line === "failed";
+    // Where only the witness failed, the rest passed: every row is listed, under a count of them (#3990).
+    var witnessOnly = failedPage && witnessOnlyFailure(model) && saysWitnessFailed(list);
+    if (witnessOnly) failedPage = false;
     // Every check, one row each, with the counts above them (the v14/v11 mocks). Beside the page core, its own list stays in
     // Technical details as the checker's; this one is the reader's, in plain words.
     var core = !!this.core;
@@ -8620,13 +8751,27 @@
     }
     // On the holder's own copy the verifier is the holder's own capsulectl, so the legend lines (the ones that say which marks this page ran) use the History page's rule (#794).
     if (ownCopy && /^deal\.proof\.lede\.(passed|partial)\.here$/.test(lede)) lede += ".own";
+    if (witnessOnly) {
+      var tally = function (rows, name) {
+        return derivedNode(d, "tally", rows.length, [{ pack: "id" }], { "data-where": "state=" + name });
+      };
+      var inState = function (state) { return shown.filter(function (c) { return c.state === state; }); };
+      // A row the page itself checked only in part (a countersignature over some of the records) is drawn ◐, but is no report.
+      var part = inState("reported").filter(function (c) { return c.by === "page"; });
+      var reports = inState("reported").filter(function (c) { return c.by !== "page"; });
+      // A verifier's report is never counted as a pass. "The page did not re-check them" is said only where it ran none itself.
+      var ran = part.length > 0 || inState("passed").length > 0;
+      lede = "deal.proof.lede.witness" + (ran ? ".here" : "") + (part.length ? ".part" : "") + ".failed";
+      ledeWords = { passed: tally(inState("passed"), "passed"), reported: tally(reports, "reported"), unchecked: tally(inState("not_checked"), "not_checked"), failed: tally(inState("failed"), "failed") };
+      if (part.length) ledeWords.part = tally(part, "part");
+    }
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
       // One legend line for the marks the rows carry (Sherlock2's ruling on #724); a failed copy lists only failed rows, which say it themselves.
-      failedPage ? null : this.note(w("deal.trust.legend"), { "data-trust-legend": "" }),
+      failedPage ? null : this.note(w(shown.some(function (c) { return checkedInPart(c, c.state); }) ? "deal.trust.legend.part" : "deal.trust.legend"), { "data-trust-legend": "" }),
       // The plain case (the verifier passed what it ran) is said by the legend and the one line below; the longer sentence stays for the
       // cases that need it: no answer, a failure, only some answers.
-      this.p(verifierToo ? [w(lede, ledeWords), " ", w("deal.proof.lede.answers.failed")] : w(lede, ledeWords), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
+      this.p(verifierToo ? [w(lede, ledeWords), " ", w("deal.proof.lede.answers.failed")] : w(lede, ledeWords), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here\b/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
     ];
     // The one disclaimer line, as the mocks have it; the core's own list ("How this page was checked") stays under Technical details.
     // "Intact, not true" is said once, in the closing (Sherlock2, #713 step 6b). Only the closing that checked nothing does not carry it, so
@@ -8635,7 +8780,7 @@
     // A fact keeps the stamp's hooks (its detailed state, "open"), so what reads the stamp from the list still finds it. Its words are
     // the owner pages' and the provider's fact line, "No countersignature" (Sherlock2's u332 item 1: not "not countersigned").
     // A failed copy lists only what failed (#557): no problems row either.
-    if (!failedPage) rowItems.push(this.problemsRow(model));
+    if (verdict.line !== "failed") rowItems.push(this.problemsRow(model));
     parts.push(d.el("ul", { class: "cv-rcpt-proof" }, rowItems));
     // The rows after the list (about, challenge or problem, share, every record) are in the same card, as in v14 and v11.
     (after || []).forEach(function (n) { if (n) parts.push(n); });
@@ -8653,7 +8798,10 @@
     var shown = function (v) { return self.offerShown(model, v); };
     // A copy that failed draws no item and no window, and its payment as recorded, not trusted (#557, Sherlock2).
     var failed = verdict.line === "failed";
-    if (!failed && (shown(model.item) || shown(model.quantity) || shown(model.price))) {
+    // Where only the witness failed, the signed terms are intact, so the first screen still says what was bought (#3991).
+    var witnessOnly = failed && witnessOnlyFailure(model);
+    if (witnessOnly && !shown(model.item)) tiles.push({ key: "item", label: w("deal.tile.item"), value: w("deal.value.unread") });
+    else if ((!failed || witnessOnly) && (shown(model.item) || shown(model.quantity) || shown(model.price))) {
       var sub = [];
       if (shown(model.quantity)) sub.push(w("deal.hero.quantity", { quantity: this.val(model.quantity.value, model.quantity.src) }));
       if (shown(model.price)) sub.push(w(model.quantity !== null && model.quantity.value > 1 ? "deal.hero.price_each" : "deal.hero.price", { price: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") }));
@@ -9025,15 +9173,32 @@
       else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + tail;
       else key = "deal.closing.unchecked";
     }
+    // An adjudicator's copy may hold one side's records: the footer then does not say "both books" (#4010).
+    if (mode === "adjudicator" && own(WORDS, key + ".one_book") && !model.sealed_steps.some(function (s) { return vof(s.book) === "other"; })) key += ".one_book";
+    // With the other side's half passed or reported, what is not covered is their other records, not their own copy (#4010).
+    var half = this.halfState(model);
+    if ((half === "passed" || half === "reported") && own(WORDS, key + ".half")) key += ".half";
     // A shop that signed nothing has no copy of its own to ask about: the footer leaves that clause out.
     if (model.shop_unsigned && own(WORDS, key + ".unsigned")) key += ".unsigned";
     return key;
   };
   P.closing = function (model, list, verdict) {
-    var key = witnessOnlyFailure(model) ? "deal.closing.failed.witness" : this.closingKey(model, list, verdict);
+    var key = this.closingKey(model, list, verdict);
+    if (witnessOnlyFailure(model)) {
+      // The signatures "passed" in the page's own words only where it, or the holder's verifier, checked them; else they are a report.
+      var checked = list.some(function (c) { return c.key === "producer_signatures" && c.state === "passed"; });
+      key = "deal.closing.failed.witness" + (checked ? "" : ".reported");
+    }
     // The caveat on the seller's name and site, moved here from the seller block (#814 item 2), unchanged.
     var caveat = this.namedSeller(model) ? this.d.el("span", { "data-party-note": "" }, [" ", w("deal.party.card.note")]) : null;
     return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model), caveat].filter(function (n) { return n; }));
+  };
+
+  // actionstate#3809 (x-deal-v1 PROFILE.md, "A replaced agreement"): the two sides' own copy that carries a replacement
+  // says the newer terms are not shown; a copy that is neither side's own cannot carry one, and says so.
+  P.replacementNote = function (model) {
+    var key = model.replacement ? "deal.replaced.newer" : model.audience === "audit" || model.audience === "adjudicator" ? "deal.replaced.unknown" : null;
+    return key === null ? null : this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "replacement" }, [w(key)]);
   };
 
   // One block of the shared page skeleton: a wrapper that takes the marker the description names (receipt.css gives it no box
@@ -9095,7 +9260,7 @@
         earlierFormSaid(map(model.verification)) && verdict.line !== "failed" && dr.timeStamp(model).state === "filled" ? d.el("p", { "data-earlier-form-witness": "true" }, [w("verify.earlier_form.witnessed_not_page")]) : null,
       ].concat(notices, [
         dr.disclosure(model, verdict),
-        dr.badges(checks, verdict),
+        dr.badges(checks, verdict, model),
       ]))]),
       block(d, "trust", [dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)])]),
       block(d, "body", [
@@ -9104,6 +9269,7 @@
       ]),
     ].concat([
       dr.closing(model, checks, verdict),
+      dr.replacementNote(model),
     ]))];
     // Technical details (#693): the host's slot, then the deal's parts it arranges there.
     var technical = [d.el("div", { "data-core-slot": "" }, []), d.el("div", { "data-td-parts": "" }, dr.technicalParts(model, verdict, checks))];

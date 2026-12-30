@@ -12,6 +12,7 @@ const CHECKS = Object.fromEntries(["producer_signatures", "interval_coverage", "
 CHECKS.witnesses = { status: "withheld", findings: ["witness_receipt_absent"] };
 const LINE = "No signed agreement from the other side in this copy";
 const NOT_ARRIVED = "No signed agreement from the other side had arrived when this page was made.";
+const SIGNED = "Signatures of both sides";
 const CIRCLE_LEFT_OUT = "Other side: not in this copy";
 const CIRCLE_NOT_RECEIVED = "Other side: not received";
 const HELD = "If this check passes, both sides signed the agreement. It says nothing about the outcome.";
@@ -47,7 +48,7 @@ async function draw(source, proof, half) {
 describe.each(Object.entries(VIEWS))("who signed, by what the copy holds: %s", (_, source) => {
   it("after, with their agreement in this copy: the circle and its line are as before", async () => {
     const { text, circle } = await draw(carrying(source), "held", "verified");
-    expect(circle).toEqual(["Both sides signed"]);
+    expect(circle).toEqual([SIGNED]);
     expect(text).toContain("Both sides signed the agreement, not its outcome.");
     expect(text).not.toContain(LINE);
   });
@@ -55,7 +56,7 @@ describe.each(Object.entries(VIEWS))("who signed, by what the copy holds: %s", (
   it("after, their agreement in this copy and no check run: not said to be missing", async () => {
     for (const n of [1, 2]) {
       const { text, circle } = await draw(carrying(source, n), "held", null);
-      expect(circle).toEqual(["Both sides signed"]);
+      expect(circle).toEqual([SIGNED]);
       expect(text).not.toContain(LINE);
       expect(text).not.toContain(NOT_ARRIVED);
     }
@@ -66,7 +67,7 @@ describe.each(Object.entries(VIEWS))("who signed, by what the copy holds: %s", (
     expect(circle).toEqual([CIRCLE_LEFT_OUT]);
     expect(text).toContain(LINE);
     expect(text).toContain(HELD);
-    expect(text).not.toContain("Both sides signed");
+    expect(text).not.toContain(SIGNED);
     expect(text).not.toContain("half matches");
   });
 

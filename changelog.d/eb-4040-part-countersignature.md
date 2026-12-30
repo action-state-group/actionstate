@@ -1,0 +1,1 @@
+- A countersignature the receipt page checked over only some of the records now has its own mark, legend entry and words, and no longer reads as reported by someone else (#4040).

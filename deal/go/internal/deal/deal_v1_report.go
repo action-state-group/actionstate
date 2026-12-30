@@ -1665,6 +1665,21 @@ func heldLabel(ck *dealCheckResult, a *dealApproval) string {
 	return ""
 }
 
+// quotedTime is a time of day as a delivery difference quotes it.
+var quotedTime = regexp.MustCompile(`"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})"`)
+
+// heldDay says each quoted time in a held reason as its UTC day: the page may
+// be read anywhere, and the sealed difference keeps the time as it was given.
+func heldDay(text string) string {
+	return quotedTime.ReplaceAllStringFunc(text, func(q string) string {
+		t, err := time.Parse(time.RFC3339, strings.Trim(q, `"`))
+		if err != nil {
+			return q
+		}
+		return t.UTC().Format("Jan 2, 2006") + " UTC"
+	})
+}
+
 // v1HeldReasons is every reason a paused check was held: what the deal's own
 // checks found, then each rule that failed (the same sentence once), then each
 // rule that could not be checked, each in the check's own words.
@@ -1683,7 +1698,16 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 			ofRules = append(ofRules, d.Text)
 			continue
 		}
-		reasons = append(reasons, d.Text)
+		// Where the delivery date came from is said only beside the date, as on
+		// the card: on its own it reads as a raw source name (actionstate#4442).
+		if d.Field == fieldDeliveryDateFrom && slices.ContainsFunc(ck.Differences, func(o dealDifference) bool { return o.Rule == d.Rule && o.Field == fieldDeliveryBy }) {
+			continue
+		}
+		text := d.Text
+		if d.Field == fieldDeliveryBy {
+			text = heldDay(text)
+		}
+		reasons = append(reasons, text)
 	}
 	if !evaluated {
 		mask := accountMask(w, state, snap, events)
