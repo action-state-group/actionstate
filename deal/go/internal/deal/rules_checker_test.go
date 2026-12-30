@@ -104,7 +104,7 @@ func TestADealCheckRunsThePinnedRulesChecker(t *testing.T) {
 	assert.Equal(t, "allow", rules["verdict"])
 	assert.Equal(t, map[string]any{"days": float64(31), "acts": float64(0), "complete": true}, rules["history"])
 	text := approvalText(check)
-	assert.Equal(t, "Pay $4.54 to Sticker Marketplace (stickers.example): otter sticker?\n$4.54, up to $4.80 · on the card rail · refundable · within your $5 per-order limit", text, "a pass is the question and the facts")
+	assert.Equal(t, "Pay $4.54 to Sticker Marketplace (stickers.example): otter sticker?\n$4.54, up to $4.80 · by card · refundable · within your $5 per-order limit", text, "a pass is the question and the facts")
 	assert.NotContains(t, text, "example-rules", "the ruleset stays in the check, off the prompt")
 	assert.NotContains(t, text, "Before you go ahead", "a pass is the question and the facts")
 	assert.NotContains(t, text, "Deal check")
