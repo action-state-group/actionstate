@@ -474,7 +474,7 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
             ("Log", _e(checkpoint.get("log_id"))),
             (
                 "Checkpoint",
-                f"signed {_e(_time(checkpoint.get('timestamp')))} · root <code>{_e(_short(checkpoint.get('root'), 16))}</code>",
+                f"signed {_e(_time(checkpoint.get('timestamp')))} (can be rounded down to the minute) · root <code>{_e(_short(checkpoint.get('root'), 16))}</code>",
             ),
             (
                 "Signer",

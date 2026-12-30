@@ -64,6 +64,12 @@ def test_a_whole_log_bundle_renders_the_verifiers_valid_result(tmp_path):
     assert "The request and response text" in page
 
 
+def test_the_checkpoint_time_says_it_can_be_rounded_down(tmp_path):
+    check, page = check_and_render(whole_log_bundle(tmp_path))
+    assert check.checkpoint_authenticated
+    assert re.search(r"<dd>signed [^<]* UTC \(can be rounded down to the minute\) · root <code>", page)
+
+
 def test_an_exported_bundle_renders_exactly_what_the_verifier_reported(exported):
     path, bundle = exported
     check, page = check_and_render(bundle, source=path.name)

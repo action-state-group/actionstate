@@ -1160,6 +1160,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
 - **What it rests on.** A report is computed from what the holder held at `as_of`: no record it
   rests on is timed after `as_of`. From a shelf, it rests on the holder's book at its latest
   checkpoint, which covers the whole book; making a report writes nothing, the journal included.
+- **A copy's checkpoint time** can be rounded down to the minute, so it can be up to a minute
+  earlier than a record the checkpoint covers. The records' own times are not rounded to the
+  minute. Every copy that carries the signed records holds those times, the audit copy included.
 - **Audiences.** `keep` and `counterparty` copies list the rows. An `adjudicator` copy names its
   `referee`, has `rows_state` `withheld` and no rows, and carries neither the counterparty's
   prefix, the witnesses, the disputes, `rulings_unnamed` nor `challenge_decisions_unnamed`.
