@@ -2666,6 +2666,7 @@
         counterparty: isMap(theirs) ? { counted: int(get(theirs, "counted")), fork_at: int(get(theirs, "fork_at")), conflict: conflictOf(theirs) } : null,
         // The adjudicator's copy omits these two (section 9's audience table): absent is not zero.
         counterparty_layer: own(rests, "counterparty_layer") ? flag(rests, "counterparty_layer", "counterparty_layer") : null,
+        counterparty_proof: own(rests, "counterparty_proof") ? str(rests.counterparty_proof) : null,
         witnesses: own(rests, "witnesses") ? (Array.isArray(rests.witnesses) ? rests.witnesses.length : failV1("witnesses is not an array")) : null,
       },
       report: rep,
@@ -2677,6 +2678,8 @@
       counterparty_half_page: halfFinding(v.assurance.counterparty_half_page),
       // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
       counterparty_half_record: v.assurance.counterparty_half_record || null,
+      // Whether the copy carries their half at all, checked or not, however many records its book has (#4394).
+      counterparty_half_carried: seq(map(map(map(map(v.bundle).extensions)["x-deal-v1-counterparty-half"]).bundle).records).length > 0,
       // This page's own result for each line of that check (counterpartyHalfLines).
       counterparty_half_lines: v.assurance.counterparty_half_lines || null,
       // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
@@ -7287,6 +7290,11 @@
   // The check's state as the page may draw it (#701): "passed" only where capsulectl reported the half verified AND this page's own
   // check of the half the copy carries passed; capsulectl's answer alone stays "reported"; a failure on either side is "failed"
   // (a page failure is never softened to reported); no answer is "not_checked".
+  // Whether this copy carries the other side's signed agreement: their half, its step, or a check made of it (a check is
+  // reported only for a half the copy carries). Without it nothing says both sides signed (#4394).
+  P.otherSignedCarried = function (model) {
+    return model.counterparty_half_carried || model.counterparty_half !== null || model.counterparty_half_page !== null || (Array.isArray(model.sealed_steps) && model.sealed_steps.some(function (s) { return vof(s.kind) === "agree" && vof(s.book) === "other"; }));
+  };
   P.halfState = function (model) {
     var half = model.counterparty_half;
     if (model.counterparty_half_page === "fail" || half === "failed") return "failed";
@@ -8262,6 +8270,15 @@
       halfRow.note = this.say(model, "deal.row.agent_only.note");
       halfRow.stated = false;
       halfRow.quiet = false;
+    } else if (!this.otherSignedCarried(model)) {
+      // Held by the holder and left out of this copy, or not signed (yet): neither says it was signed here; only a held
+      // one says what a passed check would show (#4394, Sherlock's words).
+      halfRow.absent = true;
+      var held = model.rests_on.counterparty_proof === "held";
+      // Under the circle the line is short; the row and what opens from it keep the full sentence.
+      halfRow.badgeWords = held ? "deal.stamp.both_sides.circle_left_out" : "deal.stamp.both_sides.circle_not_received";
+      halfRow.text = w(held ? "deal.stamp.both_sides.open" : "deal.stamp.both_sides.not_arrived");
+      halfRow.note = held ? w("deal.row.counterparty_half.held") : null;
     }
     var stamp = this.timeStamp(model);
     // Independence is not a check state: a witness whose directory entry does not list it as independent of the parties is still
@@ -8383,6 +8400,8 @@
       if (c.key === "counterparty_half" && model.counterparty_half_page === "checkpoint_not_checked" && c.state === "not_checked") x = null;
       // "Signed by your agent only" has no other half to compare: the line about each half is left out (checked: nothing to open).
       if (c.key === "counterparty_half" && c.detail === "agent_only" && c.state === "passed") x = null;
+      // No agreement of theirs here: no line about checking one half against the other.
+      if (c.absent) x = null;
       if (x === null || (c.state !== "passed" && c.state !== "reported" && !(c.state === "not_checked" && x.always === true) && !(c.key === "witnesses" && c.state === "not_checked"))) return;
       // A line that says "all" is not drawn beside a row whose note says it covers only some (a partial checkpoint).
       // A line that states what the check found, under a ◐ row, says it is the verifier's report (hand re-check of 5a63efde2).
@@ -8466,7 +8485,7 @@
         d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, isFact ? [] : [w("deal.mark." + state)]),
         // The label and its chevron are one line of text: the label wraps only between words, never inside one, at any width (#689).
         d.el("span", { class: "cv-rcpt-circle__name" }, [
-          d.el("span", { class: "cv-rcpt-circle__label" }, [w("deal.badge." + c.badge)]),
+          d.el("span", { class: "cv-rcpt-circle__label" }, [w(c.badgeWords || "deal.badge." + c.badge)]),
         ]),
         // Under the label, where a check's circle says its state: the fact line's own words, read by a screen reader too.
         isFact ? self.factWord(c, "cv-rcpt-sr") : srWord(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, state)),
@@ -8482,7 +8501,7 @@
         if (open) { button.setAttribute("aria-expanded", "true"); tip.removeAttribute("hidden"); }
       });
       tips.push({ button: button, tip: tip });
-      return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + state + (i > 0 && reachedSoFar ? " cv-rcpt-circle--joined" : ""), "data-badge": c.key, "data-badge-name": c.badge, "data-badge-state": state, "data-state": dashed(state) }, [button]);
+      return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + state + (i > 0 && reachedSoFar ? " cv-rcpt-circle--joined" : ""), "data-badge": c.key, "data-long-label": c.badgeWords ? "" : undefined, "data-badge-name": c.badge, "data-badge-state": state, "data-state": dashed(state) }, [button]);
     });
     return d.el("div", { class: "cv-rcpt-circles", "data-surface": "badges" }, [d.el("ul", { class: "cv-rcpt-badges" }, items)].concat(tips.map(function (t) { return t.tip; })));
   };

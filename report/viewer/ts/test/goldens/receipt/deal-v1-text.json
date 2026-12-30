@@ -2345,7 +2345,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4586,7 +4586,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6827,7 +6827,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7063,7 +7063,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -7137,11 +7137,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -7184,15 +7184,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -8359,7 +8355,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8487,7 +8483,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8561,11 +8557,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -8612,15 +8608,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -9677,7 +9669,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9809,7 +9801,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9883,11 +9875,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -9934,15 +9926,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -10999,7 +10987,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11143,7 +11131,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11217,11 +11205,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -11268,15 +11256,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -12844,7 +12828,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12992,7 +12976,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13066,11 +13050,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the seller's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -13117,15 +13101,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the seller's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -14693,7 +14673,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14841,7 +14821,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -14915,11 +14895,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the seller's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -14966,15 +14946,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the seller's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -16542,7 +16518,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18170,7 +18146,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19734,7 +19710,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21298,7 +21274,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23019,7 +22995,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24583,7 +24559,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26147,7 +26123,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27848,7 +27824,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29412,7 +29388,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30976,7 +30952,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32794,7 +32770,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34475,7 +34451,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36156,7 +36132,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38198,7 +38174,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40114,7 +40090,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42030,7 +42006,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42250,7 +42226,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42324,11 +42300,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -42375,15 +42351,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -43513,7 +43485,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43660,7 +43632,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43734,11 +43706,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -43785,15 +43757,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -44923,7 +44891,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45070,7 +45038,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45144,11 +45112,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -45195,15 +45163,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -46333,7 +46297,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47833,7 +47797,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49329,7 +49293,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50825,7 +50789,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52778,7 +52742,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54682,7 +54646,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56586,7 +56550,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58616,7 +58580,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60520,7 +60484,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62424,7 +62388,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64454,7 +64418,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66358,7 +66322,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68262,7 +68226,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70348,7 +70312,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72273,7 +72237,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74198,7 +74162,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76284,7 +76248,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78209,7 +78173,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80134,7 +80098,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82176,7 +82140,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84084,7 +84048,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85992,7 +85956,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86244,7 +86208,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -86318,11 +86282,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -86365,15 +86329,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -87695,7 +87655,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87886,7 +87846,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87960,11 +87920,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -88007,15 +87967,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -89337,7 +89293,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89528,7 +89484,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89602,11 +89558,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -89649,15 +89605,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -90979,7 +90931,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91162,7 +91114,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -91236,11 +91188,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -91283,15 +91235,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -92605,7 +92553,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92788,7 +92736,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92862,11 +92810,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -92909,15 +92857,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -94231,7 +94175,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94414,7 +94358,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94488,11 +94432,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -94535,15 +94479,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -95857,7 +95797,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96047,7 +95987,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -96121,11 +96061,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -96168,15 +96108,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -97637,7 +97573,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97831,7 +97767,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97905,11 +97841,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -97952,15 +97888,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -99421,7 +99353,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99615,7 +99547,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99689,11 +99621,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -99736,15 +99668,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -101205,7 +101133,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101415,7 +101343,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101489,11 +101417,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -101536,15 +101464,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -103445,7 +103369,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103651,7 +103575,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103725,11 +103649,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -103772,15 +103696,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -105681,7 +105601,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105887,7 +105807,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Other side: not in this copy"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105961,11 +105881,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -106008,15 +105928,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
+    "text": "No signed agreement from the other side in this copy"
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "If this check passes, both sides signed the agreement. It says nothing about the outcome."
    },
    {
     "at": "data-opens-rung=9",
@@ -107917,7 +107833,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109612,7 +109528,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111231,7 +111147,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -112850,7 +112766,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 21510262… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 27b3df38… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
