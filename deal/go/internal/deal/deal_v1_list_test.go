@@ -231,9 +231,9 @@ func TestAV1ListMixedAndRange(t *testing.T) {
 
 	in, r := v1List(t, "--since", "2026-09-27", "--until", "2026-09-28")
 	assert.Contains(t, in, v1ID)
-	assert.Contains(t, r["x_deal_v1_note"], "are counted when any of their records falls in the range")
+	assert.Contains(t, r["x_deal_v1_note"], "A deal counts if any of its records falls in this period.")
 	_, stderr := invokeSplit(t, "--profile", "deal", "deal", "list", "--since", "2026-09-27", "--until", "2026-09-28")
-	assert.Contains(t, stderr, "are counted when any of their records falls in the range", "the plain range says it too")
+	assert.Contains(t, stderr, "A deal counts if any of its records falls in this period.", "the plain range says it too")
 	out, _ := v1List(t, "--since", "2026-09-28")
 	assert.NotContains(t, out, v1ID)
 }
@@ -280,7 +280,7 @@ func TestAV1ListWithNoReadableName(t *testing.T) {
 		assert.Contains(t, sum["text"], " · counterparty: keeps no signed records · ", local)
 		_, r := v1List(t, "--since", "2000-01-01")
 		assert.Equal(t, float64(1), r["totals"].(map[string]any)["deals"], local)
-		assert.Contains(t, r["x_deal_v1_note"], dealID+" cannot be read here, and what they record is not counted", local)
+		assert.Contains(t, r["x_deal_v1_note"], dealID+" can't be read on this computer, so what they record isn't counted.", local)
 	}
 }
 
@@ -327,7 +327,7 @@ func TestAV1ListRangeByABookRecord(t *testing.T) {
 	assert.Equal(t, float64(1), r["totals"].(map[string]any)["outcomes"].(map[string]any)["open"])
 	require.Equal(t, v1ListNotCheckpointed, in[h.dealID]["state"])
 	assert.NotContains(t, in[h.dealID], "say", "no line says a state that is not worked out")
-	assert.Contains(t, r["x_deal_v1_note"], "1 counted as open have records not yet checkpointed")
+	assert.Contains(t, r["x_deal_v1_note"], v1RangeNotCheckpointedOne)
 	assert.Equal(t, map[string]any{"seller_amounts": float64(1), "not_checkpointed": float64(1), "unreadable_steps": float64(0)}, r["x_deal_v1_uncounted"])
 	for _, d := range r["disclosures"].([]any) {
 		assert.Equal(t, float64(0), d.(map[string]any)["recipients"])
@@ -487,6 +487,19 @@ func TestAV1ListCountsTheReadableStepsBesideAnUnreadableOne(t *testing.T) {
 	_, r := v1List(t, "--since", "2000-01-01")
 	totals := r["totals"].(map[string]any)
 	assert.Equal(t, float64(1), totals["checks"].(map[string]any)["verdicts"].(map[string]any)["pass"], "%v", totals["checks"])
-	assert.Contains(t, r["x_deal_v1_note"], h.dealID+" cannot be read here")
+	assert.Contains(t, r["x_deal_v1_note"], h.dealID+" can't be read on this computer")
 	assert.Equal(t, float64(1), r["x_deal_v1_uncounted"].(map[string]any)["unreadable_steps"])
+}
+
+// The range note says only what applies to the list (actionstate#732).
+func TestTheRangeNoteAddsOnlyWhatApplies(t *testing.T) {
+	buyer := dealListing{Role: dealRoleBuyer}
+	seller := dealListing{Role: dealRoleSeller}
+	pending := dealListing{Role: dealRoleBuyer, State: v1ListNotCheckpointed}
+
+	assert.Equal(t, v1RangeNote, v1RangeNoteFor([]dealListing{buyer}, false))
+	assert.Equal(t, v1RangeNote+" "+v1RangeSeller, v1RangeNoteFor([]dealListing{seller}, false))
+	assert.Equal(t, v1RangeNote+" "+v1RangeOlder+" "+v1RangeSellerWithOlder, v1RangeNoteFor([]dealListing{seller}, true))
+	assert.Equal(t, v1RangeNote+" "+v1RangeNotCheckpointedOne, v1RangeNoteFor([]dealListing{pending}, false))
+	assert.Contains(t, v1RangeNoteFor([]dealListing{pending, pending}, false), "2 deals are counted as open, but may already be finished: their")
 }

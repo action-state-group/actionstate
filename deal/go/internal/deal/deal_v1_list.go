@@ -323,8 +323,20 @@ func v1InRange(l dealListing, b dealListBounds) (bool, error) {
 
 // v1RangeNote is the range object's word on x-deal-v1 deals (#626 B4a,
 // actionstate#732): a historical v1 report cannot be computed, so each is
-// counted with its state now.
-const v1RangeNote = "x-deal-v1 deals are counted when any of their records falls in the range, each by its state now (outcome_as_of), not as it stood at the range's end; for deals where you are the seller, the amounts are not counted"
+// counted with its state now. v1RangeNoteFor adds what applies to the list.
+const v1RangeNote = "A deal counts if any of its records falls in this period. Its state is today's, not the one at the end of the period. Money, checks and shared details count only if they happened in the period."
+
+// The sentences v1RangeNoteFor adds. An older-format deal where the person
+// sold still has its price in the totals, so the seller sentence names the
+// newer format when the list also holds older deals.
+const (
+	v1RangeOlder               = "Deals in the older format are shown as they stood at the end of the period."
+	v1RangeSeller              = "Amounts are left out for deals where you are the seller."
+	v1RangeSellerWithOlder     = "Amounts are left out for newer-format deals where you are the seller."
+	v1RangeNotCheckpointedOne  = "1 deal is counted as open, but may already be finished: its newest records aren't in a checkpoint yet. List again after the next checkpoint."
+	v1RangeNotCheckpointedMany = "%d deals are counted as open, but may already be finished: their newest records aren't in a checkpoint yet. List again after the next checkpoint."
+	v1RangeUnread              = "Some steps of %s can't be read on this computer, so what they record isn't counted."
+)
 
 // v1ReadableSteps are the deal's local steps that can be read and say when
 // they were; unread reports that another program wrote one that cannot.
@@ -380,12 +392,26 @@ func v1UncountedOf(v1 []dealListing) *v1Uncounted {
 	return &u
 }
 
-// v1RangeNoteFor is v1RangeNote, naming the listed deals whose steps cannot
-// all be read and saying how many are not yet checkpointed.
-func v1RangeNoteFor(v1 []dealListing) string {
-	note := v1RangeNote
-	if u := v1UncountedOf(v1); u != nil && u.NotCheckpointed > 0 {
-		note += fmt.Sprintf("; %d counted as open have records not yet checkpointed, so their state is not worked out: the next cadence tick covers them, then list again", u.NotCheckpointed)
+// v1RangeNoteFor is v1RangeNote with the sentences that apply to the listed
+// v1 deals; older says the range lists older-format deals too.
+func v1RangeNoteFor(v1 []dealListing, older bool) string {
+	note := []string{v1RangeNote}
+	if older {
+		note = append(note, v1RangeOlder)
+	}
+	if u := v1UncountedOf(v1); u != nil {
+		switch {
+		case u.SellerAmounts > 0 && older:
+			note = append(note, v1RangeSellerWithOlder)
+		case u.SellerAmounts > 0:
+			note = append(note, v1RangeSeller)
+		}
+		switch {
+		case u.NotCheckpointed == 1:
+			note = append(note, v1RangeNotCheckpointedOne)
+		case u.NotCheckpointed > 1:
+			note = append(note, fmt.Sprintf(v1RangeNotCheckpointedMany, u.NotCheckpointed))
+		}
 	}
 	var unread []string
 	for _, l := range v1 {
@@ -394,9 +420,9 @@ func v1RangeNoteFor(v1 []dealListing) string {
 		}
 	}
 	if len(unread) > 0 {
-		note += "; some steps of " + strings.Join(unread, ", ") + " cannot be read here, and what they record is not counted"
+		note = append(note, fmt.Sprintf(v1RangeUnread, strings.Join(unread, ", ")))
 	}
-	return note
+	return strings.Join(note, " ")
 }
 
 // v1CalledOff reports a state in which a v1 deal ended with nothing agreed or

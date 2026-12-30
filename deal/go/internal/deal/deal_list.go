@@ -172,7 +172,7 @@ func dealListCommand() *cobra.Command {
 				return err
 			}
 			if len(v1) > 0 {
-				r.Deals, r.V1Note = mergeListings(r.Deals, v1), v1RangeNoteFor(v1)
+				r.Deals, r.V1Note = mergeListings(r.Deals, v1), v1RangeNoteFor(v1, len(r.Deals) > 0)
 				r.V1Uncounted = v1UncountedOf(v1)
 			}
 			if asJSON {
@@ -218,7 +218,7 @@ func dealListCommand() *cobra.Command {
 		}
 		notes := v1ListFooter(list)
 		if ranged && len(v1) > 0 {
-			notes = append(notes, v1RangeNoteFor(v1))
+			notes = append(notes, v1RangeNoteFor(v1, len(list) > len(v1)))
 		}
 		for _, note := range notes {
 			if _, err = fmt.Fprintln(c.ErrOrStderr(), note); err != nil {
