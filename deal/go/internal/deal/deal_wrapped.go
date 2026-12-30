@@ -506,6 +506,9 @@ func dealVerifyObjectCommand() *cobra.Command {
 				if err := writeHeld(dir, held[0]); err != nil {
 					return err
 				}
+				if note, ok := results[0]["note"].(string); ok {
+					results[0]["note"] = note + " It is written to " + filepath.Join(dir, "object") + "."
+				}
 			}
 			if err := cli.Output(c, map[string]any{"deal_id": dealID, "scope": wrappedScopeLine, "matches": ok, "objects": results}); err != nil {
 				return err

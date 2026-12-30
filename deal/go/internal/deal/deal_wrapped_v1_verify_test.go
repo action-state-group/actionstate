@@ -44,6 +44,12 @@ func TestAKeptPageIsWrittenBackAndComparedOnAV1Deal(t *testing.T) {
 	assert.Equal(t, verifyPass, got["sealed_record"])
 	assert.Regexp(t, `^The file you gave differs from the one kept at step \d+\. The kept copy still matches its sealed record\.$`, got["note"])
 
+	out := t.TempDir()
+	res, err = verifyObject(t, "--deal", h.dealID, "--object", writeFile(t, "now.html", []byte(changedPage)), "--out", out)
+	require.ErrorIs(t, err, cli.ErrObjectUnverified)
+	assert.Contains(t, res["objects"].([]any)[0].(map[string]any)["note"], "It is written to "+filepath.Join(out, "object")+".")
+	assert.Equal(t, keptPage, string(mustRead(t, filepath.Join(out, "object"))))
+
 	res, err = verifyObject(t, "--deal", h.dealID, "--headers", writeFile(t, "h2", []byte("HTTP/1.1 404 Not Found")))
 	require.ErrorIs(t, err, cli.ErrObjectUnverified)
 	assert.Equal(t, verifyFail, res["objects"].([]any)[0].(map[string]any)["carrier_headers"])
