@@ -1319,10 +1319,12 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   that other record stays off. A reader takes a later intent as this deal's only when its `deal_id`
   is this deal's. Where its `replaces` ref names a carried intent, that intent MUST be the latest
   one carried before it, in journal order, that waits for no yes; where it names a record the copy
-  does not carry, the copy shows a gap there. The copy MUST carry the intent the agreement cites.
-  `book.words` MAY carry `limit_changed_outside`: `true`, and no other value. The holder's tool
-  writes it when a change left off set limits that section 8 read for one of this deal's checks or
-  acts. A page says "Your limit was also changed outside this deal. This copy doesn't show that
+  does not carry, the copy shows a gap there. A chain is carried only with the intent the agreement cites: where that one cannot
+  be carried (above), no later intent is, and the page says its words cannot be shown.
+  `book.words` MAY carry `limit_changed_outside`: `true`, and no other value. A change left off
+  helped set the limits this deal ran under when section 8 read its limits for one of this deal's
+  checks or acts, or when a shown raise of this deal replaced it, since the raise was measured
+  against it. The holder's tool writes the member for a change of the first kind. A page says "Your limit was also changed outside this deal. This copy doesn't show that
   change." when the member is there, or when a gap shows. Where a shown raise names a record that
   is not on the copy a reader can see the gap; otherwise only the holder's own tool knows, so a
   copy without the sentence does not prove there was no other change. A page shows the time of
