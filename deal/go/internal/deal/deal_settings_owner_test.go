@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
@@ -141,6 +142,74 @@ func TestConcurrentClaimsOfASettingsDirectory(t *testing.T) {
 		}
 		errs := run("a.db", "b.db")
 		assert.True(t, (errs[0] == nil) != (errs[1] == nil), "one claims, the other is refused: %v", errs)
+	}
+}
+
+// An owner file that is there but does not open for a moment (seen on HFS+
+// disks, actionstate#4433) is read again, and never claimed twice.
+func TestAnOwnerFileThatDoesNotOpenAtOnceIsReadAgain(t *testing.T) {
+	for name, tc := range map[string]struct {
+		held    string // the owner already there, "" for none
+		claim   bool
+		missing int   // how many reads say "does not exist"
+		fail    error // what every read says instead
+		reads   int
+		refused string
+		after   string // the owner file afterwards
+	}{
+		"a free directory":            {claim: true, missing: 1, reads: 2, after: "a.db\n"},
+		"a free one, slow to open":    {claim: true, missing: 5, reads: 6, after: "a.db\n"},
+		"the same owner":              {held: "a.db", claim: true, missing: 3, reads: 4, after: "a.db\n"},
+		"another owner":               {held: "b.db", claim: true, missing: 3, reads: 4, refused: "belong to another deal database", after: "b.db\n"},
+		"never opens":                 {held: "a.db", claim: true, missing: 99, reads: 6, refused: "(unreadable)", after: "a.db\n"},
+		"a read that claims nothing":  {missing: 99, reads: 1},
+		"another error, returned now": {held: "a.db", claim: true, fail: os.ErrPermission, reads: 1, refused: "permission denied", after: "a.db\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			for _, db := range []string{"a.db", "b.db"} {
+				require.NoError(t, os.WriteFile(filepath.Join(dir, db), nil, 0o600))
+			}
+			path := filepath.Join(dir, shOwnerFile)
+			if tc.held != "" {
+				require.NoError(t, os.WriteFile(path, []byte(tc.held+"\n"), 0o600))
+			}
+			var p cli.Profile
+			p.Connection.Database = filepath.Join(dir, "a.db")
+			reads, claims, began := 0, 0, time.Now()
+			_, err := shOwnerDirWith(p, tc.claim, func(path string) ([]byte, error) {
+				reads++
+				if tc.fail != nil {
+					return nil, tc.fail
+				}
+				if reads <= tc.missing {
+					return nil, os.ErrNotExist
+				}
+				return readSetting(path)
+			}, func(path, db string) error {
+				claims++
+				return cli.AtomicFile(path, []byte(db+"\n"), false)
+			})
+			took := time.Since(began)
+			if tc.refused == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, tc.refused)
+			}
+			assert.Equal(t, tc.reads, reads)
+			var waits time.Duration
+			for _, wait := range ownerRereads[:reads-1] {
+				waits += wait
+			}
+			assert.GreaterOrEqual(t, took, waits, "the reads did not wait for one another")
+			assert.Equal(t, tc.claim && tc.fail == nil, claims == 1, "claimed %d times", claims)
+			assert.LessOrEqual(t, claims, 1)
+			after, err := os.ReadFile(path)
+			if tc.after == "" {
+				require.ErrorIs(t, err, os.ErrNotExist)
+			}
+			assert.Equal(t, tc.after, string(after))
+		})
 	}
 }
 

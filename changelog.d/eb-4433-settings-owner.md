@@ -1,0 +1,1 @@
+- On an HFS+ disk, two commands that claimed a deal folder's History card settings at the same moment could end in "belong to another deal database ... (unreadable)", although the folder had one database. The owner file is now read again for up to a tenth of a second before the command refuses (actionstate#4433).

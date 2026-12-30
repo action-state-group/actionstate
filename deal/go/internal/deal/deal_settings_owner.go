@@ -74,6 +74,20 @@ func takeSHOwner(dir, path, db string) error {
 // whole file published without replacing (a lost race rereads the winner), so a
 // refusal leaves every settings file as it was.
 func shOwnerDir(p cli.Profile, claim bool) (string, error) {
+	return shOwnerDirWith(p, claim, readSetting, func(path, db string) error {
+		return cli.AtomicFile(path, []byte(db+"\n"), false)
+	})
+}
+
+// ownerRereads are the waits before the owner file is read again once it was
+// placed or found to exist. On an HFS+ disk a file that is there can fail to
+// open with "does not exist" while another name of it is being removed
+// (actionstate#4433).
+var ownerRereads = [...]time.Duration{0, 5 * time.Millisecond, 10 * time.Millisecond, 20 * time.Millisecond, 40 * time.Millisecond}
+
+// shOwnerDirWith is shOwnerDir with the owner file read by read and placed,
+// without replacing one, by place.
+func shOwnerDirWith(p cli.Profile, claim bool, read func(path string) ([]byte, error), place func(path, db string) error) (string, error) {
 	dir, err := shDir(p)
 	if err != nil {
 		return "", err
@@ -86,8 +100,8 @@ func shOwnerDir(p cli.Profile, claim bool) (string, error) {
 		return dir, nil
 	}
 	path := filepath.Join(dir, shOwnerFile)
-	for range 2 {
-		raw, err := readSetting(path)
+	for reread := 0; ; reread++ {
+		raw, err := read(path)
 		if err == nil {
 			owner := strings.TrimSuffix(string(raw), "\n")
 			if owner == db {
@@ -113,11 +127,17 @@ func shOwnerDir(p cli.Profile, claim bool) (string, error) {
 		if !claim {
 			return dir, nil
 		}
-		if err = cli.AtomicFile(path, []byte(db+"\n"), false); err != nil && !errors.Is(err, os.ErrExist) {
-			return "", err
+		// The claim is made once; after it the file exists, whoever placed it.
+		if reread == 0 {
+			if err = place(path, db); err != nil && !errors.Is(err, os.ErrExist) {
+				return "", err
+			}
 		}
+		if reread == len(ownerRereads) {
+			return "", errSHOwner(dir, "(unreadable)")
+		}
+		time.Sleep(ownerRereads[reread])
 	}
-	return "", errSHOwner(dir, "(unreadable)")
 }
 
 // isSQLiteFile is whether path starts with the SQLite file header.
