@@ -348,6 +348,13 @@
       "claim_sha256": "bc348a5b66bc161f9c41de98e03f731eef7855e3a25dfc5ee066e31bed77c535"
     },
     {
+      "name": "fail_carried_threads_present_not_carried",
+      "entry_jcs": "{\"findings\":[\"carried_threads_are_not_the_present_ones\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
+      "entry_sha256": "b8fb29529383ce8dd7840947442e49277c58a62a6c7dd5885df234d1e812c265",
+      "claim_jcs": "{\"Findings\":[\"carried_threads_are_not_the_present_ones\"],\"Status\":\"fail\"}",
+      "claim_sha256": "bc348a5b66bc161f9c41de98e03f731eef7855e3a25dfc5ee066e31bed77c535"
+    },
+    {
       "name": "fail_thread_invalid",
       "entry_jcs": "{\"findings\":[\"thread_invalid:deal-1111222233334444\"],\"kind\":\"x-deal-sale/v0\",\"status\":\"fail\",\"threads\":[{\"member\":\"present\",\"registration\":\"69ada3f292bb2919f9f8a28fa8ec427bf9ad4294f59436ac3824b4eecb27ae14\"},{\"member\":\"present\",\"registration\":\"2f8ebd9a092335002a64911f3aa0472af85315dc126881d582b886f2fd9a7803\"},{\"member\":\"never_opened\",\"registration\":\"964b68b568f24c57a57ac7e6723c4f672cae1f0767f219b6df8697efe9e0ab38\"}]}",
       "entry_sha256": "fe93d3f50f224fc6d61999049a02389b7f83d6b051323d11d3b7d67407035d7b",

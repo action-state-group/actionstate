@@ -703,7 +703,8 @@ func TestPinnedVerifySale(t *testing.T) {
 	stU[2] = map[string]any{"registration": map[string]any{"digest": regDigC}, "member": "bogus_state"}
 	runSaleCase("fail_unknown_thread_state", "fail", unkState, validSaleRes, nil)
 
-	// carried_threads_are_not_the_present_ones: (a) extra thread, (b) same count with wrong key.
+	// carried_threads_are_not_the_present_ones: (a) extra thread, (b) same count with wrong key,
+	// (c) thread declared present and not carried (len(carried) < len(present)).
 	extraCarried := pg5CloneMap(t, validSale)
 	pg5SaleCarried(t, extraCarried)[pg5DealC] = tbA
 	runSaleCase("fail_carried_threads_extra", "fail", extraCarried, validSaleRes, nil)
@@ -713,6 +714,10 @@ func TestPinnedVerifySale(t *testing.T) {
 	delete(scCarried, pg5DealB)
 	scCarried[pg5DealC] = tbB
 	runSaleCase("fail_carried_threads_same_count_wrong_id", "fail", sameCountWrongCarried, validSaleRes, nil)
+
+	presentNotCarried := pg5CloneMap(t, validSale)
+	delete(pg5SaleCarried(t, presentNotCarried), pg5DealB)
+	runSaleCase("fail_carried_threads_present_not_carried", "fail", presentNotCarried, validSaleRes, nil)
 
 	// thread_invalid (tamper action_id on carried thread A).
 	tampThread := pg5CloneMap(t, validSale)
