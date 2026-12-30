@@ -32,6 +32,7 @@ func TestSkillLeadsToTheShopPage(t *testing.T) {
 		_, after, ok := strings.Cut(skill, rule)
 		require.True(t, ok, rule)
 		assert.Contains(t, after[:120], "`deal shop` output with a `result`", rule)
+		assert.Contains(t, after[:220], "`deal settle --sent` at a test shop refused as sent already, with a `Next:`", rule)
 	}
 	// What each answer tells the agent to do, or not to do.
 	for _, row := range []struct{ result, does string }{
@@ -47,6 +48,11 @@ func TestSkillLeadsToTheShopPage(t *testing.T) {
 		cell, _, _ := strings.Cut(strings.TrimPrefix(after, " |"), " |")
 		assert.Contains(t, cell, row.does, row.result)
 	}
+
+	assert.Contains(t, shop, "the payment is recorded as sent already: do what its `Next:` says, and nothing else")
+	assert.Contains(t, shop, "go on only after the user said yes to the new amount, even when the check passes by itself")
+	assert.Contains(t, purchase, "a test payment (`simulated`)")
+	assert.Contains(t, shop, "Say its `say`, once for each deal")
 
 	// The order of the steps: nothing leaves before the payment is recorded
 	// as sent, and the refund page is read again before the check.

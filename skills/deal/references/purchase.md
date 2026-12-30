@@ -419,8 +419,8 @@ Give these the first time. Take each value from what the shop, checkout or perso
 - `deal check`, pay: `recourse.rail`. Give `recourse.refundable` only as the shop states it, else leave it out.
 - `deal check`, pay (x-deal-v1): `payment_ref`, the reference the checkout shows before you pay; if it shows none,
   `"payment_ref_after_payment": true`.
-- `deal check`, pay by a card, a wallet, an invoice or any other rail that can take more than the charge:
-  `authorized_max_minor`, the most the payment may take, as the checkout, wallet or approval shows it. Same as
+- `deal check`, pay by a card, a wallet, an invoice, a test payment (`simulated`) or any other rail that can take more
+  than the charge: `authorized_max_minor`, the most the payment may take, as the checkout, wallet or approval shows it. Same as
   `amount_minor` when nothing larger is shown.
 - `deal check`, pay by invoice or bank transfer where an account is agreed: `terms.conditions.bank_account`, the
   account **this invoice** states, never copied from the agreement. `""` only when the invoice names none.
