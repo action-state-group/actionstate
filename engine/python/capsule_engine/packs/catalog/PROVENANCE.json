@@ -6,7 +6,7 @@
       "pack_id": "asg/airline-engagement/1.0.1",
       "definition_digest": "ea74a099524b5f7a82047cc883e211a25ef230a29c34438e68bfac22c9169277",
       "files": {
-        "AI-BOOTSTRAP.md": "1fbf5c12f3ef2a32927bd8dad33c232c4cfcb57d7687719b542abf25f2b73988",
+        "AI-BOOTSTRAP.md": "a8ee4f0f394c5f3d5ede0137710c63a3c3e9bc2023bf914912f2b4974e58ae12",
         "folds/session_close.yaml": "59c927ae2d2d1ce6242315a43ee3056376c98ec059b8c5d591bab8cca188d0ef",
         "pack-source.yaml": "d8a0fb0c087cdacaf67382356176618fa856e0c59f86be8cf60be5eef0d9dcec"
       }
@@ -59,7 +59,7 @@
       "pack_id": "asg/standard-vendor/1.0.1",
       "definition_digest": "9ae420d59ebfb1f87ecd740c948be4d0df16cefac97d8640da24934302359ae2",
       "files": {
-        "AI-BOOTSTRAP.md": "d58967135939bab5c9f3ba2096573166c2ee7b9b31da5e8db0189fbfe5fd9597",
+        "AI-BOOTSTRAP.md": "c0560b1851ea3f1acfb1677b17e22aac89df36a0cca3af909bc82538ad09e2b1",
         "folds/session_close.yaml": "4da47a34e0f8e083a9cb8f83d7807a561f1286e4010895564d4346b51738824e",
         "pack-source.yaml": "470e6111ef0e91f7b506617deaf5a85e2c2f753b9ee7301ed229fd4e1c1c0fe7"
       }

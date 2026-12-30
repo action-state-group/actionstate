@@ -33,8 +33,9 @@ capsule-engine-py packs propose --pack "$PACK" --corpus corpus.jsonl --entity-ke
 
 **Read the report row by row.**
 
-- `resolves` -- the pack declares no missing record for this row. It does not
-  mean the row was checked or passed.
+- `resolves` -- either the pack declares no missing record for the row, or the
+  record it declares missing is in your corpus after all (the oracle check
+  below then raises). Neither means the row was checked or passed.
 - `missing_instrument` -- your corpus does not carry the record the row's
   `evidence_instrument` names; the report names it, so you know what your
   agent would have to emit.

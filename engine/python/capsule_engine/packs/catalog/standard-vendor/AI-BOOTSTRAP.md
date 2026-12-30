@@ -32,15 +32,17 @@ PACK=$(python -c 'import capsule_engine.packs, pathlib; print(pathlib.Path(capsu
 capsule-engine-py packs propose --pack "$PACK" --corpus corpus.jsonl --entity-key task_id
 ```
 
-**Rows are organized by `mode`, not by domain:** `structural` (S1-S4, presence
-or absence of emitted fields), `judged` (V1-V2 and J1-J6, which would need a
+**Rows are organized by `mode`, not by domain:** `structural` (S1-S3, presence
+or absence of emitted fields; S4 is refused by the pack itself, whatever the
+corpus holds), `judged` (V1-V2 and J1-J6, which would need a
 model reading your prose), and the fold rows (F1, C1-C6, T1-T2, X1). **`tier`:** `must_have` rows are the ones meant to gate
 job success; `informational` rows never gate.
 
 **Read the report row by row.**
 
-- `resolves` -- the pack declares no missing record for this row. It does not
-  mean the row was checked or passed.
+- `resolves` -- either the pack declares no missing record for the row, or the
+  record it declares missing is in your corpus after all (the oracle check
+  below then raises). Neither means the row was checked or passed.
 - `missing_instrument` -- your corpus does not carry the record the row's
   `evidence_instrument` names; the report names it, so you know what your
   agent would have to emit.
