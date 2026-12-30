@@ -71,8 +71,62 @@ func plainInit(result []byte) string {
 		next = "Next: set up a schedule on this computer that runs `capsulectl --profile " + profile +
 			" cll checkpoint cadence --wait-up-to 5m` every 5 minutes. It gets your records a time from the witness."
 	}
-	return plainLines(say, prefixed("Note: ", f.text("guarantee")), f.text("kept_keys_note"),
+	var kept []string
+	_ = json.Unmarshal(f["kept_keys"], &kept)
+	return plainLines(say, prefixed("Note: ", f.text("guarantee")), strings.Join(kept, "\n"), f.text("kept_keys_note"),
 		prefixed("The witness sees: ", f.text("witness_sees")), next)
+}
+
+// A passing check and a report carry far more than their sentences say
+// (nested limits, and more as fields are added), so whatever the sentences do
+// not say is listed after them: every field, nothing picked.
+func withListing(f plainFields, said []string, known ...string) string {
+	extra := slices.ContainsFunc(slices.Collect(maps.Keys(f)), func(k string) bool {
+		return !slices.Contains(known, k) && !emptyValue(f[k])
+	})
+	if extra {
+		var b strings.Builder
+		listFields(&b, "", f)
+		said = append(said, "", "Everything the result says:", strings.TrimRight(b.String(), "\n"))
+	}
+	return strings.Join(said, "\n")
+}
+
+func emptyValue(v json.RawMessage) bool {
+	switch string(v) {
+	case "", "null", `""`, "[]", "{}", "false":
+		return true
+	}
+	return false
+}
+
+// listFields writes every field as indented "name: value" lines.
+func listFields(b *strings.Builder, indent string, fields plainFields) {
+	for _, k := range slices.Sorted(maps.Keys(fields)) {
+		listValue(b, indent, strings.ReplaceAll(k, "_", " "), fields[k])
+	}
+}
+
+func listValue(b *strings.Builder, indent, name string, v json.RawMessage) {
+	if s := string(v); s == "" || s == "null" || s == `""` || s == "[]" || s == "{}" {
+		return
+	}
+	var items []json.RawMessage
+	var text string
+	switch {
+	case v[0] == '{':
+		b.WriteString(indent + name + ":\n")
+		listFields(b, indent+"  ", fieldsOf(v))
+	case json.Unmarshal(v, &items) == nil:
+		b.WriteString(indent + name + ":\n")
+		for i, item := range items {
+			listValue(b, indent+"  ", strconv.Itoa(i+1), item)
+		}
+	case json.Unmarshal(v, &text) == nil:
+		b.WriteString(indent + name + ": " + text + "\n")
+	default:
+		b.WriteString(indent + name + ": " + string(v) + "\n")
+	}
 }
 
 func plainCheck(result []byte) string {
@@ -86,30 +140,14 @@ func plainCheck(result []byte) string {
 	if string(f["demo"]) == "true" {
 		demo = "This is a demo."
 	}
-	lines := []string{demo,
+	said := []string{demo,
 		"The check passed. It has no question for you. It compared what your agent says it will do with what you asked for and agreed. It can't tell whether the agent then does exactly that.",
 		// The first payment to a shop's address, and what a retail admission covers.
 		f.text("say"), f.text("rules_notice"), f.text("rules_notice_unavailable"), f.text("note"),
 	}
 	var unverified []string
 	if json.Unmarshal(f["unverified"], &unverified) == nil && len(unverified) > 0 {
-		lines = append(lines, "Not compared: "+strings.Join(unverified, "; "))
-	}
-	if f.text("remote") == "unavailable" {
-		lines = append(lines, "The remote check was not available.")
-	}
-	var deadlines []dealDeadline
-	if json.Unmarshal(f["open_deadlines"], &deadlines) == nil {
-		for _, d := range deadlines {
-			date := prefixed("Cancel by ", d.CancelBy)
-			if date == "" {
-				date = prefixed("Due by ", d.DueBy)
-			}
-			if date != "" && d.Note != "" {
-				date += ". " + d.Note
-			}
-			lines = append(lines, date)
-		}
+		said = append(said, "Not compared: "+strings.Join(unverified, "; "))
 	}
 	// The sealed expiry is in the check response; --summary leaves that out,
 	// and then only how long the check stays current is known.
@@ -120,7 +158,8 @@ func plainCheck(result []byte) string {
 	} else if json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
 		valid = "It stays current for " + strconv.Itoa(minutes) + " minutes. "
 	}
-	return plainLines(append(lines, valid+"Deal "+deal+", check "+check+".")...)
+	said = slices.DeleteFunc(append(said, valid+"Deal "+deal+", check "+check+"."), func(l string) bool { return l == "" })
+	return withListing(f, said, "verdict", "deal_id", "check_id", "say", "rules_notice", "rules_notice_unavailable", "note", "unverified", "demo", "stale_after_minutes")
 }
 
 func plainReport(result []byte) string {
@@ -131,38 +170,17 @@ func plainReport(result []byte) string {
 			file = f.text(key)
 		}
 	}
-	// What the report says of its own reach, which the file written does not
-	// say here (scope and assurance on a receipt, what a countersignature
-	// covers).
-	countersign := f.object("countersign")
-	limits := []string{f.text("scope"), f.object("assurance").text("text"), countersign.text("text"), countersign.text("covers"),
-		countersign.text("note")}
-	// A finding with no sentence of its own (self_countersigned,
-	// unresolved_signer, unverified, unchecked, not_countersigned).
-	if finding := countersign.text("finding"); finding != "" && countersign.text("text") == "" {
-		limits = append(limits, "Countersignature: "+strings.ReplaceAll(finding, "_", " ")+".")
-	}
-	var entries []dealStoredCountersignature
-	if json.Unmarshal(countersign["entries"], &entries) == nil {
-		for _, e := range entries {
-			limits = append(limits, prefixed("Countersignature not checked: ", e.UncheckedReason))
-		}
-	}
-	// A result with a sentence of its own keeps it; one that wrote no file
-	// is left whole.
-	if say := f.text("say"); say != "" {
-		return plainLines(append(append([]string{say}, limits...), prefixed("Written: ", file))...)
-	}
-	if file == "" {
-		return ""
-	}
 	share := f.object("share")
 	audience := f.text("audience")
 	if audience == "" {
 		audience = share.text("audience")
 	}
-	first := "Your report is written: " + file + "."
-	if audience != "" && audience != dealprofile.AudienceKeep {
+	first := ""
+	switch {
+	case file == "":
+	case audience == "" || audience == dealprofile.AudienceKeep:
+		first = "Your report is written: " + file + "."
+	default:
 		name := share.text("recipient")
 		if name == "" {
 			switch audience {
@@ -178,26 +196,19 @@ func plainReport(result []byte) string {
 		}
 		first = "A copy for " + name + " is written: " + file + ". It has not been sent. Look at it, then send it yourself."
 	}
-	lines := append([]string{first, share.text("item_name_notice"), f.text("reader_notice")}, limits...)
-	if string(share["tracking_numbers_included"]) == "true" {
-		lines = append(lines, "It includes tracking numbers.")
+	said := slices.DeleteFunc([]string{first, f.text("say"), share.text("item_name_notice"), f.text("reader_notice")}, func(l string) bool { return l == "" })
+	// Neither a file nor a sentence: the generic form lists the result.
+	if file == "" && f.text("say") == "" {
+		return ""
 	}
-	lines = append(lines, f.text("admitted_note"), f.text("rules_approval_note"), f.text("terms_pack_note"), f.text("settled_note"))
-	var confirmation v1ConfirmationSection
-	if json.Unmarshal(f["confirmation"], &confirmation) == nil {
-		lines = append(lines, confirmation.Lines...)
+	known := []string{"deal_id", "audience", "say", "reader_notice", "file", "html", "bundle"}
+	// A share record is said only where it holds nothing but these.
+	if !slices.ContainsFunc(slices.Collect(maps.Keys(share)), func(k string) bool {
+		return k != "audience" && k != "recipient" && k != "item_name_notice"
+	}) {
+		known = append(known, "share")
 	}
-	var paid []string
-	if json.Unmarshal(f["paid_account_notes"], &paid) == nil {
-		lines = append(lines, paid...)
-	}
-	var notes map[string][]string
-	if json.Unmarshal(f["row_notes"], &notes) == nil {
-		for _, id := range slices.Sorted(maps.Keys(notes)) {
-			lines = append(lines, notes[id]...)
-		}
-	}
-	return plainLines(lines...)
+	return withListing(f, said, known...)
 }
 
 func plainOffer(result []byte) string {
