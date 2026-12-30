@@ -771,7 +771,8 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			texts = append(texts, t.Item)
 			for name, v := range t.Conditions {
 				if !ordinaryTerm(name, v) {
-					texts = append(texts, withoutFingerprints(v))
+					// Folded first: the page is, and a fullwidth "／" joins too.
+					texts = append(texts, withoutFingerprints(foldText(v)))
 				}
 			}
 		}
