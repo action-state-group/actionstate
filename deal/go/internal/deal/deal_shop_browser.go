@@ -530,6 +530,7 @@ type pageLink struct {
 	origin       string
 	clock        func() time.Time
 	lastCall     string // the browser's id of our last call
+	reading      bool   // a call of the reading tool waits
 	afterInvoked func(id string) error
 }
 
@@ -549,8 +550,15 @@ func (h *shopHold) linkPage(ctx context.Context, tab, pinned string) (l *pageLin
 	var list struct {
 		Targets []targetInfo `json:"targetInfos"`
 	}
-	if err := conn.call("", "Target.getTargets", map[string]any{}, &list); err != nil {
-		return nil, err
+	for until := time.Now().Add(pageLoad); ; time.Sleep(50 * time.Millisecond) {
+		list.Targets = nil
+		if err := conn.call("", "Target.getTargets", map[string]any{}, &list); err != nil {
+			return nil, err
+		}
+		// A tab has no address while it goes from one page to the next.
+		if !slices.ContainsFunc(list.Targets, func(t targetInfo) bool { return t.Type == "page" && t.URL == "" }) || time.Now().After(until) {
+			break
+		}
 	}
 	var found []string
 	for _, t := range list.Targets {
@@ -618,7 +626,11 @@ func (l *pageLink) heard(m debugMessage) error {
 	if m.Session != l.ear || l.ear == "" {
 		return nil
 	}
+	moves := l.tab.moves
 	a, err := l.tab.event(m.Method, m.Params, l.clock())
+	if err == nil && l.reading && l.tab.moves != moves {
+		return errPageLeft
+	}
 	if a != nil {
 		var e struct {
 			Call string `json:"invocationId"`
@@ -684,6 +696,10 @@ func (l *pageLink) find(name string, wait time.Duration) (t pageTool, err error)
 	}
 }
 
+// errPageLeft is that the page went away while its reading tool was asked. The
+// browser then tells neither the call's id nor an answer.
+var errPageLeft = shopFailed("the page moved on while the checkout was read")
+
 // invoke makes one call of a tool, with an empty input, and waits for what
 // comes of it. sent is whether the browser may have made the call. An answer that does
 // not come in time ends the listening.
@@ -691,8 +707,13 @@ func (l *pageLink) invoke(t pageTool) (a *pageAnswer, sent bool, err error) {
 	var got struct {
 		Call string `json:"invocationId"`
 	}
+	l.reading = t.Name == pageReadTool
+	defer func() { l.reading = false }()
 	params := map[string]any{"frameId": t.Frame, "toolName": t.Name, "input": map[string]any{}}
 	if err := l.conn.call(l.ear, "WebMCP.invokeTool", params, &got); err != nil || got.Call == "" {
+		if errors.Is(err, errPageLeft) {
+			return nil, true, err
+		}
 		// Only the browser's own refusal says that no call was made.
 		if errors.Is(err, errRefused) {
 			return nil, false, shopFailed("the browser did not take the call of %s", t.Name)
@@ -707,7 +728,9 @@ func (l *pageLink) invoke(t pageTool) (a *pageAnswer, sent bool, err error) {
 		}
 	}
 	for until := time.Now().Add(shopTimeout); l.answered[got.Call] == nil; {
-		if _, err := l.conn.next(until); err != nil {
+		if _, err := l.conn.next(until); errors.Is(err, errPageLeft) {
+			return nil, true, err
+		} else if err != nil {
 			l.tab.lost()
 			return nil, true, err
 		}

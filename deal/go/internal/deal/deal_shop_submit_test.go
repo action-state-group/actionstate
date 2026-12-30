@@ -1131,6 +1131,43 @@ func TestWebShopConnectionCut(t *testing.T) {
 	})
 }
 
+// The page goes on while the checkout is read, as to the receipt right after an
+// order. Chrome then answers the read never, or gives its id and nothing more.
+func TestWebShopPageMovesDuringRead(t *testing.T) {
+	leaves := func(p *pagePurchase, leave func(read int) (left, id bool)) {
+		p.b.mu.Lock()
+		defer p.b.mu.Unlock()
+		p.b.reads, p.b.leave = 0, leave
+	}
+	for name, read := range map[string]int{"before the submit": 1, "after it": 2} {
+		for told, id := range map[string]bool{"no id": false, "an id": true} {
+			t.Run(name+", "+told, func(t *testing.T) {
+				p := webSent(t, "")
+				leaves(p, func(n int) (bool, bool) { return n == read, id })
+				got := p.submit()
+				assert.Equal(t, pagePlaced, got["result"], "%v", got)
+				assert.Equal(t, 1, p.submits())
+			})
+		}
+	}
+	t.Run("while the tab is looked for", func(t *testing.T) {
+		p := webSent(t, "")
+		p.b.mu.Lock()
+		p.b.loading = 3
+		p.b.mu.Unlock()
+		assert.Equal(t, pagePlaced, p.submit()["result"])
+		assert.Equal(t, 1, p.submits())
+	})
+	t.Run("at every read", func(t *testing.T) {
+		p := webSent(t, "")
+		leaves(p, func(int) (bool, bool) { return true, false })
+		_, err := p.try("submit", "--check", p.check)
+		assert.Equal(t, "deal shop: the page moved on while the checkout was read", cli.SafeError(err))
+		leaves(p, nil)
+		p.neverSubmits()
+	})
+}
+
 // A person is told why the browser or the page could not be used.
 func TestWebShopFailuresAreShown(t *testing.T) {
 	newV1Side(t)

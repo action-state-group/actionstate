@@ -46,7 +46,15 @@ type standIn struct {
 	noID     bool                     // answer a call without its id
 	cutLate  bool                     // and only once the browser did what it asks
 	received []string                 // the input of every call
+	// leave says whether the page loads anew at this read instead of answering
+	// it, and whether the call's id is told. reads counts them from 1.
+	leave   func(read int) (left, id bool)
+	reads   int
+	loading int // how many more lists show a tab between two pages, without an address
 }
+
+// errNoReply is a request the browser never answers.
+var errNoReply = errors.New("no reply")
 
 type standInTab struct {
 	id, frame, kind, checkout string
@@ -181,6 +189,11 @@ func (b *standIn) serve(ws *websocket.Conn) {
 			break
 		}
 		result, after, err := b.do(l, l.sessions[m.Session], m.Method, m.Params)
+		if errors.Is(err, errNoReply) {
+			after()
+			b.mu.Unlock()
+			continue
+		}
 		reply := map[string]any{"id": m.ID, "sessionId": m.Session}
 		if err != nil {
 			reply["error"] = map[string]any{"message": err.Error()}
@@ -263,9 +276,14 @@ func (b *standIn) do(l *standInLink, s *standInSession, method string, raw json.
 		list := []any{}
 		for _, tab := range b.tabs {
 			if !tab.gone {
-				list = append(list, map[string]any{"targetId": tab.id, "type": "page", "url": tab.url()})
+				address := tab.url()
+				if b.loading > 0 {
+					address = ""
+				}
+				list = append(list, map[string]any{"targetId": tab.id, "type": "page", "url": address})
 			}
 		}
+		b.loading--
 		return map[string]any{"targetInfos": list}, nil, nil
 	case "Target.attachToTarget":
 		for _, tab := range b.tabs {
@@ -301,6 +319,17 @@ func (b *standIn) do(l *standInLink, s *standInSession, method string, raw json.
 			return nil, nil, errors.New("no tool")
 		}
 		b.received = append(b.received, string(p.Input))
+		if p.Tool == pageReadTool && b.leave != nil {
+			b.reads++
+			// As Chrome does it: the lost call is told to nobody.
+			if left, id := b.leave(b.reads); left {
+				again := func() { b.goTo(s.tab, s.tab.url()) }
+				if id {
+					return map[string]any{"invocationId": b.id("call")}, again, nil
+				}
+				return nil, again, errNoReply
+			}
+		}
 		call, run := b.invoke(s.tab, s.tab.tools[i])
 		if b.noID {
 			return done, run, nil

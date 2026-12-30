@@ -460,7 +460,7 @@ func openPageRun(ctx context.Context, b *shopBuy, tab string) (*pageRun, error) 
 	w, werr := h.watched()
 	r.stopped = werr != nil || h.free(shopWatchLock) || r.state != nil && w.run != r.state.Run
 	if r.state == nil && r.stopped {
-		return nil, cli.InputError("no browser of this folder is running with its recorder: start deal shop browser --hold " + h.id + " and leave it running")
+		return nil, cli.InputError("nothing was read or sent: no browser of this folder is running with its recorder, which is what deal shop browser --hold " + h.id + " does until it is closed")
 	}
 	if r.state != nil && r.stopped {
 		if err := r.state.onlyRead(ctx, h, pageRecorderStopped); err != nil {
@@ -485,16 +485,25 @@ func (r *pageRun) close() {
 	}
 }
 
-// read asks the page's own tool for the checkout.
+// read asks the page's own tool for the checkout. A page that moves on
+// meanwhile, as to the receipt after an order, is asked again: a read changes
+// nothing at the shop.
 func (r *pageRun) read(ctx context.Context) (*pageSeen, error) {
 	if r.gone {
 		return nil, errBrowserLost
 	}
+	until := time.Now().Add(pageLoad)
 	t, err := r.link.find(pageReadTool, pageLoad)
 	if err != nil {
 		return nil, err
 	}
 	a, sent, err := r.link.invoke(t)
+	for errors.Is(err, errPageLeft) && time.Now().Before(until) {
+		if t, err = r.link.find(pageReadTool, pageLoad); err != nil {
+			return nil, err
+		}
+		a, sent, err = r.link.invoke(t)
+	}
 	if err != nil {
 		if sent {
 			err = errors.Join(err, r.unread(ctx))

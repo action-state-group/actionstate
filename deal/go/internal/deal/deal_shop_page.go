@@ -60,6 +60,8 @@ type pageTab struct {
 	// readOnly is why nothing may be submitted on this tab any more, "" when
 	// it may. It never goes back to "".
 	readOnly string
+	// moves counts the pages the tab went on to.
+	moves int
 }
 
 // pageCall is one call of ours.
@@ -156,6 +158,7 @@ func (p *pageTab) event(method string, params []byte, at time.Time) (*pageAnswer
 		p.fresh = false
 		if e.Frame.Parent == "" {
 			p.top = e.Frame
+			p.moves++
 		}
 	case "WebMCP.toolInvoked":
 		// A call without a name is of a tool that was gone already.
