@@ -52,7 +52,7 @@ func TestANewerRuleVersionIsOfferedOnceAndNeverTaken(t *testing.T) {
 	assert.Equal(t, "0.4.0", offer.To)
 	assert.Equal(t, "A newer version of your shopping rules is out: 0.4.0. You approved 0.3.13.\n"+
 		"8 rules change. The main ones:\n"+
-		"- I no longer ask about a possible double payment when an earlier one was recorded as repeating, like a monthly bill, and the next comes no more than 3 days early.\n"+
+		"- I no longer ask about a possible double payment when the last one like it was recorded as repeating weekly or monthly, and the next comes no more than 3 days early.\n"+
 		"- I ask before a purchase paid by gift card, crypto or person-to-person transfer, not only before a money transfer.\n"+
 		"- I ask before a purchase that sets up a repeating charge, if that charge is stated.\n"+
 		"Ask me for the full list.\n"+
