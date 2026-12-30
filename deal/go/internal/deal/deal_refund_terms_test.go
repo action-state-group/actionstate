@@ -2,6 +2,7 @@ package deal
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,9 +21,16 @@ func kettleDeal(t *testing.T, terms, policy string) (id string, check func() err
 	if policy != "" {
 		conditions += fmt.Sprintf(`,"refund_policy_url":%q`, policy)
 	}
-	id = noLayerAgreedWith(t, func(o string) string {
-		return strings.Replace(o, `"terms": {`, `"terms": {"conditions": {`+conditions+`},`, 1)
-	})
+	newV1Side(t)
+	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	offer = strings.Replace(offer, `"terms": {`, `"terms": {"conditions": {`+conditions+`},`, 1)
+	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
+	id = offered["deal_id"].(string)
+	opening := strings.Replace(v1Opening, `"domain": "kettle.example"`, `"domain": "kettle.example", "phone": "+1 415 555 0134"`, 1)
+	require.NotEqual(t, v1Opening, opening)
+	intent := dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, opening))
+	dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent))
 	return id, func() error {
 		out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", id, "--input", writeJSON(t,
 			`{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD","conditions":{`+conditions+`}},"payment_ref":"`+v1LnHash+`"}`))
@@ -42,6 +50,8 @@ func TestAPayCheckTakesTheShopsOwnValuesInItsRefundTerms(t *testing.T) {
 		"a link on the domain":            "See https://kettle.example/returns/how for the form.",
 		"an address at the domain":        "Write to returns@kettle.example.",
 		"the number typed at the opening": "Call +1 415 555 0134 to return.",
+		"the domain twice":                "kettle.example. kettle.example takes returns.",
+		"the name":                        "Kettle Shop takes returns in 30 days.",
 		"another number":                  "Call +1 212 555 0199 to return.",
 		"a banned word":                   "Refunds are refused for fraudulent orders.",
 		"longer than 200":                 strings.Repeat("Sale items cannot be returned. ", 12),
@@ -57,11 +67,12 @@ func TestAPayCheckTakesTheShopsOwnValuesInItsRefundTerms(t *testing.T) {
 // without a refund page on its own site.
 func TestAPayCheckStillRefusesWhatIsNotTheShopsInItsRefundTerms(t *testing.T) {
 	for name, c := range map[string]struct{ terms, policy string }{
-		"a lookalike domain":      {"See kettle.example.other.test to return.", kettlePolicy},
-		"a lookalike link":        {"See https://kettle.example.other.test/r to return.", kettlePolicy},
-		"a lookalike address":     {"Write to returns@kettle.example.other.test.", kettlePolicy},
-		"no refund page":          {"Write to returns@kettle.example.", ""},
-		"a refund page elsewhere": {"Write to returns@kettle.example.", "https://policies.example.net/refunds"},
+		"a lookalike domain": {"See kettle.example.other.test to return.", kettlePolicy},
+		"a lookalike link":   {"See https://kettle.example.other.test/r to return.", kettlePolicy},
+		"a link to another host with the domain as its user": {"See https://kettle.example@other.test/r to return.", kettlePolicy},
+		"a lookalike address":                                {"Write to returns@kettle.example.other.test.", kettlePolicy},
+		"no refund page":                                     {"Write to returns@kettle.example.", ""},
+		"a refund page elsewhere":                            {"Write to returns@kettle.example.", "https://policies.example.net/refunds"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, check := kettleDeal(t, c.terms, c.policy)
@@ -101,4 +112,16 @@ func TestThePersonsOwnValuesNeverPassInRefundTerms(t *testing.T) {
 			assert.ErrorContains(t, check(), "refusing to seal")
 		})
 	}
+}
+
+// What counts as the person's own: whole addresses, recipients of held emails,
+// and their sentences.
+func TestWhatThePersonHoldsAsTheirOwn(t *testing.T) {
+	held := heldByThePerson(nil, dealEvent{Evidence: &dealEvidence{Email: &merchantEmail{Raw: []byte("To: Ann Lee <joann@kettle.example>\r\nSubject: order\r\n\r\nhi\r\n")}}})
+	assert.True(t, held.isOwn("joann@kettle.example", false))
+	assert.False(t, held.isOwn("ann@kettle.example", false), "part of the person's address is not it")
+	assert.NotEmpty(t, held.ownValuesIn("Write to Ann Lee."))
+	words := personHeld{words: []string{"Return the parcel to kettle.example for a refund"}}
+	assert.NotEmpty(t, words.ownValuesIn("Return the parcel to kettle.example for a refund"))
+	assert.Empty(t, words.ownValuesIn("Returns go to kettle.example."))
 }

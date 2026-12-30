@@ -3,8 +3,12 @@ package deal
 import (
 	"bytes"
 	"encoding/json"
+	"net/mail"
 	"regexp"
+	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
@@ -29,29 +33,54 @@ var (
 	termsDate  = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
 )
 
-// ownWords are the person's own values and words, from every place a deal holds
-// them: what they said, what they told anyone, and who an email was sent to.
-func ownWords(events []sealedEvent, ev dealEvent) []string {
-	var out []string
+// personHeld is what the person holds as their own, from every place a deal
+// keeps it: what they disclosed, what they said, and the recipients of the
+// emails the deal holds.
+type personHeld struct {
+	// values are disclosed values and recipients, each the person's own.
+	values []string
+	// words are the person's sentences.
+	words []string
+}
+
+func heldByThePerson(events []sealedEvent, ev dealEvent) personHeld {
+	var h personHeld
+	recipients := func(m *mail.Message) {
+		for _, name := range []string{"To", "Cc", "Delivered-To"} {
+			list, err := mail.ParseAddressList(m.Header.Get(name))
+			if err != nil {
+				continue
+			}
+			for _, a := range list {
+				h.values = append(h.values, a.Address, a.Name)
+			}
+		}
+	}
 	add := func(e dealEvent) {
 		for name, text := range dealTexts(e) {
-			switch name {
-			case "verbatim", "said":
-				out = append(out, text)
-			case "carrier_headers":
-				for line := range strings.SplitSeq(text, "\n") {
-					if h := strings.ToLower(line); strings.HasPrefix(h, "to:") || strings.HasPrefix(h, "delivered-to:") {
-						out = append(out, line)
-					}
-				}
+			if name == "verbatim" || name == "said" {
+				h.words = append(h.words, text)
 			}
 		}
 		if e.Message != nil && e.Message.From == "user" {
-			out = append(out, e.Message.Text)
+			h.words = append(h.words, e.Message.Text)
 		}
 		if e.Disclosure != nil {
 			for _, f := range e.Disclosure.Fields {
-				out = append(out, f.Value)
+				h.values = append(h.values, f.Value)
+			}
+		}
+		if e.Evidence == nil {
+			return
+		}
+		if m := e.Evidence.Email; m != nil {
+			if msg, _ := emailText(m.Raw); msg != nil {
+				recipients(msg)
+			}
+		}
+		if w := e.Evidence.Wrapped; w != nil && w.Headers != nil {
+			if msg, err := mail.ReadMessage(bytes.NewReader(append(bytes.Clone(w.Headers), "\r\n\r\n"...))); err == nil {
+				recipients(msg)
 			}
 		}
 	}
@@ -59,7 +88,7 @@ func ownWords(events []sealedEvent, ev dealEvent) []string {
 		add(se.Event)
 	}
 	add(ev)
-	return out
+	return h
 }
 
 func digitsOf(s string) string {
@@ -71,72 +100,120 @@ func digitsOf(s string) string {
 	}, s)
 }
 
+// wholeAt are the places value stands whole in text, in any letter case: no
+// letter, digit, hyphen or address sign joins it to more of a name, a link or
+// an address. A dot or a colon joins it only when more of the name follows.
+func wholeAt(text, value string) [][]int {
+	if value == "" {
+		return nil
+	}
+	joins := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '@' }
+	var out [][]int
+	for _, loc := range regexp.MustCompile(`(?i)`+regexp.QuoteMeta(value)).FindAllStringIndex(text, -1) {
+		before, n := utf8.DecodeLastRuneInString(text[:loc[0]])
+		if n > 0 && (joins(before) || before == '.' || before == '/') {
+			continue
+		}
+		rest := text[loc[1]:]
+		after, n := utf8.DecodeRuneInString(rest)
+		if n > 0 && joins(after) {
+			continue
+		}
+		if after == '.' || after == ':' {
+			if next, m := utf8.DecodeRuneInString(rest[n:]); m > 0 && joins(next) {
+				continue
+			}
+		}
+		out = append(out, loc)
+	}
+	return out
+}
+
+func cutWhole(text, value string) string {
+	at := wholeAt(text, value)
+	for i := len(at) - 1; i >= 0; i-- {
+		text = text[:at[i][0]] + "-" + text[at[i][1]:]
+	}
+	return text
+}
+
 // isOwn is whether value is one the person also holds as their own. A phone
-// number is compared by its last nine digits, so a country code does not hide it.
-func isOwn(value string, own []string, phone bool) bool {
-	v := strings.ToLower(strings.TrimSpace(value))
+// number is compared by its last nine digits, so a country code does not hide
+// it, and an email address or a name whole.
+func (h personHeld) isOwn(value string, phone bool) bool {
 	d := digitsOf(value)
-	if phone && len(d) > 9 {
+	if len(d) > 9 {
 		d = d[len(d)-9:]
 	}
-	for _, o := range own {
-		if phone && len(d) >= 7 && strings.Contains(digitsOf(o), d) || !phone && v != "" && strings.Contains(strings.ToLower(o), v) {
+	for _, o := range slices.Concat(h.values, h.words) {
+		if phone && len(d) >= 7 && strings.Contains(digitsOf(o), d) || !phone && len(wholeAt(o, strings.TrimSpace(value))) > 0 {
 			return true
 		}
 	}
 	return false
 }
 
-// ownValuesInTerms are the email addresses and phone numbers of text that are
-// the person's own, however short the words that hold them.
-func ownValuesInTerms(text string, own []string) []string {
+// ownValuesIn are what of text is the person's own: email addresses, phone
+// numbers, a disclosed value, or a whole sentence of theirs.
+func (h personHeld) ownValuesIn(text string) []string {
 	var out []string
 	for _, m := range termsEmail.FindAllString(text, -1) {
-		if isOwn(m, own, false) {
+		if h.isOwn(m, false) {
 			out = append(out, m)
 		}
 	}
 	for _, m := range termsPhone.FindAllString(text, -1) {
-		if !termsDate.MatchString(m) && isOwn(m, own, true) {
+		if !termsDate.MatchString(m) && h.isOwn(m, true) {
 			out = append(out, m)
+		}
+	}
+	lower := strings.ToLower(text)
+	for i, o := range slices.Concat(h.values, h.words) {
+		least := 5
+		if i >= len(h.values) {
+			least = 24
+		}
+		if o = strings.TrimSpace(o); len(o) >= least && strings.Contains(lower, strings.ToLower(o)) {
+			out = append(out, o)
 		}
 	}
 	return out
 }
 
-// cutWhole replaces value in text where it stands whole: no letter, digit or
-// hyphen touches it, and no dot joins it to more of a name.
-func cutWhole(text, value string) string {
-	if value == "" {
-		return text
-	}
-	re := regexp.MustCompile(`(?i)(^|[^\p{L}\p{N}@.-])` + regexp.QuoteMeta(value) + `($|[^\p{L}\p{N}.-]|\.(?:$|[^\p{L}\p{N}]))`)
-	return re.ReplaceAllString(text, "${1}-${2}")
-}
-
-// cutShopValues is text without the shop's own values.
-func cutShopValues(text, domain string, who dealWho, own []string) string {
-	text = termsEmail.ReplaceAllStringFunc(text, func(m string) string {
-		_, host, _ := strings.Cut(m, "@")
-		if strings.EqualFold(host, domain) && !isOwn(m, own, false) {
-			return "-"
+// cutShopValues is text without the shop's own values. A link is read as a
+// whole: one on the shop's own origin loses that origin, and any other stays as
+// it is, so nothing inside it is taken for the shop's.
+func cutShopValues(text, domain string, who dealWho, held personHeld) string {
+	rest := func(s string) string {
+		s = termsEmail.ReplaceAllStringFunc(s, func(m string) string {
+			_, host, _ := strings.Cut(m, "@")
+			if strings.EqualFold(host, domain) && !held.isOwn(m, false) {
+				return "-"
+			}
+			return m
+		})
+		s = cutWhole(s, domain)
+		if who.Name != "" && !held.isOwn(who.Name, false) {
+			s = cutWhole(s, who.Name)
 		}
-		return m
-	})
-	text = termsLink.ReplaceAllStringFunc(text, func(m string) string {
-		if origin := ownOrigin(m, domain); origin != "" {
-			return "-" + m[len(origin):]
+		if who.Phone != "" && !held.isOwn(who.Phone, true) {
+			s = strings.ReplaceAll(s, who.Phone, "-")
 		}
-		return m
-	})
-	text = cutWhole(text, domain)
-	if who.Name != "" && !isOwn(who.Name, own, false) {
-		text = cutWhole(text, who.Name)
+		return s
 	}
-	if who.Phone != "" && !isOwn(who.Phone, own, true) {
-		text = strings.ReplaceAll(text, who.Phone, "-")
+	var out strings.Builder
+	from := 0
+	for _, loc := range termsLink.FindAllStringIndex(text, -1) {
+		out.WriteString(rest(text[from:loc[0]]))
+		link := text[loc[0]:loc[1]]
+		if origin := ownOrigin(link, domain); origin != "" {
+			link = "-" + link[len(origin):]
+		}
+		out.WriteString(link)
+		from = loc[1]
 	}
-	return text
+	out.WriteString(rest(text[from:]))
+	return out.String()
 }
 
 // shopRefundTerms reads a payment check's refund sentences: cut is the record
@@ -156,8 +233,8 @@ func shopRefundTerms(payload []byte, events []sealedEvent, ev dealEvent) (cut []
 	if body["action"] != "pay" || text == "" {
 		return payload, false, nil, nil
 	}
-	words := ownWords(events, ev)
-	own = ownValuesInTerms(text, words)
+	held := heldByThePerson(events, ev)
+	own = held.ownValuesIn(text)
 	if len(events) == 0 || events[0].Event.Open == nil {
 		return payload, false, own, nil
 	}
@@ -166,7 +243,7 @@ func shopRefundTerms(payload []byte, events []sealedEvent, ev dealEvent) (cut []
 	if ownOrigin(open.Terms.Conditions[refundPolicyCondition], domain) == "" {
 		return payload, false, own, nil
 	}
-	rest := cutShopValues(text, domain, open.Who, words)
+	rest := cutShopValues(text, domain, legWho(events), held)
 	if rest == text {
 		return payload, false, own, nil
 	}
