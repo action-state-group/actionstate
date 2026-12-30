@@ -308,6 +308,9 @@ capsulectl. Follow them; never make up your own narration of a step.
 
 ## Rules (never break these)
 
+- **When you stop, say what to do.** If you cannot go on, name what is missing
+  in the product's own words and end with what the person has to do, addressed
+  to them.
 - **Fixed order:** snapshot → seal → diff → show → approval → seal approval →
   act. `deal check` does the first four; `deal note --kind approval` seals the
   answer; only then do you act. A payment adds one step before it leaves:
