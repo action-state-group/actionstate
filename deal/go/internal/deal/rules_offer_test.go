@@ -78,7 +78,8 @@ func TestANewerRuleVersionIsOfferedOnceAndNeverTaken(t *testing.T) {
 }
 
 // Each side is offered its own rules; a role with its own pin is read there,
-// and a pin of several digests by the newest of them.
+// and a pin of several digests as the checker reads it: its own default,
+// else the first embedded pack they allow.
 func TestARuleOfferFollowsTheSidesPin(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
 	pin := buyerPin(t, "asg/everyday/0.3.12", "asg/everyday/0.3.13")
@@ -87,7 +88,7 @@ func TestARuleOfferFollowsTheSidesPin(t *testing.T) {
 	buyer, err := pendingRulesOffer(w, dir, pin, dealRoleBuyer)
 	require.NoError(t, err)
 	require.NotNil(t, buyer)
-	assert.Equal(t, "0.3.13", buyer.From)
+	assert.Equal(t, "0.3.12", buyer.From)
 	seller, err := pendingRulesOffer(w, dir, pin, dealRoleSeller)
 	require.NoError(t, err)
 	require.NotNil(t, seller)
@@ -405,4 +406,24 @@ func TestEachSideNotesItsOwnPinnedVersion(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, now)
 	assert.Equal(t, "0.4.0", now.To)
+}
+
+// A pin whose named pack its digests do not allow is refused by the check, so
+// nothing is said of it; corrected, the change is said then.
+func TestARefusedPinSaysNothing(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	dir := t.TempDir()
+	_, err := changedRules(w, dir, buyerPin(t, "asg/everyday/0.3.13"), dealRoleBuyer)
+	require.NoError(t, err)
+	wrong := buyerPin(t, "asg/everyday/0.3.13")
+	wrong.Roles = map[string]cli.ProfileRulesRole{dealRoleBuyer: {
+		Pack: "asg/everyday/0.4.0", DefinitionDigest: wrong.DefinitionDigest,
+	}}
+	now, err := changedRules(w, dir, wrong, dealRoleBuyer)
+	require.NoError(t, err)
+	assert.Nil(t, now)
+	now, err = changedRules(w, dir, buyerPin(t, "asg/everyday/0.4.0"), dealRoleBuyer)
+	require.NoError(t, err)
+	require.NotNil(t, now)
+	assert.Equal(t, "0.3.13", now.From)
 }

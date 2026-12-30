@@ -62,12 +62,10 @@ func packName(id string) (family, version string) {
 // familyOfRole is the rules family each side's own pack belongs to.
 var familyOfRole = map[string]string{dealRoleBuyer: "asg/everyday", dealRoleSeller: "asg/seller"}
 
-// pinnedAndNewest returns, of the embedded packs, the newest one the role's
-// digests pin (of the role's own family when it pins one) and the newest of
-// that family. found is false when no digest is an embedded pack's: the
-// person's own rules are never offered another.
-// An older pin names its pack in the command (--pack) and no digest.
-func pinnedAndNewest(digests []string, named, role string) (pinned, newest pack.Pack, found bool, err error) {
+// pinnedAndNewest returns the embedded pack this side is checked against and
+// the newest of its family. found is false when the pin selects no embedded
+// pack: the person's own rules are never offered another.
+func pinnedAndNewest(rules cli.ProfileRulesChecker, role string) (pinned, newest pack.Pack, found bool, err error) {
 	var all []pack.Pack
 	for _, e := range pack.Embedded() {
 		p, err := e.Load()
@@ -76,33 +74,57 @@ func pinnedAndNewest(digests []string, named, role string) (pinned, newest pack.
 		}
 		all = append(all, p)
 	}
-	later := func(a, b pack.Pack) bool {
-		_, av := packName(a.ID)
-		_, bv := packName(b.ID)
-		return newerVersion(av, bv)
-	}
-	own := familyOfRole[role]
-	for _, p := range all {
-		if !slices.Contains(digests, p.DefinitionDigest) && (len(digests) > 0 || p.ID != named) {
-			continue
-		}
-		family, _ := packName(p.ID)
-		now, _ := packName(pinned.ID)
-		if !found || family == own && now != own || family == now && later(p, pinned) {
-			pinned, found = p, true
-		}
-	}
-	if !found {
-		return pinned, newest, false, nil
+	pinned, found, err = checkedPack(all, rules, role)
+	if err != nil || !found {
+		return pinned, newest, false, err
 	}
 	family, _ := packName(pinned.ID)
 	newest = pinned
 	for _, p := range all {
-		if f, _ := packName(p.ID); f == family && later(p, newest) {
+		f, v := packName(p.ID)
+		if _, have := packName(newest.ID); f == family && newerVersion(v, have) {
 			newest = p
 		}
 	}
 	return pinned, newest, true, nil
+}
+
+// checkedPack is the pack the checker selects for this side, as it selects it
+// (engine/go/guard/external packFor): the command's --pack, else the role's
+// named pack, else the side's own default among the pinned digests, else the
+// first embedded pack the digests allow. A pack whose digest is not pinned is
+// refused by the check, so it is not found.
+func checkedPack(all []pack.Pack, rules cli.ProfileRulesChecker, role string) (pack.Pack, bool, error) {
+	digests := rules.ForRole(role).PinnedDigests()
+	allowed := func(p pack.Pack) bool {
+		return len(digests) == 0 || slices.Contains(digests, p.DefinitionDigest)
+	}
+	named := packFlag(rules.Command)
+	if named == "" {
+		named = rules.Roles[role].Pack
+	}
+	if named == "" {
+		if len(digests) == 0 {
+			return pack.Pack{}, false, nil
+		}
+		load := pack.LoadEveryday040
+		if role == dealRoleSeller {
+			load = pack.LoadSeller015
+		}
+		own, err := load()
+		if err != nil {
+			return pack.Pack{}, false, err
+		}
+		if allowed(own) {
+			return own, true, nil
+		}
+	}
+	for _, p := range all {
+		if (named == "" || p.ID == named) && allowed(p) {
+			return p, true, nil
+		}
+	}
+	return pack.Pack{}, false, nil
 }
 
 // ruleDecision is what decides a rule's answer: two rules with the same value
@@ -224,18 +246,6 @@ func packFlag(command []string) (id string) {
 	return id
 }
 
-// checkedPin is what says which pack this side is checked against, in the order
-// the checker reads it: the command's --pack, the role's pack, the digests.
-func checkedPin(rules cli.ProfileRulesChecker, role string) (digests []string, named string) {
-	if id := packFlag(rules.Command); id != "" {
-		return nil, id
-	}
-	if id := rules.Roles[role].Pack; id != "" {
-		return nil, id
-	}
-	return rules.ForRole(role).PinnedDigests(), ""
-}
-
 // offerLine is one plain sentence about what a version changes. AsksLess is a
 // change after which the person is asked about less: it is always said.
 type offerLine struct {
@@ -308,8 +318,7 @@ func mainLines(lines map[string][]offerLine, family, from, to string) []string {
 // pack is the newest or not one of ours, or this version was already offered.
 // It marks the offer as said.
 func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesOffer, error) {
-	digests, named := checkedPin(rules, role)
-	old, next, found, err := pinnedAndNewest(digests, named, role)
+	old, next, found, err := pinnedAndNewest(rules, role)
 	if err != nil || !found || next.ID == old.ID {
 		return nil, err
 	}
@@ -374,8 +383,7 @@ type rulesNow struct {
 // changedRules notes the version pinned for this side and, when it is not the
 // one the last check saw, says so. The first check of a family only notes it.
 func changedRules(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesNow, error) {
-	digests, named := checkedPin(rules, role)
-	pinned, _, found, err := pinnedAndNewest(digests, named, role)
+	pinned, _, found, err := pinnedAndNewest(rules, role)
 	if err != nil || !found {
 		return nil, err
 	}
