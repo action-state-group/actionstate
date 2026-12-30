@@ -50,12 +50,13 @@ def _use_free_demo_ports(monkeypatch) -> None:
     raise RuntimeError(f"no free demo ports in {band}-{band + 399}")
 
 
+# A stand-in blocks on its stdin pipe: it lives until the test kills it, and ends by itself only if pytest goes first.
 def _holder(tmp: Path, script: str, *args: str, hold: Path | None = None, hold_dir: Path | None = None, cwd: Path | None = None,
             ignore_term: bool = False, listen: int | None = None, folder_name: str | None = None,
             options: tuple[str, ...] = ()) -> subprocess.Popen:
     """Python running a script named ``script`` with ``args``: holding ``hold`` open, working in ``cwd``, ignoring
     SIGTERM or listening on ``listen``, as asked."""
-    code = "import signal, socket, sys, time\n"
+    code = "import signal, socket, sys\n"
     if ignore_term:
         code += "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
     if hold:
@@ -64,13 +65,13 @@ def _holder(tmp: Path, script: str, *args: str, hold: Path | None = None, hold_d
         code += f"import os\nfd = os.open({str(hold_dir)!r}, os.O_RDONLY)\n"
     if listen:
         code += f"s = socket.socket(); s.bind(('127.0.0.1', {listen})); s.listen()\n"
-    code += "print('up', flush=True)\ntime.sleep(60)\n"
+    code += "print('up', flush=True)\nsys.stdin.read()\n"
     n = len(list((tmp / "scripts").glob("*"))) if (tmp / "scripts").exists() else 0
     folder = tmp / "scripts" / (folder_name or str(n))
     folder.mkdir(parents=True)
     (folder / script).write_text(code)
     p = subprocess.Popen([sys.executable, *options, str(folder / script), *args], cwd=cwd, stdout=subprocess.PIPE,
-                         stdin=subprocess.DEVNULL, text=True)
+                         stdin=subprocess.PIPE, text=True)
     assert p.stdout.readline().strip() == "up"
     return p
 
@@ -345,9 +346,9 @@ def test_a_stage_from_an_older_commit_of_this_checkout_is_stopped(mac, tmp_path,
     monkeypatch.setattr(reset, "HERE", folder.resolve())
     port = int(reset.demo_ports()[1])
     folder.mkdir(parents=True)
-    (folder / "stage.py").write_text(f"import socket, time\ns = socket.socket(); s.bind(('127.0.0.1', {port})); s.listen()\n"
-                                     "print('up', flush=True)\ntime.sleep(60)\n")
-    rel = subprocess.Popen([sys.executable, "stage.py"], cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+    (folder / "stage.py").write_text(f"import socket, sys\ns = socket.socket(); s.bind(('127.0.0.1', {port})); s.listen()\n"
+                                     "print('up', flush=True)\nsys.stdin.read()\n")
+    rel = subprocess.Popen([sys.executable, "stage.py"], cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.PIPE, text=True)
     assert rel.stdout.readline().strip() == "up"
     try:
         assert reset.holders(home)[0] == {rel.pid}
@@ -446,9 +447,9 @@ def test_a_stranger_on_a_sellers_mcp_port_refuses_and_is_left_running(mac):
 def test_an_inline_program_named_like_our_script_on_the_port_is_refused_not_killed(mac, tmp_path):
     home, hashes, _ = mac
     port = int(reset.demo_ports()[1])
-    code = f"import socket, time; s = socket.socket(); s.bind(('127.0.0.1', {port})); s.listen(); print('up', flush=True); time.sleep(60)"
+    code = f"import socket, sys; s = socket.socket(); s.bind(('127.0.0.1', {port})); s.listen(); print('up', flush=True); sys.stdin.read()"
     inline = subprocess.Popen([sys.executable, f"-c{code}", "stage.py", str(home)], stdout=subprocess.PIPE,
-                              stdin=subprocess.DEVNULL, text=True)
+                              stdin=subprocess.PIPE, text=True)
     assert inline.stdout.readline().strip() == "up"
     try:
         with pytest.raises(reset.ResetRefused, match=f"pid {inline.pid} .*Nothing was changed"):
@@ -747,13 +748,13 @@ def _countersigner(tmp: Path, home: Path, state: bool = True, ignore_term: bool 
     folder = home / "countersigner"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "tls.crt").write_text("x")
-    code = "import signal, time\n" + ("signal.signal(signal.SIGTERM, signal.SIG_IGN)\n" if ignore_term else "") \
-        + "print('up', flush=True)\ntime.sleep(60)\n"
+    code = "import signal, sys\n" + ("signal.signal(signal.SIGTERM, signal.SIG_IGN)\n" if ignore_term else "") \
+        + "print('up', flush=True)\nsys.stdin.read()\n"
     script = tmp / f"cs-{len(list(tmp.glob('cs-*')))}.py"
     script.write_text(code)
     p = subprocess.Popen([sys.executable, str(script), "-m", "uvicorn", "--factory", reset.countersigner.APP, "--host",
                           "127.0.0.1", "--ssl-keyfile", str(folder / "tls.key"), "--ssl-certfile", str(folder / "tls.crt")],
-                         cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+                         cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.PIPE, text=True)
     assert p.stdout.readline().strip() == "up"
     _MINE.add(p.pid)
     if state:
@@ -819,8 +820,8 @@ def test_a_lookalike_the_demo_did_not_start_is_never_an_orphan(mac, tmp_path):
     home, _, _ = mac
     cs = _countersigner(tmp_path, home, state=False)
     fresh, held = _rename_aside(home, tmp_path)
-    inline = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "--factory", reset.countersigner.APP,
-                               "--ssl-certfile", "/gone/countersigner/tls.crt"], stdin=subprocess.DEVNULL)
+    inline = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()", "--factory", reset.countersigner.APP,
+                               "--ssl-certfile", "/gone/countersigner/tls.crt"], stdin=subprocess.PIPE)
     try:
         assert not reset.countersigner.is_orphan(cs.pid) and not reset.countersigner.is_orphan(inline.pid)
         reset.reset(fresh, say=lambda *_: None)
