@@ -9,6 +9,7 @@ import copy
 import pytest
 
 from actionstate_deal.v1 import sent
+from actionstate_deal.v1.holder import CanActInput, ReceiveProfile
 from actionstate_deal.v1.status_provider import StatusProvider
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.record import CITES, Entry, Link
@@ -65,3 +66,6 @@ def test_status_proof_names_the_holder(tmp_path, names_the_holder):
     report = buyer.status.report(steps[4]["log"], copy_)
     assert report["rests_on"].get("counterparty_refused") == (None if names_the_holder else "names_another")
     assert ("counterparty" in report["rests_on"]) is names_the_holder
+    # The first act waits on an agreement that names the holder (Go ``CanAct``).
+    receive = ReceiveProfile(buyer.shelf)
+    assert receive.can_act(CanActInput(mine["x-deal-v1"]["deal_id"], their_id)) is names_the_holder

@@ -1966,5 +1966,12 @@ fn status_proof_names_the_holder() {
             r["rests_on"].get("counterparty").is_some(),
             names_the_holder
         );
+        // The first act waits on an agreement that names the holder.
+        let can = h.buyer.can_act(CanActInput {
+            deal_id: ba["x-deal-v1"]["deal_id"].as_str().unwrap().into(),
+            counterpart_agreement: h.agreement_id.clone(),
+            commitment_shelf_log: String::new(),
+        });
+        assert_eq!(can, names_the_holder);
     }
 }

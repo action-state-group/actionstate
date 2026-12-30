@@ -23,7 +23,7 @@ from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
 from .names import (KIND_AGREEMENT, KIND_CHALLENGE, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_DISPUTE, TYPE_PROPOSE, TYPE_RULING, TYPE_SETTLE,
                     TYPE_STATEMENT)
-from .naming import (_named_by_adjudicator, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
+from .naming import (_named_by_adjudicator, agreement_logs, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
                      name_all_rulings, named_branch)
 from .payment import PaymentInput, _settlement_member, payment_check
 from .report import build_report_rows
@@ -43,13 +43,14 @@ REFUSED_NAMES_NO_ONE = "names_no_one"
 
 
 def naming_holder(held: list, sender: str, holder: str) -> tuple[list, str]:
-    """``held`` without the logs of ``sender`` that open with an agreement and none whose agreement names
-    ``holder`` as a party with records of its own, and why the first such log was left out, or "" (Go
+    """``held``, or, when the agreement read as the other side's (``choose_counterparty_log``) does not name
+    ``holder`` as a party with records of its own, ``held`` without any agreement log of ``sender``, and why. A
+    later agreement that does name ``holder`` does not replace it: the first received still stands (Go
     ``namingHolder``)."""
-    why: dict[str, str] = {}
-    named: set[str] = set()
+    counted_log = choose_counterparty_log(held, sender, [])[0]
+    why = ""
     for h in held:
-        if h.received.sender_key != sender or h.received.position != 1:
+        if h.received.sender_key != sender or h.received.log_id != counted_log or h.received.position != 1:
             continue
         try:
             r = verify_book(h.record).record
@@ -57,21 +58,13 @@ def naming_holder(held: list, sender: str, holder: str) -> tuple[list, str]:
             continue
         if r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT:
             continue
-        a, log = r.body, h.received.log_id
-        if a.get("counterparty_layer") is True and a.get("counterparty_key") == holder:
-            named.add(log)
-        elif not isinstance(a.get("counterparty_key"), str):
-            why[log] = REFUSED_NAMES_NO_ONE
-        else:
-            why[log] = REFUSED_NAMES_ANOTHER
-    out, first = [], ""
-    for h in held:
-        w = why.get(h.received.log_id, "")
-        if h.received.sender_key == sender and w and h.received.log_id not in named:
-            first = first or w
-            continue
-        out.append(h)
-    return out, first
+        if r.body.get("counterparty_layer") is True and r.body.get("counterparty_key") == holder:
+            return held, ""
+        why = REFUSED_NAMES_ANOTHER if isinstance(r.body.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
+    if not why:
+        return held, ""
+    logs = agreement_logs(held, sender)
+    return [h for h in held if h.received.sender_key != sender or h.received.log_id not in logs], why
 
 
 @dataclass

@@ -326,7 +326,11 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 		return PaymentSent{}, err
 	}
 	if gate.Gated && !gate.Allowed {
-		return PaymentSent{}, inputError("your first act on deal " + dealID + " waits on the other side's stamp proof: " + gate.Reason)
+		why := gate.Refusal(dealID)
+		if gate.Reason != xdealv1.GateNoProof {
+			why += " I haven't paid."
+		}
+		return PaymentSent{}, inputError(why)
 	}
 	auth, err := s.Authorize(ctx, dealID, acts(p.a.book), cand, member)
 	if err != nil {

@@ -20,6 +20,8 @@ import (
 // Why GateAct refused or marked an act (ActGate.Reason).
 const (
 	GateNoProof = "no_counterparty_proof" // no held stamp proof covers the counterparty's agreement
+	// RefusedNamesAnother and RefusedNamesNoOne are reasons too: the agreement
+	// received from the counterparty does not name the holder.
 	GateNoLayer = "counterparty_no_layer" // the counterparty runs no layer: the act runs unguarded
 )
 
@@ -42,6 +44,16 @@ type ActGate struct {
 	Allowed   bool   `json:"allowed"`
 	Unguarded bool   `json:"unguarded,omitempty"`
 	Reason    string `json:"reason,omitempty"`
+	// role is the holder's, when Reason says their agreement does not name it.
+	role string
+}
+
+// Refusal says why the gate refused an act of the deal.
+func (g ActGate) Refusal(dealID string) string {
+	if g.Reason == RefusedNamesAnother || g.Reason == RefusedNamesNoOne {
+		return RefusedSentence(g.role, g.Reason)
+	}
+	return "your first act on deal " + dealID + " waits on the other side's stamp proof: " + g.Reason
 }
 
 // GateAct applies the first-act gate (design 461 §7.2) to an act the holder is about to
@@ -100,6 +112,19 @@ func (p *ReceiveProfile) GateAct(ctx context.Context, in ActGateInput) (ActGate,
 		return ActGate{}, err
 	}
 	if !covered {
+		if ag.CounterpartyKey.V != nil {
+			mine, err := p.holderKey(ctx, deal)
+			if err != nil {
+				return ActGate{}, err
+			}
+			why, err := CounterpartyRefusal(ctx, p.Shelf, deal, *ag.CounterpartyKey.V, mine)
+			if err != nil {
+				return ActGate{}, err
+			}
+			if why != "" {
+				return ActGate{Gated: true, Reason: why, role: ag.Role}, nil
+			}
+		}
 		return ActGate{Gated: true, Reason: GateNoProof}, nil
 	}
 	return ActGate{Gated: true, Allowed: true}, nil

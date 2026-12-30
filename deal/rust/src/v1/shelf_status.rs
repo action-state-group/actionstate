@@ -219,18 +219,23 @@ pub struct CounterpartyChoice {
     pub basis: &'static str,
 }
 
-/// `held` without the logs of `sender` that open with an agreement and none
-/// whose agreement names `holder` as a party with records of its own, and
-/// why the first such log was left out, or "" (Go `namingHolder`).
+/// `held`, or, when the agreement read as the other side's
+/// ([`choose_counterparty_log`]) does not name `holder` as a party with
+/// records of its own, `held` without any agreement log of `sender`, and why.
+/// A later agreement that does name `holder` does not replace it: the first
+/// received still stands (Go `namingHolder`).
 fn naming_holder(
     held: Vec<HeldRecord>,
     sender: &str,
     holder: &str,
 ) -> (Vec<HeldRecord>, &'static str) {
-    let mut why = std::collections::BTreeMap::new();
-    let mut named = std::collections::BTreeSet::new();
+    let counted = choose_counterparty_log(&held, sender, &[]).log;
+    let mut why = "";
     for h in &held {
-        if h.received.sender_key != sender || h.received.position != 1 {
+        if h.received.sender_key != sender
+            || Some(&h.received.log_id) != counted.as_ref()
+            || h.received.position != 1
+        {
             continue;
         }
         let Ok(b) = verify_book(&h.record) else {
@@ -239,30 +244,26 @@ fn naming_holder(
         let Some(a) = b.record.agree().filter(|a| a.kind == KIND_AGREEMENT) else {
             continue;
         };
-        let log = h.received.log_id.clone();
         if a.counterparty_layer == Some(true)
             && a.counterparty_key.value().is_some_and(|k| k == holder)
         {
-            named.insert(log);
-        } else if a.counterparty_key.value().is_none() {
-            why.insert(log, "names_no_one");
+            return (held, "");
+        }
+        why = if a.counterparty_key.value().is_some() {
+            "names_another"
         } else {
-            why.insert(log, "names_another");
-        }
+            "names_no_one"
+        };
     }
-    let mut first = "";
-    let mut out = Vec::new();
-    for h in held {
-        match why.get(&h.received.log_id) {
-            Some(w) if h.received.sender_key == sender && !named.contains(&h.received.log_id) => {
-                if first.is_empty() {
-                    first = w;
-                }
-            }
-            _ => out.push(h),
-        }
+    if why.is_empty() {
+        return (held, why);
     }
-    (out, first)
+    let logs = logs_of(&held, sender, is_agreement);
+    let out = held
+        .into_iter()
+        .filter(|h| h.received.sender_key != sender || !logs.contains(&h.received.log_id))
+        .collect();
+    (out, why)
 }
 
 pub fn choose_counterparty_log(

@@ -27,7 +27,7 @@ func TestAgreeNeedsAnAgreementThatNamesTheHolder(t *testing.T) {
 	own := buyer.store.cfg.SigningKey
 	buyer.store.cfg.SigningKey = other.store.cfg.SigningKey
 	_, err = buyer.store.Agree(ctx, buyer.cadence, offer.Digest, AgreeOptions{})
-	assert.Equal(t, "The shop's agreement names another buyer. Ask the shop for one that names you.", inputReason(t, err))
+	assert.Equal(t, xdealv1.RefusedSentence(xdealv1.RoleBuyer, xdealv1.RefusedNamesAnother), inputReason(t, err))
 
 	buyer.store.cfg.SigningKey = own
 	_, err = buyer.store.Agree(ctx, buyer.cadence, offer.Digest, AgreeOptions{})
@@ -35,8 +35,8 @@ func TestAgreeNeedsAnAgreementThatNamesTheHolder(t *testing.T) {
 }
 
 func TestOtherSideRefusedSentences(t *testing.T) {
-	assert.Equal(t, "The buyer's agreement names another seller. Ask the buyer for one that names you.",
-		otherSideRefused(xdealv1.RoleSeller, xdealv1.RefusedNamesAnother))
-	assert.Equal(t, "The shop's agreement names no buyer. Ask the shop for one that names you.",
-		otherSideRefused(xdealv1.RoleBuyer, xdealv1.RefusedNamesNoOne))
+	assert.Equal(t, "The shop's agreement names another buyer, so it doesn't count. Ask the shop for a new offer and start again.",
+		xdealv1.RefusedSentence(xdealv1.RoleBuyer, xdealv1.RefusedNamesAnother))
+	assert.Equal(t, "The buyer's agreement doesn't name you as the seller, so it doesn't count. Ask the buyer for a new offer and start again.",
+		xdealv1.RefusedSentence(xdealv1.RoleSeller, xdealv1.RefusedNamesNoOne))
 }

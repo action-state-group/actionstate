@@ -18,14 +18,15 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any
 
+from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.errors import DeletedError, NotFoundError, UnavailableError
-from .check import Record, decode, digest
+from .check import Record, decode, digest, encode
 from .names import (
     KIND_AGREEMENT, KIND_CANCELLATION, KIND_DECLINE, LEG_PAYER, PROFILE, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE,
     TYPE_CHALLENGE_DECISION, TYPE_RULING, TYPE_SETTLE,
 )
 from .rawjson import GoJSONError, string_member, string_value, unmarshal_map
-from .sent import SENT_LOG_PREFIX, STAGE_BOOK, BookRead, Sent, verify_book, verify_sent
+from .sent import SENT_LOG_PREFIX, STAGE_BOOK, BookRead, Sent, book_pair, verify_book, verify_sent
 from ..check import StageError
 
 __all__ = ["CASE_LOG_PREFIX", "GATE_NO_PROOF", "GATE_NO_LAYER", "ActGate", "ActGateInput", "CanActInput",
@@ -462,6 +463,10 @@ class ReceiveProfile:
         if a is not None:
             if _counterparty_key(a) != sender or ag["offer"]["digest"] != a["offer"]["digest"]:
                 return False
+            # And theirs names us: one that names someone else, or no one, is not the other side of our deal.
+            mine = self._holder_key(inp.deal_id)
+            if ag.get("counterparty_layer") is not True or mine is None or ag.get("counterparty_key") != mine:
+                return False
         else:
             found = o.offer_by_digest(ag["offer"]["digest"])
             if found is None or found[1].block["deal_id"] != inp.deal_id or _to(found[0]) != sender:
@@ -471,6 +476,22 @@ class ReceiveProfile:
         if self.shelf.counted_prefix(sender, h.received.log_id).size < 1:
             return False
         return proof_covers(self.shelf, sender, h.received.log_id, inp.counterpart_agreement, ag)
+
+    def _holder_key(self, deal_id: str) -> str | None:
+        """The key that signed the holder's own agreement of a deal, the first record of its deal book (Go
+        ``holderKey``)."""
+        for log_id in self.shelf.books():
+            book = self.shelf.open(log_id)
+            recs = [r for r in book.records() if r.seq == 1]
+            if len(recs) != 1:
+                continue
+            rec, kind = _v1_payload(book, recs[0])
+            if (kind != _V1 or rec.record_type != TYPE_AGREE or rec.body["kind"] != KIND_AGREEMENT
+                    or rec.block["deal_id"] != deal_id):
+                continue
+            stored = book._stored[recs[0].record_id]
+            return verify_book(book_pair(jcs(stored.capsule), stored.envelope, stored.header, encode(rec)[0])).key_id
+        return None
 
     def gate_act(self, inp: ActGateInput) -> ActGate:
         """Whether the holder may seal ``inp.act`` (Go ``GateAct``): an act

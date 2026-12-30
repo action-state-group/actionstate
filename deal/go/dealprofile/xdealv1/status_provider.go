@@ -386,13 +386,32 @@ const (
 	RefusedNamesNoOne   = "names_no_one"
 )
 
-// namingHolder is held without the logs of sender that open with an agreement
-// and none whose agreement names holder as a party with records of its own,
-// and why the first such log was left out, or "".
+// RefusedSentence says why the holder, in role, takes no agreement of the
+// other side that does not name it (why as in the report's
+// counterparty_refused), and what to do: a second agreement for the same offer
+// does not count, so it takes a new offer.
+func RefusedSentence(role, why string) string {
+	them, me := "shop", RoleBuyer
+	if role == RoleSeller {
+		them, me = "buyer", RoleSeller
+	}
+	wrong := "The " + them + "'s agreement names another " + me
+	if why == RefusedNamesNoOne {
+		wrong = "The " + them + "'s agreement doesn't name you as the " + me
+	}
+	return wrong + ", so it doesn't count. Ask the " + them + " for a new offer and start again."
+}
+
+// namingHolder is held, or, when the agreement read as the other side's
+// (ChooseCounterpartyLog) does not name holder as a party with records of its
+// own, held without any agreement log of sender, and why. A later agreement
+// that does name holder does not replace it: the first received still stands,
+// as it does for every second agreement.
 func namingHolder(held []evidencebook.HeldRecord, sender, holder string) ([]evidencebook.HeldRecord, string) {
-	why, named := map[string]string{}, map[string]bool{}
+	counted := ChooseCounterpartyLog(held, sender, nil).Log
+	why := ""
 	for _, h := range held {
-		if h.SenderKey != sender || h.Position != 1 {
+		if h.SenderKey != sender || h.LogID != counted || h.Position != 1 {
 			continue
 		}
 		b, err := VerifyBook(h.Record)
@@ -403,25 +422,24 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string) ([]evid
 		switch {
 		case !ok || a.Kind != KindAgreement:
 		case namesCounterparty(a, holder):
-			named[h.LogID] = true
+			return held, ""
 		case a.CounterpartyKey.V == nil:
-			why[h.LogID] = RefusedNamesNoOne
+			why = RefusedNamesNoOne
 		default:
-			why[h.LogID] = RefusedNamesAnother
+			why = RefusedNamesAnother
 		}
 	}
-	first := ""
+	if why == "" {
+		return held, ""
+	}
+	logs := AgreementLogs(held, sender)
 	var out []evidencebook.HeldRecord
 	for _, h := range held {
-		if w := why[h.LogID]; h.SenderKey == sender && w != "" && !named[h.LogID] {
-			if first == "" {
-				first = w
-			}
-			continue
+		if h.SenderKey != sender || !slices.Contains(logs, h.LogID) {
+			out = append(out, h)
 		}
-		out = append(out, h)
 	}
-	return out, first
+	return out, why
 }
 
 // CounterpartyRefusedNow reports whether an agreement held for the deal book
