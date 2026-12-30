@@ -402,8 +402,11 @@ def _crossed(words: str, seller: str) -> bool:
     Refurb"): that names no one seller, so the person is asked which (actionstate#2645)."""
     own = re.findall(r"[a-z0-9]+", SELLERS[seller]["label"].lower())
     others = {w for label in _labels() for w in label} - set(own)
-    said = re.findall(r"[a-z0-9]+", words.lower())
-    return any(first == own[0] and after in others for first, after in zip(said, said[1:]))
+    for clause in re.split(r"[.,;:!?\n]+", words.lower()):  # "Pick Aldermoss. Desk delivery please." crosses no name
+        said = re.findall(r"[a-z0-9]+", clause)
+        if any(after in others and _named({first}, seller) for first, after in zip(said, said[1:])):
+            return True
+    return False
 
 
 def named_how(words: str, seller: str) -> int:

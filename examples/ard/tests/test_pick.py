@@ -67,6 +67,9 @@ class FakeMaya:
     ("Pick Kestrelwick Refurb", "kestrel", False),  # another seller's name after this one's: which did she mean
     ("go with Aldermoss Desk Supply", "alder", False),
     ("Pick Aldermoss, my desk needs it", "alder", True),
+    ("Pick Aldermoss. Desk delivery please.", "alder", True),  # the next sentence's word is not part of the name
+    ("Aldermoss, desk delivery", "alder", True),
+    ("Pick Kestrelwik Refurb.", "kestrel", False),  # a misspelled first word crosses names too
 ])
 def test_her_words_are_her_pick_only_when_they_name_that_seller_alone(words, seller, named):
     assert buyer.names_only(words, seller) is named
