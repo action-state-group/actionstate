@@ -3973,6 +3973,11 @@ async function renderVerificationPage(
         record,
         receipt?.shared === true,
         explain,
+        // A plain record's page only: not a receipt or a report.
+        receipt === undefined &&
+          result === undefined &&
+          tail !== "report" &&
+          !moduleRefused,
       );
       // The lowest level: this record's envelope, its capsule JSON and the
       // ladder of proofs, in the entry every link to the record lands on.
@@ -5454,6 +5459,19 @@ function renderCarriedInput(
   );
 }
 
+// The command that writes a page showing this record's content
+// (actionstate#4105); the words between backticks are drawn as code.
+function howToGetLine(capsuleId: string): HTMLElement {
+  const line = element("p");
+  line.dataset.howToGet = "";
+  receiptWord("receipt_page.content.get_it", { id: capsuleId })
+    .split("`")
+    .forEach((part, i) =>
+      line.append(i % 2 === 1 ? element("code", part) : part),
+    );
+  return line;
+}
+
 // A record's entry in the records section: its provenance (times, seal
 // status, log position), each committed member as disclosed or withheld,
 // the capsule it carries, and the records it cites as links to their
@@ -5463,6 +5481,8 @@ function renderRecordEntry(
   record: CitedRecord,
   timesWithheld = false,
   explain = false,
+  /** Say how to get a page showing an absent member: a plain record's page only. */
+  sayHowToGet = false,
 ): HTMLElement {
   const body = element("div");
   body.className = "cv-record-body";
@@ -5492,6 +5512,12 @@ function renderRecordEntry(
     timesWithheld,
   );
   renderCarriedInput(body, record, timesWithheld);
+  const absent =
+    (record.agentInput.state === "withheld" &&
+      record.agentInputDigest !== undefined) ||
+    (record.agentOutput.state === "withheld" &&
+      record.agentOutputDigest !== undefined);
+  if (sayHowToGet && absent) body.append(howToGetLine(capsuleId));
   if (record.cites.length > 0) {
     body.append(element("h5", "Cites"));
     const list = element("ul");

@@ -30,11 +30,21 @@ capsulectl cll checkpoint create --profile first-receipt
 capsulectl bundle --profile first-receipt --root "$(sed -n 's/.*"capsule_id": *"\([0-9a-f]\{64\}\)".*/\1/p' receipt.json | head -n 1)" --out bundle.json --html receipt.html
 ```
 
-Then open `receipt.html` in a browser, and again with the network off.
+`receipt.html` carries the record's digests, not its contents. This writes a second page that shows them.
+`--closure-depth 0` keeps it to this record: without it, records this one cites are opened too. `disclose` also
+records the disclosure in the log, as one more entry. Read the page before you send it.
+
+```bash
+capsulectl disclose --profile first-receipt --root "$(sed -n 's/.*"capsule_id": *"\([0-9a-f]\{64\}\)".*/\1/p' receipt.json | head -n 1)" --closure-depth 0 --out disclosed.json --html disclosed.html
+```
+
+Then open `receipt.html` and `disclosed.html` in a browser, and again with the network off.
 
 ## What you should see
 
 A page that says whether the record has changed since it was sealed, and that no witness vouched for the log.
+In `disclosed.html`, the record's entry also shows its contents (`"order": 1`); in `receipt.html` it shows only
+their digest.
 
 ## Where to stop
 
@@ -42,7 +52,7 @@ When you have read the whole page on a desktop width and on a 390 px wide phone 
 
 ## What to save
 
-Screenshots (light, dark, narrow), the page file.
+Screenshots (light, dark, narrow), both page files.
 
 ## Results at v0.51.0 (2026-12-29)
 
@@ -51,3 +61,7 @@ Scripted runs (the commands fed to a shell) unless a line says typed by hand; a 
 Linux arm64, after path A: the commands ran and wrote `receipt.html` (2.1 MB); `verify` passed. Path C of the install sheet also wrote one, at v0.47.0. Those two pages were not viewed.
 
 Run by hand by a tester (macOS, Apple silicon, v0.51.0 release files, path B of the install sheet): the commands ran and `verify` passed; the page was viewed at 1280 and 390 px, light and dark, offline, with no overflow, page error or network request: **pass, with findings** [#4103](https://github.com/action-state-group/actionstate/issues/4103) to [#4107](https://github.com/action-state-group/actionstate/issues/4107).
+
+Scripted run of the commands above including `disclose` (macOS, Apple silicon, capsulectl v0.1.29 and the v0.51.0
+presentation plugin): both pages were written; `disclosed.html` shows `"order": 1` and `receipt.html` does not; the
+log then holds a second entry.
