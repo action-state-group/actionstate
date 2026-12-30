@@ -728,23 +728,31 @@ func gateSecrets(events []sealedEvent) (secrets, words, placeWords []string) {
 }
 
 var (
-	// gateJoined is a run of what the gate reads as one digest (gateDigest).
-	gateJoined      = regexp.MustCompile(`[0-9A-Za-z+/=_-]+`)
-	gateFingerprint = regexp.MustCompile(`^(?:sha256-)?([0-9A-Fa-f]{64})$`)
+	gateAlnum       = regexp.MustCompile(`[0-9A-Za-z]+`)
+	gateFingerprint = regexp.MustCompile(`^[0-9A-Fa-f]{64}$`)
+	gateAnyDigit    = regexp.MustCompile(`\p{Nd}`)
 )
 
-// withoutFingerprints is a condition's value with each file fingerprint left
-// out: 64 hex digits, a letter among them, standing on their own (after
-// "sha256:" or "sha256-" too). Its runs of digits are no number of anybody's
-// (actionstate#4317). Anything joined to it keeps it read: on the page the
-// whole run is one digest, where a short number is not looked for.
+// withoutFingerprints is a condition's value with its file fingerprints (64
+// hex digits, a letter among them) left out: their runs of digits are no
+// number of anybody's (actionstate#4317). Only where the value holds no digit
+// besides them; with any other digit the whole value is read as before, so
+// nothing written beside or joined to a fingerprint, however the page reads
+// it, can go unread.
 func withoutFingerprints(v string) string {
-	return gateJoined.ReplaceAllStringFunc(v, func(run string) string {
-		if m := gateFingerprint.FindStringSubmatch(run); m != nil && strings.ContainsAny(m[1], "abcdefABCDEF") {
+	rest := gateAlnum.ReplaceAllStringFunc(v, func(token string) string {
+		if gateFingerprint.MatchString(token) && strings.ContainsAny(token, "abcdefABCDEF") {
 			return ";"
 		}
-		return run
+		if strings.EqualFold(token, "sha256") {
+			return ""
+		}
+		return token
 	})
+	if gateAnyDigit.MatchString(foldText(foldText(rest))) {
+		return v
+	}
+	return rest
 }
 
 // gateSecretsFor is gateSecrets; forRef leaves out what a checkout order
@@ -771,8 +779,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			texts = append(texts, t.Item)
 			for name, v := range t.Conditions {
 				if !ordinaryTerm(name, v) {
-					// Folded first: the page is, and a fullwidth "／" joins too.
-					texts = append(texts, withoutFingerprints(foldText(v)))
+					texts = append(texts, withoutFingerprints(v))
 				}
 			}
 		}

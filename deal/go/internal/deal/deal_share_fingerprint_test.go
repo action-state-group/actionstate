@@ -26,12 +26,11 @@ func pageFingerprint(seed string) string {
 // copies are written (actionstate#4317).
 func TestAPageFingerprintDoesNotBlockACopy(t *testing.T) {
 	for name, value := range map[string]string{
-		"plain":         pageFingerprint("refund page a"),
-		"prefixed":      "sha256:" + pageFingerprint("refund page b"),
-		"upper case":    strings.ToUpper(pageFingerprint("refund page c")),
-		"among words":   "page " + pageFingerprint("refund page a") + " as saved",
-		"two of them":   pageFingerprint("refund page b") + " " + pageFingerprint("refund page c"),
-		"with its date": pageFingerprint("refund page a") + " saved 2026-09-27",
+		"plain":       pageFingerprint("refund page a"),
+		"prefixed":    "sha256:" + pageFingerprint("refund page b"),
+		"upper case":  strings.ToUpper(pageFingerprint("refund page c")),
+		"among words": "page " + pageFingerprint("refund page a") + " as saved",
+		"two of them": pageFingerprint("refund page b") + " " + pageFingerprint("refund page c"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			id := dealWithCondition(t, value)
@@ -50,33 +49,19 @@ func TestAPageFingerprintDoesNotBlockTheCounterpartyCopy(t *testing.T) {
 	dealRun(t, "report", "--deal", id, "--share", "counterparty", "--to", "the shop", "--bundle", filepath.Join(t.TempDir(), "copy.json"))
 }
 
-// Leaving a fingerprint out of the private values leaves every other number of
-// the same condition in them.
-func TestANumberBesideAFingerprintIsStillPrivate(t *testing.T) {
-	const card, phone, account = "4111111111111111", "14155550134", "GB29NWBK60161331926819"
-	fp := pageFingerprint("refund page a")
-	for _, c := range []struct{ value, private string }{
-		{fp + " " + card, card},
-		{"sha256:" + fp + " call +" + phone, phone},
-		{account + " " + fp, account},
-		{fp + card, card},                                  // a longer hex-like run
-		{card + fp[:40], card},                             // a shorter one
-		{strings.Repeat("7", 64), strings.Repeat("7", 64)}, // no letter: a number
+// Any other digit beside or joined to a fingerprint keeps the whole value
+// read, and the copy is refused as before.
+func TestANumberWithAFingerprintIsStillRefused(t *testing.T) {
+	fp := pageFingerprint("refund page c")
+	for _, value := range []string{
+		fp + " 4111111111111111", "sha256:" + fp + " call +14155550134", "GB29NWBK60161331926819 " + fp,
+		fp + "4111111111111111", "4111111111111111" + fp[:40], strings.Repeat("7", 64),
+		fp + "/482913", fp + "／482913", fp + "％2F482913", fp + " ４８２９１３",
 	} {
-		kept := withoutFingerprints(c.value)
-		assert.Contains(t, kept, c.private, c.value)
-		assert.Error(t, gateCheck([]byte(`{"note":"`+c.private+`"}`), []string{c.private}, nil, nil, nil, 0), c.value)
-	}
-	assert.NotContains(t, withoutFingerprints(fp+" "+card), fp)
-}
-
-// A number joined to a fingerprint is one digest on the page, so the
-// fingerprint stays read and the copy is refused as before.
-func TestANumberJoinedToAFingerprintIsStillRefused(t *testing.T) {
-	for _, sep := range []string{"/", "-", "_", "+", "=", "／", "－"} {
-		id := dealWithCondition(t, pageFingerprint("refund page c")+sep+"482913")
+		assert.Equal(t, value, withoutFingerprints(value))
+		id := dealWithCondition(t, value)
 		msg := v1Err(t, "report", "--deal", id, "--share", "audit", "--to", "the reader", "--bundle", filepath.Join(t.TempDir(), "audit.json"))
-		assert.Contains(t, msg, "refusing to write the audit copy", sep)
+		assert.Contains(t, msg, "refusing to write the audit copy", value)
 	}
 }
 
