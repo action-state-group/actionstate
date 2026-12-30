@@ -214,6 +214,12 @@ func shopAgreed(t *testing.T) (hold, dealID string) {
 // seal ties them after the intent and before the agreement, as a run does.
 func shopDealAt(t *testing.T, origin, terms string, seal bool) (hold, dealID string) {
 	t.Helper()
+	return shopDealOffered(t, v1OfferInput, origin, terms, seal)
+}
+
+// shopDealOffered is shopDealAt with the offer made from input.
+func shopDealOffered(t *testing.T, input, origin, terms string, seal bool) (hold, dealID string) {
+	t.Helper()
 	hold = shopOpened(t, origin)
 	dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")
 	dealRun(t, "shop", "cart", "--hold", hold, "--add", "12")
@@ -221,14 +227,20 @@ func shopDealAt(t *testing.T, origin, terms string, seal bool) (hold, dealID str
 	if seal {
 		sealed = 3
 	}
-	return hold, shopAgreeAt(t, hold, origin, terms, sealed)
+	return hold, shopAgreeOffered(t, input, hold, origin, terms, sealed)
 }
 
 // shopAgreeAt is a deal with the folder's shop, up to its agreement. The folder
 // is tied to it when it holds answers to seal, sealed of them.
 func shopAgreeAt(t *testing.T, hold, origin, terms string, sealed int) (dealID string) {
 	t.Helper()
-	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	return shopAgreeOffered(t, v1OfferInput, hold, origin, terms, sealed)
+}
+
+// shopAgreeOffered is shopAgreeAt with the offer made from input.
+func shopAgreeOffered(t *testing.T, input, hold, origin, terms string, sealed int) (dealID string) {
+	t.Helper()
+	offer := strings.Replace(input, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
 	offer = strings.Replace(offer, `"currency": "USD"},`, terms+`},`, 1)
 	require.Contains(t, offer, terms)
 	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))

@@ -279,7 +279,7 @@ func scanPastOwnRefundLink(payload []byte, events []sealedEvent, ev dealEvent) e
 	if !changed {
 		return scanLocalValues(payload, events, ev)
 	}
-	if err := dealprofile.Check(json.RawMessage(payload), nil); err != nil {
+	if err := dealprofile.CheckKnown(json.RawMessage(payload), nil, knownShopTerms(payload, events)); err != nil {
 		return err
 	}
 	var se *dealprofile.StageError
@@ -353,8 +353,8 @@ func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool,
 // record without those slots' item against every value. A log whose state
 // cannot be read, such as a sale's, gets no exemption.
 func scanLocalValues(payload []byte, events []sealedEvent, ev dealEvent) error {
-	all := dealLocalValues(events, ev)
-	full := func() error { return dealprofile.Check(json.RawMessage(payload), all) }
+	all, known := dealLocalValues(events, ev), knownShopTerms(payload, events)
+	full := func() error { return dealprofile.CheckKnown(json.RawMessage(payload), all, known) }
 	var record map[string]interface{}
 	dec := json.NewDecoder(bytes.NewReader(payload))
 	dec.UseNumber()
@@ -377,7 +377,7 @@ func scanLocalValues(payload []byte, events []sealedEvent, ev dealEvent) error {
 	if !found {
 		return full()
 	}
-	if err := dealprofile.Check(json.RawMessage(payload), localValuesBut(events, ev, selected)); err != nil {
+	if err := dealprofile.CheckKnown(json.RawMessage(payload), localValuesBut(events, ev, selected), known); err != nil {
 		return err
 	}
 	raw, err := json.Marshal(record)
@@ -394,7 +394,7 @@ func scanLocalValues(payload []byte, events []sealedEvent, ev dealEvent) error {
 	}
 	// The schema was checked on the record as sealed, above.
 	var se *dealprofile.StageError
-	if err := dealprofile.Check(json.RawMessage(rest), all); err != nil && !(errors.As(err, &se) && se.Stage == dealprofile.StageSchema) {
+	if err := dealprofile.CheckKnown(json.RawMessage(rest), all, known); err != nil && !(errors.As(err, &se) && se.Stage == dealprofile.StageSchema) {
 		return err
 	}
 	return nil
@@ -1649,6 +1649,9 @@ func labelRefusal(id string) error {
 // record-level checks (dealprofile.Check: canonicalization, the privacy and
 // wording scans, the schema). Such a step is not sealed.
 func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
+	if err := shopNumberLikeCard(payload); err != nil {
+		return err
+	}
 	err := scanPastOwnRefundLink(payload, events, ev)
 	if err == nil {
 		return nil
@@ -1658,7 +1661,7 @@ func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
 		if id := refusedLabel(se); id != "" {
 			return labelRefusal(id)
 		}
-		return sealError(err)
+		return shopNumberRefusal(sealError(err), se, events)
 	}
 	// A schema refusal is worded as capsulectl words one (cli.FirstSchemaError).
 	profile := "the x-deal-v0 profile"
