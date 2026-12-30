@@ -165,6 +165,9 @@ func (r *Record) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("xdealv1: the x-deal-v1 block: %w", err)
 	}
 	body := newBody(blk.RecordType)
+	if blk.RecordType == TypeEvidence && namesARole(raw.Body) {
+		body = &OutsideWordBody{}
+	}
 	if body == nil {
 		return fmt.Errorf("xdealv1: record type %q is not an x-deal-v1 type", blk.RecordType)
 	}

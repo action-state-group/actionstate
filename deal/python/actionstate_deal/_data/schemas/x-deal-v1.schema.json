@@ -449,7 +449,17 @@
       "then": {
         "properties": {
           "body": {
-            "$ref": "https://agentactioncapsule.org/profiles/x-deal-v0/record.schema.json#/$defs/body_evidence"
+            "if": {
+              "required": [
+                "role"
+              ]
+            },
+            "then": {
+              "$ref": "#/$defs/body_outside_word"
+            },
+            "else": {
+              "$ref": "https://agentactioncapsule.org/profiles/x-deal-v0/record.schema.json#/$defs/body_evidence"
+            }
           }
         }
       }
@@ -2227,6 +2237,80 @@
         }
       },
       "description": "v0's body_intent and, on a buyer's intent, seller: the seller's record key as the citing agreement's counterparty_key names it (null for a seller with no layer) and sha256-jcs-nonce256 commitments of its name and, when given, its domain (evidencebook#1031). The record checks validate the body without seller against v0's body_intent, which is closed, so the two are not merged here."
+    },
+    "body_outside_word": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "verified",
+        "role",
+        "basis",
+        "checked",
+        "tie",
+        "detail_commitment"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "https://agentactioncapsule.org/profiles/x-deal-v0/record.schema.json#/$defs/ns_token"
+        },
+        "verified": {
+          "const": false
+        },
+        "role": {
+          "enum": [
+            "payment",
+            "bank",
+            "carrier",
+            "provider"
+          ]
+        },
+        "row": {
+          "$ref": "#/$defs/row_id"
+        },
+        "basis": {
+          "enum": [
+            "signed",
+            "email",
+            "api"
+          ]
+        },
+        "checked": {
+          "enum": [
+            "signed_by_them",
+            "sender_signature_checked",
+            "holder_record_only"
+          ]
+        },
+        "tie": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "how",
+            "fields"
+          ],
+          "properties": {
+            "how": {
+              "enum": [
+                "signed_over_deal",
+                "matched_by_number",
+                "not_matched"
+              ]
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z_]*$"
+              }
+            }
+          }
+        },
+        "detail_commitment": {
+          "$ref": "#/$defs/hex64"
+        }
+      },
+      "description": "An outside party's word (PROFILE; proposed, actionstate#3559)."
     },
     "body_verdict": {
       "type": "object",

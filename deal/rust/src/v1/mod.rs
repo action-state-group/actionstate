@@ -45,6 +45,7 @@ mod gotime;
 #[cfg(feature = "shelf")]
 mod holder;
 mod names;
+mod outside_word;
 mod payment;
 mod record;
 mod report;
@@ -76,6 +77,7 @@ pub use holder::{
     SENT_LOG_PREFIX,
 };
 pub use names::*;
+pub use outside_word::{OutsideTie, OutsideWordBody};
 pub use payment::{
     payment_check, PaymentInput, PAYMENT_FAIL, PAYMENT_PASS, REASON_AMOUNT, REASON_MISMATCH,
     REASON_NOT_AGREED, REASON_PENDING, REASON_SEVERAL_PAYMENTS, REASON_STATUS, REASON_UNJOINED,

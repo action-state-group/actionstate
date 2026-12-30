@@ -497,6 +497,10 @@ func checkBody(r Record) error {
 				return bad("the acceptor's agreement comes first: its seen is null")
 			}
 		}
+	case *OutsideWordBody:
+		if err := checkOutsideWord(body, r.Block.Refs, r.Block.Counterparty); err != nil {
+			return err
+		}
 	case *CheckBody:
 		// v0's body_check is closed, so the body without payment_ref and
 		// nonce is checked against it (x-deal-v1.schema.json, body_check).

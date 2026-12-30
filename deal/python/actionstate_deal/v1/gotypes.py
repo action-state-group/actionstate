@@ -20,6 +20,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from . import outside_word
+
 _TABLE = Path(__file__).resolve().parent.parent / "_data" / "x-deal-v1-types.json"
 
 _INT64_MIN, _INT64_MAX = -(1 << 63), (1 << 63) - 1
@@ -53,7 +55,9 @@ NIL_RAW = _NilRawType()
 
 @lru_cache(maxsize=None)
 def table() -> dict:
-    return json.loads(_TABLE.read_bytes())
+    t = json.loads(_TABLE.read_bytes())
+    t["structs"].update(outside_word.STRUCTS)
+    return t
 
 
 def body_type(record_type: str) -> Any:

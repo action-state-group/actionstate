@@ -293,6 +293,8 @@ dealprofile/xdealv1	type	Null	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	OfferContext	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	Opened	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	OpeningTexts	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	OutsideTie	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	OutsideWordBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Party	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	PaymentInput	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	PaymentResult	x-deal-v1	ported	ported
