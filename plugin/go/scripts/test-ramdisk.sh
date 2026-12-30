@@ -14,8 +14,8 @@ cleanup() {
   [[ -z "$killed" ]] || kill -9 "$killed" 2>/dev/null || true
   python3 "$runtmp" sweep-disks "$base" >/dev/null 2>&1 || true
   rm -rf "$work"
-  # A disk still mounted under the base is left for a later look, not emptied.
-  mount | grep -q " on /private$base/" || rm -rf "$base"
+  # Never recursive: whatever a disk still holds, or a failed case left, stays for a look.
+  rmdir "$base" 2>/dev/null || true
 }
 trap cleanup EXIT
 export CAPSULE_TEST_RAMDISK_ROOT=$base
@@ -64,26 +64,42 @@ def fake(table):
     return calls
 
 
-def refused(devices, table):
+def ejected(listed, table):
     calls = fake(table)
-    run_tmp.devices = lambda _: devices
+    run_tmp.devices = lambda _: listed
     try:
-        run_tmp.eject(1, "/r/mnt")
+        run_tmp.eject("/dev/disk9", 1, "/r/mnt")
     except OSError:
-        return not any(c[0] in ("umount", "hdiutil") for c, _ in calls)
-    return False
+        pass
+    return [c[0] for c, _ in calls if c[0] in ("umount", "hdiutil")]
 
 
-assert refused(["/dev/disk9", "/dev/disk10"], ""), "two disks of one size were ejected"
-assert refused(["/dev/disk9"], "/dev/disk9 on /Volumes/other (hfs, local)\n"), "a disk mounted elsewhere was ejected"
-calls = fake("/dev/disk9 on /r/mnt (hfs, local)\n")
-run_tmp.devices = lambda _: ["/dev/disk9"]
-run_tmp.eject(1, "/r/mnt")
-assert [c[0] for c, _ in calls] == ["mount", "umount", "hdiutil"], calls
+assert ejected(["/dev/disk10"], "") == [], "another disk of the same size was ejected"
+assert ejected(["/dev/disk9"], "/dev/disk9 on /Volumes/other (hfs, local)\n") == [], "a disk mounted elsewhere was ejected"
+assert ejected(["/dev/disk9"], "/dev/disk9 on /r/mnt (hfs, local)\n") == ["umount", "hdiutil"], "the run's disk was kept"
+assert ejected(["/dev/disk9"], "") == ["hdiutil"], "the run's unmounted disk was kept"
+
+import os, tempfile
+folder = tempfile.mkdtemp()
 calls = fake("")
 run_tmp.os.mkdir = lambda _: None
-run_tmp.make_disk("/r", 1)
-assert len(calls) == 3 and all(kw.get("close_fds") is False for _, kw in calls), "a setup step dropped the lease"
+run_tmp.make_disk(folder, 1)
+assert len(calls) == 3 and all(kw.get("close_fds") is False for _, kw in calls), "a set-up step dropped the lease"
+assert run_tmp.recorded(folder) == "/dev/disk9", "the attached device was not recorded"
+os.unlink(os.path.join(folder, "device"))
+
+
+def failing(command, **kw):
+    raise run_tmp.subprocess.CalledProcessError(1, command)
+
+
+run_tmp.subprocess.run = failing
+try:
+    run_tmp.make_disk(folder, 1)
+except run_tmp.subprocess.CalledProcessError:
+    pass
+assert run_tmp.recorded(folder) is None, "a failed attach recorded a device, which a sweep would eject"
+os.rmdir(folder)
 PY
 
 if [[ "$(uname -s)" != Darwin || "$opted_out" == 0 ]]; then
@@ -130,7 +146,8 @@ for _ in $(seq 100); do kill -0 "$child" 2>/dev/null || break; sleep 0.1; done
 mkdir -m 700 "$base/other" && echo 1 >"$base/other/.eb-run-lease"
 ramdisk true
 [[ -f "$base/other/.eb-run-lease" && "$(disks)" == 0 ]] || fail "the disk sweep touched another folder"
-rm -r "$base/other"
+rm "$base/other/.eb-run-lease"
+rmdir "$base/other"
 
 # Killed outright: the disk stays while a child holds its lease, and the next run takes it back after.
 rm -f "$work/up"

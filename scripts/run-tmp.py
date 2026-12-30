@@ -29,6 +29,7 @@ import tempfile
 
 LEASE = ".eb-run-lease"
 DISK_LEASE = ".eb-ramdisk-lease"  # its content is the disk's size in sectors, which names it
+DEVICE = "device"  # the disk's device, written once attach has returned it
 MOUNT = "mnt"  # a RAM disk's mount point, inside its folder
 SECTORS = 8 * 1024 * 1024 * 2  # at most 8 GiB of 512-byte sectors; memory is taken only for blocks written
 SPREAD = 1_000_000  # up to 488 MiB less, so that two disks do not share a size
@@ -91,15 +92,11 @@ def devices(sectors):
             for entity in image["system-entities"] if "dev-entry" in entity]
 
 
-def eject(sectors, mnt):
-    """Unmounts and ejects the one disk of this size; none is not an error. Refuses when two disks have the size, or
-    when the disk is mounted anywhere but MNT: then it may be another's."""
-    found = devices(sectors)
-    if not found:
+def eject(device, sectors, mnt):
+    """Unmounts and ejects DEVICE, the one attach gave this run, if it is still the ram:// disk of SECTORS sectors and
+    mounted nowhere but MNT. A device of any other size is no longer that disk and is left alone."""
+    if device not in devices(sectors):
         return
-    if len(found) > 1:
-        raise OSError(f"{len(found)} devices are ram://{sectors} ({', '.join(found)}): none is ejected")
-    device = found[0]
     table = subprocess.run(["mount"], capture_output=True, text=True, check=True).stdout.splitlines()
     mounted = [line for line in table if line.startswith(f"{device} on ")]
     if mounted and not mounted[0].startswith(f"{device} on {mnt} ("):
@@ -109,6 +106,15 @@ def eject(sectors, mnt):
         done = subprocess.run(command, capture_output=True, text=True)
         if done.returncode:
             raise OSError(f"{' '.join(command)}: {done.stderr.strip() or done.returncode}")
+
+
+def recorded(folder):
+    """The device recorded in FOLDER, None when attach never returned one."""
+    try:
+        with open(os.path.join(folder, DEVICE)) as f:
+            return f.read() or None
+    except FileNotFoundError:
+        return None
 
 
 def private(root):
@@ -142,9 +148,15 @@ def sweep_disks(root):
                 if not SECTORS - SPREAD < sectors <= SECTORS:
                     continue
                 mnt = os.path.join(os.path.realpath(folder), MOUNT)
-                eject(sectors, mnt)
+                # Only the recorded device is ever ejected. A run killed before the record leaves a disk nothing was
+                # written to, which takes no memory and goes at the next restart.
+                device = recorded(folder)
+                if device:
+                    eject(device, sectors, mnt)
                 if os.path.lexists(mnt):
                     os.rmdir(mnt)  # empty once ejected; never a recursive removal of what is mounted
+                if os.path.lexists(os.path.join(folder, DEVICE)):
+                    os.unlink(os.path.join(folder, DEVICE))
                 os.unlink(os.path.join(folder, DISK_LEASE))  # last, so a removal stopped midway is taken up again
                 os.rmdir(folder)
             except (OSError, ValueError, subprocess.CalledProcessError) as e:
@@ -158,6 +170,8 @@ def make_disk(folder, sectors):
     # close_fds=False here and below: the lease stays held while the disk is being made, even if this process dies.
     device = subprocess.run(["hdiutil", "attach", "-nomount", f"ram://{sectors}"], capture_output=True, text=True,
                             check=True, close_fds=False).stdout.strip()
+    with open(os.path.join(folder, DEVICE), "w") as f:
+        f.write(device)
     mnt = os.path.join(os.path.realpath(folder), MOUNT)
     os.mkdir(mnt)
     subprocess.run(["newfs_hfs", "-v", "eb-test", device], capture_output=True, check=True, close_fds=False)
