@@ -55,6 +55,7 @@ func (s *dealSession) sealCheck(ctx context.Context, dealID string, next dealapi
 }
 
 type accountGate struct {
+	dealID  string
 	key     []byte // not 32 bytes: the store no longer holds it
 	forms   map[string]bool
 	endings map[string]bool
@@ -88,7 +89,7 @@ func (s *dealSession) accountGateOf(ctx context.Context, dealID string) (*accoun
 	if err != nil {
 		return nil, err
 	}
-	g := &accountGate{forms: map[string]bool{}, endings: map[string]bool{}}
+	g := &accountGate{dealID: dealID, forms: map[string]bool{}, endings: map[string]bool{}}
 	// A form the offer itself states is its writer's text, not a digest made
 	// under this deal's key.
 	given := map[string]bool{}
@@ -149,6 +150,11 @@ func (g *accountGate) check(data []byte) error {
 	}
 	if len(g.key) != 32 {
 		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
+	}
+	data = withoutEncoded(data)
+	// The deal's own id is random hex too.
+	if g.dealID != "" {
+		data = bytes.ReplaceAll(data, []byte(g.dealID), []byte("~"))
 	}
 	if err := g.read(string(data), 0); err != nil {
 		return err
