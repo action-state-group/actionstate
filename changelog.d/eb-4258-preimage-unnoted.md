@@ -1,1 +1,0 @@
-- `deal settle --preimage-file` on a side that has noted nothing on the deal no longer panics: it is refused before anything is sealed and names the missing `deal note --kind intent` (actionstate#4258).

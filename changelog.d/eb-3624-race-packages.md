@@ -1,1 +1,0 @@
-- The pre-push check runs the deal/go tests that read the shared x-deal-v1 samples; a test now holds it (#3624).

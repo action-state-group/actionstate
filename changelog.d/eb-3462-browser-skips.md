@@ -1,1 +1,0 @@
-- The pre-push check runs the report/go browser assertions when a Chrome is found, and its summary names them as skipped when none is (#3462).

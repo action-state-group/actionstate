@@ -1,1 +1,0 @@
-- `capsulectl deal check` no longer refuses a payment because the terms name the shop's own refund page (`refund_policy_url`) (actionstate#4369).

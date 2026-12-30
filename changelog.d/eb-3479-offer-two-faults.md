@@ -1,1 +1,0 @@
-- A received file with a member this version does not know and another fault of the sent pair is no longer said to come from a newer version.

@@ -1,1 +1,0 @@
-- A payment whose check named no bank account asks the agent which account it pays (`deal settle --sent`, where another account is refused) and which it paid (`--status settled`), with `--paid-account`; only the ending is kept, and the person is told (actionstate#4301).

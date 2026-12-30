@@ -1,1 +1,0 @@
-- The release plan refuses when a program of the release pins an engine whose content differs from `engine/go` at the release commit. v0.52.0 shipped with the previous engine because nothing compared the two.

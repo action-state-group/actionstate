@@ -1,1 +1,0 @@
-- A counterparty copy refused because a payment's reference (an order number) is repeated in a step now names that step by number and kind, never the value (actionstate#4255).

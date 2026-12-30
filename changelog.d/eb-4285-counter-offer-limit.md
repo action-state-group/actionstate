@@ -1,1 +1,0 @@
-- `deal offer` refuses a counter-offer past the most the person will pay, or below the least they will take, and the limit noted on a deal now holds on the deals that follow it by counter-offer, at `deal offer` and `deal agree`, until the person confirms a new one (actionstate#4285).
